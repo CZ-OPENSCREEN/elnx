@@ -1,0 +1,4 @@
+/screenx/static/vue
+/db.sqlite3
+/django_utils
+__pycache__
