@@ -66,6 +66,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'screenx.context_processors.navigation',
             ],
         },
     },
@@ -139,6 +140,6 @@ WEBPACK_LOADER = {
         'POLL_INTERVAL': 0.5,
         'TIMEOUT': None,
         'IGNORE': [r'.+\.hot-update.js', r'.+\.map'],
-        'LOADER_CLASS': 'screenx.webpack_loader.MyLoader',
+        'LOADER_CLASS': 'webpack_loader.loader.WebpackLoader',
     }
 }

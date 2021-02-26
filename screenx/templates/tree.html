@@ -1,8 +1,7 @@
 {% extends 'base.html' %}
-{% load render_bundle from webpack_loader %}
-{% load static %}
-
 
 {% block extra_js %}
-    {% render_bundle 'tree' %}
+    <script>
+        document.bits = {{bits | safe}};
+    </script>
 {% endblock %}
