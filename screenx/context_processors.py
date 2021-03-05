@@ -29,7 +29,8 @@ NAVIGATION = [
     # ("admin:index", "ADMIN", lambda usr: usr.is_superuser or usr.is_staff,
     #     ("fad", "users-cog"), True),
     ("samples:browse", "Samples", None, "fa fa-flask"),
-    ("admin:index", "", lambda usr: usr.is_superuser or usr.is_staff,
+    ("plates:browse", "Plates", None, "fal fa-table"),
+    ("admin:index", "_Admin", lambda usr: usr.is_superuser or usr.is_staff,
         "fa fa-users-cog"),
 ]
 
@@ -68,19 +69,21 @@ def navigation(req):
             app = None
             href = reverse(name)
             if ":" in name:
-                app, name = name.split(":")
+                app, sname = name.split(":")
+            else:
+                sname = name
 
             active = False
             if app:
                 if app == app_name:
                     active = True
-            elif name == view_name:
+            elif sname == view_name:
                 active = True
 
-            if isinstance(icon, tuple):
-                icon_namespace, icon = icon
-            else:
-                icon_namespace = "fa"
+            # if isinstance(icon, tuple):
+            #     icon_namespace, icon = icon
+            # else:
+            #     icon_namespace = "fa"
 
             nav_item = {
                 'href': href,
@@ -89,15 +92,30 @@ def navigation(req):
                 'name': name.replace(":", "_"),
                 'active': active,
                 'icon': icon,
-                'icon_namespace': icon_namespace,
+                # 'icon_namespace': icon_namespace,
+                'icon_only': False,
             }
-            if nav_item["label"] is not None:
-                nav_item["label"] = nav_item["label"].upper()
+            label = nav_item["label"]
+            if label is not None:
+                label = label.upper()
+                if label.startswith("_"):
+                    label = label[1:]
+                    nav_item["icon_only"] = True
+
+                nav_item["label"] = label
 
             res.append(nav_item)
+    user = req.user
 
     return {
         # "TEST": getattr(settings, "TEST", False),
         # "TEST_LABEL": getattr(settings, "TEST_LABEL", "TEST"),
+        'user_json': json.dumps(
+            {
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "username": user.username,
+            } if user and not user.is_anonymous else None
+        ),
         'navigation_json': json.dumps(res),
     }
