@@ -1,0 +1,61 @@
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+
+from django_utils.forms import FormSerializer
+
+User = get_user_model()
+
+class ScreenxSerializer(FormSerializer):
+
+    def __init__(self, form, disabled2readonly=False):
+        super().__init__(form)
+        self.d2ro = disabled2readonly
+
+    def get_fields(self):
+        res = super().get_fields()
+        if self.d2ro:
+            for fn, f in res.items():
+                if f["disabled"]:
+                    f["disabled"] = False
+                    f["readonly"] = True
+        return res
+
+class UserForm(forms.ModelForm):
+
+    class Meta:
+        model = User
+        fields = ["username", "first_name", "last_name", "email", "passwd", "passwd_again"]
+
+    passwd = forms.CharField(
+        widget=forms.PasswordInput,
+        label="Password",
+        required=False,
+    )
+
+    passwd_again = forms.CharField(
+        widget=forms.PasswordInput,
+        label="Password again",
+        required=False,
+    )
+
+    def clean(self):
+        super().clean()
+        p, pa = self.cleaned_data["passwd"], self.cleaned_data["passwd_again"]
+        if p or pa:
+            if p != pa:
+                self.add_error("passwd_again", "Passwords don't match")
+            else:
+                try:
+                    validate_password(p, self.instance)
+                except ValidationError as errors:
+                    for error in errors:
+                        self.add_error("passwd", error)
+
+    def save(self, *args, **kwargs):
+        obj = super().save(*args, **kwargs)
+        if self.cleaned_data["passwd"]:
+            obj.set_password(self.cleaned_data["passwd"])
+            obj.save()
+        return obj

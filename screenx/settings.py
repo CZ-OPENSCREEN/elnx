@@ -51,6 +51,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django_utils.middleware.ThreadLocalMiddleware',
 ]
 
 ROOT_URLCONF = 'screenx.urls'
@@ -126,7 +127,7 @@ STATIC_URL = '/static/'
 
 # VUE_FRONTEND_DIR = os.path.join(BASE_DIR, 'vue_frontend')
 
-
+LOGIN_URL = "/"
 
 
 WEBPACK_LOADER = {
