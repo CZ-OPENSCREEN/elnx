@@ -2,3 +2,5 @@
 /db.sqlite3
 /django_utils
 __pycache__
+
+/sxcm/static/sxcm/structures

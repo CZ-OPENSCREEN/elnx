@@ -195,7 +195,6 @@ class Browse(TemplateView):
     @classmethod
     def filter(cls, req, name):
         params = json.loads(req.GET.get("params", "{}"))
-        print(params)
         ids = set(cls.get_filters()[name]["filter"](**params))
         arr = [id in ids for id in cls.get_ids()]
         arr.extend([False for x in range(4 - (len(arr) % 4))])
@@ -273,41 +272,3 @@ class ProfileUpdate(UpdateView):
         form.fields["username"].required = False
         form.fields["email"].disabled = True
         return form
-
-# @method_decorator(login_required, name='dispatch')
-# class UpdateView(FormView):
-#     template_name = 'user_profile.html'
-#     form_class = UpdateProfileForm
-#     success_url = reverse_lazy('users:profile')
-
-#     def get_context_data(self, **kwargs):
-#         kwargs['instance'] = User.objects.prefetch_related('organization').get(
-#             username=self.request.user)
-#         user = User.objects.get(username=self.request.user)
-#         context = super(UpdateView, self).get_context_data(**kwargs)
-#         context['username'] = self.request.user
-#         if context['username']:
-#             context['instance'] = context['form'].instance
-#         # submissions = core_models.Submission.objects.filter(user=self.request.user)
-#         context["submissions"] = user.collaboration_set.select_related(
-#             "submission").all().order_by("-submission__created")
-#         context["active_tab"] = self.request.GET.get("tab")
-#         return context
-
-#     def get_form_kwargs(self):
-#         kwargs = super(UpdateView, self).get_form_kwargs()
-#         kwargs['instance'] = User.objects.prefetch_related('organization').get(
-#             username=self.request.user)
-#         return kwargs
-
-#     def form_valid(self, form):
-#         form.save()
-#         return super(UpdateView, self).form_valid(form)
-
-#     def get_form(self):
-#         form = super(UpdateView, self).get_form()
-#         form.fields["username"].disabled = True
-#         form.fields["username"].help_text = ""
-#         form.fields["username"].required = False
-#         form.fields["email"].disabled = True
-#         return form
