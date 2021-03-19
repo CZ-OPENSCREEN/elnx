@@ -1,6 +1,7 @@
 import json
 import datetime
 import re
+import types
 
 from bitarray import bitarray
 from bitarray.util import ba2hex
@@ -38,6 +39,10 @@ class Login(View):
         })
 
 
+STRINGS = (models.CharField, models.TextField)
+NUMBERS = (models.IntegerField, models.FloatField)
+DATES = (models.DateTimeField, models.DateField)
+
 class Browse(TemplateView):
 
     template_name = "browse.html"
@@ -45,6 +50,7 @@ class Browse(TemplateView):
     model = None
     app_namespace = None
     row_component = "Default"
+    filters = {}
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -55,6 +61,7 @@ class Browse(TemplateView):
             "rowComponent": self.row_component,
             "getFilters": reverse(f"{self.app_namespace}:get-filters"),
             "filter": reverse(f"{self.app_namespace}:filter", args=("0000", )),
+            "sort": reverse(f"{self.app_namespace}:sort", args=("0000", )),
         })
 
         return context
@@ -76,7 +83,8 @@ class Browse(TemplateView):
             path("objects", cls.get_objects, name="get-objects"),
             path("idlist", cls.idlist, name="idlist"),
             path("filter/<str:name>", cls.filter, name="filter"),
-            path("filters", cls.list_filters, name="get-filters"),
+            path("filters", cls.get_filters, name="get-filters"),
+            path("sort/<str:name>", cls.sort_records, name="sort"),
         ]
 
     @classmethod
@@ -95,65 +103,116 @@ class Browse(TemplateView):
         })
 
     @classmethod
-    def get_filters(cls):
+    def get_all_filters(cls):
         filters = cls.default_filters()
         filters.update(cls.filters)
         return {k: v for k, v in filters.items() if v is not None}
 
+    @staticmethod
+    def serialize_filter(f):
+        return {
+            k: v for k, v in f.items()
+            if not isinstance(v, types.FunctionType)
+        }
+
     @classmethod
-    def list_filters(cls, req):
-        flist = list(cls.get_filters().values())
-        flist.sort(key=lambda f: f["label"])
-        return JsonResponse({
-            "filters": [
-                {
-                    k: v for k, v in f.items()
-                    if k != "filter"
-                } for f in flist
-            ]
-        })
+    def get_filters(cls, req):
+        action = req.GET.get("action", "list")
+        if action == "list":
+            flist = list(cls.get_all_filters().values())
+            flist.sort(key=lambda f: f["label"])
+            return JsonResponse({
+                "filters": [
+                    cls.serialize_filter(f) for f in flist
+                ]
+            })
+        elif action == "filter":
+            filters = json.loads(req.GET.get("filters", "[]"))
+            ids = cls.get_ids()
+            res = []
+            for jsf in filters:
+                f, bfp, data = cls._filter(ids, jsf["name"], jsf["value"])
+                f = cls.serialize_filter(f)
+                f["bfp"] = bfp
+                if data:
+                    f["data"] = data
+                f["value"] = jsf["value"]
+                res.append(f)
+                # fres = {
+                #     "bfp": bfp
+                # }
+                # if data:
+                #     fres["data"] = data
+                # res.append({
+                #     "filter": cls.serialize_filter(f),
+                #     "result": fres,
+                # })
+            return JsonResponse({
+                "filters": res
+            })
+
+    @classmethod
+    def get_filter(cls, name):
+        if name in cls.filters:
+            return cls.filters[name]
+        field = cls.model._meta.get_field(name)
+
+        def base_sort():
+            return []
+        sort = base_sort
+        ftype, fc, extra = None, None, {}
+        if isinstance(field, STRINGS):
+            ftype = "str"
+            fc = cls.filter_attr_string
+            if isinstance(field, models.CharField):
+                sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        elif isinstance(field, NUMBERS):
+            ftype = "num"
+            fc = cls.filter_attr_num
+            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        elif isinstance(field, models.ForeignKey):
+            ftype = "select"
+            model = field.related_model
+            extra["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
+            fc = cls.filter_fk
+        elif isinstance(field, DATES):
+            ftype = "date"
+            fc = cls.filter_attr_date
+            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        else:
+            return False
+
+        fr = {
+            "name": field.name,
+            "label": field.verbose_name,
+            "type": ftype,
+            "sort": sort,
+            "sortable": sort is not base_sort,
+            "filter": cls.fc_attr_factory(fc, field.name),
+        }
+        if field.choices:
+            fr["choices"] = field.choices
+        fr.update(extra)
+        return fr
 
     @classmethod
     def default_filters(cls):
         res = {}
-        strings = (models.CharField, models.TextField)
-        numbers = (models.IntegerField, models.FloatField)
-        dates = (models.DateTimeField, models.DateField)
         for field in cls.model._meta.fields:
-            ftype, fc, extra = None, None, {}
-            if isinstance(field, strings):
-                ftype = "str"
-                fc = cls.filter_attr_string
-            elif isinstance(field, numbers):
-                ftype = "num"
-                fc = cls.filter_attr_num
-            elif isinstance(field, models.ForeignKey):
-                ftype = "select"
-                model = field.related_model
-                extra["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
-                fc = cls.filter_fk
-            elif isinstance(field, dates):
-                ftype = "date"
-                fc = cls.filter_attr_date
-
-            fr = {
-                "name": field.name,
-                "label": field.verbose_name,
-                "type": ftype,
-                "filter": cls.filter_factory(fc, field.name)
-            }
-            if field.choices:
-                fr["choices"] = field.choices
-            fr.update(extra)
-            res[field.name] = fr
-
+            f = cls.get_filter(field.name)
+            if f:
+                res[field.name] = f
         return res
 
     @staticmethod
-    def filter_factory(fc, attr):
+    def fc_attr_factory(fc, attr):
         def ret(**kwargs):
             return fc(attr, **kwargs)
         return ret
+
+    @classmethod
+    def sort_attr(cls, attr):
+        return list(cls.model.objects.all().order_by(attr).values_list("pk", flat=True))
 
     @classmethod
     def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
@@ -193,16 +252,38 @@ class Browse(TemplateView):
         return cls.filter_attr_num(attr, date, date2, mode, **kwargs)
 
     @classmethod
-    def filter(cls, req, name):
-        params = json.loads(req.GET.get("params", "{}"))
-        ids = set(cls.get_filters()[name]["filter"](**params))
-        arr = [id in ids for id in cls.get_ids()]
+    def _filter(cls, ids, name, params):
+        f = cls.get_filter(name)
+        data = None
+        res = f["filter"](**params)
+        if isinstance(res, tuple):
+            res, data = res
+        res = set(res)
+        arr = [id in res for id in ids]
         arr.extend([False for x in range(4 - (len(arr) % 4))])
         arr.reverse()
         ba = bitarray(arr)
+        bfp = f"0x{ba2hex(ba)}"
+        return f, bfp, data
 
+    @classmethod
+    def filter(cls, req, name):
+        params = json.loads(req.GET.get("params", "{}"))
+        ids = cls.get_ids()
+        f, bfp, data = cls._filter(ids, name, params)
+        res = {
+            "bfp": bfp
+        }
+        if data:
+            res["data"] = data
+
+        return JsonResponse(res)
+
+    @classmethod
+    def sort_records(cls, req, name):
+        res = cls.get_filter(name)["sort"]()
         return JsonResponse({
-            "bfp": f"0x{ba2hex(ba)}"
+            "sorted": res,
         })
 
 
