@@ -292,6 +292,11 @@ def model_autocomplete(req):
     app, model_name = m.split(".")
     app = apps.get_app_config(app)
     model = app.get_model(model_name)
+    pk = req.GET.get("pk")
+    if pk:
+        return JsonResponse({
+            "object": model.objects.get(pk=pk).as_json()
+        })
     query = req.GET["q"]
     get_all = False
     if query == "__GET__":
