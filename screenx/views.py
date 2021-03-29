@@ -192,6 +192,9 @@ class Browse(TemplateView):
         }
         if field.choices:
             fr["choices"] = field.choices
+
+        if field.null:
+            fr["null"] = True
         fr.update(extra)
         return fr
 
@@ -235,10 +238,22 @@ class Browse(TemplateView):
 
     @classmethod
     def filter_fk(cls, attr, value, **kwargs):
-        return cls.model.objects.filter(**{attr: value}).values_list("pk", flat=True)
+        if value is None:
+            fil = {
+                f"{attr}__isnull": True,
+            }
+        else:
+            fil = {
+                attr: value
+            }
+        return cls.model.objects.filter(**fil).values_list("pk", flat=True)
 
     @classmethod
-    def filter_attr_date(cls, attr, date, date2=None, mode="exact", **kwargs):
+    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
+        if mode == "null":
+            return cls.model.objects.filter(
+                **{f"{attr}__isnull": True}
+            ).values_list("pk", flat=True)
         fmt = "%Y/%m/%d"
         date = datetime.datetime.strptime(date, fmt)
         date2 = datetime.datetime.strptime(date2, fmt) if date2 else None
