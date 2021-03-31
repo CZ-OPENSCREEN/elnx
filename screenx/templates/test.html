@@ -4,5 +4,8 @@
 
 
 {% block extra_js %}
+    <script>
+        document.cfg = {{browseCfg|safe}};
+    </script>
     {% render_bundle 'hello' %}
 {% endblock %}

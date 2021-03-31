@@ -52,17 +52,29 @@ class Browse(TemplateView):
     row_component = "Default"
     filters = {}
 
+    @classmethod
+    def browse_cfg(cls):
+        return {
+            "idlist": reverse(f"{cls.app_namespace}:idlist"),
+            "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+            "rowComponent": cls.row_component,
+            "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
+            "filter": reverse(f"{cls.app_namespace}:filter", args=("0000", )),
+            "sort": reverse(f"{cls.app_namespace}:sort", args=("0000", )),
+        }
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["bundle"] = self.bundle
-        context["browseCfg"] = json.dumps({
-            "idlist": reverse(f"{self.app_namespace}:idlist"),
-            "getObjects": reverse(f"{self.app_namespace}:get-objects"),
-            "rowComponent": self.row_component,
-            "getFilters": reverse(f"{self.app_namespace}:get-filters"),
-            "filter": reverse(f"{self.app_namespace}:filter", args=("0000", )),
-            "sort": reverse(f"{self.app_namespace}:sort", args=("0000", )),
-        })
+        # context["browseCfg"] = json.dumps({
+        #     "idlist": reverse(f"{self.app_namespace}:idlist"),
+        #     "getObjects": reverse(f"{self.app_namespace}:get-objects"),
+        #     "rowComponent": self.row_component,
+        #     "getFilters": reverse(f"{self.app_namespace}:get-filters"),
+        #     "filter": reverse(f"{self.app_namespace}:filter", args=("0000", )),
+        #     "sort": reverse(f"{self.app_namespace}:sort", args=("0000", )),
+        # })
+        context["browseCfg"] = json.dumps(self.browse_cfg())
 
         return context
 
@@ -95,9 +107,11 @@ class Browse(TemplateView):
     def get_objects(cls, req):
         res = []
         ids = req.GET.getlist("ids[]")
+        id2idx = {id: idx for idx, id in enumerate(ids)}
         for obj in cls.model.objects.filter(pk__in=ids).select_related():
             res.append(obj.as_json())
         cls.get_objects_post(res)
+        res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "objects": res,
         })
