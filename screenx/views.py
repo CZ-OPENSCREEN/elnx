@@ -45,7 +45,8 @@ DATES = (models.DateTimeField, models.DateField)
 
 class Browse(TemplateView):
 
-    template_name = "browse.html"
+    # template_name = "browse.html"
+    template_name = "base.html"
     bundle = "browse"
     model = None
     app_namespace = None
@@ -74,7 +75,10 @@ class Browse(TemplateView):
         #     "filter": reverse(f"{self.app_namespace}:filter", args=("0000", )),
         #     "sort": reverse(f"{self.app_namespace}:sort", args=("0000", )),
         # })
-        context["browseCfg"] = json.dumps(self.browse_cfg())
+        # context["browseCfg"] = json.dumps(self.browse_cfg())
+        context["js_data"] = {
+            "browseCfg": json.dumps(self.browse_cfg())
+        }
 
         return context
 
@@ -152,21 +156,15 @@ class Browse(TemplateView):
                     f["data"] = data
                 f["value"] = jsf["value"]
                 res.append(f)
-                # fres = {
-                #     "bfp": bfp
-                # }
-                # if data:
-                #     fres["data"] = data
-                # res.append({
-                #     "filter": cls.serialize_filter(f),
-                #     "result": fres,
-                # })
             return JsonResponse({
                 "filters": res
             })
 
     @classmethod
     def get_filter(cls, name):
+        if name == "pk":
+            name = cls.model._meta.pk.name
+
         if name in cls.filters:
             return cls.filters[name]
         field = cls.model._meta.get_field(name)
