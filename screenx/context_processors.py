@@ -1,7 +1,11 @@
 import json
+from collections import defaultdict
 
 from django.urls import reverse
 from django_utils.urls import user_view_permission
+from django.contrib.messages import (
+    get_messages, success as msgs, warning as msgw, error as msge, SUCCESS, ERROR, WARNING
+)
 # from django.conf import settings
 
 NAVIGATION = [
@@ -65,7 +69,15 @@ def navigation(req):
                 nav_item["label"] = label
 
             res.append(nav_item)
+
     user = req.user
+
+    messages = defaultdict(list)
+    levels = set(['success', 'warning', 'error'])
+    for msg in get_messages(req):
+        lt = msg.level_tag
+        if lt in levels:
+            messages[lt].append(msg.message)
 
     return {
         'user_json': json.dumps(
@@ -76,4 +88,5 @@ def navigation(req):
             } if user and not user.is_anonymous else None
         ),
         'navigation_json': json.dumps(res),
+        'messages_js': json.dumps(messages)
     }

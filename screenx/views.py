@@ -14,6 +14,7 @@ from django.urls import reverse, path, reverse_lazy
 from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
+from django.contrib.messages import success as msgs
 
 from . import forms
 
@@ -67,15 +68,6 @@ class Browse(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["bundle"] = self.bundle
-        # context["browseCfg"] = json.dumps({
-        #     "idlist": reverse(f"{self.app_namespace}:idlist"),
-        #     "getObjects": reverse(f"{self.app_namespace}:get-objects"),
-        #     "rowComponent": self.row_component,
-        #     "getFilters": reverse(f"{self.app_namespace}:get-filters"),
-        #     "filter": reverse(f"{self.app_namespace}:filter", args=("0000", )),
-        #     "sort": reverse(f"{self.app_namespace}:sort", args=("0000", )),
-        # })
-        # context["browseCfg"] = json.dumps(self.browse_cfg())
         context["js_data"] = {
             "browseCfg": json.dumps(self.browse_cfg())
         }
@@ -103,18 +95,24 @@ class Browse(TemplateView):
             path("sort/<str:name>", cls.sort_records, name="sort"),
         ]
 
-    @classmethod
-    def get_objects_post(cls, objects):
-        pass
+    # @classmethod
+    # def get_objects_post(cls, objects):
+    #     pass
+
+    # key: function(objs) - enrich objects
+    objects_enrich = {}
 
     @classmethod
     def get_objects(cls, req):
         res = []
         ids = req.GET.getlist("ids[]")
+        enrich = req.GET.getlist("enrich[]")
         id2idx = {id: idx for idx, id in enumerate(ids)}
         for obj in cls.model.objects.filter(pk__in=ids).select_related():
             res.append(obj.as_json())
-        cls.get_objects_post(res)
+        for e in enrich:
+            # cls.get_objects_post(res)
+            cls.enrich[e](res)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "objects": res,
@@ -173,7 +171,10 @@ class Browse(TemplateView):
             return []
         sort = base_sort
         ftype, fc, extra = None, None, {}
-        if isinstance(field, STRINGS):
+        if field.unique:
+            ftype = "id"
+            fc = cls.filter_id
+        elif isinstance(field, STRINGS):
             ftype = "str"
             fc = cls.filter_attr_string
             if isinstance(field, models.CharField):
@@ -259,6 +260,19 @@ class Browse(TemplateView):
                 attr: value
             }
         return cls.model.objects.filter(**fil).values_list("pk", flat=True)
+
+    @classmethod
+    def filter_id(cls, attr, values, **kwargs):
+        v2idx = {}
+        for idx, val in enumerate(values):
+            v2idx[val] = idx
+        res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
+
+        ids = [x[0] for x in res]
+        res.sort(key=lambda x: v2idx[str(x[1])])
+        ids_order = [x[0] for x in res]
+
+        return ids, {"ids": ids_order}
 
     @classmethod
     def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
@@ -385,3 +399,8 @@ class ProfileUpdate(UpdateView):
         form.fields["username"].required = False
         form.fields["email"].disabled = True
         return form
+
+    def form_valid(self, form):
+        ret = super().form_valid(form)
+        msgs(self.request, "Profile was updated")
+        return ret
