@@ -135,7 +135,7 @@ class Browse(TemplateView):
     def get_filters(cls, req):
         action = req.GET.get("action", "list")
         if action == "list":
-            flist = list(cls.get_all_filters().values())
+            flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
             flist.sort(key=lambda f: f["label"])
             return JsonResponse({
                 "filters": [
@@ -147,12 +147,12 @@ class Browse(TemplateView):
             ids = cls.get_ids()
             res = []
             for jsf in filters:
-                f, bfp, data = cls._filter(ids, jsf["name"], jsf["value"])
+                f, bfp, data = cls._filter(ids, jsf["name"], jsf.get("value", {}))
                 f = cls.serialize_filter(f)
                 f["bfp"] = bfp
                 if data:
                     f["data"] = data
-                f["value"] = jsf["value"]
+                f["value"] = jsf.get("value", {})
                 res.append(f)
             return JsonResponse({
                 "filters": res
@@ -264,6 +264,8 @@ class Browse(TemplateView):
     @classmethod
     def filter_id(cls, attr, values, **kwargs):
         v2idx = {}
+        if isinstance(values, str):
+            values = [v for v in re.split(",| |\n", values) if v]
         for idx, val in enumerate(values):
             v2idx[val] = idx
         res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
@@ -296,6 +298,7 @@ class Browse(TemplateView):
     def _filter(cls, ids, name, params):
         f = cls.get_filter(name)
         data = None
+        print(f["filter"])
         res = f["filter"](**params)
         if isinstance(res, tuple):
             res, data = res
