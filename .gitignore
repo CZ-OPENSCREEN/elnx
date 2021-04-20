@@ -1,5 +1,7 @@
 *.pyc
 
+/media
+
 /screenx/static/vue
 /db.sqlite3
 /django_utils
