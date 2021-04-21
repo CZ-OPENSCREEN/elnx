@@ -88,5 +88,5 @@ def navigation(req):
             } if user and not user.is_anonymous else None
         ),
         'navigation_json': json.dumps(res),
-        'messages_js': json.dumps(messages)
+        'messages_js': json.dumps(messages),
     }

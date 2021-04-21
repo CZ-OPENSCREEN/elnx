@@ -107,9 +107,13 @@ class Browse(TemplateView):
         res = []
         ids = req.GET.getlist("ids[]")
         enrich = req.GET.getlist("enrich[]")
+        fk = bool(int(req.GET.get("fk", "1")))
         id2idx = {id: idx for idx, id in enumerate(ids)}
-        for obj in cls.model.objects.filter(pk__in=ids).select_related():
-            res.append(obj.as_json())
+        query = cls.model.objects.filter(pk__in=ids)
+        if fk:
+            query = query.select_related()
+        for obj in query:
+            res.append(obj.as_json(fk))
         for e in enrich:
             # cls.get_objects_post(res)
             cls.enrich[e](res)
