@@ -1,6 +1,7 @@
 *.pyc
 
 /media
+/uwsgi
 
 /screenx/static/vue
 /db.sqlite3
