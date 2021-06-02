@@ -15,6 +15,9 @@ from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success as msgs
+from django.views.decorators.http import require_http_methods
+from django.template.response import TemplateResponse
+from django.http import Http404
 
 from . import forms
 
@@ -44,14 +47,15 @@ STRINGS = (models.CharField, models.TextField)
 NUMBERS = (models.IntegerField, models.FloatField)
 DATES = (models.DateTimeField, models.DateField)
 
+
 class Browse(TemplateView):
 
-    # template_name = "browse.html"
     template_name = "base.html"
     bundle = "browse"
     model = None
     app_namespace = None
     row_component = "Default"
+    detail_component = "Default"
     filters = {}
 
     @classmethod
@@ -59,6 +63,8 @@ class Browse(TemplateView):
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
             "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+            "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+            "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "rowComponent": cls.row_component,
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000", )),
@@ -89,11 +95,27 @@ class Browse(TemplateView):
         return [
             path("", cls.as_view(), name="browse"),
             path("objects", cls.get_objects, name="get-objects"),
+            path("save", cls.save_objects, name="save-objects"),
             path("idlist", cls.idlist, name="idlist"),
             path("filter/<str:name>", cls.filter, name="filter"),
             path("filters", cls.get_filters, name="get-filters"),
             path("sort/<str:name>", cls.sort_records, name="sort"),
+            path("detail/<int:pk>", cls.detail, name="detail"),
         ]
+
+    @classmethod
+    def detail(cls, req, **kwargs):
+        query = cls.model.objects.filter(pk=kwargs["pk"])
+        objects = cls.list_objects(query, [e for e in cls.objects_enrich])
+        if objects:
+            context = {"bundle": "detail",
+                       "js_data": {
+                           "browseCfg": json.dumps(cls.browse_cfg()),
+                           "object": json.dumps(objects[0])
+                       }}
+            return TemplateResponse(req, cls.template_name, context)
+        else:
+            raise Http404
 
     # @classmethod
     # def get_objects_post(cls, objects):
@@ -103,13 +125,8 @@ class Browse(TemplateView):
     objects_enrich = {}
 
     @classmethod
-    def get_objects(cls, req):
+    def list_objects(cls, query, enrich, fk=True):
         res = []
-        ids = req.GET.getlist("ids[]")
-        enrich = req.GET.getlist("enrich[]")
-        fk = bool(int(req.GET.get("fk", "1")))
-        id2idx = {id: idx for idx, id in enumerate(ids)}
-        query = cls.model.objects.filter(pk__in=ids)
         if fk:
             query = query.select_related()
         for obj in query:
@@ -117,9 +134,38 @@ class Browse(TemplateView):
         for e in enrich:
             # cls.get_objects_post(res)
             cls.enrich[e](res)
+        return res
+
+    @classmethod
+    def get_objects(cls, req):
+        ids = req.GET.getlist("ids[]")
+        enrich = req.GET.getlist("enrich[]")
+        fk = bool(int(req.GET.get("fk", "1")))
+        id2idx = {id: idx for idx, id in enumerate(ids)}
+        query = cls.model.objects.filter(pk__in=ids)
+        res = cls.list_objects(query, enrich, fk)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "objects": res,
+        })
+
+    @classmethod
+    def save_objects(cls, req):
+        if req.method != 'POST':
+            raise
+        json_req = json.loads(req.body.decode("utf-8"))
+        json_objects = json_req.get("json_objects", [])
+        saved_ids = []
+        if json_objects:  # and request.user.has_perm('app.add_model/edit')
+            for json_object in json_objects:
+                ob = cls.model.from_json(json_object)
+                ob.save()
+                saved_ids.append(ob.pk)
+        query = cls.model.objects.filter(pk__in=saved_ids)
+        res = cls.list_objects(query, [e for e in cls.objects_enrich])
+        return JsonResponse({
+            "saved": True,
+            "json_objects": res
         })
 
     @classmethod
