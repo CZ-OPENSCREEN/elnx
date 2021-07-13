@@ -116,7 +116,7 @@ class Browse(TemplateView):
             res.append(obj.as_json(fk))
         for e in enrich:
             # cls.get_objects_post(res)
-            cls.enrich[e](res)
+            cls.enrich[e](res, cls.model)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "objects": res,
