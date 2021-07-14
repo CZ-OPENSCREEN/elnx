@@ -100,7 +100,7 @@ class Browse(TemplateView):
     #     pass
 
     # key: function(objs) - enrich objects
-    objects_enrich = {}
+    enrich = {}
 
     @classmethod
     def get_objects(cls, req):
