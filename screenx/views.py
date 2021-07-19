@@ -122,7 +122,7 @@ class Browse(TemplateView):
     #     pass
 
     # key: function(objs) - enrich objects
-    objects_enrich = {}
+    enrich = {}
 
     @classmethod
     def list_objects(cls, query, enrich, fk=True):
@@ -144,6 +144,7 @@ class Browse(TemplateView):
         id2idx = {id: idx for idx, id in enumerate(ids)}
         query = cls.model.objects.filter(pk__in=ids)
         res = cls.list_objects(query, enrich, fk)
+        cls.enrich[e](res, cls.model)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "objects": res,

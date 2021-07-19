@@ -22,6 +22,8 @@ def navigation(req):
     rm = req.resolver_match
     view_name = rm.view_name
     app_name = rm.app_name if rm.app_name else None
+    if app_name:
+        app_name = app_name.split(":")[0]
 
     for name, label, logged, icon in NAVIGATION:
         lfc = None
