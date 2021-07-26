@@ -40,7 +40,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'webpack_loader',
     'screenx',
-    'sxcm.apps.CompoundManagementConfig'
+    'sxcm.apps.CompoundManagementConfig',
+    'sxassay.apps.AssayConfig',
 ]
 
 MIDDLEWARE = [

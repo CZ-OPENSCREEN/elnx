@@ -2,11 +2,13 @@ import json
 import datetime
 import re
 import types
+import os
+import tempfile
 
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.generic import TemplateView, UpdateView
 from django.views import View
 from django.apps import apps
@@ -411,3 +413,43 @@ class ProfileUpdate(UpdateView):
         ret = super().form_valid(form)
         msgs(self.request, "Profile was updated")
         return ret
+
+
+class BigRequest(View):
+
+    def get(self, req):
+        dpath = tempfile.mkdtemp("bigrequest")
+        d = os.path.split(dpath)[1]
+        return JsonResponse({
+            "dir": d
+        })
+
+    def post(self, req):
+        name = req.POST["name"]
+        data = req.POST["data"]
+        d = req.POST["dir"]
+        with open(os.path.join(tempfile.gettempdir(), d, f"{name}.json"), "w") as w:
+            w.write(data)
+        return JsonResponse({
+            "msg": "ok",
+        })
+
+
+def attachment(req, aid):
+    obj = models.Attachment.objects.get(pk=aid)
+    resp = HttpResponse(obj.file.read())
+    fn = os.path.split(obj.file.name)[-1]
+    resp["Content-Disposition"] = f'attachment; filename={fn}'
+    return resp
+
+
+class TestView(TemplateView):
+    template_name = "base.html"
+
+    def get_context_data(self, **kwargs):
+        res = super().get_context_data(**kwargs)
+        res["bundle"] = "hello"
+        # res["js_data"] = {
+        #     "cfg": json.dumps(SampleBrowse.browse_cfg()),
+        # }
+        return res
