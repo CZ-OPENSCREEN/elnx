@@ -20,6 +20,8 @@ from django.contrib.messages import success as msgs
 
 from . import forms
 
+from sxcm import models as cm_models
+
 User = get_user_model()
 
 
@@ -436,7 +438,7 @@ class BigRequest(View):
 
 
 def attachment(req, aid):
-    obj = models.Attachment.objects.get(pk=aid)
+    obj = cm_models.Attachment.objects.get(pk=aid)
     resp = HttpResponse(obj.file.read())
     fn = os.path.split(obj.file.name)[-1]
     resp["Content-Disposition"] = f'attachment; filename={fn}'
