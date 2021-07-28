@@ -1,9 +1,52 @@
+import datetime
+import json
+
 from django.db import models
+from django.contrib.auth import models as auth_models
+from django.conf import settings
+from django_utils.middleware import get_current_request
+from django.core import signing
+from django.urls import reverse
+
+from ontology.utils import get_ontology
+
+REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
+
+
+
+def field_to_component(field):
+    cls = type(field)
+    if issubclass(cls, models.ForeignKey):
+        print(field.related_model)
+        if issubclass(field.related_model, ScreenxModel):
+            return field.related_model.component
+        else:
+            return "WhoKnows"
+    elif issubclass(cls, models.CharField):
+        return "String"
+    elif issubclass(cls, models.TextField):
+        return "Text"
+    elif issubclass(cls, models.IntegerField):
+        return "Integer"
+    elif issubclass(cls, models.FloatField):
+        return "Float"
+    elif issubclass(cls, models.DateField):
+        return "Date"
+    elif issubclass(cls, models.DateTimeField):
+        return "DateTime"
+    else:
+        return "WhoKnows"
+
+def fields(cls):
+    return {f.name: {"label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name, "editable": f.name in cls.editable_fields, "fk": isinstance(f, models.ForeignKey), "component": field_to_component(f)} for f in cls._meta.get_fields()}
+
 
 class ScreenxModel(models.Model):
 
     class Meta:
         abstract = True
+    component = "DefaultComponent"
+    editable_fields = []
 
     def as_json(self, follow_fk=True):
         res = {}
@@ -18,12 +61,159 @@ class ScreenxModel(models.Model):
                         res[field.name] = fobj.as_json(False)
             else:
                 val = getattr(self, field.name)
-                if isinstance(val, (str, int, float)):
+                if isinstance(val, (str, int, float, bool)):
                     add = True
                     res[field.name] = val
+                elif isinstance(val, (datetime.datetime)):
+                    add = True
+                    res[field.name] = val.isoformat()
             if add:
-                labels[field.name] = field.verbose_name
+                labels[field.name] = str(field.verbose_name)
             res["_label"] = str(self)
             res["_labels"] = labels
             res["pk"] = self.pk
+        return res
+
+    @classmethod
+    def from_json(cls, res, follow_fk=False):
+        if res.get("pk") or res.get("id"):
+            obj = cls.objects.get(pk=res.get("pk", res.get("id")))
+        else:
+            obj = cls()
+
+        fields = {field.name: field for field in cls._meta.fields}
+        for field, value in res.items():
+            if field in ("pk", "id"):
+                pass
+            elif field not in fields:
+                pass
+            elif isinstance(fields[field], models.ForeignKey):
+                pass
+            elif field in cls.editable_fields:
+                setattr(obj, field, value)
+            else:
+                pass
+        return obj
+
+
+class Timestamps(ScreenxModel):
+    class Meta:
+        abstract = True
+
+    created = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Date created",
+    )
+    modified = models.DateTimeField(
+        auto_now=True,
+        verbose_name="Date modified",
+    )
+
+
+class UserManager(auth_models.UserManager):
+
+    def get_by_natural_key(self, username):
+        return self.get(username=username)
+
+
+class User(ScreenxModel, auth_models.AbstractUser):
+
+    objects = UserManager()
+
+    email = models.EmailField(
+        blank=True,
+        unique=True,
+        null=True,
+        default=None
+    )
+
+    @property
+    def fullname(self):
+        names = [x for x in [self.first_name, self.last_name] if x]
+        if names:
+            return " ".join(names)
+        else:
+            return self.username
+
+    def __str__(self):
+        return self.fullname or self.username
+
+    # Could be solved with new field class as mentioned at
+    # https://medium.com/@bramblexu/django-allow-null-for-certain-model-filed-with-blank-and-null-b0f402eeca7e
+    # AbstractUser has some BaseUseManager
+    # which call normalize_email method that changes None to ''
+    def save(self, *args, **kwargs):
+        if self.email == '':
+            self.email = None
+        super(User, self).save(*args, **kwargs)
+
+    def get_activation_key(self):
+        """
+        Generate the activation key which will be emailed to the user.
+        """
+        return signing.dumps(
+            obj=self.get_username(),
+            salt=REGISTRATION_SALT
+        )
+
+    def get_activation_url(self):
+        return f"""{get_current_request().build_absolute_uri('/')[:-1].strip("/")}{reverse(
+            'users:activate', kwargs={'activation_key': self.get_activation_key()}
+        )}"""
+
+
+    def natural_key(self):
+        return self.username,
+    natural_key.dependencies = ['users.organization']
+
+    def __str__(self):
+        return f"{self.username}"
+
+    def as_json(self, follow_fk=True):
+        res = super().as_json()
+        del res["_labels"]["password"]
+        del res["password"]
+        res["fullname"] = self.fullname
+        return res
+
+class ParameterBase(models.Model):
+
+    class Meta:
+        abstract = True
+
+    name = models.CharField(
+        max_length=128,
+        default="",
+    )
+
+    ontology = models.CharField(
+        max_length=128,
+        null=True,
+    )
+
+    iri = models.CharField(
+        max_length=255,
+        null=True,
+    )
+
+    label = models.CharField(
+        max_length=255,
+        default="",
+    )
+
+    def as_json(self):
+        res = {}
+        for n in ["name", "ontology", "iri", "label"]:
+            res[n] = getattr(self, n)
+        if self.ontology:
+            get_accession = get_ontology(self.ontology)["accession"]
+            ontology = get_ontology(self.ontology)["ontology"]
+            term = ontology[self.iri]
+            accession = None
+            try:
+                accession = term.id.first()
+            except AttributeError:
+                accession = get_accession(self.iri)
+            res["accession"] = accession
+
         return res

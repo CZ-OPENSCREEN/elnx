@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     'screenx',
     'sxcm.apps.CompoundManagementConfig',
     'sxassay.apps.AssayConfig',
+    'sxpm',
+    'ontology'
 ]
 
 MIDDLEWARE = [
@@ -82,11 +84,18 @@ WSGI_APPLICATION = 'screenx.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+        'NAME': 'screenx',
+        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'USER': '***REMOVED***',
+        'PASSWORD': '***REMOVED***',
+        'TEST': {
+            'NAME': 'screenx_demo',
+        },
+        'ATOMIC_REQUESTS': True,
+    },
 }
 
+AUTH_USER_MODEL = 'screenx.User'
 
 # Password validation
 # https://docs.djangoproject.com/en/3.1/ref/settings/#auth-password-validators

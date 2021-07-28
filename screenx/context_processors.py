@@ -11,6 +11,8 @@ from django.contrib.messages import (
 NAVIGATION = [
     ("samples:browse", "Samples", None, "fa fa-flask"),
     ("plates:browse", "Plates", None, "fal fa-table"),
+    ("projects:browse", "Projects", None, "fa fa-project-diagram"),
+    ("experiments:browse", "Experiments", None, "fa fa-vials"),
     ("admin:index", "_Admin", lambda usr: usr.is_superuser or usr.is_staff,
         "fa fa-users-cog"),
 ]
