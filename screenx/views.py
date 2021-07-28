@@ -20,6 +20,7 @@ from django.template.response import TemplateResponse
 from django.http import Http404
 
 from . import forms
+from .models import field_to_component, fields
 
 User = get_user_model()
 
@@ -55,7 +56,7 @@ class Browse(TemplateView):
     model = None
     app_namespace = None
     row_component = "Default"
-    detail_component = "Default"
+    detail_component = "DetailComponent"
     filters = {}
 
     @classmethod
@@ -66,9 +67,11 @@ class Browse(TemplateView):
             "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "rowComponent": cls.row_component,
+            "detailComponent": cls.detail_component,
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000", )),
             "sort": reverse(f"{cls.app_namespace}:sort", args=("0000", )),
+            "components": fields(cls.model)
         }
 
     def get_context_data(self, **kwargs):
@@ -106,7 +109,7 @@ class Browse(TemplateView):
     @classmethod
     def detail(cls, req, **kwargs):
         query = cls.model.objects.filter(pk=kwargs["pk"])
-        objects = cls.list_objects(query, [e for e in cls.objects_enrich])
+        objects = cls.list_objects(query, [e for e in cls.enrich])
         if objects:
             context = {"bundle": "detail",
                        "js_data": {
@@ -133,7 +136,7 @@ class Browse(TemplateView):
             res.append(obj.as_json(fk))
         for e in enrich:
             # cls.get_objects_post(res)
-            cls.enrich[e](res)
+            cls.enrich[e](res, cls.model)
         return res
 
     @classmethod
@@ -144,7 +147,8 @@ class Browse(TemplateView):
         id2idx = {id: idx for idx, id in enumerate(ids)}
         query = cls.model.objects.filter(pk__in=ids)
         res = cls.list_objects(query, enrich, fk)
-        cls.enrich[e](res, cls.model)
+
+        # cls.enrich[e](res, cls.model)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "objects": res,
@@ -163,7 +167,7 @@ class Browse(TemplateView):
                 ob.save()
                 saved_ids.append(ob.pk)
         query = cls.model.objects.filter(pk__in=saved_ids)
-        res = cls.list_objects(query, [e for e in cls.objects_enrich])
+        res = cls.list_objects(query, [e for e in cls.enrich])
         return JsonResponse({
             "saved": True,
             "json_objects": res
