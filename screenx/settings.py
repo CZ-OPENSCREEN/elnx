@@ -42,7 +42,7 @@ INSTALLED_APPS = [
     'screenx',
     'sxcm.apps.CompoundManagementConfig',
     'sxassay.apps.AssayConfig',
-    'sxpm',
+    # 'sxpm',
     'ontology'
 ]
 

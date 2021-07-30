@@ -1,5 +1,4 @@
 import datetime
-import json
 
 from django.db import models
 from django.contrib.auth import models as auth_models
@@ -11,7 +10,6 @@ from django.urls import reverse
 from ontology.utils import get_ontology
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
-
 
 
 def field_to_component(field):
@@ -37,8 +35,16 @@ def field_to_component(field):
     else:
         return "WhoKnows"
 
+
 def fields(cls):
-    return {f.name: {"label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name, "editable": f.name in cls.editable_fields, "fk": isinstance(f, models.ForeignKey), "component": field_to_component(f)} for f in cls._meta.get_fields()}
+    return {
+        f.name: {
+            "label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name,
+            "editable": f.name in cls.editable_fields,
+            "fk": isinstance(f, models.ForeignKey),
+            "component": field_to_component(f)
+        } for f in cls._meta.get_fields()
+    }
 
 
 class ScreenxModel(models.Model):
@@ -161,13 +167,9 @@ class User(ScreenxModel, auth_models.AbstractUser):
             'users:activate', kwargs={'activation_key': self.get_activation_key()}
         )}"""
 
-
     def natural_key(self):
         return self.username,
     natural_key.dependencies = ['users.organization']
-
-    def __str__(self):
-        return f"{self.username}"
 
     def as_json(self, follow_fk=True):
         res = super().as_json()
