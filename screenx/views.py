@@ -168,7 +168,7 @@ class Browse(TemplateView):
         if json_objects:  # and request.user.has_perm('app.add_model/edit')
             for json_object in json_objects:
                 ob = cls.model.from_json(json_object)
-                ob.save()
+        #         ob.save()
                 saved_ids.append(ob.pk)
         query = cls.model.objects.filter(pk__in=saved_ids)
         res = cls.list_objects(query, [e for e in cls.enrich])
