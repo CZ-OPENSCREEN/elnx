@@ -61,6 +61,9 @@ class Browse(TemplateView):
     app_namespace = None
     row_component = "Default"
     detail_component = "DetailComponent"
+    pre_pagination_component = None
+    post_pagination_component = None
+    browse_enrich = []
     filters = {}
 
     @classmethod
@@ -72,6 +75,9 @@ class Browse(TemplateView):
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "rowComponent": cls.row_component,
             "detailComponent": cls.detail_component,
+            "prePaginationComponent": cls.pre_pagination_component,
+            "postPaginationComponent": cls.post_pagination_component,
+            "enrich": cls.browse_enrich,
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000", )),
             "sort": reverse(f"{cls.app_namespace}:sort", args=("0000", )),
