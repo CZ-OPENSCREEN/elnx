@@ -26,6 +26,8 @@ from .models import field_to_component, fields
 
 from sxcm import models as cm_models
 
+from django_utils.urls import path as ppath
+
 User = get_user_model()
 
 
@@ -73,24 +75,41 @@ class Browse(TemplateView):
             "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
             "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
+            "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
+            "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
+            "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
+            "add": reverse(f"{cls.app_namespace}:add"),
             "rowComponent": cls.row_component,
             "detailComponent": cls.detail_component,
             "prePaginationComponent": cls.pre_pagination_component,
             "postPaginationComponent": cls.post_pagination_component,
             "enrich": cls.browse_enrich,
-            "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-            "filter": reverse(f"{cls.app_namespace}:filter", args=("0000", )),
-            "sort": reverse(f"{cls.app_namespace}:sort", args=("0000", )),
-            "components": fields(cls.model)
+            "fields": cls.model.fields(),
+            # "components": fields(cls.model)
         }
+
+    @classmethod
+    def default_context(cls):
+        context = {"bundle": cls.bundle,
+                   "js_data": {
+                       "browseCfg": json.dumps(cls.browse_cfg())
+                   },
+                   "urls": {
+                       "idlist": reverse(f"{cls.app_namespace}:idlist"),
+                       "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+                       "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+                       "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
+                       "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
+                       "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
+                       "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
+                       "add": reverse(f"{cls.app_namespace}:add"),
+                   }
+        }
+        return context
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["bundle"] = self.bundle
-        context["js_data"] = {
-            "browseCfg": json.dumps(self.browse_cfg())
-        }
-
+        context.update(self.default_context())
         return context
 
     @classmethod
@@ -113,19 +132,23 @@ class Browse(TemplateView):
             path("filter/<str:name>", cls.filter, name="filter"),
             path("filters", cls.get_filters, name="get-filters"),
             path("sort/<str:name>", cls.sort_records, name="sort"),
-            path("detail/<int:pk>", cls.detail, name="detail"),
+            path("<int:pk>", cls.detail, name="detail"),
+            ppath("add", cls.detail, {"create": True}, name="add", perm="add_project"),
         ]
 
     @classmethod
-    def detail(cls, req, **kwargs):
-        query = cls.model.objects.filter(pk=kwargs["pk"])
-        objects = cls.list_objects(query, [e for e in cls.enrich])
-        if objects:
-            context = {"bundle": "detail",
-                       "js_data": {
-                           "browseCfg": json.dumps(cls.browse_cfg()),
-                           "object": json.dumps(objects[0])
-                       }}
+    def detail(cls, req, create=False, **kwargs):
+        if create:
+            object = cls.model().as_json()
+        else:
+            query = cls.model.objects.filter(pk=kwargs["pk"])
+            object = cls.list_objects(query, [e for e in cls.enrich])[0]
+        if object:
+            context = cls.default_context()
+            context.update({"bundle": "detail",})
+            context["js_data"].update({
+                "object": json.dumps(object)
+            })
             return TemplateResponse(req, cls.template_name, context)
         else:
             raise Http404
@@ -174,7 +197,7 @@ class Browse(TemplateView):
         if json_objects:  # and request.user.has_perm('app.add_model/edit')
             for json_object in json_objects:
                 ob = cls.model.from_json(json_object)
-        #         ob.save()
+                ob.save()
                 saved_ids.append(ob.pk)
         query = cls.model.objects.filter(pk__in=saved_ids)
         res = cls.list_objects(query, [e for e in cls.enrich])

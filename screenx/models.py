@@ -19,7 +19,7 @@ def field_to_component(field):
         if issubclass(field.related_model, ScreenxModel):
             return field.related_model.component
         else:
-            return "WhoKnows"
+            return "ForeignKey"
     elif issubclass(cls, models.CharField):
         return "String"
     elif issubclass(cls, models.TextField):
@@ -51,8 +51,21 @@ class ScreenxModel(models.Model):
 
     class Meta:
         abstract = True
-    component = "DefaultComponent"
+    component = "DefaultForeignKey"
     editable_fields = []
+
+    @classmethod
+    def fields(cls):
+        labels = {}
+        for f in cls._meta.get_fields():
+            labels[f.name] = {
+                "label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name,
+                "editable": f.name in cls.editable_fields,
+                "fk": isinstance(f, (models.ForeignKey, models.ManyToOneRel)),
+                # "component": field_to_component(f)
+            }
+        return labels
+
 
     def as_json(self, follow_fk=True):
         res = {}
@@ -60,11 +73,14 @@ class ScreenxModel(models.Model):
         for field in self._meta.fields:
             add = False
             if isinstance(field, models.ForeignKey):
-                if follow_fk:
-                    fobj = getattr(self, field.name)
+                fobj = getattr(self, field.name)
+                if follow_fk and fobj:
                     if hasattr(fobj, "as_json"):
                         add = True
                         res[field.name] = fobj.as_json(False)
+                    else:
+                        add = True
+                        res[field.name] = {"pk": fobj.pk}
             else:
                 val = getattr(self, field.name)
                 if isinstance(val, (str, int, float, bool)):
@@ -73,11 +89,14 @@ class ScreenxModel(models.Model):
                 elif isinstance(val, (datetime.datetime)):
                     add = True
                     res[field.name] = val.isoformat()
+                else:
+                    add = True
+                    res[field.name] = None
             if add:
                 labels[field.name] = str(field.verbose_name)
-            res["_label"] = str(self)
-            res["_labels"] = labels
-            res["pk"] = self.pk
+        res["_label"] = str(self)
+        res["_labels"] = labels
+        res["pk"] = self.pk
         return res
 
     @classmethod
@@ -218,4 +237,24 @@ class ParameterBase(models.Model):
                 accession = get_accession(self.iri)
             res["accession"] = accession
 
+        return res
+
+class Role(models.Model):
+    class Meta:
+        abstract = True
+
+    role = models.CharField(max_length=255)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    def as_json(self, follow_fk=True):
+        res = {"pk": self.pk}
+        for field in self._meta.fields:
+            print(field.name)
+            if isinstance(field, models.ForeignKey):
+                fobj = getattr(self, field.name)
+                if hasattr(fobj, "as_json"):
+                    add = True
+                    res[field.name] = fobj.as_json(follow_fk=False)
+            else:
+                res[field.name] = getattr(self, field.name)
         return res
