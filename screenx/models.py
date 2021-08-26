@@ -74,7 +74,10 @@ class ScreenxModel(models.Model):
             add = False
             if isinstance(field, models.ForeignKey):
                 fobj = getattr(self, field.name)
-                if follow_fk and fobj:
+                if fobj == None:
+                    res[field.name] = None
+                    add = True
+                elif follow_fk and fobj:
                     if hasattr(fobj, "as_json"):
                         add = True
                         res[field.name] = fobj.as_json(False)
@@ -108,12 +111,15 @@ class ScreenxModel(models.Model):
 
         fields = {field.name: field for field in cls._meta.fields}
         for field, value in res.items():
-            if field in ("pk", "id"):
-                pass
+            if field not in cls.editable_fields:
+                continue
+            elif field in ("pk", "id"):
+                continue
             elif field not in fields:
-                pass
+                continue
             elif isinstance(fields[field], models.ForeignKey):
-                pass
+                print(field, value.get("id"), value)
+                setattr(obj, f"{field}_id", value.get("id"))
             elif field in cls.editable_fields:
                 setattr(obj, field, value)
             else:
@@ -135,6 +141,14 @@ class Timestamps(ScreenxModel):
     )
 
 
+class Organization(models.Model):
+
+    name = models.CharField(max_length=255)
+
+    def __str__(self):
+        return self.name
+
+
 class UserManager(auth_models.UserManager):
 
     def get_by_natural_key(self, username):
@@ -151,6 +165,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
         null=True,
         default=None
     )
+
+    organization = models.ManyToManyField(Organization)
 
     @property
     def fullname(self):
@@ -188,7 +204,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     def natural_key(self):
         return self.username,
-    natural_key.dependencies = ['users.organization']
+    # natural_key.dependencies = ['users.organization']
 
     def as_json(self, follow_fk=True):
         res = super().as_json()
@@ -245,6 +261,7 @@ class Role(models.Model):
 
     role = models.CharField(max_length=255)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE)
 
     def as_json(self, follow_fk=True):
         res = {"pk": self.pk}

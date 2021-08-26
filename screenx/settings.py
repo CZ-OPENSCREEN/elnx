@@ -42,8 +42,8 @@ INSTALLED_APPS = [
     'screenx',
     'sxcm.apps.CompoundManagementConfig',
     'sxassay.apps.AssayConfig',
-    # 'sxpm',
-    'ontology'
+    'ontology',
+    'rest_framework',
 ]
 
 MIDDLEWARE = [
@@ -114,6 +114,16 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+REST_FRAMEWORK = {
+    # Use Django's standard `django.contrib.auth` permissions,
+    # or allow read-only access for unauthenticated users.
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.AllowAny',
+    ],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
+    'PAGE_SIZE': 100
+}
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 
