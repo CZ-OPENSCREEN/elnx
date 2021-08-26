@@ -17,12 +17,12 @@ from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success as msgs
-from django.views.decorators.http import require_http_methods
+# from django.views.decorators.http import require_http_methods
 from django.template.response import TemplateResponse
 from django.http import Http404
 
 from . import forms
-from .models import field_to_component, fields
+# from .models import field_to_component, fields
 
 from sxcm import models as cm_models
 
@@ -90,20 +90,21 @@ class Browse(TemplateView):
 
     @classmethod
     def default_context(cls):
-        context = {"bundle": cls.bundle,
-                   "js_data": {
-                       "browseCfg": json.dumps(cls.browse_cfg())
-                   },
-                   "urls": {
-                       "idlist": reverse(f"{cls.app_namespace}:idlist"),
-                       "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-                       "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
-                       "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
-                       "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-                       "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
-                       "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-                       "add": reverse(f"{cls.app_namespace}:add"),
-                   }
+        context = {
+            "bundle": cls.bundle,
+            "js_data": {
+                "browseCfg": json.dumps(cls.browse_cfg())
+            },
+            "urls": {
+                "idlist": reverse(f"{cls.app_namespace}:idlist"),
+                "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+                "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+                "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
+                "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
+                "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
+                "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
+                "add": reverse(f"{cls.app_namespace}:add"),
+            }
         }
         return context
 
@@ -145,7 +146,7 @@ class Browse(TemplateView):
             object = cls.list_objects(query, [e for e in cls.enrich])[0]
         if object:
             context = cls.default_context()
-            context.update({"bundle": "detail",})
+            context.update({"bundle": "detail"})
             context["js_data"].update({
                 "object": json.dumps(object)
             })
