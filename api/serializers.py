@@ -1,14 +1,7 @@
 from screenx.models import User, Timestamps
 from rest_framework import serializers
-from sxassay.models import Project, Experiment, ExperimentStage, ProjectState, ProjectType, FinancingPolicy
+from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel
 from sxcm.models import Plate
-
-class UserSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = ['id', 'username', 'email', 'fullname', 'first_name', 'last_name',
-                  'is_staff', 'is_superuser', 'is_active',
-                  'last_login', 'date_joined']
 
 
 class ScreenXSerializer(serializers.ModelSerializer):
@@ -16,6 +9,17 @@ class ScreenXSerializer(serializers.ModelSerializer):
         fields = ["id", "_label"]
 
     _label = serializers.CharField(source='__str__', read_only=True)
+
+
+class UserSerializer(ScreenXSerializer):
+    class Meta:
+        model = User
+
+        fields = ScreenXSerializer.Meta.fields + ['username', 'email', 'fullname', 'first_name', 'last_name',
+                  'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
+                  'last_login', 'date_joined'
+                  ]
+
 
 class TimestampSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
@@ -42,12 +46,12 @@ class ProjectTypeSerializer(ScreenXSerializer):
         model = ProjectType
 
 
-class ProjectStateSerializer(ScreenXSerializer):
+class ProjectStatusSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         fields = ScreenXSerializer.Meta.fields + ["name", "description"]
-        model = ProjectState
+        model = ProjectStatus
 
-class FinancingPolicySerializer(ScreenXSerializer):
+class FinancingModelSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         fields = ScreenXSerializer.Meta.fields + ["name", "description"]
-        model = FinancingPolicy
+        model = FinancingModel

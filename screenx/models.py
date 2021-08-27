@@ -15,7 +15,6 @@ REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 def field_to_component(field):
     cls = type(field)
     if issubclass(cls, models.ForeignKey):
-        print(field.related_model)
         if issubclass(field.related_model, ScreenxModel):
             return field.related_model.component
         else:
@@ -63,8 +62,7 @@ class ScreenxModel(models.Model):
                     f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name
                 ),
                 "editable": f.name in cls.editable_fields,
-                "fk": isinstance(f, (models.ForeignKey, models.ManyToOneRel)),
-                # "component": field_to_component(f)
+                "fk": isinstance(f, (models.ForeignKey, models.ManyToOneRel, models.ManyToManyField)),
             }
         return labels
 
@@ -113,18 +111,18 @@ class ScreenxModel(models.Model):
         fields = {field.name: field for field in cls._meta.fields}
         for field, value in res.items():
             if field not in cls.editable_fields:
+                print(f"Not editable field {field}")
                 continue
             elif field in ("pk", "id"):
                 continue
-            elif field not in fields:
-                continue
-            elif isinstance(fields[field], models.ForeignKey):
-                print(field, value.get("id"), value)
+            elif field in fields and isinstance(fields[field], models.ForeignKey):
                 setattr(obj, f"{field}_id", value.get("id"))
+            elif field in [f.name for f in cls._meta.get_fields()] and isinstance(cls._meta.get_field(field), models.ManyToManyField):
+                getattr(obj, field).set({v.get("id") for v in value if v.get("id")})
             elif field in cls.editable_fields:
                 setattr(obj, field, value)
             else:
-                pass
+                continue
         return obj
 
 
@@ -167,7 +165,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
         default=None
     )
 
-    organization = models.ManyToManyField(Organization)
+    organizations = models.ManyToManyField(Organization)
 
     @property
     def fullname(self):
@@ -213,6 +211,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
         del res["password"]
         res["fullname"] = self.fullname
         return res
+
+    @property
+    def is_supervisor(self):
+        return self.has_perm("add_project")
 
 class ParameterBase(models.Model):
 
@@ -268,7 +270,6 @@ class Role(models.Model):
     def as_json(self, follow_fk=True):
         res = {"pk": self.pk}
         for field in self._meta.fields:
-            print(field.name)
             if isinstance(field, models.ForeignKey):
                 fobj = getattr(self, field.name)
                 if hasattr(fobj, "as_json"):

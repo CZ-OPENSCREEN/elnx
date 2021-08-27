@@ -11,3 +11,5 @@ __pycache__
 /sxcm/static/sxcm/structures
 
 /ontology
+
+.idea/*

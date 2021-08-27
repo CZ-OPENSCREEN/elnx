@@ -9,8 +9,8 @@ router.register('projects', views.ProjectViewSet, basename='Project')
 router.register('plates', views.PlateViewSet, basename='Plate')
 router.register('experiments', views.ExperimentViewSet, basename='Experiment')
 router.register('projecttypes', views.ProjectTypeViewSet, basename='ProjectType')
-router.register('projectstates', views.ProjectStateViewSet, basename='ProjectState')
-router.register('financingpolicies', views.FinancingPolicyViewSet, basename='FinancingPolicy')
+router.register('projectstatuses', views.ProjectStateViewSet, basename='ProjectStatus')
+router.register('financingmodels', views.FinancingPolicyViewSet, basename='FinancingModel')
 
 
 app_name = 'api'
