@@ -59,13 +59,14 @@ class ScreenxModel(models.Model):
         labels = {}
         for f in cls._meta.get_fields():
             labels[f.name] = {
-                "label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name,
+                "label": (
+                    f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name
+                ),
                 "editable": f.name in cls.editable_fields,
                 "fk": isinstance(f, (models.ForeignKey, models.ManyToOneRel)),
                 # "component": field_to_component(f)
             }
         return labels
-
 
     def as_json(self, follow_fk=True):
         res = {}
@@ -74,7 +75,7 @@ class ScreenxModel(models.Model):
             add = False
             if isinstance(field, models.ForeignKey):
                 fobj = getattr(self, field.name)
-                if fobj == None:
+                if fobj is None:
                     res[field.name] = None
                     add = True
                 elif follow_fk and fobj:
@@ -255,6 +256,7 @@ class ParameterBase(models.Model):
 
         return res
 
+
 class Role(models.Model):
     class Meta:
         abstract = True
@@ -270,7 +272,7 @@ class Role(models.Model):
             if isinstance(field, models.ForeignKey):
                 fobj = getattr(self, field.name)
                 if hasattr(fobj, "as_json"):
-                    add = True
+                    # add = True
                     res[field.name] = fobj.as_json(follow_fk=False)
             else:
                 res[field.name] = getattr(self, field.name)
