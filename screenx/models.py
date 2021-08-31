@@ -1,15 +1,27 @@
 import datetime
+import os
 
 from django.db import models
 from django.contrib.auth import models as auth_models
+from django.contrib.contenttypes import models as ctt_models
+from django.contrib.contenttypes import fields as ctt_fields
 from django.conf import settings
 from django_utils.middleware import get_current_request
 from django.core import signing
+from django.core.files import File
 from django.urls import reverse
 
 from ontology.utils import get_ontology
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
+
+
+def filefiled_split_by_object(instance, filename):
+    ct = instance.objecttype
+    obj_model = ct.model_class()
+    return os.path.join(
+        '.', 'attachments', obj_model.__name__, str(instance.object_id), filename
+    )
 
 
 def field_to_component(field):
@@ -99,6 +111,7 @@ class ScreenxModel(models.Model):
         res["_label"] = str(self)
         res["_labels"] = labels
         res["pk"] = self.pk
+        res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
         return res
 
     @classmethod
@@ -278,3 +291,54 @@ class Role(models.Model):
             else:
                 res[field.name] = getattr(self, field.name)
         return res
+
+class Attachment(ScreenxModel):
+
+    objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
+    object_id = models.PositiveIntegerField()
+    object = ctt_fields.GenericForeignKey('objecttype', 'object_id')
+
+    file = models.FileField(
+        blank=False,
+        null=False,
+        upload_to=filefiled_split_by_object,
+    )
+    type = models.CharField(
+        help_text="A short description of the attachment type (e.g. LCMS, NMR, et.c)",
+        blank=True,
+        max_length=40,
+    )
+
+    @classmethod
+    def add_attachment(cls, obj, of, filename=None, attachment_type=""):
+        djfile = File(of, filename)
+        fa = cls(object=obj, file=djfile, type=attachment_type)
+        fa.save()
+
+    @classmethod
+    def get_attachments(cls, obj, filters=None):
+        """
+        Returns list of all attachmnents to given object
+
+        @obj - object
+        @filters - dict of ORM filters
+        """
+
+        if filters is None:
+            filters = {}
+
+        filters.update({
+            "object_id": obj.pk,
+            "objecttype": ctt_models.ContentType.objects.get_for_model(obj.__class__),
+        })
+
+        atts = cls.objects.filter(**filters)
+        return atts
+
+    def as_json(self):
+        return {
+            "pk": self.pk,
+            "id": self.pk,
+            "type": self.type,
+            "file": os.path.split(self.file.name)[1],
+        }

@@ -20,6 +20,7 @@ from django.contrib.messages import success as msgs
 # from django.views.decorators.http import require_http_methods
 from django.template.response import TemplateResponse
 from django.http import Http404
+from django.contrib.contenttypes import models as ctt_models
 
 from . import forms
 # from .models import field_to_component, fields
@@ -85,6 +86,7 @@ class Browse(TemplateView):
             "postPaginationComponent": cls.post_pagination_component,
             "enrich": cls.browse_enrich,
             "fields": cls.model.fields(),
+            "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
             # "components": fields(cls.model)
         }
 

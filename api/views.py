@@ -1,5 +1,6 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, views
 from rest_framework import permissions
+from rest_framework.response import Response
 
 from django.db import models as django_models
 
@@ -17,7 +18,6 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        print(self.kwargs)
         return self.queryset
 
 
@@ -44,3 +44,13 @@ class ProjectStateViewSet(viewsets.ReadOnlyModelViewSet):
 class FinancingPolicyViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = serializers.FinancingModelSerializer
     queryset = serializer_class.Meta.model.objects.order_by("id")
+
+
+# views.py
+class AttachmentViewSet(viewsets.ModelViewSet):
+    queryset = sx_models.Attachment.objects.all()
+    serializer_class = serializers.AttachmentSerializer
+    """
+    A viewset that provides default `create()`, `retrieve()`, `update()`,
+    `partial_update()`, `destroy()` and `list()` actions.
+    """
