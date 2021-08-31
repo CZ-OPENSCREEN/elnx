@@ -224,7 +224,9 @@ class Browse(TemplateView):
 
     @classmethod
     def get_filters(cls, req):
-        action = req.GET.get("action", "list")
+        # TODO : unify!
+        qdict = req.GET if req.method == "GET" else req.POST
+        action = qdict.get("action", "list")
         if action == "list":
             flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
             flist.sort(key=lambda f: f["label"])
@@ -234,7 +236,7 @@ class Browse(TemplateView):
                 ]
             })
         elif action == "filter":
-            filters = json.loads(req.GET.get("filters", "[]"))
+            filters = json.loads(qdict.get("filters", "[]"))
             ids = cls.get_ids()
             res = []
             for jsf in filters:
