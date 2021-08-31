@@ -1,4 +1,4 @@
-from screenx.models import User, Timestamps
+from screenx.models import User, Timestamps, Attachment
 from rest_framework import serializers
 from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel
 from sxcm.models import Plate
@@ -55,3 +55,8 @@ class FinancingModelSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         fields = ScreenXSerializer.Meta.fields + ["name", "description"]
         model = FinancingModel
+
+class AttachmentSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        fields = ScreenXSerializer.Meta.fields + ["type", "object_id", "objecttype", "file"]
+        model = Attachment

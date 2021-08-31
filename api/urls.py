@@ -1,4 +1,4 @@
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.contrib.auth import get_user_model
 from rest_framework import routers, serializers, viewsets
 from . import views
@@ -11,6 +11,7 @@ router.register('experiments', views.ExperimentViewSet, basename='Experiment')
 router.register('projecttypes', views.ProjectTypeViewSet, basename='ProjectType')
 router.register('projectstatuses', views.ProjectStateViewSet, basename='ProjectStatus')
 router.register('financingmodels', views.FinancingPolicyViewSet, basename='FinancingModel')
+router.register('attachments', views.AttachmentViewSet, basename='Attachment')
 
 
 app_name = 'api'
