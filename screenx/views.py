@@ -358,7 +358,7 @@ class Browse(TemplateView):
         if isinstance(values, str):
             values = [v for v in re.split(",| |\n", values) if v]
         for idx, val in enumerate(values):
-            v2idx[val] = idx
+            v2idx[str(val)] = idx
         res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
 
         ids = [x[0] for x in res]
