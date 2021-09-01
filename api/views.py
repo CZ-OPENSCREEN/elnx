@@ -48,9 +48,14 @@ class FinancingPolicyViewSet(viewsets.ReadOnlyModelViewSet):
 
 # views.py
 class AttachmentViewSet(viewsets.ModelViewSet):
-    queryset = sx_models.Attachment.objects.all()
     serializer_class = serializers.AttachmentSerializer
+    queryset = serializer_class.Meta.model.objects.order_by("id")
     """
     A viewset that provides default `create()`, `retrieve()`, `update()`,
     `partial_update()`, `destroy()` and `list()` actions.
     """
+
+# views.py
+class FundViewSet(viewsets.ModelViewSet):
+    serializer_class = serializers.FundSerializer
+    queryset = serializer_class.Meta.model.objects.order_by("id")
