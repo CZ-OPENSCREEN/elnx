@@ -18,7 +18,7 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        return self.queryset
+        return queryset
 
 
 class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
@@ -46,7 +46,10 @@ class FinancingPolicyViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = serializer_class.Meta.model.objects.order_by("id")
 
 
-# views.py
+class ExperimentStageViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = serializers.ExperimentStageSerializer
+    queryset = serializer_class.Meta.model.objects.order_by("id")
+
 class AttachmentViewSet(viewsets.ModelViewSet):
     serializer_class = serializers.AttachmentSerializer
     queryset = serializer_class.Meta.model.objects.order_by("id")

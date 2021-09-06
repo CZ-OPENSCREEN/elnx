@@ -66,16 +66,18 @@ class ScreenxModel(models.Model):
     editable_fields = []
 
     @classmethod
-    def fields(cls):
+    def fields(cls, include=[], exclude=[]):
         labels = {}
+        include += [f.name for f in cls._meta.fields]
         for f in cls._meta.get_fields():
-            labels[f.name] = {
-                "label": (
-                    f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name
-                ),
-                "editable": f.name in cls.editable_fields,
-                "fk": isinstance(f, (models.ForeignKey, models.ManyToOneRel, models.ManyToManyField)),
-            }
+            if f.name in include and not f.name in exclude:
+                labels[f.name] = {
+                    "label": (
+                        f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name
+                    ),
+                    "editable": f.name in cls.editable_fields,
+                    "fk": isinstance(f, (models.ForeignKey, models.ManyToManyField)),
+                }
         return labels
 
     def as_json(self, follow_fk=True):
@@ -111,7 +113,6 @@ class ScreenxModel(models.Model):
         res["_label"] = str(self)
         res["_labels"] = labels
         res["pk"] = self.pk
-        res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
         return res
 
     @classmethod
@@ -129,10 +130,10 @@ class ScreenxModel(models.Model):
     def set_fields_from_dict(self, fields, res, follow_fk=False):
 
         for field, value in res.items():
-            if field not in self.editable_fields:
-                print(f"Not editable field {field}")
+            if field in ("pk", "id", "_label", "_labels"):
                 continue
-            elif field in ("pk", "id"):
+            elif field not in self.editable_fields:
+                print(f"Not editable field {field}")
                 continue
             elif field in fields and isinstance(fields[field], models.ForeignKey):
                 setattr(self, f"{field}_id", value.get("id"))
@@ -233,6 +234,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
     @property
     def is_supervisor(self):
         return self.has_perm("add_project")
+
+    @property
+    def is_screener(self):
+        return self.has_perm("add_experiment")
 
 class ParameterBase(models.Model):
 
@@ -345,5 +350,9 @@ class Attachment(ScreenxModel):
             "pk": self.pk,
             "id": self.pk,
             "type": self.type,
-            "file": os.path.split(self.file.name)[1],
+            "filename": os.path.split(self.file.name)[1],
+            "_label": str(self),
         }
+
+    def __str__(self):
+        return os.path.split(self.file.name)[1]

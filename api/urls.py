@@ -12,6 +12,7 @@ router.register('projecttypes', views.ProjectTypeViewSet, basename='ProjectType'
 router.register('projectstatuses', views.ProjectStateViewSet, basename='ProjectStatus')
 router.register('financingmodels', views.FinancingPolicyViewSet, basename='FinancingModel')
 router.register('attachments', views.AttachmentViewSet, basename='Attachment')
+router.register('experimentstages', views.ExperimentStageViewSet, basename='ExperimentStage')
 # router.register('funds', views.FundViewSet, basename='Fund')
 
 
