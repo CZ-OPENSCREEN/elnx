@@ -5,6 +5,7 @@ from . import views
 
 router = routers.DefaultRouter()
 router.register('users', views.UserViewSet, basename='User')
+router.register('organizations', views.OrganizationViewSet, basename='Organization')
 router.register('projects', views.ProjectViewSet, basename='Project')
 router.register('plates', views.PlateViewSet, basename='Plate')
 router.register('experiments', views.ExperimentViewSet, basename='Experiment')

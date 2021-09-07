@@ -160,7 +160,7 @@ class Timestamps(ScreenxModel):
     )
 
 
-class Organization(models.Model):
+class Organization(ScreenxModel):
 
     name = models.CharField(max_length=255)
 
@@ -230,6 +230,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
         del res["_labels"]["password"]
         del res["password"]
         res["fullname"] = self.fullname
+        res["organizations"] = [org.as_json(follow_fk=False) for org in self.organizations.all()]
         return res
 
     @property
@@ -239,6 +240,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
     @property
     def is_screener(self):
         return self.has_perm("add_experiment")
+
 
 class ParameterBase(models.Model):
 

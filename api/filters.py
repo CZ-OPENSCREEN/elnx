@@ -24,3 +24,10 @@ class UserFilter(django_filters.rest_framework.FilterSet):
                 Q(user_permissions__codename=codename) |
                 Q(groups__permissions__codename=codename)
             )
+
+class OrganizationFilter(django_filters.rest_framework.FilterSet):
+    class Meta:
+        model = models.Organization
+        fields = []
+
+    user = django_filters.ModelChoiceFilter(queryset=models.User.objects.all(), label="User")

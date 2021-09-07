@@ -1,4 +1,4 @@
-from screenx.models import User, Timestamps, Attachment
+from screenx.models import User, Timestamps, Attachment, Organization
 from rest_framework import serializers
 from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund
 from sxcm.models import Plate
@@ -19,14 +19,20 @@ class UserSerializer(ScreenXSerializer):
         model = User
         fields = ScreenXSerializer.Meta.fields + ['username', 'email', 'fullname', 'first_name', 'last_name',
                   'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
-                  'last_login', 'date_joined'
+                  'last_login', 'date_joined', 'organizations'
         ]
 
         read_only_fields = ScreenXSerializer.Meta.read_only_fields + [
             'username', 'email', 'fullname', 'first_name', 'last_name',
             'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
-            'last_login', 'date_joined'
+            'last_login', 'date_joined', 'organizations'
         ]
+
+
+class OrganizationSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = Organization
+        fields = ScreenXSerializer.Meta.fields + ['name']
 
 
 class TimestampSerializer(ScreenXSerializer):
