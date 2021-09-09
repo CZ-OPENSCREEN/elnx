@@ -74,11 +74,13 @@ class ScreenxModel(models.Model):
                     f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name
                 ),
                 "editable": f.name in cls.editable_fields,
-                "fk": isinstance(f, (models.ForeignKey, models.ManyToOneRel, models.ManyToManyField)),
+                "fk": isinstance(
+                    f, (models.ForeignKey, models.ManyToOneRel, models.ManyToManyField)
+                ),
             }
         return labels
 
-    def as_json(self, follow_fk=True):
+    def as_json(self, follow_fk=True, attachments=True):
         res = {}
         labels = {}
         for field in self._meta.fields:
@@ -111,7 +113,8 @@ class ScreenxModel(models.Model):
         res["_label"] = str(self)
         res["_labels"] = labels
         res["pk"] = self.pk
-        res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
+        if attachments:
+            res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
         return res
 
     @classmethod
@@ -125,7 +128,6 @@ class ScreenxModel(models.Model):
         obj.set_fields_from_dict(fields, res)
         return obj
 
-
     def set_fields_from_dict(self, fields, res, follow_fk=False):
 
         for field, value in res.items():
@@ -136,7 +138,9 @@ class ScreenxModel(models.Model):
                 continue
             elif field in fields and isinstance(fields[field], models.ForeignKey):
                 setattr(self, f"{field}_id", value.get("id"))
-            elif field in [f.name for f in self._meta.get_fields()] and isinstance(self._meta.get_field(field), models.ManyToManyField):
+            elif field in [
+                f.name for f in self._meta.get_fields()
+            ] and isinstance(self._meta.get_field(field), models.ManyToManyField):
                 getattr(self, field).set({v.get("id") for v in value if v.get("id")})
             elif field in self.editable_fields:
                 setattr(self, field, value)
