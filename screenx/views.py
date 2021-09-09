@@ -79,7 +79,6 @@ class Browse(TemplateView):
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
             "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-            "add": reverse(f"{cls.app_namespace}:add"),
             "rowComponent": cls.row_component,
             "detailComponent": cls.detail_component,
             "prePaginationComponent": cls.pre_pagination_component,
@@ -105,7 +104,6 @@ class Browse(TemplateView):
                 "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
                 "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
                 "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-                "add": reverse(f"{cls.app_namespace}:add"),
             }
         }
         return context
@@ -136,7 +134,6 @@ class Browse(TemplateView):
             path("filters", cls.get_filters, name="get-filters"),
             path("sort/<str:name>", cls.sort_records, name="sort"),
             path("<int:pk>", cls.detail, name="detail"),
-            ppath("add", cls.detail, {"create": True}, name="add", perm="add_project"),
         ]
 
     @classmethod
