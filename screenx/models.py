@@ -272,7 +272,7 @@ class ParameterBase(models.Model):
 
     def as_json(self):
         res = {}
-        for n in ["name", "ontology", "iri", "label"]:
+        for n in ["id", "name", "ontology", "iri", "label"]:
             res[n] = getattr(self, n)
         if self.ontology:
             get_accession = get_ontology(self.ontology)["accession"]

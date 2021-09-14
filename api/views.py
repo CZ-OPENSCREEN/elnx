@@ -11,6 +11,8 @@ from . import serializers, filters
 
 import django_filters
 
+from ontology.models import Oclass
+from ontology import utils
 
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = serializers.UserSerializer
@@ -81,3 +83,16 @@ class FundViewSet(viewsets.ModelViewSet):
     serializer_class = serializers.FundSerializer
     queryset = serializer_class.Meta.model.objects.order_by("id")
     filterset_class = filters.FilterSet
+
+
+class OntologiesViewSet(viewsets.ViewSet):
+
+    def list(self, request):
+        res = []
+        for ont in utils.get_ontologies(True):
+            res.append({
+                "value": ont["name"],
+                "name": ont["name"],
+                "label": ont["label"],
+            })
+        return Response(res)

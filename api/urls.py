@@ -14,10 +14,13 @@ router.register('projectstatuses', views.ProjectStateViewSet, basename='ProjectS
 router.register('financingmodels', views.FinancingPolicyViewSet, basename='FinancingModel')
 router.register('attachments', views.AttachmentViewSet, basename='Attachment')
 router.register('experimentstages', views.ExperimentStageViewSet, basename='ExperimentStage')
+router.register('ontologies', views.OntologiesViewSet, basename='Ontology')
+
 # router.register('funds', views.FundViewSet, basename='Fund')
 
 
 app_name = 'api'
 urlpatterns = [
     path('', include(router.urls)),
+    # path('ontologies', views.OntologiesView.as_view(), name='ontologies'),
 ]
