@@ -190,9 +190,9 @@ class Browse(TemplateView):
     @classmethod
     def save_objects(cls, req):
         if req.method != 'POST':
-            raise
-        json_req = json.loads(req.body.decode("utf-8"))
-        json_objects = json_req.get("json_objects", [])
+            raise Exception()
+        json_objects = json.loads(req.POST["json_objects"])
+        # json_objects = json_req.get("json_objects", [])
         saved_ids = []
         if json_objects:  # and request.user.has_perm('app.add_model/edit')
             for json_object in json_objects:
