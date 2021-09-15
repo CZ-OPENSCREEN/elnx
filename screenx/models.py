@@ -274,7 +274,7 @@ class ParameterBase(models.Model):
         res = {}
         for n in ["id", "name", "ontology", "iri", "label"]:
             res[n] = getattr(self, n)
-        if self.ontology:
+        if self.ontology and self.ontology != "_custom":
             get_accession = get_ontology(self.ontology)["accession"]
             ontology = get_ontology(self.ontology)["ontology"]
             term = ontology[self.iri]
