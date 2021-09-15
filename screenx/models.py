@@ -1,5 +1,6 @@
 import datetime
 import os
+import json
 
 from django.db import models
 from django.contrib.auth import models as auth_models
@@ -105,6 +106,9 @@ class ScreenxModel(models.Model):
                 elif isinstance(val, (datetime.datetime)):
                     add = True
                     res[field.name] = val.isoformat()
+                elif isinstance(val, dict):
+                    add = True
+                    res[field.name] = json.dumps(val)
                 else:
                     add = True
                     res[field.name] = None
