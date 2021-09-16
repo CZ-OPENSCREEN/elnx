@@ -17,14 +17,6 @@ from ontology.utils import get_ontology
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
 
-def filefiled_split_by_object(instance, filename):
-    ct = instance.objecttype
-    obj_model = ct.model_class()
-    return os.path.join(
-        '.', 'attachments', obj_model.__name__, str(instance.object_id), filename
-    )
-
-
 def field_to_component(field):
     cls = type(field)
     if issubclass(cls, models.ForeignKey):
@@ -311,6 +303,15 @@ class Role(models.Model):
             else:
                 res[field.name] = getattr(self, field.name)
         return res
+
+
+def filefiled_split_by_object(instance, filename):
+    ct = instance.objecttype
+    obj_model = ct.model_class()
+    return os.path.join(
+        '.', 'attachments', obj_model.__name__, str(instance.object_id), filename
+    )
+
 
 class Attachment(ScreenxModel):
 
