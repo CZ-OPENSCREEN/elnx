@@ -1,17 +1,89 @@
-from screenx.models import User, Timestamps, Attachment, Organization
+from screenx.models import User, Attachment, Organization
 from rest_framework import serializers
-from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund
+from rest_framework.exceptions import ValidationError
+from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund, ProjectRole, ExternalID, ExperimentParameter
 from sxcm.models import Plate
+from collections import OrderedDict, defaultdict
+from django.core.exceptions import FieldDoesNotExist
+from django.db.models.fields.related import ForeignObjectRel
+from django.contrib.contenttypes.models import ContentType
+from .mixins import BaseNestedModelSerializer
 
 import os
+from django.urls import reverse
 
 
-class ScreenXSerializer(serializers.ModelSerializer):
+class ScreenXSerializer(BaseNestedModelSerializer):
     class Meta:
         fields = ["id", "_label"]
         read_only_fields = ["_label"]
+        foreing_keys = []
+        many_foreing_keys = []
+        only_for_delete = []
+        nested_fields = []
 
     _label = serializers.CharField(source='__str__', read_only=True)
+
+    def __init__(self, *args, **kwargs):
+        fields_to_skip = kwargs.pop('skip', ())
+        super().__init__(*args, **kwargs)
+        for field in fields_to_skip:
+            if field in self.fields:
+                self.fields.pop(field)
+
+    def prepare_validation_with_fks(self, validated_data):
+        initials = self.get_initial()
+
+        for key in self.Meta.foreing_keys:
+            in_data = initials.get(key, None)
+            if in_data is not None and "id" in in_data:
+                validated_data[f"{key}_id"] = in_data.get("id", None)
+            else:
+                raise ValidationError(f"Foreign model {key} must have 'id' in dictionary.")
+        return validated_data
+
+    def update_many_to_many(self, instance):
+        initials = self.get_initial()
+        for key in self.Meta.many_foreing_keys:
+            in_data = initials.get(key, [])
+            remote_objects = []
+            serializer = self.fields[key]
+            field, direct = self._get_related_field(serializer)
+            remote_model = field.remote_field.model
+            for d in in_data:
+                if "id" in d:
+                    remote_objects.append(remote_model.objects.get(pk=d["id"]))
+                else:
+                    raise ValidationError(f"Foreign model {key} must have 'id' in dictionary.")
+            m2m_manager = getattr(instance, field.name)
+            m2m_manager.set(remote_objects)
+        return instance
+
+    def create(self, validated_data):
+        rel, rel_in = self._extract_relations(validated_data)
+        self.prepare_validation_with_fks(validated_data)
+        instance = super().create(validated_data)
+        self.update_many_to_many(instance)
+        self.update_or_create_reverse_relations(instance, {key: value for key, value in rel_in.items() if key in self.Meta.nested_fields})
+        instance.refresh_from_db()
+        return instance
+
+    def update(self, instance, validated_data):
+        rel, rel_in = self._extract_relations(validated_data)
+        self.prepare_validation_with_fks(validated_data)
+        super().update(instance, validated_data)
+        self.update_many_to_many(instance)
+        self.update_or_create_reverse_relations(instance, {key: value for key, value in rel_in.items() if key in self.Meta.nested_fields})
+        self.delete_reverse_relations_if_need(instance, {key: value for key, value in rel_in.items() if key in self.Meta.nested_fields + self.Meta.only_for_delete})
+        if "attachments" in self.initial_data and "attachments" in self.fields.keys():
+            atts = Attachment.get_attachments(instance)
+            res_atts = self.initial_data["attachments"]
+            res_atts_ids = {att["id"] for att in res_atts}
+            for att in atts:
+                if att.id not in res_atts_ids:
+                    att.delete()
+        instance.refresh_from_db()
+        return instance
 
 
 class UserSerializer(ScreenXSerializer):
@@ -35,31 +107,31 @@ class OrganizationSerializer(ScreenXSerializer):
         fields = ScreenXSerializer.Meta.fields + ['name']
 
 
-class TimestampSerializer(ScreenXSerializer):
+class FinancingModelSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
-        fields = ScreenXSerializer.Meta.fields + ["created", "modified"]
-        read_only_fields = ScreenXSerializer.Meta.read_only_fields + ["created", "modified"]
+        fields = ScreenXSerializer.Meta.fields + ["name", "description"]
+        model = FinancingModel
 
 
-class ExperimentSerializer(TimestampSerializer):
-    class Meta(TimestampSerializer.Meta):
-        model = Experiment
+class FundSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        fields = ScreenXSerializer.Meta.fields + ["type", "code", "url"]
+        model = Fund
 
 
-class ProjectSerializer(TimestampSerializer):
-    class Meta(TimestampSerializer.Meta):
-        model = Project
-        fields = TimestampSerializer.Meta.fields + ["experiment_set", "supervisors", "screeners"]
-    experiment_set = serializers.ListSerializer(child=ExperimentSerializer())
-    supervisors = serializers.ListSerializer(child=UserSerializer())
-    screeners = serializers.ListSerializer(child=UserSerializer())
+class ExternalIDSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = ExternalID
+        fields = ScreenXSerializer.Meta.fields + ['eid', 'type', 'url']
 
+class ProjectRoleSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = ProjectRole
+        foreing_keys = ["user", "organization"]
+        fields = ScreenXSerializer.Meta.fields + ['role', 'user', 'organization']
 
-class PlateSerializer(TimestampSerializer):
-    class Meta(TimestampSerializer.Meta):
-        model = Plate
-
-
+    organization = OrganizationSerializer()
+    user = UserSerializer()
 
 
 class ProjectTypeSerializer(ScreenXSerializer):
@@ -73,10 +145,22 @@ class ProjectStatusSerializer(ScreenXSerializer):
         fields = ScreenXSerializer.Meta.fields + ["name", "description"]
         model = ProjectStatus
 
-class FinancingModelSerializer(ScreenXSerializer):
+class ExperimentParameterSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = ExperimentParameter
+        fields = ["name", "ontology", "iri", "label"]
+
+class ExperimentStageSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         fields = ScreenXSerializer.Meta.fields + ["name", "description"]
-        model = FinancingModel
+        model = ExperimentStage
+
+
+class TimestampSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        fields = ScreenXSerializer.Meta.fields + ["created", "modified"]
+        read_only_fields = ScreenXSerializer.Meta.read_only_fields + ["created", "modified"]
+
 
 class AttachmentSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
@@ -89,13 +173,73 @@ class AttachmentSerializer(ScreenXSerializer):
     def get_filename(self, obj):
         return os.path.split(obj.file.name)[1]
 
-class FundSerializer(ScreenXSerializer):
-    class Meta(ScreenXSerializer.Meta):
-        fields = ScreenXSerializer.Meta.fields + ["type", "object_id", "objecttype", "file"]
-        model = Fund
+
+class ExperimentSerializerBase(TimestampSerializer):
+
+    class Meta(TimestampSerializer.Meta):
+        model = Experiment
+        fields = TimestampSerializer.Meta.fields + ["name", "screeners", "attachments", "detail_url", "stage", "parameters"]
+        foreing_keys = TimestampSerializer.Meta.foreing_keys + ["stage"]
+        many_foreing_keys = TimestampSerializer.Meta.many_foreing_keys + ["screeners"]
+        nested_fields = TimestampSerializer.Meta.nested_fields + ["parameters"]
+
+    screeners = UserSerializer(many=True)
+    attachments = serializers.SerializerMethodField()
+    stage = ExperimentStageSerializer()
+    parameters = ExperimentParameterSerializer(many=True)
+
+    def get_attachments(self, obj):
+        return AttachmentSerializer(Attachment.get_attachments(obj), many=True).data
 
 
-class ExperimentStageSerializer(ScreenXSerializer):
-    class Meta(ScreenXSerializer.Meta):
-        fields = ScreenXSerializer.Meta.fields + ["name", "description"]
-        model = ExperimentStage
+class ProjectSerializer(TimestampSerializer):
+    class Meta(TimestampSerializer.Meta):
+        model = Project
+        fields = TimestampSerializer.Meta.fields + [
+            "name", "description", "status", "public", "type",
+            "financing_model", "external_ids", "funds",
+            "experiments", "supervisors", "screeners", "collaborations",
+            "detail_url", "attachments",
+        ]
+        foreing_keys = TimestampSerializer.Meta.foreing_keys + ["type", "status", "financing_model"]
+        many_foreing_keys = TimestampSerializer.Meta.many_foreing_keys + ["supervisors", "screeners"]
+        nested_fields = TimestampSerializer.Meta.nested_fields + ["external_ids", "funds", "collaborations"]
+
+    type = ProjectTypeSerializer()
+    status = ProjectStatusSerializer()
+    experiments = ExperimentSerializerBase(many=True, source="experiment_set", read_only=True)
+    supervisors = UserSerializer(many=True)
+    screeners = UserSerializer(many=True)
+    financing_model = FinancingModelSerializer()
+    external_ids = ExternalIDSerializer(many=True)
+    funds = FundSerializer(many=True)
+    collaborations = ProjectRoleSerializer(many=True, source="projectrole_set")
+    attachments = serializers.SerializerMethodField()
+
+    def create(self, validated_data):
+        res = super().create(validated_data)
+        return res
+
+    def update(self, instance, validated_data):
+        instance = super().update(instance, validated_data)
+        return instance
+
+    def save(self, **kwargs):
+        return super().save(**kwargs)
+
+    def get_attachments(self, obj):
+        return AttachmentSerializer(Attachment.get_attachments(obj), many=True).data
+
+
+class ExperimentSerializer(ExperimentSerializerBase):
+    class Meta(ExperimentSerializerBase.Meta):
+        fields = ExperimentSerializerBase.Meta.fields + ["project"]
+        foreing_keys = ExperimentSerializerBase.Meta.foreing_keys + ["project"]
+
+    project = ProjectSerializer(skip=("experiments", "funds", "external_ids", "status", "financing_model"))
+
+
+class PlateSerializer(TimestampSerializer):
+    class Meta(TimestampSerializer.Meta):
+        model = Plate
+

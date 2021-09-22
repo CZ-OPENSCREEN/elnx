@@ -22,5 +22,4 @@ router.register('ontologies', views.OntologiesViewSet, basename='Ontology')
 app_name = 'api'
 urlpatterns = [
     path('', include(router.urls)),
-    # path('ontologies', views.OntologiesView.as_view(), name='ontologies'),
 ]

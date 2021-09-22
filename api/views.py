@@ -1,17 +1,8 @@
 from rest_framework import viewsets, views
-from rest_framework import permissions
 from rest_framework.response import Response
 
-from django.db import models as django_models
-
-from screenx import models as sx_models
-from sxcm import models as cm_models
-from sxassay import models as as_models
 from . import serializers, filters
 
-import django_filters
-
-from ontology.models import Oclass
 from ontology import utils
 
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
@@ -26,7 +17,7 @@ class OrganizationViewSet(viewsets.ReadOnlyModelViewSet):
     filterset_class = filters.OrganizationFilter
 
 
-class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
+class ProjectViewSet(viewsets.ModelViewSet):
     serializer_class = serializers.ProjectSerializer
     queryset = serializer_class.Meta.model.objects.order_by("id")
     filterset_class = filters.FilterSet
@@ -38,7 +29,7 @@ class PlateViewSet(viewsets.ReadOnlyModelViewSet):
     filterset_class = filters.FilterSet
 
 
-class ExperimentViewSet(viewsets.ReadOnlyModelViewSet):
+class ExperimentViewSet(viewsets.ModelViewSet):
     serializer_class = serializers.ExperimentSerializer
     queryset = serializer_class.Meta.model.objects.order_by("id")
     filterset_class = filters.FilterSet

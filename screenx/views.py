@@ -61,6 +61,7 @@ class Browse(TemplateView):
     template_name = "base.html"
     bundle = "browse"
     model = None
+    serializer = None
     app_namespace = None
     row_component = "Default"
     detail_component = "DetailComponent"
@@ -137,21 +138,40 @@ class Browse(TemplateView):
         ]
 
     @classmethod
+    def add_fields_to_not_created_object(cls, data):
+        return data
+
+    @classmethod
     def detail(cls, req, create=False, **kwargs):
-        if create:
-            object = cls.model().as_json()
-        else:
+        if not create:
             query = cls.model.objects.filter(pk=kwargs["pk"])
-            object = cls.list_objects(query, [e for e in cls.enrich])[0]
-        if object:
-            context = cls.default_context()
-            context.update({"bundle": "detail"})
+            if not query.count():
+                raise Http404
+
+        context = cls.default_context()
+        context.update({"bundle": "detail"})
+        if cls.serializer:
+            if create:
+                data = cls.serializer().data
+                data = cls.add_fields_to_not_created_object(data)
+            else:
+                data = cls.serializer(query.first()).data
+
             context["js_data"].update({
-                "object": json.dumps(object)
+                "object": json.dumps(data)
             })
-            return TemplateResponse(req, cls.template_name, context)
         else:
-            raise Http404
+            if create:
+                context["js_data"].update({
+                    "object": json.dumps(cls.model().as_json())
+                })
+            else:
+                object = cls.list_objects(query, [e for e in cls.enrich])[0]
+                context["js_data"].update({
+                    "object": json.dumps(object)
+                })
+        return TemplateResponse(req, cls.template_name, context)
+
 
     # @classmethod
     # def get_objects_post(cls, objects):
