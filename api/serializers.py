@@ -2,15 +2,10 @@ from screenx.models import User, Attachment, Organization
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund, ProjectRole, ExternalID, ExperimentParameter
-from sxcm.models import Plate
-from collections import OrderedDict, defaultdict
-from django.core.exceptions import FieldDoesNotExist
-from django.db.models.fields.related import ForeignObjectRel
-from django.contrib.contenttypes.models import ContentType
+from sxcm.models import Plate, Sample, Solvent, Source, Structure
 from .mixins import BaseNestedModelSerializer
 
 import os
-from django.urls import reverse
 
 
 class ScreenXSerializer(BaseNestedModelSerializer):
@@ -242,4 +237,32 @@ class ExperimentSerializer(ExperimentSerializerBase):
 class PlateSerializer(TimestampSerializer):
     class Meta(TimestampSerializer.Meta):
         model = Plate
+
+
+class SourceSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = Source
+        fields = ScreenXSerializer.Meta.fields + ["name"]
+
+
+class SolventSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = Solvent
+        fields = ScreenXSerializer.Meta.fields + ["name"]
+
+
+class StructureSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = Structure
+        fields = ScreenXSerializer.Meta.fields + ["inchi", "inchikey", "smiles", "mol"]
+
+
+class SampleSerializer(TimestampSerializer):
+    class Meta(TimestampSerializer.Meta):
+        model = Sample
+        fields = TimestampSerializer.Meta.fields + ["name", "description", "structure", "source", "solvent", "mw"]
+
+    structure = StructureSerializer(read_only=True)
+    solvent = SolventSerializer()
+    source = SourceSerializer()
 

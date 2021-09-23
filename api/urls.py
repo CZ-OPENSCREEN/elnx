@@ -15,6 +15,7 @@ router.register('financingmodels', views.FinancingPolicyViewSet, basename='Finan
 router.register('attachments', views.AttachmentViewSet, basename='Attachment')
 router.register('experimentstages', views.ExperimentStageViewSet, basename='ExperimentStage')
 router.register('ontologies', views.OntologiesViewSet, basename='Ontology')
+router.register('samples', views.SampleViewSet, basename='Sample')
 
 # router.register('funds', views.FundViewSet, basename='Fund')
 

@@ -75,7 +75,7 @@ class Browse(TemplateView):
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
             "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-            "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+            # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
@@ -100,7 +100,7 @@ class Browse(TemplateView):
             "urls": {
                 "idlist": reverse(f"{cls.app_namespace}:idlist"),
                 "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-                "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+                # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
                 "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
                 "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
                 "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
@@ -129,7 +129,7 @@ class Browse(TemplateView):
         return [
             path("", cls.as_view(), name="browse"),
             path("objects", cls.get_objects, name="get-objects"),
-            path("save", cls.save_objects, name="save-objects"),
+            # path("save", cls.save_objects, name="save-objects"),
             path("idlist", cls.idlist, name="idlist"),
             path("filter/<str:name>", cls.filter, name="filter"),
             path("filters", cls.get_filters, name="get-filters"),
