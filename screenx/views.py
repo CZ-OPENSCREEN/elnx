@@ -27,7 +27,6 @@ from . import forms
 
 from sxcm import models as cm_models
 
-from django_utils.urls import path as ppath
 
 User = get_user_model()
 
@@ -75,6 +74,7 @@ class Browse(TemplateView):
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
             "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+            "getObjectsAPI": reverse(f"api:{cls.model.__name__}-list"),
             # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
@@ -172,7 +172,6 @@ class Browse(TemplateView):
                 })
         return TemplateResponse(req, cls.template_name, context)
 
-
     # @classmethod
     # def get_objects_post(cls, objects):
     #     pass
@@ -204,7 +203,7 @@ class Browse(TemplateView):
         # cls.enrich[e](res, cls.model)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
-            "objects": res,
+            "results": res,
         })
 
     @classmethod
@@ -257,13 +256,16 @@ class Browse(TemplateView):
             ids = cls.get_ids()
             res = []
             for jsf in filters:
-                f, bfp, data = cls._filter(ids, jsf["name"], jsf.get("value", {}))
-                f = cls.serialize_filter(f)
-                f["bfp"] = bfp
-                if data:
-                    f["data"] = data
-                f["value"] = jsf.get("value", {})
-                res.append(f)
+                try:
+                    f, bfp, data = cls._filter(ids, jsf["name"], jsf.get("value", {}))
+                    f = cls.serialize_filter(f)
+                    f["bfp"] = bfp
+                    if data:
+                        f["data"] = data
+                    f["value"] = jsf.get("value", {})
+                    res.append(f)
+                except Exception:
+                    res.append({})
             return JsonResponse({
                 "filters": res
             })
@@ -407,17 +409,19 @@ class Browse(TemplateView):
     @classmethod
     def _filter(cls, ids, name, params):
         f = cls.get_filter(name)
-        data = None
-        print(f["filter"])
-        res = f["filter"](**params)
-        if isinstance(res, tuple):
-            res, data = res
-        res = set(res)
-        arr = [id in res for id in ids]
-        arr.extend([False for x in range(4 - (len(arr) % 4))])
-        arr.reverse()
-        ba = bitarray(arr)
-        bfp = f"0x{ba2hex(ba)}"
+        data = bfp = None
+        try:
+            res = f["filter"](**params)
+            if isinstance(res, tuple):
+                res, data = res
+            res = set(res)
+            arr = [id in res for id in ids]
+            arr.extend([False for x in range(4 - (len(arr) % 4))])
+            arr.reverse()
+            ba = bitarray(arr)
+            bfp = f"0x{ba2hex(ba)}"
+        except Exception:
+            pass
         return f, bfp, data
 
     @classmethod
