@@ -13,6 +13,7 @@ from django.views.generic import TemplateView, UpdateView
 from django.views import View
 from django.apps import apps
 from django.urls import reverse, path, reverse_lazy
+from django.urls.exceptions import NoReverseMatch
 from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
@@ -71,10 +72,15 @@ class Browse(TemplateView):
 
     @classmethod
     def browse_cfg(cls):
+        goa = None
+        try:
+            goa = reverse(f"api:{cls.model.__name__}-list")
+        except NoReverseMatch:
+            pass
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
             "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-            "getObjectsAPI": reverse(f"api:{cls.model.__name__}-list"),
+            "getObjectsAPI": goa,
             # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
