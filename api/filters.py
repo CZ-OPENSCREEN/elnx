@@ -48,8 +48,8 @@ class UserFilter(FilterSet):
             'is_superuser': ['exact'],
         }
 
-    is_screener = django_filters.BooleanFilter(method='has_perm', label="Screener status")
-    is_supervisor = django_filters.BooleanFilter(method='has_perm', label="Supervisor status")
+    is_screener = django_filters.BooleanFilter(method='has_perm', label="Screener status", field_name="add_experiment")
+    is_supervisor = django_filters.BooleanFilter(method='has_perm', label="Supervisor status", field_name="add_project")
 
     def has_perm(self, queryset, codename, value):
         if value:
