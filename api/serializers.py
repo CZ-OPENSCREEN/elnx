@@ -1,9 +1,12 @@
 from screenx.models import User, Attachment, Organization
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund, ProjectRole, ExternalID, ExperimentParameter
+from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund, ProjectRole, ExternalID, ExperimentParameter, ExperimentParameterType
 from sxcm.models import Plate, Sample, Solvent, Source, Structure, PlateSample
 from .mixins import BaseNestedModelSerializer
+
+from ontology.models import Oclass
+from ontology import utils
 
 import collections
 import os
@@ -245,7 +248,7 @@ class ProjectSerializer(TimestampSerializer):
 class ExperimentSerializer(ExperimentSerializerBase):
     class Meta(ExperimentSerializerBase.Meta):
         fields = [*ExperimentSerializerBase.Meta.fields, "project"]
-        foreing_keys = [ExperimentSerializerBase.Meta.foreing_keys, "project"]
+        foreing_keys = [*ExperimentSerializerBase.Meta.foreing_keys, "project"]
 
     project = ProjectSerializer(exclude=("experiments", "funds", "external_ids", "status", "financing_model"))
 
@@ -273,5 +276,21 @@ class StructureSerializer(ScreenXSerializer):
         fields = [*ScreenXSerializer.Meta.fields, "inchi", "inchikey", "smiles", "mol"]
 
 
+class ExperimentParameterTypeSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = ExperimentParameterType
+        fields = [*ScreenXSerializer.Meta.fields, "name", "status", "many", "roots", "nodes"]
 
+    roots = serializers.SerializerMethodField()
 
+    def get_roots(self, obj):
+        roots = []
+        for rid in obj.roots:
+            r = Oclass.objects.get(pk=rid)
+            # roots[rid] = {}
+            roots.append({"iri": r.iri,
+                          "cid": r.cid,
+                          "ontology": r.ontology,
+                          **utils.get_node(r.ontology, r.iri)}
+                         )
+        return roots
