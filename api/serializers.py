@@ -279,15 +279,14 @@ class StructureSerializer(ScreenXSerializer):
 class ExperimentParameterTypeSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = ExperimentParameterType
-        fields = [*ScreenXSerializer.Meta.fields, "name", "status", "many", "roots", "nodes"]
+        fields = [*ScreenXSerializer.Meta.fields, "name", "status", "many", "roots"]
 
     roots = serializers.SerializerMethodField()
 
     def get_roots(self, obj):
         roots = []
-        for rid in obj.roots:
-            r = Oclass.objects.get(pk=rid)
-            # roots[rid] = {}
+        for cid in obj.roots:
+            r = Oclass.objects.get(cid=cid)
             roots.append({"iri": r.iri,
                           "cid": r.cid,
                           "ontology": r.ontology,
