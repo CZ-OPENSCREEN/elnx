@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'screenx',
     'sxcm.apps.CompoundManagementConfig',
     'sxassay.apps.AssayConfig',
+    'sxcurves.apps.SxcurvesConfig',
     'ontology',
     'rest_framework',
     'django_filters',
