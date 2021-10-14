@@ -155,6 +155,7 @@ STATIC_URL = '/static/'
 
 LOGIN_URL = "/"
 
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 WEBPACK_LOADER = {
     'DEFAULT': {
@@ -170,3 +171,4 @@ WEBPACK_LOADER = {
         'LOADER_CLASS': 'webpack_loader.loader.WebpackLoader',
     }
 }
+
