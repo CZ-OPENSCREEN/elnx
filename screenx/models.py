@@ -92,7 +92,7 @@ class ScreenxModel(models.Model):
                         res[field.name] = {"pk": fobj.pk}
             else:
                 val = getattr(self, field.name)
-                if isinstance(field. models.JSONField):
+                if isinstance(field, models.JSONField):
                     add = True
                     res[field.name] = val
                 elif isinstance(val, (str, int, float, bool)):
