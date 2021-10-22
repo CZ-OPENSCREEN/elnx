@@ -124,6 +124,12 @@ class ExperimentStageViewSet(ReadOnlyModelViewSet):
     filterset_class = filters.FilterSet
 
 
+class ExperimentTypeViewSet(ReadOnlyModelViewSet):
+    serializer_class = serializers.ExperimentTypeSerializer
+    queryset = serializer_class.Meta.model.objects.order_by("id")
+    filterset_class = filters.FilterSet
+
+
 class AttachmentViewSet(mixins.CreateModelMixin,
                    mixins.RetrieveModelMixin,
                    mixins.ListModelMixin,
