@@ -9,10 +9,11 @@ from django.contrib.messages import (
 # from django.conf import settings
 
 NAVIGATION = [
-    ("samples:browse", "Samples", None, "fa fa-flask"),
-    ("plates:browse", "Plates", None, "fal fa-table"),
     ("projects:browse", "Projects", None, "fa fa-project-diagram"),
-    ("experiments:browse", "Experiments", None, "fa fa-vials"),
+    ("experiments:browse", "Experiments", None, "./assets/img/icons/experiment_icon.svg"),
+    ("samples:browse", "Samples", None, "fa fa-flask"),
+    ("structures:browse", "Compounds", None, "./assets/img/icons/compound_icon.svg"),
+    ("plates:browse", "Plates", None, "./assets/img/icons/plate_icon.svg"),
     ("admin:index", "_Admin", lambda usr: usr.is_superuser or usr.is_staff,
         "fa fa-users-cog"),
 ]
