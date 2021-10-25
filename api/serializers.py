@@ -1,7 +1,7 @@
 from screenx.models import User, Attachment, Organization
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund, ProjectRole, ExternalID, ExperimentParameter, ExperimentParameterType
+from sxassay.models import Project, Experiment, ExperimentStage, ProjectStatus, ProjectType, FinancingModel, Fund, ProjectRole, ExternalID, ExperimentParameter, ExperimentParameterType, ExperimentType
 from sxcm.models import Plate, Sample, Solvent, Source, Structure, PlateSample
 from .mixins import BaseNestedModelSerializer
 
@@ -169,6 +169,10 @@ class ExperimentStageSerializer(ScreenXSerializer):
         fields = [*ScreenXSerializer.Meta.fields, "name", "description"]
         model = ExperimentStage
 
+class ExperimentTypeSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        fields = [*ScreenXSerializer.Meta.fields, "name", "abbreviation"]
+        model = ExperimentType
 
 class TimestampSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
@@ -192,8 +196,8 @@ class ExperimentSerializerBase(TimestampSerializer):
 
     class Meta(TimestampSerializer.Meta):
         model = Experiment
-        fields = [*TimestampSerializer.Meta.fields, "name", "screeners", "attachments", "detail_url", "stage", "parameters"]
-        foreing_keys = [*TimestampSerializer.Meta.foreing_keys, "stage"]
+        fields = [*TimestampSerializer.Meta.fields, "name", "screeners", "attachments", "detail_url", "stage", "parameters", "type"]
+        foreing_keys = [*TimestampSerializer.Meta.foreing_keys, "stage", "type"]
         many_foreing_keys = [*TimestampSerializer.Meta.many_foreing_keys, "screeners"]
         nested_fields = [*TimestampSerializer.Meta.nested_fields, "parameters"]
 
@@ -201,6 +205,7 @@ class ExperimentSerializerBase(TimestampSerializer):
     attachments = serializers.SerializerMethodField()
     stage = ExperimentStageSerializer()
     parameters = ExperimentParameterSerializer(many=True)
+    type = ExperimentTypeSerializer()
 
     def get_attachments(self, obj):
         return AttachmentSerializer(Attachment.get_attachments(obj), many=True).data

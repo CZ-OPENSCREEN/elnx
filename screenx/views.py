@@ -23,7 +23,10 @@ from django.template.response import TemplateResponse
 from django.http import Http404
 from django.contrib.contenttypes import models as ctt_models
 
+from django_utils.urls import path as ppath
+
 from . import forms
+from . import models as screenx_models
 # from .models import field_to_component, fields
 
 from sxcm import models as cm_models
@@ -133,14 +136,13 @@ class Browse(TemplateView):
     @classmethod
     def urls(cls):
         return [
-            path("", cls.as_view(), name="browse"),
-            path("objects", cls.get_objects, name="get-objects"),
-            # path("save", cls.save_objects, name="save-objects"),
-            path("idlist", cls.idlist, name="idlist"),
-            path("filter/<str:name>", cls.filter, name="filter"),
-            path("filters", cls.get_filters, name="get-filters"),
-            path("sort/<str:name>", cls.sort_records, name="sort"),
-            path("<int:pk>", cls.detail, name="detail"),
+            ppath("", cls.as_view(), name="browse"),
+            ppath("objects", cls.get_objects, name="get-objects"),
+            ppath("idlist", cls.idlist, name="idlist"),
+            ppath("filter/<str:name>", cls.filter, name="filter"),
+            ppath("filters", cls.get_filters, name="get-filters"),
+            ppath("sort/<str:name>", cls.sort_records, name="sort"),
+            ppath("<int:pk>", cls.detail, name="detail"),
         ]
 
     @classmethod
@@ -205,8 +207,6 @@ class Browse(TemplateView):
         id2idx = {id: idx for idx, id in enumerate(ids)}
         query = cls.model.objects.filter(pk__in=ids)
         res = cls.list_objects(query, enrich, fk)
-
-        # cls.enrich[e](res, cls.model)
         res.sort(key=lambda x: id2idx[str(x["pk"])])
         return JsonResponse({
             "results": res,
@@ -550,7 +550,7 @@ class BigRequest(View):
 
 
 def attachment(req, aid):
-    obj = cm_models.Attachment.objects.get(pk=aid)
+    obj = screenx_models.Attachment.objects.get(pk=aid)
     resp = HttpResponse(obj.file.read())
     fn = os.path.split(obj.file.name)[-1]
     resp["Content-Disposition"] = f'attachment; filename={fn}'
