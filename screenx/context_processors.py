@@ -14,7 +14,7 @@ NAVIGATION = [
     ("samples:browse", "Samples", None, "fa fa-flask"),
     ("structures:browse", "Compounds", None, "./assets/img/icons/compound_icon.svg"),
     ("plates:browse", "Plates", None, "./assets/img/icons/plate_icon.svg"),
-    ("admin:index", "_Admin", lambda usr: usr.is_superuser or usr.is_staff,
+    ("admin:index", "Admin", lambda usr: usr.is_superuser or usr.is_staff,
         "fa fa-users-cog"),
 ]
 
