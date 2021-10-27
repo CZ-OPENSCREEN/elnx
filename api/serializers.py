@@ -21,7 +21,8 @@ class AttachmentMixin:
 
 class ScreenXSerializer(BaseNestedModelSerializer):
     class Meta:
-        fields = ["pk", "id", "_label"]
+        default_fields = ["pk", "id", "_label"]
+        fields = [*default_fields]
         read_only_fields = ["_label"]
         foreing_keys = []
         many_foreing_keys = []
@@ -101,32 +102,36 @@ class ScreenXSerializer(BaseNestedModelSerializer):
 class UserSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = User
-        fields = [*ScreenXSerializer.Meta.fields, 'username', 'email', 'fullname', 'first_name', 'last_name',
-                  'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
-                  'last_login', 'date_joined', 'organizations'
-        ]
+        extend = ['username', 'email', 'fullname', 'first_name', 'last_name',
+        'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
+        'last_login', 'date_joined']
+        default_fields = [*ScreenXSerializer.Meta.default_fields, *extend]
+
+        fields = [*ScreenXSerializer.Meta.fields, *extend, 'organizations']
 
         read_only_fields = [*ScreenXSerializer.Meta.read_only_fields,
-            'username', 'email', 'fullname', 'first_name', 'last_name',
-            'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
-            'last_login', 'date_joined', 'organizations'
+                            *extend,
+                            'organizations'
         ]
 
 
 class OrganizationSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = Organization
+        default_fields = [*ScreenXSerializer.Meta.default_fields, 'name']
         fields = [*ScreenXSerializer.Meta.fields, 'name']
 
 
 class FinancingModelSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "description"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "description"]
         model = FinancingModel
 
 
 class FundSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "type", "code", "url"]
         fields = [*ScreenXSerializer.Meta.fields, "type", "code", "url"]
         model = Fund
 
@@ -134,13 +139,16 @@ class FundSerializer(ScreenXSerializer):
 class ExternalIDSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = ExternalID
+        default_fields = [*ScreenXSerializer.Meta.default_fields, 'eid', 'type', 'url']
         fields = [*ScreenXSerializer.Meta.fields, 'eid', 'type', 'url']
+
 
 class ProjectRoleSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = ProjectRole
-        foreing_keys = [*ScreenXSerializer.Meta.foreing_keys, "user", "organization"]
+        default_fields = [*ScreenXSerializer.Meta.default_fields, 'role', 'user', 'organization']
         fields = [*ScreenXSerializer.Meta.fields, 'role', 'user', 'organization']
+        foreing_keys = [*ScreenXSerializer.Meta.foreing_keys, "user", "organization"]
 
     organization = OrganizationSerializer()
     user = UserSerializer()
@@ -148,12 +156,14 @@ class ProjectRoleSerializer(ScreenXSerializer):
 
 class ProjectTypeSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "description", "prefix"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "description", "prefix"]
         model = ProjectType
 
 
 class ProjectStatusSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "description"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "description"]
         model = ProjectStatus
 
@@ -161,27 +171,32 @@ class ProjectStatusSerializer(ScreenXSerializer):
 class ExperimentParameterSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = ExperimentParameter
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "ontology", "iri", "label"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "ontology", "iri", "label"]
 
 
 class ExperimentStageSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "description"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "description"]
         model = ExperimentStage
 
 class ExperimentTypeSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "abbreviation"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "abbreviation"]
         model = ExperimentType
 
 class TimestampSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "created", "modified"]
         fields = [*ScreenXSerializer.Meta.fields, "created", "modified"]
         read_only_fields = [*ScreenXSerializer.Meta.read_only_fields, "created", "modified"]
 
 
 class AttachmentSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "type", "object_id", "objecttype", "filename", "file"]
         fields = [*ScreenXSerializer.Meta.fields, "type", "object_id", "objecttype", "filename", "file"]
         read_only_fields = [*ScreenXSerializer.Meta.read_only_fields, "filename"]
         model = Attachment
@@ -196,16 +211,22 @@ class ExperimentSerializerBase(TimestampSerializer):
 
     class Meta(TimestampSerializer.Meta):
         model = Experiment
-        fields = [*TimestampSerializer.Meta.fields, "name", "screeners", "attachments", "detail_url", "stage", "parameters", "type"]
+        default_fields = [*TimestampSerializer.Meta.default_fields, "name", "screeners", "attachments", "detail_url", "stage", "parameters", "type", "description", "summary"]
+        fields = [*TimestampSerializer.Meta.fields, "name", "screeners", "attachments", "detail_url",
+                          "stage", "parameters", "type", "description", "summary"]
         foreing_keys = [*TimestampSerializer.Meta.foreing_keys, "stage", "type"]
         many_foreing_keys = [*TimestampSerializer.Meta.many_foreing_keys, "screeners"]
         nested_fields = [*TimestampSerializer.Meta.nested_fields, "parameters"]
 
     screeners = UserSerializer(many=True)
     attachments = serializers.SerializerMethodField()
+    summary = serializers.SerializerMethodField()
     stage = ExperimentStageSerializer()
     parameters = ExperimentParameterSerializer(many=True)
     type = ExperimentTypeSerializer()
+
+    def get_summary(self, obj):
+        return {"plates": obj.experimentplate_set.count()}
 
     def get_attachments(self, obj):
         return AttachmentSerializer(Attachment.get_attachments(obj), many=True).data
@@ -214,11 +235,15 @@ class ExperimentSerializerBase(TimestampSerializer):
 class ProjectSerializer(TimestampSerializer):
     class Meta(TimestampSerializer.Meta):
         model = Project
+        extend = ["name", "description", "status", "public", "type",
+            "detail_url",]
+        default_fields = [*TimestampSerializer.Meta.default_fields,
+                          *extend
+        ]
         fields = [*TimestampSerializer.Meta.fields,
-            "name", "description", "status", "public", "type",
-            "financing_model", "external_ids", "funds",
-            "experiments", "supervisors", "screeners", "collaborations",
-            "detail_url", "attachments",
+                  *extend,
+                  "financing_model", "external_ids", "funds", "experiments",
+                  "supervisors", "screeners", "collaborations", "attachments",
         ]
         foreing_keys = [*TimestampSerializer.Meta.foreing_keys, "type", "status", "financing_model"]
         many_foreing_keys = [*TimestampSerializer.Meta.many_foreing_keys, "supervisors", "screeners"]
@@ -266,24 +291,28 @@ class PlateSerializer(TimestampSerializer):
 class SourceSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = Source
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name"]
         fields = [*ScreenXSerializer.Meta.fields, "name"]
 
 
 class SolventSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = Solvent
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name"]
         fields = [*ScreenXSerializer.Meta.fields, "name"]
 
 
 class StructureSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = Structure
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "inchi", "inchikey", "smiles", "mol"]
         fields = [*ScreenXSerializer.Meta.fields, "inchi", "inchikey", "smiles", "mol"]
 
 
 class ExperimentParameterTypeSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = ExperimentParameterType
+        default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "status", "many", "roots"]
         fields = [*ScreenXSerializer.Meta.fields, "name", "status", "many", "roots"]
 
     roots = serializers.SerializerMethodField()

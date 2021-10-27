@@ -12,7 +12,6 @@ from ontology import utils
 
 
 class ReadOnlyModelViewSet(mixins.RetrieveModelMixin,
-                           mixins.ListModelMixin,
                            viewsets.GenericViewSet):
     exclude = set()
     allowed = set()
@@ -29,12 +28,12 @@ class ReadOnlyModelViewSet(mixins.RetrieveModelMixin,
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
         enrich = self.get_list_param(request, "enrich")
-
         allowed = self.get_list_param(request, "allowed")
         if not allowed:
-            allowed = self.allowed
+            allowed = self.serializer_class.Meta.default_fields
         exclude = {*self.exclude, *self.get_list_param(request, "exclude")} - enrich
         page = self.paginate_queryset(queryset)
+
         if page is not None:
             serializer = self.get_serializer(page, many=True, allowed=allowed, exclude=exclude)
             return self.get_paginated_response(serializer.data)
@@ -80,6 +79,9 @@ class ProjectViewSet(ModelViewSet):
         else:
             raise exceptions.PermissionDenied("User is not supervisor of the project.")
 
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
 
 class ExperimentViewSet(ModelViewSet):
     serializer_class = serializers.ExperimentSerializer
@@ -99,6 +101,8 @@ class ExperimentViewSet(ModelViewSet):
         else:
             raise exceptions.PermissionDenied("User is not experiment screener or project supervisor.")
 
+    # def list(self, request, *args, **kwargs):
+    #     return super().list(request, *args, **kwargs)
 
 class ProjectTypeViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.ProjectTypeSerializer
