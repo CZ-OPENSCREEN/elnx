@@ -57,13 +57,13 @@ class UserFilter(FilterSet):
                 Q(is_superuser=True) |
                 Q(user_permissions__codename=codename) |
                 Q(groups__permissions__codename=codename)
-            )
+            ).distinct()
         else:
             return queryset.exclude(
                 Q(is_superuser=True) |
                 Q(user_permissions__codename=codename) |
                 Q(groups__permissions__codename=codename)
-            )
+            ).distinct()
 
 
 class OrganizationFilter(FilterSet):

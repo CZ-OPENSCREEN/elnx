@@ -226,7 +226,9 @@ class ExperimentSerializerBase(TimestampSerializer):
     type = ExperimentTypeSerializer()
 
     def get_summary(self, obj):
-        return {"plates": obj.experimentplate_set.count()}
+        return {
+            "plates": obj.experimentplate_set.count(),
+        }
 
     def get_attachments(self, obj):
         return AttachmentSerializer(Attachment.get_attachments(obj), many=True).data
