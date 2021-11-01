@@ -12,7 +12,7 @@ from django.http import JsonResponse, HttpResponse
 from django.views.generic import TemplateView, UpdateView
 from django.views import View
 from django.apps import apps
-from django.urls import reverse, path, reverse_lazy
+from django.urls import reverse, reverse_lazy  # , path
 from django.urls.exceptions import NoReverseMatch
 from django.db import models
 from django.contrib.auth import authenticate, logout, login
@@ -29,7 +29,7 @@ from . import forms
 from . import models as screenx_models
 # from .models import field_to_component, fields
 
-from sxcm import models as cm_models
+# from sxcm import models as cm_models
 
 
 User = get_user_model()
