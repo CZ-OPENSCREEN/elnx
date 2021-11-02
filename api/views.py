@@ -14,7 +14,6 @@ from ontology import utils
 class ReadOnlyModelViewSet(mixins.RetrieveModelMixin,
                            viewsets.GenericViewSet):
     exclude = set()
-    allowed = set()
 
     def get_list_param(self, request, param):
         if f"{param}[]" in request.query_params:
@@ -27,11 +26,13 @@ class ReadOnlyModelViewSet(mixins.RetrieveModelMixin,
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
-        enrich = self.get_list_param(request, "enrich")
         allowed = self.get_list_param(request, "allowed")
         if not allowed:
-            allowed = self.serializer_class.Meta.default_fields
-        exclude = {*self.exclude, *self.get_list_param(request, "exclude")} - enrich
+            enrich = self.get_list_param(request, "enrich")
+            allowed = [*self.serializer_class.Meta.default_fields, *enrich]
+            exclude = {*self.exclude, *self.get_list_param(request, "exclude")} - {*enrich}
+        else:
+            exclude = {}
         page = self.paginate_queryset(queryset)
 
         if page is not None:
