@@ -70,20 +70,22 @@ class Browse(TemplateView):
     detail_component = "DetailComponent"
     pre_pagination_component = None
     post_pagination_component = None
-    browse_enrich = []
+    browse_include = []
+    detail_include = []
     filters = {}
 
     @classmethod
     def browse_cfg(cls):
-        goa = None
+        go = None
         try:
-            goa = reverse(f"api:{cls.model.__name__}-list")
+            go = reverse(f"api:{cls.model.__name__}-list")
         except NoReverseMatch:
-            pass
+            go = reverse(f"{cls.app_namespace}:get-objects")
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
-            "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-            "getObjectsAPI": goa,
+            # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+            "getObjects": go,
+            # "getObjectsAPI": goa,
             # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
@@ -93,7 +95,7 @@ class Browse(TemplateView):
             "detailComponent": cls.detail_component,
             "prePaginationComponent": cls.pre_pagination_component,
             "postPaginationComponent": cls.post_pagination_component,
-            "enrich": cls.browse_enrich,
+            "include": cls.browse_include,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
             # "components": fields(cls.model)
@@ -150,11 +152,19 @@ class Browse(TemplateView):
         return data
 
     @classmethod
+    def get_object(cls, pk):
+        query = cls.model.objects.filter(pk=pk)
+        if not query.count():
+            raise Http404
+        return query
+
+    @classmethod
     def detail(cls, req, create=False, **kwargs):
         if not create:
-            query = cls.model.objects.filter(pk=kwargs["pk"])
-            if not query.count():
-                raise Http404
+            query = cls.get_object(kwargs["pk"])
+            # query = cls.model.objects.filter(pk=kwargs["pk"])
+            # if not query.count():
+            #     raise Http404
 
         context = cls.default_context()
         context.update({"bundle": "detail"})
@@ -163,7 +173,7 @@ class Browse(TemplateView):
                 data = cls.serializer().data
                 data = cls.add_fields_to_not_created_object(data)
             else:
-                data = cls.serializer(query.first()).data
+                data = cls.serializer(query.first(), include=cls.detail_include).data
 
             context["js_data"].update({
                 "object": json.dumps(data)

@@ -1,4 +1,6 @@
-from rest_framework import viewsets, views
+from django.db.models import F
+
+from rest_framework import viewsets  # , views
 from rest_framework.response import Response
 from rest_framework import exceptions
 from rest_framework import mixins
@@ -6,66 +8,80 @@ from rest_framework import mixins
 from . import serializers, filters
 from sxcm import serializers as sxcm_serializers
 
-from sxcm import models
-
 from ontology import utils
 
 
-class ReadOnlyModelViewSet(mixins.RetrieveModelMixin,
-                           viewsets.GenericViewSet):
-    exclude = set()
+class ReadOnlyModelViewSet(viewsets.GenericViewSet):
+
+    filterset_class = filters.FilterSet
 
     def get_list_param(self, request, param):
+        values = set()
         if f"{param}[]" in request.query_params:
-            values = set(request.query_params.getlist(f"{param}[]"))
-        else:
-            values = set()
+            values.update(set(request.query_params.getlist(f"{param}[]")))
         if param in request.query_params:
             values.update(set(request.query_params.get(param).split(",")))
         return values
 
+    def get_model(self):
+        return self.serializer_class.Meta.model
+
+    def get_queryset(self):
+        return self.get_model().objects.order_by("pk")
+
+    def serializer_params(self, request):
+        return {
+            "allowed": self.get_list_param(request, "allowed") or None,
+            "include": self.get_list_param(request, "include") or None,
+            "exclude": self.get_list_param(request, "exclude") or None,
+        }
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, **self.serializer_params(request))
+        return Response(serializer.data)
+
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
-        allowed = self.get_list_param(request, "allowed")
-        if not allowed:
-            enrich = self.get_list_param(request, "enrich")
-            allowed = [*self.serializer_class.Meta.default_fields, *enrich]
-            exclude = {*self.exclude, *self.get_list_param(request, "exclude")} - {*enrich}
-        else:
-            exclude = {}
+
+        serializer_params = self.serializer_params(request)
+
         page = self.paginate_queryset(queryset)
-
         if page is not None:
-            serializer = self.get_serializer(page, many=True, allowed=allowed, exclude=exclude)
-            return self.get_paginated_response(serializer.data)
+            serializer = self.get_serializer(page, many=True, **serializer_params)
+            ret = self.get_paginated_response(serializer.data)
+            labels = {}
+            for field in self.get_model()._meta.fields:
+                labels[field.name] = field.verbose_name or field.name
+            ret.data["labels"] = labels
+            return ret
 
-        serializer = self.get_serializer(queryset, many=True, allowed=allowed, exclude=exclude)
+        serializer = self.get_serializer(queryset, many=True, **serializer_params)
         return Response(serializer.data)
 
 
-class ModelViewSet(mixins.CreateModelMixin,
-                   mixins.UpdateModelMixin,
-                   mixins.DestroyModelMixin,
-                   ReadOnlyModelViewSet):
+class ModelViewSet(
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    ReadOnlyModelViewSet
+):
     pass
 
 
 class UserViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.UserSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
     filterset_class = filters.UserFilter
 
 
 class OrganizationViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.OrganizationSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
     filterset_class = filters.OrganizationFilter
 
 
 class ProjectViewSet(ModelViewSet):
     serializer_class = serializers.ProjectSerializer
     queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
     def create(self, request, *args, **kwargs):
         if request.user.has_perm("add_project"):
@@ -86,8 +102,6 @@ class ProjectViewSet(ModelViewSet):
 
 class ExperimentViewSet(ModelViewSet):
     serializer_class = serializers.ExperimentSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
     def create(self, request, *args, **kwargs):
         if request.user.has_perm("add_experiment") or request.user.has_perm("add_project"):
@@ -97,58 +111,49 @@ class ExperimentViewSet(ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
-        if request.user in instance.screeners.all() or request.user in instance.project.supervisors.all():
+        return super().update(request, *args, **kwargs)
+        if (
+            request.user in instance.screeners.all()
+            or request.user in instance.project.supervisors.all()
+        ):
             return super().update(request, *args, **kwargs)
         else:
-            raise exceptions.PermissionDenied("User is not experiment screener or project supervisor.")
+            raise exceptions.PermissionDenied(
+                "User is not experiment screener or project supervisor."
+            )
 
-    # def list(self, request, *args, **kwargs):
-    #     return super().list(request, *args, **kwargs)
 
 class ProjectTypeViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.ProjectTypeSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
 class ProjectStateViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.ProjectStatusSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
 class FinancingPolicyViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.FinancingModelSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
 class ExperimentStageViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.ExperimentStageSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
 class ExperimentTypeViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.ExperimentTypeSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
-class AttachmentViewSet(mixins.CreateModelMixin,
-                   mixins.RetrieveModelMixin,
-                   mixins.ListModelMixin,
-                   viewsets.GenericViewSet):
+class AttachmentViewSet(
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet
+):
     serializer_class = serializers.AttachmentSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
-# views.py
 class FundViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.FundSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
 
 class OntologiesViewSet(viewsets.ViewSet):
@@ -166,23 +171,20 @@ class OntologiesViewSet(viewsets.ViewSet):
 
 class SampleViewSet(ReadOnlyModelViewSet):
     serializer_class = sxcm_serializers.SampleSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id").select_related()
-    filterset_class = filters.FilterSet
 
-    exclude = {"barcodes",}
+    def get_queryset(self):
+        res = super().get_queryset()
+        res = res.select_related("structure").annotate(inchikey=F("structure__inchikey"))
+        return res
 
 
 class PlateViewSet(ReadOnlyModelViewSet):
     serializer_class = sxcm_serializers.PlateSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
-
-    exclude = {"platesamples",}
 
 
 class ReformatViewSet(ReadOnlyModelViewSet):
     serializer_class = sxcm_serializers.ReformatSerializer
-    queryset = serializer_class.Meta.model.objects.order_by("id")
-    filterset_class = filters.FilterSet
 
-    exclude = {"plates",}
+
+class StructureViewSet(ReadOnlyModelViewSet):
+    serializer_class = sxcm_serializers.StructureSerializer

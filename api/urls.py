@@ -1,6 +1,6 @@
-from django.urls import path, include, re_path
-from django.contrib.auth import get_user_model
-from rest_framework import routers, serializers, viewsets
+from django.urls import path, include  # , re_path
+# from django.contrib.auth import get_user_model
+from rest_framework import routers  # , serializers, viewsets
 from . import views
 
 router = routers.DefaultRouter()
@@ -18,6 +18,8 @@ router.register('ontologies', views.OntologiesViewSet, basename='Ontology')
 router.register('samples', views.SampleViewSet, basename='Sample')
 router.register('plates', views.PlateViewSet, basename='Plate')
 router.register('reformats', views.ReformatViewSet, basename='Reformat')
+router.register('structures', views.StructureViewSet, basename='Structure')
+# router.register('testsamples', views.TestSampleViewSet, basename='TestSample')
 
 # router.register('funds', views.FundViewSet, basename='Fund')
 
