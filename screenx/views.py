@@ -76,16 +76,18 @@ class Browse(TemplateView):
 
     @classmethod
     def browse_cfg(cls):
-        go = None
-        try:
-            go = reverse(f"api:{cls.model.__name__}-list")
-        except NoReverseMatch:
-            go = reverse(f"{cls.app_namespace}:get-objects")
+        # go = None
+        # try:
+        #     go = reverse(f"api:{cls.model.__name__}-list")
+        # except NoReverseMatch:
+        #     go = reverse(f"{cls.app_namespace}:get-objects")
+        print(f"api:{cls.model.__name__}-list")
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
             # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-            "getObjects": go,
+            # "getObjects": go,
             # "getObjectsAPI": goa,
+            "getObjects": reverse(f"api:{cls.model.__name__}-list"),
             # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
