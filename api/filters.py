@@ -1,6 +1,4 @@
 import django_filters
-from screenx import models
-from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from collections import OrderedDict
 

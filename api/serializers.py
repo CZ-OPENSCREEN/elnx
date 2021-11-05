@@ -39,24 +39,21 @@ class ScreenXSerializer(BaseNestedModelSerializer):
             include = include or set()
             for k, v in self.fields.items():
                 if isinstance(v, serializers.BaseSerializer):
+                    # by default remove all nested Foreign keys
                     if k in model_fks and "fks" in include:
                         continue
                     else:
                         all_fields.remove(k)
-            # if "fks" not in include:
-            #     # by default remove all nested Foreign keys
-            # else:
-            #     include.remove("fks")
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():
                 if isinstance(v, serializers.SerializerMethodField):
                     all_fields.remove(k)
 
-            if include:
-                all_fields |= set(include)
             if exclude:
                 all_fields -= set(exclude)
+            if include:
+                all_fields |= set(include)
 
         for fn in all_fields:
             if fn in self.fields:
