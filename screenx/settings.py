@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'django_filters',
     'ontodemo',
     'screenx_migrate',
+    'sxqc'
 ]
 
 MIDDLEWARE = [
