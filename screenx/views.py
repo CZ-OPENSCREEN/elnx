@@ -557,12 +557,12 @@ def attachment(req, aid):
     return resp
 
 
-class TestView(TemplateView):
+class HomeView(TemplateView):
     template_name = "base.html"
 
     def get_context_data(self, **kwargs):
         res = super().get_context_data(**kwargs)
-        res["bundle"] = "hello"
+        res["bundle"] = "home"
         # res["js_data"] = {
         #     "cfg": json.dumps(SampleBrowse.browse_cfg()),
         # }
