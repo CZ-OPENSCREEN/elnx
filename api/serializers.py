@@ -1,7 +1,10 @@
+from collections import OrderedDict
 from django.db.models import ForeignKey
 
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+from rest_framework.fields import SkipField
+from rest_framework.relations import PKOnlyObject
 
 from api.mixins import BaseNestedModelSerializer
 from django.core.exceptions import FieldDoesNotExist
@@ -40,12 +43,10 @@ class ScreenXSerializer(BaseNestedModelSerializer):
                 model_fks.add(field.name)
 
         self.select_related = []
-        if allowed and "all" in allowed:
+        if (allowed and "all" in allowed) or (include and "all" in include):
             pass
         elif allowed:
             all_fields = set(allowed)
-        elif include and "all" in include:
-            pass
         else:
             include = include or set()
             for k, v in self.fields.items():
@@ -62,7 +63,16 @@ class ScreenXSerializer(BaseNestedModelSerializer):
                     all_fields.remove(k)
 
             if exclude:
-                all_fields -= set(exclude)
+                deep_excludes = {}
+                shallow_excludes = set()
+                for e in exclude:
+                    if isinstance(e, tuple):
+                        deep_excludes[e[0]] = e[1]
+                    else:
+                        shallow_excludes.add(e)
+                all_fields -= set(shallow_excludes)
+                if deep_excludes:
+                    self.excludes = deep_excludes
             if include:
                 all_fields |= set(include)
 
@@ -127,6 +137,42 @@ class ScreenXSerializer(BaseNestedModelSerializer):
         if errors:
             raise ValidationError(errors)
 
+    def to_representation(self, instance, excludes=None):
+        """
+        Object instance -> Dict of primitive datatypes.
+        """
+
+        if excludes is None and hasattr(self, "excludes"):
+            excludes = self.excludes
+        if excludes is None:
+            excludes = {}
+        ret = OrderedDict()
+        fields = self._readable_fields
+        for field in fields:
+            try:
+                attribute = field.get_attribute(instance)
+            except SkipField:
+                continue
+
+            # We skip `to_representation` for `None` values so that fields do
+            # not have to explicitly deal with that case.
+            #
+            # For related fields with `use_pk_only_optimization` we need to
+            # resolve the pk value.
+            check_for_none = attribute.pk if isinstance(attribute, PKOnlyObject) else attribute
+            if check_for_none is None:
+                ret[field.field_name] = None
+            else:
+                fn = field.field_name
+                if isinstance(field, ScreenXSerializer):
+                    fe = {}
+                    if fn in excludes:
+                        fe = excludes[fn]
+                    if fe is not None:
+                        ret[fn] = field.to_representation(attribute, fe)
+                else:
+                    if fn not in excludes:
+                        ret[fn] = field.to_representation(attribute)
         return ret
 
     @classmethod
