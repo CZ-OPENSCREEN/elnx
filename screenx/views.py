@@ -310,7 +310,7 @@ class Browse(TemplateView):
         context.update({"bundle": "detail"})
         if cls.serializer:
             if create:
-                data = cls.serializer().data
+                data = cls.serializer(include=cls.detail_include).data
                 data = cls.add_fields_to_not_created_object(data)
             else:
                 data = cls.serializer(query.first(), include=cls.detail_include).data

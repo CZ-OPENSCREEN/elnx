@@ -16,6 +16,7 @@ from rest_framework.validators import UniqueValidator
 
 
 class BaseNestedModelSerializer(serializers.ModelSerializer):
+
     def _extract_relations(self, validated_data):
         reverse_relations = OrderedDict()
         relations = OrderedDict()
@@ -35,10 +36,10 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                     # Skip field if field is not required
                     continue
 
-                validated_data.pop(field.source)
+                vd = validated_data.pop(field.source)
 
                 reverse_relations[field_name] = (
-                    related_field, field.child, field.source)
+                    related_field, field.child, field.source, vd)
 
             if isinstance(field, serializers.ModelSerializer):
                 if field.source not in validated_data:
@@ -51,14 +52,14 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                         # Native create/update processes these values
                         continue
 
-                validated_data.pop(field.source)
+                vd = validated_data.pop(field.source)
                 # Reversed one-to-one looks like direct foreign keys but they
                 # are reverse relations
                 if direct:
-                    relations[field_name] = (field, field.source)
+                    relations[field_name] = (field, field.source, vd)
                 else:
                     reverse_relations[field_name] = (
-                        related_field, field, field.source)
+                        related_field, field, field.source, vd)
 
         return relations, reverse_relations
 

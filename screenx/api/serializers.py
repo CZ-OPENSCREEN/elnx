@@ -10,21 +10,8 @@ from .. import models
 class UserSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.User
-        # extend = [
-        #     'username', 'email', 'fullname', 'first_name', 'last_name',
-        #     'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
-        #     'last_login', 'date_joined'
-        # ]
-        # default_fields = [*ScreenXSerializer.Meta.default_fields, *extend]
 
-        # fields = [*ScreenXSerializer.Meta.fields, *extend, 'organizations']
-
-        read_only_fields = [
-            *ScreenXSerializer.Meta.read_only_fields,
-            'username', 'email', 'fullname', 'first_name', 'last_name',
-            'is_active', 'is_staff', 'is_superuser', 'is_supervisor',
-            'last_login', 'date_joined', 'organizations'
-        ]
+    fullname = serializers.CharField(read_only=True)
 
 
 class OrganizationSerializer(ScreenXSerializer):
@@ -43,7 +30,7 @@ class AttachmentSerializer(ScreenXSerializer):
         # fields = [
         #     *ScreenXSerializer.Meta.fields, "type", "object_id", "objecttype", "filename", "file"
         # ]
-        read_only_fields = [*ScreenXSerializer.Meta.read_only_fields, "filename"]
+        # read_only_fields = [*ScreenXSerializer.Meta.read_only_fields, "filename"]
         model = models.Attachment
 
     filename = serializers.SerializerMethodField()
@@ -57,3 +44,13 @@ class AttachmentMixin(serializers.Serializer):
 
     def get_attachments(self, obj):
         return AttachmentSerializer(models.Attachment.get_attachments(obj), many=True).data
+
+    def update(self, instance, validated_data):
+        super().update(instance, validated_data)
+
+        attachments = set(a["id"] for a in self.initial_data["attachments"] if "id" in a)
+        for r in models.Attachment.get_attachments(instance):
+            if r.pk not in attachments:
+                r.delete()
+
+        return instance
