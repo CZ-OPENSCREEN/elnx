@@ -64,6 +64,7 @@ def navigation(req):
                 # 'icon_namespace': icon_namespace,
                 'icon_only': False,
             }
+            print(name)
             label = nav_item["label"]
             if label is not None:
                 label = label.upper()
