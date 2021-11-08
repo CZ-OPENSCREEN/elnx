@@ -8,7 +8,9 @@ import math
 import abc
 import csv
 import io
+from collections import OrderedDict
 
+import pandas
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
@@ -63,6 +65,9 @@ DATES = (models.DateTimeField, models.DateField)
 
 class ExportFormat(abc.ABC):
 
+    def __init__(self, exports=None):
+        self.exports = exports
+
     @abc.abstractproperty
     def name(self):
         pass
@@ -74,6 +79,7 @@ class ExportFormat(abc.ABC):
     streaming = False
     serialize_many = False
     join = ""
+    content_type = "application/octet-stream"
 
     @abc.abstractmethod
     def format(cls, obj, batch_idx, batches, object_idx=None, objects=None):
@@ -82,11 +88,35 @@ class ExportFormat(abc.ABC):
 
 class ExportJSON(ExportFormat):
     name = "json"
+    label = "JSON"
     extension = ".json"
     streaming = True
     join = "\n"
+    content_type = "application/json"
+
+    allowed_types = (str, int, float, bool, type(None), list, dict)
+
+    # @classmethod
+    # def val(cls, v):
+    #     if isinstance(v, list):
+    #         return cls.filter_list(v)
+    #     elif isinstance(v, dict):
+    #         return cls.filter_dict(v)
+    #     else:
+    #         return v
+
+    # @classmethod
+    # def filter_dict(cls, d):
+    #     return {
+    #         k: cls.val(v) for k, v in d.items() if isinstance(v, cls.allowed_types)
+    #     }
+
+    # @classmethod
+    # def filter_list(cls, lst):
+    #     return [cls.val(i) for i in lst if isinstance(i, cls.allowed_types)]
 
     def format(self, obj, batch_idx, batches, object_idx, objects):
+        # res = json.dumps(self.filter_dict(obj))
         res = json.dumps(obj)
         if batch_idx == 0 and object_idx == 0:
             res = f"[\n{res}"
@@ -97,43 +127,78 @@ class ExportJSON(ExportFormat):
 
 class ExportCSV(ExportFormat):
     name = "csv"
-    extension = "csv"
+    extension = ".csv"
+    label = "CSV"
     streaming = True
     join = "\n"
     serialize_many = True
 
     default_headers = None
-    # headers_extend = None
+    content_type = "text/csv"
 
     handle_header = {}
+    exclude_headers = set()
 
-    def __init__(self):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.headers = self.default_headers
         self.headers_extended = False
 
-    def format(self, objs, batch_idx, batches):
+    def ensure_headers(self, objs):
         if not self.headers:
-            self.headers = list(objs[0].keys())
+            self.headers = list([key for key in objs[0].keys() if key not in self.exclude_headers])
         if not self.headers_extended:
             self.headers_extended = True
             self.headers.extend(self.handle_header.keys())
+
+    def get_row(self, obj):
+        row = {}
+        for h in self.headers:
+            handle = self.handle_header.get(h)
+            if handle:
+                val = handle(obj)
+            else:
+                val = obj.get(h)
+            if val is not None and not isinstance(val, (list, dict)):
+                row[h] = val
+        return row
+
+    def format(self, objs, batch_idx, batches):
+        self.ensure_headers(objs)
 
         sio = io.StringIO()
         writer = csv.DictWriter(sio, fieldnames=self.headers)
         if batch_idx == 0:
             writer.writeheader()
         for obj in objs:
-            row = {}
-            for h in self.headers:
-                handle = self.handle_header.get(h)
-                if handle:
-                    val = handle(obj)
-                else:
-                    val = obj.get(h)
-                if val is not None and not isinstance(val, (list, dict)):
-                    row[h] = val
-            writer.writerow(row)
+            writer.writerow(self.get_row(obj))
         return sio.getvalue()
+
+
+class ExportXLS(ExportFormat):
+
+    name = "excel"
+    label = "Excel"
+    extension = ".xlsx"
+    serialize_many = True
+    content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    def format(self, objs):
+        csv_format = self.exports["csv"]()
+        csv_format.ensure_headers(objs)
+        bio = io.BytesIO()
+        headers = csv_format.headers
+        with pandas.ExcelWriter(bio, engine='xlsxwriter') as writer:
+            rows = []
+            for obj in objs:
+                row_dict = csv_format.get_row(obj)
+                row = [
+                    row_dict.get(h, "") for h in headers
+                ]
+                rows.append(row)
+            df = pandas.DataFrame(rows, columns=headers)
+            df.to_excel(writer, index=False)
+        return bio.getvalue()
 
 
 class Browse(TemplateView):
@@ -150,14 +215,17 @@ class Browse(TemplateView):
     browse_include = []
     browse_exclude = []
     detail_include = []
+    detail_exclude = []
     export_include = []
+    export_exclude = []
     export_batch_size = 1000
     filters = {}
 
-    exports = {
-        "json": ExportJSON,
-        "csv": ExportCSV,
-    }
+    exports = OrderedDict([
+        ("csv", ExportCSV),
+        ("excel", ExportXLS),
+        ("json", ExportJSON),
+    ])
 
     @classmethod
     def browse_cfg(cls):
@@ -176,6 +244,13 @@ class Browse(TemplateView):
             "exclude": cls.browse_exclude,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
+            "export": [
+                {
+                    "name": e.name,
+                    "label": e.label,
+                    "streaming": e.streaming,
+                } for e in cls.exports.values()
+            ] if cls.serializer else None
         }
 
     @classmethod
@@ -227,12 +302,12 @@ class Browse(TemplateView):
         })
 
     @classmethod
-    def export_iterator(cls, ids, cfg):
+    def export_iterator(cls, ids, export_obj):
         bs = cls.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
         buffer = []
-        cfg_obj = cfg()
+        # cfg_obj = cfg()
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
@@ -241,20 +316,20 @@ class Browse(TemplateView):
             for oi, d in enumerate(
                 cls.serializer(
                     query,
-                    many=True, include=("structure",)
+                    many=True, include=cls.export_include, exclude=cls.export_exclude
                 ).data
             ):
-                if cfg_obj.serialize_many:
+                if export_obj.serialize_many:
                     objs.append(d)
                 else:
                     buffer.append(
-                        cfg_obj.format(
+                        export_obj.format(
                             d, batch_idx=bi, batches=batches, object_idx=oi, objects=objects
                         )
                     )
             if objs:
-                buffer.append(cfg_obj.format(objs, batch_idx=bi, batches=batches))
-            yield cfg_obj.join.join(buffer)
+                buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
+            yield export_obj.join.join(buffer)
             buffer = []
 
     @classmethod
@@ -264,11 +339,21 @@ class Browse(TemplateView):
         export_cls = cls.exports.get(frm)
         if export_cls is None:
             return HttpResponseBadRequest(f"Export format {frm} not recognized.")
-        if export_cls.streaming:
-            resp = StreamingHttpResponse(cls.export_iterator(ids, export_cls))
+
+        export_obj = export_cls(cls.exports)
+        if export_obj.streaming:
+            resp = StreamingHttpResponse(cls.export_iterator(ids, export_obj))
+            resp["X-Accel-Buffering"] = "no"
         else:
-            resp = HttpResponse()
-        resp["Content-Disposition"] = f"attachment; filename=export.{export_cls.extension}"
+            resp = HttpResponse(
+                export_obj.format(
+                    cls.serializer(
+                        cls.get_object(ids),
+                        many=True, include=cls.export_include, exclude=cls.export_exclude
+                    ).data
+                )
+            )
+        resp["Content-Disposition"] = f"attachment; filename=export{export_cls.extension}"
         return resp
 
     @classmethod
@@ -313,7 +398,11 @@ class Browse(TemplateView):
                 data = cls.serializer().data
                 data = cls.add_fields_to_not_created_object(data)
             else:
-                data = cls.serializer(query.first(), include=cls.detail_include).data
+                data = cls.serializer(
+                    query.first(),
+                    include=cls.detail_include,
+                    exclude=cls.detail_exclude,
+                ).data
 
             labels = {}
             for field in cls.model._meta.fields:
