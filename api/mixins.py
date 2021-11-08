@@ -2,7 +2,7 @@
 
 # from https://github.com/beda-software/drf-writable-nested
 from collections import OrderedDict, defaultdict
-from typing import List, Tuple
+# from typing import List, Tuple
 
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
@@ -228,7 +228,9 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
             except ValidationError as exc:
                 raise ValidationError({field_name: exc.detail})
 
-    def perform_nested_delete(self, pks_to_delete, model_class, instance, related_field, field_source):
+    def perform_nested_delete(
+        self, pks_to_delete, model_class, instance, related_field, field_source
+    ):
         if related_field.many_to_many:
             # Remove relations from m2m table
             m2m_manager = getattr(instance, field_source)
@@ -276,7 +278,9 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                         pk__in=current_ids
                     ).values_list('pk', flat=True)
                 )
-                self.perform_nested_delete(pks_to_delete, model_class, instance, related_field, field_source)
+                self.perform_nested_delete(
+                    pks_to_delete, model_class, instance, related_field, field_source
+                )
 
             except ProtectedError as e:
                 instances = e.args[1]
@@ -302,6 +306,7 @@ class NestedCreateMixin(BaseNestedModelSerializer):
     """
     Adds nested create feature
     """
+
     def create(self, validated_data):
         relations, reverse_relations = self._extract_relations(validated_data)
 
@@ -348,7 +353,9 @@ class NestedUpdateMixin(BaseNestedModelSerializer):
         instance.refresh_from_db()
         return instance
 
-    def perform_nested_delete(self, pks_to_delete, model_class, instance, related_field, field_source):
+    def perform_nested_delete(
+        self, pks_to_delete, model_class, instance, related_field, field_source
+    ):
         if related_field.many_to_many:
             # Remove relations from m2m table
             m2m_manager = getattr(instance, field_source)
@@ -396,7 +403,9 @@ class NestedUpdateMixin(BaseNestedModelSerializer):
                         pk__in=current_ids
                     ).values_list('pk', flat=True)
                 )
-                self.perform_nested_delete(pks_to_delete, model_class, instance, related_field, field_source)
+                self.perform_nested_delete(
+                    pks_to_delete, model_class, instance, related_field, field_source
+                )
 
             except ProtectedError as e:
                 instances = e.args[1]

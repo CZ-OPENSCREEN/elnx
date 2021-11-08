@@ -1,26 +1,18 @@
-from django.urls import path, include, re_path
-from django.contrib.auth import get_user_model
-from rest_framework import routers, serializers, viewsets
-from . import views
+from importlib import import_module
+
+from django.urls import path, include
+from django.apps import apps
+from rest_framework import routers  # , serializers, viewsets
 
 router = routers.DefaultRouter()
-router.register('users', views.UserViewSet, basename='User')
-router.register('organizations', views.OrganizationViewSet, basename='Organization')
-router.register('projects', views.ProjectViewSet, basename='project')
-router.register('experiments', views.ExperimentViewSet, basename='experiment')
-router.register('projecttypes', views.ProjectTypeViewSet, basename='ProjectType')
-router.register('projectstatuses', views.ProjectStateViewSet, basename='ProjectStatus')
-router.register('financingmodels', views.FinancingPolicyViewSet, basename='FinancingModel')
-router.register('attachments', views.AttachmentViewSet, basename='Attachment')
-router.register('experimentstages', views.ExperimentStageViewSet, basename='ExperimentStage')
-router.register('experimenttypes', views.ExperimentTypeViewSet, basename='experiment_type')
-router.register('ontologies', views.OntologiesViewSet, basename='Ontology')
-router.register('samples', views.SampleViewSet, basename='Sample')
-router.register('plates', views.PlateViewSet, basename='Plate')
-router.register('reformats', views.ReformatViewSet, basename='Reformat')
 
-# router.register('funds', views.FundViewSet, basename='Fund')
-
+for app in apps.app_configs.values():
+    try:
+        viewsets = import_module(f"{app.name}.api.urls")
+        for vs in viewsets.register:
+            router.register(*vs)
+    except ImportError:
+        pass
 
 app_name = 'api'
 urlpatterns = [

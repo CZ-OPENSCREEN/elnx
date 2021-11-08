@@ -4,16 +4,19 @@ import re
 import types
 import os
 import tempfile
+import math
+import abc
+import csv
+import io
 
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
 from django.views.generic import TemplateView, UpdateView
 from django.views import View
 from django.apps import apps
 from django.urls import reverse, reverse_lazy  # , path
-from django.urls.exceptions import NoReverseMatch
 from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
@@ -58,6 +61,80 @@ STRINGS = (models.CharField, models.TextField)
 NUMBERS = (models.IntegerField, models.FloatField)
 DATES = (models.DateTimeField, models.DateField)
 
+class ExportFormat(abc.ABC):
+
+    @abc.abstractproperty
+    def name(self):
+        pass
+
+    @abc.abstractproperty
+    def extension(self):
+        pass
+
+    streaming = False
+    serialize_many = False
+    join = ""
+
+    @abc.abstractmethod
+    def format(cls, obj, batch_idx, batches, object_idx=None, objects=None):
+        pass
+
+
+class ExportJSON(ExportFormat):
+    name = "json"
+    extension = ".json"
+    streaming = True
+    join = "\n"
+
+    def format(self, obj, batch_idx, batches, object_idx, objects):
+        res = json.dumps(obj)
+        if batch_idx == 0 and object_idx == 0:
+            res = f"[\n{res}"
+        if batch_idx == batches - 1 and object_idx == objects - 1:
+            res = f"{res}\n]"
+        return res
+
+
+class ExportCSV(ExportFormat):
+    name = "csv"
+    extension = "csv"
+    streaming = True
+    join = "\n"
+    serialize_many = True
+
+    default_headers = None
+    # headers_extend = None
+
+    handle_header = {}
+
+    def __init__(self):
+        self.headers = self.default_headers
+        self.headers_extended = False
+
+    def format(self, objs, batch_idx, batches):
+        if not self.headers:
+            self.headers = list(objs[0].keys())
+        if not self.headers_extended:
+            self.headers_extended = True
+            self.headers.extend(self.handle_header.keys())
+
+        sio = io.StringIO()
+        writer = csv.DictWriter(sio, fieldnames=self.headers)
+        if batch_idx == 0:
+            writer.writeheader()
+        for obj in objs:
+            row = {}
+            for h in self.headers:
+                handle = self.handle_header.get(h)
+                if handle:
+                    val = handle(obj)
+                else:
+                    val = obj.get(h)
+                if val is not None and not isinstance(val, (list, dict)):
+                    row[h] = val
+            writer.writerow(row)
+        return sio.getvalue()
+
 
 class Browse(TemplateView):
 
@@ -70,21 +147,23 @@ class Browse(TemplateView):
     detail_component = "DetailComponent"
     pre_pagination_component = None
     post_pagination_component = None
-    browse_enrich = []
+    browse_include = []
+    browse_exclude = []
+    detail_include = []
+    export_include = []
+    export_batch_size = 1000
     filters = {}
+
+    exports = {
+        "json": ExportJSON,
+        "csv": ExportCSV,
+    }
 
     @classmethod
     def browse_cfg(cls):
-        goa = None
-        try:
-            goa = reverse(f"api:{cls.model.__name__}-list")
-        except NoReverseMatch:
-            pass
         return {
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
-            "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-            "getObjectsAPI": goa,
-            # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+            "getObjects": reverse(f"api:{cls.model.__name__}-list"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
@@ -93,10 +172,10 @@ class Browse(TemplateView):
             "detailComponent": cls.detail_component,
             "prePaginationComponent": cls.pre_pagination_component,
             "postPaginationComponent": cls.post_pagination_component,
-            "enrich": cls.browse_enrich,
+            "include": cls.browse_include,
+            "exclude": cls.browse_exclude,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
-            # "components": fields(cls.model)
         }
 
     @classmethod
@@ -129,9 +208,68 @@ class Browse(TemplateView):
 
     @classmethod
     def idlist(cls, req):
+        ids = list(cls.get_ids())
+        arr = []
+        last_id = 0
+        for i in ids:
+            diff = i - last_id - 1
+            if diff:
+                arr.extend([False] * diff)
+            arr.append(True)
+            last_id = i
+        arr.extend([False for x in range(4 - (len(arr) % 4))])
+        arr.reverse()
+        ba = bitarray(arr)
+        fp = f"0x{ba2hex(ba)}"
         return JsonResponse({
-            "ids": list(cls.get_ids()),
+            # "ids": ids,
+            "fp": fp,
         })
+
+    @classmethod
+    def export_iterator(cls, ids, cfg):
+        bs = cls.export_batch_size
+        batches = math.ceil(len(ids) / bs)
+
+        buffer = []
+        cfg_obj = cfg()
+        for bi in range(batches):
+            id_slice = ids[bi * bs:bi * bs + bs]
+            objs = []
+            query = cls.get_object(id_slice)
+            objects = query.count()
+            for oi, d in enumerate(
+                cls.serializer(
+                    query,
+                    many=True, include=("structure",)
+                ).data
+            ):
+                if cfg_obj.serialize_many:
+                    objs.append(d)
+                else:
+                    buffer.append(
+                        cfg_obj.format(
+                            d, batch_idx=bi, batches=batches, object_idx=oi, objects=objects
+                        )
+                    )
+            if objs:
+                buffer.append(cfg_obj.format(objs, batch_idx=bi, batches=batches))
+            yield cfg_obj.join.join(buffer)
+            buffer = []
+
+    @classmethod
+    def export(cls, req):
+        frm = req.POST.get("format", "csv")
+        ids = req.POST["ids"].split(",")
+        export_cls = cls.exports.get(frm)
+        if export_cls is None:
+            return HttpResponseBadRequest(f"Export format {frm} not recognized.")
+        if export_cls.streaming:
+            resp = StreamingHttpResponse(cls.export_iterator(ids, export_cls))
+        else:
+            resp = HttpResponse()
+        resp["Content-Disposition"] = f"attachment; filename=export.{export_cls.extension}"
+        return resp
 
     @classmethod
     def urls(cls):
@@ -143,6 +281,7 @@ class Browse(TemplateView):
             ppath("filters", cls.get_filters, name="get-filters"),
             ppath("sort/<str:name>", cls.sort_records, name="sort"),
             ppath("<int:pk>", cls.detail, name="detail"),
+            ppath("export", cls.export, name="export"),
         ]
 
     @classmethod
@@ -150,11 +289,22 @@ class Browse(TemplateView):
         return data
 
     @classmethod
-    def detail(cls, req, create=False, **kwargs):
-        if not create:
-            query = cls.model.objects.filter(pk=kwargs["pk"])
+    def get_object(cls, pk):
+        if isinstance(pk, list):
+            return cls.model.objects.filter(pk__in=pk)
+        else:
+            query = cls.model.objects.filter(pk=pk)
             if not query.count():
                 raise Http404
+        return query
+
+    @classmethod
+    def detail(cls, req, create=False, **kwargs):
+        if not create:
+            query = cls.get_object(kwargs["pk"])
+            # query = cls.model.objects.filter(pk=kwargs["pk"])
+            # if not query.count():
+            #     raise Http404
 
         context = cls.default_context()
         context.update({"bundle": "detail"})
@@ -163,10 +313,15 @@ class Browse(TemplateView):
                 data = cls.serializer().data
                 data = cls.add_fields_to_not_created_object(data)
             else:
-                data = cls.serializer(query.first()).data
+                data = cls.serializer(query.first(), include=cls.detail_include).data
+
+            labels = {}
+            for field in cls.model._meta.fields:
+                labels[field.name] = field.verbose_name or field.name
 
             context["js_data"].update({
-                "object": json.dumps(data)
+                "object": json.dumps(data),
+                "labels": json.dumps(labels),
             })
         else:
             if create:

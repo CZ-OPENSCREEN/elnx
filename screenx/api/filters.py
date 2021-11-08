@@ -1,0 +1,44 @@
+import django_filters
+from django.db.models import Q
+
+from api.filters import FilterSet
+
+from .. import models
+
+
+class OrganizationFilter(FilterSet):
+    class Meta:
+        model = models.Organization
+        fields = []
+
+    user = django_filters.ModelChoiceFilter(queryset=models.User.objects.all(), label="User")
+
+
+class UserFilter(FilterSet):
+    class Meta:
+        model = models.User
+        fields = {
+            'is_staff': ['exact'],
+            'is_superuser': ['exact'],
+        }
+
+    is_screener = django_filters.BooleanFilter(
+        method='has_perm', label="Screener status", field_name="add_experiment"
+    )
+    is_supervisor = django_filters.BooleanFilter(
+        method='has_perm', label="Supervisor status", field_name="add_project"
+    )
+
+    def has_perm(self, queryset, codename, value):
+        if value:
+            return queryset.filter(
+                Q(is_superuser=True)
+                | Q(user_permissions__codename=codename)
+                | Q(groups__permissions__codename=codename)
+            ).distinct()
+        else:
+            return queryset.exclude(
+                Q(is_superuser=True)
+                | Q(user_permissions__codename=codename)
+                | Q(groups__permissions__codename=codename)
+            ).distinct()
