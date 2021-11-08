@@ -136,6 +136,7 @@ class ScreenXSerializer(BaseNestedModelSerializer):
 
         if errors:
             raise ValidationError(errors)
+        return ret
 
     def to_representation(self, instance, excludes=None):
         """
