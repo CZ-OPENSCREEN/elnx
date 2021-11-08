@@ -15,7 +15,7 @@ NAVIGATION = [
     ("structures:browse", "Compounds", None, "./assets/img/icons/compound_icon.svg"),
     ("plates:browse", "Plates", None, "./assets/img/icons/plate_icon.svg"),
     ("admin:index", "Admin", lambda usr: usr.is_superuser or usr.is_staff,
-        "fa fa-users-cog"),
+        "./assets/img/icons/admin_icon.svg"),
 ]
 
 
@@ -25,6 +25,7 @@ def navigation(req):
     rm = req.resolver_match
     view_name = rm.view_name
     app_name = rm.app_name if rm.app_name else None
+    
     if app_name:
         app_name = app_name.split(":")[0]
 
@@ -64,7 +65,7 @@ def navigation(req):
                 # 'icon_namespace': icon_namespace,
                 'icon_only': False,
             }
-            print(name)
+            
             label = nav_item["label"]
             if label is not None:
                 label = label.upper()
@@ -80,6 +81,7 @@ def navigation(req):
 
     messages = defaultdict(list)
     levels = set(['success', 'warning', 'error'])
+    
     for msg in get_messages(req):
         lt = msg.level_tag
         if lt in levels:

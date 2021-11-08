@@ -718,7 +718,6 @@ class HomeView(TemplateView):
     def get_context_data(self, **kwargs):
         res = super().get_context_data(**kwargs)
         res["bundle"] = "home"
-        # res["js_data"] = {
-        #     "cfg": json.dumps(SampleBrowse.browse_cfg()),
-        # }
+
+        
         return res
