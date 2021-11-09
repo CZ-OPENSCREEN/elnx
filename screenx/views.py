@@ -23,7 +23,6 @@ from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success as msgs
-# from django.views.decorators.http import require_http_methods
 from django.template.response import TemplateResponse
 from django.http import Http404
 from django.contrib.contenttypes import models as ctt_models
@@ -32,10 +31,6 @@ from django_utils.urls import path as ppath
 
 from . import forms
 from . import models as screenx_models
-# from .models import field_to_component, fields
-
-# from sxcm import models as cm_models
-
 
 User = get_user_model()
 
@@ -80,6 +75,10 @@ class ExportFormat(abc.ABC):
     serialize_many = False
     join = ""
     content_type = "application/octet-stream"
+
+    # overrides for default browse settings
+    include = None
+    exclude = None
 
     @abc.abstractmethod
     def format(cls, obj, batch_idx, batches, object_idx=None, objects=None):
@@ -316,7 +315,15 @@ class Browse(TemplateView):
             for oi, d in enumerate(
                 cls.serializer(
                     query,
-                    many=True, include=cls.export_include, exclude=cls.export_exclude
+                    many=True,
+                    include=(
+                        cls.export_include if export_obj.include is None
+                        else export_obj.include
+                    ),
+                    exclude=(
+                        cls.export_exclude if export_obj.exclude is None
+                        else export_obj.exclude
+                    ),
                 ).data
             ):
                 if export_obj.serialize_many:
@@ -349,7 +356,15 @@ class Browse(TemplateView):
                 export_obj.format(
                     cls.serializer(
                         cls.get_object(ids),
-                        many=True, include=cls.export_include, exclude=cls.export_exclude
+                        many=True,
+                        include=(
+                            cls.export_include if export_obj.include is None
+                            else export_obj.include
+                        ),
+                        exclude=(
+                            cls.export_exclude if export_obj.exclude is None
+                            else export_obj.exclude
+                        ),
                     ).data
                 )
             )
