@@ -20,6 +20,9 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from rest_framework.fields import get_error_detail, set_value
 
+import os
+
+
 class ScreenXSerializer(BaseNestedModelSerializer):
 
     class Meta:
@@ -325,3 +328,38 @@ class ScreenXSerializer(BaseNestedModelSerializer):
                 r.delete()
         return instance
 
+
+class AttachmentSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        # default_fields = [
+        #     *ScreenXSerializer.Meta.default_fields, "type", "object_id",
+        #     "objecttype", "filename", "file"
+        # ]
+        # fields = [
+        #     *ScreenXSerializer.Meta.fields, "type", "object_id", "objecttype", "filename", "file"
+        # ]
+        # read_only_fields = [*ScreenXSerializer.Meta.read_only_fields, "filename"]
+        model = Attachment
+
+    filename = serializers.SerializerMethodField()
+
+    def get_filename(self, obj):
+        return os.path.split(obj.file.name)[1]
+
+
+
+class AttachmentMixin(serializers.Serializer):
+    attachments = serializers.SerializerMethodField()
+
+    def get_attachments(self, obj):
+        return AttachmentSerializer(Attachment.get_attachments(obj), many=True).data
+
+    def update(self, instance, validated_data):
+        super().update(instance, validated_data)
+
+        attachments = set(a["id"] for a in self.initial_data["attachments"] if "id" in a)
+        for r in Attachment.get_attachments(instance):
+            if r.pk not in attachments:
+                r.delete()
+
+        return instance
