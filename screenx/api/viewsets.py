@@ -9,6 +9,8 @@ from ontology import utils
 from . import serializers, filters
 from .. import models
 
+from api.serializers import AttachmentSerializer
+
 
 class UserViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.UserSerializer
@@ -26,7 +28,7 @@ class AttachmentViewSet(
     mixins.ListModelMixin,
     GenericViewSet
 ):
-    serializer_class = serializers.AttachmentSerializer
+    serializer_class = AttachmentSerializer
 
     def get_queryset(self):
         return models.Attachment.objects.all().order_by("id")

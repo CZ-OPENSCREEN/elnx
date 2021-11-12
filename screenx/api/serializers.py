@@ -2,9 +2,8 @@ import os
 
 from rest_framework import serializers
 
-from api.serializers import ScreenXSerializer
-
 from .. import models
+from api.serializers import ScreenXSerializer
 
 
 class UserSerializer(ScreenXSerializer):
@@ -43,7 +42,9 @@ class AttachmentMixin(serializers.Serializer):
     attachments = serializers.SerializerMethodField()
 
     def get_attachments(self, obj):
-        return AttachmentSerializer(models.Attachment.get_attachments(obj), many=True).data
+        return AttachmentSerializer(
+            models.Attachment.get_attachments(obj), many=True
+        ).data
 
     def update(self, instance, validated_data):
         super().update(instance, validated_data)

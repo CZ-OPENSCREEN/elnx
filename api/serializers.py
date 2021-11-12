@@ -16,6 +16,9 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from collections.abc import Mapping
 from rest_framework.fields import get_error_detail, set_value
 
+# import os
+
+
 class ScreenXSerializer(BaseNestedModelSerializer):
 
     class Meta:
