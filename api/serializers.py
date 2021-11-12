@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from django.db.models import ForeignKey
+from django.db.models import ForeignKey, ManyToManyField
 
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -8,15 +8,11 @@ from rest_framework.relations import PKOnlyObject
 
 from api.mixins import BaseNestedModelSerializer
 from django.core.exceptions import FieldDoesNotExist
-from screenx.models import Attachment
-from rest_framework.fields import (  # NOQA # isort:skip
-    SkipField, empty
-)
+# from screenx.models import Attachment
 
 from rest_framework.settings import api_settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 
-from collections import OrderedDict
 from collections.abc import Mapping
 from rest_framework.fields import get_error_detail, set_value
 
@@ -32,22 +28,29 @@ class ScreenXSerializer(BaseNestedModelSerializer):
     pk = serializers.IntegerField(read_only=True)
     _label = serializers.CharField(source='__str__', read_only=True)
 
-    def __init__(self, instance=None, allowed=None, include=None, exclude=None, foreign=False, **kwargs):
+    def __init__(
+        self, instance=None, allowed=None, include=None, exclude=None, foreign=False, **kwargs
+    ):
         super().__init__(instance, **kwargs)
         self.foreign = foreign
         self.nested = not foreign
         all_fields = set(self.fields.keys())
         model_fks = set()
+        model_m2m = set()
         for field in self.Meta.model._meta.get_fields():
             if isinstance(field, ForeignKey):
                 model_fks.add(field.name)
+            elif isinstance(field, ManyToManyField):
+                model_m2m.add(field.name)
 
         self.select_related = []
+        self.prefetch_related = []
         if (allowed and "all" in allowed) or (include and "all" in include):
             pass
         elif allowed:
             all_fields = set(allowed)
         else:
+            all_fields -= model_m2m
             include = include or set()
             for k, v in self.fields.items():
                 if isinstance(v, serializers.BaseSerializer):
@@ -55,7 +58,10 @@ class ScreenXSerializer(BaseNestedModelSerializer):
                     if k in model_fks and "fks" in include:
                         continue
                     else:
-                        all_fields.remove(k)
+                        try:
+                            all_fields.remove(k)
+                        except KeyError:
+                            pass
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():
@@ -79,8 +85,11 @@ class ScreenXSerializer(BaseNestedModelSerializer):
         for fn in all_fields:
             if fn in self.fields:
                 field = self.fields[fn]
-                if isinstance(field, serializers.Serializer) and fn in model_fks:
-                    self.select_related.append(fn)
+                if isinstance(field, serializers.Serializer):
+                    if fn in model_fks:
+                        self.select_related.append(fn)
+                    elif fn in model_m2m:
+                        self.prefetch_related.append(fn)
 
         for fn in list(self.fields.keys()):
             if fn not in all_fields:
@@ -91,8 +100,8 @@ class ScreenXSerializer(BaseNestedModelSerializer):
         Dict of native values <- Dict of primitive datatypes.
         """
         if self.foreign:
-            if not "pk" in data:
-                if not "id" in data:
+            if "pk" not in data:
+                if "id" not in data:
                     raise ValidationError("Missing pk or id field")
                 else:
                     return data["id"]
@@ -112,7 +121,7 @@ class ScreenXSerializer(BaseNestedModelSerializer):
         fields = self._writable_fields
 
         if isinstance(self, ScreenXSerializer):
-            fields = (l for l in (*[x for x in fields], self.fields["id"]))
+            fields = (x for x in (*[x for x in fields], self.fields["id"]))
 
         for field in fields:
             if isinstance(field, ScreenXSerializer) and field.foreign:
@@ -180,8 +189,11 @@ class ScreenXSerializer(BaseNestedModelSerializer):
     def many_init(cls, *args, **kwargs):
         ret = super().many_init(*args, **kwargs)
         sr = getattr(ret.child, "select_related", None)
+        pr = getattr(ret.child, "prefetch_related", None)
         if sr is not None and ret.instance:
             ret.instance = ret.instance.select_related(*sr)
+        if pr is not None and ret.instance:
+            ret.instance = ret.instance.prefetch_related(*pr)
         return ret
 
     @property
@@ -200,11 +212,15 @@ class ScreenXSerializer(BaseNestedModelSerializer):
             if data["many"]:
                 if data["nested"]:
                     if data["direct"]:
-                        self.update_nested_many_direct(instance, key, data["validated_data"], data["field"],
-                                                       data["serializer"])
+                        self.update_nested_many_direct(
+                            instance, key, data["validated_data"], data["field"],
+                            data["serializer"]
+                        )
                     else:
-                        self.update_nested_many_indirect(instance, key, data["validated_data"], data["field"],
-                                                         data["serializer"])
+                        self.update_nested_many_indirect(
+                            instance, key, data["validated_data"], data["field"],
+                            data["serializer"]
+                        )
                 else:
                     remote_objects = []
                     remote_model = data["field"].remote_field.model
@@ -277,9 +293,15 @@ class ScreenXSerializer(BaseNestedModelSerializer):
             if data["many"]:
                 if data["nested"]:
                     if data["direct"]:
-                        self.update_nested_many_direct(instance, key, data["validated_data"], data["field"], data["serializer"])
+                        self.update_nested_many_direct(
+                            instance, key, data["validated_data"],
+                            data["field"], data["serializer"]
+                        )
                     else:
-                        self.update_nested_many_indirect(instance, key, data["validated_data"], data["field"], data["serializer"])
+                        self.update_nested_many_indirect(
+                            instance, key, data["validated_data"],
+                            data["field"], data["serializer"]
+                        )
                 else:
                     remote_objects = []
                     remote_model = data["field"].remote_field.model
@@ -324,4 +346,3 @@ class ScreenXSerializer(BaseNestedModelSerializer):
             if r not in remote_objects:
                 r.delete()
         return instance
-

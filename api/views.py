@@ -1,8 +1,11 @@
+import json
+
 from rest_framework import viewsets  # , views
 from rest_framework.response import Response
-from rest_framework import mixins
+# from rest_framework import mixins
 from rest_framework import status
 from rest_framework.settings import api_settings
+from rest_framework.renderers import JSONRenderer
 
 from . import filters
 
@@ -16,7 +19,12 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
         if f"{param}[]" in request.query_params:
             values.update(set(request.query_params.getlist(f"{param}[]")))
         if param in request.query_params:
-            values.update(set(request.query_params.get(param).split(",")))
+            val = request.query_params.get(param)
+            try:
+                val = json.loads(val)
+            except ValueError:
+                val = val.split(",")
+            values.update(set(val))
         return values
 
     def get_model(self):
@@ -69,7 +77,9 @@ class ModelViewSet(
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial, allowed=["all"])
+        serializer = self.get_serializer(
+            instance, data=request.data, partial=partial, allowed=["all"]
+        )
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
 
