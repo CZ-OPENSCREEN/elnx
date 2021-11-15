@@ -224,7 +224,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
         )}"""
 
     def natural_key(self):
-        return self.username,
+        return (self.username, )
     # natural_key.dependencies = ['users.organization']
 
     def as_json(self, follow_fk=True):

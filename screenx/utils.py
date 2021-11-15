@@ -3,6 +3,8 @@ import re
 import json
 import tempfile
 
+from api.renderers import encode
+
 
 def json_dir2data(datadir):
     res = {}
@@ -30,3 +32,17 @@ def json_dir2data(datadir):
         ld.sort(key=lambda x: x[0])
         res[ln] = map(lambda x: x[1], ld)
     return res
+
+
+class ScreenxEncoder(json.JSONEncoder):
+
+    def default(self, obj):
+        ret = encode(obj)
+        if ret:
+            return ret
+
+        return json.JSONEncoder.default(self, obj)
+
+
+def dumps(obj):
+    return json.dumps(obj, cls=ScreenxEncoder)
