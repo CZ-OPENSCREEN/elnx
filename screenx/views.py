@@ -685,7 +685,8 @@ class Browse(TemplateView):
             arr.reverse()
             ba = bitarray(arr)
             bfp = f"0x{ba2hex(ba)}"
-        except Exception:
+        except Exception as e:
+            print(e)
             pass
         return f, bfp, data
 
