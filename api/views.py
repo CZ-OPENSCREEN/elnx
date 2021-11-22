@@ -1,11 +1,12 @@
 import json
+from collections import OrderedDict
 
 from rest_framework import viewsets  # , views
 from rest_framework.response import Response
 # from rest_framework import mixins
 from rest_framework import status
 from rest_framework.settings import api_settings
-from rest_framework.renderers import JSONRenderer
+# from rest_framework.renderers import JSONRenderer
 
 from . import filters
 
@@ -15,17 +16,25 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
     filterset_class = filters.FilterSet
 
     def get_list_param(self, request, param):
-        values = set()
+        values = OrderedDict()  # simulates OrderedSet functionality
         if f"{param}[]" in request.query_params:
-            values.update(set(request.query_params.getlist(f"{param}[]")))
+            values.update(
+                OrderedDict(
+                    [
+                        (p, None) for p in request.query_params.getlist(f"{param}[]")
+                    ]
+                )
+            )
         if param in request.query_params:
             val = request.query_params.get(param)
             try:
                 val = json.loads(val)
             except ValueError:
                 val = val.split(",")
-            values.update(set(val))
-        return values
+            values.update(
+                OrderedDict([(v, None) for v in val])
+            )
+        return list(values.keys())
 
     def get_model(self):
         return self.serializer_class.Meta.model
@@ -50,7 +59,21 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
 
         serializer_params = self.serializer_params(request)
 
+        ids = self.get_list_param(request, "ids")
+        Model = self.get_model()
+        if ids:
+            clauses = []
+            for idx, i in enumerate(ids):
+                clauses.append(
+                    f"WHEN {Model._meta.db_table}.{Model._meta.pk.name}='{i}' THEN {idx}"
+                )
+            clauses.append(f"ELSE {len(ids)}")
+            queryset = queryset.extra(
+                select={"_ordering": f"CASE {' '.join(clauses)} END"},
+                order_by=("_ordering", )
+            )
         page = self.paginate_queryset(queryset)
+
         if page is not None:
             serializer = self.get_serializer(page, many=True, **serializer_params)
             ret = self.get_paginated_response(serializer.data)

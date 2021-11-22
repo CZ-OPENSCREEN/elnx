@@ -11,7 +11,7 @@ for app in apps.app_configs.values():
         viewsets = import_module(f"{app.name}.api.urls")
         for vs in viewsets.register:
             router.register(*vs)
-    except ImportError:
+    except ModuleNotFoundError:
         pass
 
 app_name = 'api'
