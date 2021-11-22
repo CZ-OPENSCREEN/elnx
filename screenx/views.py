@@ -295,6 +295,7 @@ class Browse(TemplateView):
         arr.reverse()
         ba = bitarray(arr)
         fp = f"0x{ba2hex(ba)}"
+        
         return JsonResponse({
             # "ids": ids,
             "fp": fp,
