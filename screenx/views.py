@@ -8,6 +8,7 @@ import math
 import abc
 import csv
 import io
+import abc
 from collections import OrderedDict
 
 import pandas
@@ -200,12 +201,21 @@ class ExportXLS(ExportFormat):
         return bio.getvalue()
 
 
-class Browse(TemplateView):
+class Browse(TemplateView, abc.ABC):
 
     template_name = "base.html"
     bundle = "browse"
-    model = None
-    serializer = None
+    # model = None
+    # serializer = None
+
+    @abc.abstractproperty
+    def model(self):
+        pass
+
+    @abc.abstractproperty
+    def serializer(self):
+        pass
+
     app_namespace = None
     row_component = "Default"
     detail_component = "DetailComponent"
@@ -241,6 +251,7 @@ class Browse(TemplateView):
             "postPaginationComponent": cls.post_pagination_component,
             "include": cls.browse_include,
             "exclude": cls.browse_exclude,
+            "detailInclude": cls.detail_include,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
             "export": [
@@ -261,7 +272,7 @@ class Browse(TemplateView):
             },
             "urls": {
                 "idlist": reverse(f"{cls.app_namespace}:idlist"),
-                "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+                # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
                 # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
                 "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
                 "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
@@ -295,7 +306,7 @@ class Browse(TemplateView):
         arr.reverse()
         ba = bitarray(arr)
         fp = f"0x{ba2hex(ba)}"
-        
+
         return JsonResponse({
             # "ids": ids,
             "fp": fp,
@@ -376,7 +387,7 @@ class Browse(TemplateView):
     def urls(cls):
         return [
             ppath("", cls.as_view(), name="browse"),
-            ppath("objects", cls.get_objects, name="get-objects"),
+            # ppath("objects", cls.get_objects, name="get-objects"),
             ppath("idlist", cls.idlist, name="idlist"),
             ppath("filter/<str:name>", cls.filter, name="filter"),
             ppath("filters", cls.get_filters, name="get-filters"),
@@ -409,35 +420,35 @@ class Browse(TemplateView):
 
         context = cls.default_context()
         context.update({"bundle": "detail"})
-        if cls.serializer:
-            if create:
-                data = cls.serializer(include=cls.detail_include).data
-                data = cls.add_fields_to_not_created_object(data)
-            else:
-                data = cls.serializer(
-                    query.first(),
-                    include=cls.detail_include,
-                    exclude=cls.detail_exclude,
-                ).data
-
-            labels = {}
-            for field in cls.model._meta.fields:
-                labels[field.name] = field.verbose_name or field.name
-
-            context["js_data"].update({
-                "object": json.dumps(data),
-                "labels": json.dumps(labels),
-            })
+        # if cls.serializer:
+        if create:
+            data = cls.serializer(include=cls.detail_include).data
+            data = cls.add_fields_to_not_created_object(data)
         else:
-            if create:
-                context["js_data"].update({
-                    "object": json.dumps(cls.model().as_json())
-                })
-            else:
-                object = cls.list_objects(query, [e for e in cls.enrich])[0]
-                context["js_data"].update({
-                    "object": json.dumps(object)
-                })
+            data = cls.serializer(
+                query.first(),
+                include=cls.detail_include,
+                exclude=cls.detail_exclude,
+            ).data
+
+        labels = {}
+        for field in cls.model._meta.fields:
+            labels[field.name] = field.verbose_name or field.name
+
+        context["js_data"].update({
+            "object": json.dumps(data),
+            "labels": json.dumps(labels),
+        })
+        # else:
+        #     if create:
+        #         context["js_data"].update({
+        #             "object": json.dumps(cls.model().as_json())
+        #         })
+        #     else:
+        #         object = cls.list_objects(query, [e for e in cls.enrich])[0]
+        #         context["js_data"].update({
+        #             "object": json.dumps(object)
+        #         })
         return TemplateResponse(req, cls.template_name, context)
 
     # @classmethod
@@ -445,32 +456,32 @@ class Browse(TemplateView):
     #     pass
 
     # key: function(objs) - enrich objects
-    enrich = {}
+    # enrich = {}
 
-    @classmethod
-    def list_objects(cls, query, enrich, fk=True):
-        res = []
-        if fk:
-            query = query.select_related()
-        for obj in query:
-            res.append(obj.as_json(fk))
-        for e in enrich:
-            # cls.get_objects_post(res)
-            cls.enrich[e](res, cls.model)
-        return res
+    # @classmethod
+    # def list_objects(cls, query, enrich, fk=True):
+    #     res = []
+    #     if fk:
+    #         query = query.select_related()
+    #     for obj in query:
+    #         res.append(obj.as_json(fk))
+    #     for e in enrich:
+    #         # cls.get_objects_post(res)
+    #         cls.enrich[e](res, cls.model)
+    #     return res
 
-    @classmethod
-    def get_objects(cls, req):
-        ids = req.GET.getlist("ids[]")
-        enrich = req.GET.getlist("enrich[]")
-        fk = bool(int(req.GET.get("fk", "1")))
-        id2idx = {id: idx for idx, id in enumerate(ids)}
-        query = cls.model.objects.filter(pk__in=ids)
-        res = cls.list_objects(query, enrich, fk)
-        res.sort(key=lambda x: id2idx[str(x["pk"])])
-        return JsonResponse({
-            "results": res,
-        })
+    # @classmethod
+    # def get_objects(cls, req):
+    #     ids = req.GET.getlist("ids[]")
+    #     enrich = req.GET.getlist("enrich[]")
+    #     fk = bool(int(req.GET.get("fk", "1")))
+    #     id2idx = {id: idx for idx, id in enumerate(ids)}
+    #     query = cls.model.objects.filter(pk__in=ids)
+    #     res = cls.list_objects(query, enrich, fk)
+    #     res.sort(key=lambda x: id2idx[str(x["pk"])])
+    #     return JsonResponse({
+    #         "results": res,
+    #     })
 
     @classmethod
     def save_objects(cls, req):
