@@ -512,7 +512,13 @@ class Browse(TemplateView, abc.ABC):
     def serialize_filter(f):
         return {
             k: v for k, v in f.items()
-            if not isinstance(v, types.FunctionType)
+            if not isinstance(
+                v,
+                (
+                    types.FunctionType,
+                    classmethod,
+                )
+            )
         }
 
     @classmethod
@@ -625,8 +631,8 @@ class Browse(TemplateView, abc.ABC):
             f"{attr}__i{mode}": value
         }).values_list("pk", flat=True)
 
-    @classmethod
-    def filter_attr_num(cls, attr, value, value2=None, mode="exact", **kwargs):
+    @staticmethod
+    def num_filter(attr, value, value2=None, mode="exact"):
         if mode == "range":
             f = {
                 f"{attr}__gte": value,
@@ -636,7 +642,12 @@ class Browse(TemplateView, abc.ABC):
             f = {
                 f"{attr}__{mode}": value
             }
-        return cls.model.objects.filter(**f).values_list("pk", flat=True)
+        return f
+
+    @classmethod
+    def filter_attr_num(cls, attr, value, value2=None, mode="exact", **kwargs):
+        nf = cls.num_filter(attr, value, value2, mode)
+        return cls.model.objects.filter(**nf).values_list("pk", flat=True)
 
     @classmethod
     def filter_fk(cls, attr, value, **kwargs):

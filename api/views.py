@@ -31,6 +31,8 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
                 val = json.loads(val)
             except ValueError:
                 val = val.split(",")
+            if not isinstance(val, list):
+                val = [val]
             values.update(
                 OrderedDict([(v, None) for v in val])
             )
@@ -47,6 +49,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
             "allowed": self.get_list_param(request, "allowed") or None,
             "include": self.get_list_param(request, "include") or None,
             "exclude": self.get_list_param(request, "exclude") or None,
+            "include_params": json.loads(request.query_params.get("include_params") or "{}"),
         }
 
     def retrieve(self, request, *args, **kwargs):
@@ -59,9 +62,10 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
 
         serializer_params = self.serializer_params(request)
 
+        # if ID filter was used, orders result by IDs given
         ids = self.get_list_param(request, "ids")
-        Model = self.get_model()
         if ids:
+            Model = self.get_model()
             clauses = []
             for idx, i in enumerate(ids):
                 clauses.append(
@@ -72,8 +76,8 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
                 select={"_ordering": f"CASE {' '.join(clauses)} END"},
                 order_by=("_ordering", )
             )
-        page = self.paginate_queryset(queryset)
 
+        page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True, **serializer_params)
             ret = self.get_paginated_response(serializer.data)
