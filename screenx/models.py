@@ -269,6 +269,12 @@ class ParameterBase(models.Model):
         default="",
     )
 
+    group = models.CharField(
+        max_length=255,
+        default="",
+        blank=True
+    )
+
     def as_json(self):
         res = {}
         for n in ["id", "name", "ontology", "iri", "label"]:
