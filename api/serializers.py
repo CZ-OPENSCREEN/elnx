@@ -32,7 +32,8 @@ class ScreenXSerializer(BaseNestedModelSerializer):
     _label = serializers.CharField(source='__str__', read_only=True)
 
     def __init__(
-        self, instance=None, allowed=None, include=None, exclude=None, foreign=False, **kwargs
+        self, instance=None, allowed=None, include=None, exclude=None,
+        foreign=False, include_params=None, **kwargs
     ):
         super().__init__(instance, **kwargs)
         self.foreign = foreign
@@ -48,6 +49,7 @@ class ScreenXSerializer(BaseNestedModelSerializer):
 
         self.select_related = []
         self.prefetch_related = []
+        self.include_params = include_params or {}
         if (allowed and "all" in allowed) or (include and "all" in include):
             pass
         elif allowed:
@@ -193,9 +195,9 @@ class ScreenXSerializer(BaseNestedModelSerializer):
         ret = super().many_init(*args, **kwargs)
         sr = getattr(ret.child, "select_related", None)
         pr = getattr(ret.child, "prefetch_related", None)
-        if sr is not None and ret.instance:
+        if sr is not None and ret.instance and sr:
             ret.instance = ret.instance.select_related(*sr)
-        if pr is not None and ret.instance:
+        if pr is not None and ret.instance and pr:
             ret.instance = ret.instance.prefetch_related(*pr)
         return ret
 
