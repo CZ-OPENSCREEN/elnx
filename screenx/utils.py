@@ -176,14 +176,15 @@ class ImportFiles(object):
 
     def _get_files(self, itype=None):
         ud = self.user_dir
-        for d in os.listdir(ud):
-            type_dir = os.path.join(ud, d)
-            if itype and d != itype:
-                continue
-            for fn in os.listdir(type_dir):
-                if os.path.splitext(fn)[1] == ".json":
+        if os.path.exists(ud):
+            for d in os.listdir(ud):
+                type_dir = os.path.join(ud, d)
+                if itype and d != itype:
                     continue
-                yield d, fn, os.path.join(type_dir, fn)
+                for fn in os.listdir(type_dir):
+                    if os.path.splitext(fn)[1] == ".json":
+                        continue
+                    yield d, fn, os.path.join(type_dir, fn)
 
     def get_files(self, itype):
         for t, fn, fp in self._get_files(itype):
