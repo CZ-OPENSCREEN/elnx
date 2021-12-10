@@ -1,0 +1,148 @@
+import abc
+import json
+import io
+import csv
+
+import pandas
+
+
+class ExportFormat(abc.ABC):
+
+    def __init__(self, exports=None):
+        self.exports = exports
+
+    @abc.abstractproperty
+    def name(self):
+        pass
+
+    @abc.abstractproperty
+    def extension(self):
+        pass
+
+    streaming = False
+    serialize_many = False
+    join = ""
+    content_type = "application/octet-stream"
+
+    # overrides for default browse settings
+    include = None
+    exclude = None
+
+    @abc.abstractmethod
+    def format(cls, obj, batch_idx, batches, object_idx=None, objects=None):
+        pass
+
+
+class ExportJSON(ExportFormat):
+    name = "json"
+    label = "JSON"
+    extension = ".json"
+    streaming = True
+    join = "\n"
+    content_type = "application/json"
+
+    allowed_types = (str, int, float, bool, type(None), list, dict)
+
+    # @classmethod
+    # def val(cls, v):
+    #     if isinstance(v, list):
+    #         return cls.filter_list(v)
+    #     elif isinstance(v, dict):
+    #         return cls.filter_dict(v)
+    #     else:
+    #         return v
+
+    # @classmethod
+    # def filter_dict(cls, d):
+    #     return {
+    #         k: cls.val(v) for k, v in d.items() if isinstance(v, cls.allowed_types)
+    #     }
+
+    # @classmethod
+    # def filter_list(cls, lst):
+    #     return [cls.val(i) for i in lst if isinstance(i, cls.allowed_types)]
+
+    def format(self, obj, batch_idx, batches, object_idx, objects):
+        # res = json.dumps(self.filter_dict(obj))
+        res = json.dumps(obj)
+        if batch_idx == 0 and object_idx == 0:
+            res = f"[\n{res}"
+        if batch_idx == batches - 1 and object_idx == objects - 1:
+            res = f"{res}\n]"
+        return res
+
+
+class ExportCSV(ExportFormat):
+    name = "csv"
+    extension = ".csv"
+    label = "CSV"
+    streaming = True
+    join = "\n"
+    serialize_many = True
+
+    default_headers = None
+    content_type = "text/csv"
+
+    handle_header = {}
+    exclude_headers = set()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.headers = self.default_headers
+        self.headers_extended = False
+
+    def ensure_headers(self, objs):
+        if not self.headers:
+            self.headers = list([key for key in objs[0].keys() if key not in self.exclude_headers])
+        if not self.headers_extended:
+            self.headers_extended = True
+            self.headers.extend(self.handle_header.keys())
+
+    def get_row(self, obj):
+        row = {}
+        for h in self.headers:
+            handle = self.handle_header.get(h)
+            if handle:
+                val = handle(obj)
+            else:
+                val = obj.get(h)
+            if val is not None and not isinstance(val, (list, dict)):
+                row[h] = val
+        return row
+
+    def format(self, objs, batch_idx, batches):
+        self.ensure_headers(objs)
+
+        sio = io.StringIO()
+        writer = csv.DictWriter(sio, fieldnames=self.headers)
+        if batch_idx == 0:
+            writer.writeheader()
+        for obj in objs:
+            writer.writerow(self.get_row(obj))
+        return sio.getvalue()
+
+
+class ExportXLS(ExportFormat):
+
+    name = "excel"
+    label = "Excel"
+    extension = ".xlsx"
+    serialize_many = True
+    content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    def format(self, objs):
+        csv_format = self.exports["csv"]()
+        csv_format.ensure_headers(objs)
+        bio = io.BytesIO()
+        headers = csv_format.headers
+        with pandas.ExcelWriter(bio, engine='xlsxwriter') as writer:
+            rows = []
+            for obj in objs:
+                row_dict = csv_format.get_row(obj)
+                row = [
+                    row_dict.get(h, "") for h in headers
+                ]
+                rows.append(row)
+            df = pandas.DataFrame(rows, columns=headers)
+            df.to_excel(writer, index=False)
+        return bio.getvalue()

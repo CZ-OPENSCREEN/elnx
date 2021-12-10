@@ -2,8 +2,17 @@ import os
 import re
 import json
 import tempfile
+import pathlib
+from collections import defaultdict
+import mimetypes
+import datetime
 
 from api.renderers import encode
+
+from django.apps import apps
+from django.http import JsonResponse
+from django.db import models
+from django.conf import settings
 
 
 def json_dir2data(datadir):
@@ -46,3 +55,165 @@ class ScreenxEncoder(json.JSONEncoder):
 
 def dumps(obj):
     return json.dumps(obj, cls=ScreenxEncoder)
+
+
+def model_autocomplete(req):
+    m = req.GET["model"]
+    app, model_name = m.split(".")
+    app = apps.get_app_config(app)
+    model = app.get_model(model_name)
+    pk = req.GET.get("pk")
+    if pk:
+        return JsonResponse({
+            "object": model.objects.get(pk=pk).as_json()
+        })
+    query = req.GET["q"]
+    get_all = False
+    if query == "__GET__":
+        if model.objects.all().count() <= 100:
+            get_all = True
+        else:
+            return JsonResponse({
+                "results": False,
+            })
+    q = models.Q()
+    if not get_all:
+        fields = []
+        for field in model._meta.fields:
+            if isinstance(field, models.CharField):
+                fields.append(field.attname)
+
+        for qp in re.split(r"\s+", query):
+            oq = models.Q()
+            for field in fields:
+                oq |= models.Q(**{f"{field}__icontains": qp})
+            intval = None
+            try:
+                intval = int(qp)
+            except ValueError:
+                pass
+            oq |= models.Q(pk=intval)
+            q &= oq
+    res = []
+    for obj in model.objects.filter(q).select_related():
+        res.append(obj.as_json())
+    return JsonResponse({
+        "results": res,
+    })
+
+
+class ImportFiles(object):
+
+    def __init__(self, user):
+        self.user = user
+
+    @property
+    def user_dir(self):
+        return os.path.join(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+
+    def finished_dir(self, itype):
+        now = datetime.datetime.now()
+        now_str = now.strftime("%Y%m%d-%H%M%S")
+        return os.path.join(
+            settings.MEDIA_ROOT, "import", "finished",
+            f"{now_str}_{self.user.username}_{itype}"
+        )
+
+    def type_dir(self, itype):
+        return os.path.join(self.user_dir, itype)
+
+    def file_path(self, itype, filename):
+        return os.path.join(self.type_dir(itype), filename)
+
+    def meta_file(self, filename):
+        return f"{filename}.json"
+
+    def meta_path(self, itype, filename):
+        return os.path.join(self.type_dir(itype), self.meta_file(filename))
+
+    def get_meta(self, itype, filename):
+        ret = {}
+        mp = self.meta_path(itype, filename)
+        if os.path.exists(mp):
+            with open(mp, "r") as o:
+                ret = json.load(o)
+        return ret
+
+    def write_meta(self, itype, filename, data):
+        mp = self.meta_path(itype, filename)
+        with open(mp, "w") as o:
+            json.dump(data, o)
+
+    def upload(self, of, itype, check=None):
+        dir_path = self.type_dir(itype)
+        pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
+        file_path = self.file_path(itype, of.name)
+
+        with open(file_path, "wb") as w:
+            w.write(of.read())
+
+        # meta_path = self.meta_path(itype, of.name)
+        # meta_obj = {}
+        # if os.path.exists(meta_path):
+        #     with open(meta_path, "r") as o:
+        #         meta_obj = json.load(o)
+        meta = self.get_meta(itype, file_path)
+        if check:
+            meta["check"] = check
+        elif "check" in meta:
+            del meta["check"]
+        self.write_meta(itype, file_path, meta)
+        # with open(meta_path, "w") as o:
+        #     json.dump(meta_obj, o)
+
+    def delete(self, name, itype):
+        file_path = self.file_path(itype, name)
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        meta = self.meta_path(itype, name)
+        if os.path.exists(meta):
+            os.remove(meta)
+
+    def _get_files(self, itype=None):
+        ud = self.user_dir
+        for d in os.listdir(ud):
+            type_dir = os.path.join(ud, d)
+            if itype and d != itype:
+                continue
+            for fn in os.listdir(type_dir):
+                if os.path.splitext(fn)[1] == ".json":
+                    continue
+                yield d, fn, os.path.join(type_dir, fn)
+
+    def get_files(self, itype):
+        for t, fn, fp in self._get_files(itype):
+            yield fn, fp
+
+    def get_all(self, itype=None, file_only=False):
+        files = defaultdict(list)
+        for t, f, fp in self._get_files():
+            content_type, enc = mimetypes.guess_type(fp)
+            files[t].append({
+                "filename": f,
+                "props": {
+                    "type": content_type,
+                },
+                "meta": self.get_meta(t, f),
+            })
+        return files
+
+    def complete(self, itype, files):
+        res_dir = self.finished_dir(itype)
+        if not os.path.exists(res_dir):
+            pathlib.Path(res_dir).mkdir(parents=True, exist_ok=True)
+        for f, res in files:
+            fp = self.file_path(itype, f)
+            np = os.path.join(res_dir, f)
+            os.rename(fp, np)
+            meta = self.get_meta(itype, f)
+            meta["upload"] = res
+            self.write_meta(itype, f, meta)
+            os.rename(
+                self.meta_path(itype, f),
+                os.path.join(res_dir, self.meta_file(f))
+            )

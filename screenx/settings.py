@@ -177,3 +177,6 @@ WEBPACK_LOADER = {
         'LOADER_CLASS': 'webpack_loader.loader.WebpackLoader',
     }
 }
+
+# this dict wil be filled in app configs
+SCREENX_IMPORT = []

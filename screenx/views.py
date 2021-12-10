@@ -6,32 +6,30 @@ import os
 import tempfile
 import math
 import abc
-import csv
-import io
-import abc
 from collections import OrderedDict
 
-import pandas
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse, HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
-from django.views.generic import TemplateView, UpdateView
+from django.http import (
+    JsonResponse, HttpResponse, StreamingHttpResponse, HttpResponseBadRequest, Http404
+)
 from django.views import View
-from django.apps import apps
+from django.views.generic import TemplateView, UpdateView
 from django.urls import reverse, reverse_lazy  # , path
 from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success as msgs
-from django.template.response import TemplateResponse
-from django.http import Http404
 from django.contrib.contenttypes import models as ctt_models
+from django.template.response import TemplateResponse
+from django.conf import settings
 
 from django_utils.urls import path as ppath
 
-from . import forms
-from . import models as screenx_models
+from . import forms, models as screenx_models
+from .utils import ImportFiles
+from .export import ExportXLS, ExportCSV, ExportJSON
 
 User = get_user_model()
 
@@ -59,154 +57,11 @@ STRINGS = (models.CharField, models.TextField)
 NUMBERS = (models.IntegerField, models.FloatField)
 DATES = (models.DateTimeField, models.DateField)
 
-class ExportFormat(abc.ABC):
-
-    def __init__(self, exports=None):
-        self.exports = exports
-
-    @abc.abstractproperty
-    def name(self):
-        pass
-
-    @abc.abstractproperty
-    def extension(self):
-        pass
-
-    streaming = False
-    serialize_many = False
-    join = ""
-    content_type = "application/octet-stream"
-
-    # overrides for default browse settings
-    include = None
-    exclude = None
-
-    @abc.abstractmethod
-    def format(cls, obj, batch_idx, batches, object_idx=None, objects=None):
-        pass
-
-
-class ExportJSON(ExportFormat):
-    name = "json"
-    label = "JSON"
-    extension = ".json"
-    streaming = True
-    join = "\n"
-    content_type = "application/json"
-
-    allowed_types = (str, int, float, bool, type(None), list, dict)
-
-    # @classmethod
-    # def val(cls, v):
-    #     if isinstance(v, list):
-    #         return cls.filter_list(v)
-    #     elif isinstance(v, dict):
-    #         return cls.filter_dict(v)
-    #     else:
-    #         return v
-
-    # @classmethod
-    # def filter_dict(cls, d):
-    #     return {
-    #         k: cls.val(v) for k, v in d.items() if isinstance(v, cls.allowed_types)
-    #     }
-
-    # @classmethod
-    # def filter_list(cls, lst):
-    #     return [cls.val(i) for i in lst if isinstance(i, cls.allowed_types)]
-
-    def format(self, obj, batch_idx, batches, object_idx, objects):
-        # res = json.dumps(self.filter_dict(obj))
-        res = json.dumps(obj)
-        if batch_idx == 0 and object_idx == 0:
-            res = f"[\n{res}"
-        if batch_idx == batches - 1 and object_idx == objects - 1:
-            res = f"{res}\n]"
-        return res
-
-
-class ExportCSV(ExportFormat):
-    name = "csv"
-    extension = ".csv"
-    label = "CSV"
-    streaming = True
-    join = "\n"
-    serialize_many = True
-
-    default_headers = None
-    content_type = "text/csv"
-
-    handle_header = {}
-    exclude_headers = set()
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.headers = self.default_headers
-        self.headers_extended = False
-
-    def ensure_headers(self, objs):
-        if not self.headers:
-            self.headers = list([key for key in objs[0].keys() if key not in self.exclude_headers])
-        if not self.headers_extended:
-            self.headers_extended = True
-            self.headers.extend(self.handle_header.keys())
-
-    def get_row(self, obj):
-        row = {}
-        for h in self.headers:
-            handle = self.handle_header.get(h)
-            if handle:
-                val = handle(obj)
-            else:
-                val = obj.get(h)
-            if val is not None and not isinstance(val, (list, dict)):
-                row[h] = val
-        return row
-
-    def format(self, objs, batch_idx, batches):
-        self.ensure_headers(objs)
-
-        sio = io.StringIO()
-        writer = csv.DictWriter(sio, fieldnames=self.headers)
-        if batch_idx == 0:
-            writer.writeheader()
-        for obj in objs:
-            writer.writerow(self.get_row(obj))
-        return sio.getvalue()
-
-
-class ExportXLS(ExportFormat):
-
-    name = "excel"
-    label = "Excel"
-    extension = ".xlsx"
-    serialize_many = True
-    content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
-    def format(self, objs):
-        csv_format = self.exports["csv"]()
-        csv_format.ensure_headers(objs)
-        bio = io.BytesIO()
-        headers = csv_format.headers
-        with pandas.ExcelWriter(bio, engine='xlsxwriter') as writer:
-            rows = []
-            for obj in objs:
-                row_dict = csv_format.get_row(obj)
-                row = [
-                    row_dict.get(h, "") for h in headers
-                ]
-                rows.append(row)
-            df = pandas.DataFrame(rows, columns=headers)
-            df.to_excel(writer, index=False)
-        return bio.getvalue()
-
 
 class Browse(TemplateView, abc.ABC):
 
     template_name = "base.html"
     bundle = "browse"
-    # model = None
-    # serializer = None
 
     @abc.abstractproperty
     def model(self):
@@ -450,38 +305,6 @@ class Browse(TemplateView, abc.ABC):
         #             "object": json.dumps(object)
         #         })
         return TemplateResponse(req, cls.template_name, context)
-
-    # @classmethod
-    # def get_objects_post(cls, objects):
-    #     pass
-
-    # key: function(objs) - enrich objects
-    # enrich = {}
-
-    # @classmethod
-    # def list_objects(cls, query, enrich, fk=True):
-    #     res = []
-    #     if fk:
-    #         query = query.select_related()
-    #     for obj in query:
-    #         res.append(obj.as_json(fk))
-    #     for e in enrich:
-    #         # cls.get_objects_post(res)
-    #         cls.enrich[e](res, cls.model)
-    #     return res
-
-    # @classmethod
-    # def get_objects(cls, req):
-    #     ids = req.GET.getlist("ids[]")
-    #     enrich = req.GET.getlist("enrich[]")
-    #     fk = bool(int(req.GET.get("fk", "1")))
-    #     id2idx = {id: idx for idx, id in enumerate(ids)}
-    #     query = cls.model.objects.filter(pk__in=ids)
-    #     res = cls.list_objects(query, enrich, fk)
-    #     res.sort(key=lambda x: id2idx[str(x["pk"])])
-    #     return JsonResponse({
-    #         "results": res,
-    #     })
 
     @classmethod
     def save_objects(cls, req):
@@ -734,51 +557,6 @@ class Browse(TemplateView, abc.ABC):
         })
 
 
-def model_autocomplete(req):
-    m = req.GET["model"]
-    app, model_name = m.split(".")
-    app = apps.get_app_config(app)
-    model = app.get_model(model_name)
-    pk = req.GET.get("pk")
-    if pk:
-        return JsonResponse({
-            "object": model.objects.get(pk=pk).as_json()
-        })
-    query = req.GET["q"]
-    get_all = False
-    if query == "__GET__":
-        if model.objects.all().count() <= 50:
-            get_all = True
-        else:
-            return JsonResponse({
-                "results": False,
-            })
-    q = models.Q()
-    if not get_all:
-        fields = []
-        for field in model._meta.fields:
-            if isinstance(field, models.CharField):
-                fields.append(field.attname)
-
-        for qp in re.split(r"\s+", query):
-            oq = models.Q()
-            for field in fields:
-                oq |= models.Q(**{f"{field}__icontains": qp})
-            intval = None
-            try:
-                intval = int(qp)
-            except ValueError:
-                pass
-            oq |= models.Q(pk=intval)
-            q &= oq
-    res = []
-    for obj in model.objects.filter(q).select_related():
-        res.append(obj.as_json())
-    return JsonResponse({
-        "results": res,
-    })
-
-
 class ProfileUpdate(UpdateView):
 
     template_name = "base.html"
@@ -847,5 +625,90 @@ class HomeView(TemplateView):
         res = super().get_context_data(**kwargs)
         res["bundle"] = "home"
 
-        
         return res
+
+
+class Import(TemplateView):
+    template_name = "base.html"
+
+    def get_context_data(self, **kwargs):
+        res = super().get_context_data(**kwargs)
+        res["bundle"] = "import"
+        i = ImportFiles(self.request.user)
+        res["js_data"] = {
+            "upload_files": json.dumps(i.get_all() or {}),
+            "imports": [si.config() for si in settings.SCREENX_IMPORT]
+        }
+        return res
+
+    def import_files(self, user, obj, params):
+        i = ImportFiles(user)
+        imported = []
+        imported_res = []
+        for fn, fp in i.get_files(obj.name):
+            with open(fp, "rb") as o:
+                status, msg = obj.run(o, **params)
+                if status:
+                    imported.append((fn, {"messages": msg}))
+                    imported_res.append({
+                        "filename": fn,
+                        "messages": msg,
+                    })
+                else:
+                    meta = i.get_meta(obj.name, fn)
+                    meta["import"] = {
+                        "errors": msg
+                    }
+                    i.write_meta(obj.name, fn, meta)
+
+        if imported:
+            i.complete(obj.name, imported)
+
+        return JsonResponse({
+            "imported": imported_res,
+            "files": i.get_all(),
+        })
+
+    def upload_file(self, user, obj, of):
+        try:
+            status, msg = obj.file_check(of)
+        except Exception as e:
+            status = False
+            msg = [str(e)]
+        if status:
+            i = ImportFiles(user)
+            of.seek(0)
+            i.upload(of, obj.name, msg)
+
+            return JsonResponse(msg or {})
+        else:
+            # resp = HttpResponseBadRequest(json.dumps(msg), content_type="application/json")
+            resp = JsonResponse({
+                "errors": msg,
+            })
+            resp.status_code = 400
+            resp.reason_phrase = "File parsing failed"
+            return resp
+
+    def post(self, req):
+        itype = req.POST.get("importType")
+        importCls = None
+        for si in settings.SCREENX_IMPORT:
+            if si.name == itype:
+                importCls = si
+                break
+        if not importCls:
+            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
+        import_obj = importCls()
+
+        if req.POST.get("import"):
+            params = json.loads(req.POST.get("params", "{}"))
+            return self.import_files(req.user, import_obj, params)
+        else:
+            return self.upload_file(req.user, import_obj, req.FILES["file"])
+
+    def delete(self, req):
+        data = json.loads(req.body)
+        i = ImportFiles(req.user)
+        i.delete(data["fileName"], data["importType"])
+        return HttpResponse("ok")
