@@ -152,19 +152,12 @@ class ImportFiles(object):
         with open(file_path, "wb") as w:
             w.write(of.read())
 
-        # meta_path = self.meta_path(itype, of.name)
-        # meta_obj = {}
-        # if os.path.exists(meta_path):
-        #     with open(meta_path, "r") as o:
-        #         meta_obj = json.load(o)
         meta = self.get_meta(itype, file_path)
         if check:
             meta["check"] = check
         elif "check" in meta:
             del meta["check"]
         self.write_meta(itype, file_path, meta)
-        # with open(meta_path, "w") as o:
-        #     json.dump(meta_obj, o)
 
     def delete(self, name, itype):
         file_path = self.file_path(itype, name)
@@ -212,7 +205,7 @@ class ImportFiles(object):
             np = os.path.join(res_dir, f)
             os.rename(fp, np)
             meta = self.get_meta(itype, f)
-            meta["upload"] = res
+            meta["import"] = res
             self.write_meta(itype, f, meta)
             os.rename(
                 self.meta_path(itype, f),

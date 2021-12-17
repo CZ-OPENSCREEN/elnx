@@ -118,7 +118,11 @@ class ExportCSV(ExportFormat):
         if batch_idx == 0:
             writer.writeheader()
         for obj in objs:
-            writer.writerow(self.get_row(obj))
+            row = self.get_row(obj)
+            if isinstance(row, list):
+                writer.writerows(row)
+            else:
+                writer.writerow(row)
         return sio.getvalue()
 
 
