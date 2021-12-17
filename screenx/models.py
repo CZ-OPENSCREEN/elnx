@@ -376,3 +376,53 @@ class Attachment(ScreenxModel):
 
     def __str__(self):
         return os.path.split(self.file.name)[1]
+
+
+class Event(ScreenxModel):
+
+    objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
+    object_id = models.PositiveIntegerField()
+    object = ctt_fields.GenericForeignKey('objecttype', 'object_id')
+
+    name = models.CharField(max_length=255)
+    type = models.CharField(
+        help_text="",
+        blank=True,
+        max_length=40,
+    )
+
+    start = models.DateTimeField()
+    end = models.DateTimeField()
+
+
+    @classmethod
+    def get_events(cls, obj, filters=None):
+        """
+        Returns list of all events to given object
+
+        @obj - object
+        @filters - dict of ORM filters
+        """
+
+        if filters is None:
+            filters = {}
+
+        filters.update({
+            "object_id": obj.pk,
+            "objecttype": ctt_models.ContentType.objects.get_for_model(obj.__class__),
+        })
+
+        events = cls.objects.filter(**filters)
+        return events
+
+    def as_json(self):
+        return {
+            "pk": self.pk,
+            "id": self.pk,
+            "type": self.type,
+            "name": os.path.split(self.name),
+            "_label": str(self),
+        }
+
+    def __str__(self):
+        return os.path.split(self.name)
