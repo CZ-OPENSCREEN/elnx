@@ -20,16 +20,22 @@ class OrganizationSerializer(ScreenXSerializer):
         # fields = [*ScreenXSerializer.Meta.fields, 'name']
 
 
+class EventSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.Event
+
+
+class EventMixin(serializers.Serializer):
+    events = serializers.SerializerMethodField()
+
+    def get_events(self, obj):
+        return EventSerializer(
+            models.Event.get_events(obj), many=True
+        ).data
+
+
 class AttachmentSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
-        # default_fields = [
-        #     *ScreenXSerializer.Meta.default_fields, "type", "object_id",
-        #     "objecttype", "filename", "file"
-        # ]
-        # fields = [
-        #     *ScreenXSerializer.Meta.fields, "type", "object_id", "objecttype", "filename", "file"
-        # ]
-        # read_only_fields = [*ScreenXSerializer.Meta.read_only_fields, "filename"]
         model = models.Attachment
 
     filename = serializers.SerializerMethodField()
