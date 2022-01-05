@@ -7,6 +7,7 @@ import tempfile
 import math
 import abc
 from collections import OrderedDict
+from contextlib import ExitStack
 
 from bitarray import bitarray
 from bitarray.util import ba2hex
@@ -645,29 +646,77 @@ class Import(TemplateView):
         i = ImportFiles(user)
         imported = []
         imported_res = []
-        for fn, fp in i.get_files(obj.name):
-            with open(fp, "rb") as o:
-                status, msg = obj.run(o, **params)
-                if status:
-                    imported.append((fn, {"messages": msg}))
-                    imported_res.append({
-                        "filename": fn,
-                        "messages": msg,
-                    })
-                else:
-                    meta = i.get_meta(obj.name, fn)
-                    meta["import"] = {
-                        "errors": msg
-                    }
-                    i.write_meta(obj.name, fn, meta)
+        messages = []
+        errors = []
+        i.update_meta(obj.name, data={"importing": True})
+        # savepoint = transaction.savepoint()
 
+        if obj.separate_files:
+            for fn, fp in i.get_files(obj.name):
+                with open(fp, "rb") as o:
+                    status, msg = obj.run(o, **params)
+                    if status:
+                        imported.append((fn, {"messages": msg}))
+                        imported_res.append({
+                            "filename": fn,
+                            "messages": msg,
+                        })
+                    else:
+                        i.update_meta(obj.name, fn, {"import": {"errors": msgs}})
+                        # meta = i.get_meta(obj.name, fn)
+                        # meta["import"] = {
+                        #     "errors": msg
+                        # }
+                        # i.write_meta(obj.name, fn, meta)
+        else:
+            with ExitStack() as stack:
+                files = [
+                    (fn, stack.enter_context(open(fp, "rb")))
+                    for fn, fp in i.get_files(obj.name)
+                ]
+                status, res = obj.run(files, **params)
+
+                if status:
+                    messages = res.get("messages") or []
+                    for f in res["files"]:
+                        fn = f["filename"]
+                        msg = f.get("messages") or []
+                        imported.append((fn, {"messages": msg}))
+                        imported_res.append({
+                            "filename": fn,
+                            "messages": msg,
+                        })
+
+                else:
+                    errors = res.get("errors") or []
+                    for f in res["files"]:
+                        if not f["status"]:
+                            i.update_meta(
+                                obj.name,
+                                f["filename"],
+                                {"import": {"errors": f.get("errors") or []}}
+                            )
+
+        # status, msgs = obj.run_post()
+        # if status:
+            # transaction.savepoint_commit(savepoint)
+
+        i.update_meta(obj.name, data={"importing": False})
         if imported:
             i.complete(obj.name, imported)
 
         return JsonResponse({
             "imported": imported_res,
+            "errors": errors,
+            "messages": messages,
             "files": i.get_all(),
         })
+        # else:
+        #     transaction.savepoint_rollback(savepoint)
+        #     return JsonResponse({
+        #         "errors": msgs,
+        #         "files": i.get_all(),
+        #     })
 
     def upload_file(self, user, obj, of):
         try:
@@ -692,6 +741,11 @@ class Import(TemplateView):
 
     def post(self, req):
         itype = req.POST.get("importType")
+        i = ImportFiles(req.user)
+        if i.get_meta(itype).get("importing", False):
+            JsonResponse({
+                "errors": ["Import is in progress"],
+            })
         importCls = None
         for si in settings.SCREENX_IMPORT:
             if si.name == itype:
@@ -710,5 +764,13 @@ class Import(TemplateView):
     def delete(self, req):
         data = json.loads(req.body)
         i = ImportFiles(req.user)
-        i.delete(data["fileName"], data["importType"])
-        return HttpResponse("ok")
+        itype = data["importType"]
+        if not i.get_meta(itype).get("importing", False):
+            i.delete(data["fileName"], itype)
+            return JsonResponse({})
+
+        else:
+            JsonResponse({
+                "errors": ["Import is in progress"],
+                "files": i.get_all()
+            })
