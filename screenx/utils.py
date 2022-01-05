@@ -11,7 +11,7 @@ from api.renderers import encode
 
 from django.apps import apps
 from django.http import JsonResponse
-from django.db import models
+from django.db import models, transaction
 from django.conf import settings
 
 
@@ -62,6 +62,17 @@ def group_by(records, field):
                 field2records[key].append(r)
 
     return dict(field2records)
+
+@transaction.atomic
+def bulk_store(objects, table=None, app=None):
+    print("STORE {} OBJECTS".format(len(objects)))
+    if table is None or app is None:
+        for obj in objects:
+            obj.save()
+
+    else:
+        apps.get_model(app, table).objects.bulk_create(objects)
+
 
 class ScreenxEncoder(json.JSONEncoder):
 
