@@ -153,6 +153,9 @@ class ImportFiles(object):
     def type_dir(self, itype):
         return os.path.join(self.user_dir, itype)
 
+    def dir_meta(self, itype):
+        return os.path.join(self.type_dir(itype), "__meta.json")
+
     def file_path(self, itype, filename):
         return os.path.join(self.type_dir(itype), filename)
 
@@ -162,18 +165,29 @@ class ImportFiles(object):
     def meta_path(self, itype, filename):
         return os.path.join(self.type_dir(itype), self.meta_file(filename))
 
-    def get_meta(self, itype, filename):
+    def get_meta(self, itype, filename=None):
         ret = {}
-        mp = self.meta_path(itype, filename)
+        if filename:
+            mp = self.meta_path(itype, filename)
+        else:
+            mp = self.dir_meta(itype)
         if os.path.exists(mp):
             with open(mp, "r") as o:
                 ret = json.load(o)
         return ret
 
-    def write_meta(self, itype, filename, data):
-        mp = self.meta_path(itype, filename)
+    def write_meta(self, itype, filename=None, data=None):
+        if filename:
+            mp = self.meta_path(itype, filename)
+        else:
+            mp = self.dir_meta(itype)
         with open(mp, "w") as o:
-            json.dump(data, o)
+            json.dump(data or {}, o)
+
+    def update_meta(self, itype, filename=None, data=None):
+        m = self.get_meta(itype, filename)
+        m.update(data or {})
+        self.write_meta(itype, filename, m)
 
     def upload(self, of, itype, check=None):
         dir_path = self.type_dir(itype)
@@ -188,6 +202,9 @@ class ImportFiles(object):
             meta["check"] = check
         elif "check" in meta:
             del meta["check"]
+        mp = self.dir_meta(itype)
+        if not os.path.exists(mp):
+            self.write_meta(itype, data={"importing": False})
         self.write_meta(itype, file_path, meta)
 
     def delete(self, name, itype):

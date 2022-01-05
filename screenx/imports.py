@@ -1,5 +1,7 @@
 import abc
+
 from django.apps import apps
+from django.utils import timezone
 
 class ScreenxImport(abc.ABC):
 
@@ -15,11 +17,16 @@ class ScreenxImport(abc.ABC):
     def component(self):
         pass
 
+    separate_files = True
+
     def __init__(self):
-        pass
+        self.now = timezone.now()
 
     def file_check(self, of):
-        return True, ""
+        return True, {}
+
+    def post_import_check(self):
+        return True, []
 
     @classmethod
     def config(cls):
