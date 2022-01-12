@@ -11,9 +11,32 @@ from api.renderers import encode
 
 from django.apps import apps
 from django.http import JsonResponse
-from django.db import models, transaction
+from django.db import models, transaction, connections
 from django.conf import settings
 
+
+def dictfetchall(cursor):
+    "Return all rows from a cursor as a dict"
+
+    if cursor.description is not None:
+        columns = [col[0] for col in cursor.description]
+
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    else:
+        return []
+
+def get_cursor(db="default"):
+    cursor = connections[db].cursor()
+    return cursor
+
+def sql(sql, db="default"):
+    cursor = get_cursor(db)
+    cursor.execute(sql)
+    return dictfetchall(cursor)
 
 def json_dir2data(datadir):
     res = {}
@@ -41,6 +64,21 @@ def json_dir2data(datadir):
         ld.sort(key=lambda x: x[0])
         res[ln] = map(lambda x: x[1], ld)
     return res
+
+def setify(records, field=None):
+    result = set()
+
+    if len(records):
+        
+        if field is None:
+            field = list(records[0].keys())[0]
+
+        if isinstance(records[0], dict):
+            result = {x[field] for x in records}
+        else:
+            result = {getattr(x, field) for x in records}
+
+    return result
 
 def group_by(records, field):
     field2records = defaultdict(list)
