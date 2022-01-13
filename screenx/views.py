@@ -3,9 +3,13 @@ import datetime
 import re
 import types
 import os
+import shutil
 import tempfile
 import math
 import abc
+import zipfile
+import tarfile
+import gzip
 from collections import OrderedDict
 from contextlib import ExitStack
 
@@ -30,7 +34,7 @@ from django_utils.urls import path as ppath
 
 from . import forms, models as screenx_models
 from .utils import ImportFiles
-from .export import ExportXLS, ExportCSV, ExportJSON
+from .export import ExportXLS, ExportCSV, ExportJSON, ExportFormat
 
 User = get_user_model()
 
@@ -64,11 +68,11 @@ class Browse(TemplateView, abc.ABC):
     template_name = "base.html"
     bundle = "browse"
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def model(self):
         pass
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def serializer(self):
         pass
 
@@ -649,9 +653,23 @@ class Import(TemplateView):
         messages = []
         errors = []
         i.update_meta(obj.name, data={"importing": True})
-        # savepoint = transaction.savepoint()
 
-        if obj.separate_files:
+        if obj.import_from_fileimport:
+            status, res = obj.run_with_fileimport(i, **params)
+            if status:
+                messages = res.get("messages") or []
+                i.complete(obj.name, res["files"])
+                imported_res.extend(res["files"])
+            else:
+                errors = res.get("errors") or []
+                for f in res["files"]:
+                    if not f["status"]:
+                        i.update_meta(
+                            obj.name,
+                            f["filename"],
+                            {"import": {"errors": f.get("errors") or []}}
+                        )
+        elif obj.separate_files:
             for fn, fp in i.get_files(obj.name):
                 with open(fp, "rb") as o:
                     status, msg = obj.run(o, **params)
@@ -663,11 +681,6 @@ class Import(TemplateView):
                         })
                     else:
                         i.update_meta(obj.name, fn, {"import": {"errors": msgs}})
-                        # meta = i.get_meta(obj.name, fn)
-                        # meta["import"] = {
-                        #     "errors": msg
-                        # }
-                        # i.write_meta(obj.name, fn, meta)
         else:
             with ExitStack() as stack:
                 files = [
@@ -697,10 +710,6 @@ class Import(TemplateView):
                                 {"import": {"errors": f.get("errors") or []}}
                             )
 
-        # status, msgs = obj.run_post()
-        # if status:
-            # transaction.savepoint_commit(savepoint)
-
         i.update_meta(obj.name, data={"importing": False})
         if imported:
             i.complete(obj.name, imported)
@@ -720,7 +729,29 @@ class Import(TemplateView):
 
     def upload_file(self, user, obj, of):
         try:
-            status, msg = obj.file_check(of)
+            if of.name.endswith("zip") and obj.extract_archive:
+                directory = None
+                try:
+                    directory = self.extract_archive(of, filename=of.name, ignore_subfolders=obj.ignore_subfolders)
+                    i = ImportFiles(user)
+                    with ExitStack() as stack:
+                        files = [
+                            (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
+                            for fn in os.listdir(directory)
+                        ]
+                        status, f_msg = obj.file_check(files, i)
+                    msg = {
+                        "extracted": True,
+                        **f_msg
+                    }
+                    if status:
+                        i.upload_dir(directory, obj.name, msg, of.name)
+                        return JsonResponse(msg or {})
+                finally:
+                    if os.path.exists(directory):
+                        shutil.rmtree(directory)
+            else:
+                status, msg = obj.file_check(of)
         except Exception as e:
             status = False
             msg = [str(e)]
@@ -728,7 +759,6 @@ class Import(TemplateView):
             i = ImportFiles(user)
             of.seek(0)
             i.upload(of, obj.name, msg)
-
             return JsonResponse(msg or {})
         else:
             # resp = HttpResponseBadRequest(json.dumps(msg), content_type="application/json")
@@ -770,7 +800,57 @@ class Import(TemplateView):
             return JsonResponse({})
 
         else:
-            JsonResponse({
+            return JsonResponse({
                 "errors": ["Import is in progress"],
                 "files": i.get_all()
             })
+
+    @staticmethod
+    def extract_archive(path, filename=None, output_dir=None, delete=True, ignore_subfolders=False):
+        """
+        Automatically extracts zip or tar archive
+
+        :param path: path to the archive
+        :param filename: has to be specified in case the filename from path is not real
+                        (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
+        :param output_dir: path to folder where the archive should be extracted,
+                           if not specified will be created by tempfile
+        :param delete: if the original file should be deleted
+        :return: output_dir
+        """
+        filename = filename if filename else os.path.basename(path)
+        filename_split = os.path.splitext(filename)
+
+        if len(filename_split) > 1:
+            fn, ext = os.path.splitext(filename)
+            ext = ext.lower()
+
+        if ext == ".zip":
+            output_dir = output_dir if output_dir else tempfile.mkdtemp()
+            with zipfile.ZipFile(path.temporary_file_path(), 'r') as zip_ref:
+                if ignore_subfolders:
+                    for zip_info in zip_ref.infolist():
+                        if zip_info.filename[-1] == '/':
+                            continue
+                        zip_info.filename = os.path.basename(zip_info.filename)
+                        zip_ref.extract(zip_info, output_dir)
+                else:
+                    zip_ref.extractall(output_dir)
+        elif tarfile.is_tarfile(path):
+            output_dir = output_dir if output_dir else tempfile.mkdtemp()
+            with tarfile.open(path.temporary_file_path(), "r:*") as tar:
+                if ignore_subfolders:
+                    for zip_info in tar.infolist():
+                        if zip_info.filename[-1] == '/':
+                            continue
+                        zip_info.filename = os.path.basename(zip_info.filename)
+                        tar.extract(zip_info, output_dir)
+                else:
+                    tar.extractall(output_dir)
+        else:
+            raise Exception("Only zip/gtar archives can be extracted")
+
+        if delete:
+            os.remove(path.temporary_file_path())
+
+        return output_dir

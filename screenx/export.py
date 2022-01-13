@@ -11,11 +11,11 @@ class ExportFormat(abc.ABC):
     def __init__(self, exports=None):
         self.exports = exports
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def name(self):
         pass
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def extension(self):
         pass
 
@@ -29,7 +29,7 @@ class ExportFormat(abc.ABC):
     exclude = None
 
     @abc.abstractmethod
-    def format(cls, obj, batch_idx, batches, object_idx=None, objects=None):
+    def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
         pass
 
 
@@ -62,7 +62,7 @@ class ExportJSON(ExportFormat):
     # def filter_list(cls, lst):
     #     return [cls.val(i) for i in lst if isinstance(i, cls.allowed_types)]
 
-    def format(self, obj, batch_idx, batches, object_idx, objects):
+    def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
         # res = json.dumps(self.filter_dict(obj))
         res = json.dumps(obj)
         if batch_idx == 0 and object_idx == 0:
@@ -110,7 +110,7 @@ class ExportCSV(ExportFormat):
                 row[h] = val
         return row
 
-    def format(self, objs, batch_idx, batches):
+    def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
         self.ensure_headers(objs)
 
         sio = io.StringIO()
@@ -134,7 +134,7 @@ class ExportXLS(ExportFormat):
     serialize_many = True
     content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-    def format(self, objs):
+    def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
         csv_format = self.exports["csv"]()
         csv_format.ensure_headers(objs)
         bio = io.BytesIO()

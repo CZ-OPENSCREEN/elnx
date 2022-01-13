@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import shutil
 import tempfile
 import pathlib
 from collections import defaultdict
@@ -230,7 +231,7 @@ class ImportFiles(object):
     def upload(self, of, itype, check=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        file_path = self.file_path(itype, of.name)
+        file_path = self.file_path(itype, os.path.basename(of.name))
 
         with open(file_path, "wb") as w:
             w.write(of.read())
@@ -245,10 +246,28 @@ class ImportFiles(object):
             self.write_meta(itype, data={"importing": False})
         self.write_meta(itype, file_path, meta)
 
+    def upload_dir(self, path, itype, check=None, filename=None):
+        dir_path = self.type_dir(itype)
+        pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
+        shutil.move(path, os.path.join(dir_path, os.path.basename(filename)))
+
+        meta = self.get_meta(itype, filename)
+        if check:
+            meta["check"] = check
+        elif "check" in meta:
+            del meta["check"]
+        mp = self.dir_meta(itype)
+        if not os.path.exists(mp):
+            self.write_meta(itype, data={"importing": False})
+        self.write_meta(itype, filename, meta)
+
     def delete(self, name, itype):
         file_path = self.file_path(itype, name)
         if os.path.exists(file_path):
-            os.remove(file_path)
+            if os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+            else:
+                os.remove(file_path)
         meta = self.meta_path(itype, name)
         if os.path.exists(meta):
             os.remove(meta)
