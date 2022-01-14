@@ -3,30 +3,40 @@ import abc
 from django.apps import apps
 from django.utils import timezone
 
+
 class ScreenxImport(abc.ABC):
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def name(self):
         pass
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def label(self):
         pass
 
-    @abc.abstractproperty
+    @abc.abstractmethod
     def component(self):
         pass
 
     separate_files = True
+    extract_archive = False
+    ignore_subfolders = False
+    import_from_fileimport = False
 
     def __init__(self):
         self.now = timezone.now()
 
-    def file_check(self, of):
+    def file_check(self, of, *args):
         return True, {}
 
     def post_import_check(self):
         return True, []
+
+    def run(self, file, **params):
+        raise Exception("Not implemented")
+
+    def run_with_fileimport(self, fileimport, **params):
+        raise Exception("Not implemented")
 
     @classmethod
     def config(cls):

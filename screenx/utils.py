@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import shutil
 import tempfile
 import pathlib
 from collections import defaultdict
@@ -11,8 +12,34 @@ from api.renderers import encode
 
 from django.apps import apps
 from django.http import JsonResponse
-from django.db import models, transaction
+from django.db import models, transaction, connections
 from django.conf import settings
+
+
+def dictfetchall(cursor):
+    "Return all rows from a cursor as a dict"
+
+    if cursor.description is not None:
+        columns = [col[0] for col in cursor.description]
+
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    else:
+        return []
+
+
+def get_cursor(db="default"):
+    cursor = connections[db].cursor()
+    return cursor
+
+
+def sql(sql, db="default"):
+    cursor = get_cursor(db)
+    cursor.execute(sql)
+    return dictfetchall(cursor)
 
 
 def json_dir2data(datadir):
@@ -41,6 +68,22 @@ def json_dir2data(datadir):
         ld.sort(key=lambda x: x[0])
         res[ln] = map(lambda x: x[1], ld)
     return res
+
+
+def setify(records, field=None):
+    result = set()
+
+    if len(records):
+
+        if field is None:
+            field = list(records[0].keys())[0]
+
+        if isinstance(records[0], dict):
+            result = {x[field] for x in records}
+        else:
+            result = {getattr(x, field) for x in records}
+
+    return result
 
 
 def group_by(records, field):
@@ -196,7 +239,7 @@ class ImportFiles(object):
     def upload(self, of, itype, check=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        file_path = self.file_path(itype, of.name)
+        file_path = self.file_path(itype, os.path.basename(of.name))
 
         with open(file_path, "wb") as w:
             w.write(of.read())
@@ -211,10 +254,28 @@ class ImportFiles(object):
             self.write_meta(itype, data={"importing": False})
         self.write_meta(itype, file_path, meta)
 
+    def upload_dir(self, path, itype, check=None, filename=None):
+        dir_path = self.type_dir(itype)
+        pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
+        shutil.move(path, os.path.join(dir_path, os.path.basename(filename)))
+
+        meta = self.get_meta(itype, filename)
+        if check:
+            meta["check"] = check
+        elif "check" in meta:
+            del meta["check"]
+        mp = self.dir_meta(itype)
+        if not os.path.exists(mp):
+            self.write_meta(itype, data={"importing": False})
+        self.write_meta(itype, filename, meta)
+
     def delete(self, name, itype):
         file_path = self.file_path(itype, name)
         if os.path.exists(file_path):
-            os.remove(file_path)
+            if os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+            else:
+                os.remove(file_path)
         meta = self.meta_path(itype, name)
         if os.path.exists(meta):
             os.remove(meta)
