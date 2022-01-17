@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth import forms as auth_forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
@@ -59,3 +60,10 @@ class UserForm(forms.ModelForm):
             obj.set_password(self.cleaned_data["passwd"])
             obj.save()
         return obj
+
+
+class UserChangeForm(auth_forms.UserChangeForm):
+    class Meta:
+        model = User
+        fields = '__all__'
+        field_classes = {'username': auth_forms.UsernameField}
