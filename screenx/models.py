@@ -470,3 +470,44 @@ class ExternalDB(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class AttributeType(models.Model):
+    type = models.TextField(primary_key=True)
+    description = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.type
+
+
+class Attribute(models.Model):
+    name = models.TextField(db_index=True)
+    description = models.TextField(
+        blank=True,
+        default=None,
+        null=True
+    )
+    sortable = models.BooleanField(default=False)
+    type = models.ForeignKey(
+        AttributeType,
+        default=5,
+        on_delete=models.CASCADE
+    )
+
+    class Meta:
+        unique_together = ("name", "type")
+
+    def __str__(self):
+        return "{} ({})".format(self.name, self.type)
+
+
+class AttributeValue(models.Model):
+    value = models.TextField(null=True, db_index=True)
+    attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ("value", "attribute")
+
+    def __str__(self):
+        return "{} ({})".format(self.value, self.attribute)
+
