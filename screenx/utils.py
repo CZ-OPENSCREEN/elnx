@@ -30,14 +30,17 @@ def dictfetchall(cursor):
     else:
         return []
 
+
 def get_cursor(db="default"):
     cursor = connections[db].cursor()
     return cursor
+
 
 def sql(sql, db="default"):
     cursor = get_cursor(db)
     cursor.execute(sql)
     return dictfetchall(cursor)
+
 
 def json_dir2data(datadir):
     res = {}
@@ -66,11 +69,12 @@ def json_dir2data(datadir):
         res[ln] = map(lambda x: x[1], ld)
     return res
 
+
 def setify(records, field=None):
     result = set()
 
     if len(records):
-        
+
         if field is None:
             field = list(records[0].keys())[0]
 
@@ -81,15 +85,16 @@ def setify(records, field=None):
 
     return result
 
+
 def group_by(records, field):
     field2records = defaultdict(list)
-    
+
     if len(records):
         records = list(records)
         field = field if type(field) is list else [field]
-        
+
         if type(records[0] in [dict, list, tuple]):
-        
+
             for r in records:
                 key = "_".join([str(r[k]) for k in field]) if len(field) > 1 else r[field[0]]
                 field2records[key].append(r)
@@ -97,10 +102,13 @@ def group_by(records, field):
         else:
 
             for r in records:
-                key = "_".join([str(getattr(r,k)) for k in field]) if len(field) > 1 else getattr(r, field[0])
+                key = "_".join(
+                    [str(getattr(r, k)) for k in field]
+                ) if len(field) > 1 else getattr(r, field[0])
                 field2records[key].append(r)
 
     return dict(field2records)
+
 
 @transaction.atomic
 def bulk_store(objects, table=None, app=None):

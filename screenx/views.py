@@ -99,6 +99,7 @@ class Browse(TemplateView, abc.ABC):
     @classmethod
     def browse_cfg(cls):
         return {
+            "model": cls.model._meta.model_name,
             "idlist": reverse(f"{cls.app_namespace}:idlist"),
             "getObjects": reverse(f"api:{cls.model.__name__}-list"),
             "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),

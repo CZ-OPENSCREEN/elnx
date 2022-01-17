@@ -426,3 +426,47 @@ class Event(ScreenxModel):
 
     def __str__(self):
         return os.path.split(self.name)
+
+
+class ExternalDB(models.Model):
+    name = models.CharField(
+        max_length=50,
+        db_index=True
+    )
+    label = models.CharField(
+        max_length=50
+    )
+    full_name = models.CharField(
+        max_length=150
+    )
+    unichem_id = models.IntegerField(
+        default=None,
+        null=True
+    )
+    ligand_url = models.CharField(
+        max_length=255,
+        default=None,
+        null=True
+    )
+    target_url = models.CharField(
+        max_length=255,
+        default=None,
+        null=True
+    )
+    pathway_url = models.CharField(
+        max_length=255,
+        default=None,
+        null=True
+    )
+    cellline_url = models.CharField(
+        max_length=255,
+        default=None,
+        null=True
+    )
+    description = models.TextField(
+        default=None,
+        null=True
+    )
+
+    def __str__(self):
+        return self.name

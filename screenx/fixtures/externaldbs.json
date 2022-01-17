@@ -1,0 +1,604 @@
+[{
+    "model": "screenx.externaldb",
+    "pk": 1,
+    "fields": {
+        "name": "GtoPdb",
+        "label": "gtopdb",
+        "full_name": "Guide to Pharmacology",
+        "unichem_id": 4,
+        "ligand_url": "http://www.guidetopharmacology.org/GRAC/LigandDisplayForward?ligandId={}",
+        "target_url": "http://www.guidetopharmacology.org/GRAC/ObjectDisplayForward?objectId={}",
+        "pathway_url": "",
+        "description": "The IUPHAR (International Union of Basic and Clinical Pharmacology)/BPS (British Pharmacological Society) Guide to PHARMACOLOGY database contains structures of small molecule ligands, peptides and antibodies, with their affinities at protein targets."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 2,
+    "fields": {
+        "name": "ChEMBL",
+        "label": "chembl",
+        "full_name": "ChEMBL",
+        "unichem_id": 1,
+        "ligand_url": "https://www.ebi.ac.uk/chembl/compound/inspect/{}",
+        "target_url": "https://www.ebi.ac.uk/chembl/target/inspect/{}",
+        "cellline_url": "https://www.ebi.ac.uk/chembl/cell/inspect/{}",
+        "pathway_url": "",
+        "description": "A database of bioactive drug-like small molecules and bioactivities abstracted from the scientific literature."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 3,
+    "fields": {
+        "name": "SMPDB",
+        "label": "smpdb",
+        "full_name": "Small Molecule Pathway Database",
+        "unichem_id": 0,
+        "ligand_url": "http://smpdb.ca/view/{}",
+        "target_url": "",
+        "pathway_url": "http://smpdb.ca/view/{}",
+        "description": ""
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 4,
+    "fields": {
+        "name": "DrugBank",
+        "label": "drugbank",
+        "full_name": "DrugBank",
+        "unichem_id": 2,
+        "ligand_url": "https://www.drugbank.ca/drugs/{}",
+        "target_url": "https://www.drugbank.ca/biodb/bio_entities/{}",
+        "pathway_url": "",
+        "description": "A database that combines drug (i.e. chemical, pharmacological and pharmaceutical) data with drug target (i.e. sequence, structure, and pathway) information."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 5,
+    "fields": {
+        "name": "CAS",
+        "label": "CAS",
+        "full_name": "Chemical Abstract Service",
+        "unichem_id": 0,
+        "ligand_url": "",
+        "target_url": "",
+        "pathway_url": "",
+        "description": null
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 6,
+    "fields": {
+        "name": "ZINC",
+        "label": "zinc",
+        "full_name": "ZINC",
+        "unichem_id": 9,
+        "ligand_url": "http://zinc15.docking.org/substances/{}/",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A free database of commercially-available compounds for virtual screening, provided by the Shoichet Laboratory in the Department of Pharmaceutical Chemistry at the University of California, San Francisco (UCSF). [Irwin and Shoichet, J. Chem. Inf. Model. 2005;45(1):177-82]"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 7,
+    "fields": {
+        "name": "ChEBI",
+        "label": "chebi",
+        "full_name": "ChEBI (Chemical Entities of Biological Interest).",
+        "unichem_id": 7,
+        "ligand_url": "http://www.ebi.ac.uk/chebi/searchId.do?chebiId=CHEBI:{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "ChEBI is a freely available dictionary of molecular entities focused on 'small' chemical compounds"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 8,
+    "fields": {
+        "name": "PubChem",
+        "label": "pubchem",
+        "full_name": "PubChem Compounds",
+        "unichem_id": 22,
+        "ligand_url": "https://pubchem.ncbi.nlm.nih.gov/compound/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A database of normalized PubChem compounds (CIDs) from the PubChem Database."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 9,
+    "fields": {
+        "name": "PubChem DOTF",
+        "label": "pubchem_dotf",
+        "full_name": "PubChem ('Drugs of the Future' subset)",
+        "unichem_id": 5,
+        "ligand_url": "http://pubchem.ncbi.nlm.nih.gov/substance/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A subset of the PubChem DB: from the original depositor 'drugs of the future' (Prous)."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 10,
+    "fields": {
+        "name": "Reactome",
+        "label": "reactome",
+        "full_name": "Reactome",
+        "unichem_id": 0,
+        "ligand_url": "",
+        "target_url": "",
+        "pathway_url": "http://www.reactome.org/PathwayBrowser/#/{}",
+        "description": ""
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 11,
+    "fields": {
+        "name": "ChemSpider",
+        "label": "chemspider",
+        "full_name": "ChemSpider",
+        "unichem_id": 0,
+        "ligand_url": "http://www.chemspider.com/Chemical-Structure.{}.html",
+        "target_url": "",
+        "pathway_url": "",
+        "description": ""
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 12,
+    "fields": {
+        "name": "MolPort",
+        "label": "molport",
+        "full_name": "MolPort",
+        "unichem_id": 28,
+        "ligand_url": "https://www.molport.com/shop/molecule-link/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "MolPort. A database designed to assist users find commercial sources of screenx. Access requires (free) registration."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 13,
+    "fields": {
+        "name": "Mcule",
+        "label": "mcule",
+        "full_name": "Mcule",
+        "unichem_id": 23,
+        "ligand_url": "https://mcule.com/{}/",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "An online drug discovery platform with virtual screening and molecular modelling services."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 14,
+    "fields": {
+        "name": "KEGG",
+        "label": "kegg_ligand",
+        "full_name": "KEGG (Kyoto Encyclopedia of Genes and Genomes) Ligand",
+        "unichem_id": 6,
+        "ligand_url": "http://www.genome.jp/dbget-bin/www_bget?{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "KEGG LIGAND is a composite DB consisting of COMPOUND, GLYCAN, REACTION, RPAIR, RCLASS, and ENZYME DBs, whose entries are identified by C, G, R, RP, RC, and EC numbers, respectively."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 15,
+    "fields": {
+        "name": "NIH NCC",
+        "label": "nih_ncc",
+        "full_name": "NIH Clinical Collection",
+        "unichem_id": 8,
+        "ligand_url": "",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "Collections of plated arrays of small molecules that have a history of use in human clinical trials. Assembled by the National Institutes of Health (NIH) through the Molecular Libraries Roadmap Initiative"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 16,
+    "fields": {
+        "name": "eMolecules",
+        "label": "emolecules",
+        "full_name": "eMolecules",
+        "unichem_id": 10,
+        "ligand_url": "https://www.emolecules.com/cgi-bin/more?vid={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A free chemical structure search engine containing millions of public domain structures. Pricing, availabilities, and vendor information requires an eMolecules Plus subscription."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 17,
+    "fields": {
+        "name": "IBM NIH",
+        "label": "ibm",
+        "full_name": "IBM strategic IP insight platform and the National Institutes of Health",
+        "unichem_id": 11,
+        "ligand_url": "http://www-935.ibm.com/services/us/gbs/bao/siip/nih/?sid={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The data are provided by IBM-NIH and include all chemistry extracted by means of text and image mining from the patent corpus (USPTO, WIPO and EPO) for patent documents published through 31-12-2010. Identifiers in UniChem are IBM compound identifiers."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 18,
+    "fields": {
+        "name": "GEA",
+        "label": "atlas",
+        "full_name": "Gene Expression Atlas",
+        "unichem_id": 12,
+        "ligand_url": "",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The Gene Expression Atlas is a semantically enriched database of meta-analysis based summary statistics over a curated subset of ArrayExpress Archive, servicing queries for condition-specific gene expression patterns as well as broader exploratory searches for biologically interesting genes/samples."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 19,
+    "fields": {
+        "name": "FDA SRS",
+        "label": "fdasrs",
+        "full_name": "FDA/USP Substance Registration System (SRS)",
+        "unichem_id": 14,
+        "ligand_url": "http://fdasis.nlm.nih.gov/srs/ProxyServlet?mergeData=true&objectHandle=DBMaint&APPLICATION_NAME=fdasrs&actionHandle=default&nextPage=jsp/srs/ResultScreen.jsp&TXTSUPERLISTID={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The primary goal of the FDA/USP Substance Registration System (SRS) is to unambiguously define all substances present in regulated products. Once a substance has been defined, the SRS assigns a strong identifier that is permanently associated with the substance: a UNII (Unique Ingredient Identifier). This is a a non-proprietary, free, unique, unambiguous, nonsemantic, alphanumeric identifier based on a substances molecular structure and/or descriptive information."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 20,
+    "fields": {
+        "name": "SureChEMBL",
+        "label": "surechembl",
+        "full_name": "SureChEMBL",
+        "unichem_id": 15,
+        "ligand_url": "https://www.surechembl.org/chemical/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "SureChEMBL automatically extracts chemistry from the full text of all major patent authorities. Compounds are derived from either chemical names found in text or in chemical depictions. All SureChEMBL compounds are included, except those failing UniChem loading rules."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 21,
+    "fields": {
+        "name": "PharmGKB",
+        "label": "pharmgkb",
+        "full_name": "PharmGKB",
+        "unichem_id": 17,
+        "ligand_url": "http://www.pharmgkb.org/drug/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "PharmGKB (Pharmacogenomics Knowledgebase) is a comprehensive resource that curates knowledge about the impact of genetic variation on drug response for clinicians and researchers."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 22,
+    "fields": {
+        "name": "HMDB",
+        "label": "hmdb",
+        "full_name": "Human Metabolome Database (HMDB)",
+        "unichem_id": 18,
+        "ligand_url": "http://www.hmdb.ca/metabolites/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The Human Metabolome Database (HMDB) is a freely available electronic database containing detailed information about small molecule metabolites found in the human body. It is intended to be used for applications in metabolomics, clinical chemistry, biomarker discovery and general education. The database is designed to contain or link three kinds of data: 1) chemical data, 2) clinical data, and 3) molecular biology/biochemistry data"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 23,
+    "fields": {
+        "name": "Selleck",
+        "label": "selleck",
+        "full_name": "Selleck",
+        "unichem_id": 20,
+        "ligand_url": "http://www.selleckchem.com/products/{}.html",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "Selleck Chemicals is a supplier of biochemical products, including over 1,000 inhibitor products"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 24,
+    "fields": {
+        "name": "PubChem TPS",
+        "label": "pubchem_tpharma",
+        "full_name": "PubChem ('Thomson Pharma' subset)",
+        "unichem_id": 21,
+        "ligand_url": "http://pubchem.ncbi.nlm.nih.gov/substance/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A subset of the PubChem DB: from the original depositor 'Thomson Pharma'."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 25,
+    "fields": {
+        "name": "NMRShiftDB",
+        "label": "nmrshiftdb2",
+        "full_name": "NMRShiftDB",
+        "unichem_id": 24,
+        "ligand_url": "http://nmrshiftdb.org/molecule/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "An NMR database (web database) for organic structures and their nuclear magnetic resonance (nmr) spectra. It allows for spectrum prediction (13C, 1H and other nuclei) as well as for searching spectra, structures and other properties. Last not least, it features peer-reviewed submission of datasets by its users."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 26,
+    "fields": {
+        "name": "LINCS",
+        "label": "lincs",
+        "full_name": "Library of Integrated Network-based Cellular Signatures",
+        "unichem_id": 25,
+        "ligand_url": "http://lincsportal.ccs.miami.edu/entities/{}/view/",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The LINCS DCIC facilitates and standardized the information relevant to LINCS assays as described in http://www.lincsproject.org/data/data-standards/"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 27,
+    "fields": {
+        "name": "ACToR",
+        "label": "actor",
+        "full_name": "ACToR",
+        "unichem_id": 26,
+        "ligand_url": "http://actor.epa.gov/actor/chemical.xhtml?casrn={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "ACToR (Aggregated Computational Toxicology Resource)"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 28,
+    "fields": {
+        "name": "Recon",
+        "label": "recon",
+        "full_name": "Recon",
+        "unichem_id": 27,
+        "ligand_url": "http://humanmetabolism.org/?page_id=7&Abbreviation={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A biochemical knowledge-base on human metabolism"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 29,
+    "fields": {
+        "name": "Nikkaji",
+        "label": "nikkaji",
+        "full_name": "Nikkaji",
+        "unichem_id": 29,
+        "ligand_url": "http://jglobal.jst.go.jp/en/redirect?Nikkaji_No={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "Nakkaji (The Japan Chemical Substance Dictionary) is an organic compound dictionary database prepared by the Japan Science and Technology Agency (JST)."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 30,
+    "fields": {
+        "name": "BindingDB",
+        "label": "bindingdb",
+        "full_name": "BindingDB",
+        "unichem_id": 31,
+        "ligand_url": "http://www.bindingdb.org/bind/chemsearch/marvin/MolStructure.jsp?monomerid={}",
+        "target_url": "http://www.bindingdb.org/jsp/dbsearch/PrimarySearch_ki.jsp?energyterm=kJ/mole&{}&column=ki&startPg=0&Increment=50&submit=Search",
+        "pathway_url": "",
+        "description": "A public, web-accessible database of measured binding affinities, focusing chiefly on the interactions of proteins considered to be drug-targets with small, drug-like molecules"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 31,
+    "fields": {
+        "name": "CompTox",
+        "label": "comptox",
+        "full_name": "EPA (Environmental Protection Agency) CompTox Dashboard",
+        "unichem_id": 32,
+        "ligand_url": "https://comptox.epa.gov/dashboard/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The foundation of chemical safety testing relies on chemistry information such as high-quality chemical structures and physicochemical properties. This information is used by scientists to predict the potential health risks of chemicals.The CompTox Dashboard is part of a suite of dashboards developed by EPA to help evaluate the safety of chemicals. It provides access to a variety of data and information on over 700,000 chemicals currently in use and of interest to environmental researchers. Within the CompTox Dashboard, users can access chemical structures, experimental and predicted physicochemical and toxicity data, and additional links to relevant websites and applications. It maps curated physicochemical property data associated with chemical substances to their corresponding chemical structures"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 32,
+    "fields": {
+        "name": "PDB",
+        "label": "pdb",
+        "full_name": "PDBe (Protein Data Bank Europe)",
+        "unichem_id": 3,
+        "ligand_url": "http://www.ebi.ac.uk/pdbe-srv/pdbechem/chemicalCompound/show/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "The European resource for the collection, organisation and dissemination of data on biological macromolecular structures, including structures of small molecule ligands for proteins."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 33,
+    "fields": {
+        "name": "LipidMaps",
+        "label": "lipidmaps",
+        "full_name": "LIPID Metabolites And Pathways Strategy",
+        "unichem_id": 33,
+        "ligand_url": "http://www.lipidmaps.org/data/LMSDRecord.php?LMID={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "LIPID Metabolites And Pathways Strategy (LIPID MAPS) is a multi-institutional effort created to identify and quantitate, using a systems biology approach and sophisticated mass spectrometers, all of the major, and many minor, lipid species in mammalian cells, as well as to quantitate the changes in these species in response to perturbation."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 34,
+    "fields": {
+        "name": "DrugCentral",
+        "label": "drugcentral",
+        "full_name": "DrugCentral",
+        "unichem_id": 34,
+        "ligand_url": "http://drugcentral.org/drugcard/{}/view",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "DrugCentral is an online drug information resource created and maintained by Division of Translational Informatics at University of New Mexico, providing information on active ingredients chemical entities, pharmaceutical products, drug mode of action, indications, pharmacologic action."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 35,
+    "fields": {
+        "name": "Carotenoid Database",
+        "label": "carotenoiddb",
+        "full_name": "Carotenoid Database",
+        "unichem_id": 35,
+        "ligand_url": "http://carotenoiddb.jp/Entries/{}.html",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A Database of information on naturally occurring carotenoids from many organisms, extracted from the literature."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 36,
+    "fields": {
+        "name": "MetaboLights",
+        "label": "metabolights",
+        "full_name": "MetaboLights",
+        "unichem_id": 36,
+        "ligand_url": "http://www.ebi.ac.uk/metabolights/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A database for Metabolomics experiments and derived information. The database is cross-species, cross-technique and covers metabolite structures and their reference spectra as well as their biological roles, locations and concentrations, and experimental data from metabolic experiments."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 37,
+    "fields": {
+        "name": "Brenda",
+        "label": "brenda",
+        "full_name": "Brenda",
+        "unichem_id": 37,
+        "ligand_url": "http://www.brenda-enzymes.org/ligand.php?brenda_ligand_id={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A comprehensive Enzyme Information system containing enzyme functional data extracted directly from the primary literature."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 38,
+    "fields": {
+        "name": "Rhea",
+        "label": "rhea",
+        "full_name": "rhea",
+        "unichem_id": 38,
+        "ligand_url": "http://www.rhea-db.org/searchresults?q=CHEBI:{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "An expert curated resource of biochemical reactions designed for the annotation of enzymes and genome-scale metabolic networks and models."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 39,
+    "fields": {
+        "name": "ChemicalBook",
+        "label": "chemicalbook",
+        "full_name": "ChemicalBook",
+        "unichem_id": 39,
+        "ligand_url": "https://www.chemicalbook.com/ChemicalProductProperty_EN_{}.htm",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "An online knowledge-base of chemicals and a platform of the Chinese domestic vendors in chemical industry."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 40,
+    "fields": {
+        "name": "SwissLipids",
+        "label": "swisslipids",
+        "full_name": "SwissLipids",
+        "unichem_id": 41,
+        "ligand_url": "http://www.swisslipids.org/#/entity/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "SwissLipids is an expert curated resource that provides a framework for the integration of lipid and lipidomic data with biological knowledge and models."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 41,
+    "fields": {
+        "name": "Global Substance Registration System",
+        "label": "gsrs",
+        "full_name": "Global Substance Registration System  ",
+        "unichem_id": 43,
+        "ligand_url": "https://ginas.ncats.nih.gov/ginas/app/substance/{}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "GINAS (Global Ingredient Archival System) is the name of the collaborative international effort to realize a global mechanism for substance information exchange."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 42,
+    "fields": {
+        "name": "UniProt",
+        "label": "uniprot",
+        "full_name": "UniProt",
+        "unichem_id": 0,
+        "ligand_url": "",
+        "target_url": "https://www.uniprot.org/uniprot/{}",
+        "pathway_url": "",
+        "description": "The mission of UniProt is to provide the scientific community with a comprehensive, high-quality and freely accessible resource of protein sequence and functional information."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 43,
+    "fields": {
+        "name": "Probes & Drugs",
+        "label": "p&d",
+        "full_name": "Probes & Drugs",
+        "unichem_id": 0,
+        "ligand_url": "",
+        "target_url": "",
+        "pathway_url": "",
+        "description": ""
+    }
+}
+]
