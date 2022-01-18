@@ -1,7 +1,53 @@
+from django.contrib.auth import get_user_model, authenticate, login
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 from . import models
+from . import forms
+from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
+from django.urls import re_path, path
+from django.urls import reverse, reverse_lazy
+from django.http import HttpResponseRedirect
 
 # Register your models here.
-
-admin.site.register(models.User)
 admin.site.register(models.Organization)
+
+@admin.register(models.User)
+class UserAdmin(UserAdmin):
+    # auth.forms.UserChangeForm uses auth.User so we should use our UserForm
+    form = forms.UserChangeForm
+
+    list_display = (
+        'username', 'email', 'first_name', 'last_name', 'is_staff', 'user_actions', 'last_login'
+    )
+
+    fieldsets = (
+        (None, {'fields': ('username', 'password')}),
+        (_('Personal info'), {'fields': ('first_name', 'last_name', 'email')}),
+        (_('Organization'), {'fields': ('organization',)}),
+        (_('Permissions'), {
+            'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
+        }),
+        (_('Important dates'), {'fields': ('last_login', 'date_joined')}),
+    )
+
+    def user_actions(self, obj):
+        return format_html(
+            f"""<a class='button' href="{reverse("admin:become_user", args=(obj.username,))}">
+                Become
+            </a>""",
+        )
+    user_actions.short_description = "Actions"
+
+    def get_urls(self):
+        return [
+            path(
+                'become_user/<str:username>', become_user, name="become_user"
+            ), *super().get_urls()
+        ]
+
+def become_user(req, username):
+    ausr = authenticate(req, username=username)
+    if ausr:
+        login(req, ausr)
+    return HttpResponseRedirect("/")

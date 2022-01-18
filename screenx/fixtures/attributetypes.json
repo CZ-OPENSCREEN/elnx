@@ -1,0 +1,58 @@
+[
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "tag",
+      "description": ""
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "name",
+      "description": "Structure name"
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "external_id",
+      "description": "ID to external source"
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "attribute",
+      "description": "General attribute"
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "cas",
+      "description": "CAS RN"
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "special",
+      "description": "Special numeric sortable attributes (number of targets/pathways, scaffold count, sibling count etc.,)"
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "drug_tag",
+      "description": "tag specific for drugs"
+    }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "probe_tag",
+      "description": "tag specific for probes"
+    }
+  }
+]
