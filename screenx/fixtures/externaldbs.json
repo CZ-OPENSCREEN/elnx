@@ -1,5 +1,16 @@
 [{
     "model": "screenx.externaldb",
+    "pk": -1,
+    "fields": {
+        "name": "No database",
+        "label": "no db",
+        "full_name": "No database",
+        "unichem_id": null,
+        "description": "External DB records used for compounds with no matched links."
+    }
+},
+    {
+    "model": "screenx.externaldb",
     "pk": 1,
     "fields": {
         "name": "GtoPdb",
@@ -34,7 +45,7 @@
         "name": "SMPDB",
         "label": "smpdb",
         "full_name": "Small Molecule Pathway Database",
-        "unichem_id": 0,
+        "unichem_id": null,
         "ligand_url": "http://smpdb.ca/view/{}",
         "target_url": "",
         "pathway_url": "http://smpdb.ca/view/{}",
@@ -62,10 +73,7 @@
         "name": "CAS",
         "label": "CAS",
         "full_name": "Chemical Abstract Service",
-        "unichem_id": 0,
-        "ligand_url": "",
-        "target_url": "",
-        "pathway_url": "",
+        "unichem_id": null,
         "description": null
     }
 },
@@ -577,10 +585,52 @@
     "model": "screenx.externaldb",
     "pk": 42,
     "fields": {
+        "name": "DailyMed",
+        "label": "dailymed",
+        "full_name": "DailyMed",
+        "unichem_id": 45,
+        "ligand_url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=human&query={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A database of marketed drugs in the USA, containing label and package insert information."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 43,
+    "fields": {
+        "name": "ClinicalTrials.gov",
+        "label": "clinicaltrials",
+        "full_name": "ClinicalTrials.gov",
+        "unichem_id": 46,
+        "ligand_url": "https://www.clinicaltrials.gov/ct2/results?&type=Intr&intr={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "Intervention names from ClinicalTrials.gov. A database of privately and publicly funded clinical studies conducted around the world."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 45,
+    "fields": {
+        "name": "RxNorm",
+        "label": "rxnorm",
+        "full_name": "RxNorm",
+        "unichem_id": 47,
+        "ligand_url": "https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "RxNorm provides normalized names for clinical drugs and links its names to many of the drug vocabularies commonly used in pharmacy management and drug interaction software"
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 46,
+    "fields": {
         "name": "UniProt",
         "label": "uniprot",
         "full_name": "UniProt",
-        "unichem_id": 0,
+        "unichem_id": null,
         "ligand_url": "",
         "target_url": "https://www.uniprot.org/uniprot/{}",
         "pathway_url": "",
@@ -589,16 +639,41 @@
 },
 {
     "model": "screenx.externaldb",
-    "pk": 43,
+    "pk": 47,
     "fields": {
         "name": "Probes & Drugs",
         "label": "p&d",
         "full_name": "Probes & Drugs",
-        "unichem_id": 0,
-        "ligand_url": "",
+        "unichem_id": null,
+        "description": ""
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 48,
+    "fields": {
+        "name": "MedChemExpress",
+        "label": "mce",
+        "full_name": "MedChemExpress",
+        "unichem_id": 48,
+        "ligand_url": "https://www.medchemexpress.com/{}",
         "target_url": "",
         "pathway_url": "",
-        "description": ""
+        "description": "MedChemExpress is a chemical supplier that provides 15,000+ selective Inhibitors and Agonists."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 49,
+    "fields": {
+        "name": "DailyMed [OLD]",
+        "label": "dailymed_old",
+        "full_name": "DailyMed [OLD]",
+        "unichem_id": 40,
+        "ligand_url": "https://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=human&query={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "A database of marketed drugs in the USA, containing label and package insert information."
     }
 }
 ]
