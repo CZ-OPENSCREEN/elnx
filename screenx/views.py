@@ -9,7 +9,7 @@ import math
 import abc
 import zipfile
 import tarfile
-import gzip
+# import gzip
 from collections import OrderedDict
 from contextlib import ExitStack
 
@@ -34,7 +34,7 @@ from django_utils.urls import path as ppath
 
 from . import forms, models as screenx_models
 from .utils import ImportFiles
-from .export import ExportXLS, ExportCSV, ExportJSON, ExportFormat
+from .export import ExportXLS, ExportCSV, ExportJSON  # , ExportFormat
 
 User = get_user_model()
 
@@ -106,6 +106,7 @@ class Browse(TemplateView, abc.ABC):
             "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
             "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
             "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
+            "export": reverse(f"{cls.app_namespace}:export"),
             "rowComponent": cls.row_component,
             "detailComponent": cls.detail_component,
             "prePaginationComponent": cls.pre_pagination_component,
@@ -115,7 +116,7 @@ class Browse(TemplateView, abc.ABC):
             "detailInclude": cls.detail_include,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
-            "export": [
+            "exports": [
                 {
                     "name": e.name,
                     "label": e.label,
@@ -238,7 +239,9 @@ class Browse(TemplateView, abc.ABC):
                             cls.export_exclude if export_obj.exclude is None
                             else export_obj.exclude
                         ),
-                    ).data
+                    ).data,
+                    batch_idx=None,
+                    batches=None,
                 )
             )
         resp["Content-Disposition"] = f"attachment; filename=export{export_cls.extension}"
