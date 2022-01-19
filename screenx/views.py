@@ -459,9 +459,20 @@ class Browse(TemplateView, abc.ABC):
 
     @classmethod
     def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
-        return cls.model.objects.filter(**{
-            f"{attr}__i{mode}": value
-        }).values_list("pk", flat=True)
+        value = value.strip()
+        q = models.Q()
+        if isinstance(value, list):
+            q = q & models.Q(**{f"{attr}__in": value})
+        else:
+            if mode == "contains":
+                values = re.split(r"\s+", value)
+            else:
+                values = [value]
+            for val in values:
+                q = q & models.Q(**{
+                    f"{attr}__i{mode}": val
+                })
+        return cls.model.objects.filter(q).values_list("pk", flat=True)
 
     @staticmethod
     def num_filter(attr, value, value2=None, mode="exact"):
@@ -471,9 +482,12 @@ class Browse(TemplateView, abc.ABC):
                 f"{attr}__lte": value2,
             }
         else:
-            f = {
-                f"{attr}__{mode}": value
-            }
+            if isinstance(value, list):
+                f = {f"{attr}__in": value}
+            else:
+                f = {
+                    f"{attr}__{mode}": value
+                }
         return f
 
     @classmethod
@@ -489,7 +503,7 @@ class Browse(TemplateView, abc.ABC):
             }
         else:
             fil = {
-                attr: value
+                f"{attr}{'__in' if isinstance(value, list) else ''}": value
             }
         return cls.model.objects.filter(**fil).values_list("pk", flat=True)
 
@@ -736,7 +750,9 @@ class Import(TemplateView):
             if of.name.endswith("zip") and obj.extract_archive:
                 directory = None
                 try:
-                    directory = self.extract_archive(of, filename=of.name, ignore_subfolders=obj.ignore_subfolders)
+                    directory = self.extract_archive(
+                        of, filename=of.name, ignore_subfolders=obj.ignore_subfolders
+                    )
                     i = ImportFiles(user)
                     with ExitStack() as stack:
                         files = [
@@ -810,15 +826,17 @@ class Import(TemplateView):
             })
 
     @staticmethod
-    def extract_archive(path, filename=None, output_dir=None, delete=True, ignore_subfolders=False):
+    def extract_archive(
+        path, filename=None, output_dir=None, delete=True, ignore_subfolders=False
+    ):
         """
         Automatically extracts zip or tar archive
 
         :param path: path to the archive
         :param filename: has to be specified in case the filename from path is not real
-                        (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
+            (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
         :param output_dir: path to folder where the archive should be extracted,
-                           if not specified will be created by tempfile
+            if not specified will be created by tempfile
         :param delete: if the original file should be deleted
         :return: output_dir
         """

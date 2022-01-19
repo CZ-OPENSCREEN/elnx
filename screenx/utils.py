@@ -140,10 +140,10 @@ def model_autocomplete(req):
     app, model_name = m.split(".")
     app = apps.get_app_config(app)
     model = app.get_model(model_name)
-    pk = req.GET.get("pk")
+    pk = req.GET.getlist("pk")
     if pk:
         return JsonResponse({
-            "object": model.objects.get(pk=pk).as_json()
+            "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
         })
     query = req.GET["q"]
     get_all = False
@@ -174,7 +174,7 @@ def model_autocomplete(req):
             q &= oq
     res = []
     for obj in model.objects.filter(q).select_related():
-        res.append(obj.as_json())
+        res.append(obj.as_json(False))
     return JsonResponse({
         "results": res,
     })
