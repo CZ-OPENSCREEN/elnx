@@ -680,13 +680,6 @@ class Import(TemplateView):
                 imported_res.extend(res["files"])
             else:
                 errors = res.get("errors") or []
-                for f in res["files"]:
-                    if not f["status"]:
-                        i.update_meta(
-                            obj.name,
-                            f["filename"],
-                            {"import": {"errors": f.get("errors") or []}}
-                        )
         elif obj.separate_files:
             for fn, fp in i.get_files(obj.name):
                 with open(fp, "rb") as o:
@@ -770,6 +763,8 @@ class Import(TemplateView):
                 finally:
                     if os.path.exists(directory):
                         shutil.rmtree(directory)
+            elif not obj.separate_files:
+                status, msg = obj.file_check([(of.name, of)])
             else:
                 status, msg = obj.file_check(of)
         except Exception as e:
