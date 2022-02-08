@@ -10,18 +10,19 @@ from rdkit import Chem
 
 def encode(obj):
     if isinstance(obj, Chem.Mol):
-        return Chem.MolToSmiles(obj)
+        return Chem.MolToSmiles(obj), True
     if isinstance(obj, datetime):
-        return obj.strftime("%Y-%m-%d %H:%M")
+        return obj.strftime("%Y-%m-%d %H:%M"), True
     if isinstance(obj, ModelChoiceIteratorValue):
-        return obj.value
+        return obj.value, True
+    return None, False
 
 
 class ScreenxTypesMixin(object):
 
     def default(self, obj):
-        ret = encode(obj)
-        if ret:
+        ret, encoded = encode(obj)
+        if encoded:
             return ret
         return super().default(obj)
 

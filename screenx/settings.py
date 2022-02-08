@@ -40,15 +40,15 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'webpack_loader',
     'screenx',
-    'sxcm.apps.CompoundManagementConfig',
     'sxassay.apps.AssayConfig',
+    'sxcm.apps.CompoundManagementConfig',
     'sxcurves.apps.SxcurvesConfig',
+    'sxqc.apps.QCManagementConfig',
     'ontology',
     'rest_framework',
     'django_filters',
     'ontodemo',
     'screenx_migrate',
-    'sxqc'
 ]
 
 MIDDLEWARE = [

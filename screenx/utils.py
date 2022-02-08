@@ -8,13 +8,12 @@ from collections import defaultdict
 import mimetypes
 import datetime
 
-from api.renderers import encode
-
 from django.apps import apps
 from django.http import JsonResponse
 from django.db import models, transaction, connections
 from django.conf import settings
 
+from api.renderers import ScreenxJSONEncoder
 
 def dictfetchall(cursor):
     "Return all rows from a cursor as a dict"
@@ -121,18 +120,8 @@ def bulk_store(objects, table=None, app=None):
         apps.get_model(app, table).objects.bulk_create(objects)
 
 
-class ScreenxEncoder(json.JSONEncoder):
-
-    def default(self, obj):
-        ret = encode(obj)
-        if ret:
-            return ret
-
-        return json.JSONEncoder.default(self, obj)
-
-
 def dumps(obj):
-    return json.dumps(obj, cls=ScreenxEncoder)
+    return json.dumps(obj, cls=ScreenxJSONEncoder)
 
 
 def model_autocomplete(req):
