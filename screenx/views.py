@@ -90,6 +90,9 @@ class Browse(TemplateView, abc.ABC):
     export_batch_size = 1000
     filters = {}
 
+    # specify fields for fulltext search. If empty, all CharFields will be taken.
+    fulltext_fields = []
+
     exports = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
@@ -387,6 +390,15 @@ class Browse(TemplateView, abc.ABC):
 
     @classmethod
     def get_filter(cls, name):
+        if name == "filter":
+            return {
+                "name": "filter",
+                "label": "Fulltext filter",
+                "type": "str",
+                "sortable": False,
+                "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
+            }
+
         if name == "pk":
             name = cls.model._meta.pk.name
 
@@ -458,6 +470,28 @@ class Browse(TemplateView, abc.ABC):
         return list(cls.model.objects.all().order_by(attr).values_list("pk", flat=True))
 
     @classmethod
+    def fulltext_filter(cls, value, mode="contains", **kwargs):
+        q = models.Q()
+        fields = cls.fulltext_fields or []
+        if not fields:
+            for f in cls.model._meta.fields:
+                if isinstance(f, models.CharField):
+                    fields.append(f.name)
+
+        if mode == "contains":
+            values = re.split(r"\s+", value)
+        else:
+            values = [value]
+
+        for val in values:
+            if val:
+                sq = models.Q()
+                for f in fields:
+                    sq |= models.Q(**{f"{f}__i{mode}": val})
+                q &= sq
+        return cls.model.objects.filter(q).values_list("pk", flat=True)
+
+    @classmethod
     def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
         value = value.strip()
         q = models.Q()
@@ -469,7 +503,7 @@ class Browse(TemplateView, abc.ABC):
             else:
                 values = [value]
             for val in values:
-                q = q & models.Q(**{
+                q &= models.Q(**{
                     f"{attr}__i{mode}": val
                 })
         return cls.model.objects.filter(q).values_list("pk", flat=True)
