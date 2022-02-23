@@ -2,8 +2,11 @@ import abc
 import json
 import io
 import csv
+import math
 
 import pandas
+
+from django.http import HttpResponse, StreamingHttpResponse
 
 
 class ExportFormat(abc.ABC):
@@ -150,3 +153,79 @@ class ExportXLS(ExportFormat):
             df = pandas.DataFrame(rows, columns=headers)
             df.to_excel(writer, index=False)
         return bio.getvalue()
+
+
+class ExportMixin(object):
+
+    @classmethod
+    def export_iterator(cls, ids, export_obj):
+        bs = cls.export_batch_size
+        batches = math.ceil(len(ids) / bs)
+
+        buffer = []
+        # cfg_obj = cfg()
+        for bi in range(batches):
+            id_slice = ids[bi * bs:bi * bs + bs]
+            objs = []
+            query = cls.get_object(id_slice)
+            objects = query.count()
+            for oi, d in enumerate(
+                cls.serializer(
+                    query,
+                    many=True,
+                    include=(
+                        cls.export_include if export_obj.include is None
+                        else export_obj.include
+                    ),
+                    exclude=(
+                        cls.export_exclude if export_obj.exclude is None
+                        else export_obj.exclude
+                    ),
+                ).data
+            ):
+                if export_obj.serialize_many:
+                    objs.append(d)
+                else:
+                    buffer.append(
+                        export_obj.format(
+                            d, batch_idx=bi, batches=batches, object_idx=oi, objects=objects
+                        )
+                    )
+            if objs:
+                buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
+            yield export_obj.join.join(buffer)
+            buffer = []
+
+    @classmethod
+    def export(cls, req):
+        frm = req.POST.get("format", "csv")
+        ids = req.POST["ids"].split(",")
+        export_cls = cls.exports.get(frm)
+        if export_cls is None:
+            return HttpResponseBadRequest(f"Export format {frm} not recognized.")
+
+        export_obj = export_cls(cls.exports)
+        if export_obj.streaming:
+            resp = StreamingHttpResponse(cls.export_iterator(ids, export_obj))
+            resp["X-Accel-Buffering"] = "no"
+        else:
+            resp = HttpResponse(
+                export_obj.format(
+                    cls.serializer(
+                        cls.get_object(ids),
+                        many=True,
+                        include=(
+                            cls.export_include if export_obj.include is None
+                            else export_obj.include
+                        ),
+                        exclude=(
+                            cls.export_exclude if export_obj.exclude is None
+                            else export_obj.exclude
+                        ),
+                    ).data,
+                    batch_idx=None,
+                    batches=None,
+                )
+            )
+        resp["Content-Disposition"] = f"attachment; filename=export{export_cls.extension}"
+        return resp

@@ -1,0 +1,314 @@
+import datetime
+import re
+import types
+import json
+
+from bitarray import bitarray
+from bitarray.util import ba2hex
+
+from django.http import JsonResponse
+from django.db import models
+from django.urls import reverse
+
+
+STRINGS = (models.CharField, models.TextField)
+NUMBERS = (models.IntegerField, models.FloatField)
+DATES = (models.DateTimeField, models.DateField)
+
+
+class FilterMixin(object):
+
+    @classmethod
+    def get_ids(cls):
+        return cls.model.objects.all().values_list("pk", flat=True).order_by("pk")
+
+    @classmethod
+    def idlist(cls, req):
+        ids = list(cls.get_ids())
+        arr = []
+        last_id = 0
+        for i in ids:
+            diff = i - last_id - 1
+            if diff:
+                arr.extend([False] * diff)
+            arr.append(True)
+            last_id = i
+        arr.extend([False for x in range(4 - (len(arr) % 4))])
+        arr.reverse()
+        ba = bitarray(arr)
+        fp = f"0x{ba2hex(ba)}"
+
+        return JsonResponse({
+            # "ids": ids,
+            "fp": fp,
+        })
+
+    @classmethod
+    def get_all_filters(cls):
+        filters = cls.default_filters()
+        filters.update(cls.filters)
+        return {k: v for k, v in filters.items() if v is not None}
+
+    @staticmethod
+    def serialize_filter(f):
+        return {
+            k: v for k, v in f.items()
+            if not isinstance(
+                v,
+                (
+                    types.FunctionType,
+                    classmethod,
+                )
+            )
+        }
+
+    @classmethod
+    def get_filters(cls, req):
+        # TODO : unify!
+        qdict = req.GET if req.method == "GET" else req.POST
+        action = qdict.get("action", "list")
+        if action == "list":
+            flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
+            flist.sort(key=lambda f: f["label"])
+            return JsonResponse({
+                "filters": [
+                    cls.serialize_filter(f) for f in flist
+                ]
+            })
+        elif action == "filter":
+            filters = json.loads(qdict.get("filters", "[]"))
+            ids = cls.get_ids()
+            res = []
+            for jsf in filters:
+                try:
+                    f, bfp, data = cls._filter(ids, jsf["name"], jsf.get("value", {}))
+                    f = cls.serialize_filter(f)
+                    f["bfp"] = bfp
+                    if data:
+                        f["data"] = data
+                    f["value"] = jsf.get("value", {})
+                    res.append(f)
+                except Exception:
+                    res.append({})
+            return JsonResponse({
+                "filters": res
+            })
+
+    @classmethod
+    def get_filter(cls, name):
+        if name == "filter":
+            return {
+                "name": "filter",
+                "label": "Fulltext filter",
+                "type": "str",
+                "sortable": False,
+                "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
+            }
+
+        if name == "pk":
+            name = cls.model._meta.pk.name
+
+        if name in cls.filters:
+            return cls.filters[name]
+        field = cls.model._meta.get_field(name)
+
+        def base_sort():
+            return []
+        sort = base_sort
+        ftype, fc, extra = None, None, {}
+        if field.unique:
+            ftype = "id"
+            fc = cls.filter_id
+        elif isinstance(field, STRINGS):
+            ftype = "str"
+            fc = cls.filter_attr_string
+            if isinstance(field, models.CharField):
+                sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        elif isinstance(field, NUMBERS):
+            ftype = "num"
+            fc = cls.filter_attr_num
+            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        elif isinstance(field, models.ForeignKey):
+            ftype = "select"
+            model = field.related_model
+            extra["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
+            extra["modelAutocomplete"] = reverse("model-autocomplete")
+            fc = cls.filter_fk
+        elif isinstance(field, DATES):
+            ftype = "date"
+            fc = cls.filter_attr_date
+            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        else:
+            return False
+
+        fr = {
+            "name": field.name,
+            "label": field.verbose_name,
+            "type": ftype,
+            "sort": sort,
+            "sortable": sort is not base_sort,
+            "filter": cls.fc_attr_factory(fc, field.name),
+        }
+        if field.choices:
+            fr["choices"] = field.choices
+
+        if field.null:
+            fr["null"] = True
+        fr.update(extra)
+        return fr
+
+    @classmethod
+    def default_filters(cls):
+        res = {}
+        for field in cls.model._meta.fields:
+            f = cls.get_filter(field.name)
+            if f:
+                res[field.name] = f
+        return res
+
+    @staticmethod
+    def fc_attr_factory(fc, attr):
+        def ret(**kwargs):
+            return fc(attr, **kwargs)
+        return ret
+
+    @classmethod
+    def sort_attr(cls, attr):
+        return list(cls.model.objects.all().order_by(attr).values_list("pk", flat=True))
+
+    @classmethod
+    def fulltext_filter(cls, value, mode="contains", **kwargs):
+        q = models.Q()
+        fields = cls.fulltext_fields or []
+        if not fields:
+            for f in cls.model._meta.fields:
+                if isinstance(f, models.CharField):
+                    fields.append(f.name)
+
+        if mode == "contains":
+            values = re.split(r"\s+", value)
+        else:
+            values = [value]
+
+        for val in values:
+            if val:
+                sq = models.Q()
+                for f in fields:
+                    sq |= models.Q(**{f"{f}__i{mode}": val})
+                q &= sq
+        return cls.model.objects.filter(q).values_list("pk", flat=True)
+
+    @classmethod
+    def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
+        value = value.strip()
+        q = models.Q()
+        if isinstance(value, list):
+            q = q & models.Q(**{f"{attr}__in": value})
+        else:
+            if mode == "contains":
+                values = re.split(r"\s+", value)
+            else:
+                values = [value]
+            for val in values:
+                q &= models.Q(**{
+                    f"{attr}__i{mode}": val
+                })
+        return cls.model.objects.filter(q).values_list("pk", flat=True)
+
+    @staticmethod
+    def num_filter(attr, value, value2=None, mode="exact"):
+        if mode == "range":
+            f = {
+                f"{attr}__gte": value,
+                f"{attr}__lte": value2,
+            }
+        else:
+            if isinstance(value, list):
+                f = {f"{attr}__in": value}
+            else:
+                f = {
+                    f"{attr}__{mode}": value
+                }
+        return f
+
+    @classmethod
+    def filter_attr_num(cls, attr, value, value2=None, mode="exact", **kwargs):
+        nf = cls.num_filter(attr, value, value2, mode)
+        return cls.model.objects.filter(**nf).values_list("pk", flat=True)
+
+    @classmethod
+    def filter_fk(cls, attr, value, **kwargs):
+        if value is None:
+            fil = {
+                f"{attr}__isnull": True,
+            }
+        else:
+            fil = {
+                f"{attr}{'__in' if isinstance(value, list) else ''}": value
+            }
+        return cls.model.objects.filter(**fil).values_list("pk", flat=True)
+
+    @classmethod
+    def filter_id(cls, attr, values, **kwargs):
+        v2idx = {}
+        if isinstance(values, str):
+            values = [v for v in re.split(",| |\n", values) if v]
+        for idx, val in enumerate(values):
+            v2idx[str(val)] = idx
+        res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
+
+        ids = [x[0] for x in res]
+        res.sort(key=lambda x: v2idx[str(x[1])])
+        ids_order = [x[0] for x in res]
+
+        return ids, {"ids": ids_order}
+
+    @classmethod
+    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
+        if mode == "null":
+            return cls.model.objects.filter(
+                **{f"{attr}__isnull": True}
+            ).values_list("pk", flat=True)
+        fmt = "%Y/%m/%d"
+        date = datetime.datetime.strptime(date, fmt)
+        date2 = datetime.datetime.strptime(date2, fmt) if date2 else None
+        if mode == "exact":
+            mode = "range"
+            date2 = date
+        if mode == "range":
+            date = datetime.datetime.combine(date, datetime.time.min)
+            date2 = datetime.datetime.combine(date2, datetime.time.max)
+
+        return cls.filter_attr_num(attr, date, date2, mode, **kwargs)
+
+    @classmethod
+    def _filter(cls, ids, name, params):
+        f = cls.get_filter(name)
+        data = bfp = None
+        try:
+            res = f["filter"](**params)
+            if isinstance(res, tuple):
+                res, data = res
+            res = set(res)
+            arr = [id in res for id in ids]
+            arr.extend([False for x in range(4 - (len(arr) % 4))])
+            arr.reverse()
+            ba = bitarray(arr)
+            bfp = f"0x{ba2hex(ba)}"
+        except Exception as e:
+            print(e)
+            pass
+        return f, bfp, data
+
+    @classmethod
+    def filter(cls, req, name):
+        params = json.loads(req.GET.get("params", "{}"))
+        ids = cls.get_ids()
+        f, bfp, data = cls._filter(ids, name, params)
+        res = {
+            "bfp": bfp
+        }
+        if data:
+            res["data"] = data
+
+        return JsonResponse(res)

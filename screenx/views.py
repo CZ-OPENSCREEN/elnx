@@ -1,23 +1,13 @@
 import json
-import datetime
-import re
-import types
+
 import os
-import shutil
 import tempfile
-import math
 import abc
-import zipfile
-import tarfile
 # import gzip
 from collections import OrderedDict
-from contextlib import ExitStack
-
-from bitarray import bitarray
-from bitarray.util import ba2hex
 
 from django.http import (
-    JsonResponse, HttpResponse, StreamingHttpResponse, HttpResponseBadRequest, Http404
+    JsonResponse, HttpResponse, Http404
 )
 from django.views import View
 from django.views.generic import TemplateView, UpdateView
@@ -28,13 +18,18 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import success as msgs
 from django.contrib.contenttypes import models as ctt_models
 from django.template.response import TemplateResponse
-from django.conf import settings
+from django import forms as django_forms
+from django.core import exceptions
 
 from django_utils.urls import path as ppath
 
+from api.renderers import ScreenxJSONEncoder
+
 from . import forms, models as screenx_models
-from .utils import ImportFiles
-from .export import ExportXLS, ExportCSV, ExportJSON  # , ExportFormat
+from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
+from .filters import FilterMixin
+from .edit import EditViewBase
+
 
 User = get_user_model()
 
@@ -58,12 +53,7 @@ class Login(View):
         })
 
 
-STRINGS = (models.CharField, models.TextField)
-NUMBERS = (models.IntegerField, models.FloatField)
-DATES = (models.DateTimeField, models.DateField)
-
-
-class Browse(TemplateView, abc.ABC):
+class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
 
     template_name = "base.html"
     bundle = "browse"
@@ -75,6 +65,8 @@ class Browse(TemplateView, abc.ABC):
     @abc.abstractmethod
     def serializer(self):
         pass
+
+    edit_class = None
 
     app_namespace = None
     row_component = "Default"
@@ -89,6 +81,9 @@ class Browse(TemplateView, abc.ABC):
     export_exclude = []
     export_batch_size = 1000
     filters = {}
+
+    batch_extra_fields = []
+    batch_exclude = []
 
     # specify fields for fulltext search. If empty, all CharFields will be taken.
     fulltext_fields = []
@@ -119,6 +114,7 @@ class Browse(TemplateView, abc.ABC):
             "detailInclude": cls.detail_include,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
+            "batchEdit": reverse(f"{cls.app_namespace}:batch-edit"),
             "exports": [
                 {
                     "name": e.name,
@@ -153,105 +149,8 @@ class Browse(TemplateView, abc.ABC):
         return context
 
     @classmethod
-    def get_ids(cls):
-        return cls.model.objects.all().values_list("pk", flat=True).order_by("pk")
-
-    @classmethod
-    def idlist(cls, req):
-        ids = list(cls.get_ids())
-        arr = []
-        last_id = 0
-        for i in ids:
-            diff = i - last_id - 1
-            if diff:
-                arr.extend([False] * diff)
-            arr.append(True)
-            last_id = i
-        arr.extend([False for x in range(4 - (len(arr) % 4))])
-        arr.reverse()
-        ba = bitarray(arr)
-        fp = f"0x{ba2hex(ba)}"
-
-        return JsonResponse({
-            # "ids": ids,
-            "fp": fp,
-        })
-
-    @classmethod
-    def export_iterator(cls, ids, export_obj):
-        bs = cls.export_batch_size
-        batches = math.ceil(len(ids) / bs)
-
-        buffer = []
-        # cfg_obj = cfg()
-        for bi in range(batches):
-            id_slice = ids[bi * bs:bi * bs + bs]
-            objs = []
-            query = cls.get_object(id_slice)
-            objects = query.count()
-            for oi, d in enumerate(
-                cls.serializer(
-                    query,
-                    many=True,
-                    include=(
-                        cls.export_include if export_obj.include is None
-                        else export_obj.include
-                    ),
-                    exclude=(
-                        cls.export_exclude if export_obj.exclude is None
-                        else export_obj.exclude
-                    ),
-                ).data
-            ):
-                if export_obj.serialize_many:
-                    objs.append(d)
-                else:
-                    buffer.append(
-                        export_obj.format(
-                            d, batch_idx=bi, batches=batches, object_idx=oi, objects=objects
-                        )
-                    )
-            if objs:
-                buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
-            yield export_obj.join.join(buffer)
-            buffer = []
-
-    @classmethod
-    def export(cls, req):
-        frm = req.POST.get("format", "csv")
-        ids = req.POST["ids"].split(",")
-        export_cls = cls.exports.get(frm)
-        if export_cls is None:
-            return HttpResponseBadRequest(f"Export format {frm} not recognized.")
-
-        export_obj = export_cls(cls.exports)
-        if export_obj.streaming:
-            resp = StreamingHttpResponse(cls.export_iterator(ids, export_obj))
-            resp["X-Accel-Buffering"] = "no"
-        else:
-            resp = HttpResponse(
-                export_obj.format(
-                    cls.serializer(
-                        cls.get_object(ids),
-                        many=True,
-                        include=(
-                            cls.export_include if export_obj.include is None
-                            else export_obj.include
-                        ),
-                        exclude=(
-                            cls.export_exclude if export_obj.exclude is None
-                            else export_obj.exclude
-                        ),
-                    ).data,
-                    batch_idx=None,
-                    batches=None,
-                )
-            )
-        resp["Content-Disposition"] = f"attachment; filename=export{export_cls.extension}"
-        return resp
-
-    @classmethod
     def urls(cls):
+        Edit = cls.get_edit_class()
         return [
             ppath("", cls.as_view(), name="browse"),
             # ppath("objects", cls.get_objects, name="get-objects"),
@@ -261,6 +160,9 @@ class Browse(TemplateView, abc.ABC):
             ppath("sort/<str:name>", cls.sort_records, name="sort"),
             ppath("<int:pk>", cls.detail, name="detail"),
             ppath("export", cls.export, name="export"),
+            ppath("batch_edit", cls.batch_edit, name="batch-edit"),
+            ppath("add", Edit.as_view(), name="add"),
+            ppath("<str:pk>/edit", Edit.as_view(), name="edit"),
         ]
 
     @classmethod
@@ -338,273 +240,75 @@ class Browse(TemplateView, abc.ABC):
         })
 
     @classmethod
-    def get_all_filters(cls):
-        filters = cls.default_filters()
-        filters.update(cls.filters)
-        return {k: v for k, v in filters.items() if v is not None}
+    def edit_form(cls):
+        fields = [*cls.batch_extra_fields]
+        # widgets = {}
+        field_classes = {}
+        for f in cls.model._meta.fields:
+            if f.primary_key or not f.editable:
+                continue
+            if f.name in cls.batch_exclude:
+                continue
+            fields.append(f.name)
+            if isinstance(f, models.ForeignKey):
+                # widgets[f.name] = forms.FKAutocomplete
+                field_classes[f.name] = forms.ModelField
 
-    @staticmethod
-    def serialize_filter(f):
-        return {
-            k: v for k, v in f.items()
-            if not isinstance(
-                v,
-                (
-                    types.FunctionType,
-                    classmethod,
-                )
-            )
-        }
+        Meta = type("Meta", (), {
+            "model": cls.model,
+            "fields": fields,
+            # "widgets": widgets,
+            # "field_classes": {"structure": django_forms.CharField},
+            "field_classes": field_classes,
+        })
 
-    @classmethod
-    def get_filters(cls, req):
-        # TODO : unify!
-        qdict = req.GET if req.method == "GET" else req.POST
-        action = qdict.get("action", "list")
-        if action == "list":
-            flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
-            flist.sort(key=lambda f: f["label"])
-            return JsonResponse({
-                "filters": [
-                    cls.serialize_filter(f) for f in flist
-                ]
-            })
-        elif action == "filter":
-            filters = json.loads(qdict.get("filters", "[]"))
-            ids = cls.get_ids()
-            res = []
-            for jsf in filters:
-                try:
-                    f, bfp, data = cls._filter(ids, jsf["name"], jsf.get("value", {}))
-                    f = cls.serialize_filter(f)
-                    f["bfp"] = bfp
-                    if data:
-                        f["data"] = data
-                    f["value"] = jsf.get("value", {})
-                    res.append(f)
-                except Exception:
-                    res.append({})
-            return JsonResponse({
-                "filters": res
-            })
+        EditForm = type("EditForm", (django_forms.ModelForm, ), {
+            "Meta": Meta,
+        })
+
+        return EditForm
 
     @classmethod
-    def get_filter(cls, name):
-        if name == "filter":
-            return {
-                "name": "filter",
-                "label": "Fulltext filter",
-                "type": "str",
-                "sortable": False,
-                "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
-            }
+    def batch_edit(cls, req):
+        Form = cls.edit_form()
+        for f in Form.base_fields.values():
+            f.required = False
+        if req.method == "POST":
+            form = Form(req.POST)
+            pks = json.loads(req.POST["pks"])
+            query = cls.model.objects.filter(pk__in=pks)
+            if form.is_valid():
+                form_fields = set(Form.base_fields.keys())
+                set_fields = set()
+                for k in req.POST.keys():
+                    if k in form_fields:
+                        set_fields.add(k)
 
-        if name == "pk":
-            name = cls.model._meta.pk.name
-
-        if name in cls.filters:
-            return cls.filters[name]
-        field = cls.model._meta.get_field(name)
-
-        def base_sort():
-            return []
-        sort = base_sort
-        ftype, fc, extra = None, None, {}
-        if field.unique:
-            ftype = "id"
-            fc = cls.filter_id
-        elif isinstance(field, STRINGS):
-            ftype = "str"
-            fc = cls.filter_attr_string
-            if isinstance(field, models.CharField):
-                sort = cls.fc_attr_factory(cls.sort_attr, field.name)
-        elif isinstance(field, NUMBERS):
-            ftype = "num"
-            fc = cls.filter_attr_num
-            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
-        elif isinstance(field, models.ForeignKey):
-            ftype = "select"
-            model = field.related_model
-            extra["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
-            fc = cls.filter_fk
-        elif isinstance(field, DATES):
-            ftype = "date"
-            fc = cls.filter_attr_date
-            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
-        else:
-            return False
-
-        fr = {
-            "name": field.name,
-            "label": field.verbose_name,
-            "type": ftype,
-            "sort": sort,
-            "sortable": sort is not base_sort,
-            "filter": cls.fc_attr_factory(fc, field.name),
-        }
-        if field.choices:
-            fr["choices"] = field.choices
-
-        if field.null:
-            fr["null"] = True
-        fr.update(extra)
-        return fr
-
-    @classmethod
-    def default_filters(cls):
-        res = {}
-        for field in cls.model._meta.fields:
-            f = cls.get_filter(field.name)
-            if f:
-                res[field.name] = f
-        return res
-
-    @staticmethod
-    def fc_attr_factory(fc, attr):
-        def ret(**kwargs):
-            return fc(attr, **kwargs)
-        return ret
-
-    @classmethod
-    def sort_attr(cls, attr):
-        return list(cls.model.objects.all().order_by(attr).values_list("pk", flat=True))
-
-    @classmethod
-    def fulltext_filter(cls, value, mode="contains", **kwargs):
-        q = models.Q()
-        fields = cls.fulltext_fields or []
-        if not fields:
-            for f in cls.model._meta.fields:
-                if isinstance(f, models.CharField):
-                    fields.append(f.name)
-
-        if mode == "contains":
-            values = re.split(r"\s+", value)
-        else:
-            values = [value]
-
-        for val in values:
-            if val:
-                sq = models.Q()
-                for f in fields:
-                    sq |= models.Q(**{f"{f}__i{mode}": val})
-                q &= sq
-        return cls.model.objects.filter(q).values_list("pk", flat=True)
-
-    @classmethod
-    def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
-        value = value.strip()
-        q = models.Q()
-        if isinstance(value, list):
-            q = q & models.Q(**{f"{attr}__in": value})
-        else:
-            if mode == "contains":
-                values = re.split(r"\s+", value)
-            else:
-                values = [value]
-            for val in values:
-                q &= models.Q(**{
-                    f"{attr}__i{mode}": val
+                update = {}
+                for k, v in form.cleaned_data.items():
+                    if k in set_fields:
+                        update[k] = v
+                print(update)
+                query.update(**update)
+                return JsonResponse({
+                    "status": True,
                 })
-        return cls.model.objects.filter(q).values_list("pk", flat=True)
-
-    @staticmethod
-    def num_filter(attr, value, value2=None, mode="exact"):
-        if mode == "range":
-            f = {
-                f"{attr}__gte": value,
-                f"{attr}__lte": value2,
-            }
-        else:
-            if isinstance(value, list):
-                f = {f"{attr}__in": value}
             else:
-                f = {
-                    f"{attr}__{mode}": value
-                }
-        return f
-
-    @classmethod
-    def filter_attr_num(cls, attr, value, value2=None, mode="exact", **kwargs):
-        nf = cls.num_filter(attr, value, value2, mode)
-        return cls.model.objects.filter(**nf).values_list("pk", flat=True)
-
-    @classmethod
-    def filter_fk(cls, attr, value, **kwargs):
-        if value is None:
-            fil = {
-                f"{attr}__isnull": True,
-            }
+                return JsonResponse({
+                    "form": forms.ScreenxSerializer(form).get_result(),
+                    "status": False,
+                })
         else:
-            fil = {
-                f"{attr}{'__in' if isinstance(value, list) else ''}": value
-            }
-        return cls.model.objects.filter(**fil).values_list("pk", flat=True)
-
-    @classmethod
-    def filter_id(cls, attr, values, **kwargs):
-        v2idx = {}
-        if isinstance(values, str):
-            values = [v for v in re.split(",| |\n", values) if v]
-        for idx, val in enumerate(values):
-            v2idx[str(val)] = idx
-        res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
-
-        ids = [x[0] for x in res]
-        res.sort(key=lambda x: v2idx[str(x[1])])
-        ids_order = [x[0] for x in res]
-
-        return ids, {"ids": ids_order}
-
-    @classmethod
-    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
-        if mode == "null":
-            return cls.model.objects.filter(
-                **{f"{attr}__isnull": True}
-            ).values_list("pk", flat=True)
-        fmt = "%Y/%m/%d"
-        date = datetime.datetime.strptime(date, fmt)
-        date2 = datetime.datetime.strptime(date2, fmt) if date2 else None
-        if mode == "exact":
-            mode = "range"
-            date2 = date
-        if mode == "range":
-            date = datetime.datetime.combine(date, datetime.time.min)
-            date2 = datetime.datetime.combine(date2, datetime.time.max)
-
-        return cls.filter_attr_num(attr, date, date2, mode, **kwargs)
-
-    @classmethod
-    def _filter(cls, ids, name, params):
-        f = cls.get_filter(name)
-        data = bfp = None
-        try:
-            res = f["filter"](**params)
-            if isinstance(res, tuple):
-                res, data = res
-            res = set(res)
-            arr = [id in res for id in ids]
-            arr.extend([False for x in range(4 - (len(arr) % 4))])
-            arr.reverse()
-            ba = bitarray(arr)
-            bfp = f"0x{ba2hex(ba)}"
-        except Exception as e:
-            print(e)
-            pass
-        return f, bfp, data
-
-    @classmethod
-    def filter(cls, req, name):
-        params = json.loads(req.GET.get("params", "{}"))
-        ids = cls.get_ids()
-        f, bfp, data = cls._filter(ids, name, params)
-        res = {
-            "bfp": bfp
-        }
-        if data:
-            res["data"] = data
-
-        return JsonResponse(res)
+            form = forms.ScreenxSerializer(Form()).get_result()
+            for n, f in form["fields"].items():
+                try:
+                    field = cls.model._meta.get_field(n)
+                    f["null"] = field.null
+                except exceptions.FieldDoesNotExist:
+                    f["null"] = False
+            return JsonResponse({
+                "form": form,
+            }, encoder=ScreenxJSONEncoder)
 
     @classmethod
     def sort_records(cls, req, name):
@@ -612,6 +316,27 @@ class Browse(TemplateView, abc.ABC):
         return JsonResponse({
             "sorted": res,
         })
+
+    @classmethod
+    def get_edit_class(cls):
+        if cls.edit_class:
+            return cls.edit_class
+        else:
+            class ModelForm(django_forms.ModelForm):
+
+                class Meta:
+                    model = cls.model
+                    exclude = []
+
+            return type(
+                f"Edit{cls.model._meta.model_name.capitalize()}",
+                (EditViewBase, ),
+                {
+                    "model": cls.model,
+                    "form": ModelForm,
+                    "app_namespace": cls.app_namespace,
+                }
+            )
 
 
 class ProfileUpdate(UpdateView):
@@ -683,225 +408,3 @@ class HomeView(TemplateView):
         res["bundle"] = "home"
 
         return res
-
-
-class Import(TemplateView):
-    template_name = "base.html"
-
-    def get_context_data(self, **kwargs):
-        res = super().get_context_data(**kwargs)
-        res["bundle"] = "import"
-        i = ImportFiles(self.request.user)
-        res["js_data"] = {
-            "upload_files": json.dumps(i.get_all() or {}),
-            "imports": [si.config() for si in settings.SCREENX_IMPORT]
-        }
-        return res
-
-    def import_files(self, user, obj, params):
-        i = ImportFiles(user)
-        imported = []
-        imported_res = []
-        messages = []
-        errors = []
-        i.update_meta(obj.name, data={"importing": True})
-
-        if obj.import_from_fileimport:
-            status, res = obj.run_with_fileimport(i, **params)
-            if status:
-                messages = res.get("messages") or []
-                i.complete(obj.name, res["files"])
-                imported_res.extend(res["files"])
-            else:
-                errors = res.get("errors") or []
-        elif obj.separate_files:
-            for fn, fp in i.get_files(obj.name):
-                with open(fp, "rb") as o:
-                    status, msg = obj.run(o, **params)
-                    if status:
-                        imported.append((fn, {"messages": msg}))
-                        imported_res.append({
-                            "filename": fn,
-                            "messages": msg,
-                        })
-                    else:
-                        i.update_meta(obj.name, fn, {"import": {"errors": msgs}})
-        else:
-            with ExitStack() as stack:
-                files = [
-                    (fn, stack.enter_context(open(fp, "rb")))
-                    for fn, fp in i.get_files(obj.name)
-                ]
-                status, res = obj.run(files, **params)
-
-                if status:
-                    messages = res.get("messages") or []
-                    for f in res["files"]:
-                        fn = f["filename"]
-                        msg = f.get("messages") or []
-                        imported.append((fn, {"messages": msg}))
-                        imported_res.append({
-                            "filename": fn,
-                            "messages": msg,
-                        })
-
-                else:
-                    errors = res.get("errors") or []
-                    for f in res["files"]:
-                        if not f["status"]:
-                            i.update_meta(
-                                obj.name,
-                                f["filename"],
-                                {"import": {"errors": f.get("errors") or []}}
-                            )
-
-        i.update_meta(obj.name, data={"importing": False})
-        if imported:
-            i.complete(obj.name, imported)
-
-        return JsonResponse({
-            "imported": imported_res,
-            "errors": errors,
-            "messages": messages,
-            "files": i.get_all(),
-        })
-        # else:
-        #     transaction.savepoint_rollback(savepoint)
-        #     return JsonResponse({
-        #         "errors": msgs,
-        #         "files": i.get_all(),
-        #     })
-
-    def upload_file(self, user, obj, of):
-        try:
-            if of.name.endswith("zip") and obj.extract_archive:
-                directory = None
-                try:
-                    directory = self.extract_archive(
-                        of, filename=of.name, ignore_subfolders=obj.ignore_subfolders
-                    )
-                    i = ImportFiles(user)
-                    with ExitStack() as stack:
-                        files = [
-                            (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
-                            for fn in os.listdir(directory)
-                        ]
-                        status, f_msg = obj.file_check(files, i)
-                    msg = {
-                        "extracted": True,
-                        **f_msg
-                    }
-                    if status:
-                        i.upload_dir(directory, obj.name, msg, of.name)
-                        return JsonResponse(msg or {})
-                finally:
-                    if os.path.exists(directory):
-                        shutil.rmtree(directory)
-            elif not obj.separate_files:
-                status, msg = obj.file_check([(of.name, of)])
-            else:
-                status, msg = obj.file_check(of)
-        except Exception as e:
-            status = False
-            msg = [str(e)]
-        if status:
-            i = ImportFiles(user)
-            of.seek(0)
-            i.upload(of, obj.name, msg)
-            return JsonResponse(msg or {})
-        else:
-            # resp = HttpResponseBadRequest(json.dumps(msg), content_type="application/json")
-            resp = JsonResponse({
-                "errors": msg,
-            })
-            resp.status_code = 400
-            resp.reason_phrase = "File parsing failed"
-            return resp
-
-    def post(self, req):
-        itype = req.POST.get("importType")
-        i = ImportFiles(req.user)
-        if i.get_meta(itype).get("importing", False):
-            JsonResponse({
-                "errors": ["Import is in progress"],
-            })
-        importCls = None
-        for si in settings.SCREENX_IMPORT:
-            if si.name == itype:
-                importCls = si
-                break
-        if not importCls:
-            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
-        import_obj = importCls()
-
-        if req.POST.get("import"):
-            params = json.loads(req.POST.get("params", "{}"))
-            return self.import_files(req.user, import_obj, params)
-        else:
-            return self.upload_file(req.user, import_obj, req.FILES["file"])
-
-    def delete(self, req):
-        data = json.loads(req.body)
-        i = ImportFiles(req.user)
-        itype = data["importType"]
-        if not i.get_meta(itype).get("importing", False):
-            i.delete(data["fileName"], itype)
-            return JsonResponse({})
-
-        else:
-            return JsonResponse({
-                "errors": ["Import is in progress"],
-                "files": i.get_all()
-            })
-
-    @staticmethod
-    def extract_archive(
-        path, filename=None, output_dir=None, delete=True, ignore_subfolders=False
-    ):
-        """
-        Automatically extracts zip or tar archive
-
-        :param path: path to the archive
-        :param filename: has to be specified in case the filename from path is not real
-            (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
-        :param output_dir: path to folder where the archive should be extracted,
-            if not specified will be created by tempfile
-        :param delete: if the original file should be deleted
-        :return: output_dir
-        """
-        filename = filename if filename else os.path.basename(path)
-        filename_split = os.path.splitext(filename)
-
-        if len(filename_split) > 1:
-            fn, ext = os.path.splitext(filename)
-            ext = ext.lower()
-
-        if ext == ".zip":
-            output_dir = output_dir if output_dir else tempfile.mkdtemp()
-            with zipfile.ZipFile(path.temporary_file_path(), 'r') as zip_ref:
-                if ignore_subfolders:
-                    for zip_info in zip_ref.infolist():
-                        if zip_info.filename[-1] == '/':
-                            continue
-                        zip_info.filename = os.path.basename(zip_info.filename)
-                        zip_ref.extract(zip_info, output_dir)
-                else:
-                    zip_ref.extractall(output_dir)
-        elif tarfile.is_tarfile(path):
-            output_dir = output_dir if output_dir else tempfile.mkdtemp()
-            with tarfile.open(path.temporary_file_path(), "r:*") as tar:
-                if ignore_subfolders:
-                    for zip_info in tar.infolist():
-                        if zip_info.filename[-1] == '/':
-                            continue
-                        zip_info.filename = os.path.basename(zip_info.filename)
-                        tar.extract(zip_info, output_dir)
-                else:
-                    tar.extractall(output_dir)
-        else:
-            raise Exception("Only zip/gtar archives can be extracted")
-
-        if delete:
-            os.remove(path.temporary_file_path())
-
-        return output_dir

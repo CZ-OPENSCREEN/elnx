@@ -1,7 +1,20 @@
 import abc
+import shutil
+import zipfile
+import tarfile
+import json
+import os
+import tempfile
+from contextlib import ExitStack
 
 from django.apps import apps
 from django.utils import timezone
+from django.views.generic import TemplateView
+from django.http import HttpResponseBadRequest, JsonResponse
+from django.conf import settings
+from django.contrib.messages import success as msgs
+
+from .utils import ImportFiles
 
 
 class ScreenxImport(abc.ABC):
@@ -46,3 +59,225 @@ class ScreenxImport(abc.ABC):
             "component": cls.component,
             "app": apps.get_containing_app_config(cls.__module__).name,
         }
+
+
+class Import(TemplateView):
+    template_name = "base.html"
+
+    def get_context_data(self, **kwargs):
+        res = super().get_context_data(**kwargs)
+        res["bundle"] = "import"
+        i = ImportFiles(self.request.user)
+        res["js_data"] = {
+            "upload_files": json.dumps(i.get_all() or {}),
+            "imports": [si.config() for si in settings.SCREENX_IMPORT]
+        }
+        return res
+
+    def import_files(self, user, obj, params):
+        i = ImportFiles(user)
+        imported = []
+        imported_res = []
+        messages = []
+        errors = []
+        i.update_meta(obj.name, data={"importing": True})
+
+        if obj.import_from_fileimport:
+            status, res = obj.run_with_fileimport(i, **params)
+            if status:
+                messages = res.get("messages") or []
+                i.complete(obj.name, res["files"])
+                imported_res.extend(res["files"])
+            else:
+                errors = res.get("errors") or []
+        elif obj.separate_files:
+            for fn, fp in i.get_files(obj.name):
+                with open(fp, "rb") as o:
+                    status, msg = obj.run(o, **params)
+                    if status:
+                        imported.append((fn, {"messages": msg}))
+                        imported_res.append({
+                            "filename": fn,
+                            "messages": msg,
+                        })
+                    else:
+                        i.update_meta(obj.name, fn, {"import": {"errors": msgs}})
+        else:
+            with ExitStack() as stack:
+                files = [
+                    (fn, stack.enter_context(open(fp, "rb")))
+                    for fn, fp in i.get_files(obj.name)
+                ]
+                status, res = obj.run(files, **params)
+
+                if status:
+                    messages = res.get("messages") or []
+                    for f in res["files"]:
+                        fn = f["filename"]
+                        msg = f.get("messages") or []
+                        imported.append((fn, {"messages": msg}))
+                        imported_res.append({
+                            "filename": fn,
+                            "messages": msg,
+                        })
+
+                else:
+                    errors = res.get("errors") or []
+                    for f in res["files"]:
+                        if not f["status"]:
+                            i.update_meta(
+                                obj.name,
+                                f["filename"],
+                                {"import": {"errors": f.get("errors") or []}}
+                            )
+
+        i.update_meta(obj.name, data={"importing": False})
+        if imported:
+            i.complete(obj.name, imported)
+
+        return JsonResponse({
+            "imported": imported_res,
+            "errors": errors,
+            "messages": messages,
+            "files": i.get_all(),
+        })
+        # else:
+        #     transaction.savepoint_rollback(savepoint)
+        #     return JsonResponse({
+        #         "errors": msgs,
+        #         "files": i.get_all(),
+        #     })
+
+    def upload_file(self, user, obj, of):
+        try:
+            if of.name.endswith("zip") and obj.extract_archive:
+                directory = None
+                try:
+                    directory = self.extract_archive(
+                        of, filename=of.name, ignore_subfolders=obj.ignore_subfolders
+                    )
+                    i = ImportFiles(user)
+                    with ExitStack() as stack:
+                        files = [
+                            (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
+                            for fn in os.listdir(directory)
+                        ]
+                        status, f_msg = obj.file_check(files, i)
+                    msg = {
+                        "extracted": True,
+                        **f_msg
+                    }
+                    if status:
+                        i.upload_dir(directory, obj.name, msg, of.name)
+                        return JsonResponse(msg or {})
+                finally:
+                    if os.path.exists(directory):
+                        shutil.rmtree(directory)
+            elif not obj.separate_files:
+                status, msg = obj.file_check([(of.name, of)])
+            else:
+                status, msg = obj.file_check(of)
+        except Exception as e:
+            status = False
+            msg = [str(e)]
+        if status:
+            i = ImportFiles(user)
+            of.seek(0)
+            i.upload(of, obj.name, msg)
+            return JsonResponse(msg or {})
+        else:
+            # resp = HttpResponseBadRequest(json.dumps(msg), content_type="application/json")
+            resp = JsonResponse({
+                "errors": msg,
+            })
+            resp.status_code = 400
+            resp.reason_phrase = "File parsing failed"
+            return resp
+
+    def post(self, req):
+        itype = req.POST.get("importType")
+        i = ImportFiles(req.user)
+        if i.get_meta(itype).get("importing", False):
+            JsonResponse({
+                "errors": ["Import is in progress"],
+            })
+        importCls = None
+        for si in settings.SCREENX_IMPORT:
+            if si.name == itype:
+                importCls = si
+                break
+        if not importCls:
+            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
+        import_obj = importCls()
+
+        if req.POST.get("import"):
+            params = json.loads(req.POST.get("params", "{}"))
+            return self.import_files(req.user, import_obj, params)
+        else:
+            return self.upload_file(req.user, import_obj, req.FILES["file"])
+
+    def delete(self, req):
+        data = json.loads(req.body)
+        i = ImportFiles(req.user)
+        itype = data["importType"]
+        if not i.get_meta(itype).get("importing", False):
+            i.delete(data["fileName"], itype)
+            return JsonResponse({})
+
+        else:
+            return JsonResponse({
+                "errors": ["Import is in progress"],
+                "files": i.get_all()
+            })
+
+    @staticmethod
+    def extract_archive(
+        path, filename=None, output_dir=None, delete=True, ignore_subfolders=False
+    ):
+        """
+        Automatically extracts zip or tar archive
+
+        :param path: path to the archive
+        :param filename: has to be specified in case the filename from path is not real
+            (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
+        :param output_dir: path to folder where the archive should be extracted,
+            if not specified will be created by tempfile
+        :param delete: if the original file should be deleted
+        :return: output_dir
+        """
+        filename = filename if filename else os.path.basename(path)
+        filename_split = os.path.splitext(filename)
+
+        if len(filename_split) > 1:
+            fn, ext = os.path.splitext(filename)
+            ext = ext.lower()
+
+        if ext == ".zip":
+            output_dir = output_dir if output_dir else tempfile.mkdtemp()
+            with zipfile.ZipFile(path.temporary_file_path(), 'r') as zip_ref:
+                if ignore_subfolders:
+                    for zip_info in zip_ref.infolist():
+                        if zip_info.filename[-1] == '/':
+                            continue
+                        zip_info.filename = os.path.basename(zip_info.filename)
+                        zip_ref.extract(zip_info, output_dir)
+                else:
+                    zip_ref.extractall(output_dir)
+        elif tarfile.is_tarfile(path):
+            output_dir = output_dir if output_dir else tempfile.mkdtemp()
+            with tarfile.open(path.temporary_file_path(), "r:*") as tar:
+                if ignore_subfolders:
+                    for zip_info in tar.infolist():
+                        if zip_info.filename[-1] == '/':
+                            continue
+                        zip_info.filename = os.path.basename(zip_info.filename)
+                        tar.extract(zip_info, output_dir)
+                else:
+                    tar.extractall(output_dir)
+        else:
+            raise Exception("Only zip/gtar archives can be extracted")
+
+        if delete:
+            os.remove(path.temporary_file_path())
+
+        return output_dir

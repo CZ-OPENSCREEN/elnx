@@ -15,6 +15,7 @@ from django.conf import settings
 
 from api.renderers import ScreenxJSONEncoder
 
+
 def dictfetchall(cursor):
     "Return all rows from a cursor as a dict"
 
@@ -162,10 +163,13 @@ def model_autocomplete(req):
             oq |= models.Q(pk=intval)
             q &= oq
     res = []
-    for obj in model.objects.filter(q).select_related():
+    query = model.objects.filter(q)
+    count = query.count()
+    for obj in query.select_related()[0:100]:
         res.append(obj.as_json(False))
     return JsonResponse({
         "results": res,
+        "count": count,
     })
 
 
