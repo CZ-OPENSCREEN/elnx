@@ -98,7 +98,6 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
 
 
 class ModelViewSet(
-    # mixins.DestroyModelMixin,
     ReadOnlyModelViewSet
 ):
     def update(self, request, *args, **kwargs):
