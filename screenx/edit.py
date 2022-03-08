@@ -27,7 +27,6 @@ class EditViewBase(abc.ABC, TemplateView):
         res["bundle"] = self.bundle
         form = ScreenxSerializer(
             self.form(instance=self.object),
-
         ).get_result()
         res["js_data"] = {
             "form": dumps(form),
@@ -35,9 +34,13 @@ class EditViewBase(abc.ABC, TemplateView):
         }
         res["urls"] = {
             "add": reverse(f"{self.app_namespace}:add"),
+            "detail": reverse(
+                f"{self.app_namespace}:detail", args=("0000", )
+            ),
             "edit": reverse(
                 f"{self.app_namespace}:edit", args=("0000", )
             ),
+            "browse": reverse(f"{self.app_namespace}:browse"),
         }
         return res
 
@@ -49,7 +52,7 @@ class EditViewBase(abc.ABC, TemplateView):
     def success_url(self, obj):
         return reverse(f"{self.app_namespace}:edit", args=(getattr(obj, self.pk_field), ))
 
-    def on_success(self):
+    def on_success(self, pk_is_none):
         pass
 
     def get(self, req, pk=None):

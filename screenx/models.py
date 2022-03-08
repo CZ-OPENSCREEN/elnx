@@ -257,11 +257,13 @@ class ParameterBase(models.Model):
     ontology = models.CharField(
         max_length=128,
         null=True,
+        blank=True
     )
 
     iri = models.CharField(
         max_length=255,
         null=True,
+        blank=True
     )
 
     label = models.CharField(

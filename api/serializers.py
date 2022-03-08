@@ -19,14 +19,10 @@ from rest_framework.fields import get_error_detail, set_value
 # import os
 
 
-class ScreenXSerializer(BaseNestedModelSerializer):
+class ScreenXSerializer(serializers.ModelSerializer):
 
     class Meta:
         exclude = []
-        foreing_keys = []
-        many_foreing_keys = []
-        only_for_delete = []
-        nested_fields = []
 
     pk = serializers.IntegerField(read_only=True)
     _label = serializers.CharField(source='__str__', read_only=True)
@@ -100,18 +96,35 @@ class ScreenXSerializer(BaseNestedModelSerializer):
             if fn not in all_fields:
                 del self.fields[fn]
 
+    def run_validation(self, data=serializers.empty):
+        """
+        We override the default `run_validation`, because the validation
+        performed by validators and the `.validate()` method should
+        be coerced into an error dictionary with a 'non_fields_error' key.
+        """
+        (is_empty_value, data) = self.validate_empty_values(data)
+        if is_empty_value:
+            return data
+
+        value = self.to_internal_value(data)
+        try:
+            self.run_validators(value)
+            value = self.validate(value)
+            if not self.foreign:
+                value.update({key: val for key, val in data.items() if key in ("pk", "id")})
+                # pass
+            assert value is not None, '.validate() should return the validated data'
+        except (ValidationError, DjangoValidationError) as exc:
+            raise ValidationError(detail=serializers.as_serializer_error(exc))
+
+        return value
+
     def to_internal_value(self, data):
         """
         Dict of native values <- Dict of primitive datatypes.
         """
-        if self.foreign:
-            if "pk" not in data:
-                if "id" not in data:
-                    raise ValidationError("Missing pk or id field")
-                else:
-                    return data["id"]
-            else:
-                return data["pk"]
+        if data is None and self.allow_null:
+            return None
 
         if not isinstance(data, Mapping):
             message = self.error_messages['invalid'].format(
@@ -121,12 +134,19 @@ class ScreenXSerializer(BaseNestedModelSerializer):
                 api_settings.NON_FIELD_ERRORS_KEY: [message]
             }, code='invalid')
 
+        if self.foreign:
+            if "pk" not in data:
+                if "id" not in data:
+                    raise ValidationError("Missing pk or id field")
+                else:
+                    return data["id"]
+            else:
+                return data["pk"]
+
         ret = OrderedDict()
         errors = OrderedDict()
         fields = self._writable_fields
-
-        if isinstance(self, ScreenXSerializer):
-            fields = (x for x in (*[x for x in fields], self.fields["id"]))
+        fields = (x for x in (*[x for x in fields], self.fields["id"]))
 
         for field in fields:
             if isinstance(field, ScreenXSerializer) and field.foreign:
@@ -147,7 +167,6 @@ class ScreenXSerializer(BaseNestedModelSerializer):
                 pass
             else:
                 set_value(ret, field.source_attrs, validated_value)
-
         if errors:
             raise ValidationError(errors)
         return ret
@@ -210,144 +229,70 @@ class ScreenXSerializer(BaseNestedModelSerializer):
             )
         }
 
-    def create(self, validated_data):
-        related_data = self._extract_nested_data(validated_data)
-        instance = super().create(validated_data)
-        for key, data in related_data.items():
-            if data["many"]:
-                if data["nested"]:
-                    if data["direct"]:
-                        self.update_nested_many_direct(
-                            instance, key, data["validated_data"], data["field"],
-                            data["serializer"]
-                        )
-                    else:
-                        self.update_nested_many_indirect(
-                            instance, key, data["validated_data"], data["field"],
-                            data["serializer"]
-                        )
-                else:
-                    remote_objects = []
-                    remote_model = data["field"].remote_field.model
-                    for idx in data["validated_data"]:
-                        remote_objects.append(remote_model.objects.get(pk=idx))
-                    m2m_manager = getattr(instance, data["field"].name)
-                    m2m_manager.set(remote_objects)
-            elif data["nested"]:
-                pass
-
-        return instance
-
-    def _extract_nested_data(self, validated_data):
-        related_data = OrderedDict()
+    def extract_rel_data(self, validated_data):
+        related_data = {}
         for field_name, field in self.fields.items():
             if field.read_only:
                 continue
-            try:
-                related_field, direct = self._get_related_field(field)
-            except FieldDoesNotExist:
-                continue
-
-            if isinstance(field, serializers.ListSerializer) and \
-                    isinstance(field.child, ScreenXSerializer):
+            elif isinstance(field, serializers.ListSerializer) and isinstance(field.child, ScreenXSerializer):
                 if field.source not in validated_data:
-                    # Skip field if field is not required
                     continue
-
-                vd = validated_data.pop(field.source)
-                related_data[field_name] = {
-                    "field": related_field,
-                    "serializer": field.child,
-                    "source": field.source,
-                    "validated_data": vd,
-                    "many": True,
-                    "nested": field.child.nested,
-                    "direct": direct
-                }
-
+                related_data[field.source] = validated_data.pop(field.source)
             elif isinstance(field, ScreenXSerializer):
-                if field.source not in validated_data:
-                    continue
-
-                if validated_data.get(field.source) is None:
-                    if direct:
-                        # Don't process null value for direct relations
-                        # Native create/update processes these values
-                        continue
                 if field.foreign:
                     continue
-
-                vd = validated_data.pop(field.source)
-                # Reversed one-to-one looks like direct foreign keys but they
-                # are reverse relations
-                related_data[field_name] = {
-                    "field": related_field,
-                    "serializer": field,
-                    "source": field.source,
-                    "validated_data": vd,
-                    "many": False,
-                    "nested": field.nested,
-                    "direct": direct
-                }
+                else:
+                    related_data[field.source] = validated_data.pop(field.source)
         return related_data
 
-    def update(self, instance, validated_data):
-        related_data = self._extract_nested_data(validated_data)
-        super().update(instance, validated_data)
-        for key, data in related_data.items():
-            if data["many"]:
-                if data["nested"]:
-                    if data["direct"]:
-                        self.update_nested_many_direct(
-                            instance, key, data["validated_data"],
-                            data["field"], data["serializer"]
-                        )
-                    else:
-                        self.update_nested_many_indirect(
-                            instance, key, data["validated_data"],
-                            data["field"], data["serializer"]
-                        )
-                else:
-                    remote_objects = []
-                    remote_model = data["field"].remote_field.model
-                    for idx in data["validated_data"]:
-                        remote_objects.append(remote_model.objects.get(pk=idx))
-                    m2m_manager = getattr(instance, data["field"].name)
-                    m2m_manager.set(remote_objects)
-            elif data["nested"]:
+    def process_m2m(self, data, model, current_set, model_attrs, data_attrs):
+        # current_ids = {obj.pk: obj for obj in current_set.all()}
+        checked = []
+        to_create = []
+        for d in data:
+            rt = tuple(d.get(attr) for attr in data_attrs)
+            d_id = d.get("pk", d.get("id"))
+            if d_id:
+                r = model.objects.get(pk=d_id)
+                checked.append(r)
+            else:
+                r = model(**{k: v for k, v in zip(model_attrs, rt)})
+                to_create.append(r)
+        model.objects.bulk_create(to_create)
+        current_set.set([*checked, *to_create])
+
+
+    def process_intermediate_model(self, instance, data, model, current_set, model_attrs, data_attrs, related_instance_field):
+        current_objects = {tuple(getattr(obj, attr) for attr in model_attrs): obj for obj in
+                         current_set.all()}
+        checked = {}
+        to_create = []
+        for d in data:
+            rt = tuple(d.get(attr) for attr in data_attrs)
+            if rt in checked:
                 pass
+            elif rt in current_objects:
+                checked[rt] = current_objects.pop(rt)
+            else:
+                r = model(**{related_instance_field: instance.pk}, **{k: v for k, v in zip(model_attrs, rt)})
+                to_create.append(r)
+                checked[rt] = r
+        model.objects.bulk_create(to_create)
+        for obj in current_objects.values():
+            obj.delete()
 
+    def save_related(self, instance, related_data):
+        if related_data:
+            raise Exception("All related data has to be processed in inherited models")
+
+    def create(self, validated_data):
+        related_data = self.extract_rel_data(validated_data)
+        instance = super().create(validated_data)
+        self.save_related(instance, related_data)
         return instance
 
-    def update_nested_many_direct(self, instance, key, in_data, field, serializer):
-        remote_objects = []
-        remote_model = field.remote_field.model
-        for idx, d in enumerate(in_data):
-            if "pk" in d or "id" in d:
-                nestedObj = remote_model.objects.get(pk=d["pk"] or d["id"])
-                nestedObj.__dict__.update(**d)
-            else:
-                nestedObj = remote_model(**d)
-            nestedObj.save()
-            remote_objects.append(nestedObj)
-        m2m_manager = getattr(instance, field.name)
-        m2m_manager.set(remote_objects)
-        return instance
-
-    def update_nested_many_indirect(self, instance, key, in_data, field, serializer):
-        remote_objects = set()
-        remote_model = field.model
-        for d, i in zip(in_data, self.initial_data[key]):
-            if "pk" in i or "id" in i:
-                nestedObj = remote_model.objects.get(pk=i.get("pk") or i.get("id"))
-                nestedObj.__dict__.update(**{**d, field.name: instance})
-            else:
-                nestedObj = remote_model(**{**d, field.name: instance})
-            nestedObj.save()
-            remote_objects.add(nestedObj)
-
-        m2m_manager = getattr(instance, serializer.source or key)
-        for r in m2m_manager.all():
-            if r not in remote_objects:
-                r.delete()
+    def update(self, instance, validated_data):
+        related_data = self.extract_rel_data(validated_data)
+        super().update(instance, validated_data)
+        self.save_related(instance, related_data)
         return instance
