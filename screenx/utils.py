@@ -130,7 +130,7 @@ def model_autocomplete(req):
     app, model_name = m.split(".")
     app = apps.get_app_config(app)
     model = app.get_model(model_name)
-    pk = req.GET.getlist("pk")
+    pk = req.GET.getlist("pk", req.GET.getlist("pk[]"))
     if pk:
         return JsonResponse({
             "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]

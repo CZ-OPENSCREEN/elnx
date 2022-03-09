@@ -34,15 +34,6 @@ class ScreenxSerializer(FormSerializer):
             "multiple": getattr(field, "multiple", False),
         }
 
-    # def field_ModelMultipleAutocomplete(self, field):
-    #     model = field.queryset.model
-    #     return {
-    #         "choices": None,
-    #         "model": model._meta.label,
-    #         "modelAutocomplete": reverse("model-autocomplete"),
-    #         "multiple": True,
-    #     }
-
 
 class ModelAutocomplete(forms.Widget):
     pass
@@ -59,10 +50,6 @@ class ModelField(forms.ModelChoiceField):
         pass
 
     choices = property(_get_choices, _set_choices)
-
-
-# class ModelMultipleAutocomplete(forms.Widget):
-#     pass
 
 
 class ModelMultipleField(forms.ModelMultipleChoiceField):
