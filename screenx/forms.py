@@ -9,6 +9,7 @@ from django_utils.forms import FormSerializer
 
 User = get_user_model()
 
+
 class ScreenxSerializer(FormSerializer):
 
     def __init__(self, form, disabled2readonly=False):
@@ -30,61 +31,53 @@ class ScreenxSerializer(FormSerializer):
             "choices": None,
             "model": model._meta.label,
             "modelAutocomplete": reverse("model-autocomplete"),
+            "multiple": getattr(field, "multiple", False),
         }
+
+    # def field_ModelMultipleAutocomplete(self, field):
+    #     model = field.queryset.model
+    #     return {
+    #         "choices": None,
+    #         "model": model._meta.label,
+    #         "modelAutocomplete": reverse("model-autocomplete"),
+    #         "multiple": True,
+    #     }
 
 
 class ModelAutocomplete(forms.Widget):
     pass
 
-class ModelField(forms.Field):
+
+class ModelField(forms.ModelChoiceField):
 
     widget = ModelAutocomplete
 
-    default_error_messages = {
-        'invalid_object': 'Enter a valid object',
-    }
+    def _get_choices(self):
+        return []
 
-    def __init__(
-        self, queryset, *,
-        required=True, widget=None, label=None, initial=None,
-        help_text='', to_field_name=None, blank=False,
-        # these are not actually needed, its just to filter them out for super init
-        empty_label="---------", limit_choices_to=None,
-        **kwargs
-    ):
-        super().__init__(
-            required=required, widget=widget, label=label,
-            initial=initial, help_text=help_text, **kwargs
-        )
-        self.queryset = queryset
-        self.to_field_name = to_field_name
+    def _set_choices(self):
+        pass
 
-    def prepare_value(self, value):
-        if hasattr(value, '_meta'):
-            if self.to_field_name:
-                return value.serializable_value(self.to_field_name)
-            else:
-                return value.pk
-        return super().prepare_value(value)
+    choices = property(_get_choices, _set_choices)
 
-    def to_python(self, value):
-        if value in self.empty_values:
-            return None
-        try:
-            key = self.to_field_name or 'pk'
-            if isinstance(value, self.queryset.model):
-                value = getattr(value, key)
-            value = self.queryset.get(**{key: value})
-        except (ValueError, TypeError, self.queryset.model.DoesNotExist):
-            raise ValidationError(self.error_messages['invalid_object'], code='invalid_object')
-        return value
 
-    def has_changed(self, initial, data):
-        if self.disabled:
-            return False
-        initial_value = initial if initial is not None else ''
-        data_value = data if data is not None else ''
-        return str(self.prepare_value(initial_value)) != str(data_value)
+# class ModelMultipleAutocomplete(forms.Widget):
+#     pass
+
+
+class ModelMultipleField(forms.ModelMultipleChoiceField):
+
+    widget = ModelAutocomplete
+
+    multiple = True
+
+    def _get_choices(self):
+        return []
+
+    def _set_choices(self):
+        pass
+
+    choices = property(_get_choices, _set_choices)
 
 
 class UserForm(forms.ModelForm):

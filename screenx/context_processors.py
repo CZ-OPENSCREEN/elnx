@@ -18,6 +18,7 @@ class NavItem(abc.ABC):
     label = ""
     icon = ""
     omit = False
+    children = []
 
     def logged(self):
         return None
@@ -26,6 +27,7 @@ class NavItem(abc.ABC):
         self.user = req.user
         self.req = req
         self.resolver_match = req.resolver_match
+        self.children = [ch(req) for ch in self.children]
 
     @property
     def perm(self):
@@ -73,7 +75,8 @@ class NavItem(abc.ABC):
             'name': self.name.replace(":", "_"),
             'active': self.active,
             'icon': self.icon,
-            'omit': self.omit
+            'omit': self.omit,
+            'children': [ch.get_json() for ch in self.children]
         }
 
 
@@ -89,10 +92,18 @@ class Experiments(NavItem):
     icon = "./assets/img/icons/experiment_icon.svg"
 
 
+class SampleSolid(NavItem):
+    name = "samplesolid:browse"
+    label = "Samples solid"
+    icon = "fad fa-cubes"
+
+
 class Samples(NavItem):
     name = "samples:browse"
     label = "Samples"
     icon = "./assets/img/icons/sample_icon.svg"
+
+    children = [SampleSolid]
 
 
 class Structures(NavItem):

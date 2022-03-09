@@ -251,8 +251,8 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
                 continue
             fields.append(f.name)
             if isinstance(f, models.ForeignKey):
-                # widgets[f.name] = forms.FKAutocomplete
-                field_classes[f.name] = forms.ModelField
+                # field_classes[f.name] = forms.ModelField
+                field_classes[f.name] = forms.ModelMultipleField
 
         Meta = type("Meta", (), {
             "model": cls.model,
@@ -288,7 +288,6 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
                 for k, v in form.cleaned_data.items():
                     if k in set_fields:
                         update[k] = v
-                print(update)
                 query.update(**update)
                 return JsonResponse({
                     "status": True,
