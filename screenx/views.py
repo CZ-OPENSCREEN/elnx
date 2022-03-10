@@ -251,8 +251,8 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
                 continue
             fields.append(f.name)
             if isinstance(f, models.ForeignKey):
-                # field_classes[f.name] = forms.ModelField
-                field_classes[f.name] = forms.ModelMultipleField
+                field_classes[f.name] = forms.ModelField
+                # field_classes[f.name] = forms.ModelMultipleField
 
         Meta = type("Meta", (), {
             "model": cls.model,
