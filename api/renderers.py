@@ -4,6 +4,7 @@ from django.forms.models import ModelChoiceIteratorValue
 
 from rest_framework.renderers import JSONRenderer
 from rest_framework.utils.encoders import JSONEncoder
+from screenx.models import ScreenxModel
 
 from rdkit import Chem
 
@@ -15,6 +16,8 @@ def encode(obj):
         return obj.strftime("%Y-%m-%d %H:%M"), True
     if isinstance(obj, ModelChoiceIteratorValue):
         return obj.value, True
+    if isinstance(obj, ScreenxModel):
+        return obj.id, True
     return None, False
 
 

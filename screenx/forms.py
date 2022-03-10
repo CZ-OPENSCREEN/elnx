@@ -36,7 +36,21 @@ class ScreenxSerializer(FormSerializer):
 
 
 class ModelAutocomplete(forms.Widget):
-    pass
+
+    allow_multiple_selected = False
+
+    def __init__(self, multiple=False, *args, **kwargs):
+        self.allow_multiple_selected = multiple
+        super().__init__(*args, **kwargs)
+
+    def value_from_datadict(self, data, files, name):
+        getter = data.get
+        if self.allow_multiple_selected:
+            try:
+                getter = data.getlist
+            except AttributeError:
+                pass
+        return getter(name)
 
 
 class ModelField(forms.ModelChoiceField):
@@ -54,7 +68,7 @@ class ModelField(forms.ModelChoiceField):
 
 class ModelMultipleField(forms.ModelMultipleChoiceField):
 
-    widget = ModelAutocomplete
+    widget = ModelAutocomplete(multiple=True)
 
     multiple = True
 
