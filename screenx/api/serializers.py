@@ -49,7 +49,7 @@ class AttachmentMixin(serializers.Serializer):
 
     def get_attachments(self, obj):
         return AttachmentSerializer(
-            models.Attachment.get_attachments(obj), many=True
+            models.Attachment.get_attachments(obj), many=True, include=("filename",)
         ).data
 
     def update(self, instance, validated_data):
