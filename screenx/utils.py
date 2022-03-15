@@ -145,6 +145,7 @@ def model_autocomplete(req):
                 "results": False,
             })
     q = models.Q()
+    pk_obj = None
     if not get_all:
         fields = []
         for field in model._meta.fields:
@@ -160,12 +161,20 @@ def model_autocomplete(req):
                 intval = int(qp)
             except ValueError:
                 pass
-            oq |= models.Q(pk=intval)
+            try:
+                pk_obj = model.objects.get(pk=intval)
+            except model.DoesNotExist:
+                pass
             q &= oq
+
     res = []
+    if pk_obj:  # pk goes on first
+        res.append(pk_obj.as_json(False))
     query = model.objects.filter(q)
+    if pk_obj:  # if ew already got object by pk, remove it from the resto fo the query
+        query = query.exclude(pk=pk_obj.pk)
     count = query.count()
-    for obj in query.select_related()[0:100]:
+    for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
         res.append(obj.as_json(False))
     return JsonResponse({
         "results": res,

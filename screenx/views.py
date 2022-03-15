@@ -73,17 +73,23 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
     detail_component = "DetailComponent"
     pre_pagination_component = None
     post_pagination_component = None
+
     browse_include = []
     browse_exclude = []
     detail_include = []
     detail_exclude = []
+
     export_include = []
     export_exclude = []
     export_batch_size = 1000
+
     filters = {}
 
     batch_extra_fields = []
     batch_exclude = []
+
+    edit_extra_fields = []
+    edit_exclude = []
 
     # specify fields for fulltext search. If empty, all CharFields will be taken.
     fulltext_fields = []
@@ -115,6 +121,10 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
             "batchEdit": reverse(f"{cls.app_namespace}:batch-edit"),
+            "add": reverse(f"{cls.app_namespace}:add"),
+            "edit": reverse(
+                f"{cls.app_namespace}:edit", args=("0000", )
+            ),
             "exports": [
                 {
                     "name": e.name,
@@ -131,15 +141,16 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "js_data": {
                 "browseCfg": json.dumps(cls.browse_cfg())
             },
-            "urls": {
-                "idlist": reverse(f"{cls.app_namespace}:idlist"),
-                # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-                # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
-                "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
-                "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-                "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
-                "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-            }
+            "urls": {},
+            # "urls": {
+            #     "idlist": reverse(f"{cls.app_namespace}:idlist"),
+            #     # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
+            #     # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
+            #     "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
+            #     "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
+            #     "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
+            #     "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
+            # }
         }
         return context
 
@@ -240,25 +251,41 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         })
 
     @classmethod
+    def batch_edit_form(cls):
+        return cls._edit_form(
+            cls.batch_extra_fields, cls.batch_exclude,
+            forms.BatchModelMultipleField
+        )
+
+    @classmethod
     def edit_form(cls):
-        fields = [*cls.batch_extra_fields]
+        return cls._edit_form(cls.edit_extra_fields, cls.edit_exclude)
+
+    @classmethod
+    def _edit_form(
+        cls, extra_fields=None, exclude=None, m2m_field=forms.ModelMultipleField
+    ):
+        fields = [*(extra_fields or [])]
         # widgets = {}
         field_classes = {}
+        exclude = set(exclude or [])
         for f in cls.model._meta.fields:
             if f.primary_key or not f.editable:
                 continue
-            if f.name in cls.batch_exclude:
+            if f.name in exclude:
                 continue
             fields.append(f.name)
             if isinstance(f, models.ForeignKey):
                 field_classes[f.name] = forms.ModelField
-                # field_classes[f.name] = forms.ModelMultipleField
+
+        for m2m in cls.model._meta.many_to_many:
+            if m2m.name not in exclude:
+                fields.append(m2m.name)
+                field_classes[m2m.name] = m2m_field
 
         Meta = type("Meta", (), {
             "model": cls.model,
             "fields": fields,
-            # "widgets": widgets,
-            # "field_classes": {"structure": django_forms.CharField},
             "field_classes": field_classes,
         })
 
@@ -270,7 +297,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
 
     @classmethod
     def batch_edit(cls, req):
-        Form = cls.edit_form()
+        Form = cls.batch_edit_form()
         for f in Form.base_fields.values():
             f.required = False
         if req.method == "POST":
@@ -287,8 +314,20 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
                 update = {}
                 for k, v in form.cleaned_data.items():
                     if k in set_fields:
-                        update[k] = v
-                query.update(**update)
+                        desc = getattr(cls.model, k)  # M2M descriptor
+                        if isinstance(desc.field, models.ManyToManyField):
+                            if desc.reverse:
+                                accesssor = desc.field.attname
+                            else:
+                                accesssor = desc.field.remote_field.get_accessor_name()
+
+                            for obj in v.get("add", []):
+                                getattr(obj, accesssor).add(*query)
+                            for obj in v.get("remove", []):
+                                getattr(obj, accesssor).remove(*query)
+                        else:
+                            update[k] = v
+                # query.update(**update)
                 return JsonResponse({
                     "status": True,
                 })
@@ -321,18 +360,19 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         if cls.edit_class:
             return cls.edit_class
         else:
-            class ModelForm(django_forms.ModelForm):
+            # ModelForm = type()
+            # class ModelForm(django_forms.ModelForm):
 
-                class Meta:
-                    model = cls.model
-                    exclude = []
+            #     class Meta:
+            #         model = cls.model
+            #         exclude = []
 
             return type(
                 f"Edit{cls.model._meta.model_name.capitalize()}",
                 (EditViewBase, ),
                 {
                     "model": cls.model,
-                    "form": ModelForm,
+                    "form": cls.edit_form(),
                     "app_namespace": cls.app_namespace,
                 }
             )

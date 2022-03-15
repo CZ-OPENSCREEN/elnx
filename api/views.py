@@ -89,7 +89,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
             if labels:
                 labels_values = {}
                 for field in self.get_model()._meta.fields:
-                    labels_values[field.name] = field.verbose_name or field.name
+                    labels_values[field.name] = field.verbose_name or field.name.capitalize()
                 ret.data["labels"] = labels_values
             return ret
 
