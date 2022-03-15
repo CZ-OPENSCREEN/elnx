@@ -379,6 +379,9 @@ class Attachment(ScreenxModel):
     def __str__(self):
         return os.path.split(self.file.name)[1]
 
+    def delete(self, using=None, keep_parents=False):
+        self.file.delete()
+        super().delete(using, keep_parents)
 
 class Event(ScreenxModel):
 
