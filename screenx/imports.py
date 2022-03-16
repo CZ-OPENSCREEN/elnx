@@ -46,10 +46,10 @@ class ScreenxImport(abc.ABC):
         return True, []
 
     def run(self, file, **params):
-        raise Exception("Not implemented")
+        raise NotImplementedError()
 
     def run_with_fileimport(self, fileimport, **params):
-        raise Exception("Not implemented")
+        raise NotImplementedError()
 
     @classmethod
     def config(cls):
