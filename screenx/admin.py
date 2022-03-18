@@ -13,7 +13,7 @@ from django.http import HttpResponseRedirect
 admin.site.register(models.Organization)
 
 @admin.register(models.User)
-class UserAdmin(UserAdmin):
+class ScreenxUserAdmin(UserAdmin):
     # auth.forms.UserChangeForm uses auth.User so we should use our UserForm
     form = forms.UserChangeForm
 
@@ -24,7 +24,7 @@ class UserAdmin(UserAdmin):
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
         (_('Personal info'), {'fields': ('first_name', 'last_name', 'email')}),
-        (_('Organization'), {'fields': ('organization',)}),
+        (_('Organizations'), {'fields': ('organizations',)}),
         (_('Permissions'), {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
         }),
