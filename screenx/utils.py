@@ -290,9 +290,14 @@ class ImportFiles(object):
                 if itype and d != itype:
                     continue
                 for fn in os.listdir(type_dir):
+                    fpath = os.path.join(type_dir, fn)
+                    # if os.path.isdir(fpath):
+                    #     for nfn in os.listdir(fpath):
+                    #         yield d, nfn, os.path.join(fpath, nfn)
+                    #     continue
                     if os.path.splitext(fn)[1] == ".json":
                         continue
-                    yield d, fn, os.path.join(type_dir, fn)
+                    yield d, fn, fpath
 
     def get_files(self, itype):
         for t, fn, fp in self._get_files(itype):

@@ -65,7 +65,6 @@ class NavItem(abc.ABC):
         elif sname == self.view_name:
             active = True
 
-        print(app, sname, self.app_name, self.view_name)
         return active
 
     def get_json(self):

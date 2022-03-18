@@ -13,8 +13,20 @@ from django.views.generic import TemplateView
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.conf import settings
 from django.contrib.messages import success as msgs
+from django.core.files import uploadedfile
 
 from .utils import ImportFiles
+
+
+def walk_dir(d):
+    res = []
+    for f in os.listdir(d):
+        path = os.path.join(d, f)
+        if os.path.isfile(path):
+            res.append(path)
+        elif os.path.isdir(path):
+            res.extend(walk_dir(path))
+    return res
 
 
 class ScreenxImport(abc.ABC):
@@ -156,20 +168,36 @@ class Import(TemplateView):
                     directory = self.extract_archive(
                         of, filename=of.name, ignore_subfolders=obj.ignore_subfolders
                     )
+
+                    # # if the content is a single directory, use it as a base
+                    # ld = os.listdir(directory)
+                    # if len(ld) == 1 and os.path.isdir(ld[0]):
+                    #     directory = os.path.join(directory, ld[0])
+
                     i = ImportFiles(user)
                     with ExitStack() as stack:
-                        files = [
-                            (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
-                            for fn in os.listdir(directory)
-                        ]
+                        flat_files = walk_dir(directory)
+                        files = []
+                        for f in flat_files:
+                            print(f)
+                            fn = os.path.split(f)[1]
+                            files.append((fn, stack.enter_context(open(f, "rb"))))
+                        # files = [
+                        #     (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
+                        #     for fn in os.listdir(directory)
+                        # ]
                         status, f_msg = obj.file_check(files, i)
                     msg = {
                         "extracted": True,
                         **f_msg
                     }
+                    resp = JsonResponse(msg or {})
                     if status:
                         i.upload_dir(directory, obj.name, msg, of.name)
-                        return JsonResponse(msg or {})
+                    else:
+                        resp.status_code = 400
+                        resp.reason_phrase = "File parsing failed"
+                    return resp
                 finally:
                     if os.path.exists(directory):
                         shutil.rmtree(directory)
@@ -178,6 +206,7 @@ class Import(TemplateView):
             else:
                 status, msg = obj.file_check(of)
         except Exception as e:
+            raise
             status = False
             msg = [str(e)]
         if status:
@@ -187,6 +216,10 @@ class Import(TemplateView):
             return JsonResponse(msg or {})
         else:
             # resp = HttpResponseBadRequest(json.dumps(msg), content_type="application/json")
+
+            # temporary workaround to unify archive and file results
+            if isinstance(msg, dict) and "errors" in msg:
+                msg = msg["errors"]
             resp = JsonResponse({
                 "errors": msg,
             })
@@ -252,9 +285,9 @@ class Import(TemplateView):
             fn, ext = os.path.splitext(filename)
             ext = ext.lower()
 
+        output_dir = output_dir if output_dir else tempfile.mkdtemp()
         if ext == ".zip":
-            output_dir = output_dir if output_dir else tempfile.mkdtemp()
-            with zipfile.ZipFile(path.temporary_file_path(), 'r') as zip_ref:
+            with zipfile.ZipFile(path, 'r') as zip_ref:
                 if ignore_subfolders:
                     for zip_info in zip_ref.infolist():
                         if zip_info.filename[-1] == '/':
@@ -264,8 +297,7 @@ class Import(TemplateView):
                 else:
                     zip_ref.extractall(output_dir)
         elif tarfile.is_tarfile(path):
-            output_dir = output_dir if output_dir else tempfile.mkdtemp()
-            with tarfile.open(path.temporary_file_path(), "r:*") as tar:
+            with tarfile.open(fileobj=path) as tar:
                 if ignore_subfolders:
                     for zip_info in tar.infolist():
                         if zip_info.filename[-1] == '/':
@@ -277,7 +309,7 @@ class Import(TemplateView):
         else:
             raise Exception("Only zip/gtar archives can be extracted")
 
-        if delete:
+        if delete and isinstance(path, uploadedfile.TemporaryUploadedFile):
             os.remove(path.temporary_file_path())
 
         return output_dir
