@@ -36,6 +36,11 @@ class ScreenxSerializer(FormSerializer):
             "multiple": getattr(field, "multiple", False),
         }
 
+    def get_result(self):
+        res = super().get_result()
+        res["extra"] = getattr(self.form, "extra", {})
+        return res
+
 
 class ModelAutocomplete(forms.Widget):
 
