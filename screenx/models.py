@@ -299,7 +299,10 @@ class Role(models.Model):
     class Meta:
         abstract = True
 
-    role = models.CharField(max_length=255)
+    class Roles(models.TextChoices):
+        pass
+
+    role = models.CharField(max_length=255, choices=Roles.choices)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE)
 

@@ -119,12 +119,86 @@ class OntologyModelForm(forms.ModelForm):
         self._save_parameters()
 
     def save(self, commit=True):
-        super().save(commit)
+        res = super().save(commit)
         if commit:
             self._save_parameters()
         else:
             self._orign_save_m2m = self.save_m2m
             self.save_m2m = self._save_parameters_m2m
+        return res
+
+
+class ObjectInlineFormSet(forms.BaseInlineFormSet):
+    """
+    This inline form set is more oriented to models instead of indexes.
+    Meaning that initial form are those with existing PK and
+    extra forms are without.
+    Also won't allow to have empty form among filled forms
+    """
+
+    def _get_forms(self, initial=True):
+        res = []
+        for idx, form in enumerate(self.forms):
+            val = self.is_initial(idx)
+            if (val and initial) or (not val and not initial):
+                res.append(form)
+        return res
+
+    def _get_pk_value(self, index):
+        pk_field = self.model._meta.pk
+        pk_key = f"{self.add_prefix(index)}-{pk_field.name}"
+        pk = self.data.get(pk_key)
+        if pk:
+            to_python = self._get_to_python(pk_field)
+            try:
+                return to_python(pk)
+            except ValidationError:
+                pass
+        return None
+
+    def is_initial(self, index):
+        pk = self._get_pk_value(index)
+        return pk is not None
+        # return form.cleaned_data.get(self.model._meta.pk.name) is not None
+
+    def _construct_form(self, i, **kwargs):
+        form = super()._construct_form(i, **kwargs)
+        pk = self._get_pk_value(i)
+        if self.is_bound and pk and not form.instance.pk:
+            form.instance = self._existing_object(pk)
+        return form
+
+    @property
+    def initial_forms(self):
+        return self._get_forms(True)
+
+    @property
+    def extra_forms(self):
+        return self._get_forms(False)
+
+    @property
+    def deleted_forms(self):
+        """Return a list of forms that have been marked for deletion."""
+        if not self.is_valid() or not self.can_delete:
+            return []
+
+        res = []
+        for form in self.initial_forms:
+            if self._should_delete_form(form):
+                res.append(form)
+        return res
+
+    def clean(self):
+        super().clean()
+        empty = False
+        for idx, form in enumerate(self.forms):
+            if not self.is_initial(idx) and not form.has_changed():  # new empty form
+                empty = True
+            else:
+                if empty:
+                    raise ValidationError(
+                        "Having empty form among filled forms is not permitted"
+                    )
 
 
 class ModelAutocomplete(forms.Widget):
