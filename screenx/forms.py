@@ -59,7 +59,7 @@ class OntologyModelForm(forms.ModelForm):
     parameter_field = None
     parameter_prefix = "parameter_"
 
-    def __init__(self, data=None, files=None, /, **kwargs):
+    def __init__(self, data=None, files=None, **kwargs):
         instance = kwargs.get("instance")
         if instance:
             params = defaultdict(list)
