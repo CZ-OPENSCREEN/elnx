@@ -297,6 +297,8 @@ class OntologyField(forms.Field):
     def validate(self, value):
         if value is False:
             pass
+        elif self.required and not value:
+            raise ValidationError(self.error_messages['required'], code='required')
         elif isinstance(value, list):
             for val in value:
                 if "label" not in val:

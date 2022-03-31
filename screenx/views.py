@@ -174,7 +174,12 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             ppath("batch_edit", cls.batch_edit, name="batch-edit"),
             ppath("add", Edit.as_view(), name="add"),
             ppath("<str:pk>/edit", Edit.as_view(), name="edit"),
+            ppath("cfg", cls.get_cfg, name="get-cfg"),
         ]
+
+    @classmethod
+    def get_cfg(cls, req):
+        return JsonResponse(cls.browse_cfg())
 
     @classmethod
     def add_fields_to_not_created_object(cls, data):
