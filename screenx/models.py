@@ -424,16 +424,14 @@ class Event(ScreenxModel):
         return events
 
     def as_json(self):
-        return {
-            "pk": self.pk,
-            "id": self.pk,
+        res = super().as_json(follow_fk=True)
+        res.update({
             "type": self.type,
-            "name": os.path.split(self.name),
-            "_label": str(self),
-        }
+            "name": self.name,
+        })
 
     def __str__(self):
-        return os.path.split(self.name)
+        return self.name
 
 
 class ExternalDB(models.Model):
