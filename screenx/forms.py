@@ -52,6 +52,12 @@ class ScreenxSerializer(FormSerializer):
             "multiple": True,
         }
 
+    def field_ProteinSelect(self, field):
+        return {
+            "url": str(field.url),
+            "multiple": True,
+        }
+
 
 class OntologyModelForm(forms.ModelForm):
 
@@ -292,7 +298,10 @@ class OntologyField(forms.Field):
         return json.dumps(value)
 
     def to_python(self, value):
-        return json.loads(value)
+        if isinstance(value, str):
+            return json.loads(value)
+        else:
+            return []
 
     def validate(self, value):
         if value is False:
@@ -307,9 +316,6 @@ class OntologyField(forms.Field):
                     raise ValidationError(f"Missing term value: {val}")
         else:
             raise ValidationError("Invalid value for ontology field")
-
-    def has_changed(self, initial, data):
-        pass
 
 
 class UserForm(forms.ModelForm):
