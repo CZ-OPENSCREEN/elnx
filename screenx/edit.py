@@ -63,12 +63,30 @@ class EditViewBase(abc.ABC, TemplateView):
             except self.model.DoesNotExist:
                 raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
-        if req.content_type == "application/json":
+        if len(req.accepted_types) == 1 and req.accepts("application/json"):
             return JsonResponse(
                 self.serialize_form(),
                 encoder=ScreenxJSONEncoder,
             )
         return super().get(req)
+
+    def validate_form(self, form):
+        return form.is_valid()
+
+    def form_invalid(self, form):
+        return {
+            "errors": ["Invalid form"],
+            "form": ScreenxSerializer(form).get_result()
+        }
+
+    def form_invalid_reponse(self, form):
+        return JsonResponse(
+            self.form_invalid(form),
+            encoder=ScreenxJSONEncoder
+        )
+
+    def form_valid(self, form):
+        return form.save()
 
     def post(self, req, pk=None):
         obj = None
@@ -79,19 +97,19 @@ class EditViewBase(abc.ABC, TemplateView):
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
+        self.object = obj
         form = self.form(req.POST, instance=obj)
-        if not form.is_valid():
-            return JsonResponse({
-                "errors": ["Invalid form"],
-                "form": ScreenxSerializer(form).get_result()
-            }, encoder=ScreenxJSONEncoder)
+        if not self.validate_form(form):
+            return self.form_invalid_reponse(form)
         try:
-            obj = form.save()
+            # obj = form.save()
+            self.object = self.form_valid(form)
+            self.on_success(pk is None)
+            return JsonResponse({
+                "url": self.success_url(self.object),
+                "object": self.object.as_json(False, False),
+            })
         except Exception as e:
             return JsonResponse({
                 "errors": [str(e)],
             })
-        self.on_success(pk is None)
-        return JsonResponse({
-            "url": self.success_url(obj)
-        })

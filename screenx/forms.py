@@ -1,4 +1,5 @@
 import json
+from collections import defaultdict
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -40,6 +41,170 @@ class ScreenxSerializer(FormSerializer):
         res = super().get_result()
         res["extra"] = getattr(self.form, "extra", {})
         return res
+
+    def field_OntologySelect(self, field):
+        return {
+            "ontology": field.ontology,
+            "subset": field.subset,
+            "maxValues": field.max_values,
+            "group": field.group,
+            "searchUrl": reverse("ontology:search", args=(field.ontology,)),
+            "multiple": True,
+        }
+
+    def field_ProteinSelect(self, field):
+        return {
+            "url": str(field.url),
+            "multiple": True,
+        }
+
+
+class OntologyModelForm(forms.ModelForm):
+
+    parameter_model = None
+    parameter_field = None
+    parameter_prefix = "parameter_"
+
+    def __init__(self, data=None, files=None, **kwargs):
+        instance = kwargs.get("instance")
+        if instance:
+            params = defaultdict(list)
+            for p in instance.parameters.all():
+                sp = {
+                    "value": p.iri,
+                    "label": p.label,
+                }
+                if p.iri is None:
+                    sp["custom"] = True
+                params[p.name].append(sp)
+
+            init = kwargs.get("initial") or {}
+            for n, vals in params.items():
+                init[f"{self.parameter_prefix}{n.replace(' ', '_')}"] = vals
+            kwargs["initial"] = init
+            # print(init)
+        super().__init__(data, files, **kwargs)
+
+    def _save_parameters(self):
+        current_parameters = defaultdict(list)
+        for cp in self.instance.parameters.all():
+            current_parameters[cp.name].append(cp)
+
+        for n, f in self.fields.items():
+            if not isinstance(f, OntologyField):
+                continue
+            new = self.cleaned_data.get(n, [])
+            if new is False:
+                for cp in current_parameters[f.name]:
+                    cp.delete()
+                continue
+            new_iriset = set([p['value'] or p['label'] for p in new])
+            new_map = {p['value'] or p['label']: p for p in new}
+            current = current_parameters[f.name]
+            current_iriset = set([p.iri or p.label for p in current])
+            current_map = {p.iri: p or p.label for p in current}
+
+            for to_del in current_iriset - new_iriset:
+                current_map[to_del].delete()
+
+            for to_create in new_iriset - current_iriset:
+                p = new_map[to_create]
+                self.parameter_model(
+                    name=f.name,
+                    ontology=f.ontology,
+                    iri=p["value"],
+                    label=p["label"],
+                    group=f.group or "",
+                    **{
+                        self.parameter_field: self.instance
+                    }
+                ).save()
+
+    def _save_parameters_m2m(self):
+        self._orign_save_m2m()
+        self._save_parameters()
+
+    def save(self, commit=True):
+        res = super().save(commit)
+        if commit:
+            self._save_parameters()
+        else:
+            self._orign_save_m2m = self.save_m2m
+            self.save_m2m = self._save_parameters_m2m
+        return res
+
+
+class ObjectInlineFormSet(forms.BaseInlineFormSet):
+    """
+    This inline form set is more oriented to models instead of indexes.
+    Meaning that initial form are those with existing PK and
+    extra forms are without.
+    Also won't allow to have empty form among filled forms
+    """
+
+    def _get_forms(self, initial=True):
+        res = []
+        for idx, form in enumerate(self.forms):
+            val = self.is_initial(idx)
+            if (val and initial) or (not val and not initial):
+                res.append(form)
+        return res
+
+    def _get_pk_value(self, index):
+        pk_field = self.model._meta.pk
+        pk_key = f"{self.add_prefix(index)}-{pk_field.name}"
+        pk = self.data.get(pk_key)
+        if pk:
+            to_python = self._get_to_python(pk_field)
+            try:
+                return to_python(pk)
+            except ValidationError:
+                pass
+        return None
+
+    def is_initial(self, index):
+        pk = self._get_pk_value(index)
+        return pk is not None
+        # return form.cleaned_data.get(self.model._meta.pk.name) is not None
+
+    def _construct_form(self, i, **kwargs):
+        form = super()._construct_form(i, **kwargs)
+        pk = self._get_pk_value(i)
+        if self.is_bound and pk and not form.instance.pk:
+            form.instance = self._existing_object(pk)
+        return form
+
+    @property
+    def initial_forms(self):
+        return self._get_forms(True)
+
+    @property
+    def extra_forms(self):
+        return self._get_forms(False)
+
+    @property
+    def deleted_forms(self):
+        """Return a list of forms that have been marked for deletion."""
+        if not self.is_valid() or not self.can_delete:
+            return []
+
+        res = []
+        for form in self.initial_forms:
+            if self._should_delete_form(form):
+                res.append(form)
+        return res
+
+    def clean(self):
+        super().clean()
+        empty = False
+        for idx, form in enumerate(self.forms):
+            if not self.is_initial(idx) and not form.has_changed():  # new empty form
+                empty = True
+            else:
+                if empty:
+                    raise ValidationError(
+                        "Having empty form among filled forms is not permitted"
+                    )
 
 
 class ModelAutocomplete(forms.Widget):
@@ -111,6 +276,46 @@ class BatchModelMultipleField(ModelField):
             raise ValidationError("Invalid value", code="invalid_choice")
         # raise ValidationError("Random error", code="invalid_choice")
         return res
+
+
+class OntologySelect(forms.Widget):
+    pass
+
+
+class OntologyField(forms.Field):
+
+    widget = OntologySelect
+
+    def __init__(self, ontology, name, subset=None, max_values=None, group=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.name = name
+        self.ontology = ontology
+        self.subset = subset
+        self.max_values = max_values
+        self.group = group
+
+    def prepare_value(self, value):
+        return json.dumps(value)
+
+    def to_python(self, value):
+        if isinstance(value, str):
+            return json.loads(value)
+        else:
+            return []
+
+    def validate(self, value):
+        if value is False:
+            pass
+        elif self.required and not value:
+            raise ValidationError(self.error_messages['required'], code='required')
+        elif isinstance(value, list):
+            for val in value:
+                if "label" not in val:
+                    raise ValidationError(f"Missing term label: {val}")
+                if "value" not in val and not val.get("custom"):
+                    raise ValidationError(f"Missing term value: {val}")
+        else:
+            raise ValidationError("Invalid value for ontology field")
 
 
 class UserForm(forms.ModelForm):

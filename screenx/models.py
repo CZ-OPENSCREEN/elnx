@@ -299,7 +299,10 @@ class Role(models.Model):
     class Meta:
         abstract = True
 
-    role = models.CharField(max_length=255)
+    class Roles(models.TextChoices):
+        pass
+
+    role = models.CharField(max_length=255, choices=Roles.choices)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE)
 
@@ -421,16 +424,14 @@ class Event(ScreenxModel):
         return events
 
     def as_json(self):
-        return {
-            "pk": self.pk,
-            "id": self.pk,
+        res = super().as_json(follow_fk=True)
+        res.update({
             "type": self.type,
-            "name": os.path.split(self.name),
-            "_label": str(self),
-        }
+            "name": self.name,
+        })
 
     def __str__(self):
-        return os.path.split(self.name)
+        return self.name
 
 
 class ExternalDB(models.Model):
