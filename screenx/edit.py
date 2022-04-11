@@ -63,7 +63,7 @@ class EditViewBase(abc.ABC, TemplateView):
             except self.model.DoesNotExist:
                 raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
-        if req.content_type == "application/json":
+        if len(req.accepted_types) == 1 and req.accepts("application/json"):
             return JsonResponse(
                 self.serialize_form(),
                 encoder=ScreenxJSONEncoder,
@@ -106,7 +106,8 @@ class EditViewBase(abc.ABC, TemplateView):
             self.object = self.form_valid(form)
             self.on_success(pk is None)
             return JsonResponse({
-                "url": self.success_url(self.object)
+                "url": self.success_url(self.object),
+                "object": self.object.as_json(False, False),
             })
         except Exception as e:
             return JsonResponse({

@@ -312,7 +312,7 @@ class OntologyField(forms.Field):
             for val in value:
                 if "label" not in val:
                     raise ValidationError(f"Missing term label: {val}")
-                if "value" not in val:
+                if "value" not in val and not val.get("custom"):
                     raise ValidationError(f"Missing term value: {val}")
         else:
             raise ValidationError("Invalid value for ontology field")
