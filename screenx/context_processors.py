@@ -94,7 +94,13 @@ class Experiments(NavItem):
 class SampleSolid(NavItem):
     name = "samplesolid:browse"
     label = "Samples solid"
-    icon = "fad fa-cubes"
+    icon = "far fa-cube"
+
+
+class Library(NavItem):
+    name = "library:browse"
+    label = "Libraries"
+    icon = "fad fa-vials"
 
 
 class Samples(NavItem):
@@ -102,7 +108,7 @@ class Samples(NavItem):
     label = "Samples"
     icon = "./assets/img/icons/sample_icon.svg"
 
-    children = [SampleSolid]
+    children = [SampleSolid, Library]
 
 
 class Structures(NavItem):
