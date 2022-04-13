@@ -54,5 +54,35 @@
       "type": "probe_tag",
       "description": "tag specific for probes"
     }
+  },
+  {
+    "model": "screenx.Attribute",
+    "pk": 2,
+    "fields": {
+        "name": "name",
+        "description": "",
+        "sortable": false,
+        "type": "name"
+    }
+  },
+  {
+    "model": "screenx.Attribute",
+    "pk": 3,
+    "fields": {
+        "name": "iupac",
+        "description": "",
+        "sortable": false,
+        "type": "name"
+    }
+  },
+  {
+    "model": "screenx.Attribute",
+    "pk": 5,
+    "fields": {
+        "name": "cas",
+        "description": "",
+        "sortable": false,
+        "type": "cas"
+    }
   }
 ]
