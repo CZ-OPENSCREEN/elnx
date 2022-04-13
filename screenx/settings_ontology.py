@@ -29,7 +29,7 @@ ONTOLOGIES = {
             "unit": "http://www.bioassayontology.org/bao#BAO_0000077",
             "concentration_unit": "http://purl.obolibrary.org/obo/UO_0000051",
             "time_unit": "http://purl.obolibrary.org/obo/UO_0000003",
-            "assay_format": "http://www.bioassayontology.org/bao#BAO_0003113"
+            "assay_format": "http://www.bioassayontology.org/bao#BAO_0000019"
         },
         "accession": bao_accession,
     },

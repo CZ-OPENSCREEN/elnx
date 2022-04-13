@@ -7,10 +7,9 @@ import abc
 from collections import OrderedDict
 
 from django.http import (
-    JsonResponse, HttpResponse, Http404
+    JsonResponse, HttpResponse, Http404, HttpResponseBadRequest
 )
-from django.views import View
-from django.views.generic import TemplateView, UpdateView
+from django.views.generic import TemplateView, UpdateView, View
 from django.urls import reverse, reverse_lazy  # , path
 from django.db import models
 from django.contrib.auth import authenticate, logout, login
@@ -20,6 +19,7 @@ from django.contrib.contenttypes import models as ctt_models
 from django.template.response import TemplateResponse
 from django import forms as django_forms
 from django.core import exceptions
+from django.apps import apps
 
 from django_utils.urls import path as ppath
 
@@ -436,12 +436,82 @@ class BigRequest(View):
         })
 
 
-def attachment(req, aid):
+def get_attachment(req, aid):
     obj = screenx_models.Attachment.objects.get(pk=aid)
     resp = HttpResponse(obj.file.read())
     fn = os.path.split(obj.file.name)[-1]
     resp["Content-Disposition"] = f'attachment; filename={fn}'
     return resp
+
+
+class Attachment(View):
+
+    def get_object(self, data):
+        try:
+            Model = apps.get_model(data["model"])
+            return Model.objects.get(pk=data["pk"])
+        except Exception as e:
+            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+
+    def get(self, req):
+        obj = self.get_object(req.GET)
+        att = screenx_models.Attachment.get_attachments(obj)
+        return JsonResponse({
+            "results": [
+                a.as_json() for a in att
+            ]
+        })
+
+    def post(self, req):
+        try:
+            obj = self.get_object(req.POST)
+            f = req.FILES["file"]
+            screenx_models.Attachment.add_attachment(
+                obj, f,
+                attachment_type=req.POST.get("type", "")
+            )
+            return JsonResponse({
+                "created": obj.as_json(),
+            })
+        except Exception as e:
+            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+
+    def patch(self, req):
+        try:
+            data = json.loads(req.body)
+            # obj = self.get_object(data)
+            att = screenx_models.Attachment.objects.get(pk=data["attachment"])
+            if "type" in data:
+                att.type = data["type"]
+            if "filename" in data:
+                att.rename(data["filename"])
+            att.save()
+            return JsonResponse({
+                "modified": att.as_json(),
+            })
+        except Exception as e:
+            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+
+    def delete(self, req):
+        try:
+            data = json.loads(req.body)
+            att = screenx_models.Attachment.objects.get(
+                pk=data["attachment"]
+            )
+            atts = att.as_json()
+            att.delete()
+            return JsonResponse({
+                "deleted": atts
+            })
+        except Exception as e:
+            raise
+            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except exceptions.BadRequest as e:
+            return HttpResponseBadRequest(str(e))
 
 
 class HomeView(TemplateView):

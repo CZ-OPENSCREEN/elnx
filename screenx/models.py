@@ -346,9 +346,17 @@ class Attachment(ScreenxModel):
 
     @classmethod
     def add_attachment(cls, obj, of, filename=None, attachment_type=""):
+        fn = filename or of.name
+
         djfile = File(of, filename)
         fa = cls(object=obj, file=djfile, type=attachment_type)
+        if os.path.exists(os.path.join(
+            settings.MEDIA_ROOT,
+            filefiled_split_by_object(fa, fn),
+        )):
+            raise Exception(f"File with name '{fn}' already exists for this object")
         fa.save()
+        return fa
 
     @classmethod
     def get_attachments(cls, obj, filters=None):
@@ -370,6 +378,20 @@ class Attachment(ScreenxModel):
         atts = cls.objects.filter(**filters)
         return atts
 
+    def rename(self, name):
+        # new_name = data["filename"]
+        old_path = os.path.join(settings.MEDIA_ROOT, self.file.name)
+        reldir = os.path.split(self.file.name)[0]
+        new_path = os.path.join(settings.MEDIA_ROOT, reldir, name)
+        if(os.path.exists(new_path)):
+            raise Exception(
+                f"File with name '{name}' already exists for this object"
+            )
+
+        self.file.name = os.path.join(reldir, name)
+        self.save()
+        os.rename(old_path, new_path)
+
     def as_json(self):
         return {
             "pk": self.pk,
@@ -386,6 +408,7 @@ class Attachment(ScreenxModel):
         self.file.delete()
         super().delete(using, keep_parents)
 
+
 class Event(ScreenxModel):
 
     objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
@@ -401,7 +424,6 @@ class Event(ScreenxModel):
 
     start = models.DateTimeField()
     end = models.DateTimeField()
-
 
     @classmethod
     def get_events(cls, obj, filters=None):
@@ -516,4 +538,3 @@ class AttributeValue(models.Model):
 
     def __str__(self):
         return "{} ({})".format(self.value, self.attribute)
-
