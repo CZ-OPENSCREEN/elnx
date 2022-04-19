@@ -37,6 +37,12 @@ class ScreenxSerializer(FormSerializer):
             "multiple": getattr(field, "multiple", False),
         }
 
+    def field_PlateProductSelect(self, field):
+        res = self.field_ModelAutocomplete(field)
+        res["plateproductApi"] = reverse("api:PlateProducts-list")
+        res["searchForm"] = reverse("plates:plateproduct-search-form")
+        return res
+
     def get_result(self):
         res = super().get_result()
         res["extra"] = getattr(self.form, "extra", {})
@@ -276,6 +282,10 @@ class BatchModelMultipleField(ModelField):
             raise ValidationError("Invalid value", code="invalid_choice")
         # raise ValidationError("Random error", code="invalid_choice")
         return res
+
+
+class PlateProductSelect(forms.Widget):
+    pass
 
 
 class OntologySelect(forms.Widget):
