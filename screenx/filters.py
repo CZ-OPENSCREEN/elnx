@@ -200,10 +200,11 @@ class FilterMixin(object):
 
     @classmethod
     def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
-        value = value.strip()
+        if isinstance(value, str):
+            value = value.strip()
         q = models.Q()
         if isinstance(value, list):
-            q = q & models.Q(**{f"{attr}__in": value})
+            q = q & models.Q(**{f"{attr}__in": [v.strip() for v in value]})
         else:
             if mode == "contains":
                 values = re.split(r"\s+", value)

@@ -127,6 +127,12 @@ def dumps(obj):
 
 def model_autocomplete(req):
     m = req.GET["model"]
+    prefilter = req.GET.get("prefilter")
+    if prefilter:
+        prefilter = json.loads(prefilter)
+    else:
+        prefilter = {}
+
     app, model_name = m.split(".")
     app = apps.get_app_config(app)
     model = app.get_model(model_name)
@@ -138,7 +144,7 @@ def model_autocomplete(req):
     query = req.GET["q"]
     get_all = False
     if query == "__GET__":
-        if model.objects.all().count() <= 100:
+        if model.objects.filter(**prefilter).count() <= 100:
             get_all = True
         else:
             return JsonResponse({
@@ -170,8 +176,8 @@ def model_autocomplete(req):
     res = []
     if pk_obj:  # pk goes on first
         res.append(pk_obj.as_json(False))
-    query = model.objects.filter(q)
-    if pk_obj:  # if ew already got object by pk, remove it from the resto fo the query
+    query = model.objects.filter(q, **prefilter)
+    if pk_obj:  # if we already got object by pk, remove it from the rest of the query
         query = query.exclude(pk=pk_obj.pk)
     count = query.count()
     for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
