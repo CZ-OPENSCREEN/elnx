@@ -113,6 +113,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "export": reverse(f"{cls.app_namespace}:export"),
             "rowComponent": cls.row_component,
             "detailComponent": cls.detail_component,
+            # "browseView": getattr(cls, "browse_view"),
             "prePaginationComponent": cls.pre_pagination_component,
             "postPaginationComponent": cls.post_pagination_component,
             "include": cls.browse_include,
