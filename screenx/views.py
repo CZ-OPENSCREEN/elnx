@@ -84,6 +84,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
     export_batch_size = 1000
 
     filters = {}
+    prefilters = []
 
     batch_extra_fields = []
     batch_exclude = []
@@ -125,6 +126,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "edit": reverse(
                 f"{cls.app_namespace}:edit", args=("0000", )
             ),
+            "prefilters": cls.prefilters,
             "exports": [
                 {
                     "name": e.name,
@@ -142,6 +144,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
                 "browseCfg": json.dumps(cls.browse_cfg())
             },
             "urls": {},
+            "title": f"{cls.model._meta.model_name.capitalize()} browse",
             # "urls": {
             #     "idlist": reverse(f"{cls.app_namespace}:idlist"),
             #     # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),

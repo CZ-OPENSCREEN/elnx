@@ -8,6 +8,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
+from django.conf import settings
+
 from django_utils.forms import FormSerializer
 
 User = get_user_model()
@@ -51,6 +53,7 @@ class ScreenxSerializer(FormSerializer):
     def field_OntologySelect(self, field):
         return {
             "ontology": field.ontology,
+            "ontologyLabel": field.ontology_label,
             "subset": field.subset,
             "maxValues": field.max_values,
             "group": field.group,
@@ -300,6 +303,11 @@ class OntologyField(forms.Field):
         super().__init__(*args, **kwargs)
         self.name = name
         self.ontology = ontology
+        self.ontology_label = None
+        try:
+            self.ontology_label = settings.ONTOLOGIES[ontology]["label"]
+        except Exception:
+            pass
         self.subset = subset
         self.max_values = max_values
         self.group = group
