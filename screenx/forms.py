@@ -90,6 +90,12 @@ class OntologyModelForm(forms.ModelForm):
             init = kwargs.get("initial") or {}
             for n, vals in params.items():
                 init[f"{self.parameter_prefix}{n.replace(' ', '_')}"] = vals
+
+            # set 'Not applicable' for empty required fields
+            for fn, f in self.base_fields.items():
+                if isinstance(f, OntologyField) and f.required and not init.get(fn):
+                    init[fn] = False
+
             kwargs["initial"] = init
             # print(init)
         super().__init__(data, files, **kwargs)
