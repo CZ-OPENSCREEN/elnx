@@ -111,7 +111,6 @@ class EditViewBase(abc.ABC, TemplateView):
                 "object": self.object.as_json(False, False),
             })
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
             })
