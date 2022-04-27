@@ -144,17 +144,10 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "js_data": {
                 "browseCfg": json.dumps(cls.browse_cfg())
             },
-            "urls": {},
+            "urls": {
+                "attachment": reverse("get-attachment", args=("0000",)),
+            },
             "title": f"{cls.model._meta.model_name.capitalize()} browse",
-            # "urls": {
-            #     "idlist": reverse(f"{cls.app_namespace}:idlist"),
-            #     # "getObjects": reverse(f"{cls.app_namespace}:get-objects"),
-            #     # "saveObjects": reverse(f"{cls.app_namespace}:save-objects"),
-            #     "detail": reverse(f"{cls.app_namespace}:detail", args=("0000",)),
-            #     "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-            #     "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
-            #     "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-            # }
         }
         return context
 

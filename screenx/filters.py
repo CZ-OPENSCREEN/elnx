@@ -26,7 +26,7 @@ class FilterMixin(object):
     def idlist(cls, req):
         ids = list(cls.get_ids())
         arr = []
-        last_id = 0
+        last_id = ids[0] - 1 if ids else 0
         for i in ids:
             diff = i - last_id - 1
             if diff:
@@ -40,6 +40,7 @@ class FilterMixin(object):
 
         return JsonResponse({
             # "ids": ids,
+            "from": ids[0] if len(ids) else 1,
             "fp": fp,
         })
 

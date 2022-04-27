@@ -1,6 +1,7 @@
 import os
 
 from rest_framework import serializers
+from django.urls import reverse
 
 from .. import models
 from api.serializers import ScreenXSerializer
@@ -43,13 +44,19 @@ class AttachmentSerializer(ScreenXSerializer):
     def get_filename(self, obj):
         return os.path.split(obj.file.name)[1]
 
+    url = serializers.SerializerMethodField()
+
+    def get_url(self, obj):
+        return reverse("get-attachment", args=(obj.pk, ))
+
 
 class AttachmentMixin(serializers.Serializer):
     attachments = serializers.SerializerMethodField()
 
     def get_attachments(self, obj):
         return AttachmentSerializer(
-            models.Attachment.get_attachments(obj), many=True, include=("filename",)
+            models.Attachment.get_attachments(obj),
+            many=True, include=("url", "filename",), exclude=("file")
         ).data
 
     def update(self, instance, validated_data):
