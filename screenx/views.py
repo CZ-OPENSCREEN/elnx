@@ -95,6 +95,9 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
     # specify fields for fulltext search. If empty, all CharFields will be taken.
     fulltext_fields = []
 
+    # transfer ID list as fingerprint - efficient for large lists !BUT! Must be ordered by ID
+    idlist_fp = True
+
     exports = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
@@ -220,6 +223,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         context["js_data"].update({
             "object": json.dumps(data),
             "labels": json.dumps(labels),
+            "parameters": {k: v for k, v in req.GET.items()},
         })
         # else:
         #     if create:

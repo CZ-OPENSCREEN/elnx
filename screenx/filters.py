@@ -25,6 +25,10 @@ class FilterMixin(object):
     @classmethod
     def idlist(cls, req):
         ids = list(cls.get_ids())
+        if not cls.idlist_fp:
+            return JsonResponse({
+                "ids": ids,
+            })
         arr = []
         last_id = ids[0] - 1 if ids else 0
         for i in ids:
@@ -39,7 +43,6 @@ class FilterMixin(object):
         fp = f"0x{ba2hex(ba)}"
 
         return JsonResponse({
-            # "ids": ids,
             "from": ids[0] if len(ids) else 1,
             "fp": fp,
         })
