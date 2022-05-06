@@ -18,8 +18,15 @@ class ScreenxUserAdmin(UserAdmin):
     form = forms.UserChangeForm
 
     list_display = (
-        'username', 'email', 'first_name', 'last_name', 'is_staff', 'user_actions', 'last_login'
+        'username', 'email', 'first_name', 'last_name', 'is_staff', 'is_active', 'get_organizations', 'user_actions', 'last_login'
     )
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.prefetch_related('organizations')
+
+    def get_organizations(self, obj):
+        return ", ".join([str(o) for o in obj.organizations.all()])
 
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
