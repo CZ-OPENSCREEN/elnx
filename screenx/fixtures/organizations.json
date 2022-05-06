@@ -1,0 +1,16 @@
+[
+{
+    "model": "screenx.organization",
+    "pk": 0,
+    "fields": {
+        "name": "None"
+    }
+},
+{
+    "model": "screenx.organization",
+    "pk": 1,
+    "fields": {
+        "name": "IMG, CZ-OS"
+    }
+}
+]
