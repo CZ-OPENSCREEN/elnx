@@ -27,9 +27,8 @@ class EditViewBase(abc.ABC, TemplateView):
         res = super().get_context_data(**kwargs)
         res["bundle"] = self.bundle
         res["title"] = f"{'Edit' if self.object else 'Add'} {self.model._meta.model_name}"
-        form = ScreenxSerializer(
-            self.form(instance=self.object, initial=self.form_initial),
-        ).get_result()
+        self.form_instance = self.form(instance=self.object, initial=self.form_initial)
+        form = ScreenxSerializer(self.form_instance).get_result()
         res["js_data"] = {
             "form": dumps(form),
             "pk": dumps(getattr(self.object, self.pk_field) if self.object else None),
