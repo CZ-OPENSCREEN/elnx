@@ -29,6 +29,7 @@ from . import forms, models as screenx_models
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .edit import EditViewBase
+from .utils import dumps
 
 
 User = get_user_model()
@@ -98,6 +99,14 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
     # transfer ID list as fingerprint - efficient for large lists !BUT! Must be ordered by ID
     idlist_fp = True
 
+    # add some extra links in 'Actions' menu
+    actions_links = [
+        # (label, href), ...
+    ]
+
+    # whether to redirect for adding new object or use embedded form
+    add_redirect = False
+
     exports = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
@@ -145,10 +154,14 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         context = {
             "bundle": cls.bundle,
             "js_data": {
-                "browseCfg": json.dumps(cls.browse_cfg())
+                "browseCfg": dumps(cls.browse_cfg()),
+                "actionsLinks": dumps(cls.actions_links),
+                "addRedirect": dumps(cls.add_redirect),
             },
             "urls": {
                 "attachment": reverse("get-attachment", args=("0000",)),
+                "add": reverse(f"{cls.app_namespace}:add"),
+                "edit": reverse(f"{cls.app_namespace}:edit", kwargs={'pk': '0000'}),
             },
             "title": f"{cls.model._meta.model_name.capitalize()} browse",
         }

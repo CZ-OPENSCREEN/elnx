@@ -13,7 +13,7 @@ def encode(obj):
     if isinstance(obj, Chem.Mol):
         return Chem.MolToSmiles(obj), True
     if isinstance(obj, datetime):
-        return obj.strftime("%Y-%m-%d %H:%M"), True
+        return obj.isoformat(), True
     if isinstance(obj, ModelChoiceIteratorValue):
         return obj.value, True
     if isinstance(obj, ScreenxModel):
