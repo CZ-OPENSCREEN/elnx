@@ -1,8 +1,8 @@
 import json
-
 import os
 import tempfile
 import abc
+import shutil
 # import gzip
 from collections import OrderedDict
 
@@ -20,6 +20,7 @@ from django.template.response import TemplateResponse
 from django import forms as django_forms
 from django.core import exceptions
 from django.apps import apps
+from django.conf import settings
 
 from django_utils.urls import path as ppath
 
@@ -433,6 +434,34 @@ class ProfileUpdate(UpdateView):
 class BigRequest(View):
 
     def get(self, req):
+        name = req.GET.get("name")
+        dtype = req.GET.get("type")
+        if name and dtype:  # getting user data
+            key = req.GET.get("key")
+            udir = UserData.user_dir(req.user, dtype)
+            ddir = os.path.join(udir, name)
+            if key:
+                fpath = os.path.join(ddir, f"{key}.json")
+                if os.path.exists(fpath):
+                    with open(fpath, "r") as r:
+                        try:
+                            return JsonResponse({
+                                "data": json.load(r)
+                            })
+                        except ValueError:
+                            return HttpResponseBadRequest(f"JSON data corrupted: {key}")
+                else:
+                    return HttpResponseBadRequest(f"Data key doesn't exist: {key}")
+            else:
+                res = []
+                if os.path.isdir(ddir):
+                    for i in os.listdir(ddir):
+                        fn, fext = os.path.splitext(i)
+                        res.append(fn)
+                return JsonResponse({
+                    "keys": res,
+                })
+
         dpath = tempfile.mkdtemp("bigrequest")
         d = os.path.split(dpath)[1]
         return JsonResponse({
@@ -440,13 +469,33 @@ class BigRequest(View):
         })
 
     def post(self, req):
-        name = req.POST["name"]
+        key = req.POST.get("key")
+        fpath = None
+        d = req.POST.get("dir")
+        if key and d:
+            fpath = os.path.join(tempfile.gettempdir(), d, f"{key}.json")
+        else:
+            name = req.POST.get("name")
+            dtype = req.POST.get("type")
+            init = req.POST.get("init")
+            if name and dtype:
+                dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
+                if init:
+                    if os.path.exists(dpath):
+                        shutil.rmtree(dpath)
+                    os.mkdir(dpath)
+                    return JsonResponse({"status": True})
+                fpath = os.path.join(dpath, f"{key}.json")
+        if not fpath:
+            return HttpResponseBadRequest(
+                "Either 'dir' or 'type' and 'name' parameters must be specified to establish "
+                "outupt dir. I dunno where to put it."
+            )
         data = req.POST["data"]
-        d = req.POST["dir"]
-        with open(os.path.join(tempfile.gettempdir(), d, f"{name}.json"), "w") as w:
+        with open(fpath, "w") as w:
             w.write(data)
         return JsonResponse({
-            "msg": "ok",
+            "status": True,
         })
 
 
@@ -520,6 +569,111 @@ class Attachment(View):
         except Exception as e:
             raise
             raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except exceptions.BadRequest as e:
+            return HttpResponseBadRequest(str(e))
+
+
+class UserData(View):
+
+    @staticmethod
+    def user_dir(user, dtype):
+        path = os.path.join(settings.MEDIA_ROOT, "user_data", str(user.pk), dtype)
+        if not os.path.exists(path):
+            os.makedirs(path)
+        return path
+
+    def item(self, name, *, path=None, user=None, type=None):
+        """Get item path and is_dir flag"""
+        if path is None:
+            if user and type:
+                path = self.user_dir(user, type)
+            else:
+                raise exceptions.BadRequest("Path or user and type must be given")
+        ipath = os.path.join(path, name)
+        ipath_file = f"{ipath}.json"
+        if os.path.exists(ipath_file):
+            return ipath_file, False
+        elif os.path.exists(ipath) and os.path.isdir(ipath):
+            return ipath, True
+
+        raise exceptions.BadRequest(f"Item {name} does not exist")
+
+    def param(self, d, param, required):
+        val = d.get(param)
+        if not val and required:
+            raise exceptions.BadRequest(f"No {param} supplied")
+        return val
+
+    def name(self, d, required=True):
+        return self.param(d, "name", required)
+
+    def type(self, d, required=True):
+        return self.param(d, "type", required)
+
+    def get(self, req):
+        dtype = self.type(req.GET)
+        name = self.name(req.GET, False)
+        udir = self.user_dir(req.user, dtype)
+        if name:
+            path, isdir = self.item(name, path=udir)
+            if isdir:
+                pass
+            else:
+                with open(path) as r:
+                    return JsonResponse({
+                        "data": json.load(r)
+                    })
+        res = []
+        if os.path.exists(udir):
+            for i in os.listdir(udir):
+                ipath = os.path.join(udir, i)
+                if os.path.isfile(ipath):
+                    res.append(os.path.splitext(i)[0])
+                elif os.path.isdir(ipath):
+                    res.append(i)
+        return JsonResponse({"items": res})
+
+    def post(self, req):
+        name = self.name(req.POST)
+        dtype = self.type(req.POST)
+        data = req.POST.get("data")
+        if data is None:
+            return HttpResponseBadRequest("No data supplied")
+        udir = self.user_dir(req.user, dtype)
+        # idir = os.path.join(udir, name)
+        # if not os.path.exists(idir):
+        #     os.mkdir(idir)
+        path = os.path.join(udir, f"{name}.json")
+        try:
+            data = json.loads(data)
+            with open(path, "w") as w:
+                json.dump(data, w)
+            return JsonResponse({
+                "status": True,
+            })
+        except ValueError:
+            return HttpResponseBadRequest("Invalid data supplied")
+
+    def delete(self, req):
+        name = self.name(req.GET)
+        dtype = self.type(req.GET)
+        # ignore = req.GET.get("ignoreErrors")
+        # try:
+        path, is_dir = self.item(name, user=req.user, type=dtype)
+        if is_dir:
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
+        # except exceptions.BadRequest:
+            # if not ignore:
+            #     raise
+        return JsonResponse({
+            "status": True,
+        })
 
     def dispatch(self, request, *args, **kwargs):
         try:
