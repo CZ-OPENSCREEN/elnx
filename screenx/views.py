@@ -482,7 +482,8 @@ class BigRequest(View):
                 dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
                 if init:
                     if os.path.exists(dpath):
-                        shutil.rmtree(dpath)
+                        return HttpResponseBadRequest(f"Name '{name}' already exists")
+                        # shutil.rmtree(dpath)
                     os.mkdir(dpath)
                     return JsonResponse({"status": True})
                 fpath = os.path.join(dpath, f"{key}.json")
@@ -635,6 +636,7 @@ class UserData(View):
                     res.append(os.path.splitext(i)[0])
                 elif os.path.isdir(ipath):
                     res.append(i)
+        res.sort()
         return JsonResponse({"items": res})
 
     def post(self, req):
@@ -644,9 +646,11 @@ class UserData(View):
         if data is None:
             return HttpResponseBadRequest("No data supplied")
         udir = self.user_dir(req.user, dtype)
-        # idir = os.path.join(udir, name)
-        # if not os.path.exists(idir):
-        #     os.mkdir(idir)
+        try:
+            self.item(name, path=udir)
+            return HttpResponseBadRequest(f"Name '{name}' already exist")
+        except exceptions.BadRequest:
+            pass
         path = os.path.join(udir, f"{name}.json")
         try:
             data = json.loads(data)
@@ -674,6 +678,26 @@ class UserData(View):
         return JsonResponse({
             "status": True,
         })
+
+    def patch(self, req):
+        try:
+            data = json.loads(req.body)
+            dtype = data["type"]
+            udir = self.user_dir(req.user, dtype)
+            path, is_dir = self.item(data["oldName"], path=udir)
+            new_name = data["newName"]
+            try:
+                self.item(new_name, user=req.user, type=dtype)
+                return HttpResponseBadRequest(f"Name '{new_name}' already exists")
+            except exceptions.BadRequest:
+                pass
+            os.rename(path, os.path.join(udir, f"{new_name}{'' if is_dir else '.json'}"))
+            return JsonResponse({
+                "status": True,
+            })
+
+        except Exception as e:
+            raise exceptions.BadRequest(e)
 
     def dispatch(self, request, *args, **kwargs):
         try:

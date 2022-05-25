@@ -67,6 +67,12 @@ class ScreenxSerializer(FormSerializer):
             "multiple": True,
         }
 
+    def field_StructureInput(self, field):
+        return {
+            "url": str(field.url),
+            "existing": field.allow_existing,
+        }
+
 
 class OntologyModelForm(forms.ModelForm):
 
