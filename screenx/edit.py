@@ -3,6 +3,7 @@ import abc
 from django.views.generic import TemplateView
 from django.urls import reverse
 from django.http import JsonResponse, Http404
+from django.contrib import messages
 
 from screenx.forms import ScreenxSerializer
 from screenx.utils import dumps
@@ -32,6 +33,7 @@ class EditViewBase(abc.ABC, TemplateView):
         res["js_data"] = {
             "form": dumps(form),
             "pk": dumps(getattr(self.object, self.pk_field) if self.object else None),
+            "model_name": dumps(self.model._meta.verbose_name),
         }
         res["urls"] = {
             "add": reverse(f"{self.app_namespace}:add"),
@@ -47,14 +49,25 @@ class EditViewBase(abc.ABC, TemplateView):
 
     def serialize_form(self, data=None):
         return {
-            "form": ScreenxSerializer(self.form(data, instance=self.object)).get_result()
+            "form": ScreenxSerializer(
+                self.form(
+                    data,
+                    instance=self.object,
+                    initial=self.form_initial,
+                )
+            ).get_result()
         }
 
     def success_url(self, obj):
         return reverse(f"{self.app_namespace}:edit", args=(getattr(obj, self.pk_field), ))
 
     def on_success(self, pk_is_none):
-        pass
+        if self.request.POST.get("no_success_message"):
+            return
+        messages.success(
+            self.request,
+            f"{self.object.pk}: {self.object.name} {'created' if pk_is_none else 'modified'}"
+        )
 
     def get(self, req, pk=None):
         self.object = None
@@ -100,10 +113,10 @@ class EditViewBase(abc.ABC, TemplateView):
                 }, encoder=ScreenxJSONEncoder)
         self.object = obj
         form = self.form(req.POST, instance=obj)
+        self.form_instance = form
         if not self.validate_form(form):
             return self.form_invalid_reponse(form)
         try:
-            # obj = form.save()
             self.object = self.form_valid(form)
             self.on_success(pk is None)
             return JsonResponse({
