@@ -7,6 +7,8 @@ import pathlib
 from collections import defaultdict
 import mimetypes
 import datetime
+import curses
+import logging
 
 from django.apps import apps
 from django.http import JsonResponse
@@ -14,6 +16,9 @@ from django.db import models, transaction, connections
 from django.conf import settings
 
 from api.renderers import ScreenxJSONEncoder
+
+
+logger = logging.getLogger(__name__)
 
 
 def dictfetchall(cursor):
@@ -116,7 +121,7 @@ def group_by(records, field):
 
 @transaction.atomic
 def bulk_store(objects, table=None, app=None):
-    print("STORE {} OBJECTS".format(len(objects)))
+    logger.debug("STORE {} OBJECTS".format(len(objects)))
     if table is None or app is None:
         for obj in objects:
             obj.save()
@@ -341,3 +346,59 @@ class ImportFiles(object):
                 self.meta_path(itype, f),
                 os.path.join(res_dir, self.meta_file(f))
             )
+
+
+class Progress(object):
+    """
+    Display some nice progress bar in console
+    Combined solution of:
+    https://stackoverflow.com/questions/3173320/text-progress-bar-in-terminal-with-block-characters?noredirect=1&lq=1
+    and
+    https://stackoverflow.com/questions/6840420/rewrite-multiple-lines-in-the-console
+    """
+
+    def __init__(self, decimals=1, length=None, prefix="", suffix="", fill='█'):
+        self.scr = curses.initscr()
+        self.decimals = decimals
+        if length is None:
+            size = shutil.get_terminal_size((100, 10))
+            length = size.columns - 10
+        self.length = length
+        self.prefix = prefix
+        self.suffix = suffix
+        self.fill = fill
+
+    def __enter__(self):
+        curses.noecho()
+        curses.cbreak()
+        return self
+
+    def __exit__(self, type, value, traceback):
+        curses.echo()
+        curses.nocbreak()
+        curses.endwin()
+
+    @staticmethod
+    def detail_list(details):
+        if isinstance(details, str):
+            details = details.split("\n")
+        return details
+
+    def progress(self, label, details="", current=None, total=None, clear=True):
+        # print(details)
+        i = 0
+        if clear:
+            self.scr.erase()
+        self.scr.addstr(i, 0, label)
+        i += 1
+        if total is not None:
+            percent = (f"{{0:.{self.decimals}f}}").format(100 * (current / total))
+            filled_length = self.length * (current or 0) // total
+            bar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
+            self.scr.addstr(i, 0, f'{self.prefix} |{bar}| {percent}% {self.suffix}')
+            i += 1
+        if details:
+            for d in self.detail_list(details):
+                self.scr.addstr(i, 0, d)
+                i += 1
+        self.scr.refresh()

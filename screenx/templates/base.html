@@ -1,0 +1,94 @@
+{% load static %}
+{% load render_bundle from webpack_loader %}
+
+<!DOCTYPE html>
+
+{% block html %}
+<html lang="en">
+
+    {% block head %}
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+        <link rel="apple-touch-icon" sizes="180x180" href="{% static 'screenx/favicon/apple-touch-icon.png' %}">
+        <link rel="icon" type="image/png" sizes="32x32" href="{% static 'screenx/favicon/favicon-32x32.png' %}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{% static 'screenx/favicon/favicon-16x16.png' %}">
+        <link rel="manifest" href="{% static 'screenx/favicon/site.webmanifest' %}">
+        <link rel="mask-icon" href="{% static 'screenx/favicon/safari-pinned-tab.svg' %}" color="#5bbad5">
+        <meta name="msapplication-TileColor" content="#da532c">
+        <meta name="theme-color" content="#ffffff">
+        
+        <title>{% if title%}{{title}} - {% endif %}ScreenX</title>
+
+        {% block extra_css %}{% endblock %}
+    </head>
+    {% endblock %}
+
+    {% block body %}
+    <body>
+        
+        {% block body_content %}
+            {% csrf_token %}
+            <div id="content" class="container-fluid">
+                {% block container %}
+                    <div id="app"></div>
+                {% endblock %}
+            </div>
+
+
+        </div>
+        {% endblock %}
+
+        {% block foot %}
+            <footer class="footer ecbd-background">
+                <div class="container d-flex align-items-end justify-content-center flex-wrap">
+                </div>
+
+            </footer>
+        {% endblock %}
+
+        <script src="{% static 'screenx/fontawesome/solid.min.js' %}"></script>
+        <script src="{% static 'screenx/fontawesome/regular.min.js' %}"></script>
+        <script src="{% static 'screenx/fontawesome/light.min.js' %}"></script>
+        <script src="{% static 'screenx/fontawesome/duotone.min.js' %}"></script>
+        <!-- <script src="{% static 'screenx/fontawesome/custom.min.js' %}"></script> -->
+        <script src="{% static 'screenx/fontawesome/fontawesome.min.js' %}"></script>
+        <script>
+            FontAwesome.config.autoReplaceSvg = "nest";
+            document.navigation = {{ navigation_json | safe }};
+            document.user = {{ user_json | safe }};
+            document.URLS = {
+                "login": "{% url 'login' %}",
+                "logout": "{% url 'logout' %}",
+                "profile": "{% url 'profile' %}",
+                "structure": "{% static 'sxcm/structures' %}",
+                "bigrequest": "{% url 'bigrequest' %}" ,
+                "getAttachment": "{% url 'get-attachment' '0000' %}",
+                "attachments": "{% url 'attachments' %}",
+                'userdata': "{% url 'userdata' %}",
+                {% for k, v in urls.items %}"{{k}}": "{{v}}",
+                {% endfor %}
+            };
+            document.messages = {{ messages_js | safe }};
+            {% if js_data %}
+                {% for k, v in js_data.items %}
+                    document.{{k}} = {{v|safe}};
+                {% endfor %}
+            {% endif %}
+        </script>
+
+        {% block extra_js %}
+        {% endblock extra_js%}
+
+        {% if bundle %}
+            {% render_bundle bundle %}
+        {% endif %}
+
+        {% block loading %}
+        {% endblock loading %}
+
+    </body>
+    {% endblock %}
+
+</html>
+{% endblock %}

@@ -1,24 +1,43 @@
-from django.contrib.auth import get_user_model, authenticate, login
+from django.contrib.auth import authenticate, login
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from . import models
 from . import forms
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from django.urls import re_path, path
-from django.urls import reverse, reverse_lazy
+from django.urls import path
+from django.urls import reverse
 from django.http import HttpResponseRedirect
 
-# Register your models here.
-admin.site.register(models.Organization)
 
-@admin.register(models.User)
+class ScreenxAdminSite(admin.AdminSite):
+    site_title = 'ScreenX admin'
+
+    site_header = 'ScreenX administration'
+
+    index_title = ''
+
+
+admin_site = ScreenxAdminSite()
+
+admin_site.register(models.Organization)
+
+
+def become_user(req, username):
+    ausr = authenticate(req, username=username)
+    if ausr:
+        login(req, ausr)
+    return HttpResponseRedirect("/")
+
+
+@admin.register(models.User, site=admin_site)
 class ScreenxUserAdmin(UserAdmin):
     # auth.forms.UserChangeForm uses auth.User so we should use our UserForm
     form = forms.UserChangeForm
 
     list_display = (
-        'username', 'email', 'first_name', 'last_name', 'is_staff', 'is_active', 'get_organizations', 'user_actions', 'last_login'
+        'username', 'email', 'first_name', 'last_name', 'is_staff',
+        'is_active', 'get_organizations', 'user_actions', 'last_login'
     )
 
     def get_queryset(self, request):
@@ -52,9 +71,3 @@ class ScreenxUserAdmin(UserAdmin):
                 'become_user/<str:username>', become_user, name="become_user"
             ), *super().get_urls()
         ]
-
-def become_user(req, username):
-    ausr = authenticate(req, username=username)
-    if ausr:
-        login(req, ausr)
-    return HttpResponseRedirect("/")

@@ -34,14 +34,15 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'screenx',
     'django.contrib.admin',
+    # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'webpack_loader',
-    'screenx',
     'sxassay.apps.AssayConfig',
     'sxcm.apps.CompoundManagementConfig',
     'sxcurves.apps.SxcurvesConfig',
