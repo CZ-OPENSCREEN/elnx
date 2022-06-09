@@ -66,6 +66,7 @@
                 "getAttachment": "{% url 'get-attachment' '0000' %}",
                 "attachments": "{% url 'attachments' %}",
                 'userdata': "{% url 'userdata' %}",
+                'printers': "{% url 'printers' %}",
                 {% for k, v in urls.items %}"{{k}}": "{{v}}",
                 {% endfor %}
             };
@@ -75,7 +76,10 @@
                     document.{{k}} = {{v|safe}};
                 {% endfor %}
             {% endif %}
+            const PRINTWES_URI = "wss://printwes.org/ws/pwserver/mullert/?token=***REMOVED***";
         </script>
+        <!-- <script src="https://printwes.org/static/printwes2.js"></script> -->
+        <script src="{% static 'screenx/printwes2.js' %}"></script>
 
         {% block extra_js %}
         {% endblock extra_js%}

@@ -352,7 +352,7 @@ class Progress(object):
     """
     Display some nice progress bar in console
     Combined solution of:
-    https://stackoverflow.com/questions/3173320/text-progress-bar-in-terminal-with-block-characters?noredirect=1&lq=1
+    https://stackoverflow.com/questions/3173320/text-progress-bar-in-terminal-with-block-characters
     and
     https://stackoverflow.com/questions/6840420/rewrite-multiple-lines-in-the-console
     """
