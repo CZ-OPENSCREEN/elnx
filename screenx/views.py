@@ -3,6 +3,7 @@ import os
 import tempfile
 import abc
 import shutil
+import io
 # import gzip
 from collections import OrderedDict
 
@@ -21,6 +22,7 @@ from django import forms as django_forms
 from django.core import exceptions
 from django.apps import apps
 from django.conf import settings
+from django.http.multipartparser import MultiPartParser
 
 from django_utils.urls import path as ppath
 
@@ -472,6 +474,7 @@ class BigRequest(View):
         key = req.POST.get("key")
         fpath = None
         d = req.POST.get("dir")
+        rewrite = bool(int(req.POST.get("rewrite", "0")))
         if key and d:
             fpath = os.path.join(tempfile.gettempdir(), d, f"{key}.json")
         else:
@@ -482,8 +485,10 @@ class BigRequest(View):
                 dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
                 if init:
                     if os.path.exists(dpath):
-                        return HttpResponseBadRequest(f"Name '{name}' already exists")
-                        # shutil.rmtree(dpath)
+                        if rewrite:
+                            shutil.rmtree(dpath)
+                        else:
+                            return HttpResponseBadRequest(f"Name '{name}' already exists")
                     os.mkdir(dpath)
                     return JsonResponse({"status": True})
                 fpath = os.path.join(dpath, f"{key}.json")
@@ -639,16 +644,26 @@ class UserData(View):
         res.sort()
         return JsonResponse({"items": res})
 
+    def put(self, req):
+        bio = io.BytesIO(req.body)
+        data, files = MultiPartParser(req.META, bio, []).parse()
+
+        return self.save_data(req, data, True)
+
     def post(self, req):
-        name = self.name(req.POST)
-        dtype = self.type(req.POST)
-        data = req.POST.get("data")
+        return self.save_data(req, req.POST)
+
+    def save_data(self, req, data, overwrite=False):
+        name = self.name(data)
+        dtype = self.type(data)
+        data = data.get("data")
         if data is None:
             return HttpResponseBadRequest("No data supplied")
         udir = self.user_dir(req.user, dtype)
         try:
             self.item(name, path=udir)
-            return HttpResponseBadRequest(f"Name '{name}' already exist")
+            if not overwrite:
+                return HttpResponseBadRequest(f"Name '{name}' already exist")
         except exceptions.BadRequest:
             pass
         path = os.path.join(udir, f"{name}.json")
