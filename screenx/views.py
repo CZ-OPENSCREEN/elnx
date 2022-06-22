@@ -116,17 +116,29 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         ("json", ExportJSON),
     ])
 
+    def get(self, req, *args, **kwargs):
+        if len(req.accepted_types) == 1 and req.accepts("application/json"):
+            return JsonResponse(self.browse_data())
+        return super().get(req, *args, **kwargs)
+
     @classmethod
     def browse_cfg(cls):
         return {
             "model": cls.model._meta.model_name,
-            "idlist": reverse(f"{cls.app_namespace}:idlist"),
-            "getObjects": reverse(f"api:{cls.model.__name__}-list"),
-            "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
-            "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-            "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
-            "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-            "export": reverse(f"{cls.app_namespace}:export"),
+            "urls": {
+                "idlist": reverse(f"{cls.app_namespace}:idlist"),
+                "getObjects": reverse(f"api:{cls.model.__name__}-list"),
+                "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
+                "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
+                "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
+                "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
+                "export": reverse(f"{cls.app_namespace}:export"),
+                "batchEdit": reverse(f"{cls.app_namespace}:batch-edit"),
+                "add": reverse(f"{cls.app_namespace}:add"),
+                "edit": reverse(
+                    f"{cls.app_namespace}:edit", args=("0000", )
+                ),
+            },
             "rowComponent": cls.row_component,
             "detailComponent": cls.detail_component,
             # "browseView": getattr(cls, "browse_view"),
@@ -137,11 +149,6 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "detailInclude": cls.detail_include,
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
-            "batchEdit": reverse(f"{cls.app_namespace}:batch-edit"),
-            "add": reverse(f"{cls.app_namespace}:add"),
-            "edit": reverse(
-                f"{cls.app_namespace}:edit", args=("0000", )
-            ),
             "prefilters": cls.prefilters,
             "exports": [
                 {
@@ -152,28 +159,65 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             ] if cls.serializer else None
         }
 
-    @classmethod
-    def default_context(cls):
-        context = {
-            "bundle": cls.bundle,
-            "js_data": {
-                "browseCfg": dumps(cls.browse_cfg()),
-                "actionsLinks": dumps(cls.actions_links),
-                "addRedirect": dumps(cls.add_redirect),
-            },
-            "urls": {
-                "attachment": reverse("get-attachment", args=("0000",)),
-                "add": reverse(f"{cls.app_namespace}:add"),
-                "edit": reverse(f"{cls.app_namespace}:edit", kwargs={'pk': '0000'}),
-            },
-            "title": f"{cls.model._meta.model_name.capitalize()} browse",
-        }
-        return context
+    # @classmethod
+    # def default_context(cls):
+    #     # context = {
+    #     #     "bundle": cls.bundle,
+    #     #     "js_data": {
+    #     #         "browseCfg": dumps(cls.browse_cfg()),
+    #     #         "actionsLinks": dumps(cls.actions_links),
+    #     #         "addRedirect": dumps(cls.add_redirect),
+    #     #     },
+    #     #     "urls": {
+    #     #         "attachment": reverse("get-attachment", args=("0000",)),
+    #     #         "add": reverse(f"{cls.app_namespace}:add"),
+    #     #         "edit": reverse(f"{cls.app_namespace}:edit", kwargs={'pk': '0000'}),
+    #     #     },
+    #     #     "title": f"{cls.model._meta.model_name.capitalize()} browse",
+    #     # }
+    #     # return context
+    #     return {
+    #         "bundle": cls.bundle,
+    #         "title": f"{cls.model._meta.model_name.capitalize()} browse",
+    #     }
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context.update(self.default_context())
-        return context
+        # context = super().get_context_data(**kwargs)
+        # context.update(self.default_context())
+        # return context
+        return {
+            "bundle": self.bundle,
+            "title": f"{self.model._meta.model_name.capitalize()} browse",
+        }
+
+    @classmethod
+    def browse_data(cls):
+        return {
+            "cfg": cls.browse_cfg(),
+            "actionsLinks": cls.actions_links,
+            "addRedirect": cls.add_redirect,
+        }
+
+    @classmethod
+    def detail_data(cls, req, pk):
+        query = cls.get_object(pk)
+        data = cls.serializer(
+            query.first(),
+            include=cls.detail_include,
+            exclude=cls.detail_exclude,
+        ).data
+
+        labels = {}
+        for field in cls.model._meta.fields:
+            labels[field.name] = field.verbose_name or field.name
+
+        return {
+            "object": data,
+            "labels": labels,
+            "parameters": {k: v for k, v in req.GET.items()},
+            "cfg": cls.browse_cfg(),
+            # "detailComponent": cls.detail_component,
+        }
 
     @classmethod
     def urls(cls):
@@ -213,34 +257,34 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
 
     @classmethod
     def detail(cls, req, create=False, **kwargs):
-        if not create:
-            query = cls.get_object(kwargs["pk"])
-            # query = cls.model.objects.filter(pk=kwargs["pk"])
-            # if not query.count():
-            #     raise Http404
+        # if not create:
+        #     query = cls.get_object(kwargs["pk"])
+        #     # query = cls.model.objects.filter(pk=kwargs["pk"])
+        #     # if not query.count():
+        #     #     raise Http404
 
-        context = cls.default_context()
-        context.update({"bundle": "detail"})
-        # if cls.serializer:
-        if create:
-            data = cls.serializer(include=cls.detail_include).data
-            data = cls.add_fields_to_not_created_object(data)
-        else:
-            data = cls.serializer(
-                query.first(),
-                include=cls.detail_include,
-                exclude=cls.detail_exclude,
-            ).data
+        # context = cls.default_context()
+        # context.update({"bundle": "detail"})
+        # # if cls.serializer:
+        # if create:
+        #     data = cls.serializer(include=cls.detail_include).data
+        #     data = cls.add_fields_to_not_created_object(data)
+        # else:
+        #     data = cls.serializer(
+        #         query.first(),
+        #         include=cls.detail_include,
+        #         exclude=cls.detail_exclude,
+        #     ).data
 
-        labels = {}
-        for field in cls.model._meta.fields:
-            labels[field.name] = field.verbose_name or field.name
+        # labels = {}
+        # for field in cls.model._meta.fields:
+        #     labels[field.name] = field.verbose_name or field.name
 
-        context["js_data"].update({
-            "object": json.dumps(data),
-            "labels": json.dumps(labels),
-            "parameters": {k: v for k, v in req.GET.items()},
-        })
+        # context["js_data"].update({
+        #     "object": json.dumps(data),
+        #     "labels": json.dumps(labels),
+        #     "parameters": {k: v for k, v in req.GET.items()},
+        # })
         # else:
         #     if create:
         #         context["js_data"].update({
@@ -251,26 +295,38 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         #         context["js_data"].update({
         #             "object": json.dumps(object)
         #         })
-        return TemplateResponse(req, cls.template_name, context)
 
-    @classmethod
-    def save_objects(cls, req):
-        if req.method != 'POST':
-            raise Exception()
-        json_objects = json.loads(req.POST["json_objects"])
-        # json_objects = json_req.get("json_objects", [])
-        saved_ids = []
-        if json_objects:  # and request.user.has_perm('app.add_model/edit')
-            for json_object in json_objects:
-                ob = cls.model.from_json(json_object)
-                ob.save()
-                saved_ids.append(ob.pk)
-        query = cls.model.objects.filter(pk__in=saved_ids)
-        res = cls.list_objects(query, [e for e in cls.enrich])
-        return JsonResponse({
-            "saved": True,
-            "json_objects": res
+        pk = kwargs.get("pk")
+        if len(req.accepted_types) == 1 and req.accepts("application/json"):
+            return JsonResponse(
+                cls.detail_data(req, pk)
+            )
+
+        obj = cls.get_object(kwargs["pk"]).first()
+
+        return TemplateResponse(req, cls.template_name, {
+            "bundle": "detail",
+            "title": f"{obj} detail"
         })
+
+    # @classmethod
+    # def save_objects(cls, req):
+    #     if req.method != 'POST':
+    #         raise Exception()
+    #     json_objects = json.loads(req.POST["json_objects"])
+    #     # json_objects = json_req.get("json_objects", [])
+    #     saved_ids = []
+    #     if json_objects:  # and request.user.has_perm('app.add_model/edit')
+    #         for json_object in json_objects:
+    #             ob = cls.model.from_json(json_object)
+    #             ob.save()
+    #             saved_ids.append(ob.pk)
+    #     query = cls.model.objects.filter(pk__in=saved_ids)
+    #     res = cls.list_objects(query, [e for e in cls.enrich])
+    #     return JsonResponse({
+    #         "saved": True,
+    #         "json_objects": res
+    #     })
 
     @classmethod
     def batch_edit_form(cls):
@@ -729,3 +785,18 @@ class HomeView(TemplateView):
         res["bundle"] = "home"
 
         return res
+
+
+def get_urls(req):
+    urls = json.loads(req.GET["urls"])
+    res = []
+    for u in urls:
+        name, args, kwargs = u[0], None, None
+        if len(u) > 1:
+            args = (*u[1], )
+        if len(u) > 2:
+            kwargs = u[2]
+        res.append(reverse(name, args=args, kwargs=kwargs))
+    return JsonResponse({
+        "urls": res
+    })
