@@ -20,6 +20,7 @@ from django.contrib.contenttypes import models as ctt_models
 from django.template.response import TemplateResponse
 from django import forms as django_forms
 from django.core import exceptions
+from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
@@ -150,6 +151,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "fields": cls.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
             "prefilters": cls.prefilters,
+            "addRedirect": cls.add_redirect,
             "exports": [
                 {
                     "name": e.name,
@@ -791,12 +793,17 @@ def get_urls(req):
     urls = json.loads(req.GET["urls"])
     res = []
     for u in urls:
+        if isinstance(u, str):
+            u = [u]
         name, args, kwargs = u[0], None, None
         if len(u) > 1:
-            args = (*u[1], )
+            args = (*(u[1] or []), )
         if len(u) > 2:
             kwargs = u[2]
-        res.append(reverse(name, args=args, kwargs=kwargs))
+        try:
+            res.append(reverse(name, args=args, kwargs=kwargs))
+        except NoReverseMatch:
+            res.append(None)
     return JsonResponse({
         "urls": res
     })
