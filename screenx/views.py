@@ -32,8 +32,7 @@ from api.renderers import ScreenxJSONEncoder
 from . import forms, models as screenx_models
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
-from .edit import EditViewBase
-from .utils import dumps
+from .edit import EditViewBase, ScreenxView
 
 
 User = get_user_model()
@@ -58,9 +57,8 @@ class Login(View):
         })
 
 
-class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
+class Browse(ScreenxView, ExportMixin, FilterMixin):
 
-    template_name = "base.html"
     bundle = "browse"
 
     @abc.abstractmethod
@@ -117,10 +115,9 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         ("json", ExportJSON),
     ])
 
-    def get(self, req, *args, **kwargs):
-        if len(req.accepted_types) == 1 and req.accepts("application/json"):
-            return JsonResponse(self.browse_data())
-        return super().get(req, *args, **kwargs)
+    @property
+    def title(self):
+        return f"{self.model._meta.model_name.capitalize()} browse"
 
     @classmethod
     def browse_cfg(cls):
@@ -161,39 +158,8 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             ] if cls.serializer else None
         }
 
-    # @classmethod
-    # def default_context(cls):
-    #     # context = {
-    #     #     "bundle": cls.bundle,
-    #     #     "js_data": {
-    #     #         "browseCfg": dumps(cls.browse_cfg()),
-    #     #         "actionsLinks": dumps(cls.actions_links),
-    #     #         "addRedirect": dumps(cls.add_redirect),
-    #     #     },
-    #     #     "urls": {
-    #     #         "attachment": reverse("get-attachment", args=("0000",)),
-    #     #         "add": reverse(f"{cls.app_namespace}:add"),
-    #     #         "edit": reverse(f"{cls.app_namespace}:edit", kwargs={'pk': '0000'}),
-    #     #     },
-    #     #     "title": f"{cls.model._meta.model_name.capitalize()} browse",
-    #     # }
-    #     # return context
-    #     return {
-    #         "bundle": cls.bundle,
-    #         "title": f"{cls.model._meta.model_name.capitalize()} browse",
-    #     }
-
-    def get_context_data(self, **kwargs):
-        # context = super().get_context_data(**kwargs)
-        # context.update(self.default_context())
-        # return context
-        return {
-            "bundle": self.bundle,
-            "title": f"{self.model._meta.model_name.capitalize()} browse",
-        }
-
     @classmethod
-    def browse_data(cls):
+    def init_data(cls):
         return {
             "cfg": cls.browse_cfg(),
             "actionsLinks": cls.actions_links,
@@ -259,45 +225,6 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
 
     @classmethod
     def detail(cls, req, create=False, **kwargs):
-        # if not create:
-        #     query = cls.get_object(kwargs["pk"])
-        #     # query = cls.model.objects.filter(pk=kwargs["pk"])
-        #     # if not query.count():
-        #     #     raise Http404
-
-        # context = cls.default_context()
-        # context.update({"bundle": "detail"})
-        # # if cls.serializer:
-        # if create:
-        #     data = cls.serializer(include=cls.detail_include).data
-        #     data = cls.add_fields_to_not_created_object(data)
-        # else:
-        #     data = cls.serializer(
-        #         query.first(),
-        #         include=cls.detail_include,
-        #         exclude=cls.detail_exclude,
-        #     ).data
-
-        # labels = {}
-        # for field in cls.model._meta.fields:
-        #     labels[field.name] = field.verbose_name or field.name
-
-        # context["js_data"].update({
-        #     "object": json.dumps(data),
-        #     "labels": json.dumps(labels),
-        #     "parameters": {k: v for k, v in req.GET.items()},
-        # })
-        # else:
-        #     if create:
-        #         context["js_data"].update({
-        #             "object": json.dumps(cls.model().as_json())
-        #         })
-        #     else:
-        #         object = cls.list_objects(query, [e for e in cls.enrich])[0]
-        #         context["js_data"].update({
-        #             "object": json.dumps(object)
-        #         })
-
         pk = kwargs.get("pk")
         if len(req.accepted_types) == 1 and req.accepts("application/json"):
             return JsonResponse(
@@ -310,25 +237,6 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             "bundle": "detail",
             "title": f"{obj} detail"
         })
-
-    # @classmethod
-    # def save_objects(cls, req):
-    #     if req.method != 'POST':
-    #         raise Exception()
-    #     json_objects = json.loads(req.POST["json_objects"])
-    #     # json_objects = json_req.get("json_objects", [])
-    #     saved_ids = []
-    #     if json_objects:  # and request.user.has_perm('app.add_model/edit')
-    #         for json_object in json_objects:
-    #             ob = cls.model.from_json(json_object)
-    #             ob.save()
-    #             saved_ids.append(ob.pk)
-    #     query = cls.model.objects.filter(pk__in=saved_ids)
-    #     res = cls.list_objects(query, [e for e in cls.enrich])
-    #     return JsonResponse({
-    #         "saved": True,
-    #         "json_objects": res
-    #     })
 
     @classmethod
     def batch_edit_form(cls):
@@ -407,7 +315,7 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
                                 getattr(obj, accesssor).remove(*query)
                         else:
                             update[k] = v
-                # query.update(**update)
+                query.update(**update)
                 return JsonResponse({
                     "status": True,
                 })
@@ -440,13 +348,6 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
         if cls.edit_class:
             return cls.edit_class
         else:
-            # ModelForm = type()
-            # class ModelForm(django_forms.ModelForm):
-
-            #     class Meta:
-            #         model = cls.model
-            #         exclude = []
-
             return type(
                 f"Edit{cls.model._meta.model_name.capitalize()}",
                 (EditViewBase, ),
@@ -458,37 +359,59 @@ class Browse(TemplateView, abc.ABC, ExportMixin, FilterMixin):
             )
 
 
-class ProfileUpdate(UpdateView):
+class ProfileUpdate(ScreenxView):
 
-    template_name = "base.html"
-    model = User
+    bundle = "profile"
+    title = "User profile"
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        form = ctx["form"]
-        ctx["js_data"] = {
-            "form": forms.ScreenxSerializer(form, True).serialize()
-        }
-        ctx["bundle"] = "profile"
-        return ctx
+    # def get_context_data(self, **kwargs):
+    #     ctx = super().get_context_data(**kwargs)
+    #     form = ctx["form"]
+    #     ctx["js_data"] = {
+    #         "form": forms.ScreenxSerializer(form, True).serialize()
+    #     }
+    #     ctx["bundle"] = "profile"
+    #     return ctx
 
-    def get_object(self):
-        return self.request.user
-
-    def get_form(self):
-        form = super().get_form()
+    def init_data(self):
+        form = forms.UserForm(instance=self.request.user)
         form.fields["username"].disabled = True
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        return form
+        return {
+            "form": forms.ScreenxSerializer(form, True).get_result()
+        }
 
-    def form_valid(self, form):
-        ret = super().form_valid(form)
-        msgs(self.request, "Profile was updated")
-        return ret
+    # def get_object(self):
+    #     return self.request.user
+
+    # def get_form(self):
+    #     form = super().get_form()
+    #     form.fields["username"].disabled = True
+    #     form.fields["username"].help_text = ""
+    #     form.fields["username"].required = False
+    #     form.fields["email"].disabled = True
+    #     return form
+
+    def post(self, req):
+        form = forms.UserForm(req.POST, instance=self.request.user)
+        if form.is_valid():
+            form.save()
+            return JsonResponse({
+                "status": True    
+            })
+        else:
+            return JsonResponse({
+                "form": forms.ScreenxSerializer(form).get_result()
+            })
+
+    # def form_valid(self, form):
+    #     ret = super().form_valid(form)
+    #     msgs(self.request, "Profile was updated")
+    #     return ret
 
 
 class BigRequest(View):

@@ -6,46 +6,66 @@ from django.http import JsonResponse, Http404
 from django.contrib import messages
 
 from screenx.forms import ScreenxSerializer
-from screenx.utils import dumps
+# from screenx.utils import dumps
 
 from api.renderers import ScreenxJSONEncoder
 
 
-class EditViewBase(abc.ABC, TemplateView):
+class ScreenxView(abc.ABC, TemplateView):
 
     template_name = "base.html"
+
+    @property
+    @abc.abstractmethod
+    def bundle(self):
+        pass
+
+    title = "ScreenX"
+
+    def init_data(self):
+        return {}
+
+    def get(self, req, *args, **kwargs):
+        if len(req.accepted_types) == 1 and req.accepts("application/json"):
+            return JsonResponse(self.init_data(), encoder=ScreenxJSONEncoder)
+        return super().get(req, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        res = super().get_context_data(**kwargs)
+        res["bundle"] = self.bundle
+        res["title"] = self.title
+        return res
+
+
+class EditViewBase(ScreenxView):
+
     bundle = "edit_object"
     pk_field = "pk"
     form = None
     form_initial = None
     app_namespace = None
 
+    @property
     @abc.abstractmethod
     def model(self):
         return
 
-    def get_context_data(self, **kwargs):
-        res = super().get_context_data(**kwargs)
-        res["bundle"] = self.bundle
-        res["title"] = f"{'Edit' if self.object else 'Add'} {self.model._meta.model_name}"
+    @property
+    def title(self):
+        return f"{'Edit' if self.object else 'Add'} {self.model._meta.model_name}"
+
+    def init_data(self):
         self.form_instance = self.form(instance=self.object, initial=self.form_initial)
         form = ScreenxSerializer(self.form_instance).get_result()
-        res["js_data"] = {
-            "form": dumps(form),
-            "pk": dumps(getattr(self.object, self.pk_field) if self.object else None),
-            "model_name": dumps(self.model._meta.verbose_name),
+        return {
+            "form": form,
+            "objectId": getattr(self.object, self.pk_field) if self.object else None,
+            "modelName": self.model._meta.verbose_name,
+            "appNamespace": self.app_namespace,
+            "urlCreate": reverse(f"{self.app_namespace}:add"),
+            "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
+            "objectLabel": str(self.object) if self.object else None,
         }
-        res["urls"] = {
-            "add": reverse(f"{self.app_namespace}:add"),
-            "detail": reverse(
-                f"{self.app_namespace}:detail", args=("0000", )
-            ),
-            "edit": reverse(
-                f"{self.app_namespace}:edit", args=("0000", )
-            ),
-            "browse": reverse(f"{self.app_namespace}:browse"),
-        }
-        return res
 
     def serialize_form(self, data=None):
         return {
@@ -66,10 +86,10 @@ class EditViewBase(abc.ABC, TemplateView):
             return
         messages.success(
             self.request,
-            f"{self.object.pk}: {self.object.name} {'created' if pk_is_none else 'modified'}"
+            f"{self.object.pk}: {str(self.object)} {'created' if pk_is_none else 'modified'}"
         )
 
-    def get(self, req, pk=None):
+    def get_object(self, pk):
         self.object = None
         if pk:
             try:
@@ -77,11 +97,8 @@ class EditViewBase(abc.ABC, TemplateView):
             except self.model.DoesNotExist:
                 raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
-        if len(req.accepted_types) == 1 and req.accepts("application/json"):
-            return JsonResponse(
-                self.serialize_form(),
-                encoder=ScreenxJSONEncoder,
-            )
+    def get(self, req, pk=None):
+        self.get_object(pk)
         return super().get(req)
 
     def validate_form(self, form):

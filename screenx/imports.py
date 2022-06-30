@@ -9,12 +9,13 @@ from contextlib import ExitStack
 
 from django.apps import apps
 from django.utils import timezone
-from django.views.generic import TemplateView
+# from django.views.generic import TemplateView
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.conf import settings
 from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
 
+from screenx.views import ScreenxView
 from .utils import ImportFiles
 
 
@@ -73,18 +74,27 @@ class ScreenxImport(abc.ABC):
         }
 
 
-class Import(TemplateView):
+class Import(ScreenxView):
     template_name = "base.html"
+    bundle = "import"
+    title = "Import"
 
-    def get_context_data(self, **kwargs):
-        res = super().get_context_data(**kwargs)
-        res["bundle"] = "import"
+    def init_data(self):
         i = ImportFiles(self.request.user)
-        res["js_data"] = {
-            "upload_files": json.dumps(i.get_all() or {}),
+        return {
+            "uploadFiles": i.get_all() or {},
             "imports": [si.config() for si in settings.SCREENX_IMPORT]
         }
-        return res
+
+    # def get_context_data(self, **kwargs):
+    #     res = super().get_context_data(**kwargs)
+    #     res["bundle"] = "import"
+    #     i = ImportFiles(self.request.user)
+    #     res["js_data"] = {
+    #         "upload_files": json.dumps(i.get_all() or {}),
+    #         "imports": [si.config() for si in settings.SCREENX_IMPORT]
+    #     }
+    #     return res
 
     def import_files(self, user, obj, params):
         i = ImportFiles(user)
