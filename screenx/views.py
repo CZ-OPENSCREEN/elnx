@@ -1,38 +1,24 @@
 import json
 import os
 import tempfile
-import abc
 import shutil
 import io
-# import gzip
-from collections import OrderedDict
 
 from django.http import (
-    JsonResponse, HttpResponse, Http404, HttpResponseBadRequest
+    JsonResponse, HttpResponse, HttpResponseBadRequest
 )
-from django.views.generic import TemplateView, UpdateView, View
+from django.views.generic import TemplateView, View  # , UpdateView
 from django.urls import reverse, reverse_lazy  # , path
-from django.db import models
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
-from django.contrib.messages import success as msgs
-from django.contrib.contenttypes import models as ctt_models
-from django.template.response import TemplateResponse
-from django import forms as django_forms
 from django.core import exceptions
 from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
 
-from django_utils.urls import path as ppath
-
-from api.renderers import ScreenxJSONEncoder
-
 from . import forms, models as screenx_models
-from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
-from .filters import FilterMixin
-from .edit import EditViewBase, ScreenxView
+from .base import ScreenxView
 
 
 User = get_user_model()
@@ -55,308 +41,6 @@ class Login(View):
         return JsonResponse({
             "result": True,
         })
-
-
-class Browse(ScreenxView, ExportMixin, FilterMixin):
-
-    bundle = "browse"
-
-    @abc.abstractmethod
-    def model(self):
-        pass
-
-    @abc.abstractmethod
-    def serializer(self):
-        pass
-
-    edit_class = None
-
-    app_namespace = None
-    row_component = "Default"
-    detail_component = "DetailComponent"
-    pre_pagination_component = None
-    post_pagination_component = None
-
-    browse_include = []
-    browse_exclude = []
-    detail_include = []
-    detail_exclude = []
-
-    export_include = []
-    export_exclude = []
-    export_batch_size = 1000
-
-    filters = {}
-    prefilters = []
-
-    batch_extra_fields = []
-    batch_exclude = []
-
-    edit_extra_fields = []
-    edit_exclude = []
-
-    # specify fields for fulltext search. If empty, all CharFields will be taken.
-    fulltext_fields = []
-
-    # transfer ID list as fingerprint - efficient for large lists !BUT! Must be ordered by ID
-    idlist_fp = True
-
-    # add some extra links in 'Actions' menu
-    actions_links = [
-        # (label, href), ...
-    ]
-
-    # whether to redirect for adding new object or use embedded form
-    add_redirect = False
-
-    exports = OrderedDict([
-        ("csv", ExportCSV),
-        ("excel", ExportXLS),
-        ("json", ExportJSON),
-    ])
-
-    @property
-    def title(self):
-        return f"{self.model._meta.model_name.capitalize()} browse"
-
-    @classmethod
-    def browse_cfg(cls):
-        return {
-            "model": cls.model._meta.model_name,
-            "urls": {
-                "idlist": reverse(f"{cls.app_namespace}:idlist"),
-                "getObjects": reverse(f"api:{cls.model.__name__}-list"),
-                "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
-                "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-                "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
-                "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-                "export": reverse(f"{cls.app_namespace}:export"),
-                "batchEdit": reverse(f"{cls.app_namespace}:batch-edit"),
-                "add": reverse(f"{cls.app_namespace}:add"),
-                "edit": reverse(
-                    f"{cls.app_namespace}:edit", args=("0000", )
-                ),
-            },
-            "rowComponent": cls.row_component,
-            "detailComponent": cls.detail_component,
-            # "browseView": getattr(cls, "browse_view"),
-            "prePaginationComponent": cls.pre_pagination_component,
-            "postPaginationComponent": cls.post_pagination_component,
-            "include": cls.browse_include,
-            "exclude": cls.browse_exclude,
-            "detailInclude": cls.detail_include,
-            "fields": cls.model.fields(),
-            "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
-            "prefilters": cls.prefilters,
-            "addRedirect": cls.add_redirect,
-            "exports": [
-                {
-                    "name": e.name,
-                    "label": e.label,
-                    "streaming": e.streaming,
-                } for e in cls.exports.values()
-            ] if cls.serializer else None
-        }
-
-    @classmethod
-    def init_data(cls):
-        return {
-            "cfg": cls.browse_cfg(),
-            "actionsLinks": cls.actions_links,
-            "addRedirect": cls.add_redirect,
-        }
-
-    @classmethod
-    def detail_data(cls, req, pk):
-        query = cls.get_object(pk)
-        data = cls.serializer(
-            query.first(),
-            include=cls.detail_include,
-            exclude=cls.detail_exclude,
-        ).data
-
-        labels = {}
-        for field in cls.model._meta.fields:
-            labels[field.name] = field.verbose_name or field.name
-
-        return {
-            "object": data,
-            "labels": labels,
-            "parameters": {k: v for k, v in req.GET.items()},
-            "cfg": cls.browse_cfg(),
-            # "detailComponent": cls.detail_component,
-        }
-
-    @classmethod
-    def urls(cls):
-        Edit = cls.get_edit_class()
-        return [
-            ppath("", cls.as_view(), name="browse"),
-            # ppath("objects", cls.get_objects, name="get-objects"),
-            ppath("idlist", cls.idlist, name="idlist"),
-            ppath("filter/<str:name>", cls.filter, name="filter"),
-            ppath("filters", cls.get_filters, name="get-filters"),
-            ppath("sort/<str:name>", cls.sort_records, name="sort"),
-            ppath("<int:pk>", cls.detail, name="detail"),
-            ppath("export", cls.export, name="export"),
-            ppath("batch_edit", cls.batch_edit, name="batch-edit"),
-            ppath("add", Edit.as_view(), name="add"),
-            ppath("<str:pk>/edit", Edit.as_view(), name="edit"),
-            ppath("cfg", cls.get_cfg, name="get-cfg"),
-        ]
-
-    @classmethod
-    def get_cfg(cls, req):
-        return JsonResponse(cls.browse_cfg())
-
-    @classmethod
-    def add_fields_to_not_created_object(cls, data):
-        return data
-
-    @classmethod
-    def get_object(cls, pk):
-        if isinstance(pk, list):
-            return cls.model.objects.filter(pk__in=pk)
-        else:
-            query = cls.model.objects.filter(pk=pk)
-            if not query.count():
-                raise Http404
-        return query
-
-    @classmethod
-    def detail(cls, req, create=False, **kwargs):
-        pk = kwargs.get("pk")
-        if len(req.accepted_types) == 1 and req.accepts("application/json"):
-            return JsonResponse(
-                cls.detail_data(req, pk)
-            )
-
-        obj = cls.get_object(kwargs["pk"]).first()
-
-        return TemplateResponse(req, cls.template_name, {
-            "bundle": "detail",
-            "title": f"{obj} detail"
-        })
-
-    @classmethod
-    def batch_edit_form(cls):
-        return cls._edit_form(
-            cls.batch_extra_fields, cls.batch_exclude,
-            forms.BatchModelMultipleField
-        )
-
-    @classmethod
-    def edit_form(cls):
-        return cls._edit_form(cls.edit_extra_fields, cls.edit_exclude)
-
-    @classmethod
-    def _edit_form(
-        cls, extra_fields=None, exclude=None, m2m_field=forms.ModelMultipleField
-    ):
-        fields = [*(extra_fields or [])]
-        # widgets = {}
-        field_classes = {}
-        exclude = set(exclude or [])
-        for f in cls.model._meta.fields:
-            if f.primary_key or not f.editable:
-                continue
-            if f.name in exclude:
-                continue
-            fields.append(f.name)
-            if isinstance(f, models.ForeignKey):
-                field_classes[f.name] = forms.ModelField
-
-        for m2m in cls.model._meta.many_to_many:
-            if m2m.name not in exclude:
-                fields.append(m2m.name)
-                field_classes[m2m.name] = m2m_field
-
-        Meta = type("Meta", (), {
-            "model": cls.model,
-            "fields": fields,
-            "field_classes": field_classes,
-        })
-
-        EditForm = type("EditForm", (django_forms.ModelForm, ), {
-            "Meta": Meta,
-        })
-
-        return EditForm
-
-    @classmethod
-    def batch_edit(cls, req):
-        Form = cls.batch_edit_form()
-        for f in Form.base_fields.values():
-            f.required = False
-        if req.method == "POST":
-            form = Form(req.POST)
-            pks = json.loads(req.POST["pks"])
-            query = cls.model.objects.filter(pk__in=pks)
-            if form.is_valid():
-                form_fields = set(Form.base_fields.keys())
-                set_fields = set()
-                for k in req.POST.keys():
-                    if k in form_fields:
-                        set_fields.add(k)
-
-                update = {}
-                for k, v in form.cleaned_data.items():
-                    if k in set_fields:
-                        desc = getattr(cls.model, k)  # M2M descriptor
-                        if isinstance(desc.field, models.ManyToManyField):
-                            if desc.reverse:
-                                accesssor = desc.field.attname
-                            else:
-                                accesssor = desc.field.remote_field.get_accessor_name()
-
-                            for obj in v.get("add", []):
-                                getattr(obj, accesssor).add(*query)
-                            for obj in v.get("remove", []):
-                                getattr(obj, accesssor).remove(*query)
-                        else:
-                            update[k] = v
-                query.update(**update)
-                return JsonResponse({
-                    "status": True,
-                })
-            else:
-                return JsonResponse({
-                    "form": forms.ScreenxSerializer(form).get_result(),
-                    "status": False,
-                })
-        else:
-            form = forms.ScreenxSerializer(Form()).get_result()
-            for n, f in form["fields"].items():
-                try:
-                    field = cls.model._meta.get_field(n)
-                    f["null"] = field.null
-                except exceptions.FieldDoesNotExist:
-                    f["null"] = False
-            return JsonResponse({
-                "form": form,
-            }, encoder=ScreenxJSONEncoder)
-
-    @classmethod
-    def sort_records(cls, req, name):
-        res = cls.get_filter(name)["sort"]()
-        return JsonResponse({
-            "sorted": res,
-        })
-
-    @classmethod
-    def get_edit_class(cls):
-        if cls.edit_class:
-            return cls.edit_class
-        else:
-            return type(
-                f"Edit{cls.model._meta.model_name.capitalize()}",
-                (EditViewBase, ),
-                {
-                    "model": cls.model,
-                    "form": cls.edit_form(),
-                    "app_namespace": cls.app_namespace,
-                }
-            )
 
 
 class ProfileUpdate(ScreenxView):
@@ -401,7 +85,7 @@ class ProfileUpdate(ScreenxView):
         if form.is_valid():
             form.save()
             return JsonResponse({
-                "status": True    
+                "status": True,
             })
         else:
             return JsonResponse({
