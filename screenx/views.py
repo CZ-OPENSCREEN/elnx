@@ -50,15 +50,6 @@ class ProfileUpdate(ScreenxView):
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
 
-    # def get_context_data(self, **kwargs):
-    #     ctx = super().get_context_data(**kwargs)
-    #     form = ctx["form"]
-    #     ctx["js_data"] = {
-    #         "form": forms.ScreenxSerializer(form, True).serialize()
-    #     }
-    #     ctx["bundle"] = "profile"
-    #     return ctx
-
     def init_data(self):
         form = forms.UserForm(instance=self.request.user)
         form.fields["username"].disabled = True
@@ -68,17 +59,6 @@ class ProfileUpdate(ScreenxView):
         return {
             "form": forms.ScreenxSerializer(form, True).get_result()
         }
-
-    # def get_object(self):
-    #     return self.request.user
-
-    # def get_form(self):
-    #     form = super().get_form()
-    #     form.fields["username"].disabled = True
-    #     form.fields["username"].help_text = ""
-    #     form.fields["username"].required = False
-    #     form.fields["email"].disabled = True
-    #     return form
 
     def post(self, req):
         form = forms.UserForm(req.POST, instance=self.request.user)
@@ -91,11 +71,6 @@ class ProfileUpdate(ScreenxView):
             return JsonResponse({
                 "form": forms.ScreenxSerializer(form).get_result()
             })
-
-    # def form_valid(self, form):
-    #     ret = super().form_valid(form)
-    #     msgs(self.request, "Profile was updated")
-    #     return ret
 
 
 class BigRequest(View):

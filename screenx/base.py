@@ -331,6 +331,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         return query
 
     @classmethod
+    @never_cache
     def detail(cls, req, create=False, **kwargs):
         pk = kwargs.get("pk")
         if len(req.accepted_types) == 1 and req.accepts("application/json"):
