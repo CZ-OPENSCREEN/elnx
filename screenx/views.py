@@ -2,7 +2,6 @@ import json
 import os
 import tempfile
 import shutil
-import io
 
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
@@ -15,10 +14,10 @@ from django.core import exceptions
 from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
-from django.http.multipartparser import MultiPartParser
 
 from . import forms, models as screenx_models
 from .base import ScreenxView
+from screenx import utils
 
 
 User = get_user_model()
@@ -285,8 +284,7 @@ class UserData(View):
         return JsonResponse({"items": res})
 
     def put(self, req):
-        bio = io.BytesIO(req.body)
-        data, files = MultiPartParser(req.META, bio, []).parse()
+        data = utils.parse_request_data(req)
 
         return self.save_data(req, data, True)
 

@@ -9,11 +9,13 @@ import mimetypes
 import datetime
 import curses
 import logging
+import io
 
 from django.apps import apps
 from django.http import JsonResponse
 from django.db import models, transaction, connections
 from django.conf import settings
+from django.http.multipartparser import MultiPartParser
 
 from api.renderers import ScreenxJSONEncoder
 
@@ -195,6 +197,12 @@ def model_autocomplete(req):
         "results": res,
         "count": count,
     })
+
+
+def parse_request_data(request):
+    bio = io.BytesIO(request.body)
+    data, files = MultiPartParser(request.META, bio, []).parse()
+    return data
 
 
 class ImportFiles(object):

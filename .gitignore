@@ -14,3 +14,6 @@ __pycache__
 
 .idea/*
 */management/commands/debug*.py
+
+# temp
+/vue_frontend_OLD
