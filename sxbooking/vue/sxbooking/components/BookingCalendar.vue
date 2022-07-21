@@ -26,6 +26,7 @@
                         color="primary" square text-color="white" style="margin: 0;"
                         :label="`${event.username}: ${event.label}`"
                         :style="getStyle(event)" clickable @click="modifyEvent(event)"
+                        v-bind="event.attrs"
                     />
                 </template>
             </template>
@@ -38,13 +39,21 @@
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
             <q-card>
-                <dialog-header>Book {{currentResource}} on {{new Date(selectedDay).toDateString()}}</dialog-header>
+                <dialog-header>Book {{currentResource}} on {{new Date(bookingData.date).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
-                        <input type="hidden" v-for="f in ['device', 'date']" v-bind="fieldCfg(f)">
-                        <q-input v-bind="fieldCfg('label')"></q-input>
-                        <div class="flex">
-                            <q-input v-bind="fieldCfg('start')" mask="time" :rules="['time']">
+                        <input type="hidden" v-for="f in ['device']" v-bind="fieldCfg(f)">
+                        <div class="row">
+                            <q-input class="col-6" v-bind="fieldCfg('date')">
+                                <template #prepend>
+                                    <q-btn flat round icon="fa fa-calendar" color="primary">
+                                        <q-popup-proxy cover>
+                                            <q-date v-model="bookingData.date" mask="YYYY-MM-DD"></q-date>
+                                        </q-popup-proxy>
+                                    </q-btn>
+                                </template>
+                            </q-input>
+                            <q-input class="col-6" v-bind="fieldCfg('start')" mask="time" :rules="['time']">
                                 <template #prepend>
                                     <q-btn round flat color="primary" icon="fa fa-clock">
                                         <q-popup-proxy cover>
@@ -57,13 +66,14 @@
                                     </q-btn>
                                 </template>
                             </q-input>
-                            <q-input
-                                v-bind="fieldCfg('duration')" step="0.1" class="col-grow"
-                            ></q-input>
-                                <!-- v-model.number="bookDetails.duration" label="Duration [hours]" type="number"
-                                min="0.1" step="0.1" -->
                         </div>
-                        <div class="flex justify-end">
+                        <div class="row">
+                            <q-input
+                                v-bind="fieldCfg('duration')" step="0.5" class="col-6"
+                            ></q-input>
+                            <q-input class="col-6" v-bind="fieldCfg('label')"></q-input>
+                        </div>
+                        <div class="flex justify-end q-mt-lg">
                             <q-btn label="Delete booking" color="secondary" @click="deleteEvent(bookingData.id)" v-if="bookingData.id" class="q-mr-md" />
                             <q-btn type="submit" :label="`${bookingData.id ? 'Modify' : 'Create'} booking`" color="primary" />
                         </div>
@@ -159,6 +169,7 @@
                     date: scope.timestamp.date,
                     start: scope.timestamp.time,
                 });
+                bookingErrors.value = getErrors();
             }
 
             function handleResponse(resp){
@@ -223,7 +234,9 @@
                         const evtDate = new Date(evt.date);
                         let start = evt.start;
                         let duration = evt.duration;
+                        const attrs = {};
                         if(evtDate < date){ // if event start previous day (s)
+                            attrs.icon = "fa fa-angle-left";
                             const [sh, sm] = parseTime(start);
                             start = "00:00";
                             const endDate = new Date( // compute end timestamp
@@ -235,14 +248,18 @@
 
                         // compute max duration - starting event start time, ends by end of this day
                         const [h, m] = parseTime(start);
-                        const maxDuration = (24 * 60) - (parseInt(h) * 60 + parseInt(m));
+                        const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
+                        if(duration > maxDuration){
+                            attrs["icon-right"] = "fa fa-angle-right";
+                        }
                         res.push({
                             left: scope.timeStartPosX(start),
-                            width: scope.timeDurationWidth(Math.min(maxDuration, duration * 60)),
+                            width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
                             label: evt.label,
                             username: evt.username,
                             event: evt,
                             resource: resId,
+                            attrs
                         });
                     }
                 }
@@ -255,6 +272,7 @@
                     date: selectedDay.value,
                     ...event.event,
                 });
+                bookingErrors.value = getErrors();
             }
 
             async function deleteEvent(id){

@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from django.views.generic import View
 from django.http import JsonResponse
-from django.db.models import Q
+# from django.db.models import Q
 from django.utils import timezone
 
 from screenx.base import ScreenxView
@@ -63,7 +63,7 @@ class BookingActions(View):
                 "userid": uid,
                 "date": bf.date().isoformat(),
                 "start": start_time.strftime("%H:%M"),
-                "duration": delta.seconds / 3600,
+                "duration": delta.total_seconds() / 3600,
                 "label": label,
                 "id": pk,
             })
