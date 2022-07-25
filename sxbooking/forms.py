@@ -14,7 +14,8 @@ class DeviceBookingForm(forms.ModelForm):
     class Meta:
         model = DeviceBooking
         fields = [
-            "label", "date", "start", "duration", "device", "booked_from", "booked_to", "user"
+            "label", "date", "start", "duration", "device", "booked_from", "booked_to", "user",
+            "experiment", "project", "type"
         ]
         widgets = {
             "device": forms.HiddenInput,
@@ -24,6 +25,8 @@ class DeviceBookingForm(forms.ModelForm):
         field_classes = {
             "device": ModelField,
             "user": ModelField,
+            "experiment": ModelField,
+            "project": ModelField,
         }
 
     def __init__(self, user=None, *args, **kwargs):
@@ -43,12 +46,28 @@ class DeviceBookingForm(forms.ModelForm):
         return q.count() == 0
 
     def clean(self):
+
+        d = self.cleaned_data
+        proj = d.get("project")
+        exp = d.get("experiment")
+
+        booking_type = DeviceBooking.BookingTypes.B
+        bt = d["type"]
+        if bt:
+            bt = DeviceBooking.BookingTypes[bt]
+        else:
+            bt = booking_type
+        if bt is booking_type and not proj:
+            self.add_error("project", self.fields["project"].error_messages["required"])
+
+        if exp and proj:
+            if exp.project_id != proj.pk:
+                self.add_error("experiment", "Experiment desn't belong to the project")
+
         try:
-            d = self.cleaned_data
             booked_from = datetime.datetime.combine(
                 d["date"], d["start"], timezone.get_current_timezone()
             )
-            print(datetime.timedelta(hours=d["duration"]), d["duration"])
             booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             if not self.check_device_available(d["device"], booked_from, booked_to, self.instance):
                 self.add_error("start", "Device is not available for this time")

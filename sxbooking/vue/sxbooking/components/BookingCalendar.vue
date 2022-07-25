@@ -1,16 +1,16 @@
 <template>
     <div class="q-pt-sm">
         <div class="q-mx-sm q-mb-sm q-gutter-sm flex items-center">
-            <q-btn label="< Back" @click="selectedDay=null" v-if="selectedDay !== null" />
+            <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" />
             <q-btn @click="goToday" label="Today" />
             <q-btn @click="goPrev" label="< Prev" />
             <q-btn @click="goNext" label="Next >" />
-            <span v-if="selectedDay" class="text-h6 q-ml-lg">{{new Date(selectedDay).toDateString()}}</span>
+            <span v-if="currentDay" class="text-h6 q-ml-lg">{{new Date(currentDay).toDateString()}}</span>
             <span v-else class="text-h6">{{monthLabel}}</span>
         </div>
         <q-calendar-resource
-            v-if="selectedDay"
-            v-model="selectedDay"
+            v-if="currentDay"
+            v-model="currentDay"
             v-model:model-resources="devices"
             resource-key="id" resource-label="label" ref="calendar"
             hour24-format :interval-minutes="60"
@@ -19,13 +19,13 @@
         >
             <template #resource-intervals="{scope}">
                 <template
-                  v-for="(event, index) in getEvents(scope)"
+                  v-for="(event, index) in getDayEvents(scope)"
                   :key="index"
                 >
                     <q-chip
                         color="primary" square text-color="white" style="margin: 0;"
                         :label="`${event.username}: ${event.label}`"
-                        :style="getStyle(event)" clickable @click="modifyEvent(event)"
+                        :style="dayEventStyle(event)" clickable @click="modifyEvent(event)"
                         v-bind="event.attrs"
                     />
                 </template>
@@ -33,9 +33,39 @@
         </q-calendar-resource>
         <q-calendar-month
             v-else :weekdays="[1,2,3,4,5,6,0]"
-            bordered ref="calendar" v-model="monthVal"
-            @click-day="clickDay" animated
-        ></q-calendar-month>
+            bordered ref="calendar" v-model="currentMonth"
+            @click-day="clickDay" animated :day-min-height="90"
+        >
+            <template #day="{scope: {timestamp}}">
+                <template v-for="evt in monthOverview(timestamp)" :key="timestamp">
+                    <!-- <div class="q-px-sm">
+                        Devices: {{evt.devices.length}} <br>
+                        Bookings: {{evt.bookings}} <br>
+                        Hours: {{evt.time}}
+                    </div> -->
+                    <div class="flex justify-around">
+                        <span>
+                            <q-icon name="fa fa-cog" color="primary" size="xs">
+                            </q-icon>
+                            {{evt.devices.length}}
+                            <q-tooltip>Devices</q-tooltip>
+                        </span>
+                        <span>
+                            <q-icon name="fa fa-hourglass-half" color="primary" size="xs">
+                            </q-icon>
+                            {{evt.time}}
+                            <q-tooltip>Total time [hours]</q-tooltip>
+                        </span>
+                        <span>
+                            <q-icon name="fa fa-calendar-day" color="primary" size="xs">
+                            </q-icon>
+                            {{evt.bookings}}
+                            <q-tooltip>Number of bookings</q-tooltip>
+                        </span>
+                    </div>
+                </template>
+            </template>
+        </q-calendar-month>
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
             <q-card>
@@ -73,6 +103,11 @@
                             ></q-input>
                             <q-input class="col-6" v-bind="fieldCfg('label')"></q-input>
                         </div>
+                        <model-autocomplete v-bind="fieldCfg('project')"></model-autocomplete>
+                        <model-autocomplete
+                            :disable="!bookingData.project?.value" v-bind="fieldCfg('experiment')"
+                            :prefilter="experimentPrefilter"
+                        ></model-autocomplete>
                         <div class="flex justify-end q-mt-lg">
                             <q-btn label="Delete booking" color="secondary" @click="deleteEvent(bookingData.id)" v-if="bookingData.id" class="q-mr-md" />
                             <q-btn type="submit" :label="`${bookingData.id ? 'Modify' : 'Create'} booking`" color="primary" />
@@ -88,15 +123,14 @@
 <style src="@quasar/quasar-ui-qcalendar/dist/QCalendarResource.min.css"></style>
 
 <script>
-    import {ref, watch, computed, toRefs} from "vue";
-    import {QCalendarMonth, QCalendarResource, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
-    import axios from "axios";
-    import {form} from "@maddogcz/djangoforms";
-    import {Cookies, Notify} from "quasar";
+    import {ref, computed, toRefs, watch} from "vue";
+    import {QCalendarMonth, QCalendarResource} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import DialogHeader from "/src/components/DialogHeader";
-    import {hasKey, urls} from "/src/utils";
+    import {hasKey} from "/src/utils";
+    import ModelAutocomplete from "/src/components/forms/ModelAutocomplete";
 
+    import {common, day, month} from "./composables";
 
     import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
     import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
@@ -104,208 +138,63 @@
     import '@quasar/quasar-ui-qcalendar/src/QCalendarResource.sass'
     export default {
         components: {
-            QCalendarMonth, QCalendarResource, DialogHeader
+            QCalendarMonth, QCalendarResource, DialogHeader, ModelAutocomplete
         },
         props: ["bookingForm"],
         setup(props){
             const {bookingForm} = toRefs(props);
-            const {data: bookingData, errors: bookingErrors, fieldCfg, getData, getErrors} = form(bookingForm);
-            bookingData.value = null;
-
-            const calendar = ref(null), selectedDay = ref(null);
-            const monthVal = ref(today())/*, bookTime = ref(null)*/;
-            const events = ref([]);
+            
+            const calendar = ref(null);
             const bookingFormEl = ref(null);
-            // bookDetails = ref(null),
-            const actionUrl = ref(""), actionIdUrl = ref(""), devices = ref([]);
-            const urlsPromise = urls(["booking:actions", ["booking:actions", ["0000"]], "booking:devices"]).then(([u, uid, dvcs])=>{
-                actionUrl.value = u;
-                actionIdUrl.value = uid;
-                axios.get(dvcs).then(({data})=>{
-                    devices.value = data.devices;
-                });
-            });
 
-            function goToday(){
-                calendar.value.moveToToday();
-            }
+            const {
+                devices, urlsPromise, goToday, goNext, goPrev
+            } = common(calendar);
 
-            function goNext(){
-                calendar.value.next();
-            }
+            const {
+                modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
+                data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
+                confirmBooking, modifyEvent, deleteEvent, currentResource
+            } = day(bookingForm, devices, bookingFormEl);
+            const {modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings} = month();
 
-            function goPrev(){
-                calendar.value.prev();
-            }
 
             function clickDay({scope}){
-                selectedDay.value = scope.timestamp.date;
+                currentDay.value = scope.timestamp.date;
             }
-
-            async function getBookings(day=null){
-                day = day === null ? selectedDay.value : day;
-                const res = await axios.get(actionUrl.value, {
-                    params: {
-                        day,
-                    }
-                });
-
-                events.value = res.data.bookings;
-            }
-
-            watch(selectedDay, function(val){
-                if(val){
-                    getBookings(val);
-                }
-                else{
-                    events.value = [];
-                }
-            }); 
-
-            function clickTime({scope}){
-                // bookTime.value = scope;
-                bookingData.value = getData({
-                    device: scope.resource.id,
-                    date: scope.timestamp.date,
-                    start: scope.timestamp.time,
-                });
-                bookingErrors.value = getErrors();
-            }
-
-            function handleResponse(resp){
-                if(resp.message){
-                    Notify.create({
-                        message: resp.message,
-                        type: resp.status ? "positive": "negative",
-                    })
-                }
-                if(resp.form && resp.form.errors && Object.keys(resp.form.errors).length){
-                    bookingErrors.value = getErrors(resp.form.errors);
-                }
-                if(resp.status){
-                    bookingData.value = null;
-                }
-                getBookings();
-            }
-
-            async function confirmBooking(){
-                const fd = new FormData(bookingFormEl.value);
-                let resp;
-                const bid = bookingData.value.id;
-                if(bid){
-                    resp = await axios.put(actionIdUrl.value.replace("0000", bid), fd, {
-                        headers: {
-                            "X-CSRFToken": Cookies.get("csrftoken"),
-                        }
-                    });
-                }
-
-                else{
-                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                    resp = await axios.post(actionUrl.value, fd);
-
-                }
-                await resp;
-                const data = resp.data;
-                handleResponse(data);
-            }
-
-            function getStyle(event){
-                return {
-                    position: 'absolute',
-                    background: 'white',
-                    left: `${event.left}px`,
-                    width: `${event.width}px`,
-                }
-            }
-
-            function parseTime(t){
-                const [, h, m] = t.match(/(\d+):(\d+)/);
-                return [parseInt(h), parseInt(m)];
-            }
-
-            function getEvents(scope){
-                const res = [];
-                const resId = scope.resource.id;
-                const resourceEvents = events.value[resId];
-                if(resourceEvents && resourceEvents.length){
-                    const date = new Date(selectedDay.value);
-                    for(const evt of resourceEvents){
-                        const evtDate = new Date(evt.date);
-                        let start = evt.start;
-                        let duration = evt.duration;
-                        const attrs = {};
-                        if(evtDate < date){ // if event start previous day (s)
-                            attrs.icon = "fa fa-angle-left";
-                            const [sh, sm] = parseTime(start);
-                            start = "00:00";
-                            const endDate = new Date( // compute end timestamp
-                                evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
-                            );
-                            // recompute duration starting this day
-                            duration = (endDate - date) / (1000 * 60 * 60);
-                        }
-
-                        // compute max duration - starting event start time, ends by end of this day
-                        const [h, m] = parseTime(start);
-                        const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
-                        if(duration > maxDuration){
-                            attrs["icon-right"] = "fa fa-angle-right";
-                        }
-                        res.push({
-                            left: scope.timeStartPosX(start),
-                            width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
-                            label: evt.label,
-                            username: evt.username,
-                            event: evt,
-                            resource: resId,
-                            attrs
-                        });
-                    }
-                }
-                return res
-            }
-
-            function modifyEvent(event){
-                bookingData.value = getData({
-                    device: event.resource,
-                    date: selectedDay.value,
-                    ...event.event,
-                });
-                bookingErrors.value = getErrors();
-            }
-
-            async function deleteEvent(id){
-                const resp = await axios.delete(actionIdUrl.value.replace("0000", id), {
-                    headers: {
-                        "X-CSRFToken": Cookies.get("csrftoken"),
-                    }
-                });
-                handleResponse(resp.data);
-            }
-
-            const resMap = computed(function(){
-                const res = {};
-                for(const d of devices.value){
-                    res[d.id] = d;
-                }
-                return res;
-            });
-
-            const currentResource = computed(function(){
-                const did = bookingData.value.device;
-                return resMap.value[did].label;
-            });
 
             const monthLabel = computed(function(){
-                const d = new Date(monthVal.value);
+                const d = new Date(currentMonth.value);
                 return `${d.toLocaleString('default', {month: 'long'})} ${d.getFullYear()}`;
             });
 
+            function monthOverview(timestamp){
+                if(hasKey(monthBookings.value, timestamp.date)){
+                    return [monthBookings.value[timestamp.date]];
+                }
+                else{
+                    return [];
+                }
+            }
+
+            const experimentPrefilter = computed(function(){
+                const proj = bookingData.value.project;
+                if(proj && proj.value){
+                    return {project_id: proj.value};
+                }
+                return null;
+            });
+
             return {
-                selectedDay, monthVal, goToday, goNext, goPrev, clickDay, clickTime, devices, /*bookTime,*/ calendar,
-                monthLabel, events, getEvents, confirmBooking, getStyle, fieldCfg, bookingData, bookingForm, bookingFormEl,
-                currentResource, modifyEvent, deleteEvent
+                // local
+                clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview, experimentPrefilter,
+                // common
+                goToday, goNext, goPrev, devices, 
+                // day
+                currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, currentResource, modifyEvent, deleteEvent,
+                // month
+                currentMonth
+                
             }
         }
     }
