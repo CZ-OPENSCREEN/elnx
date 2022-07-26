@@ -1,6 +1,7 @@
 import {watch, ref, computed} from "vue";
 import {Notify, Cookies} from "quasar";
 import axios from "axios";
+import DateFormat from "date-format";
 
 import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 import {form} from "@maddogcz/djangoforms";
@@ -64,12 +65,12 @@ export function month(){
     watch(modelValue, getBookings);
 
     return {
-        modelValue, events
+        modelValue, events, getBookings
     }
 
 }
 
-export function day(bookingForm, devices, bookingFormEl){
+export function day(bookingForm, devices, permissions, bookingFormEl){
     const modelValue = ref(null);
     const events = ref([]);
 
@@ -104,11 +105,18 @@ export function day(bookingForm, devices, bookingFormEl){
     });
 
     function clickTime({scope}){
-        // bookTime.value = scope;
+        if(!permissions.value.book){
+            return;
+        }
+        const {date, time} = scope.timestamp;
+        const booked_from = `${date} ${time}`;
+        const bfd = new Date(booked_from);
+        const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
+
         data.value = getData({
             device: scope.resource.id,
-            date: scope.timestamp.date,
-            start: scope.timestamp.time,
+            booked_from,
+            booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
         });
         errors.value = getErrors();
     }
@@ -156,7 +164,18 @@ export function day(bookingForm, devices, bookingFormEl){
             background: 'white',
             left: `${event.left}px`,
             width: `${event.width}px`,
+            top: '6px',
         }
+    }
+
+    function eventColor(event){
+        if(event.event.type == "failure"){
+            return "negative";
+        }
+        if(event.event.type == "maintenance"){
+            return "positive";
+        }
+        return "primary";
     }
 
     function parseTime(t){
@@ -207,10 +226,23 @@ export function day(bookingForm, devices, bookingFormEl){
     }
 
     function modifyEvent(event){
+        const evt = event.event;
+
+        if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
+            return;
+        }
+        if(evt.type != "booking" && !permissions.value.administrate){
+            return;
+        }
+        const {date, start, duration} = evt;
+        const booked_from = `${date} ${start}`;
+        const bfd = new Date(booked_from);
+        const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
         data.value = getData({
             device: event.resource,
-            date: modelValue.value,
-            ...event.event,
+            booked_from,
+            booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            ...evt,
         });
         errors.value = getErrors();
     }
@@ -239,6 +271,6 @@ export function day(bookingForm, devices, bookingFormEl){
 
     return {
         modelValue, events, getBookings, data, fieldCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
-        currentResource,
+        currentResource, eventColor,
     }
 }

@@ -48,7 +48,6 @@ class DeviceBooking(ScreenxModel):
         max_length=32,
         choices=BookingTypes.choices,
         default=BookingTypes.B,
-        blank=True,
     )
 
     parent = models.ForeignKey(

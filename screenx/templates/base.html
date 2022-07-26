@@ -57,27 +57,7 @@
             FontAwesome.config.autoReplaceSvg = "nest";
             var NAVIGATION = {{ navigation_json | safe }};
             var USER = {{ user_json | safe }};
-            // document.URLS = {
-            //     "login": "{% url 'login' %}",
-            //     "logout": "{% url 'logout' %}",
-            //     "profile": "{% url 'profile' %}",
-            //     "structure": "{% static 'sxcm/structures' %}",
-            //     "bigrequest": "{% url 'bigrequest' %}" ,
-            //     "getAttachment": "{% url 'get-attachment' '0000' %}",
-            //     "attachments": "{% url 'attachments' %}",
-            //     'userdata': "{% url 'userdata' %}",
-            //     'printers': "{% url 'printers' %}",
-            //     {% for k, v in urls.items %}"{{k}}": "{{v}}",
-            //     {% endfor %}
-            // };
             var MESSAGES = {{ messages_js | safe }};
-            {% comment %}
-            {% if js_data %}
-                {% for k, v in js_data.items %}
-                    document.{{k}} = {{v|safe}};
-                {% endfor %}
-            {% endif %}
-            {% endcomment %}
             const PRINTWES_URI = "wss://printwes.org/ws/pwserver/mullert/?token=***REMOVED***";
         </script>
         <!-- <script src="https://printwes.org/static/printwes2.js"></script> -->

@@ -14,6 +14,7 @@ from screenx import utils
 
 from .models import DeviceBooking
 from .forms import DeviceBookingForm
+from .utils import permissions
 
 
 class BookingView(ScreenxView):
@@ -23,7 +24,8 @@ class BookingView(ScreenxView):
 
     def init_data(self):
         return {
-            "bookingForm": ScreenxSerializer(DeviceBookingForm()).get_result()
+            "bookingForm": ScreenxSerializer(DeviceBookingForm()).get_result(),
+            "permissions": permissions(self.request.user)
         }
 
 
@@ -84,26 +86,40 @@ class BookingActions(View):
             "bookings": 0,
             "time": 0,
             "devices": set(),
+            "failure": 0,
+            "failure_details": [],
+            "maintenance": 0,
+            "maintenance_details": [],
         })
+        BTS = DeviceBooking.BookingTypes
         for evt in DeviceBooking.objects.filter(
             booked_from__lt=ed, booked_to__gt=sd
-        ):
+        ).select_related("device"):
             # esd = evt.booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
             evt_day = evt.booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
+            bt = BTS(evt.type)
             while True:
                 iso_day = evt_day.date().isoformat()
-                events[iso_day]["bookings"] += 1
-                events[iso_day]["devices"].add(evt.device_id)
                 next_day = evt_day + datetime.timedelta(days=1)
-                # day_end = datetime.datetime.combine(
-                #     next_day, datetime.time()
-                # )
-                events[iso_day]["time"] += (
-                    (
-                        min(next_day, evt.booked_to)
-                        - max(evt.booked_from, evt_day)
-                    ).total_seconds() / (60 * 60)
-                )
+                if bt is bt.B:
+                    events[iso_day]["bookings"] += 1
+                    events[iso_day]["devices"].add(evt.device_id)
+                    events[iso_day]["time"] += (
+                        (
+                            min(next_day, evt.booked_to)
+                            - max(evt.booked_from, evt_day)
+                        ).total_seconds() / (60 * 60)
+                    )
+                elif bt is BTS.F:
+                    events[iso_day]["failure"] += 1
+                    events[iso_day]["failure_details"].append(
+                        f"{evt.device.name}{f' ({evt.label})' if evt.label else ''}"
+                    )
+                elif bt is BTS.M:
+                    events[iso_day]["maintenance"] += 1
+                    events[iso_day]["maintenance_details"].append(
+                        f"{evt.device.name}{f' ({evt.label})' if evt.label else ''}"
+                    )
 
                 evt_day = next_day
                 if evt.booked_to <= next_day:
