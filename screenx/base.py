@@ -179,10 +179,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     edit_class = None
 
     app_namespace = None
-    row_component = "Default"
-    detail_component = "DetailComponent"
+    row_component = "components/browse/DefaultRow"
+    detail_component = "components/browse/DetailComponent"
     pre_pagination_component = None
     post_pagination_component = None
+    export_component = "components/BrowseExport"
 
     browse_include = []
     browse_exclude = []
@@ -249,6 +250,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             # "browseView": getattr(cls, "browse_view"),
             "prePaginationComponent": cls.pre_pagination_component,
             "postPaginationComponent": cls.post_pagination_component,
+            "exportComponent": cls.export_component,
             "include": cls.browse_include,
             "exclude": cls.browse_exclude,
             "detailInclude": cls.detail_include,

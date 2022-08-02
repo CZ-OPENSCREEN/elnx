@@ -6,7 +6,7 @@ import math
 
 import pandas
 
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
 
 
 class ExportFormat(abc.ABC):
