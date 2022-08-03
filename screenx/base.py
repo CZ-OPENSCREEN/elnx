@@ -176,6 +176,30 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def serializer(self):
         pass
 
+    @classmethod
+    def table_fields(cls):
+        res = []
+        exclude = set(cls.table_fields_exclude or [])
+        include = (
+            models.CharField, models.TextField, models.IntegerField, models.FloatField
+        )
+        for field in cls.model._meta.fields:
+            if field.name in exclude:
+                continue
+            if isinstance(field, include):
+                res.append({
+                    "name": field.name,
+                    "label": field.verbose_name,    
+                })
+
+        return res
+    
+    on_page = 20
+    on_page_choices = [10, 20, 50, 100]
+
+    table = False
+    table_fields_exclude = None
+
     edit_class = None
 
     app_namespace = None
@@ -258,6 +282,10 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
             "prefilters": cls.prefilters,
             "addRedirect": cls.add_redirect,
+            "table": cls.table,
+            "tableFields": cls.table_fields() if callable(cls.table_fields) else cls.table_fields,
+            "onPage": cls.on_page,
+            "onPageChoices": cls.on_page_choices,
             "exports": [
                 {
                     "name": e.name,

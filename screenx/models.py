@@ -66,7 +66,9 @@ class ScreenxModel(models.Model):
             if f.name in include and f.name not in exclude:
                 labels[f.name] = {
                     "label": (
-                        f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name
+                        f.related_name if isinstance(
+                            f, (models.ManyToOneRel, models.ManyToManyRel)
+                        ) else f.verbose_name
                     ),
                     "editable": f.name in cls.editable_fields,
                     "fk": isinstance(f, (models.ForeignKey, models.ManyToManyField)),

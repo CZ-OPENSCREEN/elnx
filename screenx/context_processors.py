@@ -97,10 +97,22 @@ class SampleSolid(NavItem):
     icon = "far fa-cube"
 
 
-# class Library(NavItem):
-#     name = "library:browse"
-#     label = "Libraries"
-#     icon = "fad fa-vials"
+class Library(NavItem):
+    name = "library:browse"
+    label = "Libraries"
+    icon = "fad fa-vials"
+
+
+class Source(NavItem):
+    name = "source:browse"
+    label = "Sources"
+    icon = "fad fa-warehouse-alt"
+
+
+class Vials(NavItem):
+    name = "platesamples:browse"
+    label = "Vials"
+    icon = "fad fa-flask"
 
 
 class Samples(NavItem):
@@ -108,7 +120,7 @@ class Samples(NavItem):
     label = "Samples"
     icon = "./assets/img/icons/sample_icon.svg"
 
-    children = [SampleSolid]
+    children = [SampleSolid, Library, Source, Vials]
 
 
 class Structures(NavItem):
