@@ -170,50 +170,66 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @abc.abstractmethod
     def model(self):
+        """What model to browse"""
         pass
 
     @abc.abstractmethod
     def serializer(self):
+        """Model REST API serialzier class"""
         pass
 
+    # default pagination
+    on_page = 20
+    on_page_choices = [10, 20, 50, 100]
+
+    # attributes for table view browse
     @classmethod
     def table_fields(cls):
+        """
+            List of fields to be displayed in browse table:
+            [
+                {
+                    "name": field name, mostly key in serialized object,
+                    "label": filed label to be displayed in table header,
+                    "sortable": boolean
+                }
+            ]
+        """
         res = []
         exclude = set(cls.table_fields_exclude or [])
         include = (
             models.CharField, models.TextField, models.IntegerField, models.FloatField
         )
         for field in cls.model._meta.fields:
+            if field.primary_key:  # will be added by default
+                continue
             if field.name in exclude:
                 continue
             if isinstance(field, include):
-                res.append({
-                    "name": field.name,
-                    "label": field.verbose_name,    
-                })
+                res.append(field.name)
 
         return res
-    
-    on_page = 20
-    on_page_choices = [10, 20, 50, 100]
-
-    table = False
+    table = False  # whether to use table view
     table_fields_exclude = None
 
+    # Class for object add / edit, a child of EditViewBase
+    # will be auto-generated if not set
     edit_class = None
 
-    app_namespace = None
+    app_namespace = None  # used for generating URL names
+
+    # VUE component paths realative to /src/
     row_component = "components/browse/DefaultRow"
     detail_component = "components/browse/DetailComponent"
     pre_pagination_component = None
     post_pagination_component = None
     export_component = "components/BrowseExport"
 
+    # REST API fileds to include / exclude in detail, browse and export
     browse_include = []
     browse_exclude = []
     detail_include = []
     detail_exclude = []
-
     export_include = []
     export_exclude = []
     export_batch_size = 1000
@@ -253,7 +269,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def browse_cfg(cls):
-        return {
+        ret = {
             "model": cls.model._meta.model_name,
             "urls": {
                 "idlist": reverse(f"{cls.app_namespace}:idlist"),
@@ -294,6 +310,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 } for e in cls.exports.values()
             ] if cls.serializer else None
         }
+        return ret
 
     @classmethod
     def init_data(cls):
