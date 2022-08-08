@@ -24,7 +24,11 @@ class BookingView(ScreenxView):
 
     def init_data(self):
         return {
-            "bookingForm": ScreenxSerializer(DeviceBookingForm()).get_result(),
+            "bookingForm": ScreenxSerializer(
+                DeviceBookingForm(
+                    initial={"user": self.request.user.pk}
+                )
+            ).get_result(),
             "permissions": permissions(self.request.user)
         }
 

@@ -95,6 +95,8 @@
                 <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
+                        <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
+                        <model-autocomplete v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
                         <input type="hidden" v-for="f in ['device']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
@@ -127,6 +129,17 @@
                                 :prefilter="experimentPrefilter"
                             ></model-autocomplete>
                         </template>
+                        <div v-if="bookingData.type == 'maintenance'">
+                            <q-toggle label="Repeat" v-bind="fieldCfg('repeat')"></q-toggle>
+                            <div v-if="bookingData.repeat">
+                                <q-select v-bind="fieldCfg('period')"></q-select>
+                                <q-input type="number" v-bind="fieldCfg('repetitions')"></q-input>
+                                <!-- <date-time-input
+                                    v-bind="fieldCfg('repeat_end')"
+                                    :date-props="{options: dateLimit}" clearable
+                                ></date-time-input> -->
+                            </div>
+                        </div>
                         <div class="flex justify-end q-mt-lg">
                             <q-btn label="Delete booking" color="secondary" @click="deleteEvent(bookingData.id)" v-if="bookingData.id" class="q-mr-md" />
                             <q-btn type="submit" :label="`${bookingData.id ? 'Modify' : 'Create'} booking`" color="primary" />
@@ -236,7 +249,7 @@
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle,
-                currentResource, modifyEvent, deleteEvent, eventColor,
+                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false),
                 // month
                 currentMonth
                 

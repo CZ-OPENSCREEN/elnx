@@ -75,6 +75,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     const events = ref([]);
 
     const {data, errors, fieldCfg, getData, getErrors} = form(bookingForm);
+    const user = data.value.user;
     data.value = null;
 
     const actionUrl = ref(""), actionIdUrl = ref("");
@@ -117,6 +118,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
             device: scope.resource.id,
             booked_from,
             booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            user,
         });
         errors.value = getErrors();
     }
