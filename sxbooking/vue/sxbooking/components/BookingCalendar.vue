@@ -95,8 +95,10 @@
                 <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
-                        <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
-                        <model-autocomplete v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
+                        <div class="flex items-center">
+                            <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
+                            <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
+                        </div>
                         <input type="hidden" v-for="f in ['device']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>

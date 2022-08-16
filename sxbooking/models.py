@@ -54,3 +54,23 @@ class DeviceBooking(ScreenxModel):
         "self", on_delete=models.CASCADE,
         null=True, default=None,
     )
+
+    class PeriodChoices(models.TextChoices):
+        daily = "daily", "Daily"
+        weekly = "weekly", "Weekly"
+        monthly = "monthly", "Monthly"
+        yearly = "yearly", "Yearly"
+
+    period = models.CharField(
+        max_length=32,
+        null=True,
+        choices=PeriodChoices.choices,
+        blank=True,
+    )
+
+    repetitions = models.IntegerField(
+        default=1, blank=True,
+    )
+
+    def __str__(self):
+        return f"{self.pk} {self.device_id} {self.type}: {self.booked_from}-{self.booked_to}"

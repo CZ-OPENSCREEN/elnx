@@ -4,7 +4,7 @@ from dateutil.relativedelta import relativedelta
 from django import forms
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
-
+from django.utils.functional import cached_property
 
 from screenx.forms import ModelField
 
@@ -20,7 +20,7 @@ class DeviceBookingForm(forms.ModelForm):
         model = DeviceBooking
         fields = [
             "label", "duration", "device", "booked_from", "booked_to", "user",
-            "experiment", "project", "type"
+            "experiment", "project", "type", "period", "repetitions",
         ]
         widgets = {
             "device": forms.HiddenInput,
@@ -34,9 +34,13 @@ class DeviceBookingForm(forms.ModelForm):
             "project": ModelField,
         }
 
-    def __init__(self, user=None, *args, **kwargs):
+    def __init__(self, user=None, repeat="this", *args, **kwargs):
         self.user = user
+        self.repeat = repeat
         super().__init__(*args, **kwargs)
+        pf = self.fields["period"]
+        pf.choices = filter(lambda ch: ch[0], pf.choices)
+        pf.initial = "weekly"
 
     duration = forms.FloatField(
         label="Duration [hours]", initial=2, min_value=0.5, max_value=48, required=False
@@ -44,30 +48,20 @@ class DeviceBookingForm(forms.ModelForm):
 
     repeat = forms.BooleanField(initial=False, label="Repeat", required=False)
 
-    period = forms.ChoiceField(
-        label="Period",
-        choices=[
-            ("daily", "Daily"),
-            ("weekly", "Weekly"),
-            ("monthly", "Monthly"),
-            ("yearly", "Yearly"),
-        ], initial="monthly", required=False
-    )
-
     # repeat_end = forms.DateTimeField(label="Repeat end", required=False)
-    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=50)
+    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=50, required=False)
 
     user = ModelField(User.objects.all(), label="User", required=False)
 
-    def check_device_available(self, device, tfrom, tto, instance=None):
+    def check_device_available(self, device, tfrom, tto, exclude=None):
         q = DeviceBooking.objects.filter(
-            booked_from__lt=tto, booked_to__gte=tfrom, device=device
+            booked_from__lt=tto, booked_to__gt=tfrom, device=device
         )
-        if instance:
-            q = q.exclude(pk=instance.pk)
+        if exclude:
+            q = q.exclude(**exclude)
         return q.count() == 0
 
-    def clean_period(self):
+    def convert_period(self):
         val = self.cleaned_data["period"]
         if val == "daily":
             return datetime.timedelta(days=1)
@@ -75,18 +69,88 @@ class DeviceBookingForm(forms.ModelForm):
             return datetime.timedelta(days=7)
         elif val == "monthly":
             return relativedelta(months=1)
-        else:
+        elif val == "yearly":
             return relativedelta(years=1)
+        raise self.add_error(f"Invalid period value '{val}'")
+
+    @cached_property
+    def repeat_time_changed(self):
+        i = self.orig_instance
+        d = self.cleaned_data
+        return not all([
+            i.booked_from == self.cleaned_data["booked_from"],
+            i.booked_to == self.cleaned_data["booked_to"],
+            i.period == d["period"], i.repetitions == d["repetitions"]
+        ])
+
+    def repeat_clean(self):
+        """Repeat specific clean method"""
+        self.repetitions = []
+        self.edit_repeat = None
+        check_exclude = {}
+        bf = self.cleaned_data["booked_from"]
+        bt = self.cleaned_data["booked_to"]
+        if self.instance.pk:
+            #  no change in times or periodicity, we dont have to check
+            if self.repeat_time_changed:
+                to_del = DeviceBooking.objects.filter(
+                    parent=self.orig_instance.parent,
+                    booked_from__gt=bf
+                )
+                check_exclude["pk__in"] = [o.pk for o in to_del]
+                self.edit_repeat = {
+                    "type": "replace",
+                    "delete": to_del
+                }
+            else:
+                changed_fields = {}
+                for f in ["user", "label"]:
+                    if self.cleaned_data[f] != getattr(self.orig_instance, f):
+                        changed_fields[f] = self.cleaned_data[f]
+                self.edit_repeat = {
+                    "type": "edit",
+                    "changed_fields": changed_fields,
+                }
+                return
+
+        for x in range(self.cleaned_data["repetitions"] - 1):
+            bf += self.period_val
+            bt += self.period_val
+            if self.check_device_available(self.cleaned_data["device"], bf, bt, check_exclude):
+                self.repetitions.append((bf, bt))
+            else:
+                self.add_error("repetitions", "Clash with existing event")
 
     def clean(self):
         perms = permissions(self.user)
         if not perms["book"]:
             raise PermissionDenied()
 
-        if self.instance and self.instance.user != self.user and not perms["modify_others"]:
+        if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
             raise PermissionDenied()
 
         d = self.cleaned_data
+        self.orig_instance = self.instance
+
+        try:
+            duration = d.get("duration")
+            booked_from = d["booked_from"]
+            booked_to = None
+            if duration:
+                booked_to = booked_from + datetime.timedelta(hours=d["duration"])
+            else:
+                booked_to = d["booked_to"]
+            if not booked_to:
+                for f in ["duration", "booked_to"]:
+                    self.add_error(f, self.fields[f].error_messages["required"])
+
+            if booked_to <= booked_from:
+                self.add_error("booked_to", "End time must be > than start time")
+            d["booked_from"] = booked_from
+            d["booked_to"] = booked_to
+        except Exception:
+            pass
+
         proj = d.get("project")
         exp = d.get("experiment")
 
@@ -109,63 +173,61 @@ class DeviceBookingForm(forms.ModelForm):
             self.add_error("project", self.fields["project"].error_messages["required"])
 
         if d["repeat"]:
+            if self.repeat == "all":
+                if self.repeat_time_changed:
+                    self.add_error(None, "Cannot change all when time is shifting")
+                else:
+                    self.instance = self.instance.parent
             if not d["period"]:
                 self.add_error("period", self.fields["period"].error_messages["required"])
+
+            self.period_val = self.convert_period()
             # if d["repeat_end"] < d["booked_from"]:
             #     self.add_error("repeat_end", "End time must be > than start time")
-
         if exp and proj:
             if exp.project_id != proj.pk:
                 self.add_error("experiment", "Experiment desn't belong to the project")
 
-        try:
-            duration = d.get("duration")
-            booked_from = d["booked_from"]
-            booked_to = None
-            if duration:
-                booked_to = booked_from + datetime.timedelta(hours=d["duration"])
-            else:
-                booked_to = d["booked_to"]
-            if not booked_to:
-                for f in ["duration", "booked_to"]:
-                    self.add_error(f, self.fields[f].error_messages["required"])
+        if self.instance.pk is None or self.repeat_time_changed:
             if(
                 bt is not DeviceBooking.BookingTypes.F  # failure don't check for availabality
                 and not self.check_device_available(
-                    d["device"], booked_from, booked_to, self.instance
+                    d["device"], booked_from, booked_to, {"pk": self.instance.pk}
                 )
             ):
                 self.add_error("booked_from", "Device is not available for this time")
-            if booked_to <= booked_from:
-                self.add_error("booked_to", "End time must be > than start time")
 
-            if d.get("repeat"):
-                self.repetitions = []
-                bf = booked_from
-                bt = booked_to
-                for x in range(d["repetitions"] - 1):
-                    bf += d["period"]
-                    bt += d["period"]
-                    if self.check_device_available(d["device"], bf, bt):
-                        self.repetitions.append((bf, bt))
-                    else:
-                        self.add_error("repetitions", "Clash with existing event")
+        if d.get("repeat") and not self.errors:
+            self.repeat_clean()
 
-            d["booked_from"] = booked_from
-            d["booked_to"] = booked_to
-            d["user"] = d.get("user") or self.user
-        except Exception:
-            pass
+        d["user"] = d.get("user") or self.user
 
     def save(self, *args, **kwargs):
+        new = self.instance.pk is None
         obj = super().save(*args, **kwargs)
         self.repeat_objects = []
-        if self.cleaned_data.get("repeat"):
+        if self.cleaned_data.get("repeat") and (new or self.repeat != "this"):
+            if new or (self.repeat == "follow" and self.repeat_time_changed):
+                obj.parent = obj
+                obj.save()
+
+            if self.edit_repeat:
+                if self.edit_repeat["type"] == "replace":
+                    self.edit_repeat["delete"].delete()
+                elif self.edit_repeat["type"] == "edit":
+                    DeviceBooking.objects.filter(
+                        parent=self.instance.parent,
+                        booked_from__gt=self.instance.booked_from
+                    ).update(
+                        **self.edit_repeat["changed_fields"]
+                    )
+                    return obj
+
             for bf, bt in self.repetitions:
                 robj = DeviceBooking(parent=obj, booked_from=bf, booked_to=bt)
                 for attr in [
                     "label", "device", "user",
-                    "experiment", "project", "type"
+                    "experiment", "project", "type", "period", "repetitions"
                 ]:
                     setattr(robj, attr, getattr(obj, attr))
                 robj.save()

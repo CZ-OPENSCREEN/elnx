@@ -1,12 +1,12 @@
 import {watch, ref, computed} from "vue";
-import {Notify, Cookies} from "quasar";
+import {Notify, Cookies, Dialog} from "quasar";
 import axios from "axios";
 import DateFormat from "date-format";
 
 import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 import {form} from "@maddogcz/djangoforms";
 
-import {urls} from "/src/utils";
+import {urls, hasKey} from "/src/utils";
 
 
 export function common(calendar){
@@ -76,6 +76,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
     const {data, errors, fieldCfg, getData, getErrors} = form(bookingForm);
     const user = data.value.user;
+    let currentEdit;
     data.value = null;
 
     const actionUrl = ref(""), actionIdUrl = ref("");
@@ -105,6 +106,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         }
     });
 
+
     function clickTime({scope}){
         if(!permissions.value.book){
             return;
@@ -131,16 +133,30 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
             })
         }
         if(resp.form && resp.form.errors && Object.keys(resp.form.errors).length){
-            errors.value = getErrors(resp.form.errors);
+            const errs = resp.form.errors;
+            errors.value = getErrors(errs);
+            if(hasKey(errs, "__all__")){
+                for(const message of errs["__all__"]){
+                    Notify.create({
+                        type: "negative",
+                        message,
+                    });
+                }
+            }
         }
+
         if(resp.status){
             data.value = null;
         }
         getBookings();
     }
 
-    async function confirmBooking(){
+
+    async function _confirmBooking(repeating=null){
         const fd = new FormData(bookingFormEl.value);
+        if(repeating){
+            fd.set("repeating", repeating);
+        }
         let resp;
         const bid = data.value.id;
         if(bid){
@@ -158,6 +174,56 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         }
         await resp;
         handleResponse(resp.data);
+    }
+
+    function confirmRepating(title, all=true){
+        const items = [
+            {label: "Only this booking", value: "this"},
+            {label: "This and following bookings", value: "follow"},
+        ]
+        if(all){
+            items.push(
+                {label: "All bookings", value: "all"},
+            );
+        }
+        return new Promise((resolve)=>{
+            Dialog.create({
+                title: `${title} repeating booking`,
+                options: {
+                    type: "radio",
+                    model: "this",
+                    items,
+                },
+                cancel: true,
+                persistent: true,
+            }).onOk(data=>{
+                resolve(data);
+            }).onCancel(()=>{
+                resolve(null);
+            });
+        })
+    }
+
+    async function confirmBooking(){
+        if(data.value.id && data.value.repeat){
+            const {date, start, duration, period: cPeriod, repetitions: cRep} = currentEdit.event;
+            const fr = `${date} ${start}`;
+            const toDate = new Date(new Date(fr).getTime() + duration * 60 * 60 * 1000);
+            let timeChange = false;
+            const {booked_from, booked_to, period, repetitions} = data.value;
+            if(fr != booked_from || toDate.getTime() != new Date(booked_to).getTime() || period != cPeriod || repetitions != cRep){
+                timeChange = true;
+            }
+
+            const cf = await confirmRepating("Modify", !timeChange);
+            if(cf){
+                _confirmBooking(cf);
+            }
+        }
+        else{
+            _confirmBooking();
+        }
+        
     }
 
     function getStyle(event){
@@ -229,6 +295,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
     function modifyEvent(event){
         const evt = event.event;
+        currentEdit = event;
 
         if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
             return;
@@ -241,21 +308,38 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
         data.value = getData({
+            repeat: Boolean(evt.period),
             device: event.resource,
             booked_from,
             booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            user: evt.userid,
             ...evt,
         });
         errors.value = getErrors();
     }
 
-    async function deleteEvent(id){
+    async function _deleteEvent(id, repeating=null){
         const resp = await axios.delete(actionIdUrl.value.replace("0000", id), {
             headers: {
                 "X-CSRFToken": Cookies.get("csrftoken"),
+            },
+            data: repeating === null ? null : {
+                repeating,
             }
         });
         handleResponse(resp.data);
+    }
+
+    async function deleteEvent(id){
+        if(data.value.repeat){
+            const cf = await confirmRepating("Delete");
+            if(cf){
+                _deleteEvent(id, cf);
+            }
+        }
+        else{
+            _deleteEvent(id);
+        }
     }
 
     const resMap = computed(function(){

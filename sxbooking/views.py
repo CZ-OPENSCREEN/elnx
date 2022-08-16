@@ -1,6 +1,7 @@
 import datetime
 from collections import defaultdict
 from dateutil.relativedelta import relativedelta
+import json
 
 from django.views.generic import View
 from django.http import JsonResponse
@@ -26,7 +27,10 @@ class BookingView(ScreenxView):
         return {
             "bookingForm": ScreenxSerializer(
                 DeviceBookingForm(
-                    initial={"user": self.request.user.pk}
+                    initial={
+                        "user": self.request.user.pk,
+                        "period": "weekly",
+                    }
                 )
             ).get_result(),
             "permissions": permissions(self.request.user)
@@ -57,9 +61,9 @@ class BookingActions(View):
         )
 
         res = defaultdict(list)
-        for uname, uid, bf, bt, label, did, pk, eid, pid, type in bookings.values_list(
-            "user__username", "user__pk", "booked_from", "booked_to",
-            "label", "device__pk", "pk", "experiment_id", "project_id", "type"
+        for uname, uid, bf, bt, label, did, pk, eid, pid, type, prd, rep in bookings.values_list(
+            "user__username", "user__pk", "booked_from", "booked_to", "label",
+            "device__pk", "pk", "experiment_id", "project_id", "type", "period", "repetitions"
         ):
             start_time = bf.time()
             delta = bt - bf
@@ -75,6 +79,8 @@ class BookingActions(View):
                 "type": type,
                 "label": label,
                 "id": pk,
+                "period": prd,
+                "repetitions": rep,
             })
         return res
 
@@ -144,7 +150,7 @@ class BookingActions(View):
         return JsonResponse({"bookings": res})
 
     def post(self, req):
-        form = DeviceBookingForm(req.user, req.POST)
+        form = DeviceBookingForm(req.user, data=req.POST)
         if form.is_valid():
             form.save()
             return JsonResponse({
@@ -160,9 +166,10 @@ class BookingActions(View):
     def put(self, req, booking_id):
         data = utils.parse_request_data(req)
         form = None
+        repeat = data.get("repeating", "this")
         try:
             instance = DeviceBooking.objects.get(pk=booking_id)
-            form = DeviceBookingForm(req.user, data, instance=instance)
+            form = DeviceBookingForm(req.user, repeat, data, instance=instance)
             if form.is_valid():
                 form.save()
                 return JsonResponse({
@@ -182,7 +189,36 @@ class BookingActions(View):
 
     def delete(self, req, booking_id):
         try:
-            DeviceBooking.objects.get(pk=booking_id).delete()
+            body = req.body
+            data = {}
+            if body:
+                data = json.loads(body)
+            repeat = data.get("repeating", "this")
+            obj = DeviceBooking.objects.get(pk=booking_id)
+            if repeat == "this":
+                # if deleting parent event of repeating event
+                # we have to set new parent for rest of the events
+                if obj.parent and obj.parent == obj:
+                    new_parent = DeviceBooking.objects.filter(parent=obj.parent).exclude(
+                        pk=obj.pk
+                    ).order_by("booked_from")
+                    if new_parent:
+                        new_parent = new_parent[0]
+                        DeviceBooking.objects.filter(parent=obj.parent).exclude(
+                            pk=obj.pk
+                        ).update(parent=new_parent)
+                obj.delete()
+            elif repeat == "follow":
+                obj.delete()
+                if obj.parent_id:
+
+                    DeviceBooking.objects.filter(
+                        parent_id=obj.parent_id, booked_from__gt=obj.booked_from
+                    ).delete()
+
+            elif repeat == "all":
+                obj.parent.delete()
+
             return JsonResponse({
                 "status": True,
                 "message": "Booking deleted"
