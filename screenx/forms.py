@@ -73,6 +73,11 @@ class ScreenxSerializer(FormSerializer):
             "existing": field.allow_existing,
         }
 
+    def data_postprocess(cls, name, field, value, index):
+        if name == "tags" and value:
+            return [t if isinstance(t, str) else t.name for t in value]
+        return value
+
 
 class OntologyModelForm(forms.ModelForm):
 
@@ -346,6 +351,20 @@ class OntologyField(forms.Field):
                     raise ValidationError(f"Missing term value: {val}")
         else:
             raise ValidationError("Invalid value for ontology field")
+
+
+class TagsInput(forms.Widget):
+    def __init__(self, *args, **kwargs):
+        print(args, kwargs)
+        super().__init__(*args, **kwargs)
+
+
+class TagsField(forms.Field):
+    widget = TagsInput
+
+    def __init__(self, *args, **kwargs):
+        print(args, kwargs)
+        super().__init__(*args, **kwargs)
 
 
 class UserForm(forms.ModelForm):

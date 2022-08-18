@@ -10,10 +10,13 @@ from django.views.generic import TemplateView, View  # , UpdateView
 from django.urls import reverse, reverse_lazy  # , path
 from django.contrib.auth import authenticate, logout, login
 from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
+from django.db.models import Count
+from taggit import models as tg_models
 
 from . import forms, models as screenx_models
 from .base import ScreenxView
@@ -357,6 +360,78 @@ class UserData(View):
             return super().dispatch(request, *args, **kwargs)
         except exceptions.BadRequest as e:
             return HttpResponseBadRequest(str(e))
+
+
+class TagsView(View):
+
+    def get_model(self, data):
+        return apps.get_model(data["model"])
+
+    def init(self, data=None):
+        if data is None:
+            data = json.loads(self.request.body)
+            self.data = data
+        pk = data["pk"]
+        Model = self.get_model(data)
+        self.object = Model.objects.get(pk=pk)
+
+    def autocomplete(self):
+        data = self.request.GET
+        term = data.get("term", "")
+        model = self.get_model(data)
+        ct = ContentType.objects.get_for_model(model)
+        # tg_models.TaggedItem.objects.filter(content_type=ct, )
+        res = tg_models.Tag.objects.filter(
+            taggit_taggeditem_items__content_type=ct,
+            name__icontains=term,
+        ).annotate(count=Count("taggit_taggeditem_items")).values_list("name", "count")
+        tags = []
+        for name, count in res:
+            tags.append({
+                "name": name,
+                "count": count,
+            })
+        return JsonResponse({
+            "tags": tags,
+        })
+
+    def get(self, req):
+        if req.GET.get("action") == "autocomplete":
+            return self.autocomplete()
+        self.init(req.GET)
+        tags = self.object.tags.names()
+        return JsonResponse({
+            "tags": tags,
+        })
+
+    def patch(self, req):
+        self.init()
+        tags = []
+        if "tags" in self.data:
+            tags = self.data["tags"]
+        else:
+            tags.append(self.data["tag"])
+        self.object.tags.add(*tags)
+        return JsonResponse({
+            "status": True,
+        })
+
+    def put(self, req):
+        self.init()
+        self.object.tags.set(self.data["tags"])
+        return JsonResponse({
+            "status": True,
+        })
+
+    def delete(self, req):
+        self.init()
+        tag = self.data["tag"]
+        if tag is True:
+            self.object.tags.clear()
+        self.object.tags.remove(tag)
+        return JsonResponse({
+            "status": True,
+        })
 
 
 class HomeView(TemplateView):

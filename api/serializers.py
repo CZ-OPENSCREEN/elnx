@@ -6,8 +6,6 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import SkipField
 from rest_framework.relations import PKOnlyObject
 
-from api.mixins import BaseNestedModelSerializer
-from django.core.exceptions import FieldDoesNotExist
 # from screenx.models import Attachment
 
 from rest_framework.settings import api_settings
@@ -234,7 +232,10 @@ class ScreenXSerializer(serializers.ModelSerializer):
         for field_name, field in self.fields.items():
             if field.read_only:
                 continue
-            elif isinstance(field, serializers.ListSerializer) and isinstance(field.child, ScreenXSerializer):
+            elif(
+                isinstance(field, serializers.ListSerializer)
+                and isinstance(field.child, ScreenXSerializer)
+            ):
                 if field.source not in validated_data:
                     continue
                 related_data[field.source] = validated_data.pop(field.source)
@@ -261,10 +262,13 @@ class ScreenXSerializer(serializers.ModelSerializer):
         model.objects.bulk_create(to_create)
         current_set.set([*checked, *to_create])
 
-
-    def process_intermediate_model(self, instance, data, model, current_set, model_attrs, data_attrs, related_instance_field):
-        current_objects = {tuple(getattr(obj, attr) for attr in model_attrs): obj for obj in
-                         current_set.all()}
+    def process_intermediate_model(
+        self, instance, data, model, current_set, model_attrs, data_attrs, related_instance_field
+    ):
+        current_objects = {
+            tuple(getattr(obj, attr) for attr in model_attrs): obj
+            for obj in current_set.all()
+        }
         checked = {}
         to_create = []
         for d in data:
@@ -274,7 +278,10 @@ class ScreenXSerializer(serializers.ModelSerializer):
             elif rt in current_objects:
                 checked[rt] = current_objects.pop(rt)
             else:
-                r = model(**{related_instance_field: instance.pk}, **{k: v for k, v in zip(model_attrs, rt)})
+                r = model(
+                    **{related_instance_field: instance.pk},
+                    **{k: v for k, v in zip(model_attrs, rt)}
+                )
                 to_create.append(r)
                 checked[rt] = r
         model.objects.bulk_create(to_create)

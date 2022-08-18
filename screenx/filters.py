@@ -112,6 +112,18 @@ class FilterMixin(object):
         if name == "pk":
             name = cls.model._meta.pk.name
 
+        if name == "tags":
+            return {
+                "name": "tags",
+                "label": "Tags",
+                "type": "tags",
+                "sortable": False,
+                "model": f"{cls.model._meta.app_label}.{cls.model._meta.model_name}",
+                "filter": lambda value: cls.model.objects.filter(
+                    tags__name__in=value
+                ).values_list("pk", flat=True),
+            }
+
         if name in cls.filters:
             return cls.filters[name]
         field = cls.model._meta.get_field(name)
@@ -168,6 +180,8 @@ class FilterMixin(object):
             f = cls.get_filter(field.name)
             if f:
                 res[field.name] = f
+        if hasattr(cls.model, "tags"):
+            res["tags"] = cls.get_filter("tags")
         return res
 
     @staticmethod
@@ -289,6 +303,7 @@ class FilterMixin(object):
     @classmethod
     def _filter(cls, ids, name, params):
         f = cls.get_filter(name)
+        print(f, name, params)
         data = bfp = None
         try:
             res = f["filter"](**params)
@@ -302,7 +317,6 @@ class FilterMixin(object):
             bfp = f"0x{ba2hex(ba)}"
         except Exception as e:
             print(e)
-            pass
         return f, bfp, data
 
     @classmethod

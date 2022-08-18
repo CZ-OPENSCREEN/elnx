@@ -410,3 +410,7 @@ class Progress(object):
                 self.scr.addstr(i, 0, d)
                 i += 1
         self.scr.refresh()
+
+
+def comma_splitter(tag_string):
+    return [t.strip() for t in tag_string.split(',') if t.strip()]

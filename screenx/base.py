@@ -15,11 +15,12 @@ from django import forms as django_forms
 from django.core import exceptions
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
-
+from taggit.managers import TaggableManager
 
 from django_utils.urls import path as ppath
 
 from api.renderers import ScreenxJSONEncoder
+# from screenx.forms import TagsField
 
 from . import forms
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
@@ -270,7 +271,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     @classmethod
     def browse_cfg(cls):
         ret = {
-            "model": cls.model._meta.model_name,
+            "model": f"{cls.model._meta.app_label}.{cls.model._meta.model_name}",
             "urls": {
                 "idlist": reverse(f"{cls.app_namespace}:idlist"),
                 "getObjects": reverse(f"api:{cls.model.__name__}-list"),
@@ -422,6 +423,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 field_classes[f.name] = forms.ModelField
 
         for m2m in cls.model._meta.many_to_many:
+            if isinstance(m2m, TaggableManager):
+                continue
             if m2m.name not in exclude:
                 fields.append(m2m.name)
                 field_classes[m2m.name] = m2m_field

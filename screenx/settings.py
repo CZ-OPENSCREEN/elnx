@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'webpack_loader',
+    'taggit',
     'sxassay.apps.AssayConfig',
     'sxcm.apps.CompoundManagementConfig',
     'sxcurves.apps.SxcurvesConfig',
@@ -171,6 +172,10 @@ STATIC_URL = '/static/'
 LOGIN_URL = "/"
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
+TAGGIT_CASE_INSENSITIVE = True
+TAGGIT_STRIP_UNICODE_WHEN_SLUGIFYING = True
+TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
 
 WEBPACK_LOADER = {
     'DEFAULT': {

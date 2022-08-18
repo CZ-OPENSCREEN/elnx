@@ -1,5 +1,6 @@
 from rest_framework import pagination
 
+
 class LimitOffsetPagination(pagination.LimitOffsetPagination):
 
     def paginate_queryset(self, queryset, request, view=None):

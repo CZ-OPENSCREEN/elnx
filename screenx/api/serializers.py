@@ -1,7 +1,10 @@
 import os
+from collections import defaultdict
 
 from rest_framework import serializers
 from django.urls import reverse
+from taggit import models as tg_models
+from django.contrib.contenttypes.models import ContentType
 
 from .. import models
 from api.serializers import ScreenXSerializer
@@ -68,3 +71,23 @@ class AttachmentMixin(serializers.Serializer):
                 r.delete()
 
         return instance
+
+
+class TagsMixin(serializers.Serializer):
+    tags = serializers.SerializerMethodField()
+
+    def get_tags(self, obj):
+        if hasattr(self, "object_tags"):
+            return self.object_tags.get(obj.pk) or []
+        else:
+            return obj.tags.names()
+
+    def _prepare_tags(self):
+        obj2tags = defaultdict(list)
+
+        ct = ContentType.objects.get_for_model(self.Meta.model)
+        for oid, tag in tg_models.TaggedItem.objects.filter(
+            object_id__in=self.instance_ids, content_type=ct
+        ).values_list("object_id", "tag__name"):
+            obj2tags[oid].append(tag)
+        self.object_tags = obj2tags
