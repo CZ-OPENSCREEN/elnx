@@ -375,15 +375,23 @@ class TagsView(View):
         Model = self.get_model(data)
         self.object = Model.objects.get(pk=pk)
 
-    def autocomplete(self):
-        data = self.request.GET
+    def autocomplete(self, data):
+        # data = self.request.GET
         term = data.get("term", "")
         model = self.get_model(data)
         ct = ContentType.objects.get_for_model(model)
         # tg_models.TaggedItem.objects.filter(content_type=ct, )
+        ids = data.get("ids")
+        if ids:
+            ids = json.loads(ids)
+        params = {
+            "taggit_taggeditem_items__content_type": ct,
+            "name__icontains": term,
+        }
+        if ids:
+            params["taggit_taggeditem_items__object_id__in"] = ids
         res = tg_models.Tag.objects.filter(
-            taggit_taggeditem_items__content_type=ct,
-            name__icontains=term,
+            **params
         ).annotate(count=Count("taggit_taggeditem_items")).values_list("name", "count")
         tags = []
         for name, count in res:
@@ -397,12 +405,15 @@ class TagsView(View):
 
     def get(self, req):
         if req.GET.get("action") == "autocomplete":
-            return self.autocomplete()
+            return self.autocomplete(req.GET)
         self.init(req.GET)
         tags = self.object.tags.names()
         return JsonResponse({
             "tags": tags,
         })
+
+    def post(self, req):
+        return self.autocomplete(req.POST)
 
     def patch(self, req):
         self.init()

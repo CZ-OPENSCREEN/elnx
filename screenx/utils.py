@@ -16,6 +16,8 @@ from django.http import JsonResponse
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
+from django.contrib.contenttypes import models as ct_models
+from taggit import models as tg_models
 
 from api.renderers import ScreenxJSONEncoder
 
@@ -414,3 +416,24 @@ class Progress(object):
 
 def comma_splitter(tag_string):
     return [t.strip() for t in tag_string.split(',') if t.strip()]
+
+
+def tag_update(queryset, tag, add=True):
+    pks = {q.pk for q in queryset}
+    Model = queryset.model
+    ct = ct_models.ContentType.objects.get_for_model(Model)
+    if not add:
+        tg_models.TaggedItem.objects.filter(
+            tag__name__iexact=tag, content_type=ct, object_id__in=pks
+        ).delete()
+        return
+
+    tag, created = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
+    tagged = set(tg_models.TaggedItem.objects.filter(
+        tag=tag, object_id__in=pks, content_type=ct
+    ).values_list("object_id", flat=True))
+    bulk = []
+    for pk in pks - tagged:
+        bulk.append(tg_models.TaggedItem(tag=tag, content_type=ct, object_id=pk))
+    if bulk:
+        tg_models.TaggedItem.objects.bulk_create(bulk, batch_size=1000)

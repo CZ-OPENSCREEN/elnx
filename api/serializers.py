@@ -64,7 +64,7 @@ class ScreenXSerializer(serializers.ModelSerializer):
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():
-                if isinstance(v, serializers.SerializerMethodField):
+                if k in all_fields and isinstance(v, serializers.SerializerMethodField):
                     all_fields.remove(k)
 
             if exclude:

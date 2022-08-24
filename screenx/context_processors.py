@@ -54,7 +54,7 @@ class NavItem(abc.ABC):
     def active(self):
         app = None
         if ":" in self.name:
-            app, sname = self.name.split(":")
+            app, sname = self.name.split(":", 1)
         else:
             sname = self.name
 
@@ -129,10 +129,18 @@ class Structures(NavItem):
     icon = "./assets/img/icons/compound_icon.svg"
 
 
+class Reformats(NavItem):
+    name = "plates:reformats:browse"
+    label = "Reformats"
+    icon = "fad fa-th"
+
+
 class Plates(NavItem):
     name = "plates:browse"
     label = "Plates"
     icon = "./assets/img/icons/plate_icon.svg"
+
+    children = [Reformats]
 
 
 class Admin(NavItem):

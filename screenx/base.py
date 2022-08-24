@@ -16,6 +16,7 @@ from django.core import exceptions
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 from taggit.managers import TaggableManager
+from taggit.forms import TagWidget
 
 from django_utils.urls import path as ppath
 
@@ -25,8 +26,7 @@ from api.renderers import ScreenxJSONEncoder
 from . import forms
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
-
-from screenx.forms import ScreenxSerializer
+from .utils import tag_update
 
 
 class ScreenxView(abc.ABC, TemplateView):
@@ -75,7 +75,7 @@ class EditViewBase(ScreenxView):
 
     def init_data(self):
         self.form_instance = self.form(instance=self.object, initial=self.form_initial)
-        form = ScreenxSerializer(self.form_instance).get_result()
+        form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
             "form": form,
             "objectId": getattr(self.object, self.pk_field) if self.object else None,
@@ -88,7 +88,7 @@ class EditViewBase(ScreenxView):
 
     def serialize_form(self, data=None):
         return {
-            "form": ScreenxSerializer(
+            "form": forms.ScreenxSerializer(
                 self.form(
                     data,
                     instance=self.object,
@@ -126,7 +126,7 @@ class EditViewBase(ScreenxView):
     def form_invalid(self, form):
         return {
             "errors": ["Invalid form"],
-            "form": ScreenxSerializer(form).get_result()
+            "form": forms.ScreenxSerializer(form).get_result()
         }
 
     def form_invalid_reponse(self, form):
@@ -199,7 +199,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         res = []
         exclude = set(cls.table_fields_exclude or [])
         include = (
-            models.CharField, models.TextField, models.IntegerField, models.FloatField
+            models.CharField, models.TextField, models.IntegerField,
+            models.FloatField, models.DateTimeField
         )
         for field in cls.model._meta.fields:
             if field.primary_key:  # will be added by default
@@ -398,7 +399,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def batch_edit_form(cls):
         return cls._edit_form(
             cls.batch_extra_fields, cls.batch_exclude,
-            forms.BatchModelMultipleField
+            forms.BatchModelMultipleField,
+            django_forms.JSONField
         )
 
     @classmethod
@@ -407,10 +409,10 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def _edit_form(
-        cls, extra_fields=None, exclude=None, m2m_field=forms.ModelMultipleField
+        cls, extra_fields=None, exclude=None, m2m_field=forms.ModelMultipleField, tag_field=None
     ):
         fields = [*(extra_fields or [])]
-        # widgets = {}
+        widgets = {}
         field_classes = {}
         exclude = set(exclude or [])
         for f in cls.model._meta.fields:
@@ -423,16 +425,19 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 field_classes[f.name] = forms.ModelField
 
         for m2m in cls.model._meta.many_to_many:
-            if isinstance(m2m, TaggableManager):
-                continue
             if m2m.name not in exclude:
                 fields.append(m2m.name)
+                if isinstance(m2m, TaggableManager):
+                    if tag_field:
+                        field_classes[m2m.name] = tag_field
+                        widgets[m2m.name] = TagWidget
+                    continue
                 field_classes[m2m.name] = m2m_field
-
         Meta = type("Meta", (), {
             "model": cls.model,
             "fields": fields,
             "field_classes": field_classes,
+            "widgets": widgets,
         })
 
         EditForm = type("EditForm", (django_forms.ModelForm, ), {
@@ -461,7 +466,17 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 for k, v in form.cleaned_data.items():
                     if k in set_fields:
                         desc = getattr(cls.model, k)  # M2M descriptor
-                        if isinstance(desc.field, models.ManyToManyField):
+                        # if isinstance(cls.model, TaggableManager):
+                        if k == "tags":
+                            if v:
+                                for val in v:
+                                # for obj in query:
+                                    tag_update(query, val["name"], not val.get("remove"))
+                                #     if v["add"]:
+                                #         obj.tags.add(*v["add"])
+                                #     if v["remove"]:
+                                #         obj.tags.remove(*v["remove"])
+                        elif isinstance(desc.field, models.ManyToManyField):
                             if desc.reverse:
                                 accesssor = desc.field.attname
                             else:

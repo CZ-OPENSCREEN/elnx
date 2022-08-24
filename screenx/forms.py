@@ -7,6 +7,7 @@ from django.contrib.auth import forms as auth_forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
+from taggit.forms import TagWidget
 
 from django.conf import settings
 
@@ -302,6 +303,23 @@ class BatchModelMultipleField(ModelField):
             raise ValidationError("Invalid value", code="invalid_choice")
         # raise ValidationError("Random error", code="invalid_choice")
         return res
+
+
+# class BatchTagField(forms.CharField):
+
+#     widget = TagWidget
+
+#     def to_python(self, value):
+#         if value:
+#             return JsonResponse()
+#             # res = {"add": [], "remove": []}
+#             # try:
+#             #     for v in json.loads(value):
+#             #         res["remove" if v.get("remove") else "add"].append(v["name"])
+#             # except Exception as e:
+#             #     print(e)
+#             # return res
+#         return None
 
 
 class PlateProductSelect(forms.Widget):

@@ -109,7 +109,7 @@ class Import(ScreenxView):
             if status:
                 messages = res.get("messages") or []
                 i.complete(obj.name, res["files"])
-                imported_res.extend(res["files"])
+                # imported_res.extend(res["files"])
             else:
                 errors = res.get("errors") or []
         elif obj.separate_files:
@@ -189,7 +189,6 @@ class Import(ScreenxView):
                         flat_files = walk_dir(directory)
                         files = []
                         for f in flat_files:
-                            print(f)
                             fn = os.path.split(f)[1]
                             files.append((fn, stack.enter_context(open(f, "rb"))))
                         # files = [
