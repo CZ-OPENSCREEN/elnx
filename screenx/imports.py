@@ -12,7 +12,7 @@ from django.utils import timezone
 # from django.views.generic import TemplateView
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.conf import settings
-from django.contrib.messages import success as msgs
+# from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
 
 from screenx.views import ScreenxView
@@ -123,7 +123,7 @@ class Import(ScreenxView):
                             "messages": msg,
                         })
                     else:
-                        i.update_meta(obj.name, fn, {"import": {"errors": msgs}})
+                        i.update_meta(obj.name, fn, {"import": {"errors": msg}})
         else:
             with ExitStack() as stack:
                 files = [

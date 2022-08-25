@@ -409,7 +409,7 @@ class TagsView(View):
         self.init(req.GET)
         tags = self.object.tags.names()
         return JsonResponse({
-            "tags": tags,
+            "tags": list(tags),
         })
 
     def post(self, req):
