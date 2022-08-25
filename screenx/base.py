@@ -184,6 +184,14 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     on_page_choices = [10, 20, 50, 100]
 
     # attributes for table view browse
+    table_id_col = {
+        "name": "id",
+        "label": "ID",
+        "field": "pk",
+        "sortable": True,
+        "align": "left",
+    }
+
     @classmethod
     def table_fields(cls):
         """
@@ -203,7 +211,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             models.FloatField, models.DateTimeField
         )
         for field in cls.model._meta.fields:
-            if field.primary_key:  # will be added by default
+            # if field.primary_key:  # will be added by default
+            #     continue
+            if field.name == cls.table_id_col["name"]:  # will be added by default
                 continue
             if field.name in exclude:
                 continue
@@ -302,6 +312,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "addRedirect": cls.add_redirect,
             "table": cls.table,
             "tableFields": cls.table_fields() if callable(cls.table_fields) else cls.table_fields,
+            "tableIdCol": cls.table_id_col,
             "onPage": cls.on_page,
             "onPageChoices": cls.on_page_choices,
             "exports": [
