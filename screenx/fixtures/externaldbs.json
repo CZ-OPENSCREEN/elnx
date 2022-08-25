@@ -644,8 +644,9 @@
         "name": "Probes & Drugs",
         "label": "p&d",
         "full_name": "Probes & Drugs",
-        "unichem_id": null,
-        "description": ""
+        "unichem_id": 49,
+        "ligand_url": "https://www.probes-drugs.org/compound/{}",
+        "description": "The Probes & Drugs portal (P&D) is a hub for the integration of high-quality bioactive compound sets enabling their analysis and comparison. Its main focus is on chemical probes and drugs but it also includes additional relevant sets from specialist databases/scientific publications, and vendor sets."
     }
 },
 {

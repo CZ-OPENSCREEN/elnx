@@ -1,13 +1,16 @@
 <template>
-    <div class="q-pt-sm">
-        <div class="q-mx-sm q-mb-sm q-gutter-sm flex items-center">
-            <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" />
-            <q-btn @click="goToday" label="Today" />
-            <q-btn @click="goPrev" label="< Prev" />
-            <q-btn @click="goNext" label="Next >" />
-            <span v-if="currentDay" class="text-h6 q-ml-lg">{{new Date(currentDay).toDateString()}}</span>
-            <span v-else class="text-h6">{{monthLabel}}</span>
+    <div class="q-pa-md">
+        <div class="q-mb-sm flex items-center justify-between">
+            <span v-if="currentDay" class="sx-title">{{new Date(currentDay).toDateString()}}</span>
+            <span v-else class="sx-title">{{monthLabel}}</span>
+            <div class="flex grid-gap-025">
+                <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" />
+                <q-btn color="accent" class="text-weight-bold" @click="goToday" label="Today" />
+                <q-btn color="primary" @click="goPrev" label="< Prev" />
+                <q-btn color="primary" @click="goNext" label="Next >" />
+            </div>
         </div>
+        
         <q-calendar-resource
             v-if="currentDay"
             v-model="currentDay"
@@ -31,6 +34,7 @@
                 </template>
             </template>
         </q-calendar-resource>
+        
         <q-calendar-month
             v-else :weekdays="[1,2,3,4,5,6,0]"
             bordered ref="calendar" v-model="currentMonth"
