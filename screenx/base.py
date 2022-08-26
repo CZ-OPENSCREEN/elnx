@@ -238,7 +238,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     export_component = "components/BrowseExport"
     actions_component = "components/browse/ObjectActions"
 
-    # REST API fileds to include / exclude in detail, browse and export
+    # REST API fields to include / exclude in detail, browse and export
     browse_include = []
     browse_exclude = []
     detail_include = []

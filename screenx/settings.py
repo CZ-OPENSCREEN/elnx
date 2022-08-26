@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'django_filters',
     'ontodemo',
     'screenx_migrate',
+    'ModelTracker',
 ]
 
 MIDDLEWARE = [

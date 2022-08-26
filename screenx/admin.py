@@ -21,6 +21,7 @@ class ScreenxAdminSite(admin.AdminSite):
 admin_site = ScreenxAdminSite()
 
 admin_site.register(models.Organization)
+admin_site.register(models.Event)
 
 
 def become_user(req, username):
