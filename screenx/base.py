@@ -236,6 +236,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     pre_pagination_component = None
     post_pagination_component = None
     export_component = "components/BrowseExport"
+    actions_component = "components/browse/ObjectActions"
 
     # REST API fileds to include / exclude in detail, browse and export
     browse_include = []
@@ -249,6 +250,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     filters = {}
     prefilters = []
 
+    batch_edit_enabled = True
     batch_extra_fields = []
     batch_exclude = []
 
@@ -303,6 +305,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "prePaginationComponent": cls.pre_pagination_component,
             "postPaginationComponent": cls.post_pagination_component,
             "exportComponent": cls.export_component,
+            "actionsComponent": cls.actions_component,
             "include": cls.browse_include,
             "exclude": cls.browse_exclude,
             "detailInclude": cls.detail_include,
@@ -312,9 +315,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "addRedirect": cls.add_redirect,
             "table": cls.table,
             "tableFields": cls.table_fields() if callable(cls.table_fields) else cls.table_fields,
+            "batchEdit": cls.batch_edit_enabled,
             "tableIdCol": cls.table_id_col,
             "onPage": cls.on_page,
             "onPageChoices": cls.on_page_choices,
+            "tags": True if getattr(cls.model, "tags", None) else False,
             "exports": [
                 {
                     "name": e.name,
@@ -481,12 +486,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                         if k == "tags":
                             if v:
                                 for val in v:
-                                # for obj in query:
                                     tag_update(query, val["name"], not val.get("remove"))
-                                #     if v["add"]:
-                                #         obj.tags.add(*v["add"])
-                                #     if v["remove"]:
-                                #         obj.tags.remove(*v["remove"])
                         elif isinstance(desc.field, models.ManyToManyField):
                             if desc.reverse:
                                 accesssor = desc.field.attname
