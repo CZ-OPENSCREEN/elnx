@@ -15,5 +15,7 @@ __pycache__
 .idea/*
 */management/commands/debug*.py
 
+/ModelTracker
+
 # temp
 /vue_frontend_OLD
