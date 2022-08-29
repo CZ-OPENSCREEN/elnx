@@ -220,6 +220,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             if isinstance(field, include):
                 res.append(field.name)
 
+        if hasattr(cls.model, 'tags'):
+            res.append({
+                "name": "tags",
+                "label": "Tags",
+                "sortable": False,
+                "component": "components/browse/TagField"
+            })
         return res
     table = False  # whether to use table view
     table_fields_exclude = None
