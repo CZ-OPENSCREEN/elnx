@@ -15,6 +15,10 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
 
     filterset_class = filters.FilterSet
 
+    # specify additional ID filed to filter by
+    # [(param, attribute), (...), ...]
+    id_fields = None
+
     def get_list_param(self, request, param):
         values = OrderedDict()  # simulates OrderedSet functionality
         if f"{param}[]" in request.query_params:
@@ -63,13 +67,24 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
         serializer_params = self.serializer_params(request)
 
         # if ID filter was used, orders result by IDs given
+        id_field = None
         ids = self.get_list_param(request, "ids")
+        if not ids and self.id_fields:
+            for attr, fld in self.id_fields:
+                ids = self.get_list_param(request, attr)
+                if ids:
+                    id_field = fld
+                    break
         if ids:
             Model = self.get_model()
             clauses = []
             for idx, i in enumerate(ids):
+                if id_field:
+                    field_name = Model._meta.get_field(id_field).name
+                else:
+                    field_name = Model._meta.pk.name
                 clauses.append(
-                    f"WHEN {Model._meta.db_table}.{Model._meta.pk.name}='{i}' THEN {idx}"
+                    f"WHEN {Model._meta.db_table}.{field_name}='{i}' THEN {idx}"
                 )
             clauses.append(f"ELSE {len(ids)}")
             queryset = queryset.extra(

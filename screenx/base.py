@@ -237,6 +237,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     post_pagination_component = None
     export_component = "components/BrowseExport"
     actions_component = "components/browse/ObjectActions"
+    edit_object_component = "components/forms/EditObject"
 
     # REST API fields to include / exclude in detail, browse and export
     browse_include = []
@@ -306,6 +307,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "postPaginationComponent": cls.post_pagination_component,
             "exportComponent": cls.export_component,
             "actionsComponent": cls.actions_component,
+            "editObjectComponent": cls.edit_object_component,
             "include": cls.browse_include,
             "exclude": cls.browse_exclude,
             "detailInclude": cls.detail_include,
