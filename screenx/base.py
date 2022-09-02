@@ -259,6 +259,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     prefilters = []
 
     batch_edit_enabled = True
+    add_enabled = True
     batch_extra_fields = []
     batch_exclude = []
 
@@ -273,7 +274,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     # add some extra links in 'Actions' menu
     actions_links = [
-        # (label, href), ...
+        # (label, href, [optional] icon name), ...
     ]
 
     # whether to redirect for adding new object or use embedded form
@@ -325,6 +326,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "table": cls.table,
             "tableFields": cls.table_fields() if callable(cls.table_fields) else cls.table_fields,
             "batchEdit": cls.batch_edit_enabled,
+            "addObject": cls.add_enabled,
             "tableIdCol": cls.table_id_col,
             "onPage": cls.on_page,
             "onPageChoices": cls.on_page_choices,
