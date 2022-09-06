@@ -159,9 +159,15 @@ class Import(NavItem):
     icon = "fad fa-upload"
     omit = True
 
+class Booking(NavItem):
+    name = "booking:calendar"
+    label = "Booking"
+    icon = "fad fa-calendar-alt"
+    omit = True
+
 
 NAVIGATION = [
-    Projects, Experiments, Plates, Samples, Structures, Import, Admin
+    Projects, Experiments, Plates, Samples, Structures, Booking, Import, Admin
 ]
 
 
