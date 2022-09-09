@@ -10,6 +10,7 @@ import datetime
 import curses
 import logging
 import io
+import math
 
 from django.apps import apps
 from django.http import JsonResponse
@@ -437,3 +438,12 @@ def tag_update(queryset, tag, add=True):
         bulk.append(tg_models.TaggedItem(tag=tag, content_type=ct, object_id=pk))
     if bulk:
         tg_models.TaggedItem.objects.bulk_create(bulk, batch_size=1000)
+
+
+def iter_queryset(qs, batch_size=1000):
+    count = qs.count()
+    batches = math.ceil(count / batch_size)
+    for b in range(batches):
+        start = b * batch_size
+        for obj in qs[start:start + batch_size]:
+            yield obj
