@@ -135,6 +135,9 @@ class FilterMixin(object):
         if field.unique:
             ftype = "id"
             fc = cls.filter_id
+
+            def sort():
+                return []
         elif isinstance(field, STRINGS):
             ftype = "str"
             fc = cls.filter_attr_string
