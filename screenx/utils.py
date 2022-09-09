@@ -174,7 +174,7 @@ def model_autocomplete(req):
         for qp in re.split(r"\s+", query):
             oq = models.Q()
             for field in fields:
-                oq |= models.Q(**{f"{field}__icontains": qp})
+                oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
             intval = None
             try:
                 intval = int(qp)
