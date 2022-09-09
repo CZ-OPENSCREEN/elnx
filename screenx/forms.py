@@ -58,6 +58,7 @@ class ScreenxSerializer(FormSerializer):
             "subset": field.subset,
             "maxValues": field.max_values,
             "group": field.group,
+            "defaultValues": field.default_values,
             "searchUrl": reverse("ontology:search", args=(field.ontology,)),
             "multiple": True,
         }
@@ -334,7 +335,10 @@ class OntologyField(forms.Field):
 
     widget = OntologySelect
 
-    def __init__(self, ontology, name, subset=None, max_values=None, group=None, *args, **kwargs):
+    def __init__(
+        self, ontology, name, subset=None, max_values=None,
+        group=None, default_values=None, *args, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         self.name = name
         self.ontology = ontology
@@ -346,6 +350,7 @@ class OntologyField(forms.Field):
         self.subset = subset
         self.max_values = max_values
         self.group = group
+        self.default_values = default_values
 
     def prepare_value(self, value):
         return json.dumps(value)
