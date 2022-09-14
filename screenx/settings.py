@@ -68,6 +68,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'django_utils.middleware.ThreadLocalMiddleware',
+    'ModelTracker.middleware.ModelTrackerMiddleware',
 ]
 
 ROOT_URLCONF = 'screenx.urls'
