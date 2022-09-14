@@ -17,6 +17,8 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 from taggit.managers import TaggableManager
 from taggit.forms import TagWidget
+from django.core.exceptions import PermissionDenied
+from django.contrib.auth.mixins import PermissionRequiredMixin
 
 from django_utils.urls import path as ppath
 
@@ -116,7 +118,13 @@ class EditViewBase(ScreenxView):
             except self.model.DoesNotExist:
                 raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
+    def check_permission(self, pk):
+        perm = f"{self.model._meta.app_label}.{'change' if pk else 'add'}_{self.model._meta.model_name}"
+        if not self.request.user.has_perm(perm):
+            raise PermissionDenied()
+
     def get(self, req, pk=None):
+        self.check_permission(pk)
         self.get_object(pk)
         return super().get(req)
 
@@ -139,6 +147,7 @@ class EditViewBase(ScreenxView):
         return form.save()
 
     def post(self, req, pk=None):
+        self.check_permission(pk)
         obj = None
         if pk:
             try:
