@@ -62,6 +62,7 @@ class EditViewBase(ScreenxView):
     pk_field = "pk"
     form = None
     form_initial = None
+    form_prefix = None
     app_namespace = None
 
     @property
@@ -74,7 +75,9 @@ class EditViewBase(ScreenxView):
         return f"{'Edit' if self.object else 'Add'} {self.model._meta.model_name}"
 
     def init_data(self):
-        self.form_instance = self.form(instance=self.object, initial=self.form_initial)
+        self.form_instance = self.form(
+            instance=self.object, initial=self.form_initial, prefix=self.form_prefix
+        )
         form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
             "form": form,
@@ -93,6 +96,7 @@ class EditViewBase(ScreenxView):
                     data,
                     instance=self.object,
                     initial=self.form_initial,
+                    prefix=self.form_prefix,
                 )
             ).get_result()
         }
@@ -126,7 +130,8 @@ class EditViewBase(ScreenxView):
     def form_invalid(self, form):
         return {
             "errors": ["Invalid form"],
-            "form": forms.ScreenxSerializer(form).get_result()
+            "form": forms.ScreenxSerializer(form).get_result(),
+            "status": False,
         }
 
     def form_invalid_reponse(self, form):
@@ -148,7 +153,7 @@ class EditViewBase(ScreenxView):
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
         self.object = obj
-        form = self.form(req.POST, instance=obj)
+        form = self.form(req.POST, instance=obj, prefix=self.form_prefix)
         self.form_instance = form
         if not self.validate_form(form):
             return self.form_invalid_reponse(form)
@@ -158,10 +163,12 @@ class EditViewBase(ScreenxView):
             return JsonResponse({
                 "url": self.success_url(self.object),
                 "object": self.object.as_json(False, False),
+                "status": True,
             })
         except Exception as e:
             return JsonResponse({
                 "errors": [str(e)],
+                "status": False,
             })
 
 
@@ -294,6 +301,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def browse_cfg(cls):
         ret = {
             "model": f"{cls.model._meta.app_label}.{cls.model._meta.model_name}",
+            "modelName": cls.model._meta.model_name,
             "urls": {
                 "idlist": reverse(f"{cls.app_namespace}:idlist"),
                 "getObjects": reverse(f"api:{cls.model.__name__}-list"),
