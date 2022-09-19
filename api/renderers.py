@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from django.forms.models import ModelChoiceIteratorValue
+from django.utils.functional import Promise
 
 from rest_framework.renderers import JSONRenderer
 from rest_framework.utils.encoders import JSONEncoder
@@ -18,6 +19,9 @@ def encode(obj):
         return obj.value, True
     if isinstance(obj, ScreenxModel):
         return obj.id, True
+    if isinstance(obj, Promise):  # proper casting of Django lazy objects
+        return obj._proxy____cast(), True
+
     return None, False
 
 
