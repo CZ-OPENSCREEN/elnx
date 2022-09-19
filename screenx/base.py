@@ -293,6 +293,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         ("json", ExportJSON),
     ])
 
+    icon = None
+    view_title = None
+
     @property
     def title(self):
         return f"{self.model._meta.model_name.capitalize()} browse"
@@ -302,6 +305,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         ret = {
             "model": f"{cls.model._meta.app_label}.{cls.model._meta.model_name}",
             "modelName": cls.model._meta.model_name,
+            "viewTitle": cls.view_title if cls.view_title is not None else cls.model._meta.model_name,
             "urls": {
                 "idlist": reverse(f"{cls.app_namespace}:idlist"),
                 "getObjects": reverse(f"api:{cls.model.__name__}-list"),
@@ -345,7 +349,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "label": e.label,
                     "streaming": e.streaming,
                 } for e in cls.exports.values()
-            ] if cls.serializer else None
+            ] if cls.serializer else None,
+            "icon": cls.icon
         }
         return ret
 
