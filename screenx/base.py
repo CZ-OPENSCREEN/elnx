@@ -143,6 +143,15 @@ class EditViewBase(ScreenxView):
     def form_valid(self, form):
         return form.save()
 
+    def commit(self, obj=None):
+        self.object = obj
+        form = self.form(self.request.POST, instance=obj, prefix=self.form_prefix)
+        self.form_instance = form
+        if not self.validate_form(form):
+            return False
+        else:
+            return self.form_valid(form)
+
     def post(self, req, pk=None):
         obj = None
         if pk:
@@ -152,13 +161,14 @@ class EditViewBase(ScreenxView):
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
-        self.object = obj
-        form = self.form(req.POST, instance=obj, prefix=self.form_prefix)
-        self.form_instance = form
-        if not self.validate_form(form):
-            return self.form_invalid_reponse(form)
+        # self.object = obj
+        # form = self.form(req.POST, instance=obj, prefix=self.form_prefix)
+        # self.form_instance = form
+        # if not self.validate_form(form):
+        #     return self.form_invalid_reponse(form)
         try:
-            self.object = self.form_valid(form)
+            # self.object = self.form_valid(form)
+            self.object = self.commit(obj)
             self.on_success(pk is None)
             return JsonResponse({
                 "url": self.success_url(self.object),
@@ -166,6 +176,7 @@ class EditViewBase(ScreenxView):
                 "status": True,
             })
         except Exception as e:
+            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
