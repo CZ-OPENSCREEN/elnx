@@ -151,7 +151,8 @@ def get_attachment(req, aid):
     obj = screenx_models.Attachment.objects.get(pk=aid)
     resp = HttpResponse(obj.file.read())
     fn = os.path.split(obj.file.name)[-1]
-    resp["Content-Disposition"] = f'attachment; filename={fn}'
+    if not req.GET.get("content"):
+        resp["Content-Disposition"] = f'attachment; filename={fn}'
     return resp
 
 
