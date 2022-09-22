@@ -1,14 +1,14 @@
 <template>
     <div>
         <q-tabs v-model="tab" align="justify">
-            <q-tab :key="t.name" v-for="t in imports" v-bind="t"></q-tab>
+            <q-tab :key="t.name" v-for="t in importComponents" :label="t.label" :name="t.name"></q-tab>
         </q-tabs>
 
         <q-tab-panels v-model="tab" keep-alive>
-            <q-tab-panel :name="i.name" :key="i.name" v-for="i in imports">
+            <q-tab-panel :name="i.name" :key="i.name" v-for="i in importComponents">
                 <div class="flex no-wrap">
                     <component
-                        :is="importComponents[i.component]"
+                        :is="i.component"
                         :uploader-cfg="getUploaderCfg(i.name)"
                         :submit="submit(i.name)"
                         @set-files="setFiles(i.name, $event)"
@@ -102,20 +102,19 @@
             });
 
             const icfg = new importCfg();
-            const importComponents = {};
+            // const importComponents = {};
+            const importComponents = [];
             for(const i of imports.value){
-                importComponents[i.component] = icfg.getImport(i.component);
+                const component = icfg.getImport(i.component);
+                if(component){
+                    importComponents.push({
+                        ...i, component
+                    });
+                }
             }
             return {
-                url, importComponents,
-            }
-        },
-        data(){
-            return {
-                tab: this.imports[0].name,
-                files: this.uploadFiles,
-                results: {},
-                errors: null,
+                url, importComponents, tab: ref(importComponents[0].name),
+                files: ref(uploadFiles.value), results: ref({}), errors: ref(null),
             }
         },
         methods: {

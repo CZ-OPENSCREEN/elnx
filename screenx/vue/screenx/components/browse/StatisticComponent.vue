@@ -1,13 +1,20 @@
 <template>
     <q-list bordered>
-        <template v-for="(filter, index) in filterList" :key="index">
-            <stat-plot
-                   :filter="filter"
-                   :active-set="sActiveIds"
-                   :cfg="cfg"
-                   :all-set="sIds"
-                   :ids="ids"
-            />
+        <template
+            v-for="(field, index) in fields" :key="index"
+        >
+            <q-expansion-item
+                expand-separator
+                :label="field.label"
+                class="full-width"
+                v-model="field.expanded"
+            >
+                <q-card>
+                    <q-card-section class="full-width" v-if="field.expanded">
+                        <component :is="field.component" v-bind="field.props" />
+                    </q-card-section>
+                </q-card>
+            </q-expansion-item>
             <q-separator />
         </template>
     </q-list>
@@ -17,153 +24,166 @@
     .object {
         /*margin-left: 1.5rem;*/
     }
+
 </style>
 
 <script>
 import axios from "axios";
 import {Cookies} from "quasar";
 import qs from "qs";
-import {toRefs, ref, watch, computed} from "vue";
+import {toRefs, ref, watch, computed, onMounted} from "vue";
 import BitSet from 'bitset';
 import StatPlot from "/src/screenx/components/browse/stats/StatPlot";
+import Histogram from "/src/screenx/components/browse/stats/Histogram";
 
 
 export default {
     name: "StatisticComponent",
-    components: {StatPlot},
+    // components: {StatPlot, Histogram},
     props: [
         "activeIds",
-        "filterList",
+        "statFields",
         "cfg",
         "ids",
+        "filters",
     ],
     setup(props) {
-        const {cfg, activeIds, filterList, ids} = toRefs(props);
+        const {cfg, activeIds, statFields, ids, filters} = toRefs(props);
         const sActiveIds = computed(() => {
             return new Set(activeIds.value)
         });
+
         const sIds = computed(() => {
             return new Set(ids.value)
         });
-        const filters = ref({});
+        // const filters = ref({});
 
-        function intersection(mySet1, mySet2) {
-          const intersection = new Set();
-          for (const x of mySet1) {
-              if (mySet2.has(x)) {
-                  intersection.add(x);
-              }
-          }
-          return intersection;
-        }
+        // function intersection(mySet1, mySet2) {
+        //   const intersection = new Set();
+        //   for (const x of mySet1) {
+        //       if (mySet2.has(x)) {
+        //           intersection.add(x);
+        //       }
+        //   }
+        //   return intersection;
+        // }
 
-        async function updateFilters() {
-            filters.value = {};
-            for (const filter of filterList.value) {
-                if (filter.name) {
-                    filters.value[filter.name] = {...filter, choices: []};
-                    getFilter(filter).then((res) => {
-                        filters.value[filter.name].choices = res.choices;
-                    });
-                } else {
-                    // console.log(filter);
-                }
-            }
-        }
-
-        watch(
-            () => filterList,
-            () => {
-                //updateFilters()
-            },
-            {deep: true}
-        );
-
-        //updateFilters();
-
-        async function getFilters() {
-            const res = await axios.get(`${cfg.value.urls.getFilters}`, {
-                });
-            return res.data;
-        }
-
-        async function getBitset(filtername, value) {
-            const params = qs.stringify({
-                            "params": JSON.stringify({value: value}),
-                            "csrfmiddlewaretoken": Cookies.get("csrftoken"),
-                        });
-            const res = await axios.post(`${cfg.value.urls.filter.replace("0000", filtername)}`, params);
-            const bfp = new BitSet(res.data.bfp);
-            return {"bfp": bfp};
-        }
-
-        function getQueryIds(bfp){
-            const q = new Set();
-            let queryFp = bfp.clone();
-
-            let idx = 0;
-            for(const b of queryFp){
-                if(b){
-                    q.add(ids.value[idx]);
-                }
-                idx++;
-            }
-            return q;
-        }
-
-        async function getFilter(filter) {
-
-            const choices = [];
-
-            if (filter.type === "select") {
-                const res = await axios.get(filter.modelAutocomplete, {
-                    params: {
-                        model: filter.model,
-                        q: "__GET__",
-                        get_all: true
-                    }
-                });
-                if(res.data){
-                    for(const obj of res.data.results){
-                        choices.push({
-                            label: obj._label,
-                            value: obj.pk,
-                        });
-                    }
-                }
-            }
-
-            const promises = [];
-            for (const choice of choices) {
-                promises.push(
-                    getBitset(filter.name, [choice.value]).then((res) => {
-                        choice.ids = getQueryIds(res.bfp)})
-                );
-            }
-
-            await Promise.all(promises);
-
-            return {choices};
-        }
-
-        const numbers = computed(() => {
-            const res = {};
-            console.log(Object.keys(filters.value));
-            for (const filtername of Object.keys(filters.value)) {
-                const filter = filters.value[filtername];
-                res[filtername] =  {label: filter.label, choices: []};
-                for (const choice of filter.choices) {
-                    //console.log(choice.ids);
-                    res[filtername].choices.push({label: choice.label, ids: intersection(choice.ids, sActiveIds.value)});
-                }
+        const filterMap = computed(function(){
+            const res = new Map();
+            for (const filter of filters.value) {
+                res.set(filter.name, filter);
             }
             return res;
         });
 
-        return {filters, getFilters, getFilter, getQueryIds, intersection, sActiveIds, numbers, sIds};
+        for(const index in statFields.value) {
+            let sf = statFields.value[index];
+            if(sf.filter && filterMap.value.has(sf.filter)){
+                sf = {...filterMap.value.get(sf.filter), ...sf};
+                statFields.value[index] = sf;
+                // sf.choices = [];
+                // getFilter(sf.filter).then((res) => {
+                //     sf.choices = res.choices;
+                // });
+            }
+        }
+
+        // async function getBitset(filtername, value) {
+        //     console.log("yo");
+        //     const params = qs.stringify({
+        //         "params": JSON.stringify({value: value}),
+        //         "csrfmiddlewaretoken": Cookies.get("csrftoken"),
+        //     });
+        //     const res = await axios.post(`${cfg.value.urls.filter.replace("0000", filtername)}`, params);
+        //     const bfp = new BitSet(res.data.bfp);
+        //     return {"bfp": bfp};
+        // }
+
+        // function getQueryIds(bfp){
+        //     console.log("yo");
+        //     const q = new Set();
+        //     let queryFp = bfp.clone();
+
+        //     let idx = 0;
+        //     for(const b of queryFp){
+        //         if(b){
+        //             q.add(ids.value[idx]);
+        //         }
+        //         idx++;
+        //     }
+        //     return q;
+        // }
+
+        // async function getFilter(filter){
+        //     const choices = [];
+
+        //     if(filter.type === "select"){
+        //         const res = await axios.get(filter.modelAutocomplete, {
+        //             params: {
+        //                 model: filter.model,
+        //                 q: "__GET__",
+        //                 get_all: true
+        //             }
+        //         });
+        //         if(res.data){
+        //             for(const obj of res.data.results){
+        //                 choices.push({
+        //                     label: obj._label,
+        //                     value: obj.pk,
+        //                 });
+        //             }
+        //         }
+        //     }
+
+        //     const promises = [];
+        //     for (const choice of choices) {
+        //         promises.push(
+        //             getBitset(filter.name, [choice.value]).then((res) => {
+        //                 choice.ids = getQueryIds(res.bfp)})
+        //         );
+        //     }
+
+        //     await Promise.all(promises);
+
+        //     return {choices};
+        // }
+
+        const expanded = ref(statFields.value.map(f=>false));
+
+        const fields = [];
+        for(const sf of statFields.value){
+            fields.push({
+                stat: sf,
+                label: computed(function(){
+                    return sf.label || sf.name || 'UNNAMED';
+                }),
+                component: computed(function(){
+                    if(sf.filter){
+                        return StatPlot;
+                    }
+                    else if(sf.type == "histogram"){
+                        return Histogram;
+                    }
+                }),
+                props: {
+                    stat: sf,
+                    activeSet: sActiveIds,
+                    cfg: cfg,
+                    allSet: sIds,
+                    ids: ids,
+                },
+                expanded: false,
+            });
+        }
+
+        return {
+            filters, /*updateFilters, getFilter, getQueryIds, intersection, */ sActiveIds, sIds, expanded,
+            fields: ref(fields),
+        };
     },
-    mounted() {
-        window.sc = this;
-    }
+    // async mounted() {
+    //     window.sc = this;
+    //     await this.updateFilters();
+    // }
 }
 </script>
