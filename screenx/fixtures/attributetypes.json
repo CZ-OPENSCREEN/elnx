@@ -37,52 +37,8 @@
   {
     "model": "screenx.AttributeType",
     "fields": {
-      "type": "special",
-      "description": "Special numeric sortable attributes (number of targets/pathways, scaffold count, sibling count etc.,)"
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "drug_tag",
-      "description": "tag specific for drugs"
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "probe_tag",
-      "description": "tag specific for probes"
-    }
-  },
-  {
-    "model": "screenx.Attribute",
-    "pk": 2,
-    "fields": {
-        "name": "name",
-        "description": "",
-        "sortable": false,
-        "type": "name"
-    }
-  },
-  {
-    "model": "screenx.Attribute",
-    "pk": 3,
-    "fields": {
-        "name": "iupac",
-        "description": "",
-        "sortable": false,
-        "type": "name"
-    }
-  },
-  {
-    "model": "screenx.Attribute",
-    "pk": 5,
-    "fields": {
-        "name": "cas",
-        "description": "",
-        "sortable": false,
-        "type": "cas"
+      "type": "category",
+      "description": "Category"
     }
   }
 ]

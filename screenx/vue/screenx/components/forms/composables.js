@@ -3,7 +3,7 @@ import {ref, nextTick, computed} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
-import {highlight, urls} from "/src/screenx/utils";
+import {highlight, urls} from "@screenx/core/utils";
 
 
 function processNodes(nodes){
@@ -133,7 +133,7 @@ export function onotlogySearch(ontology, subset, tree, defaultValues, name, sugg
 }
 
 
-export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess){
+export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess=false, modFd=null){
 
     const postUrl = computed(()=>{
         if(objectId.value){
@@ -153,8 +153,22 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         if(noSuccess && noSuccess.value){
             fd.set("no_success_message", "1");
         }
+        if(modFd){
+            modFd(fd);
+        }
         loading.value = true;
-        const res = (await axios.post(postUrl.value, fd)).data;
+        let res;
+        try{
+            res = (await axios.post(postUrl.value, fd)).data;
+        }
+        catch(e){
+            Notify.create({
+                message: "Unexpected error",
+                type: "negative",
+            })
+            loading.value = false;    
+            return;
+        }
         loading.value = false;
         if(res.url){
             // window.location = res.url;

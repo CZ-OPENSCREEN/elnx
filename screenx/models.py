@@ -17,7 +17,11 @@ from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 
-from ontology.utils import get_ontology
+try:
+    from ontology.utils import get_ontology
+except ImportError:
+    def get_ontology(*args, **kwargs):
+        raise Exception("Ontology is not installed")
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 

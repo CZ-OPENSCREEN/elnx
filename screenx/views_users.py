@@ -1,5 +1,7 @@
 import pyotp
 import datetime
+import re
+from collections import defaultdict
 
 from django.utils import timezone
 # from django.views.generic import View
@@ -16,7 +18,7 @@ from django_registration.backends.activation.views import (
 )
 
 from . import forms, models as screenx_models
-from .views import ScreenxView
+from .base import ScreenxView
 
 
 User = get_user_model()
@@ -72,11 +74,11 @@ class Login(ScreenxView):
                     lv = screenx_models.LoginVerification(user=user)
                     lv.save()
                     resp["twofa_expires"] = lv.created + datetime.timedelta(minutes=2)
+                    otp_num = pyotp.HOTP(user.twofa).at(lv.count)
                     send_mail(
                         f"{settings.SITE_TITLE} login",
-                        f"""Your one time password for log into {settings.SITE_TITLE} is: {
-                            pyotp.HOTP(user.twofa).at(lv.count)
-                        }""",
+                        f"Your one time password for log into {settings.SITE_TITLE} is: "
+                        f"{otp_num[:3]}-{otp_num[3:]}",
                         settings.DEFAULT_FROM_EMAIL, [user.email]
                     )
                 return JsonResponse(resp)
@@ -108,7 +110,7 @@ class ProfileUpdate(ScreenxView):
 
     def init_data(self):
         user = self.request.user
-        form = forms.UserForm(instance=user)
+        form = self.form_class(instance=user)
         form.fields["username"].disabled = True
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
@@ -121,7 +123,7 @@ class ProfileUpdate(ScreenxView):
         return ret
 
     def post(self, req):
-        form = forms.UserForm(req.POST, instance=self.request.user)
+        form = self.form_class(req.POST, instance=self.request.user)
         if form.is_valid():
             usr = form.save()
             sform = forms.ScreenxSerializer(form).get_result()
@@ -141,6 +143,8 @@ class UserForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
 
+    email = dj_forms.EmailField(required=False)
+
 
 class RegistrationView(BaseRegistrationView):
 
@@ -149,9 +153,6 @@ class RegistrationView(BaseRegistrationView):
         ret["activation_url"] = self.request.build_absolute_uri(
             reverse('activate', args=[activation_key])
         )
-        # (
-        #     f"{ret['scheme']}://{ret['site']}{reverse('activate', args=[activation_key])}"
-        # )
         ret["site_name"] = getattr(settings, "SITE_TITLE", "")
         return ret
 
@@ -169,9 +170,12 @@ class ScreenxActivationView(ScreenxView):
                 raise ActivationError(
                     ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated"
                 )
+            email = User.objects.values_list("email", flat=True).get(username=username)
             return {
                 **super().init_data(),
-                "form": forms.ScreenxSerializer(UserForm()).get_result(),
+                "form": forms.ScreenxSerializer(
+                    UserForm(initial={'email': email})
+                ).get_result(),
                 "status": True,
             }
         except Exception as err:
@@ -231,31 +235,49 @@ class UserInviteForm(dj_forms.ModelForm):
 class ScreenxInviteView(ScreenxView):
 
     def post(self, req):
-        mail = req.POST.get("email")
-        form = UserInviteForm({
-            "email": mail,
-            "username": f"__TEMP_{mail}"[:160],
-        })
-        try:
-            User.objects.get(email=mail)
+        mails = re.split(
+            r"\s+", req.POST.get("email"), re.S
+        )
+        forms = []
+        errors = []
+        mail_set = set()
+        for mail in mails:
+            if not mail or mail in mail_set:
+                continue
+            mail_set.add(mail)
+            form = UserInviteForm({
+                "email": mail,
+                "username": f"__TEMP_{mail}"[:160],
+            })
+            forms.append(form)
+            try:
+                User.objects.get(email=mail)
+                errors.append(f"User with e-mail {mail} already exists")
+            except User.DoesNotExist:
+                pass
+        if errors:
             return JsonResponse({
                 "status": False,
-                "message": "User with this E-mail already exists",
+                "message": "<br />".join(errors)
             })
-        except User.DoesNotExist:
-            pass
-        if form.is_valid():
-            rv = RegistrationView(request=req)
-            rv.register(form)
+        ferrors = defaultdict(set)
+        for form in forms:
+            if not form.is_valid():
+                for k, v in form.errors.items():
+                    ferrors[k].update(v)
+        if ferrors:
+            return JsonResponse({
+                "status": False,
+                "errors": {k: list(v) for k, v in ferrors.items()},
+            })
         else:
+            for form in forms:
+                rv = RegistrationView(request=req)
+                rv.register(form)
             return JsonResponse({
-                "status": False,
-                "errors": form.errors
+                "status": True,
+                "count": len(mail_set),
             })
-
-        return JsonResponse({
-            "status": True,
-        })
 
 
 def session_expiration(req):

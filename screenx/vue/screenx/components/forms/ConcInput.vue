@@ -1,7 +1,8 @@
 <template>
     <q-input
         :modelValue="inputValue" @update:modelValue="update" @keydown.up.prevent="step($event)"
-        @keydown.down.prevent="step($event, false)" class="conc-input" @change="emitChange"
+        @keydown.down.prevent="step($event, false)" class="conc-input" @change="emitChange" :disable="disable"
+        :readonly="readonly"
     >
         <template #append>
             <div>
@@ -47,7 +48,7 @@
 <script>
     import {debounce} from "quasar";
 
-    import {orderOfMagnitude, roundNumber} from "/src/screenx/utils";
+    import {orderOfMagnitude, roundNumber} from "@screenx/core/utils";
 
     const expRe = /^(-?\d+)?(?:\.(\d+))?e((?:-|\+)?\d+)$/i;
 
@@ -59,7 +60,15 @@
                 default(val){
                     return val >= 1e4 || val < 1e-2;
                 }
-            }
+            },
+            disable: {
+                type: Boolean,
+                default: false,
+            },
+            readonly: {
+                type: Boolean,
+                default: false,
+            },
         },
         emits: ["update:modelValue", "change"],
         data(){
@@ -97,6 +106,9 @@
                 }
             },
             step(event, increase=true){
+                if(this.disable || this.readonly){
+                    return;
+                }
                 const ctrl = event.ctrlKey;
                 let val = Number(this.inputValue);
                 let numRes

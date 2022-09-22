@@ -26,12 +26,12 @@
     import {QCheckbox, QInput, QSelect} from "quasar";
     import {form} from "@maddogcz/djangoforms"
 
-    import DateTimeInput from "/src/screenx/components/forms/DateTimeInput";
-    import StructureInput from "/src/screenx/components/forms/StructureInput";
-    import ConcInput from "/src/screenx/components/forms/ConcInput";
-    import ModelAutocomplete from "/src/screenx/components/forms/ModelAutocomplete";
-    import AttachmentManager from "/src/screenx/components/AttachmentManager";
-    import TagWidget from "/src/screenx/components/forms/TagWidget";
+    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
+    import StructureInput from "@screenx/core/components/forms/StructureInput";
+    import ConcInput from "@screenx/core/components/forms/ConcInput";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import AttachmentManager from "@screenx/core/components/AttachmentManager";
+    import TagWidget from "@screenx/core/components/forms/TagWidget";
     import {editFormSubmit} from "./composables";
 
 

@@ -26,8 +26,8 @@
 <script>
 import TagWidget from "./forms/TagWidget";
 import TagEditDialog from "./TagEditDialog";
-import DialogHeader from "/src/screenx/components/DialogHeader";
-import {urls} from "/src/screenx/utils";
+import DialogHeader from "@screenx/core/components/DialogHeader";
+import {urls} from "@screenx/core/utils";
 
 export default {
     components: {TagWidget, DialogHeader, TagEditDialog},

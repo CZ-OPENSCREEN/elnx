@@ -19,8 +19,8 @@ import axios from "axios";
 import {ref, watch, toRefs}  from "vue";
 import {Cookies} from "quasar";
 
-import DialogHeader from "/src/screenx/components/DialogHeader";
-import {urls} from "/src/screenx/utils";
+import DialogHeader from "@screenx/core/components/DialogHeader";
+import {urls} from "@screenx/core/utils";
 
 import TagWidget from "./forms/TagWidget";
 

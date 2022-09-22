@@ -325,12 +325,20 @@ class FilterMixin(object):
         for idx, val in enumerate(values):
             v2idx[str(val)] = idx
         res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
+        print(res)
 
         ids = [x[0] for x in res]
         res.sort(key=lambda x: v2idx[str(x[1])])
         ids_order = [x[0] for x in res]
 
-        return ids, {"ids": ids_order}
+        aux = {"ids": ids_order}
+
+        print(values)
+        missing = set(values) - set([str(attr) for pk, attr in res])
+        if missing:
+            aux["missing"] = list(missing)
+
+        return ids, aux
 
     @classmethod
     def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):

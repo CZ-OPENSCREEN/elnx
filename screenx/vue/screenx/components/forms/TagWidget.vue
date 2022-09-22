@@ -26,7 +26,7 @@
 import axios from "axios";
 import {ref, toRefs, computed, onMounted} from "vue";
 
-import {urls} from "/src/screenx/utils";
+import {urls} from "@screenx/core/utils";
 
 export default {
     props: {

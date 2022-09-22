@@ -18,6 +18,9 @@ class NavItem(abc.ABC):
     label = ""
     icon = ""
     omit = False
+    other = False
+    tile = True
+    target_blank = False
     children = []
     children_split = False
 
@@ -76,11 +79,14 @@ class NavItem(abc.ABC):
     def get_json(self):
         return {
             'href': self.href,
+            'target_blank': self.target_blank,
             'label': self.label,
             'name': self.name.replace(":", "_"),
             'active': self.active,
             'icon': self.icon,
             'omit': self.omit,
+            'other': self.other,
+            'tile': self.tile,
             'children': [ch.get_json() for ch in self.children],
             'childrenSplit': self.children_split,
         }
@@ -170,7 +176,7 @@ class Import(NavItem):
 
 
 class Booking(NavItem):
-    name = "booking:calendar"
+    name = "device-calendar"
     label = "Booking"
     icon = "fad fa-calendar-alt"
     omit = True

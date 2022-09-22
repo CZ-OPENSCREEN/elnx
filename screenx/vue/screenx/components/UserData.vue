@@ -25,8 +25,8 @@
                                 </span>
                                 <q-popup-edit v-model="items[idx]" v-slot="scope">
                                     <q-input
-                                        v-model="scope.value" autofocus label="Edit name"
-                                        @keyup.enter="rename(i.name, scope.value);scope.cancel();"
+                                        v-model="scope.value.name" autofocus label="Edit name"
+                                        @keyup.enter="rename(i.name, scope.value.name);scope.cancel();"
                                     ></q-input>
                                 </q-popup-edit>
                             </q-item-section>
@@ -54,8 +54,8 @@
 <script>
     import axios from "axios";
 
-    import DialogHeader from "/src/screenx/components/DialogHeader";
-    import {BigRequest, urls} from "/src/screenx/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {BigRequest, urls} from "@screenx/core/utils";
 
     export default {
         components: {

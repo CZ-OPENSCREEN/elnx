@@ -1,6 +1,6 @@
 import axios from "axios";
 import {ref} from "vue";
-import {urls} from "/src/screenx/utils";
+import {urls} from "@screenx/core/utils";
 
 export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null, keepObject=false, extraParams=null){
 

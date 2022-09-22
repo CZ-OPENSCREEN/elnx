@@ -1,10 +1,10 @@
 <template>
     <form ref="formEl" @submit.prevent="submit">
         <q-input
-            label="E-mail" v-model="email"
+            label="E-mail" v-model="email" type="textarea" placeholder="Enter e-mail address(es)"
             :error-message="error" :error="error !== null" name="email"
         ></q-input>
-        <q-btn type="submit" label="Invite user" color="accent" class="q-mt-lg"></q-btn>
+        <q-btn type="submit" label="Invite users" color="accent" class="q-mt-lg"></q-btn>
     </form>
 </template>
 
@@ -13,7 +13,7 @@
     import {Cookies, Notify} from "quasar";
     import axios from "axios";
 
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
 
     export default {
         setup(props){
@@ -28,7 +28,7 @@
                 if(res.status){
                     email.value = "";
                     Notify.create({
-                        message: "Invitation E-mail sent",
+                        message: `${res.count} invitation E-mail(s) sent`,
                         type: "positive",
                     });
                     error.value = null;
@@ -38,6 +38,7 @@
                         Notify.create({
                             message: res.message,
                             type: "negative",
+                            html: true,
                         });
                         return;
                     }

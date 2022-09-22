@@ -49,3 +49,48 @@ export function errorBarsRender (params, api) {
         ]
       };
 }
+
+
+export function FillBetweenRenderer(lines){
+    /*
+        Creates area between two lines defined by coordinates
+
+        @lines: Array[2]: 2 items Array with coorinates for both curves:
+        [
+            [ // 1st line
+                [x00, y00], [x01, y01], ...
+            ],
+
+            [ // 2nd line
+                [x10, y10], [x11, y11], ...
+            ]
+        ]
+    */
+    return function(params, api){
+        if (params.context.rendered) {
+            return;
+        }
+        params.context.rendered = true;
+        const points = [];
+
+        for(const coords of lines[0]){
+            points.push(api.coord(coords));
+        }
+
+        for(let i=lines[1].length - 1; i>=0; i--){
+            points.push(api.coord(lines[1][i]));
+        }
+        let color = api.visual('color');
+        return {
+          type: 'polygon',
+          transition: ['shape'],
+          shape: {
+            points: points
+          },
+          style: {
+            fill: color,
+            // stroke: echarts.color.lift(color, 0.1)
+          },
+        };
+    }
+}

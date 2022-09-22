@@ -70,7 +70,7 @@
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
-    import {hasKey} from "/src/screenx/utils";
+    import {hasKey} from "@screenx/core/utils";
 
     let filterCounter = 0;
 
@@ -96,15 +96,6 @@
         setup(){
             const filterList = ref([]);
             const structureFilter = ref(null);
-            // watch(filterList, function(val){
-            //     for(const f of val){
-            //         if(f.type == "structure"){
-            //             structureFilter.value = f;
-            //             break;
-            //         }
-            //     }
-            // });
-
             const sketcherDialog = ref(false);
 
             return {

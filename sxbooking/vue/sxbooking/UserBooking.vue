@@ -34,7 +34,7 @@
     import {ref, computed} from "vue";
     import {date} from "quasar";
 
-    import {urls, roundNumber} from "/src/screenx/utils";
+    import {urls, roundNumber} from "@screenx/core/utils";
 
     import {repPeriodLabel} from "./composables_calendar";
 

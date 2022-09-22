@@ -37,7 +37,7 @@ class EventMixin(serializers.Serializer):
         for evt in models.Event.objects.filter(
             object_id__in=self.instance_ids,
             objecttype=ContentType.objects.get_for_model(self.Meta.model)
-        ):
+        ).order_by("start", "end"):
             res[evt.object_id].append(evt)
         self._events_cache = res
 

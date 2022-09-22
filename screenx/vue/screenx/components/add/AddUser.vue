@@ -18,7 +18,7 @@
 <script type="text/javascript">
 import { ref } from 'vue';
 import axios from "axios";
-import LazySelect from "/src/screenx/components/LazySelect";
+import LazySelect from "@screenx/core/components/LazySelect";
 
 export default {
 

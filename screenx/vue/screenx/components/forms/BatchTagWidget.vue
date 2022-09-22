@@ -27,7 +27,7 @@ import {computed, toRefs, ref} from "vue";
 import axios from "axios";
 import {Cookies} from "quasar";
 
-import {urls} from "/src/screenx/utils";
+import {urls} from "@screenx/core/utils";
 
 import TagWidget from "./TagWidget";
 

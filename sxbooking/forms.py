@@ -1,124 +1,43 @@
 import datetime
+import abc
 from dateutil.relativedelta import relativedelta, weekdays
 
 from django import forms
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
-from django.utils import timezone
+from django.db.models import Q
 
-from screenx.forms import ModelField  # , ModelMultipleField
-from sxassay.models import Device  # , DeviceGroup
+# from screenx.forms import ModelField  # , ModelMultipleField
+# from sxassay.models import Device  # , DeviceGroup
 
-from .models import DeviceBooking
-from .utils import permissions
+# from .models import DeviceBooking, BOOKING_TYPES
+from .models import BOOKING_TYPES
+# from .utils import permissions
 
 User = get_user_model()
 
 
-class HiddenInput(forms.HiddenInput):
+class BookingFormBase(forms.ModelForm):
 
-    def value_from_datadict(self, data, files, name):
-        return data.get(name).split(",")
+    default_error_messages = {
+        "not_available": "Resource is not available for this time"
+    }
 
-
-def check_device_available(
-    obj, tfrom, tto, exclude=None, group_check=True,
-    return_query=False, user=None, pass_all=False
-):
-    pclash = []
-    if group_check:  # booking group: check all devices in group
-        for d in Device.objects.filter(parent=obj):
-            for name, time, bt, mail in check_device_available(
-                d, tfrom, tto, exclude, False, True, user
-            ).values_list(
-                "device__name", "booked_from", "type", "user__email"
-            ):
-                notify = None
-                if pass_all:
-                    notify = {"email": mail}
-                pclash.append((name, time, bt, notify))
-    if group_check and obj.parent_id:  # booking device: check also its group if any
-        for name, time, bt, mail in check_device_available(
-            obj.parent, tfrom, tto, exclude, False, True, user
-        ).values_list("device__name", "booked_from", "type", "user__email"):
-            notify = None
-            if pass_all:
-                notify = {"email": mail}
-            pclash.append((name, time, bt, notify))
-    q = DeviceBooking.objects.filter(
-        booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, device=obj
-    )
-    if exclude:
-        q = q.exclude(**exclude)
-    if return_query:
-        return q
-    c = 0
-    npclash = []
-    for dn, bf, mail, bt in q.values_list(
-        "device__name", "booked_from", "user__email", "type"
-    ):
-        if pass_all or obj.sharable:
-            pclash.append(
-                (
-                    dn, bf, bt, {
-                        "email": mail,
-                        "cname": obj.name,
-                        "cfrom": tfrom,
-                        "cuser": {
-                            "name": " ".join([
-                                getattr(user, a) for a in ["first_name", "last_name"]
-                                if getattr(user, a)
-                            ]),
-                            "username": user.username,
-                            "email": user.email,
-                        }
-                    }
-                )
-            )
-        else:
-            npclash.append((dn, bf))
-            c += 1
-    return c == 0, pclash, npclash
-
-
-class DeviceBookingForm(forms.ModelForm):
-
-    class Meta:
-        model = DeviceBooking
-        fields = [
-            "label", "duration", "device",  # "group",
-            "booked_from", "booked_to", "user",
-            "experiment", "project", "type", "period", "repetitions", "room_restriction",
-            "restriction_label",
-        ]
-        widgets = {
-            "device": forms.HiddenInput,
-            # "group": forms.HiddenInput,
-            "user": forms.HiddenInput,
-        }
-
-        field_classes = {
-            "device": ModelField,
-            # "group": ModelField,
-            "user": ModelField,
-            "experiment": ModelField,
-            "project": ModelField,
-        }
+    error_messages = {}
 
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(
-        self, user=None, repeat="this", parent_child_error=False, timezone=None, *args, **kwargs
+        self, *args, user=None, repeat="this", timezone=None, **kwargs
     ):
         self.user = user
         self.repeat = repeat
+        self.timezone = timezone
         super().__init__(*args, **kwargs)
+        error_messages = self.error_messages
+        self.error_messages = {**self.default_error_messages, **error_messages}
         pf = self.fields["period"]
-        # externally check if we book parent and child in one request, is so fail in validation
-        self.parent_child_error = parent_child_error
-        # self.device_ids = {int(did) for did in device_ids or []}
-        # self.device_parent_ids = {}
         pf.choices = filter(lambda ch: ch[0], pf.choices)
         pf.initial = "weekly"
         btype = self.fields["type"]
@@ -126,11 +45,16 @@ class DeviceBookingForm(forms.ModelForm):
             "booking": "book", "request": "request",
             "maintenance": "administrate", "failure": "administrate"
         }
-        self.timezone = timezone
-        if user:
-            perms = permissions(user)
-            btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
 
+        repetitions = self.fields["repetitions"]
+        repetitions.min_value = 1
+        repetitions.max_value = 200
+        repetitions.required = False
+        if user:
+            perms = self.get_permissions(user)
+
+            btype.choices = filter(lambda x: perms[btype2perm[x[0].type]], btype.choices)
+            btype.initial = btype.choices[0][0]
     duration = forms.FloatField(
         label="Duration [hours]", initial=2, min_value=0.5, max_value=48, required=False
     )
@@ -139,26 +63,6 @@ class DeviceBookingForm(forms.ModelForm):
 
     # repeat_end = forms.DateTimeField(label="Repeat end", required=False)
     endless = forms.BooleanField(initial=False, label="Never", required=False)
-    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=5, required=False)
-
-    user = ModelField(User.objects.all(), label="User", required=False)
-
-    def clean_booked_from(self):
-        bf = self.cleaned_data["booked_from"]
-        if bf:
-            bf = bf.astimezone(timezone.get_current_timezone())
-        if not bf:
-            raise ValidationError(self.fields["booked_from"].error_messages["required"])
-        # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
-        return bf
-
-    def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True, user=None):
-        avail, pclash, npclash = check_device_available(
-            obj, tfrom, tto, exclude, group_check, user=user
-        )
-        self.passable_clash.extend(pclash)
-        self.not_passable_clash.extend(npclash)
-        return avail
 
     def convert_period(self, dt, orig_dt):
         val = self.cleaned_data["period"]
@@ -194,39 +98,196 @@ class DeviceBookingForm(forms.ModelForm):
     def repeat_time_changed(self):
         i = self.orig_instance
         d = self.cleaned_data
-        return not all([
-            not (i.booked_from - self.cleaned_data["booked_from"]),
-            not (i.booked_to - self.cleaned_data["booked_to"]),
+        check_list = [i.whole_day == d["whole_day"]]
+        for dt in ["from", "to"]:
+            attr = f"{'d' if d['whole_day'] else ''}booked_{dt}"
+            check_list.append(
+                getattr(i, attr) == d[attr]
+            )
+        check_list.extend([
             i.period == d.get("period"),
             i.repetitions == (1 if d.get("repetitions") is None else d.get("repetitions"))
         ])
+        return not all(check_list)
 
-    # @property
-    # def device_group(self):
-    #     return self.cleaned_data.get("device") or self.cleaned_data.get("group")
+    @classmethod
+    @abc.abstractmethod
+    def get_permissions(cls, user):
+        pass
 
-    @property
-    def device(self):
-        return self.cleaned_data.get("device")
+    def check_resource_available(self, tfrom, tto, exclude=None, user=None, return_query=False):
+        resource = self.cleaned_data.get("resource")
+        if resource:
+            if tfrom.__class__ is datetime.date:
+                wd_tfrom = tfrom
+                wd_tto = tto
 
-    @cached_property
-    def is_group(self):
-        return self.device.device_set.all().count() > 0
+                # transform date range to datetime range - mignight to mignight in current timezone
+                tfrom = datetime.datetime.combine(tfrom, datetime.time(0))
+                tfrom = self.timezone.localize(tfrom)
+                tto = datetime.datetime.combine(tto, datetime.time(0))
+                tto = self.timezone.localize(tto) + datetime.timedelta(days=1)
+            else:
+                # shift a microsecond so we can join time and whole-day events
+                wd_tfrom = tfrom.replace(tzinfo=None) + datetime.timedelta(microseconds=1)
+                wd_tto = tto.replace(tzinfo=None) - datetime.timedelta(microseconds=1)
+
+            q = self._meta.model.objects.filter(
+                booked_from__lt=tto, booked_to__gt=tfrom, rejected=False,
+                resource=resource, whole_day=False
+            ) | self._meta.model.objects.filter(
+                dbooked_from__lte=wd_tto, dbooked_to__gte=wd_tfrom,
+                rejected=False, resource=resource, whole_day=True
+            )
+            if exclude:
+                q = q.exclude(**exclude)
+            if return_query:
+                return q
+            return not q.count()
+        return True
+
+    def clean(self):
+        self.passable_clash = []
+        self.not_passable_clash = []
+        self.clash_approval_needed = False
+        d = self.cleaned_data
+        # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
+        user = d["user"]
+        rtype = d["type"]
+
+        perms = self.get_permissions(self.user)
+        if rtype == 'book' and not perms["book"]:
+            raise PermissionDenied()
+
+        if rtype == 'request' and not perms["request"]:
+            raise PermissionDenied()
+
+        if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
+
+            raise PermissionDenied()
+
+        self.orig_instance = self.instance
+
+        try:
+            duration = d.get("duration")
+            wd = d.get("whole_day") or False
+            booked_from = d["dbooked_from"] if wd else d["booked_from"]
+            if not booked_from:
+                self.add_error(
+                    "booked_from", self.fields["booked_from"].error_messages["required"]
+                )
+            booked_to = None
+            if duration:
+                booked_to = booked_from + datetime.timedelta(hours=d["duration"])
+            else:
+                booked_to = d["dbooked_to"] if wd else d["booked_to"]
+            if not booked_to:
+                for f in ["duration", "booked_to"]:
+                    self.add_error(f, self.fields[f].error_messages["required"])
+
+            if getattr(booked_to, "__lt__" if wd else "__le__")(booked_from):
+                self.add_error("booked_to", "End time must be > than start time")
+            if wd:
+                d["dbooked_from"] = booked_from
+                d["dbooked_to"] = booked_to
+            else:
+                booked_from = booked_from.astimezone(self.timezone)
+                booked_to = booked_to.astimezone(self.timezone)
+                d["booked_from"] = booked_from
+                d["booked_to"] = booked_to
+            self.duration_delta = booked_to - booked_from
+        except Exception:
+            pass
+
+        DBT = self._meta.model.BookingTypes
+        type_field = self._meta.model._meta.get_field("type")
+        booking_type = type_field.default
+        bt = d["type"]
+        if bt:
+            bt = DBT(bt)
+        else:
+            bt = booking_type
+
+        if(
+            bt.type not in (BOOKING_TYPES['booking'], BOOKING_TYPES['request'])
+            and not perms["administrate"]
+        ):
+            raise PermissionDenied()
+
+        if self.instance and self.instance.pk:
+            if self.instance.user != self.cleaned_data["user"] and not perms["change_user"]:
+                raise PermissionDenied()
+        else:
+            if user != self.user and not perms["change_user"]:
+                raise PermissionDenied()
+
+        if d["repeat"]:
+            if self.repeat == "all":
+                if self.repeat_time_changed:
+                    self.add_error(None, "Cannot change all when time is shifting")
+                else:
+                    self.instance = self.instance.parent
+            if not d["period"]:
+                self.add_error("period", self.fields["period"].error_messages["required"])
+
+        if (self.instance.pk is None or self.repeat_time_changed):
+            if(
+                bt.type != BOOKING_TYPES["failure"]  # failure don't check for availabality
+                and not self.check_resource_available(
+                    booked_from, booked_to, {"pk": self.instance.pk}, user
+                )
+            ):
+                self.add_error("booked_from", self.error_messages["not_available"])
+
+        if d.get("repeat") and not self.errors:
+            self.repeat_clean()
+
+        if self.passable_clash:
+            # no booking or request in clashes e.g. indirect failures or maintanance
+            # just warn user and let him / her make the booking
+            nbr = True
+            br_set = {BOOKING_TYPES["booking"], BOOKING_TYPES["request"]}
+            for pc in self.passable_clash:
+                if DBT(pc[2]).type in br_set:
+                    nbr = False
+                    break
+            if bt.type == BOOKING_TYPES["request"]:  # requesting is OK
+                pass
+            elif bt.type == BOOKING_TYPES["booking"]:
+                # user can approve himself
+                if perms["approve"] or nbr:
+                    # and already approved
+                    if d.get("clash_approve"):
+                        pass
+                    else:  # ask for approval
+                        self.clash_approval_needed = True
+                else:
+                    self.add_error("booked_from", self.error_messages["not_available"])
+
+        d["user"] = d.get("user") or self.user
+
+        if self.cleaned_data["endless"]:
+            self.cleaned_data["repetitions"] = 0
 
     def repeat_clean(self):
         """Repeat specific clean method"""
         self.repetitions = []
         self.edit_repeat = None
         check_exclude = {}
-        bf = self.cleaned_data["booked_from"]
-        bt = self.cleaned_data["booked_to"]
-        user = self.cleaned_data["user"]
+        d = self.cleaned_data
+        if d["whole_day"]:
+            bf = d["dbooked_from"]
+            bt = d["dbooked_to"]
+        else:
+            bf = d["booked_from"]
+            bt = d["booked_to"]
+        user = d["user"]
         if self.instance.pk:
             #  no change in times or periodicity, we dont have to check
             if self.repeat_time_changed:
-                to_del = DeviceBooking.objects.filter(
+                to_del = self._meta.model.objects.filter(
+                    Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
                     parent=self.orig_instance.parent,
-                    booked_from__gt=bf
                 )
                 check_exclude["pk__in"] = [o.pk for o in to_del]
                 self.edit_repeat = {
@@ -244,17 +305,20 @@ class DeviceBookingForm(forms.ModelForm):
                 }
                 return
 
-        reps = 1000 if self.cleaned_data["endless"] else self.cleaned_data["repetitions"]
+        reps = 1000 if d["endless"] else d["repetitions"]
         orig_bf = bf
+        wd = d["whole_day"]
         for x in range(reps - 1):
             period = self.convert_period(bf, orig_bf)
-            utcoffset = bf.utcoffset()
+            if not wd:
+                utcoffset = bf.utcoffset()
             bf += period
-            # re-set timezone because we might have crossed DST
-            bf = bf.astimezone(self.timezone)
-            bf += utcoffset - bf.utcoffset()
+            if not wd:
+                # re-set timezone because we might have crossed DST
+                bf = bf.astimezone(self.timezone)
+                bf += utcoffset - bf.utcoffset()
             bt = bf + self.duration_delta
-            if self.check_device_available(self.device, bf, bt, check_exclude, user=user):
+            if self.check_resource_available(bf, bt, check_exclude, user):
                 self.repetitions.append((bf, bt))
             # else:
             #     self.add_error("repetitions", "Clash with existing event")
@@ -268,146 +332,12 @@ class DeviceBookingForm(forms.ModelForm):
                 f"Clash with existing event{f' ({npcl}x)' if npcl > 1 else ''}"
             )
 
-    def clean_device(self):
-        if self.parent_child_error:
-            raise ValidationError("Device in group cannot be booked togehter with whole group")
-        # device = self.cleaned_data.get("device")
-        # if device:
-        #     if device.group_id in self.group_ids:
-        return self.cleaned_data.get("device")
-
-    def clean(self):
-        self.passable_clash = []
-        self.not_passable_clash = []
-        self.clash_approval_needed = False
-        d = self.cleaned_data
-        user = d["user"]
-        rtype = d["type"]
-        if not self.device:
-            self.add_error(
-                "device", self.fields["device"].error_messages["required"]
-            )
-        perms = permissions(self.user)
-        if rtype == 'book' and not perms["book"]:
-            raise PermissionDenied()
-
-        if rtype == 'request' and not perms["request"]:
-            raise PermissionDenied()
-
-        if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
-
-            raise PermissionDenied()
-
-        self.orig_instance = self.instance
-
-        try:
-            duration = d.get("duration")
-            booked_from = d["booked_from"]
-            booked_to = None
-            if duration:
-                booked_to = booked_from + datetime.timedelta(hours=d["duration"])
-            else:
-                booked_to = d["booked_to"]
-            if not booked_to:
-                for f in ["duration", "booked_to"]:
-                    self.add_error(f, self.fields[f].error_messages["required"])
-
-            if booked_to <= booked_from:
-                self.add_error("booked_to", "End time must be > than start time")
-            d["booked_from"] = booked_from
-            d["booked_to"] = booked_to
-            self.duration_delta = booked_to - booked_from
-        except Exception:
-            pass
-
-        proj = d.get("project")
-        exp = d.get("experiment")
-        label = d.get("label")
-
-        DBT = DeviceBooking.BookingTypes
-
-        booking_type = DBT.B
-        bt = d["type"]
-        if bt:
-            bt = DBT(bt)
-        else:
-            bt = booking_type
-
-        if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
-            raise PermissionDenied()
-
-        if self.instance and self.instance.pk:
-            if self.instance.user != self.cleaned_data["user"] and not perms["change_user"]:
-                raise PermissionDenied()
-        else:
-            if user != self.user and not perms["change_user"]:
-                raise PermissionDenied()
-
-        if bt in (booking_type, DBT.R) and not proj and not label:
-            # self.add_error("project", self.fields["project"].error_messages["required"])
-            # self.add_error("label", self.fields["label"].error_messages["required"])
-
-            msg = "Project or Label fields is required"
-
-            self.add_error("project", msg)
-            self.add_error("label", msg)
-
-        if d["repeat"]:
-            if self.repeat == "all":
-                if self.repeat_time_changed:
-                    self.add_error(None, "Cannot change all when time is shifting")
-                else:
-                    self.instance = self.instance.parent
-            if not d["period"]:
-                self.add_error("period", self.fields["period"].error_messages["required"])
-
-        if exp and proj:
-            if exp.project_id != proj.pk:
-                if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
-                    self.add_error("experiment", "Experiment doesn't belong to the project")
-
-        if (self.instance.pk is None or self.repeat_time_changed) and self.device:
-            if(
-                bt is not DBT.F  # failure don't check for availabality
-                and not self.check_device_available(
-                    self.device, booked_from, booked_to, {"pk": self.instance.pk},
-                    user=user
-                )
-            ):
-                self.add_error("booked_from", "Device is not available for this time")
-
-        if d.get("repeat") and not self.errors:
-            self.repeat_clean()
-
-        if self.passable_clash:
-            if bt is DBT.R:  # requesting is OK
-                pass
-            elif bt is DBT.B:
-                # user can approve himself
-                if self.user.has_perm("sxbooking.approve_booking"):
-                    # and already approved
-                    if d.get("clash_approve"):
-                        pass
-                    else:  # ask for approval
-                        self.clash_approval_needed = True
-                else:
-                    self.add_error("booked_from", "Device is not available for this time")
-
-        if d.get("room_restriction") and not d.get("restriction_label"):
-            self.add_error(
-                "restriction_label",
-                self.fields["restriction_label"].error_messages["required"]
-            )
-
-        d["user"] = d.get("user") or self.user
-
-        if self.cleaned_data["endless"]:
-            self.cleaned_data["repetitions"] = 0
-
     def save(self, *args, **kwargs):
         new = self.instance.pk is None
+        # return self.instance
         obj = super().save(*args, **kwargs)
         self.repeat_objects = []
+        BookingCls = self._meta.model
         if self.cleaned_data.get("repeat") and (new or self.repeat != "this"):
             if new or (self.repeat == "follow" and self.repeat_time_changed):
                 obj.parent = obj
@@ -417,20 +347,38 @@ class DeviceBookingForm(forms.ModelForm):
                 if self.edit_repeat["type"] == "replace":
                     self.edit_repeat["delete"].delete()
                 elif self.edit_repeat["type"] == "edit":
-                    DeviceBooking.objects.filter(
+                    ibf = self.instance.booked_from or self.instance.dbooked_from
+                    BookingCls.objects.filter(
+                        Q(booked_from__gt=ibf) | Q(dbooked_from__gt=ibf),
                         parent=self.instance.parent,
-                        booked_from__gt=self.instance.booked_from
                     ).update(
                         **self.edit_repeat["changed_fields"]
                     )
                     return obj
 
             for bf, bt in self.repetitions:
-                robj = DeviceBooking(parent=obj, booked_from=bf, booked_to=bt)
-                for attr in [
-                    "label", "device", "user", "room_restriction", "restriction_label",
-                    "experiment", "project", "type", "period", "repetitions"
-                ]:
+                # tattrs = {}
+                if self.cleaned_data["whole_day"]:
+                    tattrs = {
+                        "dbooked_from": bf,
+                        "dbooked_to": bt,
+                    }
+                else:
+                    tattrs = {
+                        "booked_from": bf,
+                        "booked_to": bt,
+                    }
+                robj = BookingCls(parent=obj, **tattrs)
+                #  copy all attrs except those we just set and aux attrs that are not in model
+                copy_attrs = (
+                    set(self.fields.keys()) - set(
+                        [
+                            "parent", "booked_from", "booked_to", "dbooked_from", "dbooked_to",
+                            "endless", "duration", "clash_approve", "repeat"
+                        ]
+                    )
+                )
+                for attr in copy_attrs:
                     setattr(robj, attr, getattr(obj, attr))
                 robj.save()
                 self.repeat_objects.append(robj)

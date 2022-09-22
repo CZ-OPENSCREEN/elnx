@@ -167,6 +167,9 @@ body{
     color: var(--sx-black);
 }
 
+.text-wrap{
+    white-space: pre-wrap !important;
+}
 
 .lh-1{
     line-height: 1;
@@ -318,7 +321,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-tabs .q-tabs__content{
-    gap: 1rem;
+    gap: 0.25rem;
 }
 
 .sx-inline-list i{
@@ -352,7 +355,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-count{
-    padding: 0rem 0.5rem;
+    padding: 0.25rem 0.5rem;
     font-weight: 500;
     border-radius: 2px;
     background-color: var(--sx-light-black);
@@ -376,13 +379,28 @@ a, .sx-link, .sx-underline{
     padding-bottom: 0.25rem;
 }
 
+a:hover .sx-title{
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--sx-green);
+}
+
+a:hover .sx-title{
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--sx-green);
+}
 
 .sx-title{
     display: flex;
     align-items: center;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     word-break: break-all;
     font-weight: 400;
+    text-transform: uppercase;
+    line-height: 1.1;
 }
 
 .sx-view-title{
@@ -466,7 +484,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-label, .sx-value{
-    padding: 0.75rem 1rem 0.5rem 1rem;
+    padding: 0.75rem 1.25rem 0.5rem 0.75rem;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -474,6 +492,10 @@ a, .sx-link, .sx-underline{
 
 .sx-table .sx-label:not(:first-of-type), .sx-table .sx-value:not(:first-of-type){
     border-top: solid var(--sx-gray) 1px;
+}
+
+.sx-table .sx-label:first-of-type + .sx-value{
+    border-top: none !important;
 }
 
 .sx-table{
@@ -502,17 +524,21 @@ a, .sx-link, .sx-underline{
     border-top: solid var(--sx-dark-gray) 5px;
 }
 
+.q-card-border > .sx-table{
+    border-top: none;    
+}
+
 .sx-label{
     font-weight: 500;
     font-size: 0.65rem;
-    color: var(--sx-light-black);
+    color: var(--sx-black);
     text-transform: uppercase;
     background-color: var(--sx-light-gray);
 }
 
 .sx-value{
     font-size: 0.8rem;
-    word-break: break-all;
+/*    word-break: break-all;*/
     background-color: white;
 }
 
@@ -523,6 +549,7 @@ a, .sx-link, .sx-underline{
     padding: 0.25rem 0rem;
     justify-content: space-between;
     align-items: flex-end;
+    line-height: 1;
 }
 
 .sx-object-section > .sx-object-title{

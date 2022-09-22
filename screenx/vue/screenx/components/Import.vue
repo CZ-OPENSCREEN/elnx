@@ -1,82 +1,103 @@
 <template>
-    <div>
-        <q-tabs v-model="tab" align="justify">
+    <div class="sx-container q-mt-md">
+        <div class="sx-view-title text-uppercase" style="font-size: 1.25rem;">
+            <i class="fad fa-file-upload q-mr-sm"></i>
+            Data import
+        </div>
+
+        <q-tabs v-model="tab" 
+            align="justify"
+            class="sx-tabs" 
+            active-bg-color='primary' 
+            indicator-color="transparent" 
+            content-class="bg-sx-light-gray q-mt-sm"
+            >
             <q-tab :key="t.name" v-for="t in importComponents" :label="t.label" :name="t.name"></q-tab>
         </q-tabs>
 
         <q-tab-panels v-model="tab" keep-alive>
-            <q-tab-panel :name="i.name" :key="i.name" v-for="i in importComponents">
-                <div class="flex no-wrap">
+            <q-tab-panel class="q-px-none q-py-sm" :name="i.name" :key="i.name" v-for="i in importComponents">
+                <div class="">
                     <component
                         :is="i.component"
                         :uploader-cfg="getUploaderCfg(i.name)"
                         :submit="submit(i.name)"
                         @set-files="setFiles(i.name, $event)"
-                    ></component>
-                    <div class="q-ml-lg">
-                        <template v-if="results[i.name]">
-                            <template v-if="results[i.name].errors && results[i.name].errors.length">
-                                <q-toolbar class="bg-negative text-white shadow-2">
-                                    <q-toolbar-title>Errors</q-toolbar-title>
-                                </q-toolbar>
-                                <q-list dense>
-                                    <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
-                                        <q-item-section>
-                                            {{m}}
-                                        </q-item-section>
-                                    </q-item>
-                                </q-list>
-                            </template>
-                            <template v-if="results[i.name].messages && results[i.name].messages.length">
-                                <q-toolbar class="bg-positive text-white shadow-2">
-                                    <q-toolbar-title>Messages</q-toolbar-title>
-                                </q-toolbar>
-                                <q-list dense>
-                                    <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
-                                        <q-item-section>
-                                            {{m}}
-                                        </q-item-section>
-                                    </q-item>
-                                </q-list>
-                            </template>
-                            <template v-if="results[i.name].files">
-                                <div :key="idx" v-for="(f, idx) in results[i.name].files">
-                                    <q-toolbar class="bg-primary text-white shadow-2">
-                                        <q-toolbar-title>{{f.filename}}</q-toolbar-title>
+                    >
+                        <template #results>
+                            
+                            <div class="q-mt-md">
+                                <template v-if="results[i.name]">
+                                    <template v-if="results[i.name].errors && results[i.name].errors.length">
+                                        <q-toolbar class="bg-negative text-white shadow-2">
+                                            <q-toolbar-title>Errors</q-toolbar-title>
+                                        </q-toolbar>
+
+                                        <q-list dense>
+                                            <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
+                                                <q-item-section>
+                                                    {{m}}
+                                                </q-item-section>
+                                            </q-item>
+                                        </q-list>
+                                    </template>
+                                    
+                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[i.name].messages && results[i.name].messages.length">
+                                        <q-toolbar class="bg-positive text-white shadow-2">
+                                            <q-toolbar-title>Messages</q-toolbar-title>
+                                        </q-toolbar>
+
+                                        <q-list class="q-pa-sm" bordered separator>
+                                            <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
+                                                <q-item-section>
+                                                    {{m}}
+                                                </q-item-section>
+                                            </q-item>
+                                        </q-list>
+                                    </q-card>
+
+                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[i.name].files">
+                                        <div :key="idx" v-for="(f, idx) in results[i.name].files">
+                                            <q-toolbar class="bg-primary text-white">
+                                                <q-toolbar-title>Report: {{f.filename}}</q-toolbar-title>
+                                            </q-toolbar>
+                                            <q-list class="q-pa-sm" bordered separator>
+                                                <q-item :key="midx" v-for="(m, midx) in f.messages">
+                                                    <q-item-section>
+                                                        {{m}}
+                                                    </q-item-section>
+                                                </q-item>
+                                            </q-list>
+                                        </div>
+                                    </q-card>
+
+                                </template>
+                                <q-card style="border: solid 2px;" v-if="details">
+                                    <q-toolbar
+                                        :class="{
+                                            'bg-negative': details.type == 'error',
+                                            'bg-warning': details.type == 'warning',
+                                            'bg-positive': details.type == 'positive',
+                                            'text-white': details.type == 'error',
+                                            'text-black': details.type == 'warning',
+                                            'text-white': details.type == 'positive',
+                                        }"
+                                    >
+                                        <q-toolbar-title>{{details.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
+                                        <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
                                     </q-toolbar>
-                                    <q-list dense>
-                                        <q-item :key="midx" v-for="(m, midx) in f.messages">
+                                    <q-list class="q-pa-sm" bordered separator>
+                                        <q-item :key="idx" v-for="(e, idx) in details.messages">
                                             <q-item-section>
-                                                {{m}}
+                                                {{e}}
                                             </q-item-section>
                                         </q-item>
                                     </q-list>
-                                </div>
-                            </template>
+                                </q-card>
+                            </div>
                         </template>
-                        <template v-if="errors">
-                            <q-toolbar
-                                class="shadow-2"
-                                :class="{
-                                    'bg-negative': errors.type == 'error',
-                                    'bg-warning': errors.type == 'warning',
-                                    'text-white': errors.type == 'error',
-                                    'text-black': errors.type == 'warning',
-
-                                }"
-                            >
-                                <q-toolbar-title>{{errors.filename}}</q-toolbar-title>
-                                <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
-                            </q-toolbar>
-                            <q-list dense>
-                                <q-item :key="idx" v-for="(e, idx) in errors.errors">
-                                    <q-item-section>
-                                        {{e}}
-                                    </q-item-section>
-                                </q-item>
-                            </q-list>
-                        </template>
-                    </div>
+                    </component>
+                    
                 </div>
             </q-tab-panel>
         </q-tab-panels>
@@ -90,7 +111,7 @@
     import {ref, toRefs} from "vue";
 
     import importCfg from "/config/import";
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
 
     export default {
         props: ["uploadFiles", "imports"],
@@ -114,7 +135,7 @@
             }
             return {
                 url, importComponents, tab: ref(importComponents[0].name),
-                files: ref(uploadFiles.value), results: ref({}), errors: ref(null),
+                files: ref(uploadFiles.value), results: ref({}), details: ref(null),
             }
         },
         methods: {
@@ -144,8 +165,8 @@
                         this.files[type] = val;
                     },
                     modelValue: this.files[type] || [],
-                    onShowErrors: (errors)=>{
-                        this.errors = errors;
+                    onShowDetails: (details)=>{
+                        this.details = details;
                     }
                 }
             },

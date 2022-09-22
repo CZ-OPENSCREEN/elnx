@@ -7,26 +7,27 @@
         @added="added"
     >
         <template #header="scope">
-            <div class="row no-wrap items-center q-pa-sm q-gutter-xs">
+            <div class="row no-wrap items-center q-py-xs q-pl-md q-pr-sm">
                 <q-btn v-if="fileList.length > 0" icon="fa fa-trash" @click="removeFiles(scope)" round dense flat >
                     <q-tooltip>Remove Uploaded Files</q-tooltip>
                 </q-btn>
                 <div class="col">
                     <div class="q-uploader__title">Upload your files</div>
                 </div>
-                <q-btn :disable="!scope.canAddFiles" type="a" icon="fa fa-plus-square" round dense flat>
+                <q-btn :disable="!scope.canAddFiles" type="a" icon="fa fa-plus-circle" color="accent" size="md" round dense flat>
                     <q-uploader-add-trigger />
                     <q-tooltip>Pick Files</q-tooltip>
                 </q-btn>
             </div>
         </template>
+
         <template #list="scope">
-            <q-list separator>
+            <q-list separator v-if="scope.files.length">
 
               <q-item v-for="file in scope.files" :key="file.name">
                 <q-item-section side v-if="file.__status == 'failed'">
                     <q-btn
-                        dense flat @click="$emit('showErrors', {type: 'error', errors: file.__errors, filename: file.name})"
+                        dense flat @click="$emit('showDetails', {type: 'error', messages: file.__errors, filename: file.name})"
                         icon="fa fa-exclamation-triangle" color="negative"
                     ></q-btn>
                     <q-tooltip>
@@ -36,12 +37,17 @@
                     </q-tooltip>
                 </q-item-section>
                 <q-item-section side v-if="file.__status == 'uploaded'">
-                    <q-icon v-bind="uploadedIcon(file)"></q-icon>
-                    <q-tooltip v-if="messages(file).length">
-                        <div :key="idx" v-for="(m, idx) in messages(file)">
-                            {{m}}
-                        </div>
-                    </q-tooltip>
+                    <q-btn
+                        v-bind="detailBtn(file)" dense flat
+                        @click="$emit('showDetails', uploadedDetails(file))"
+                    >
+                        <q-tooltip v-if="messages(file).length">
+                            <div :key="idx" v-for="(m, idx) in messages(file)">
+                                {{m}}
+                            </div>
+                        </q-tooltip>
+                    </q-btn>
+                    <!-- <q-icon v-bind="uploadedIcon(file)"></q-icon> -->
                 </q-item-section>
 
                 <q-item-section>
@@ -73,6 +79,8 @@
               </q-item>
 
             </q-list>
+
+            <div class="text-bold q-pa-sm" v-else>No files selected...</div>
       </template>
 
     </q-uploader>
@@ -87,7 +95,7 @@
 <script>
     export default {
         props: ["modelValue"],
-        emits: ["update:modelValue", "showErrors"],
+        emits: ["update:modelValue", "showDetails"],
         data(){
             return {
                 autoUpload: true,
@@ -145,7 +153,7 @@
                     }
                 }
             },
-            messages(file){
+            messages(file, all=false){
                 const res = [];
                 const meta = file.__meta;
                 if(meta){
@@ -156,13 +164,43 @@
                     }
                     if(meta.check){
                         const check = meta.check;
+                        let i = 0;
+                        const len = check.warnings?.length;
                         for(const w of check.warnings || []){
                             res.push(`Warning: ${w}`);
+                            if(!all && i >= 9){
+                                break;
+                            }
+                            i++;
+                        }
+                        if(!all && len > 10){
+                            res.push(`(${len - 10} more warning(s)...)`)
                         }
                         res.push(...(check.messages || []));
                     }
                 }
                 return res;
+            },
+            uploadedDetails(file){
+                const messages = this.messages(file, true);
+                let type = "positive";
+                const meta = file.__meta;
+                if(meta.check && meta.check.warnings){
+                    type = "warning";
+                }
+                if(meta.import && meta.import.errors){
+                    type = "error";
+                }
+                return {
+                    messages, filename: file.name, type
+                }
+            },
+            detailBtn(file){
+                const ui = this.uploadedIcon(file);
+                return {
+                    icon: ui.name,
+                    color: ui.color
+                };
             },
             async setFiles(data){
                 this.autoUpload = false;

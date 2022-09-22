@@ -1,5 +1,6 @@
 <template>
     <form action="" v-if="status" @submit.prevent="submit" ref="formEl" novalidate>
+        <q-input v-bind="fields.email" readonly></q-input>
         <q-input v-bind="fields.username"></q-input>
         <q-input type="password" v-bind="fields.password1" bottom-slots>
             <template #hint>
@@ -25,7 +26,7 @@
     import axios from "axios";
     import {form} from "@maddogcz/djangoforms";
 
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
 
     export default {
         props: ["status", "message", "form"],

@@ -4,7 +4,8 @@
         <div>
             <input type="hidden" name="csrfmiddlewaretoken" :value="csrf()">
             <q-input v-model="name" type="text" name="username" label="User name"></q-input>
-            <div v-show="otpRequired === true">
+            <div v-if="otpRequired === true">
+                <input type="hidden" name="otp" :value="otp">
                 <q-linear-progress
                     v-if="expiration"
                     color="accent" :value="expirationProgress"
@@ -13,10 +14,13 @@
                     v-model="otp"
                     :error-message="otpError"
                     :error="otpError !== null"
-                    name="otp"
                     label="One time password"
                     :hint="twofaHint"
                     ref="otpField"
+                    :mask="mask"
+                    fill-mask
+                    unmasked-value
+                    @update:model-value="otpUpdate"
                 >
                     <template #append v-if="twofaMethod == 'email' && expirationProgress < 0.75">
                         <q-btn
@@ -52,7 +56,9 @@
     import axios from "axios";
     import {ref} from "vue";
 
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
+
+    const otpFormat = /^\d{6}$/;
 
     export default {
         emits: ["persistence"],
@@ -71,6 +77,7 @@
                 expiration: null,
                 expirationProgress: null,
                 expiationTimer: null,
+                loginSuccess: false,
             }
         },
         setup(){
@@ -79,10 +86,19 @@
             }
         },
         methods: {
+            async otpUpdate(val){
+                if(val.match(otpFormat)){
+                    await this.$nextTick();
+                    this.submit();
+                }
+            },
             csrf(){
                 return this.$q.cookies.get("csrftoken");
             },
             async submit(resendOtp=false){
+                if(this.loading || this.loginSuccess){
+                    return;
+                }
                 const fd = new FormData(this.$el); 
                 if(resendOtp){
                     fd.delete("otp");
@@ -133,8 +149,11 @@
                     }
                     await this.$nextTick();
                     this.otpField.focus();
+                    // console.log(this.otpField.$el);
+                    this.otpField.$el.getElementsByClassName('q-field__native')[0].setSelectionRange(0, 0);
                 }
                 else if(res.status){
+                    this.loginSuccess = true;
                     this.error = false;
                     setTimeout(()=>{
                         if(window.location.search.startsWith("?next=")){
@@ -154,6 +173,9 @@
             }
         },
         computed: {
+            mask(){
+                return this.twofaMethod == 'email' ? "###-###" : "### ###";
+            },
             loginButton(){
                 if(this.error === false){
                     return {
