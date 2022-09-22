@@ -72,7 +72,11 @@ class ScreenxSerializer(FormSerializer):
     def field_StructureInput(self, field):
         return {
             "url": str(field.url),
-            "existing": field.allow_existing,
+            **{
+                k: ScreenxSerializer(v(prefix=field.form_prefix[k])).get_result()
+                for k, v in field.forms().items()
+            }
+            # "existing": field.allow_existing,
         }
 
     def data_postprocess(cls, name, field, value, index):

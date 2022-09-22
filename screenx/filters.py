@@ -215,7 +215,12 @@ class FilterMixin(object):
             if val:
                 sq = models.Q()
                 for f in fields:
-                    sq |= models.Q(**{f"{f}__i{mode}": val})
+                    if callable(f):
+                        fltr = f(value, mode)
+                    else:
+                        fltr = {f"{f}__i{mode}": val}
+                    print(fltr)
+                    sq |= models.Q(**fltr)
                 q &= sq
         return cls.model.objects.filter(q).values_list("pk", flat=True)
 

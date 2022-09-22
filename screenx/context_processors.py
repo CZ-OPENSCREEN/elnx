@@ -19,6 +19,7 @@ class NavItem(abc.ABC):
     icon = ""
     omit = False
     children = []
+    children_split = False
 
     def logged(self):
         return None
@@ -80,7 +81,8 @@ class NavItem(abc.ABC):
             'active': self.active,
             'icon': self.icon,
             'omit': self.omit,
-            'children': [ch.get_json() for ch in self.children]
+            'children': [ch.get_json() for ch in self.children],
+            'childrenSplit': self.children_split,
         }
 
 
@@ -124,6 +126,7 @@ class Samples(NavItem):
     name = "samples:browse"
     label = "Samples"
     icon = "./assets/img/icons/sample_icon.svg"
+    children_split = True
 
     children = [SampleSolid, Library, Source, Vials]
 
@@ -146,6 +149,7 @@ class Plates(NavItem):
     icon = "./assets/img/icons/plate_icon.svg"
 
     children = [Reformats]
+    children_split = True
 
 
 class Admin(NavItem):
@@ -163,6 +167,7 @@ class Import(NavItem):
     label = "Import"
     icon = "fad fa-upload"
     omit = True
+
 
 class Booking(NavItem):
     name = "booking:calendar"

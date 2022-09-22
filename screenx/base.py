@@ -65,6 +65,7 @@ class EditViewBase(ScreenxView):
     pk_field = "pk"
     form = None
     form_initial = None
+    form_prefix = None
     app_namespace = None
 
     @property
@@ -81,7 +82,9 @@ class EditViewBase(ScreenxView):
         return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
 
     def init_data(self):
-        self.form_instance = self.form(instance=self.object, initial=self.form_initial)
+        self.form_instance = self.form(
+            instance=self.object, initial=self.form_initial, prefix=self.form_prefix
+        )
         form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
             "form": form,
@@ -100,6 +103,7 @@ class EditViewBase(ScreenxView):
                     data,
                     instance=self.object,
                     initial=self.form_initial,
+                    prefix=self.form_prefix,
                 )
             ).get_result()
         }
@@ -124,7 +128,6 @@ class EditViewBase(ScreenxView):
                 raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
     def check_permission(self, pk):
-        # perm = f"{self.model._meta.app_label}.{'change' if pk else 'add'}_{self.model._meta.model_name}"
         perm = self.perm_name("change" if pk else "add")
         if not self.request.user.has_perm(perm):
             raise PermissionDenied()
@@ -140,7 +143,8 @@ class EditViewBase(ScreenxView):
     def form_invalid(self, form):
         return {
             "errors": ["Invalid form"],
-            "form": forms.ScreenxSerializer(form).get_result()
+            "form": forms.ScreenxSerializer(form).get_result(),
+            "status": False,
         }
 
     def form_invalid_reponse(self, form):
@@ -152,6 +156,15 @@ class EditViewBase(ScreenxView):
     def form_valid(self, form):
         return form.save()
 
+    def commit(self, obj=None):
+        self.object = obj
+        form = self.form(self.request.POST, instance=obj, prefix=self.form_prefix)
+        self.form_instance = form
+        if not self.validate_form(form):
+            return False
+        else:
+            return self.form_valid(form)
+
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
@@ -162,21 +175,25 @@ class EditViewBase(ScreenxView):
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
-        self.object = obj
-        form = self.form(req.POST, instance=obj)
-        self.form_instance = form
-        if not self.validate_form(form):
-            return self.form_invalid_reponse(form)
+        # self.object = obj
+        # form = self.form(req.POST, instance=obj, prefix=self.form_prefix)
+        # self.form_instance = form
+        # if not self.validate_form(form):
+        #     return self.form_invalid_reponse(form)
         try:
-            self.object = self.form_valid(form)
+            # self.object = self.form_valid(form)
+            self.object = self.commit(obj)
             self.on_success(pk is None)
             return JsonResponse({
                 "url": self.success_url(self.object),
                 "object": self.object.as_json(False, False),
+                "status": True,
             })
         except Exception as e:
+            raise
             return JsonResponse({
                 "errors": [str(e)],
+                "status": False,
             })
 
 
@@ -306,6 +323,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         ("json", ExportJSON),
     ])
 
+    icon = None
+    view_title = None
+
     @property
     def title(self):
         return f"{self.model._meta.model_name.capitalize()} browse"
@@ -329,6 +349,10 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def browse_cfg(self):
         ret = {
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
+            "modelName": self.model._meta.model_name,
+            "viewTitle": (
+                self.view_title if self.view_title is not None else self.model._meta.model_name
+            ),
             "urls": {
                 "idlist": reverse(f"{self.app_namespace}:idlist"),
                 "getObjects": reverse(f"api:{self.model.__name__}-list"),
@@ -376,6 +400,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "streaming": e.streaming,
                 } for e in self.exports.values()
             ] if self.serializer else None,
+            "icon": self.icon,
             "permissions": self.permissions,
         }
         return ret
