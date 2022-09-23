@@ -190,7 +190,6 @@ class EditViewBase(ScreenxView):
                 "status": True,
             })
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
