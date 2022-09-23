@@ -228,6 +228,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "align": "left",
     }
 
+    tags_field = {
+        "name": "tags",
+        "label": "Tags",
+        "sortable": False,
+        "component": "components/browse/TagField"
+    }
+
     @classmethod
     def table_fields(cls):
         """
@@ -257,12 +264,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 res.append(field.name)
 
         if hasattr(cls.model, 'tags'):
-            res.append({
-                "name": "tags",
-                "label": "Tags",
-                "sortable": False,
-                "component": "components/browse/TagField"
-            })
+            res.append(cls.tags_field)
         return res
     table = False  # whether to use table view by default
     table_fields_exclude = None
