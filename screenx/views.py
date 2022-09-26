@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import shutil
+import magic
 
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
@@ -149,10 +150,17 @@ class BigRequest(View):
 
 def get_attachment(req, aid):
     obj = screenx_models.Attachment.objects.get(pk=aid)
-    resp = HttpResponse(obj.file.read())
+    mime_type = req.GET.get("response_type")
+    if not mime_type:
+        mime_type = magic.from_buffer(obj.file.read(2048), mime=True)
+    cd = "attachment"
+    if mime_type.split("/")[0] in {'application', 'image'}:
+        cd = "inline"
+    obj.file.seek(0)
+    resp = HttpResponse(obj.file.read(), content_type=mime_type)
     fn = os.path.split(obj.file.name)[-1]
-    if not req.GET.get("content"):
-        resp["Content-Disposition"] = f'attachment; filename={fn}'
+    # if not req.GET.get("content"):
+    resp["Content-Disposition"] = f'{cd}; filename={fn}'
     return resp
 
 
