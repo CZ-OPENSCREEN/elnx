@@ -28,7 +28,12 @@ class NavItem(abc.ABC):
         self.user = req.user
         self.req = req
         self.resolver_match = req.resolver_match
-        self.children = [ch(req) for ch in self.children]
+        children = []
+        for ch in self.children:
+            child = ch(req)
+            if child.perm:
+                children.append(child)
+        self.children = children
 
     @property
     def perm(self):

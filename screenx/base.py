@@ -15,10 +15,13 @@ from django import forms as django_forms
 from django.core import exceptions
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
+from django.utils.functional import cached_property
+from django.http import HttpResponseForbidden, HttpResponseBadRequest
 from taggit.managers import TaggableManager
 from taggit.forms import TagWidget
+from django.core.exceptions import PermissionDenied
 
-from django_utils.urls import path as ppath
+from django_utils.urls import path as ppath, user_view_permission
 
 from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
@@ -74,6 +77,10 @@ class EditViewBase(ScreenxView):
     def title(self):
         return f"{'Edit' if self.object else 'Add'} {self.model._meta.model_name}"
 
+    @classmethod
+    def perm_name(cls, name):
+        return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
+
     def init_data(self):
         self.form_instance = self.form(
             instance=self.object, initial=self.form_initial, prefix=self.form_prefix
@@ -120,7 +127,13 @@ class EditViewBase(ScreenxView):
             except self.model.DoesNotExist:
                 raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
+    def check_permission(self, pk):
+        perm = self.perm_name("change" if pk else "add")
+        if not self.request.user.has_perm(perm):
+            raise PermissionDenied()
+
     def get(self, req, pk=None):
+        self.check_permission(pk)
         self.get_object(pk)
         return super().get(req)
 
@@ -153,6 +166,7 @@ class EditViewBase(ScreenxView):
             return self.form_valid(form)
 
     def post(self, req, pk=None):
+        self.check_permission(pk)
         obj = None
         if pk:
             try:
@@ -176,7 +190,6 @@ class EditViewBase(ScreenxView):
                 "status": True,
             })
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
@@ -197,6 +210,10 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         """Model REST API serialzier class"""
         pass
 
+    @classmethod
+    def perm_name(cls, name):
+        return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
+
     # default pagination
     on_page = 20
     on_page_choices = [10, 20, 50, 100]
@@ -208,6 +225,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "field": "pk",
         "sortable": True,
         "align": "left",
+    }
+
+    tags_field = {
+        "name": "tags",
+        "label": "Tags",
+        "sortable": False,
+        "component": "components/browse/TagField"
     }
 
     @classmethod
@@ -239,14 +263,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 res.append(field.name)
 
         if hasattr(cls.model, 'tags'):
-            res.append({
-                "name": "tags",
-                "label": "Tags",
-                "sortable": False,
-                "component": "components/browse/TagField"
-            })
+            res.append(cls.tags_field)
         return res
-    table = False  # whether to use table view
+    table = False  # whether to use table view by default
     table_fields_exclude = None
 
     # Class for object add / edit, a child of EditViewBase
@@ -258,10 +277,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     # VUE component paths realative to /src/
     row_component = "components/browse/DefaultRow"
     detail_component = "components/browse/DetailComponent"
-    pre_pagination_component = None
-    post_pagination_component = None
+    # pre_pagination_component = None
+    # post_pagination_component = None
+    actions_component = None
     export_component = "components/BrowseExport"
-    actions_component = "components/browse/ObjectActions"
+    object_actions_component = "components/browse/ObjectActions"
     edit_object_component = "components/forms/EditObject"
 
     # REST API fields to include / exclude in detail, browse and export
@@ -276,13 +296,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     filters = {}
     prefilters = []
 
-    batch_edit_enabled = True
     add_enabled = True
-    batch_extra_fields = []
-    batch_exclude = []
-
     edit_extra_fields = []
     edit_exclude = []
+
+    batch_edit_enabled = True
+    batch_extra_fields = []
+    batch_exclude = []
 
     # specify fields for fulltext search. If empty, all CharFields will be taken.
     fulltext_fields = []
@@ -311,86 +331,111 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def title(self):
         return f"{self.model._meta.model_name.capitalize()} browse"
 
-    @classmethod
-    def browse_cfg(cls):
+    @cached_property
+    def permissions(self):
+        user = self.request.user
+        return {
+            p: user.has_perm(self.perm_name(p)) for p in ["add", "change", "view"]
+        }
+
+    def get(self, request):
+        ret = super().get(request)
+        print(self.permissions)
+        if not self.permissions["view"]:
+            return HttpResponseForbidden(
+                f"You don't have permission to view {self.model._meta.model_name}"
+            )
+        return ret
+
+    def browse_cfg(self):
         ret = {
-            "model": f"{cls.model._meta.app_label}.{cls.model._meta.model_name}",
-            "modelName": cls.model._meta.model_name,
-            "viewTitle": cls.view_title if cls.view_title is not None else cls.model._meta.model_name,
+            "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
+            "modelName": self.model._meta.model_name,
+            "viewTitle": (
+                self.view_title if self.view_title is not None else self.model._meta.model_name
+            ),
             "urls": {
-                "idlist": reverse(f"{cls.app_namespace}:idlist"),
-                "getObjects": reverse(f"api:{cls.model.__name__}-list"),
-                "detail": reverse(f"{cls.app_namespace}:detail", args=("0000", )),
-                "getFilters": reverse(f"{cls.app_namespace}:get-filters"),
-                "filter": reverse(f"{cls.app_namespace}:filter", args=("0000",)),
-                "sort": reverse(f"{cls.app_namespace}:sort", args=("0000",)),
-                "export": reverse(f"{cls.app_namespace}:export"),
-                "batchEdit": reverse(f"{cls.app_namespace}:batch-edit"),
-                "add": reverse(f"{cls.app_namespace}:add"),
+                "idlist": reverse(f"{self.app_namespace}:idlist"),
+                "getObjects": reverse(f"api:{self.model.__name__}-list"),
+                "detail": reverse(f"{self.app_namespace}:detail", args=("0000", )),
+                "getFilters": reverse(f"{self.app_namespace}:get-filters"),
+                "filter": reverse(f"{self.app_namespace}:filter", args=("0000",)),
+                "sort": reverse(f"{self.app_namespace}:sort", args=("0000",)),
+                "export": reverse(f"{self.app_namespace}:export"),
+                "batchEdit": reverse(f"{self.app_namespace}:batch-edit"),
+                "add": reverse(f"{self.app_namespace}:add"),
                 "edit": reverse(
-                    f"{cls.app_namespace}:edit", args=("0000", )
+                    f"{self.app_namespace}:edit", args=("0000", )
                 ),
             },
-            "rowComponent": cls.row_component,
-            "detailComponent": cls.detail_component,
+            "rowComponent": self.row_component,
+            "detailComponent": self.detail_component,
             # "browseView": getattr(cls, "browse_view"),
-            "prePaginationComponent": cls.pre_pagination_component,
-            "postPaginationComponent": cls.post_pagination_component,
-            "exportComponent": cls.export_component,
-            "actionsComponent": cls.actions_component,
-            "editObjectComponent": cls.edit_object_component,
-            "include": cls.browse_include,
-            "exclude": cls.browse_exclude,
-            "detailInclude": cls.detail_include,
-            "fields": cls.model.fields(),
-            "objecttype": ctt_models.ContentType.objects.get_for_model(cls.model).id,
-            "prefilters": cls.prefilters,
-            "addRedirect": cls.add_redirect,
-            "table": cls.table,
-            "tableFields": cls.table_fields() if callable(cls.table_fields) else cls.table_fields,
-            "batchEdit": cls.batch_edit_enabled,
-            "addObject": cls.add_enabled,
-            "tableIdCol": cls.table_id_col,
-            "onPage": cls.on_page,
-            "onPageChoices": cls.on_page_choices,
-            "tags": True if getattr(cls.model, "tags", None) else False,
+            # "prePaginationComponent": self.pre_pagination_component,
+            # "postPaginationComponent": self.post_pagination_component,
+            "exportComponent": self.export_component,
+            "actionsComponent": self.actions_component,
+            "objectActionsComponent": self.object_actions_component,
+            "editObjectComponent": self.edit_object_component,
+            "include": self.browse_include,
+            "exclude": self.browse_exclude,
+            "detailInclude": self.detail_include,
+            "fields": self.model.fields(),
+            "objecttype": ctt_models.ContentType.objects.get_for_model(self.model).id,
+            "prefilters": self.prefilters,
+            "addRedirect": self.add_redirect,
+            "table": self.table,
+            "tableFields": (
+                self.table_fields() if callable(self.table_fields) else self.table_fields
+            ),
+            "batchEdit": self.batch_edit_enabled,
+            "addObject": self.add_enabled,
+            "tableIdCol": self.table_id_col,
+            "onPage": self.on_page,
+            "onPageChoices": self.on_page_choices,
+            "tags": True if getattr(self.model, "tags", None) else False,
             "exports": [
                 {
                     "name": e.name,
                     "label": e.label,
                     "streaming": e.streaming,
-                } for e in cls.exports.values()
-            ] if cls.serializer else None,
-            "icon": cls.icon
+                } for e in self.exports.values()
+            ] if self.serializer else None,
+            "icon": self.icon,
+            "permissions": self.permissions,
         }
         return ret
 
-    @classmethod
-    def init_data(cls):
+    def init_data(self):
         return {
-            "cfg": cls.browse_cfg(),
-            "actionsLinks": cls.actions_links,
-            "addRedirect": cls.add_redirect,
+            "cfg": self.browse_cfg(),
+            "actionsLinks": filter(
+                lambda lnk: user_view_permission(
+                    self.request.user,
+                    lnk[1]
+                ),
+                self.actions_links,
+            ),
+            "addRedirect": self.add_redirect,
         }
 
-    @classmethod
-    def detail_data(cls, req, pk):
-        query = cls.get_object(pk)
-        data = cls.serializer(
+    def detail_data(self, pk, **kwargs):
+        query = self.get_object(pk)
+        data = self.serializer(
             query.first(),
-            include=cls.detail_include,
-            exclude=cls.detail_exclude,
+            include=self.detail_include,
+            exclude=self.detail_exclude,
         ).data
 
         labels = {}
-        for field in cls.model._meta.fields:
+        for field in self.model._meta.fields:
             labels[field.name] = field.verbose_name or field.name
 
         return {
             "object": data,
             "labels": labels,
-            "parameters": {k: v for k, v in req.GET.items()},
-            "cfg": cls.browse_cfg(),
+            "parameters": {k: v for k, v in self.request.GET.items()},
+            "cfg": self.browse_cfg(),
             # "detailComponent": cls.detail_component,
         }
 
@@ -398,50 +443,56 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def urls(cls):
         Edit = cls.get_edit_class()
         return [
-            ppath("", cls.as_view(), name="browse"),
+            ppath("", cls.as_view(), perm=cls.perm_name("view"), name="browse"),
             # ppath("objects", cls.get_objects, name="get-objects"),
             ppath("idlist", cls.idlist, name="idlist"),
             ppath("filter/<str:name>", cls.filter, name="filter"),
             ppath("filters", cls.get_filters, name="get-filters"),
             ppath("sort/<str:name>", cls.sort_records, name="sort"),
-            ppath("<int:pk>", cls.detail, name="detail"),
+            ppath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
             ppath("export", cls.export, name="export"),
             ppath("batch_edit", cls.batch_edit, name="batch-edit"),
             ppath("add", Edit.as_view(), name="add"),
             ppath("<str:pk>/edit", Edit.as_view(), name="edit"),
-            ppath("cfg", cls.get_cfg, name="get-cfg"),
+            ppath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
         ]
 
-    @classmethod
-    def get_cfg(cls, req):
-        return JsonResponse(cls.browse_cfg())
+    def get_cfg(self):
+        return JsonResponse(self.browse_cfg())
 
-    @classmethod
-    def add_fields_to_not_created_object(cls, data):
-        return data
+    # @classmethod
+    # def add_fields_to_not_created_object(cls, data):
+    #     return data
 
-    @classmethod
-    def get_object(cls, pk):
+    def get_object(self, pk):
         if isinstance(pk, list):
-            return cls.model.objects.filter(pk__in=pk)
+            return self.model.objects.filter(pk__in=pk)
         else:
-            query = cls.model.objects.filter(pk=pk)
+            query = self.model.objects.filter(pk=pk)
             if not query.count():
                 raise Http404
         return query
 
     @classmethod
-    @never_cache
-    def detail(cls, req, create=False, **kwargs):
-        pk = kwargs.get("pk")
-        if len(req.accepted_types) == 1 and req.accepts("application/json"):
-            return JsonResponse(
-                cls.detail_data(req, pk)
-            )
+    def method_view(cls, method, data_method=None):
+        @never_cache
+        def view(request, **kwargs):
+            self = cls()
+            self.request = request
+            if len(request.accepted_types) == 1 and request.accepts("application/json"):
+                if data_method and hasattr(self, data_method):
+                    return JsonResponse(
+                        getattr(self, data_method)(**kwargs)
+                    )
+                else:
+                    return HttpResponseBadRequest("Invalid data request")
+            return getattr(self, method)(**kwargs)
+        return view
 
-        obj = cls.get_object(kwargs["pk"]).first()
+    def detail(self, pk):
+        obj = self.get_object(pk).first()
 
-        return TemplateResponse(req, cls.template_name, {
+        return TemplateResponse(self.request, self.template_name, {
             "bundle": "detail",
             "title": f"{obj} detail"
         })

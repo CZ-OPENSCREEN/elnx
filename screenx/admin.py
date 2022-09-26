@@ -1,6 +1,6 @@
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, models as auth_models
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.admin import UserAdmin, GroupAdmin
 from . import models
 from . import forms
 from django.utils.html import format_html
@@ -22,6 +22,9 @@ admin_site = ScreenxAdminSite()
 
 admin_site.register(models.Organization)
 admin_site.register(models.Event)
+
+
+admin_site.register(auth_models.Group, GroupAdmin)
 
 
 def become_user(req, username):
