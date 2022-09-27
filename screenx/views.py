@@ -185,11 +185,11 @@ class Attachment(View):
     def post(self, req):
         try:
             obj = self.get_object(req.POST)
-            f = req.FILES["file"]
-            screenx_models.Attachment.add_attachment(
-                obj, f,
-                attachment_type=req.POST.get("type", "")
-            )
+            for f in req.FILES.getlist("file"):
+                screenx_models.Attachment.add_attachment(
+                    obj, f,
+                    attachment_type=req.POST.get("type", "")
+                )
             return JsonResponse({
                 "created": obj.as_json(),
             })

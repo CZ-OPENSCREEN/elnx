@@ -183,6 +183,9 @@ class EditViewBase(ScreenxView):
         try:
             # self.object = self.form_valid(form)
             self.object = self.commit(obj)
+            if self.object is False:
+                return self.form_invalid_reponse(self.form_instance)
+
             self.on_success(pk is None)
             return JsonResponse({
                 "url": self.success_url(self.object),
