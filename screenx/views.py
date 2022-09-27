@@ -3,6 +3,7 @@ import os
 import tempfile
 import shutil
 import magic
+import pyotp
 
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
@@ -33,16 +34,36 @@ class Login(View):
         username = req.POST["username"]
         password = req.POST["password"]
         user = authenticate(req, username=username, password=password)
+        if user and user.twofa:
+            otp = req.POST.get("otp")
+            twofa_method = User.TwofaMethods(user.twofa_method)
+            if otp:
+                try:
+                    otp = int(otp.replace(" ", ""))
+                except ValueError:
+                    pass
+                if twofa_method is User.TwofaMethods.auth:
+                    n = pyotp.TOTP(user.twofa).now()
+                    if otp == n:
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_failed": True
+                        })
+            else:
+                return JsonResponse({
+                    "status": True,
+                    "twofa_method": twofa_method.name,
+                })
         if user:
             login(req, user)
         return JsonResponse({
-            "result": user is not None,
+            "status": user is not None,
         })
 
     def get(self, req):
         logout(req)
         return JsonResponse({
-            "result": True,
+            "status": True,
         })
 
 
@@ -54,7 +75,8 @@ class ProfileUpdate(ScreenxView):
     success_url = reverse_lazy("profile")
 
     def init_data(self):
-        form = forms.UserForm(instance=self.request.user)
+        user = self.request.user
+        form = forms.UserForm(instance=user)
         form.fields["username"].disabled = True
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
@@ -66,9 +88,12 @@ class ProfileUpdate(ScreenxView):
     def post(self, req):
         form = forms.UserForm(req.POST, instance=self.request.user)
         if form.is_valid():
-            form.save()
+            usr = form.save()
+            sform = forms.ScreenxSerializer(form).get_result()
+            sform["data"].update(form.twofa_vals(usr))
             return JsonResponse({
                 "status": True,
+                "form": sform
             })
         else:
             return JsonResponse({

@@ -191,6 +191,19 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     organizations = models.ManyToManyField(Organization)
 
+    twofa = models.CharField(max_length=40, null=True, blank=True)
+
+    class TwofaMethods(models.TextChoices):
+        email = "email", "E-mail"
+        auth = "auth", "Authenticator"
+
+    twofa_method = models.CharField(
+        choices=TwofaMethods.choices,
+        max_length=16,
+        default=TwofaMethods.email,
+        verbose_name="Two-factor verification method",
+    )
+
     @property
     def fullname(self):
         names = [x for x in [self.first_name, self.last_name] if x]
@@ -244,6 +257,15 @@ class User(ScreenxModel, auth_models.AbstractUser):
     @property
     def is_screener(self):
         return self.has_perm("add_experiment")
+
+
+class LoginVerification(models.Model):
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    created = models.DateTimeField(auto_now_add=True)
+
+    count = models.IntegerField(default=0)
 
 
 class ParameterBase(models.Model):

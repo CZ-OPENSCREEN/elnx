@@ -1,5 +1,6 @@
 import json
 from collections import defaultdict
+import pyotp
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -398,7 +399,10 @@ class UserForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["username", "first_name", "last_name", "email", "passwd", "passwd_again"]
+        fields = ["username", "first_name", "last_name", "email", "twofa", "twofa_method"]
+        widgets = {
+            "twofa": forms.HiddenInput
+        }
 
     passwd = forms.CharField(
         widget=forms.PasswordInput,
@@ -411,6 +415,31 @@ class UserForm(forms.ModelForm):
         label="Password again",
         required=False,
     )
+
+    twofa_enabled = forms.BooleanField(
+        label="Enable two-factor authentication",
+        required=False,
+    )
+
+    twofa_authenticator = forms.CharField(
+        widget=forms.HiddenInput,
+        required=False,
+    )
+
+    def twofa_vals(self, user):
+        res = {}
+        if user:
+            res["twofa_enabled"] = user.twofa is not None
+
+            if user.twofa and user.twofa_method == 'auth':
+                res["twofa_authenticator"] = pyotp.TOTP(
+                    user.twofa
+                ).provisioning_uri(name=self.instance.username, issuer_name="ScreenX")
+        return res
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.update(self.twofa_vals(self.instance))
 
     def clean(self):
         super().clean()
@@ -425,10 +454,16 @@ class UserForm(forms.ModelForm):
                     for error in errors:
                         self.add_error("passwd", error)
 
-    def save(self, *args, **kwargs):
-        obj = super().save(*args, **kwargs)
+    def save(self, commit=True):
+        obj = super().save(commit=False)
         if self.cleaned_data["passwd"]:
             obj.set_password(self.cleaned_data["passwd"])
+        if self.cleaned_data.get("twofa_enabled"):
+            if not obj.twofa:
+                obj.twofa = pyotp.random_base32()
+        else:
+            obj.twofa = None
+        if commit:
             obj.save()
         return obj
 
