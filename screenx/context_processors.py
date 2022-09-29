@@ -7,7 +7,7 @@ from django_utils.urls import user_view_permission
 from django.contrib.messages import (
     get_messages, success as msgs, warning as msgw, error as msge, SUCCESS, ERROR, WARNING
 )
-# from django.conf import settings
+from django.conf import settings
 
 
 class NavItem(abc.ABC):
@@ -210,4 +210,5 @@ def navigation(req):
         ),
         'navigation_json': json.dumps(res),
         'messages_js': json.dumps(messages),
+        "instance_label": settings.INSTANCE_LABEL,
     }

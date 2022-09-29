@@ -198,3 +198,5 @@ WEBPACK_LOADER = {
 
 # this dict wil be filled in app configs
 SCREENX_IMPORT = []
+
+INSTANCE_LABEL = ""
