@@ -4,6 +4,7 @@ import tempfile
 import shutil
 import magic
 import pyotp
+import datetime
 
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
@@ -18,6 +19,8 @@ from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
 from django.db.models import Count
+from django.core.mail import send_mail
+from django.utils import timezone
 from taggit import models as tg_models
 
 from . import forms, models as screenx_models
@@ -38,22 +41,45 @@ class Login(View):
             otp = req.POST.get("otp")
             twofa_method = User.TwofaMethods(user.twofa_method)
             if otp:
-                try:
-                    otp = int(otp.replace(" ", ""))
-                except ValueError:
-                    pass
+                otp = otp.replace(" ", "")
                 if twofa_method is User.TwofaMethods.auth:
                     n = pyotp.TOTP(user.twofa).now()
-                    if otp == n:
+                    if otp != n:
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_failed": True
+                        })
+                else:
+                    lv = screenx_models.LoginVerification.objects.filter(
+                        user=user
+                    ).order_by("-created")[0]
+                    if lv.created + datetime.timedelta(minutes=2) < timezone.now():
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_expired": True,
+                        })
+                    if pyotp.HOTP(user.twofa).at(lv.count) != otp:
                         return JsonResponse({
                             "status": False,
                             "twofa_failed": True
                         })
             else:
-                return JsonResponse({
+                resp = {
                     "status": True,
                     "twofa_method": twofa_method.name,
-                })
+                }
+                if twofa_method is User.TwofaMethods.email:
+                    lv = screenx_models.LoginVerification(user=user)
+                    lv.save()
+                    resp["twofa_expires"] = lv.created + datetime.timedelta(minutes=2)
+                    send_mail(
+                        "ScreenX login",
+                        f"""Your one time password for log into ScreenX is: {
+                            pyotp.HOTP(user.twofa).at(lv.count)
+                        }""",
+                        "login@screenx.cz", [user.email]
+                    )
+                return JsonResponse(resp)
         if user:
             login(req, user)
         return JsonResponse({

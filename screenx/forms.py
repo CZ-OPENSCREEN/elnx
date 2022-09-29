@@ -399,10 +399,7 @@ class UserForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["username", "first_name", "last_name", "email", "twofa", "twofa_method"]
-        widgets = {
-            "twofa": forms.HiddenInput
-        }
+        fields = ["username", "first_name", "last_name", "email", "twofa_method"]
 
     passwd = forms.CharField(
         widget=forms.PasswordInput,
@@ -453,9 +450,16 @@ class UserForm(forms.ModelForm):
                 except ValidationError as errors:
                     for error in errors:
                         self.add_error("passwd", error)
+        if all([
+            self.cleaned_data["twofa_enabled"],
+            self.cleaned_data["twofa_method"] == 'email',
+            not self.instance.email,
+        ]):
+            self.add_error("twofa_method", "Cannost set 2FA via E-mail when E-mail is not set.")
 
     def save(self, commit=True):
         obj = super().save(commit=False)
+
         if self.cleaned_data["passwd"]:
             obj.set_password(self.cleaned_data["passwd"])
         if self.cleaned_data.get("twofa_enabled"):

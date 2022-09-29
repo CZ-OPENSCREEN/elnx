@@ -267,6 +267,12 @@ class LoginVerification(models.Model):
 
     count = models.IntegerField(default=0)
 
+    def save(self, *args, **kwargs):
+        q = LoginVerification.objects.filter(user=self.user).order_by("-created")
+        if q.count():
+            self.count = q[0].count + 1
+        super().save(*args, **kwargs)
+
 
 class ParameterBase(models.Model):
 
