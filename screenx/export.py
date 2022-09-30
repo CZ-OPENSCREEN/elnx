@@ -96,7 +96,10 @@ class ExportCSV(ExportFormat):
 
     def ensure_headers(self, objs):
         if not self.headers:
-            self.headers = list([key for key in objs[0].keys() if key not in self.exclude_headers])
+            self.headers = list([
+                key for key in objs[0].keys()
+                if key not in self.exclude_headers and not key.startswith("_") and key != "pk"
+            ])
         if not self.headers_extended:
             self.headers_extended = True
             self.headers.extend(self.handle_header.keys())
@@ -109,6 +112,8 @@ class ExportCSV(ExportFormat):
                 val = handle(obj)
             else:
                 val = obj.get(h)
+            if isinstance(val, dict) and "_label" in val:
+                val = val["_label"]
             if val is not None and not isinstance(val, (list, dict)):
                 row[h] = val
         return row
@@ -167,7 +172,8 @@ class ExportMixin(object):
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
-            query = cls.get_object(id_slice)
+            # query = cls.get_object(id_slice)
+            query = cls.model.objects.filter(pk__in=id_slice).select_related()
             objects = query.count()
             for oi, d in enumerate(
                 cls.serializer(
@@ -212,7 +218,8 @@ class ExportMixin(object):
             resp = HttpResponse(
                 export_obj.format(
                     cls.serializer(
-                        cls.get_object(ids),
+                        # cls.get_object(ids),
+                        cls.model.objects.filter(pk__in=ids).select_related(),
                         many=True,
                         include=(
                             cls.export_include if export_obj.include is None
