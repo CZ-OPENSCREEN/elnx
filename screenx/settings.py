@@ -69,6 +69,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'django_utils.middleware.ThreadLocalMiddleware',
     'ModelTracker.middleware.ModelTrackerMiddleware',
+    'screenx.middleware.DynamicSessionExpiration',
 ]
 
 ROOT_URLCONF = 'screenx.urls'
@@ -198,5 +199,7 @@ WEBPACK_LOADER = {
 
 # this dict wil be filled in app configs
 SCREENX_IMPORT = []
+
+SESSION_ENGINE = "screenx.sessions_backend"
 
 INSTANCE_LABEL = ""
