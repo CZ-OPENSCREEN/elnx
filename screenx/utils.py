@@ -142,6 +142,7 @@ def dumps(obj):
 def model_autocomplete(req):
     m = req.GET["model"]
     prefilter = req.GET.get("prefilter")
+    order_by = req.GET.get("order_by")
     if prefilter:
         prefilter = json.loads(prefilter)
     else:
@@ -193,6 +194,8 @@ def model_autocomplete(req):
     query = model.objects.filter(q, **prefilter)
     if pk_obj:  # if we already got object by pk, remove it from the rest of the query
         query = query.exclude(pk=pk_obj.pk)
+    if order_by:
+        query = query.order_by(order_by)
     count = query.count()
     for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
         res.append(obj.as_json(False))
