@@ -27,9 +27,10 @@
                 >
                     <q-chip
                         :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                        :label="`${event.username}: ${event.label}`"
-                        :style="dayEventStyle(event)" clickable @click="modifyEvent(event)"
+                        :label="event.username || event.label ?  `${event.username}: ${event.label}` : null"
+                        :style="dayEventStyle(event)" @click="modifyEvent(event)"
                         v-bind="event.attrs"
+                        :clickable="event.event.type != 'groupSpan'"
                     />
                 </template>
             </template>
@@ -103,7 +104,7 @@
                             <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
                             <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
                         </div>
-                        <input type="hidden" v-for="f in ['device']" v-bind="fieldCfg(f)">
+                        <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
                         <date-time-input v-bind="fieldCfg('booked_from')"></date-time-input>
@@ -135,7 +136,7 @@
                                 :prefilter="experimentPrefilter"
                             ></model-autocomplete>
                         </template>
-                        <div v-if="bookingData.type == 'maintenance'">
+                        <div v-if="bookingData.type != 'failure'">
                             <q-toggle label="Repeat" v-bind="fieldCfg('repeat')"></q-toggle>
                             <div v-if="bookingData.repeat">
                                 <q-select v-bind="fieldCfg('period')"></q-select>

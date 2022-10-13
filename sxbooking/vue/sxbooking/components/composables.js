@@ -116,12 +116,13 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
-        data.value = getData({
-            device: scope.resource.id,
+        const d = {
             booked_from,
             booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
             user,
-        });
+        }
+        d[scope.resource.type] = scope.resource.pk; // device or group
+        data.value = getData(d);
         errors.value = getErrors();
     }
 
@@ -237,6 +238,9 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     }
 
     function eventColor(event){
+        if(event.event.type == "groupSpan"){
+            return "secondary";
+        }
         if(event.event.type == "failure"){
             return "negative";
         }
@@ -251,42 +255,68 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         return [parseInt(h), parseInt(m)];
     }
 
+    function processEvent(evt, date, scope){
+        const evtDate = new Date(evt.date);
+        let start = evt.start;
+        let duration = evt.duration;
+        const attrs = {};
+        if(evtDate < date){ // if event start previous day (s)
+            attrs.icon = "fa fa-angle-left";
+            const [sh, sm] = parseTime(start);
+            start = "00:00";
+            const endDate = new Date( // compute end timestamp
+                evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
+            );
+            // recompute duration starting this day
+            duration = (endDate - date) / (1000 * 60 * 60);
+        }
+
+        // compute max duration - starting event start time, ends by end of this day
+        const [h, m] = parseTime(start);
+        const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
+        if(duration > maxDuration){
+            attrs["icon-right"] = "fa fa-angle-right";
+        }
+        return {
+            left: scope.timeStartPosX(start),
+            width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
+            // label: evt.label,
+            // username: evt.username,
+            // event: evt,
+            // resource: resId,
+            attrs
+        };
+        // res.push();
+    }
+
     function getEvents(scope){
         const res = [];
         const resId = scope.resource.id;
         const resourceEvents = events.value[resId];
+        // let groupEvents = [];
+        if(scope.resource.group){
+            // const group = resMap.value[scope.resource.group];
+            const groupEvents = events.value[scope.resource.group] || [];
+            const date = new Date(modelValue.value);
+            for(const ge of groupEvents){
+                res.push({
+                    event: {
+                        type: "groupSpan",
+                    },
+                    ...processEvent(ge, date, scope),
+                });
+            }
+            console.log(groupEvents);
+        }
         if(resourceEvents && resourceEvents.length){
             const date = new Date(modelValue.value);
             for(const evt of resourceEvents){
-                const evtDate = new Date(evt.date);
-                let start = evt.start;
-                let duration = evt.duration;
-                const attrs = {};
-                if(evtDate < date){ // if event start previous day (s)
-                    attrs.icon = "fa fa-angle-left";
-                    const [sh, sm] = parseTime(start);
-                    start = "00:00";
-                    const endDate = new Date( // compute end timestamp
-                        evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
-                    );
-                    // recompute duration starting this day
-                    duration = (endDate - date) / (1000 * 60 * 60);
-                }
-
-                // compute max duration - starting event start time, ends by end of this day
-                const [h, m] = parseTime(start);
-                const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
-                if(duration > maxDuration){
-                    attrs["icon-right"] = "fa fa-angle-right";
-                }
                 res.push({
-                    left: scope.timeStartPosX(start),
-                    width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
                     label: evt.label,
                     username: evt.username,
                     event: evt,
                     resource: resId,
-                    attrs
+                    ...processEvent(evt, date, scope)
                 });
             }
         }
@@ -307,14 +337,18 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const booked_from = `${date} ${start}`;
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
-        data.value = getData({
+        const d = {
             repeat: Boolean(evt.period),
-            device: event.resource,
+            // device: event.resource,
             booked_from,
             booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
             user: evt.userid,
             ...evt,
-        });
+        };
+        const resource = resMap.value[event.resource];
+        d[resource.type] = resource.pk; // device or group
+        
+        data.value = getData(d);
         errors.value = getErrors();
     }
 
@@ -356,7 +390,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     });
 
     const currentResource = computed(function(){
-        const did = data.value.device;
+        const did = data.value.device ? `device-${data.value.device}` : `group-${data.value.group}`;
         return resMap.value[did].label;
     });
 
