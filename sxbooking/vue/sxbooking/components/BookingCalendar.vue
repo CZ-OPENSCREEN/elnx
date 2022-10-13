@@ -160,6 +160,12 @@
 <style src="@quasar/quasar-ui-qcalendar/dist/QCalendarMonth.min.css"></style>
 <style src="@quasar/quasar-ui-qcalendar/dist/QCalendarResource.min.css"></style>
 
+<style>
+    :root {
+        --calendar-resources-width: 160px;
+    }
+</style>
+
 <script>
     import {ref, computed, toRefs, watch} from "vue";
     import {QCalendarMonth, QCalendarResource} from '@quasar/quasar-ui-qcalendar/src/index.js';

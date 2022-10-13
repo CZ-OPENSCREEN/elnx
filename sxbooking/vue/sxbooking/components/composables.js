@@ -346,6 +346,11 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const res = {};
         for(const d of devices.value){
             res[d.id] = d;
+            if(d.children){
+                for(const ch of d.children){
+                    res[ch.id] = ch;
+                }
+            }
         }
         return res;
     });

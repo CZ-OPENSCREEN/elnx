@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from screenx.base import ScreenxView
-from sxassay.models import Device
+from sxassay.models import Device, DeviceGroup
 from screenx.forms import ScreenxSerializer
 from screenx import utils
 
@@ -39,11 +39,28 @@ class BookingView(ScreenxView):
 
 def get_devices(req):
     res = []
-    for pk, name, label in Device.objects.filter(in_service=True).values_list("pk", "name", "label"):
-        res.append({
-            "id": pk,
+    groups = {
+        pk: {
+            "label": name, "children": [], "id": f"group-{pk}",
+            "pk": pk, "expanded": True, "type": "group"
+        } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
+    }
+
+    for pk, name, label, group_id in Device.objects.filter(
+        in_service=True
+    ).values_list("pk", "name", "label", "group_id"):
+        device = {
+            "id": f"device-{pk}",
+            "pk": pk,
             "label": f"{name} {label}",
-        })
+            "type": "device",
+        }
+        if not group_id:
+            res.append(device)
+        else:
+            groups[group_id]["children"].append(device)
+
+    res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
 
     return JsonResponse({
         "devices": res,

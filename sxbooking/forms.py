@@ -19,7 +19,7 @@ class DeviceBookingForm(forms.ModelForm):
     class Meta:
         model = DeviceBooking
         fields = [
-            "label", "duration", "device", "booked_from", "booked_to", "user",
+            "label", "duration", "device", "group", "booked_from", "booked_to", "user",
             "experiment", "project", "type", "period", "repetitions",
         ]
         widgets = {
