@@ -90,6 +90,13 @@
                                 </template>
                             </q-tooltip>
                         </span>
+                        <span v-if="evt.requests">
+                            <q-icon name="fa fa-flag-alt" color="info" size="xs" />
+                            {{evt.requests}}
+                            <q-tooltip>
+                                Booking requests
+                            </q-tooltip>
+                        </span>
                     </div>
                 </template>
             </template>
@@ -109,7 +116,7 @@
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
                         <date-time-input v-bind="fieldCfg('booked_from')"></date-time-input>
                         <date-time-input :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fieldCfg('booked_to')">
-                            <template #after>
+                            <template #after v-if="!readonly">
                                 <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
                                     <q-tooltip>Switch duration / end date</q-tooltip>
                                 </q-btn>
@@ -121,7 +128,7 @@
                                 v-if="!useEndDate"
                                 v-bind="fieldCfg('duration')" step="0.5" class="col-6"
                             >
-                                <template #before v-if="bookingData.type != 'booking'">
+                                <template #before v-if="bookingData.type != 'booking' && !readonly">
                                     <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
                                         <q-tooltip>Switch duration / end date</q-tooltip>
                                     </q-btn>
@@ -137,7 +144,7 @@
                             ></model-autocomplete>
                         </template>
                         <div v-if="bookingData.type != 'failure'">
-                            <q-toggle label="Repeat" v-bind="fieldCfg('repeat')"></q-toggle>
+                            <q-toggle label="Repeat" v-bind="fieldCfg('repeat')" :disable="readonly"></q-toggle>
                             <div v-if="bookingData.repeat">
                                 <q-select v-bind="fieldCfg('period')"></q-select>
                                 <q-input type="number" v-bind="fieldCfg('repetitions')"></q-input>
@@ -147,9 +154,24 @@
                                 ></date-time-input> -->
                             </div>
                         </div>
-                        <div class="flex justify-end q-mt-lg">
-                            <q-btn label="Delete booking" color="secondary" @click="deleteEvent(bookingData.id)" v-if="bookingData.id" class="q-mr-md" />
-                            <q-btn type="submit" :label="`${bookingData.id ? 'Modify' : 'Create'} booking`" color="primary" />
+                        <div class="flex justify-between q-mt-lg">
+                            <div v-if="bookingData.type == 'request' && permissions.approve">
+                                <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
+                                    <q-tooltip>Approve</q-tooltip>
+                                </q-btn>
+                                <q-btn color="negative" icon="fa fa-times" round @click="approve(false)">
+                                    <q-tooltip>Reject</q-tooltip>
+                                </q-btn>
+                            </div>
+                            <div v-else></div>
+                            <div v-if="!readonly">
+                                <q-btn label="Delete booking" color="secondary" @click="deleteEvent(bookingData.id)" v-if="bookingData.id" class="q-mr-md" />
+                                <q-btn
+                                    type="submit" :label="`${bookingData.id ? 'Modify' : 'Create'} ${bookingData.type}`"
+                                    :color="eventColor({event: {type: bookingData.type}})"
+                                />
+                            </div>
+                            <div v-else></div>
                         </div>
                     </form>
                 </q-card-section>
@@ -201,7 +223,7 @@
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
-                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor,
+                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve
             } = day(bookingForm, devices, permissions, bookingFormEl);
             const {
                 modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
@@ -261,8 +283,8 @@
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
-                currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle,
-                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false),
+                currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
+                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly,
                 // month
                 currentMonth
                 

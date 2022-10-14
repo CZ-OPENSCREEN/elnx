@@ -147,7 +147,10 @@ class DeviceBookingForm(forms.ModelForm):
 
     def clean(self):
         perms = permissions(self.user)
-        if not perms["book"]:
+        if self.cleaned_data["type"] == 'book' and not perms["book"]:
+            raise PermissionDenied()
+
+        if self.cleaned_data["type"] == 'request' and not perms["request"]:
             raise PermissionDenied()
 
         if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
@@ -187,7 +190,7 @@ class DeviceBookingForm(forms.ModelForm):
         else:
             bt = booking_type
 
-        if bt is not DBT.B and not perms["administrate"]:
+        if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
             raise PermissionDenied()
 
         if self.cleaned_data["user"] and not perms["change_user"]:

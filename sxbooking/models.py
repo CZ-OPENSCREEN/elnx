@@ -21,12 +21,12 @@ class DeviceBooking(ScreenxModel):
         ]
 
         permissions = [
-            ("can_create_booking", "Can create booking"),
-            ("can_request_booking", "Can request booking"),
-            ("can_administerate_booking", "Can administrate booking"),
-            ("can_modify_others_booking", "Can modify others booking"),
-            ("can_change_booking_user", "Can change bookign user"),
-            ("can_approve_booking", "Can approve booking"),
+            ("create_booking", "Can create booking"),
+            ("request_booking", "Can request booking"),
+            ("administerate_booking", "Can administrate booking"),
+            ("modify_others_booking", "Can modify others booking"),
+            ("change_booking_user", "Can change bookign user"),
+            ("approve_booking", "Can approve booking"),
 
         ]
 
@@ -99,6 +99,10 @@ class DeviceBooking(ScreenxModel):
 
     repetitions = models.IntegerField(
         default=1, blank=True,
+    )
+
+    rejected = models.BooleanField(
+        default=False, blank=True
     )
 
     def __str__(self):
