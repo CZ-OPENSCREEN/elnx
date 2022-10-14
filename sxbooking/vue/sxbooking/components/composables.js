@@ -141,7 +141,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     async function handleResponse(resp){
         try{
             const respData = (await resp).data;
-            if(resp.message){
+            if(respData.message){
                 Notify.create({
                     message: respData.message,
                     type: respData.status ? "positive": "negative",
@@ -428,7 +428,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const resp = axios.patch(
             actionIdUrl.value.replace("0000", data.value.id),
             {
-                type
+                type: type ? 'approve' : 'reject',
             },
             {
                 headers: {

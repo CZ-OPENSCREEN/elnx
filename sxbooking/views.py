@@ -183,7 +183,7 @@ class BookingActions(View):
                     obj.rejected = True
                 obj.save()
             d = booking.device.name if booking.device else booking.group.name
-            dfmt = "%Y-%m-%s %H:%M"
+            dfmt = "%Y-%m-%d %H:%M"
             send_mail(
                 f"ScreenX device booking: {'Approved' if type else 'Rejected'}",
                 " ".join([
@@ -297,5 +297,5 @@ class BookingActions(View):
 
         return JsonResponse({
             "status": True,
-            "message": "Booking ",
+            "message": f"Booking {'approved' if at else 'rejected'}",
         })
