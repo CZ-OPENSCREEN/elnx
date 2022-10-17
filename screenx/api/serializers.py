@@ -91,3 +91,8 @@ class TagsMixin(serializers.Serializer):
         ).values_list("object_id", "tag__name"):
             obj2tags[oid].append(tag)
         self.object_tags = obj2tags
+
+
+class ManufacturerSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.Manufacturer
