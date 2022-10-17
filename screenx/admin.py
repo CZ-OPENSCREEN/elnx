@@ -22,7 +22,7 @@ admin_site = ScreenxAdminSite()
 
 admin_site.register(models.Organization)
 admin_site.register(models.Event)
-
+admin_site.register(models.Manufacturer)
 
 admin_site.register(auth_models.Group, GroupAdmin)
 
