@@ -219,7 +219,6 @@ class FilterMixin(object):
                         fltr = f(value, mode)
                     else:
                         fltr = {f"{f}__i{mode}": val}
-                    print(fltr)
                     sq |= models.Q(**fltr)
                 q &= sq
         return cls.model.objects.filter(q).values_list("pk", flat=True)
@@ -311,7 +310,6 @@ class FilterMixin(object):
     @classmethod
     def _filter(cls, ids, name, params):
         f = cls.get_filter(name)
-        print(f, name, params)
         data = bfp = None
         try:
             res = f["filter"](**params)

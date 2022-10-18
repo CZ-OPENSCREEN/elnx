@@ -343,7 +343,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     def get(self, request):
         ret = super().get(request)
-        print(self.permissions)
         if not self.permissions["view"]:
             return HttpResponseForbidden(
                 f"You don't have permission to view {self.model._meta.model_name}"
