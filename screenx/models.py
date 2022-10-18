@@ -568,3 +568,24 @@ class AttributeValue(models.Model):
 
     def __str__(self):
         return "{} ({})".format(self.value, self.attribute)
+
+
+class ManufacturerManager(models.Manager):
+
+    def get_by_natural_key(self, abbr):
+        return self.get(abbr=abbr)
+
+
+class Manufacturer(ScreenxModel):
+
+    objects = ManufacturerManager()
+
+    abbr = models.CharField(max_length=100, unique=True)
+
+    name = models.CharField(max_length=256)
+
+    def natural_key(self):
+        return (self.abbr, )
+
+    def __str__(self):
+        return self.name
