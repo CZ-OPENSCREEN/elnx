@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 
 from screenx.forms import ModelField
+from sxassay.models import Device, DeviceGroup
 
 from .models import DeviceBooking
 from .utils import permissions
@@ -19,16 +20,18 @@ class DeviceBookingForm(forms.ModelForm):
     class Meta:
         model = DeviceBooking
         fields = [
-            "label", "duration", "device", "booked_from", "booked_to", "user",
+            "label", "duration", "device", "group", "booked_from", "booked_to", "user",
             "experiment", "project", "type", "period", "repetitions",
         ]
         widgets = {
             "device": forms.HiddenInput,
+            "group": forms.HiddenInput,
             "user": forms.HiddenInput,
         }
 
         field_classes = {
             "device": ModelField,
+            "group": ModelField,
             "user": ModelField,
             "experiment": ModelField,
             "project": ModelField,
@@ -53,9 +56,26 @@ class DeviceBookingForm(forms.ModelForm):
 
     user = ModelField(User.objects.all(), label="User", required=False)
 
-    def check_device_available(self, device, tfrom, tto, exclude=None):
+    def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True):
+        fltr = {}
+        if isinstance(obj, DeviceGroup):
+            fltr["group"] = obj
+            if group_check:  # booking group: check all devices in group
+                res = []
+                for d in Device.objects.filter(group=obj):
+                    res.append(
+                        self.check_device_available(d, tfrom, tto, exclude, False)
+                    )
+                if not all(res):
+                    return False
+        else:
+            fltr["device"] = obj
+            if group_check and obj.group:  # booking device: check also its group if any
+                gavail = self.check_device_available(obj.group, tfrom, tto, exclude, False)
+                if not gavail:
+                    return False
         q = DeviceBooking.objects.filter(
-            booked_from__lt=tto, booked_to__gt=tfrom, device=device
+            booked_from__lt=tto, booked_to__gt=tfrom, **fltr
         )
         if exclude:
             q = q.exclude(**exclude)
@@ -82,6 +102,10 @@ class DeviceBookingForm(forms.ModelForm):
             i.booked_to == self.cleaned_data["booked_to"],
             i.period == d["period"], i.repetitions == d["repetitions"]
         ])
+
+    @property
+    def device_group(self):
+        return self.cleaned_data.get("device") or self.cleaned_data["group"]
 
     def repeat_clean(self):
         """Repeat specific clean method"""
@@ -116,14 +140,17 @@ class DeviceBookingForm(forms.ModelForm):
         for x in range(self.cleaned_data["repetitions"] - 1):
             bf += self.period_val
             bt += self.period_val
-            if self.check_device_available(self.cleaned_data["device"], bf, bt, check_exclude):
+            if self.check_device_available(self.device_group, bf, bt, check_exclude):
                 self.repetitions.append((bf, bt))
             else:
                 self.add_error("repetitions", "Clash with existing event")
 
     def clean(self):
         perms = permissions(self.user)
-        if not perms["book"]:
+        if self.cleaned_data["type"] == 'book' and not perms["book"]:
+            raise PermissionDenied()
+
+        if self.cleaned_data["type"] == 'request' and not perms["request"]:
             raise PermissionDenied()
 
         if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
@@ -163,7 +190,7 @@ class DeviceBookingForm(forms.ModelForm):
         else:
             bt = booking_type
 
-        if bt is not DBT.B and not perms["administrate"]:
+        if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
             raise PermissionDenied()
 
         if self.cleaned_data["user"] and not perms["change_user"]:
@@ -192,7 +219,7 @@ class DeviceBookingForm(forms.ModelForm):
             if(
                 bt is not DeviceBooking.BookingTypes.F  # failure don't check for availabality
                 and not self.check_device_available(
-                    d["device"], booked_from, booked_to, {"pk": self.instance.pk}
+                    self.device_group, booked_from, booked_to, {"pk": self.instance.pk}
                 )
             ):
                 self.add_error("booked_from", "Device is not available for this time")
@@ -226,7 +253,7 @@ class DeviceBookingForm(forms.ModelForm):
             for bf, bt in self.repetitions:
                 robj = DeviceBooking(parent=obj, booked_from=bf, booked_to=bt)
                 for attr in [
-                    "label", "device", "user",
+                    "label", "device", "group", "user",
                     "experiment", "project", "type", "period", "repetitions"
                 ]:
                     setattr(robj, attr, getattr(obj, attr))
