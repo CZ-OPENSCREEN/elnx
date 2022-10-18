@@ -116,7 +116,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
 
     function clickTime({scope}){
-        readonly.value = true;
+        readonly.value = false;
         if(!(permissions.value.book || permissions.value.maintain || permissions.value.request)){
             return;
         }
