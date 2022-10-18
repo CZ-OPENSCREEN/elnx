@@ -141,20 +141,24 @@ class ExportXLS(ExportFormat):
     extension = ".xlsx"
     serialize_many = True
     content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    csv_export = "csv"
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
-        csv_format = self.exports["csv"]()
+        csv_format = self.exports[self.csv_export]()
         csv_format.ensure_headers(objs)
         bio = io.BytesIO()
         headers = csv_format.headers
         with pandas.ExcelWriter(bio, engine='xlsxwriter') as writer:
             rows = []
             for obj in objs:
-                row_dict = csv_format.get_row(obj)
-                row = [
-                    row_dict.get(h, "") for h in headers
-                ]
-                rows.append(row)
+                rows_dict = csv_format.get_row(obj)
+                if not isinstance(rows_dict, list):
+                    rows_dict = [rows_dict]
+                for row_dict in rows_dict:
+                    row = [
+                        row_dict.get(h, "") for h in headers
+                    ]
+                    rows.append(row)
             df = pandas.DataFrame(rows, columns=headers)
             df.to_excel(writer, index=False)
         return bio.getvalue()
