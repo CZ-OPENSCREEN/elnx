@@ -39,7 +39,7 @@ class BookingView(ScreenxView):
 
 def get_devices(req):
     res = []
-    for pk, name, label in Device.objects.all().values_list("pk", "name", "label"):
+    for pk, name, label in Device.objects.filter(in_service=True).values_list("pk", "name", "label"):
         res.append({
             "id": pk,
             "label": f"{name} {label}",
