@@ -11,6 +11,8 @@ from django_utils.middleware import get_current_request
 from django.core import signing
 from django.core.files import File
 from django.urls import reverse
+from django.core.validators import RegexValidator
+from django.contrib.postgres.fields import ArrayField
 
 from ontology.utils import get_ontology
 
@@ -188,6 +190,17 @@ class User(ScreenxModel, auth_models.AbstractUser):
         null=True,
         default=None
     )
+
+    phone_regex = RegexValidator(regex=r'^\+?1?\d{9,15}$',
+                                 message="Phone number must be entered in the format: '+999999999'. Up to 15 digits allowed.")
+
+    phone_numbers = ArrayField(
+        models.CharField(validators=[phone_regex], max_length=17),  # Validators should be a list
+        default=list,
+        blank=True
+    )
+
+    url = models.URLField(blank=True)
 
     organizations = models.ManyToManyField(Organization)
 
