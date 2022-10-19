@@ -67,6 +67,7 @@ class EditViewBase(ScreenxView):
     form_initial = None
     form_prefix = None
     app_namespace = None
+    component = "components/forms/EditObject"
 
     @property
     @abc.abstractmethod
@@ -94,6 +95,7 @@ class EditViewBase(ScreenxView):
             "urlCreate": reverse(f"{self.app_namespace}:add"),
             "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
             "objectLabel": str(self.object) if self.object else None,
+            "component": self.component,
         }
 
     def serialize_form(self, data=None):
@@ -285,7 +287,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     actions_component = None
     export_component = "components/BrowseExport"
     object_actions_component = "components/browse/ObjectActions"
-    edit_object_component = "components/forms/EditObject"
 
     # REST API fields to include / exclude in detail, browse and export
     browse_include = []
@@ -378,7 +379,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "exportComponent": self.export_component,
             "actionsComponent": self.actions_component,
             "objectActionsComponent": self.object_actions_component,
-            "editObjectComponent": self.edit_object_component,
+            "editObjectComponent": self.edit_class.component,
             "include": self.browse_include,
             "exclude": self.browse_exclude,
             "detailInclude": self.detail_include,
