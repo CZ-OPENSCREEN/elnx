@@ -17,11 +17,12 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 from django.utils.functional import cached_property
 from django.http import HttpResponseForbidden, HttpResponseBadRequest
-from taggit.managers import TaggableManager
-from taggit.forms import TagWidget
 from django.core.exceptions import PermissionDenied
+from django.urls import path
 
 from django_utils.urls import path as ppath, user_view_permission
+from taggit.managers import TaggableManager
+from taggit.forms import TagWidget
 
 from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
@@ -219,6 +220,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def perm_name(cls, name):
         return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
 
+    urls_secured = True
+
     # default pagination
     on_page = 20
     on_page_choices = [10, 20, 50, 100]
@@ -344,7 +347,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     def get(self, request):
         ret = super().get(request)
-        if not self.permissions["view"]:
+        if self.urls_secured and not self.permissions["view"]:
             return HttpResponseForbidden(
                 f"You don't have permission to view {self.model._meta.model_name}"
             )
@@ -445,19 +448,26 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     @classmethod
     def urls(cls):
         Edit = cls.get_edit_class()
+        upath = ppath if cls.urls_secured else path
+        view_perm = {}
+        if cls.urls_secured:
+            view_perm = {"perm": cls.perm_name("view")}
         return [
-            ppath("", cls.as_view(), perm=cls.perm_name("view"), name="browse"),
-            # ppath("objects", cls.get_objects, name="get-objects"),
-            ppath("idlist", cls.idlist, name="idlist"),
-            ppath("filter/<str:name>", cls.filter, name="filter"),
-            ppath("filters", cls.get_filters, name="get-filters"),
-            ppath("sort/<str:name>", cls.sort_records, name="sort"),
-            ppath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
-            ppath("export", cls.export, name="export"),
-            ppath("batch_edit", cls.batch_edit, name="batch-edit"),
-            ppath("add", Edit.as_view(), name="add"),
-            ppath("<str:pk>/edit", Edit.as_view(), name="edit"),
-            ppath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
+            upath(
+                "", cls.as_view(), name="browse",
+                **view_perm
+            ),
+            # upath("objects", cls.get_objects, name="get-objects"),
+            upath("idlist", cls.idlist, name="idlist"),
+            upath("filter/<str:name>", cls.filter, name="filter"),
+            upath("filters", cls.get_filters, name="get-filters"),
+            upath("sort/<str:name>", cls.sort_records, name="sort"),
+            upath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
+            upath("export", cls.export, name="export"),
+            upath("batch_edit", cls.batch_edit, name="batch-edit"),
+            upath("add", Edit.as_view(), name="add"),
+            upath("<str:pk>/edit", Edit.as_view(), name="edit"),
+            upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
         ]
 
     def get_cfg(self):
