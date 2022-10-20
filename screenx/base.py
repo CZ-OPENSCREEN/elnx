@@ -379,7 +379,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "exportComponent": self.export_component,
             "actionsComponent": self.actions_component,
             "objectActionsComponent": self.object_actions_component,
-            "editObjectComponent": self.edit_class.component,
+            "editObjectComponent": self.get_edit_class().component,
             "include": self.browse_include,
             "exclude": self.browse_exclude,
             "detailInclude": self.detail_include,
@@ -618,10 +618,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def get_edit_class(cls):
-        if cls.edit_class:
-            return cls.edit_class
-        else:
-            return type(
+        if not cls.edit_class:
+            cls.edit_class = type(
                 f"Edit{cls.model._meta.model_name.capitalize()}",
                 (EditViewBase, ),
                 {
@@ -630,3 +628,4 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "app_namespace": cls.app_namespace,
                 }
             )
+        return cls.edit_class
