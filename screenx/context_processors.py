@@ -189,6 +189,12 @@ def navigation(req):
         if nav.perm:
             res.append(nav.get_json())
 
+    return {
+        'navigation_json': json.dumps(res),
+    }
+
+
+def common(req):
     user = req.user
 
     messages = defaultdict(list)
@@ -198,8 +204,9 @@ def navigation(req):
         lt = msg.level_tag
         if lt in levels:
             messages[lt].append(msg.message)
-
     return {
+        "html_head": getattr(settings, "HTML_HEAD", []),
+        "site_title": getattr(settings, "SITE_TITLE", ""),
         'user_json': json.dumps(
             {
                 "first_name": user.first_name,
@@ -208,7 +215,7 @@ def navigation(req):
                 "pk": user.pk,
             } if user and not user.is_anonymous else None
         ),
-        'navigation_json': json.dumps(res),
         'messages_js': json.dumps(messages),
         "instance_label": settings.INSTANCE_LABEL,
+        'printwes_uri': getattr(settings, 'PRINTWES_URI', None),
     }

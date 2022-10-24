@@ -193,10 +193,10 @@
     import {ref, computed, toRefs, watch} from "vue";
     import {QCalendarMonth, QCalendarResource} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
-    import DialogHeader from "/src/components/DialogHeader";
-    import {hasKey} from "/src/utils";
-    import ModelAutocomplete from "/src/components/forms/ModelAutocomplete";
-    import DateTimeInput from "/src/components/forms/DateTimeInput";
+    import DialogHeader from "/src/screenx/components/DialogHeader";
+    import {hasKey} from "/src/screenx/utils";
+    import ModelAutocomplete from "/src/screenx/components/forms/ModelAutocomplete";
+    import DateTimeInput from "/src/screenx/components/forms/DateTimeInput";
 
     import {common, day, month} from "./composables";
 

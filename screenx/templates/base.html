@@ -10,6 +10,11 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+        {% for h in html_head %}<{{h.tag}} {% if h.href %}href="{% static h.href %}"{% endif %} {% for k, v in h.attrs.items %}{{k}}="{{v}}" {% endfor %}>
+        {% endfor %}
+
+        {% comment %}
         <link rel="apple-touch-icon" sizes="180x180" href="{% static 'screenx/favicon/apple-touch-icon.png' %}">
         <link rel="icon" type="image/png" sizes="32x32" href="{% static 'screenx/favicon/favicon-32x32.png' %}">
         <link rel="icon" type="image/png" sizes="16x16" href="{% static 'screenx/favicon/favicon-16x16.png' %}">
@@ -17,8 +22,9 @@
         <link rel="mask-icon" href="{% static 'screenx/favicon/safari-pinned-tab.svg' %}" color="#5bbad5">
         <meta name="msapplication-TileColor" content="#da532c">
         <meta name="theme-color" content="#ffffff">
+        {% endcomment %}
         
-        <title>{% if title%}{{title}} - {% endif %}ScreenX</title>
+        <title>{% if title%}{{title}} - {% endif %}{{site_title}}</title>
 
         {% block extra_css %}{% endblock %}
     </head>
@@ -55,11 +61,14 @@
         <script src="{% static 'screenx/fontawesome/fontawesome.min.js' %}"></script>
         <script>
             FontAwesome.config.autoReplaceSvg = "nest";
-            var NAVIGATION = {{ navigation_json | safe }};
-            var USER = {{ user_json | safe }};
-            var MESSAGES = {{ messages_js | safe }};
-            var INSTANCE_LABEL = "{{instance_label}}";
-            const PRINTWES_URI = "wss://printwes.org/ws/pwserver/mullert/?token=***REMOVED***";
+            {% if navigation_json %}
+            var NAVIGATION = {{ navigation_json|safe }};
+            {% endif %}
+            var USER = {{ user_json|safe }};
+            var MESSAGES = {{ messages_js|safe }};
+            {% if printwes_uri %}
+            const PRINTWES_URI = "{{printwes_uri}}";
+            {% endif %}
         </script>
         <!-- <script src="https://printwes.org/static/printwes2.js"></script> -->
         <!-- <script src="{% static 'screenx/printwes2.js' %}"></script> -->

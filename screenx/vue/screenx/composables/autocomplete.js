@@ -1,0 +1,102 @@
+import axios from "axios";
+import {ref} from "vue";
+
+export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null){
+
+    const optionsLocal = ref(opts);
+    const options = ref([]);
+    const overflow = ref(false);
+    const totalCount = ref(0);
+
+    function refreshLocalOptions(force=true){
+        if(force || optionsLocal.value === null){
+            const resOpts = [];
+            axios.get(url.value, {
+                params: {
+                    model: model.value,
+                    q: "__GET__",
+                    prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
+                    order_by: orderBy && orderBy.value ? orderBy.value : null,
+                }
+            }).then((req)=>{
+                const res = req.data.results;
+
+                if(res){
+                    for(const obj of res){
+                        resOpts.push({
+                            label: obj._label,
+                            value: obj.pk,
+                        });
+                    }
+                    optionsLocal.value = resOpts;
+                    options.value = [...optionsLocal.value];
+                }
+                else{
+                    optionsLocal.value = false;
+                }
+            });
+        }
+    }
+
+    refreshLocalOptions(false);
+
+    function filterLocal(query){
+        if(query){
+            const vs = query.toLowerCase().split(/\s+/);
+            const res = [];
+            for(const ol of optionsLocal.value){
+                const chv = ol.label.toLowerCase();
+                let add = true;
+                for(const v of vs){
+                    if(chv.indexOf(v) < 0){
+                        add = false;
+                        break;
+                    }
+                }
+                if(add){
+                    res.push(ol);
+                }
+            }
+            options.value = res;
+        }
+        else{
+            options.value = [...optionsLocal.value];
+        }
+    }
+
+    async function filterServer(val){
+        const res = await axios.get(url.value, {
+            params: {
+                model: model.value,
+                q: val,
+                prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
+                oder_by: orderBy && orderBy.value ? orderBy.value : null,
+            }
+        });
+
+        const opts = [];
+        for(const fk of res.data.results){
+            opts.push({
+                label: fk._label,
+                value: fk.pk,
+            });
+        }
+        options.value = opts;
+        totalCount.value = res.data.count;
+        overflow.value = res.data.count > res.data.results.length;
+    }
+
+    async function filter(query){
+        if(optionsLocal.value){
+            filterLocal(query);
+        }
+        else{
+            await filterServer(query);
+        }
+    }
+
+    return {
+        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions
+    }
+
+}

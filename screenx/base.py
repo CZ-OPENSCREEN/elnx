@@ -17,11 +17,12 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 from django.utils.functional import cached_property
 from django.http import HttpResponseForbidden, HttpResponseBadRequest
-from taggit.managers import TaggableManager
-from taggit.forms import TagWidget
 from django.core.exceptions import PermissionDenied
+from django.urls import path
 
 from django_utils.urls import path as ppath, user_view_permission
+from taggit.managers import TaggableManager
+from taggit.forms import TagWidget
 
 from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
@@ -67,6 +68,7 @@ class EditViewBase(ScreenxView):
     form_initial = None
     form_prefix = None
     app_namespace = None
+    component = "screenx/components/forms/EditObject"
 
     @property
     @abc.abstractmethod
@@ -94,6 +96,7 @@ class EditViewBase(ScreenxView):
             "urlCreate": reverse(f"{self.app_namespace}:add"),
             "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
             "objectLabel": str(self.object) if self.object else None,
+            "component": self.component,
         }
 
     def serialize_form(self, data=None):
@@ -217,6 +220,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def perm_name(cls, name):
         return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
 
+    urls_secured = True
+
     # default pagination
     on_page = 20
     on_page_choices = [10, 20, 50, 100]
@@ -234,7 +239,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "name": "tags",
         "label": "Tags",
         "sortable": False,
-        "component": "components/browse/TagField"
+        "component": "screenx/components/browse/TagField"
     }
 
     @classmethod
@@ -278,14 +283,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     app_namespace = None  # used for generating URL names
 
     # VUE component paths realative to /src/
-    row_component = "components/browse/DefaultRow"
-    detail_component = "components/browse/DetailComponent"
+    row_component = "screenx/components/browse/DefaultRow"
+    detail_component = "screenx/components/browse/DetailComponent"
     # pre_pagination_component = None
     # post_pagination_component = None
     actions_component = None
-    export_component = "components/BrowseExport"
-    object_actions_component = "components/browse/ObjectActions"
-    edit_object_component = "components/forms/EditObject"
+    export_component = "screenx/components/BrowseExport"
+    object_actions_component = "screenx/components/browse/ObjectActions"
 
     # REST API fields to include / exclude in detail, browse and export
     browse_include = []
@@ -343,7 +347,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     def get(self, request):
         ret = super().get(request)
-        if not self.permissions["view"]:
+        if self.urls_secured and not self.permissions["view"]:
             return HttpResponseForbidden(
                 f"You don't have permission to view {self.model._meta.model_name}"
             )
@@ -378,7 +382,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "exportComponent": self.export_component,
             "actionsComponent": self.actions_component,
             "objectActionsComponent": self.object_actions_component,
-            "editObjectComponent": self.edit_object_component,
+            "editObjectComponent": self.get_edit_class().component,
             "include": self.browse_include,
             "exclude": self.browse_exclude,
             "detailInclude": self.detail_include,
@@ -444,19 +448,26 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     @classmethod
     def urls(cls):
         Edit = cls.get_edit_class()
+        upath = ppath if cls.urls_secured else path
+        view_perm = {}
+        if cls.urls_secured:
+            view_perm = {"perm": cls.perm_name("view")}
         return [
-            ppath("", cls.as_view(), perm=cls.perm_name("view"), name="browse"),
-            # ppath("objects", cls.get_objects, name="get-objects"),
-            ppath("idlist", cls.idlist, name="idlist"),
-            ppath("filter/<str:name>", cls.filter, name="filter"),
-            ppath("filters", cls.get_filters, name="get-filters"),
-            ppath("sort/<str:name>", cls.sort_records, name="sort"),
-            ppath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
-            ppath("export", cls.export, name="export"),
-            ppath("batch_edit", cls.batch_edit, name="batch-edit"),
-            ppath("add", Edit.as_view(), name="add"),
-            ppath("<str:pk>/edit", Edit.as_view(), name="edit"),
-            ppath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
+            upath(
+                "", cls.as_view(), name="browse",
+                **view_perm
+            ),
+            # upath("objects", cls.get_objects, name="get-objects"),
+            upath("idlist", cls.idlist, name="idlist"),
+            upath("filter/<str:name>", cls.filter, name="filter"),
+            upath("filters", cls.get_filters, name="get-filters"),
+            upath("sort/<str:name>", cls.sort_records, name="sort"),
+            upath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
+            upath("export", cls.export, name="export"),
+            upath("batch_edit", cls.batch_edit, name="batch-edit"),
+            upath("add", Edit.as_view(), name="add"),
+            upath("<str:pk>/edit", Edit.as_view(), name="edit"),
+            upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
         ]
 
     def get_cfg(self):
@@ -617,10 +628,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def get_edit_class(cls):
-        if cls.edit_class:
-            return cls.edit_class
-        else:
-            return type(
+        if not cls.edit_class:
+            cls.edit_class = type(
                 f"Edit{cls.model._meta.model_name.capitalize()}",
                 (EditViewBase, ),
                 {
@@ -629,3 +638,4 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "app_namespace": cls.app_namespace,
                 }
             )
+        return cls.edit_class

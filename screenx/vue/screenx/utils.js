@@ -1,0 +1,565 @@
+import axios from "axios";
+import qs from "qs";
+import { Cookies } from 'quasar';
+
+export function hasKey(obj, key){
+    return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+export function median(arr, inPlace=false){
+    const mid = Math.floor(arr.length / 2);
+    let nums = arr;
+    if(!inPlace){
+        nums = [...arr];
+    }
+    nums.sort((a, b) => a - b);
+    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid] + nums[mid + 1]) / 2;
+}
+
+export function medDev(values){ // return median deviation from given list of numbers
+    const med = median(values);
+    const devs = [];
+
+    for(const val of values){
+        devs.push(Math.abs((med - val)));
+    }
+    return median(devs);
+}
+
+export function average(values){
+    return values.reduce(function(x, y){return x + y;}) / values.length;
+}
+
+export function stDev(values){
+    var avg = average(values);
+    return Math.sqrt(values.reduce(function(x, y){
+        return x + Math.pow(avg - y, 2);
+    }, 0) / values.length);
+
+}
+
+export function roundNumber(num, dec) { // round number to specified number of decimal places
+    return Math.round(num * 10**dec) / 10**dec;
+}
+
+export function presentFloat(num, digits=2, abbr_hn=true){ 
+    /*
+        display float in a short nice form
+
+        @num Number: number
+        @digits Number: number of didgits
+
+        return String: number repr
+    */
+   
+    if(num === undefined || num === null){
+        return null;
+    }
+    if(!isFinite(num) || num == 0){
+        return String(num);
+    }
+
+    const np = parseFloat(num);
+    if(isNaN(np)){
+        return num;
+    }
+
+    if(abbr_hn){
+        var abbr = "";
+        if(Math.abs(num) >= 10e6){
+            num /= 1e6;
+            abbr = " M";
+        }
+        else if(Math.abs(num) >= 10e3){
+            num /= 1e3;
+            abbr = " K";
+        }
+    }
+
+    var i = 0;
+    var cnum = num;
+    for(;;){
+        if (Math.abs(cnum) > 1){
+            break;
+        }
+        i++;
+        cnum *= 10;
+    }
+    
+    var round = roundNumber(num, i + digits);
+    return (Math.abs(round) < 0.01 ? round.toExponential() : round) + abbr;
+}
+
+export function transpose(arr){
+    /*
+    Transposes 2D array
+
+    http://stackoverflow.com/questions/17428587/transposing-a-2d-array-in-javascript
+    */
+    var newArray = arr[0].map(function(col, i) { 
+        return arr.map(function(row) { 
+            return row[i] 
+        })
+    });
+    return newArray;
+}
+
+export function shuffle(o){ // from http://dzone.com/snippets/array-shuffle-javascript
+    for(let j, x, i = o.length; i; j = parseInt(Math.random() * i), x = o[--i], o[i] = o[j], o[j] = x);
+    return o;
+}
+
+// https://stackoverflow.com/questions/23917074/javascript-flooring-number-to-order-of-magnitude
+export function orderOfMagnitude(n){
+    return Math.floor(Math.log(n) / Math.LN10 + 1e-9);
+}
+
+class ElmCoords{
+
+    static shiftPattern = String.raw`(?:(\+|-)(\d+))`;
+    static vPattern = String.raw`(top|middle|bottom)${ElmCoords.shiftPattern}?`;
+    static hPattern = String.raw`(left|middle|right)${ElmCoords.shiftPattern}?`;
+    static posPattern = new RegExp(String.raw`${ElmCoords.vPattern} ${ElmCoords.hPattern}`);
+
+    constructor(pos, elm){
+        this.elm = elm;
+        if(pos == "center"){
+            pos = "middle middle";
+        }
+        const match = pos.match(ElmCoords.posPattern)
+        if(!match){
+            throw `Invalid position '${pos}'`
+        }
+
+        const [, v, vsg, vs, h, hsg, hs] = match;
+
+        this.v = v;
+        this.vs = parseInt(vs || 0);
+        if(vsg == "-"){
+            this.vs *= -1;
+        }
+
+        this.h = h;
+        this.hs = parseInt(hs || 0);
+        if(hsg == "-"){
+            this.hs *= -1;
+        }
+    }
+
+    coords(){
+        let y = 0;
+        if(this.v == "bottom"){
+            y += this.elm.offsetHeight;
+        }
+        else if(this.v == "middle"){
+            y += this.elm.offsetHeight / 2;
+        }
+        y += this.vs;
+
+        let x = 0;
+        if(this.h == "right"){
+            x += this.elm.offsetWidth;
+        }
+        else if(this.h == "middle"){
+            x += this.elm.offsetWidth / 2;   
+        }
+        x += this.hs;
+
+        return [x, y];
+    }
+}
+
+
+class Position{
+    constructor(elm, self, to, anchor){
+        this.to = to;
+        this.elm = elm;
+        this.elmc = new ElmCoords(self, elm);
+        this.toc = new ElmCoords(anchor, to);
+    }
+
+    _position(){
+        let [tx, ty] = this.toc.coords();
+        const co = this.to.getBoundingClientRect();
+        tx += co.left;
+        ty += co.top;
+        let [ax, ay] = this.elmc.coords();
+        return {left: tx - ax, top: ty - ay};
+    }
+
+    position(){
+        const ww = window.innerWidth;
+        const wh = window.innerHeight;
+        let res = this._position();
+        let recalc = false;
+        if(res.left < 0){
+            this.toc.h = "right";
+            this.elmc.h = "left";
+            recalc = true;
+        }
+        else if(res.left + this.elm.offsetWidth > ww){
+            this.toc.h = "left";
+            this.elmc.h = "right";   
+            recalc = true;
+        }
+
+        if(res.top < 0){
+            this.toc.v = "bottom";
+            this.elmc.v = "top";
+            recalc = true;
+        }
+        else if(res.top + this.elm.offsetHeight > wh){
+            this.toc.v = "top";
+            this.elmc.v = "bottom";
+            recalc = true;
+        }
+        if(recalc){
+            return this._position();
+        }
+        else{
+            return res;
+        }
+    }
+}
+
+
+export function position(settings){
+    const opts = {
+        anchor: "bottom right",
+        self: "top left",
+        elm: null,
+        to: null,
+    }
+
+    for(const s of Object.keys(settings)){
+        opts[s] = settings[s];
+    }
+    if(opts.elm === null || opts.to === null){
+        throw "'elm' and 'to' options must be set"
+    }
+    const pos = new Position(opts.elm, opts.self, opts.to, opts.anchor);
+    return pos.position();
+}
+
+export function fakeTo(wrapper, dx, dy, width, height){
+    /*
+    Creates 'fake element' for the need of positioning. Comes in handy when we need to position something
+    to some non-HTML, e.g. canvas.
+
+    @wrapper - wrapper HTML element
+    @dx - X axis shift relative to wrapper element
+    @dy - Y axis shift relative to wrapper element
+    @width: fake element width
+    @height: fake element height
+    */
+
+    const ot = wrapper.offsetTop, ol = wrapper.offsetLeft;
+
+    return {
+        offsetTop: ot + dy,
+        offsetLeft: ol + dx,
+        offsetWidth: width,
+        offsetHeight: height,
+        offsetParent: wrapper.offsetParent,
+        getBoundingClientRect(){
+            const rect = wrapper.getBoundingClientRect();
+            return {
+                x: rect.x + dx,
+                y: rect.y + dy,
+                left: rect.x + dx,
+                top: rect.y + dy,
+                width: width,
+                height: height,
+                bottom: rect.y + dy + height,
+                right: rect.x + dx + width,
+            }
+        }
+    };
+}
+
+export class BigRequest{
+    constructor(){
+        this.arrayLimit = 50;
+        this.url = "";
+        this.urlPomise = urls("bigrequest").then(url=>{
+            this.url = url;
+        })
+        // document.URLS.bigrequest;
+        // this.userdata = userdata;
+    }
+
+    async send(data, userdata=null){
+        await this.urlPomise;
+        let dir, cfg;
+        const csrfmiddlewaretoken = Cookies.get("csrftoken");
+        if(userdata){
+            cfg = userdata;
+            await axios.post(this.url, qs.stringify({
+                ...cfg,
+                csrfmiddlewaretoken,
+                init: 1,
+            }))
+        }
+        else{
+            dir = (await axios.get(this.url)).data.dir;
+            cfg = {dir};
+        }
+        // const dir = (await axios.get(url)).data.dir;
+        const promises = [];
+
+        const sendBatch = (arr, idx, key)=>{
+            return axios.post(this.url, qs.stringify({
+                csrfmiddlewaretoken,
+                key: `_list_${idx}_${key}`,
+                data: JSON.stringify(arr),
+                ...cfg,
+            }));
+        }
+
+        for(const key of Object.keys(data)){
+            const val = data[key];
+            if(val && val.constructor === Array){
+                let idx = 0;
+                let arrayBatch = [];
+                for(const a of val){
+                    arrayBatch.push(a);
+                    if(arrayBatch.length >= this.arrayLimit){
+                        promises.push(sendBatch(arrayBatch, idx, key));
+                        arrayBatch = [];
+                        idx++;
+                    }
+                }
+                if(arrayBatch.length){
+                    promises.push(sendBatch(arrayBatch, idx, key));
+                }
+            }
+            else{
+                promises.push(axios.post(this.url, qs.stringify({
+                    csrfmiddlewaretoken,
+                    key,
+                    data: JSON.stringify(val),
+                    ...cfg,
+                })));
+            }
+        }
+        await Promise.all(promises);
+        return dir;
+    }
+
+    async receive(userdata){
+        await this.urlPomise;
+        const keys = (await axios.get(this.url, {
+            params: {
+                ...userdata
+            }
+        })).data.keys;
+        const array_re = /_list_(\d+)_(.+)/
+        const res = {}, arrays = new DefaultDict(Array);
+        const promises = [];
+        for(const key of keys){
+            promises.push(
+                axios.get(this.url, {
+                    params: {
+                        ...userdata,
+                        key,
+                    }
+                })
+            )
+        }
+
+        await Promise.all(promises).then((resps)=>{
+            for(const resp of resps){
+                const key = resp.config.params.key;
+                const value = resp.data.data;
+                const amatch = key.match(array_re);
+                if(amatch){
+                    const [, idx, name] = amatch;
+                    arrays[name].push({
+                        idx, value
+                    });
+                }
+                else{
+                    res[key] = value;
+                }
+            }
+            for(const arrayKey of Object.keys(arrays)){
+                const arrayParts = arrays[arrayKey];
+                arrayParts.sort((a, b)=>{
+                    return a.idx - b.idx;
+                });
+                const resArray = [];
+                for(const arrayPart of arrayParts){
+                    resArray.push(...arrayPart.value);
+                }
+                res[arrayKey] = resArray;
+            }
+        });
+        return res
+    }
+}
+
+
+// https://stackoverflow.com/a/44622467/1656353
+export class DefaultDict{
+    constructor(defaultInit){
+        return new Proxy({}, {
+            get(target, name){
+                if(hasKey(target, name)){
+                    return target[name];
+                }
+                else{
+                    if(typeof defaultInit === 'function'){
+                        return target[name] = new defaultInit().valueOf();
+                    }
+                    else{
+                        return defaultInit;
+                    }
+                }
+            }
+
+        })
+    }
+}
+
+export function highlight(label, terms, wrap=(x)=>`<span class='highlight'>${x}</span>`){
+    /*
+    Wraps 'terms' hits in 'label' so they can be highlighted easily
+    @label String - label to highlight
+    @terms Array - query array
+    @wrap Function - callable that takes matched part of label and returns it wrapped
+    */
+    const re_map = {}
+    let rc = 0;
+    
+    const terms_esc = [];
+
+    // escape special characters that user may hav entered into search
+    // https://stackoverflow.com/questions/3446170/escape-string-for-use-in-javascript-regex
+    for(const t of terms){
+        terms_esc.push(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    }
+    
+    terms_esc.sort(function(a, b){
+        return b.length - a.length;
+    });
+
+    for(const ts of terms_esc){
+        if(ts){
+            const re = new RegExp(`(${ts})`, "gi");
+            if(label){
+                label = label.replace(re, (match)=>{
+                    re_map[rc] = match;
+                    const ret = `$$$${rc}$$$`;
+                    rc++;
+                    return ret;
+                });
+            }
+        }
+    }
+    Object.keys(re_map).forEach((rc)=>{
+        const sub = re_map[rc];
+        label = label.replace(`$$$${rc}$$$`, wrap(sub));
+    });
+    return label;
+}
+
+
+
+const URLS_CACHE = {};
+
+function encodeUrl(url){
+    let name, args, kwargs;
+    if(url.constructor === String){
+        name = url;
+    }
+    else{
+        [name, args, kwargs] = url;
+    }
+    const argsStr = args && args.length ? args.join("__") : null;
+    let kwargsStr = null;
+    if(kwargs && Object.keys(kwargs).length){
+        kwargsStr = []
+        for(const k of Object.keys(kwargs)){
+            const v = kwargs[k];
+            kwargsStr.push(`${k}:${v}`);
+        }
+        kwargsStr = kwargsStr.join("__");
+    }
+    const res = [name];
+    if(argsStr){
+        res.push(argsStr);
+    }
+    if(kwargsStr){
+        res.push(kwargsStr);
+    }
+
+    return res.join("__");
+}
+
+export async function urls(urlsArray, args=null, kwargs=null){
+    /*
+        Get URLs from server (like Django's reverse)
+        Can be used for single URL: urls(namespace:url-name)
+        or single with parameters urls(namespace:url-name, ['argParam1', 'argParam2'], {paramName: 'paramVal'})
+
+        or in array, you can combine with or without params:
+
+        urls([
+            'url:with-no-params',
+            ['url:with-params', ['param']]
+        ])
+    */
+    const toGet = [];
+    const resolves = [];
+    let single = false;
+    if(urlsArray.constructor == String){
+        urlsArray = [[urlsArray, args, kwargs]];
+        single = true;
+    }
+    for(let u of urlsArray){
+        const cu = encodeUrl(u);
+        if(!hasKey(URLS_CACHE, cu)){
+            URLS_CACHE[cu] = new Promise((resolve)=>{
+                resolves.push(resolve);
+            });
+
+            toGet.push(u);
+        }
+    }
+    if(toGet.length){
+        axios.get("/get_urls", {
+            params: {
+                urls: JSON.stringify(toGet),
+            }
+        }).then(resp=>{
+            let i = 0;
+            for(const u of resp.data.urls){
+                resolves[i](u);
+                i++;
+            }
+        });
+
+    }
+
+    const promises = [];
+    for(const u of urlsArray){
+        promises.push(URLS_CACHE[encodeUrl(u)]);
+    }
+    const ret = await Promise.all(promises);
+    let i = 0;
+    for(const r of ret){
+        if(r === null){
+            console.error(`No URL found for ${urlsArray[i]}`);
+        }
+        i++;
+    }
+    if(single){
+        return ret[0];
+    }
+    return ret;
+
+}
+
+export async function browseCfg(name){
+    return (await axios(await urls(`${name}:get-cfg`))).data;
+}

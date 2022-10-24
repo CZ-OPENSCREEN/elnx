@@ -1,0 +1,149 @@
+import {ref, watch, onMounted} from "vue";
+import BitSet from "bitset";
+import axios from "axios";
+import {browse, fp2idlist} from "./browse";
+import {browsePrefilters} from "./prefilters";
+
+
+export async function getSortmap(cfg, name){
+    const sm = {};
+    const ids = (await axios.get(cfg.urls.sort.replace("0000", name))).data.sorted;
+    for(let i=0; i<ids.length; i++){
+        sm[ids[i]] = i;
+    }
+    return sm;
+}
+
+export function browseComponent(cfg, prefilters, autoInit=true){
+    const {
+        idsPage,
+        filters,
+        getQueryIds,
+        sortOrder,
+        sortMap,
+        setIds,
+        page,
+        pages,
+        queryIds,
+        ids,
+    } = browse();
+
+    const {filtersChanged} = browsePrefilters(prefilters, filters, cfg, getQueryIds);
+
+    const objectsPage = ref([]);
+    // const prefiltersVal = ref([]);
+    const sortBy = ref(null);
+    const filterMap = ref(null);
+
+    watch(idsPage, async idsPage=>{
+        const ids = [...idsPage];
+        if(ids.length){
+            const req = (await axios.get(cfg.value.urls.getObjects, {
+                params: {
+                    ids,
+                    include: cfg.value.include || null
+                }
+            })).data;
+            objectsPage.value = req.objects || req.results;
+        }
+        else{
+            objectsPage.value = [];
+        }
+    });
+
+    async function colSort(name){
+        if(name == sortBy.value){
+            sortOrder.value = !sortOrder.value;
+        }
+        else{
+            sortOrder.value = true;
+            // const sm = {};
+            // const ids = (await axios.get(cfg.value.urls.sort.replace("0000", name))).data.sorted;
+            // for(let i=0; i<ids.length; i++){
+            //     sm[ids[i]] = i;
+            // }
+
+            sortMap.value = await getSortmap(cfg.value, name);
+        }
+        sortBy.value = name;
+        getQueryIds();
+    }
+
+    function filterSort(filter, order=false, refresh=true){
+        sortBy.value = filter;
+        if(filter){
+            sortMap.value = filter.sortMap;
+            sortOrder.value = order;
+        }
+        else{
+            sortMap.value = null;
+            sortOrder.value = true;
+        }
+        if(refresh){
+            getQueryIds();
+        }
+    }
+
+    function filtersLoaded(val){
+        const fm = {};
+        for(const f of val){
+            fm[f.name] = f;
+        }
+        filterMap.value = fm;
+    }
+
+    async function init(){
+        const res = (await axios.get(cfg.value.urls.idlist)).data;
+        if(res.ids){
+            setIds(res.ids);
+        }
+        else{
+            setIds(fp2idlist(res.fp, res.from));
+        }
+        filtersChanged([]);
+    }
+
+
+
+    function ids2fp(qids){
+        const idset = new Set(qids);
+        const fp = new BitSet();
+        let idx = 0;
+        for(const id of ids.value){
+            if(idset.has(id)){
+                fp.set(idx, 1);
+            }
+            idx++;
+        }
+        return fp;
+    }
+
+    onMounted(()=>{
+        if(autoInit){
+            init();
+        }
+    });
+
+    return {
+        // prefiltersVal,
+        sortBy,
+        filterMap,
+        objectsPage,
+        filtersChanged,
+        colSort,
+        filterSort,
+        filtersLoaded,
+        idsPage,
+        filters,
+        getQueryIds,
+        sortOrder,
+        sortMap,
+        setIds,
+        page,
+        pages,
+        queryIds,
+        selection: ref([]),
+        init,
+        ids2fp,
+    };
+}
