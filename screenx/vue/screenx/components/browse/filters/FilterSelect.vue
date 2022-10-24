@@ -1,0 +1,205 @@
+<template>
+    <q-select
+        :label="filter.label"
+        use-input
+        :options="options"
+        @filter="filterFn"
+        @blur="blurFn"
+        v-model="value"
+        :loading="loading"
+        :input-debounce="optionsLocal && optionsLocal.length ? 0 : 300"
+        dense
+        :disable="isNull"
+        autofocus
+        use-chips
+        :multiple="true"
+        options-dense
+        options-selected-class="text-accent"
+        @new-value="enter"
+        ref="select"
+    >
+        <template v-if="filter.null" #before>
+            <q-btn
+                dense
+                @click="nullClick"
+                flat
+                icon="fa fa-empty-set"
+                :style="`opacity: ${isNull ? 1 : 0.3};`"
+            >
+                <q-tooltip>
+                    NULL
+                </q-tooltip>
+            </q-btn>
+        </template>
+        <template #no-option>
+            <q-item>
+                <q-item-section>
+                    {{nooptsMsg}}
+                </q-item-section>
+            </q-item>
+        </template>
+        <template #append v-if="overflow">
+            + {{totalCount - options.length}}
+        </template>
+    </q-select>
+</template>
+
+<script>
+    import axios from "axios";
+    import {ref, toRefs} from "vue";
+    import {modelAutocomplete} from "/src/screenx/composables/autocomplete";
+
+    export default{
+        props: {
+            filter: Object,
+        },
+        emits: ["eval"],
+        setup(props){
+            const {filter} = toRefs(props);
+            let choices;
+            if(filter.value.choices){
+                const ch = [];
+                for(const [value, label] of filter.value.choices){
+                    ch.push({value, label});
+                }
+                choices = ref(ch);
+            }
+            const {
+                options, filter: filterOpts, overflow, totalCount, optionsLocal
+            } = modelAutocomplete(
+                ref(filter.value.model),
+                ref(filter.value.modelAutocomplete),
+                choices
+            );
+            return {
+                select: ref(null),
+                options, filterOpts, overflow, totalCount, optionsLocal
+            }
+        },
+        data(){
+            return {
+                // value: true means, that the value was initially set, but the actual value will be
+                // assigned as soon as the server provides the full option and first eval event will
+                // not be emitted
+                value: this.filter.value ? true : [],
+                nooptsMsg: "",
+                loading: false,
+                cleared: false,
+                isNull: this.filter.value && this.filter.value.value === null,
+            }
+        },
+        methods: {
+            enter(){
+                this.select.toggleOption(this.options[0]);
+            },
+            async filterFn(val, update, abort){
+                if(this.optionsLocal){
+                    update(()=>{
+                        this.filterOpts(val);
+                    });
+                }
+                else{
+                    this.overflow = false;
+                    if(!val){
+                        abort();
+                    }
+                    else if(val.length < 2){
+                        this.nooptsMsg = "Type at least 2 characters";
+                        update(()=>{
+                            this.options = [];
+                        });
+                    }
+                    else{
+                        // this.nooptsMsg = "No results found";
+                        this.loading = true;
+                        await this.filterOpts(val);
+                        this.loading = false;
+                        update();
+                    }
+                }
+            },
+            blurFn(){
+                if(this.cleared && !this.value){
+                    this.$emit("eval", null);
+                }
+                this.select.updateInputValue("", false);
+                this.cleared = false;
+            },
+            nullClick(){
+                this.isNull = !this.isNull;
+                let emit;
+                if(this.isNull){
+                    emit = {
+                        value: null,
+                    }
+                }
+                else{
+                    if(this.value && this.value.value && this.value.value.length){
+
+                        emit = {
+                            value: this.value.value,
+                        }
+                    }
+                    else{
+                        emit = null;
+                    }
+                }
+
+                this.$emit("eval", emit);
+
+            }
+        },
+        watch: {
+            value(nu, old){
+                if(nu){
+                    if(old !== true){
+                        this.$emit("eval", nu.length ? {
+                            value: nu.map(x=>x.value),
+                        } : null);
+                    }
+                }
+                else{
+                    this.cleared = true;
+                }
+                // this.$emit("update:modelValue", this.value);
+            }
+        },
+        async mounted(){
+            const fval = this.filter.value;
+
+            if(fval && fval.value && fval.value.constructor === Array){
+                // Gte proper value if value is set - from local options or from server
+                const val = new Set([...fval.value]);
+                if(this.optionsLocal && this.optionsLocal.length){
+                    const res = [];
+                    for(const ol of this.optionsLocal){
+                        if(val.has(String(ol.value))){
+                            res.push(ol);
+                        }
+                    }
+                    this.value = res;
+                }
+                else{
+                    const req = await axios.get(this.filter.modelAutocomplete, {
+                        params: {
+                            model: this.filter.model,
+                            pk: [...val],
+                        }
+                    });
+
+                    this.value = req.data.results.map(r=>{
+                        return {
+                            value: r.pk,
+                            label: r._label,
+                        }
+                    });
+                }
+            }
+            else{
+                this.value = [];
+            }
+
+        }
+
+    }
+</script>

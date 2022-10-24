@@ -1,0 +1,42 @@
+<template>
+    <q-list>
+        <slot name="list-start"></slot>
+        <q-item :key="a.pk" v-for="a in attachments" clickable tag="a" :href="a.url">
+            <q-item-section avatar>
+                <q-icon :name="fileIcon(a)"></q-icon>
+            </q-item-section>
+            <q-item-section>{{a.type || a.filename}}</q-item-section>
+        </q-item>
+    </q-list>
+</template>
+
+<script>
+    import {hasKey} from "/src/screenx/utils";
+
+    const ext2icon = {
+        "jpg": "image",
+        "jpeg": "image",
+        "png": "image",
+        "bmp": "image",
+        "tiff": "image",
+        "pdf": "pdf",
+        "xls": "excel",
+        "xlsx": "excel",
+        "csv": "excel",
+    }
+
+    export default {
+        props: ["attachments"],
+        methods: {
+            fileIcon(a){
+                const fn = a.filename;
+                const fsplit = fn.split(".");
+                const ext = fsplit[fsplit.length - 1].toLowerCase();
+                if(hasKey(ext2icon, ext)){
+                    return `far fa-file-${ext2icon[ext]}`;
+                }
+                return "far fa-file";
+            },
+        }
+    }
+</script>

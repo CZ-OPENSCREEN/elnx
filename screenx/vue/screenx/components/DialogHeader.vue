@@ -1,0 +1,38 @@
+<template>
+    <q-toolbar :style="style" class="bg-grey-3">
+        <q-toolbar-title><slot></slot></q-toolbar-title>
+        <div class="flex">
+            <slot name="right"></slot>
+            <q-btn v-if="closeButton" v-close-popup icon="fa fa-times" flat round></q-btn>
+        </div>
+    </q-toolbar>
+</template>
+
+<script>
+    export default {
+        props: {
+            closeButton: {
+                type: Boolean,
+                default: true,
+            },
+            sticky: {
+                type: Boolean,
+                default: true,
+            }
+        },
+        computed: {
+            style(){
+                if(this.sticky){
+                    return {
+                        position: "sticky",
+                        top: 0,
+                        "z-index": 101,
+                    };
+                }
+                else{
+                    return null;
+                }
+            }
+        }
+    }
+</script>

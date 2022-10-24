@@ -68,7 +68,7 @@ class EditViewBase(ScreenxView):
     form_initial = None
     form_prefix = None
     app_namespace = None
-    component = "components/forms/EditObject"
+    component = "screenx/components/forms/EditObject"
 
     @property
     @abc.abstractmethod
@@ -239,7 +239,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "name": "tags",
         "label": "Tags",
         "sortable": False,
-        "component": "components/browse/TagField"
+        "component": "screenx/components/browse/TagField"
     }
 
     @classmethod
@@ -283,13 +283,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     app_namespace = None  # used for generating URL names
 
     # VUE component paths realative to /src/
-    row_component = "components/browse/DefaultRow"
-    detail_component = "components/browse/DetailComponent"
+    row_component = "screenx/components/browse/DefaultRow"
+    detail_component = "screenx/components/browse/DetailComponent"
     # pre_pagination_component = None
     # post_pagination_component = None
     actions_component = None
-    export_component = "components/BrowseExport"
-    object_actions_component = "components/browse/ObjectActions"
+    export_component = "screenx/components/BrowseExport"
+    object_actions_component = "screenx/components/browse/ObjectActions"
 
     # REST API fields to include / exclude in detail, browse and export
     browse_include = []

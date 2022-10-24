@@ -6,7 +6,7 @@ import DateFormat from "date-format";
 import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 import {form} from "@maddogcz/djangoforms";
 
-import {urls, hasKey} from "/src/utils";
+import {urls, hasKey} from "/src/screenx/utils";
 
 
 export function common(calendar){
