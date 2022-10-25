@@ -94,7 +94,7 @@
         },
         methods: {
             similaritySortmap(filter){
-                if(filter?.data.similarity){
+                if(filter.data && filter.data.similarity){
                     const similarity = filter.data.similarity;
                     const sortIds = Object.keys(similarity);
                     sortIds.sort((a, b)=>{
