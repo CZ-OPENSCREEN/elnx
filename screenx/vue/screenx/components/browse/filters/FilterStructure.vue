@@ -106,13 +106,13 @@
                     }
                     return {
                         sortMap,
-                        sortable: true
+                        sortable: true,
                     };
                 }
                 else{
                     return {
-                        sortable: false;
-                    }
+                        sortable: false,
+                    };
                 }
             },
             query(q){
