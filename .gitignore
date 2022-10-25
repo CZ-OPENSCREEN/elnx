@@ -16,6 +16,7 @@ __pycache__
 */management/commands/debug*.py
 
 /ModelTracker
+/proxidrugs
 
 # temp
 /vue_frontend_OLD
