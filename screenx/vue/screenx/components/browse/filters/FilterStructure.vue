@@ -60,14 +60,7 @@
                         min: val.min || 70,
                         max: val.max || 100,
                     }
-                    this.$emit(
-                        "updateFilter",
-                        {
-                            sortMap: this.similaritySortmap(this.filter),
-                            sortable: true,
-                        },
-                        false
-                    )
+                    this.$emit("updateFilter", this.similaritySortmap(this.filter));
                 }
             }
 
@@ -101,16 +94,26 @@
         },
         methods: {
             similaritySortmap(filter){
-                const similarity = filter.data.similarity;
-                const sortIds = Object.keys(similarity);
-                sortIds.sort((a, b)=>{
-                    return similarity[a] - similarity[b];
-                });
-                const sortMap = {};
-                for(let i=0; i<sortIds.length; i++){
-                    sortMap[sortIds[i]] = i;
+                if(filter?.data.similarity){
+                    const similarity = filter.data.similarity;
+                    const sortIds = Object.keys(similarity);
+                    sortIds.sort((a, b)=>{
+                        return similarity[a] - similarity[b];
+                    });
+                    const sortMap = {};
+                    for(let i=0; i<sortIds.length; i++){
+                        sortMap[sortIds[i]] = i;
+                    }
+                    return {
+                        sortMap,
+                        sortable: true
+                    };
                 }
-                return sortMap;
+                else{
+                    return {
+                        sortable: false;
+                    }
+                }
             },
             query(q){
                 this.sketcher = false;
@@ -128,16 +131,10 @@
                     emit.max = this.similarity.max;
 
                     evalPost = (f)=>{
-                        this.$emit("updateFilter", {
-                            sortable: true,
-                            sortMap: this.similaritySortmap(f),
-                        })
-
+                        this.$emit("updateFilter", this.similaritySortmap(f));
                     }
                 }
                 else{
-                    // emit.sort = false;
-                    // this.$emit("updateFilter", {sortable: false});
                     evalPost = ()=>{
                         this.$emit("updateFilter", {
                             sortable: false,
