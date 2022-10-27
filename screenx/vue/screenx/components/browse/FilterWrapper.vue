@@ -66,7 +66,7 @@
         BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
     }
     catch(e){
-        console.error("Loading filter types from /cfg/filters failed");
+        console.error("Loading filter types from /config/filters failed");
     }
 
     let bfp;
