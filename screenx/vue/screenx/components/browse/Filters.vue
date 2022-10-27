@@ -172,6 +172,7 @@
                     filter[key] = opt[key];
                 }
                 this.filters.push(filter);
+                return filter;
                 // this.$emit("filtersChanged", this.filters);
             },
             sortByIndex(filterIndex, order=null, refresh=true){
