@@ -41,9 +41,10 @@
                 @eval='evaluateFilter'
                 @update-filter="updateFilter"
                 :filter="filter"
-                :is="filterComponent"
+                :is="filterTypes[filterType]"
                 v-bind="filter.filterProps || {}"
             ></component>
+                <!-- :is="filterComponent" -->
         </q-card-section>
     </q-card>
 </template>
@@ -60,28 +61,17 @@
     import BitSet from 'bitset';
     import {ref, toRefs, watch} from "vue";
 
-    import FilterStr from "./filters/FilterStr";
-    import FilterNum from "./filters/FilterNum";
-    import FilterDate from "./filters/FilterDate";
-    import FilterSelect from "./filters/FilterSelect";
-    import FilterStructure from "./filters/FilterStructure";
-    import FilterId from "./filters/FilterId";
-    import FilterBool from "./filters/FilterBool";
-    import FilterTags from "./filters/FilterTags";
+    let BROWSE_FILTER_TYPES;
+    try{
+        BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
+    }
+    catch(e){
+        console.error("Loading filter types from /config/filters failed");
+    }
 
     let bfp;
 
     export default {
-        components: {
-            FilterNum,
-            FilterStr,
-            FilterDate,
-            FilterSelect,
-            FilterStructure,
-            FilterId,
-            FilterBool,
-            FilterTags,
-        },
         emits: ["removeFilter", "updateFilter", "addFilter", "sort"],
         props: {
             filter: Object,
@@ -106,7 +96,7 @@
                 emit("sort", filter.value);
             }
             return {
-                sortClick, sortLoading,
+                sortClick, sortLoading, filterTypes: BROWSE_FILTER_TYPES
             }
         },
         data(){
@@ -115,9 +105,9 @@
                 {label: "Or", value: "or"},
                 {label: "Not", value: "andNot"},
             ];
-            let ft = this.filter.type;
+            let filterType = this.filter.type;
             if(this.filter.choices){
-                ft = "select";
+                filterType = "select";
             }
             bfp = null;
             let count = "-";
@@ -128,7 +118,8 @@
             }
 
             return {
-                filterComponent: `filter-${ft}`,
+                // filterComponent: `filter-${ft}`,
+                filterType,
                 bool,
                 boolVal: this.filter.bool,
                 bitsetObj: bfp,
