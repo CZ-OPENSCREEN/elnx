@@ -34,7 +34,6 @@
     <body>
         
         {% block body_content %}
-            {% csrf_token %}
             <div id="content" class="container-fluid">
                 {% block container %}
                     <div id="app"></div>
@@ -46,11 +45,7 @@
         {% endblock %}
 
         {% block foot %}
-            <footer class="footer ecbd-background">
-                <div class="container d-flex align-items-end justify-content-center flex-wrap">
-                </div>
-
-            </footer>
+         
         {% endblock %}
 
         <script src="{% static 'screenx/fontawesome/solid.min.js' %}"></script>

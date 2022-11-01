@@ -5,9 +5,16 @@ import {browse, fp2idlist} from "./browse";
 import {browsePrefilters} from "./prefilters";
 
 
-export async function getSortmap(cfg, name){
+export async function getSortmap(cfg, name, subtype=null){
     const sm = {};
-    const ids = (await axios.get(cfg.urls.sort.replace("0000", name))).data.sorted;
+    const ids = (await axios.get(
+        cfg.urls.sort.replace("0000", name),
+        {
+            params: {
+                subtype
+            }
+        }
+    )).data.sorted;
     for(let i=0; i<ids.length; i++){
         sm[ids[i]] = i;
     }

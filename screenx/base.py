@@ -621,7 +621,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def sort_records(cls, req, name):
-        res = cls.get_filter(name)["sort"]()
+        args = []
+        subtype = req.GET.get("subtype")
+        if subtype:
+            args.append(subtype)
+        res = cls.get_filter(name)["sort"](*args)
         return JsonResponse({
             "sorted": res,
         })

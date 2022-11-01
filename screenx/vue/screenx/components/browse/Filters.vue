@@ -59,6 +59,7 @@
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
+    import {hasKey} from "/src/screenx/utils";
 
     let filterCounter = 0;
 
@@ -132,6 +133,9 @@
                     const res = [];
                     val = val.toLowerCase();
                     for(const f of this.filterList){
+                        if(f.hide){
+                            continue;
+                        }
                         if(val === '' || f.label.toLowerCase().indexOf(val) > -1){
                             res.push(f);
                         }
@@ -183,7 +187,11 @@
                     filter.sortMap = filter.sort();
                 }
                 if(!filter.sortMap){
-                    filter.sortMap = await getSortmap(this.cfg, filter.name)
+                    let subtype = null;
+                    if(filter.subtypeAttr && hasKey(filter.value, filter.subtypeAttr)){
+                        subtype = filter.value[filter.subtypeAttr];
+                    }
+                    filter.sortMap = await getSortmap(this.cfg, filter.name, subtype);
                 }
 
                 if(filter === this.sortFilter){
