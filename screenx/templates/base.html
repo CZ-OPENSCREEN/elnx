@@ -32,7 +32,7 @@
 
     {% block body %}
     <body>
-        
+        {% csrf_token %}
         {% block body_content %}
             <div id="content" class="container-fluid">
                 {% block container %}
