@@ -360,6 +360,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "viewTitle": (
                 self.view_title if self.view_title is not None else self.model._meta.model_name
             ),
+            "appNamespace": self.app_namespace,
             "urls": {
                 "idlist": reverse(f"{self.app_namespace}:idlist"),
                 "getObjects": reverse(f"api:{self.model.__name__}-list"),

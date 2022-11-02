@@ -8,6 +8,7 @@
             :options="filterOptions"
             @filter="filterFn"
             option-value="name"
+            :option-label="x=>x.viewLabel||x.label"
             dense
             outlined
             rounded
@@ -79,6 +80,7 @@
                 },
             },
             ids2fp: Function,
+            filterSelect: Function,
         },
         emits: ["filtersChanged", "sort", "loaded:filters"],
         setup(){
@@ -128,20 +130,29 @@
                 });
                 return res;
             },
-            filterFn(val, update){
-                update(() => {
-                    const res = [];
-                    val = val.toLowerCase();
-                    for(const f of this.filterList){
-                        if(f.hide){
-                            continue;
-                        }
-                        if(val === '' || f.label.toLowerCase().indexOf(val) > -1){
-                            res.push(f);
-                        }
+
+            filterDefault(val){
+                const res = [];
+                val = val.toLowerCase();
+                for(const f of this.filterList){
+                    if(f.hide){
+                        continue;
                     }
-                    this.filterOptions = res;
-                });
+                    if(val === '' || f.label.toLowerCase().indexOf(val) > -1){
+                        res.push(f);
+                    }
+                }
+                return res;
+            },
+            async filterFn(val, update){
+                let res;
+                if(this.filterSelect){
+                    this.filterOptions = await this.filterSelect(val, this.filterList, this.filterDefault);
+                }
+                else{
+                    this.filterOptions = this.filterDefault(val);
+                }
+                update();
             },
             removeFilter(id){
                 let filter;
