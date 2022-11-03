@@ -141,7 +141,7 @@ class FilterMixin(object):
         elif isinstance(field, STRINGS):
             ftype = "str"
             fc = cls.filter_attr_string
-            if isinstance(field, models.CharField):
+            if isinstance(field, models.CharField) and not field.choices:
                 sort = cls.fc_attr_factory(cls.sort_attr, field.name)
         elif isinstance(field, NUMBERS):
             ftype = "num"
@@ -167,6 +167,7 @@ class FilterMixin(object):
             "sort": sort,
             "sortable": sort is not base_sort,
             "filter": cls.fc_attr_factory(fc, field.name),
+            "subtypeAttr": None,  # value attribute that determines filter subtype
         }
         if field.choices:
             fr["choices"] = field.choices

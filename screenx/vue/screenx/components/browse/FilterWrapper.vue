@@ -217,7 +217,7 @@
         },
         async mounted(){
             if(!this.filter.bfp){
-                if(this.filter.value){
+                if(this.filter.value && !this.filter.async){
                     this.evaluateFilter(this.filter.value);
                 }
                 else{

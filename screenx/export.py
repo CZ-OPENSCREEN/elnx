@@ -167,6 +167,10 @@ class ExportXLS(ExportFormat):
 class ExportMixin(object):
 
     @classmethod
+    def export_objects(cls, ids):
+        return cls.model.objects.filter(pk__in=ids).select_related()
+
+    @classmethod
     def export_iterator(cls, ids, export_obj):
         bs = cls.export_batch_size
         batches = math.ceil(len(ids) / bs)
@@ -177,7 +181,7 @@ class ExportMixin(object):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
             # query = cls.get_object(id_slice)
-            query = cls.model.objects.filter(pk__in=id_slice).select_related()
+            query = cls.export_objects(id_slice)
             objects = query.count()
             for oi, d in enumerate(
                 cls.serializer(
@@ -223,7 +227,8 @@ class ExportMixin(object):
                 export_obj.format(
                     cls.serializer(
                         # cls.get_object(ids),
-                        cls.model.objects.filter(pk__in=ids).select_related(),
+                        # cls.model.objects.filter(pk__in=ids).select_related(),
+                        cls.export_objects(ids),
                         many=True,
                         include=(
                             cls.export_include if export_obj.include is None
