@@ -22,15 +22,18 @@ export default class BrowseBase{
     editDefault = import("/src/screenx/components/forms/EditObject");
     exportDefault = import("/src/screenx/components/BrowseExport");
     actionsDefault = import("/src/screenx/components/browse/ObjectActions");
-    filterSearchDefault = null;
 
     components = {}
+
+    filterSearch(){
+        return null;
+    }
 
     getComponent(name){
         const ns = this.cfg.appNamespace;
         let cps = this.components[ns];
         let cp;
-        if(cps){
+        if(cps && cps[name]){
             cp = cps[name];
             // cps = this.defaultComponents;
         }
@@ -38,15 +41,15 @@ export default class BrowseBase{
             cp = this[`${name}Default`];
         }
         
-        if(cp.constructor === String){
-            // return import(cp);
-            return defineAsyncComponent({
-                loader: ()=>{cp}
-            })
-        }
-        else{
-            return cp;
-        }
+        return defineAsyncComponent({
+            loader: ()=>cp
+        })
+        // if(cp.constructor === String){
+        //     // return import(cp);
+        // }
+        // else{
+        //     return cp;
+        // }
     }
 
     constructor(cfg){
