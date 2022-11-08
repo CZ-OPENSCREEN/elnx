@@ -7,26 +7,47 @@ export default class BrowseBase{
     /*
     components = {
         appNamespace: {
-            row: '/path/to/rowComponent',
-            detail: '/path/to/detailComponent',
+            row: import('/path/to/rowComponent'),
+            detail: import('/path/to/detailComponent'),
             edit: ...,
             export: ...,
             actions: ...,
-            filterSearch: function(value, filterList, origFilterFunction){}
+            objectAcrtions: ...,
         }
     }
+
+    tableFields = {
+        tableCol: import('/path/to/table/field/component'),
+        ...
+    }
     */
+
 
     rowDefault = import("/src/screenx/components/browse/DefaultRow");
     detailDefault = import("/src/screenx/components/browse/DetailComponent");
     editDefault = import("/src/screenx/components/forms/EditObject");
     exportDefault = import("/src/screenx/components/BrowseExport");
-    actionsDefault = import("/src/screenx/components/browse/ObjectActions");
+    actionsDefault = null;
+    objectActionsDefault = import("/src/screenx/components/browse/ObjectActions");
 
     components = {}
+    tableFields = {}
 
     filterSearch(){
+        /*
+            return async function(value, filterList, origFilterFn){
+                axios.get(this.cfg ...)
+                ...
+                return res;
+            }
+        */
         return null;
+    }
+
+    getTableCol(name){
+        return defineAsyncComponent({
+            loader: ()=>this.tableFields[name],
+        })
     }
 
     getComponent(name){
@@ -40,16 +61,14 @@ export default class BrowseBase{
         else{
             cp = this[`${name}Default`];
         }
-        
-        return defineAsyncComponent({
-            loader: ()=>cp
-        })
-        // if(cp.constructor === String){
-        //     // return import(cp);
-        // }
-        // else{
-        //     return cp;
-        // }
+        if(cp){
+            return defineAsyncComponent({
+                loader: ()=>cp
+            })
+        }
+        else{
+            return null;
+        }
     }
 
     constructor(cfg){

@@ -68,6 +68,10 @@ class EditViewBase(ScreenxView):
     form_initial = None
     form_prefix = None
     app_namespace = None
+
+    #  component uses the main template, i.e. if True, the component will be used
+    #  without base template; when False, component will be mounted in #page slot of base template
+    template_component = False
     component = "screenx/components/forms/EditObject"
 
     @property
@@ -97,6 +101,7 @@ class EditViewBase(ScreenxView):
             "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
             "objectLabel": str(self.object) if self.object else None,
             "component": self.component,
+            "templateComponent": self.template_component,
         }
 
     def serialize_form(self, data=None):
@@ -239,7 +244,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "name": "tags",
         "label": "Tags",
         "sortable": False,
-        "component": "screenx/components/browse/TagField"
+        "component": "TagField"
     }
 
     @classmethod
