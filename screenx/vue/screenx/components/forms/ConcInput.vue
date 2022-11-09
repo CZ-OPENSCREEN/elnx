@@ -1,7 +1,7 @@
 <template>
     <q-input
         :modelValue="inputValue" @update:modelValue="update" @keydown.up.prevent="step($event)"
-        @keydown.down.prevent="step($event, false)" class="conc-input"
+        @keydown.down.prevent="step($event, false)" class="conc-input" @change="emitChange"
     >
         <template #append>
             <div>
@@ -83,7 +83,8 @@
             }
 
             return {
-                emitChange: debounce(emitChange),
+                // emitChange: debounce(emitChange),
+                emitChange,
             }
         },
         methods: {
