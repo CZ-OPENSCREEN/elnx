@@ -1,11 +1,17 @@
-export function unloadCheck(){
+export default function(){
     let fd;
     let htmlForm;
     let additions;
+    let submitted = false;
 
     function unloadCallback(e){
+        if(submitted){
+            submitted = false;
+            return;
+        }
         const nfd = new FormData(htmlForm.value);
-        for (let [key, value] of Object.entries(additions)) {
+        for(const key of Object.keys(additions)){
+            const value = additions[key];
             nfd.set(key, JSON.stringify(value));
         }
 
@@ -39,10 +45,9 @@ export function unloadCheck(){
         }
     }
 
-    const register = (form, ads={}) =>
-    {
+    function register(form, ads=null){
         htmlForm = form;
-        additions = ads;
+        additions = ads || {};
         fd = new FormData(htmlForm.value);
         for (let [key, value] of Object.entries(additions)) {
             fd.set(key, JSON.stringify(value));
@@ -50,7 +55,7 @@ export function unloadCheck(){
         window.addEventListener("beforeunload", unloadCallback);
     };
 
-    const unregister = function(){
+    function unregister(){
         window.removeEventListener("beforeunload", unloadCallback);
     };
 

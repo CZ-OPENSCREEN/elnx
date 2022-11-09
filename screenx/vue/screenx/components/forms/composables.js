@@ -168,7 +168,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         evt.preventDefault();
         const fd = new FormData(formEl.value);
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-        if(noSuccess.value){
+        if(noSuccess && noSuccess.value){
             fd.set("no_success_message", "1");
         }
         loading.value = true;
@@ -176,7 +176,9 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         loading.value = false;
         if(res.url){
             // window.location = res.url;
-            emit("success", res.url)
+            if(emit){
+                emit("success", res.url)
+            }
         }
         if(res.errors){
             Notify.create({
