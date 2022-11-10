@@ -46,7 +46,7 @@ export function onotlogySearch(ontology, subset, tree, defaultValues, name, sugg
         // }
         if(val == ""){
             if(suggestion && suggestion.value){
-                const res = await suggestion(name.value);
+                const res = await suggestion.value(name.value);
                 options.value = res;
                 update();
                 return;
