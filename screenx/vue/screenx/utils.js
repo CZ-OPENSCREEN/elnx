@@ -563,3 +563,38 @@ export async function urls(urlsArray, args=null, kwargs=null){
 export async function browseCfg(name){
     return (await axios(await urls(`${name}:get-cfg`))).data;
 }
+
+export function isObject(object) {
+    return object != null && typeof object === "object";
+}
+
+export function isDeepEqual(object1, object2) {
+    if (isObject(object1) && isObject(object2)) {
+        const objKeys1 = Object.keys(object1);
+        const objKeys2 = Object.keys(object2);
+
+        if (objKeys1.length !== objKeys2.length) {
+            return false;
+        } else {
+            for (const key of objKeys1) {
+                const value1 = object1[key];
+                const value2 = object2[key];
+
+                const isObjects = isObject(value1) && isObject(value2);
+
+                if ((isObjects && !isDeepEqual(value1, value2)) ||
+                    (!isObjects && value1 !== value2)
+                ) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    } else {
+        return object1 === object2;
+    }
+}
+
+export function deepCopy(obj) {
+    return JSON.parse(JSON.stringify(obj));
+}
