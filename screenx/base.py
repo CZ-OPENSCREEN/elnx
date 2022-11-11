@@ -253,6 +253,27 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "component": "TagField"
     }
 
+    description_field = {
+        "name": "description",
+        "label": "Description",
+        "sortable": False,
+        "component": "DescriptionField"
+    }
+
+    sample_field = {
+        "name": "sample",
+        "label": "Sample",
+        "sortable": False,
+        "component": "SampleField"
+    }
+
+    plate_field = {
+        "name": "plate",
+        "label": "Plate",
+        "sortable": False,
+        "component": "PlateField"
+    }
+
     @classmethod
     def table_fields(cls):
         """
