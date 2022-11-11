@@ -5,7 +5,7 @@
         </q-card-section>
         <q-card-section class="value">
             <slot>
-                <component @eval="$emit('eval', name, $event)" :is="`filter-${type}`" :filter="filter"></component>
+                <component @eval="$emit('eval', name, $event)" :is="filterTypes[type]" :filter="filter"></component>
             </slot>
         </q-card-section>
     </q-card>
@@ -28,19 +28,15 @@
 </style>
 
 <script>
-    import FilterStr from "./filters/FilterStr";
-    import FilterNum from "./filters/FilterNum";
-    import FilterId from "./filters/FilterId";
-    import FilterBool from "./filters/FilterBool";
+    import {BROWSE_FILTER_TYPES} from "/config/filters";
 
     export default {
         props: ["name", "label", "type", "filter"],
         emits: ["eval"],
-        components: {
-            FilterStr,
-            FilterNum,
-            FilterId,
-            FilterBool,
-        },
+        setup(){
+            return {
+                filterTypes: BROWSE_FILTER_TYPES
+            }
+        }
     }
 </script>

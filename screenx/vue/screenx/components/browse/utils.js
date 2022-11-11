@@ -76,7 +76,7 @@ export function simpleFilter(objects, filterMap, filterValues){
                 return setVals.has(val);
             }
             else if(filter.type == "bool"){
-                return fval === val;
+                return fval.value === val;
             }
         }
         return true;
