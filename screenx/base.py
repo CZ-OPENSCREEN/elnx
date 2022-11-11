@@ -37,15 +37,19 @@ class ScreenxView(abc.ABC, TemplateView):
 
     template_name = "base.html"
 
+    bundle = "app"
+
     @property
     @abc.abstractmethod
-    def bundle(self):
+    def app(self):
         pass
 
     title = "ScreenX"
 
     def init_data(self):
-        return {}
+        return {
+            "app": self.app
+        }
 
     @never_cache
     def get(self, req, *args, **kwargs):
@@ -62,12 +66,17 @@ class ScreenxView(abc.ABC, TemplateView):
 
 class EditViewBase(ScreenxView):
 
-    bundle = "edit_object"
+    # bundle = "edit_object"
+    app = "edit"
     pk_field = "pk"
     form = None
     form_initial = None
     form_prefix = None
     app_namespace = None
+
+    #  component uses the main template, i.e. if True, the component will be used
+    #  without base template; when False, component will be mounted in #page slot of base template
+    template_component = False
     component = "screenx/components/forms/EditObject"
 
     @property
@@ -89,6 +98,7 @@ class EditViewBase(ScreenxView):
         )
         form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
+            **super().init_data(),
             "form": form,
             "objectId": getattr(self.object, self.pk_field) if self.object else None,
             "modelName": self.model._meta.verbose_name,
@@ -97,6 +107,7 @@ class EditViewBase(ScreenxView):
             "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
             "objectLabel": str(self.object) if self.object else None,
             "component": self.component,
+            "templateComponent": self.template_component,
         }
 
     def serialize_form(self, data=None):
@@ -204,7 +215,7 @@ class EditViewBase(ScreenxView):
 
 class Browse(ScreenxView, ExportMixin, FilterMixin):
 
-    bundle = "browse"
+    app = "browse"
 
     @abc.abstractmethod
     def model(self):
@@ -239,7 +250,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "name": "tags",
         "label": "Tags",
         "sortable": False,
-        "component": "screenx/components/browse/TagField"
+        "component": "TagField"
     }
 
     @classmethod
@@ -415,6 +426,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     def init_data(self):
         return {
+            **super().init_data(),
             "cfg": self.browse_cfg(),
             "actionsLinks": filter(
                 lambda lnk: user_view_permission(
@@ -443,6 +455,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "labels": labels,
             "parameters": {k: v for k, v in self.request.GET.items()},
             "cfg": self.browse_cfg(),
+            "app": "detail",
             # "detailComponent": cls.detail_component,
         }
 
@@ -507,7 +520,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         obj = self.get_object(pk).first()
 
         return TemplateResponse(self.request, self.template_name, {
-            "bundle": "detail",
+            "bundle": "app",
             "title": f"{obj} detail"
         })
 

@@ -95,7 +95,7 @@ class Login(View):
 
 class ProfileUpdate(ScreenxView):
 
-    bundle = "profile"
+    app = "profile"
     title = "User profile"
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
@@ -505,14 +505,15 @@ class TagsView(View):
         })
 
 
-class HomeView(TemplateView):
-    template_name = "base.html"
+class HomeView(ScreenxView):
+    # template_name = "base.html"
+    app = "home"
 
-    def get_context_data(self, **kwargs):
-        res = super().get_context_data(**kwargs)
-        res["bundle"] = "home"
+    # def get_context_data(self, **kwargs):
+    #     res = super().get_context_data(**kwargs)
+    #     res["app"] = "home"
 
-        return res
+    #     return res
 
 
 def get_urls(req):
