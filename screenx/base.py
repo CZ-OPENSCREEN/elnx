@@ -385,6 +385,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             )
         return ret
 
+    def get_prefilters(self):
+        return self.prefilters
+
     def browse_cfg(self):
         ret = {
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
@@ -421,7 +424,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "detailInclude": self.detail_include,
             "fields": self.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(self.model).id,
-            "prefilters": self.prefilters,
+            "prefilters": self.get_prefilters(),
             "addRedirect": self.add_redirect,
             "table": self.table,
             "tableFields": (
