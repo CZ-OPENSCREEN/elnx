@@ -170,6 +170,20 @@
             },
             defaultValues: Array,
             namePrefix: String,
+            /*
+                suggest ontology terms when seasrch filed is empty
+                function(name){
+                    return [
+                        {
+                            value: iri,
+                            label,
+                            highlightLabel,
+                            count,
+                        }
+                    ]
+                }
+            */
+            suggestion: Function,
         },
         components: {
             OntologyTreeDialog,
@@ -188,7 +202,7 @@
             }  
         },
         setup(props){
-            const {ontology, subset, maxValues, modelValue, defaultValues, name, namePrefix} = toRefs(props);
+            const {ontology, subset, maxValues, modelValue, defaultValues, name, namePrefix, suggestion} = toRefs(props);
             const searchName = computed(function(){
                 let ret = name.value;
                 if(namePrefix.value){
@@ -198,7 +212,7 @@
             });
             const {
                 options, filterFn: _filterFn, getNode, getTree, overflow
-            } = onotlogySearch(ontology, subset, null, defaultValues, searchName);
+            } = onotlogySearch(ontology, subset, null, defaultValues, searchName, suggestion);
 
             function filterFn(val, update, abort){
                 if(maxValues.value && modelValue.value.length >= maxValues.value){
