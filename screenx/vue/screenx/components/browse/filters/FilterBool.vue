@@ -20,7 +20,7 @@
         },
         watch: {
             value(){
-                this.$emit("eval", 
+                this.$emit("eval",
                     this.value === null ? null : {
                         value: this.value,
                     }

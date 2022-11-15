@@ -134,7 +134,7 @@ class OntologyModelForm(forms.ModelForm):
             new_map = {p['value'] or p['label']: p for p in new}
             current = current_parameters[f.name]
             current_iriset = set([p.iri or p.label for p in current])
-            current_map = {p.iri: p or p.label for p in current}
+            current_map = {p.iri or p.label: p for p in current}
 
             for to_del in current_iriset - new_iriset:
                 current_map[to_del].delete()
