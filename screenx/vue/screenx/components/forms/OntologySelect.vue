@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div v-if="modelValue.constructor === Array">
         <input type="hidden" :name="name" :value="value">
         <q-select
             ref="select"
@@ -202,7 +202,7 @@
             }  
         },
         setup(props){
-            const {ontology, subset, maxValues, modelValue, defaultValues, name, namePrefix, suggestion} = toRefs(props);
+            const {ontology, subset, maxValues, modelValue, defaultValues, name, namePrefix, suggestion, "onUpdate:modelValue": umv} = toRefs(props);
             const searchName = computed(function(){
                 let ret = name.value;
                 if(namePrefix.value){
@@ -210,6 +210,7 @@
                 }
                 return ret;
             });
+
             const {
                 options, filterFn: _filterFn, getNode, getTree, overflow
             } = onotlogySearch(ontology, subset, null, defaultValues, searchName, suggestion);
@@ -222,17 +223,33 @@
                 return _filterFn(val, update, abort);
             }
 
+            const updateModelValue = computed(function(){
+                return umv.value;
+            });
+
+            if(modelValue.value.constructor === String){
+                let nv = [];
+                try{
+                    nv = JSON.parse(modelValue.value);
+                }
+                catch(e){
+                    console.warn(`Failed to load ontology select value: ${modelValue.value}`)
+                }
+                updateModelValue.value(nv);
+            }
+
+
             return {
                 select: ref(null),
                 treeComponent: ref(null),
                 options, filterFn, getNode, treeDialog: ref(null),
-                getOntoTree: getTree, overflow,
+                getOntoTree: getTree, overflow, updateModelValue,
             }
         },
         computed:{
-            updateModelValue(){
-                return this["onUpdate:modelValue"];
-            },
+            // updateModelValue(){
+            //     return this["onUpdate:modelValue"];
+            // },
             value(){
                 if(this.na){
                     return JSON.stringify(false);
