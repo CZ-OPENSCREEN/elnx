@@ -20,7 +20,7 @@ function processNodes(nodes){
 }
 
 
-export function onotlogySearch(ontology, subset, tree, defaultValues, name){
+export function onotlogySearch(ontology, subset, tree, defaultValues, name, suggestion){
 
     const options = ref([]);
     const overflow = ref(0);
@@ -45,32 +45,14 @@ export function onotlogySearch(ontology, subset, tree, defaultValues, name){
         //     return;
         // }
         if(val == ""){
-            const res = (await axios(
-                await urls("experiments:ontology-suggestion"),
-                {
-                    params: {
-                        name: name.value,
-                    }
-                }
-            )).data;
-            if(res.results.length){
-                const opts = [];
-                for(const {iri, label, cnt} of res.results){
-                    let highlightLabel = `${label}${iri === null ? ` <b>(custom value)</b>` : ''}`;
-                    const opt = {
-                        value: iri,
-                        label,
-                        highlightLabel,
-                        count: cnt
-                    }
-                    if(iri === null){
-                        opt.custom = true;
-                    }
-                    opts.push(opt);
-                }
-                options.value = opts;
+            if(suggestion && suggestion.value){
+                const res = await suggestion.value(name.value);
+                options.value = res;
                 update();
                 return;
+            }
+            else{
+                abort();
             }
         }
         if(val.length < 2){
@@ -168,7 +150,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         evt.preventDefault();
         const fd = new FormData(formEl.value);
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-        if(noSuccess.value){
+        if(noSuccess && noSuccess.value){
             fd.set("no_success_message", "1");
         }
         loading.value = true;
@@ -176,7 +158,9 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         loading.value = false;
         if(res.url){
             // window.location = res.url;
-            emit("success", res.url)
+            if(emit){
+                emit("success", res.url)
+            }
         }
         if(res.errors){
             Notify.create({
