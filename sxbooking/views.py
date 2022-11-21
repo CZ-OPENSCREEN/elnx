@@ -21,10 +21,12 @@ from .utils import permissions
 class BookingView(ScreenxView):
 
     title = "Device booking"
-    bundle = "booking"
+    # bundle = "booking"
+    app = "booking"
 
     def init_data(self):
         return {
+            **super().init_data(),
             "bookingForm": ScreenxSerializer(
                 DeviceBookingForm(
                     initial={
@@ -39,7 +41,9 @@ class BookingView(ScreenxView):
 
 def get_devices(req):
     res = []
-    for pk, name, label in Device.objects.filter(in_service=True).values_list("pk", "name", "label"):
+    for pk, name, label in Device.objects.filter(
+        in_service=True
+    ).values_list("pk", "name", "label"):
         res.append({
             "id": pk,
             "label": f"{name} {label}",
