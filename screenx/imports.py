@@ -75,13 +75,14 @@ class ScreenxImport(abc.ABC):
 
 
 class Import(ScreenxView):
-    template_name = "base.html"
-    bundle = "import"
+    # template_name = "base.html"
+    app = "import"
     title = "Import"
 
     def init_data(self):
         i = ImportFiles(self.request.user)
         return {
+            **super().init_data(),
             "uploadFiles": i.get_all() or {},
             "imports": [si.config() for si in settings.SCREENX_IMPORT]
         }
