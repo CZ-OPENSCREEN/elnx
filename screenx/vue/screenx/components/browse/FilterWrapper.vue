@@ -58,6 +58,7 @@
 
 <script>
     import axios from "axios";
+    import qs from "qs";
     import BitSet from 'bitset';
     import {ref, toRefs, watch} from "vue";
 
@@ -143,11 +144,16 @@
                         bfp = this.ids2fp(this.filter.filter(fval));
                     }
                     else{
-                        res = await axios.get(this.filterUrl.replace("0000", this.filter.name), {
-                            params: {
-                                "params": JSON.stringify(fval)
-                            }
+                        // res = await axios.get(this.filterUrl.replace("0000", this.filter.name), {
+                        //     params: {
+                        //         "params": JSON.stringify(fval)
+                        //     }
+                        // });
+                        const params = qs.stringify({
+                            "params": JSON.stringify(fval),
+                            "csrfmiddlewaretoken": this.$q.cookies.get("csrftoken"),
                         });
+                        res = await axios.post(this.filterUrl.replace("0000", this.filter.name), params);
                         bfp = new BitSet(res.data.bfp);
                     }
                     this.count = bfp.cardinality();

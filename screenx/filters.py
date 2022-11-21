@@ -328,7 +328,8 @@ class FilterMixin(object):
 
     @classmethod
     def filter(cls, req, name):
-        params = json.loads(req.GET.get("params", "{}"))
+        dic = req.GET if req.method == "GET" else req.POST
+        params = json.loads(dic.get("params", "{}"))
         ids = cls.get_ids()
         f, bfp, data = cls._filter(ids, name, params)
         res = {
