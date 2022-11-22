@@ -1,5 +1,5 @@
 <template>
-    <q-td  class="ellipsis" style="white-space: pre;">
+    <q-td  class="ellipsis" style="white-space: pre; max-width: 500px;">
         {{props.value}}
     </q-td>
 </template>
