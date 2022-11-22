@@ -10,7 +10,7 @@ from contextlib import ExitStack
 from django.apps import apps
 from django.utils import timezone
 # from django.views.generic import TemplateView
-from django.http import HttpResponseBadRequest, JsonResponse, HttpResponse
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.conf import settings
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
@@ -256,9 +256,7 @@ class Import(ScreenxView):
             params = json.loads(req.POST.get("params", "{}"))
             return self.import_files(req.user, import_obj, params)
         else:
-            ret = self.upload_file(req.user, import_obj, req.FILES["file"])
-            return HttpResponse("")
-            return ret
+            return self.upload_file(req.user, import_obj, req.FILES["file"])
 
     def delete(self, req):
         data = json.loads(req.body)
