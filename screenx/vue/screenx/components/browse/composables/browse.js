@@ -237,6 +237,9 @@ export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, on
         "andNot": "-",
     }
     for(const f of filters){
+        if(f.type == "id" && f.value && f.value.values && f.value.values.length > 50){
+            continue;
+        }
         const args = [];
         const val = f.value;
         if(val){

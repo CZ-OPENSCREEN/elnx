@@ -92,10 +92,13 @@ class EditViewBase(ScreenxView):
     def perm_name(cls, name):
         return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
 
-    def init_data(self):
+    def get_form_instance(self):
         self.form_instance = self.form(
             instance=self.object, initial=self.form_initial, prefix=self.form_prefix
         )
+
+    def init_data(self):
+        self.get_form_instance()
         form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
             **super().init_data(),

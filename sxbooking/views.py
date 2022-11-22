@@ -22,10 +22,12 @@ from .utils import permissions
 class BookingView(ScreenxView):
 
     title = "Device booking"
-    bundle = "booking"
+    # bundle = "booking"
+    app = "booking"
 
     def init_data(self):
         return {
+            **super().init_data(),
             "bookingForm": ScreenxSerializer(
                 DeviceBookingForm(
                     initial={

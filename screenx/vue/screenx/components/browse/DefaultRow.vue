@@ -31,7 +31,7 @@
         font-weight: bold;
     }
 
-    .object{
+    #objects .object{
         min-width: 300px;
     }
 </style>
