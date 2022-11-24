@@ -108,6 +108,7 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].required = False
         form.fields["email"].disabled = True
         return {
+            **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result()
         }
 
