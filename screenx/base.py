@@ -16,7 +16,7 @@ from django.core import exceptions
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 from django.utils.functional import cached_property
-from django.http import HttpResponseForbidden, HttpResponseBadRequest
+from django.http import HttpResponseForbidden, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
 from django.urls import path
 
@@ -28,6 +28,7 @@ from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
 
 from . import forms
+from .models import UserSetting
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .utils import tag_update
@@ -77,7 +78,6 @@ class EditViewBase(ScreenxView):
     #  component uses the main template, i.e. if True, the component will be used
     #  without base template; when False, component will be mounted in #page slot of base template
     template_component = False
-    component = "screenx/components/forms/EditObject"
 
     @property
     @abc.abstractmethod
@@ -109,7 +109,6 @@ class EditViewBase(ScreenxView):
             "urlCreate": reverse(f"{self.app_namespace}:add"),
             "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
             "objectLabel": str(self.object) if self.object else None,
-            "component": self.component,
             "templateComponent": self.template_component,
         }
 
@@ -192,11 +191,6 @@ class EditViewBase(ScreenxView):
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
-        # self.object = obj
-        # form = self.form(req.POST, instance=obj, prefix=self.form_prefix)
-        # self.form_instance = form
-        # if not self.validate_form(form):
-        #     return self.form_invalid_reponse(form)
         try:
             # self.object = self.form_valid(form)
             self.object = self.commit(obj)
@@ -317,15 +311,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     app_namespace = None  # used for generating URL names
 
-    # VUE component paths realative to /src/
-    row_component = "screenx/components/browse/DefaultRow"
-    detail_component = "screenx/components/browse/DetailComponent"
-    # pre_pagination_component = None
-    # post_pagination_component = None
-    actions_component = None
-    export_component = "screenx/components/BrowseExport"
-    object_actions_component = "screenx/components/browse/ObjectActions"
-
     # REST API fields to include / exclude in detail, browse and export
     browse_include = []
     browse_exclude = []
@@ -392,6 +377,12 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         return self.prefilters
 
     def browse_cfg(self):
+        try:
+            browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
+                key=f"browse.{self.app_namespace}"
+            )
+        except UserSetting.DoesNotExist:
+            browse_setings = {}
         ret = {
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
             "modelName": self.model._meta.model_name,
@@ -413,15 +404,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     f"{self.app_namespace}:edit", args=("0000", )
                 ),
             },
-            "rowComponent": self.row_component,
-            "detailComponent": self.detail_component,
-            # "browseView": getattr(cls, "browse_view"),
-            # "prePaginationComponent": self.pre_pagination_component,
-            # "postPaginationComponent": self.post_pagination_component,
-            "exportComponent": self.export_component,
-            "actionsComponent": self.actions_component,
-            "objectActionsComponent": self.object_actions_component,
-            "editObjectComponent": self.get_edit_class().component,
             "include": self.browse_include,
             "exclude": self.browse_exclude,
             "detailInclude": self.detail_include,
@@ -448,6 +430,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             ] if self.serializer else None,
             "icon": self.icon,
             "permissions": self.permissions,
+            "settings": browse_setings,
         }
         return ret
 
@@ -509,6 +492,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("add", Edit.as_view(), name="add"),
             upath("<str:pk>/edit", Edit.as_view(), name="edit"),
             upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
+            upath("save_settings", cls.save_settings, name="save-settings"),
         ]
 
     def get_cfg(self):
@@ -684,3 +668,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 }
             )
         return cls.edit_class
+
+    @classmethod
+    def save_settings(cls, req):
+        if req.method != "POST":
+            return HttpResponseNotAllowed()
+        settings = json.loads(req.POST["settings"])
+        req.session[f"browse.{cls.app_namespace}.settings"] = settings
+        return JsonResponse({
+            "status": True
+        })

@@ -58,7 +58,7 @@ export function browsePrefilters(prefilters, filters, cfg, getQueryIds){
 
 export function removablePrefilters(prefilters){
     // const removables = ref(prefilters.value.filter(p=>p.removable));
-    const active = ref(prefilters.value.filter(p=>p.removable));
+    const active = ref(prefilters.value.filter(p=>p.removable && p.active !== false));
 
     const activePrefilters = computed(function(){
         return [...prefilters.value.filter(p=>!p.removable), ...active.value];

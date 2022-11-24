@@ -506,14 +506,7 @@ class TagsView(View):
 
 
 class HomeView(ScreenxView):
-    # template_name = "base.html"
     app = "home"
-
-    # def get_context_data(self, **kwargs):
-    #     res = super().get_context_data(**kwargs)
-    #     res["app"] = "home"
-
-    #     return res
 
 
 def get_urls(req):
@@ -534,3 +527,35 @@ def get_urls(req):
     return JsonResponse({
         "urls": res
     })
+
+
+class SettingsView(View):
+
+    def post(self, req):
+        try:
+            key = req.POST["key"]
+            val = json.loads(req.POST["settings"])
+            settings, created = screenx_models.UserSetting.objects.get_or_create(
+                user=req.user, key=key, defaults={"settings": val}
+            )
+            if not created:
+                settings.settings = val
+                settings.save()
+            return JsonResponse({
+                "status": True,
+            })
+        except Exception as e:
+            return JsonResponse({
+                "status": False,
+                "messages": str(e),
+            })
+
+    def get(self, req):
+        try:
+            return JsonResponse(
+                screenx_models.UserSetting.model.get(
+                    user=req.user, key=req.GET["key"]
+                ).values_list("settings", flat=True)
+            )
+        except screenx_models.UserSetting.DoesNotExist:
+            return JsonResponse({})
