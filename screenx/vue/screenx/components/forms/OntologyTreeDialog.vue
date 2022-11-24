@@ -20,7 +20,7 @@
                         </template>
                     </q-select>
                     <q-tree
-                        v-if="tree"
+                        v-if="tree && tree.length"
                         ref="treeComponent"
                         :nodes="tree"
                         node-key="node_id"
@@ -30,7 +30,7 @@
                         :ticked="ticked"
                         @update:ticked="onUpdateTicked"
                         :icon="`img:${icon}`"
-                        :tick-strategy="!tick || (maxValues && values.length >= maxValues) ? 'none' : 'strict'"
+                        :tick-strategy="!tick || (maxValues && values.length >= maxValues) || readonly ? 'none' : 'strict'"
                         :selected="selectedKey"
                         @update:selected="onUpdateSelectedKey"
                         selected-color="accent"
@@ -87,8 +87,11 @@
 <script>
     import {ref, toRefs} from "vue";
     import axios from "axios";
-    import {onotlogySearch} from "./composables";
+    
     import DialogHeader from "/src/screenx/components/DialogHeader";
+    import {urls} from "/src/screenx/utils";
+
+    import {onotlogySearch} from "./composables";
 
     export default {
         props: {
@@ -106,6 +109,10 @@
             subset: String,
             maxValues: Number,
             values: Array,
+            readonly: {
+                type: Boolean,
+                default: false,
+            }
         },
         components: {
             DialogHeader,
@@ -158,7 +165,9 @@
         watch: {
             async selectedKey(val){
                 if(val){
-                    const res = await axios.get(`/ontology/${this.ontology}/term`, {
+                    const res = await axios.get(
+                        await urls("ontology:term", [this.ontology]),
+                        {
                         params: {
                             node_id: val,
                         }
