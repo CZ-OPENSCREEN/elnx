@@ -17,11 +17,12 @@
             @update:model-value="updateModelValue"
             class="ontology-select"
             @popup-hide="onPopupHide"
+            :readonly="readonly"
         >
             <template #prepend>
                 <q-btn-dropdown
                     @click.stop split color="primary" size="md" icon="fas fa-sitemap " @click="getTree()"
-                    :loading="treeLoading" :disable-main-btn="na">
+                    :loading="treeLoading" :disable-main-btn="na" :disable-dropdown="readonly">
                     <template #label>
                         <q-tooltip>Show ontology tree</q-tooltip>
                     </template>
@@ -53,7 +54,7 @@
                 <q-chip
                     @click.prevent.stop="chipClick($event, opt)" dense
                     :clickable="!na && opt !== customEdit"
-                    removable @remove="na ? na=!na : removeAtIndex(index)"
+                    :removable="!readonly" @remove="na ? na=!na : removeAtIndex(index)"
                 >
                     <div class="ellipsis">
                         <span v-if="opt.custom">
@@ -94,9 +95,10 @@
         </q-dialog>
 
         <ontology-tree-dialog
-            full-height full-width ref="treeDialog"
-            :model-value="tree!==null" :max-values="maxValues" :values="modelValue || []"
-            @hide="tree=null; ticked=[]; selectedKey=null;"
+            full-height full-width ref="treeDialog" :readonly="readonly"
+            v-model="showDialog"
+            :max-values="maxValues" :values="modelValue || []"
+            @hide="treeHide"
             @show="onShow" v-model:tree="tree" v-model:selectedKey="selectedKey" v-model:ticked="ticked"
             @update:ticked="updateTicked" :ontology="ontology" :subset="subset" :tick="true"
         >
@@ -109,7 +111,7 @@
                     <div :key="v.value" v-for="(v, idx) in modelValue">
                         <q-chip
                             v-if="!v.custom"
-                            removable
+                            :removable="!readonly"
                             clickable
                             @click="getTree(v.value)"
                             @remove="chipRemove(idx)"
@@ -145,7 +147,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, toRefs, computed} from "vue";
+    import {ref, toRefs, computed, nextTick} from "vue";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
     import {onotlogySearch} from "./composables";
@@ -184,6 +186,10 @@
                 }
             */
             suggestion: Function,
+            readonly: {
+                type: Boolean,
+                default: false,
+            },
         },
         components: {
             OntologyTreeDialog,
@@ -195,9 +201,9 @@
                 customDialog: false,
                 customValue: "",
                 customEdit: null,
-                tree: null,
-                ticked: [],
-                selectedKey: null,
+                // tree: null,
+                // ticked: [],
+                // selectedKey: null,
                 treeLoading: false,
             }  
         },
@@ -238,12 +244,28 @@
                 updateModelValue.value(nv);
             }
 
+            const tree = ref(null)
+            const ticked = ref([])
+            const selectedKey = ref(null)
+
+            function treeHide(){
+                // this.tree.splice(0);
+                tree.value = null;
+                // await this.$nextTick();
+                // this.tree = null;
+                ticked.value = [];
+                selectedKey.value = null;
+            }
+
+            const showDialog = ref(false);
 
             return {
                 select: ref(null),
                 treeComponent: ref(null),
+                showDialog,
                 options, filterFn, getNode, treeDialog: ref(null),
                 getOntoTree: getTree, overflow, updateModelValue,
+                tree, ticked, selectedKey, treeHide
             }
         },
         computed:{
@@ -369,6 +391,7 @@
                     this.tree = await this.getNode();
                 }
                 this.treeLoading = false;
+                this.showDialog = true;
 
             },
             async loadNode({node, done}){
@@ -383,7 +406,7 @@
             },
             onPopupHide(){
                 this.overflow = 0;
-            }
+            },
         },
         watch: {
             na(val){
