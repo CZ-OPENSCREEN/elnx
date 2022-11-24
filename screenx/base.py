@@ -6,7 +6,7 @@ from collections import OrderedDict
 from django.http import (
     JsonResponse, Http404
 )
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.db import models
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib import messages
@@ -261,14 +261,16 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "name": "sample",
         "label": "Sample",
         "sortable": False,
-        "component": "SampleField"
+        "component": "SampleField",
+        "componentAttrs": {"url_base": reverse_lazy("samples:detail", args=["0000"])}
     }
 
     plate_field = {
-        "name": "plate",
+        "name": "plate_barcode",
         "label": "Plate",
         "sortable": False,
-        "component": "PlateField"
+        "component": "PlateField",
+        "componentAttrs": {"url_base": reverse_lazy("plates:detail", args=["0000"])}
     }
 
     @classmethod
