@@ -1,6 +1,7 @@
 <template>
     <div>
-        <q-toggle toggle-indeterminate v-if="filter.explicit" v-model="value"></q-toggle>   
+        <q-toggle toggle-indeterminate v-if="filter.explicit" v-model="value"></q-toggle>
+        <q-toggle v-else v-model="value"></q-toggle>
     </div>
 </template>
 

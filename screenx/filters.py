@@ -12,6 +12,7 @@ from django.urls import reverse
 
 
 STRINGS = (models.CharField, models.TextField)
+BOOLS = (models.BooleanField, )
 NUMBERS = (models.IntegerField, models.FloatField)
 DATES = (models.DateTimeField, models.DateField)
 
@@ -147,6 +148,10 @@ class FilterMixin(object):
             ftype = "num"
             fc = cls.filter_attr_num
             sort = cls.fc_attr_factory(cls.sort_attr, field.name)
+        elif isinstance(field, BOOLS):
+            ftype = "bool"
+            fc = cls.filter_attr_bool
+            sort = cls.fc_attr_factory(cls.sort_attr, field.name)
         elif isinstance(field, models.ForeignKey):
             ftype = "select"
             model = field.related_model
@@ -261,6 +266,15 @@ class FilterMixin(object):
     @classmethod
     def filter_attr_num(cls, attr, value, value2=None, mode="exact", **kwargs):
         nf = cls.num_filter(attr, value, value2, mode)
+        return cls.model.objects.filter(**nf).values_list("pk", flat=True)
+
+    @staticmethod
+    def bool_filter(attr, value):
+        f = {f"{attr}": value}
+        return f
+    @classmethod
+    def filter_attr_bool(cls, attr, value):
+        nf = cls.bool_filter(attr, value)
         return cls.model.objects.filter(**nf).values_list("pk", flat=True)
 
     @classmethod
