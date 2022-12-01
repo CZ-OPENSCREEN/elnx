@@ -47,12 +47,17 @@ export default function(){
 
     function register(form, ads=null){
         htmlForm = form;
-        additions = ads || {};
-        fd = new FormData(htmlForm.value);
-        for (let [key, value] of Object.entries(additions)) {
-            fd.set(key, JSON.stringify(value));
+        function update(){
+            additions = ads || {};
+            fd = new FormData(htmlForm.value);
+            for(const key of Object.keys(additions)){
+                const value = additions[key];
+                fd.set(key, JSON.stringify(value));
+            }
         }
+        update();
         window.addEventListener("beforeunload", unloadCallback);
+        return update;
     };
 
     function unregister(){
