@@ -541,7 +541,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def batch_edit_form(cls):
         return cls._edit_form(
             cls.batch_extra_fields, cls.batch_exclude,
-            forms.BatchModelMultipleField,
+            forms.ModelMultipleField,
             django_forms.JSONField
         )
 
