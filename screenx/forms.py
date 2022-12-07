@@ -379,6 +379,9 @@ class OntologyField(forms.Field):
         else:
             raise ValidationError("Invalid value for ontology field")
 
+    def has_changed(self, init_value, data_value):
+        return super().has_changed(init_value or [], data_value)
+
 
 class TagsInput(forms.Widget):
     def __init__(self, *args, **kwargs):
