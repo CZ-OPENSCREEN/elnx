@@ -4,6 +4,7 @@
         :disable="disable" :readonly="readonly"
     >
         <template #prepend>
+            <input type="hidden" :name="name" v-if="name" :value="inputValue" />
         </template>
 
         <template #append v-if="!disable && !readonly">
@@ -38,13 +39,21 @@
 
 <script>
     export default {
-        props: ["modelValue", "dateProps", "disable", "readonly"],
+        props: ["modelValue", "dateProps", "disable", "readonly", "name"],
         emits: ["update:modelValue"],
         data(){
             return {
                 mask: "YYYY-MM-DD HH:mm",
             }
+        },
+        computed: {
+            inputValue() {
+                try {
+                    return new Date(this.modelValue).toISOString();
+                } catch (e) {
+                    return "";
+                }
+            }
         }
-
     }
 </script>
