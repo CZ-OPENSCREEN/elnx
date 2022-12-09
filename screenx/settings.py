@@ -182,6 +182,8 @@ TAGGIT_CASE_INSENSITIVE = True
 TAGGIT_STRIP_UNICODE_WHEN_SLUGIFYING = True
 TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
 
+SXCM_SAMPLE_MODEL = "sxcm.Sample"
+
 WEBPACK_LOADER = {
     'DEFAULT': {
         'CACHE': not DEBUG,
