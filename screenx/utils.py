@@ -159,7 +159,9 @@ def model_autocomplete(req):
     query = req.GET["q"]
     get_all = False
     if query == "__GET__":
-        if model.objects.filter(**prefilter).count() <= 100:
+        if req.GET.get("get_all", False):
+            get_all = True
+        elif model.objects.filter(**prefilter).count() <= 100:
             get_all = True
         else:
             return JsonResponse({
@@ -197,7 +199,7 @@ def model_autocomplete(req):
     if order_by:
         query = query.order_by(order_by)
     count = query.count()
-    for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
+    for obj in query.select_related()[0:(count - (1 if pk_obj else 0))]:
         res.append(obj.as_json(False))
     return JsonResponse({
         "results": res,

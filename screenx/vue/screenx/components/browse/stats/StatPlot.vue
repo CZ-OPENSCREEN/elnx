@@ -1,26 +1,56 @@
 <template>
     <div>
-        {{filter.label}}
-        <q-btn icon="fas fa-sync" @click="bindW();getChoices()" v-if="!choices.length"></q-btn>
+        {{filter.label}} <q-btn :icon="`fa ${opened?'fa-caret-up':'fa-caret-down'}`" @click="open();"></q-btn>
         <template v-for="(choice, index) in choices" :key="index">
-            <div v-if="numbers[index].size">{{choice.label}} {{numbers[index].size}}</div>
+            <!--div v-if="numbers[index].size">{{choice.label}} {{numbers[index].size}}</div-->
+
         </template>
+        <div style="height: 300px" v-if="opened">
+            <e-charts :option="options" />
+        </div>
     </div>
 </template>
 
 <script>
-import "flot";
+import ECharts from 'vue-echarts'
+import { use } from "echarts/core"
+
+// import ECharts modules manually to reduce bundle size
+import {
+  CanvasRenderer
+} from 'echarts/renderers'
+import {
+  PieChart
+} from 'echarts/charts'
+import {
+    GridComponent,
+    TooltipComponent,
+    TitleComponent
+} from 'echarts/components'
+
+use([
+    CanvasRenderer,
+    PieChart,
+    GridComponent,
+    TooltipComponent,
+    TitleComponent
+])
+
+
 import {ref, toRefs, onMounted, computed} from "vue";
 import axios from "axios";
 import qs from "qs";
 import {Cookies} from "quasar";
 import BitSet from "bitset";
+
 export default {
     name: "StatPlot",
     props: ["filter", "activeSet", "cfg", "allSet", "ids"],
-
+    components: {ECharts},
     setup(props) {
         const {filter, activeSet, cfg, allSet, ids} = toRefs(props);
+        const opened = ref(false);
+        const loaded = ref(false);
         const choices = ref([]);
 
         async function getBitset(filtername, value) {
@@ -109,11 +139,59 @@ export default {
             return chs;
         });
 
-        return {choices, getChoices, numbers};
+
+        const options = computed(()=>{
+
+            const values = [];
+            for (const choice of choices.value) {
+                const inter = intersection(choice.ids, activeSet.value).size
+                if (inter > 0) {
+                    values.push({
+                        value: inter,
+                        name: choice.label,
+                    });
+                }
+            }
+
+
+            return {
+              /*title: {
+              },*/
+              tooltip: {
+
+              },
+              /*legend: {
+                orient: 'vertical',
+                left: 'left'
+              },*/
+              series: [
+                {
+
+                  type: 'pie',
+                  //radius: '50%',
+                  data: values,
+
+                  emphasis: {
+                    itemStyle: {
+                      shadowBlur: 10,
+                      shadowOffsetX: 0,
+                      shadowColor: 'rgba(0, 0, 0, 0.5)'
+                    }
+                  }
+                }
+              ]
+            }
+        });
+
+        return {choices, getChoices, numbers, options, opened, loaded};
     },
     methods: {
-        bindW() {
-            window.sp = this;
+        open() {
+            this.opened = !this.opened;
+            if (!this.loaded) {
+                this.loaded = true;
+                this.getChoices();
+            }
         }
     }
 }
