@@ -76,8 +76,8 @@ export function presentFloat(num, digits=2, abbr_hn=true){
         }
     }
 
-    var i = 0;
-    var cnum = num;
+    let i = 0;
+    let cnum = num;
     for(;;){
         if (Math.abs(cnum) > 1){
             break;
@@ -86,7 +86,7 @@ export function presentFloat(num, digits=2, abbr_hn=true){
         cnum *= 10;
     }
     
-    var round = roundNumber(num, i + digits);
+    const round = roundNumber(num, i + digits);
     return (Math.abs(round) < 0.01 ? round.toExponential() : round) + abbr;
 }
 
