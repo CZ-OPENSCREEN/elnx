@@ -1,7 +1,9 @@
 import json
 from collections import defaultdict
+import pyotp
 
 from django import forms
+from django.contrib.contenttypes import forms as generic_forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth import forms as auth_forms
 from django.contrib.auth.password_validation import validate_password
@@ -239,6 +241,78 @@ class ObjectInlineFormSet(forms.BaseInlineFormSet):
                     )
 
 
+class GenericObjectInlineFormSet(generic_forms.BaseGenericInlineFormSet):
+    """
+    This inline form set is more oriented to models instead of indexes.
+    Meaning that initial form are those with existing PK and
+    extra forms are without.
+    Also won't allow to have empty form among filled forms
+    """
+
+    def _get_forms(self, initial=True):
+        res = []
+        for idx, form in enumerate(self.forms):
+            val = self.is_initial(idx)
+            if (val and initial) or (not val and not initial):
+                res.append(form)
+        return res
+
+    def _get_pk_value(self, index):
+        pk_field = self.model._meta.pk
+        pk_key = f"{self.add_prefix(index)}-{pk_field.name}"
+        pk = self.data.get(pk_key)
+        if pk:
+            to_python = self._get_to_python(pk_field)
+            try:
+                return to_python(pk)
+            except ValidationError:
+                pass
+        return None
+
+    def is_initial(self, index):
+        pk = self._get_pk_value(index)
+        return pk is not None
+        # return form.cleaned_data.get(self.model._meta.pk.name) is not None
+
+    def _construct_form(self, i, **kwargs):
+        form = super()._construct_form(i, **kwargs)
+        pk = self._get_pk_value(i)
+        if self.is_bound and pk and not form.instance.pk:
+            form.instance = self._existing_object(pk)
+        return form
+
+    @property
+    def initial_forms(self):
+        return self._get_forms(True)
+
+    @property
+    def extra_forms(self):
+        return self._get_forms(False)
+
+    @property
+    def deleted_forms(self):
+        """Return a list of forms that have been marked for deletion."""
+        if not self.is_valid() or not self.can_delete:
+            return []
+
+        res = []
+        for form in self.initial_forms:
+            if self._should_delete_form(form):
+                res.append(form)
+        return res
+
+    def clean(self):
+        super().clean()
+        empty = False
+        for idx, form in enumerate(self.forms):
+            if not self.is_initial(idx) and not form.has_changed():  # new empty form
+                empty = True
+            else:
+                if empty:
+                    raise ValidationError(
+                        "Having empty form among filled forms is not permitted"
+                    )
+
 class ModelAutocomplete(forms.Widget):
 
     allow_multiple_selected = False
@@ -401,7 +475,7 @@ class UserForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["username", "first_name", "last_name", "email", "passwd", "passwd_again"]
+        fields = ["username", "first_name", "last_name", "email", "twofa_method"]
 
     passwd = forms.CharField(
         widget=forms.PasswordInput,
@@ -415,6 +489,31 @@ class UserForm(forms.ModelForm):
         required=False,
     )
 
+    twofa_enabled = forms.BooleanField(
+        label="Enable two-factor authentication",
+        required=False,
+    )
+
+    twofa_authenticator = forms.CharField(
+        widget=forms.HiddenInput,
+        required=False,
+    )
+
+    def twofa_vals(self, user):
+        res = {}
+        if user:
+            res["twofa_enabled"] = user.twofa is not None
+
+            if user.twofa and user.twofa_method == 'auth':
+                res["twofa_authenticator"] = pyotp.TOTP(
+                    user.twofa
+                ).provisioning_uri(name=self.instance.username, issuer_name="ScreenX")
+        return res
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.update(self.twofa_vals(self.instance))
+
     def clean(self):
         super().clean()
         p, pa = self.cleaned_data["passwd"], self.cleaned_data["passwd_again"]
@@ -427,11 +526,24 @@ class UserForm(forms.ModelForm):
                 except ValidationError as errors:
                     for error in errors:
                         self.add_error("passwd", error)
+        if all([
+            self.cleaned_data["twofa_enabled"],
+            self.cleaned_data["twofa_method"] == 'email',
+            not self.instance.email,
+        ]):
+            self.add_error("twofa_method", "Cannost set 2FA via E-mail when E-mail is not set.")
 
-    def save(self, *args, **kwargs):
-        obj = super().save(*args, **kwargs)
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+
         if self.cleaned_data["passwd"]:
             obj.set_password(self.cleaned_data["passwd"])
+        if self.cleaned_data.get("twofa_enabled"):
+            if not obj.twofa:
+                obj.twofa = pyotp.random_base32()
+        else:
+            obj.twofa = None
+        if commit:
             obj.save()
         return obj
 

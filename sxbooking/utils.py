@@ -1,9 +1,10 @@
 def permissions(user):
     return {
-        "book": True,
-        "approve": False,
-        "administrate": user.is_superuser,
-        "modify_others": user.is_superuser,
-        "change_user": user.is_superuser,
+        "book": user.has_perm("sxbooking.create_booking"),
+        "request": user.has_perm("sxbooking.request_booking"),
+        "approve": user.has_perm("sxbooking.approve_booking"),
+        "administrate": user.has_perm("sxbooking.administerate_booking"),
+        "modify_others": user.has_perm("sxbooking.modify_others_booking"),
+        "change_user": user.has_perm("sxbooking.change_booking_user"),
         "user_id": user.pk,
     }

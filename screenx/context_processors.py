@@ -216,5 +216,6 @@ def common(req):
             } if user and not user.is_anonymous else None
         ),
         'messages_js': json.dumps(messages),
+        "instance_label": settings.INSTANCE_LABEL,
         'printwes_uri': getattr(settings, 'PRINTWES_URI', None),
     }

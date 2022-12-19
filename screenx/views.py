@@ -3,6 +3,8 @@ import os
 import tempfile
 import shutil
 import magic
+import pyotp
+import datetime
 
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
@@ -17,6 +19,8 @@ from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
 from django.db.models import Count
+from django.core.mail import send_mail
+from django.utils import timezone
 from taggit import models as tg_models
 
 from . import forms, models as screenx_models
@@ -33,16 +37,59 @@ class Login(View):
         username = req.POST["username"]
         password = req.POST["password"]
         user = authenticate(req, username=username, password=password)
+        if user and user.twofa:
+            otp = req.POST.get("otp")
+            twofa_method = User.TwofaMethods(user.twofa_method)
+            if otp:
+                otp = otp.replace(" ", "")
+                if twofa_method is User.TwofaMethods.auth:
+                    n = pyotp.TOTP(user.twofa).now()
+                    if otp != n:
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_failed": True
+                        })
+                else:
+                    lv = screenx_models.LoginVerification.objects.filter(
+                        user=user
+                    ).order_by("-created")[0]
+                    if lv.created + datetime.timedelta(minutes=2) < timezone.now():
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_expired": True,
+                        })
+                    if pyotp.HOTP(user.twofa).at(lv.count) != otp:
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_failed": True
+                        })
+            else:
+                resp = {
+                    "status": True,
+                    "twofa_method": twofa_method.name,
+                }
+                if twofa_method is User.TwofaMethods.email:
+                    lv = screenx_models.LoginVerification(user=user)
+                    lv.save()
+                    resp["twofa_expires"] = lv.created + datetime.timedelta(minutes=2)
+                    send_mail(
+                        "ScreenX login",
+                        f"""Your one time password for log into ScreenX is: {
+                            pyotp.HOTP(user.twofa).at(lv.count)
+                        }""",
+                        "login@screenx.cz", [user.email]
+                    )
+                return JsonResponse(resp)
         if user:
             login(req, user)
         return JsonResponse({
-            "result": user is not None,
+            "status": user is not None,
         })
 
     def get(self, req):
         logout(req)
         return JsonResponse({
-            "result": True,
+            "status": True,
         })
 
 
@@ -54,7 +101,8 @@ class ProfileUpdate(ScreenxView):
     success_url = reverse_lazy("profile")
 
     def init_data(self):
-        form = forms.UserForm(instance=self.request.user)
+        user = self.request.user
+        form = forms.UserForm(instance=user)
         form.fields["username"].disabled = True
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
@@ -67,9 +115,12 @@ class ProfileUpdate(ScreenxView):
     def post(self, req):
         form = forms.UserForm(req.POST, instance=self.request.user)
         if form.is_valid():
-            form.save()
+            usr = form.save()
+            sform = forms.ScreenxSerializer(form).get_result()
+            sform["data"].update(form.twofa_vals(usr))
             return JsonResponse({
                 "status": True,
+                "form": sform
             })
         else:
             return JsonResponse({
@@ -456,14 +507,7 @@ class TagsView(View):
 
 
 class HomeView(ScreenxView):
-    # template_name = "base.html"
     app = "home"
-
-    # def get_context_data(self, **kwargs):
-    #     res = super().get_context_data(**kwargs)
-    #     res["app"] = "home"
-
-    #     return res
 
 
 def get_urls(req):
@@ -484,3 +528,35 @@ def get_urls(req):
     return JsonResponse({
         "urls": res
     })
+
+
+class SettingsView(View):
+
+    def post(self, req):
+        try:
+            key = req.POST["key"]
+            val = json.loads(req.POST["settings"])
+            settings, created = screenx_models.UserSetting.objects.get_or_create(
+                user=req.user, key=key, defaults={"settings": val}
+            )
+            if not created:
+                settings.settings = val
+                settings.save()
+            return JsonResponse({
+                "status": True,
+            })
+        except Exception as e:
+            return JsonResponse({
+                "status": False,
+                "messages": str(e),
+            })
+
+    def get(self, req):
+        try:
+            return JsonResponse(
+                screenx_models.UserSetting.model.get(
+                    user=req.user, key=req.GET["key"]
+                ).values_list("settings", flat=True)
+            )
+        except screenx_models.UserSetting.DoesNotExist:
+            return JsonResponse({})

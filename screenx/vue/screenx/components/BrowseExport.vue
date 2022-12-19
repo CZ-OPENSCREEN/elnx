@@ -1,17 +1,18 @@
 <template>
     <div>
-        <form :action="cfg.urls.export" ref="exportForm" method="POST" v-if="cfg.exports">
+        <form :action="cfg.urls.export" ref="exportForm" method="POST" @submit="submit" v-if="cfg.exports">
             <input type="hidden" name="csrfmiddlewaretoken" :value="$q.cookies.get('csrftoken')">
             <input type="hidden" name="format" :value="format">
             <input type="hidden" name="ids" :value="exportIdsVal">
             <q-btn-dropdown
                 color="primary" split
                 icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
+                :disable-main-btn="noIds" :disable-dropdown="noIds"
             >
                 <q-list>
                     <template :key="e.name" v-for="e in cfg.exports">
                         <slot name="format" :export-object="e" :run-export="()=>{exportSubmit(e)}">
-                            <q-item clickable v-close-popup @click="exportSubmit(e)">
+                            <q-item :disable="ids.length == 0" clickable v-close-popup @click="exportSubmit(e)">
                                 <q-item-section>{{e.label}}</q-item-section>
                             </q-item>
                         </slot>
@@ -69,6 +70,14 @@
                     this.exportIds = [...this.ids];
                 }
 
+                if(this.exportIds.length == 0){
+                    this.$q.notify({
+                        message: "Nothing to export",
+                        type: "info",
+                    })
+                    return;
+                }
+
                 if(this.exportIds.length > 200000 || (this.exportIds.length > 50000 && !exp.streaming)){
                     this.check = exp;
                 }
@@ -82,6 +91,14 @@
                 await this.$nextTick();
                 this.exportForm.submit();
             },
+        },
+        computed: {
+            noIds(){
+                if(typeof(this.ids) == "Array" && this.ids.length == 0){
+                    return true;
+                }
+                return false;
+            }
         }
 
     }

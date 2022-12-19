@@ -191,8 +191,12 @@ class User(ScreenxModel, auth_models.AbstractUser):
         default=None
     )
 
-    phone_regex = RegexValidator(regex=r'^\+?1?\d{9,15}$',
-                                 message="Phone number must be entered in the format: '+999999999'. Up to 15 digits allowed.")
+    phone_regex = RegexValidator(
+        regex=r'^\+?1?\d{9,15}$',
+        message=(
+            "Phone number must be entered in the format: '+999999999'. Up to 15 digits allowed."
+        )
+    )
 
     phone_numbers = ArrayField(
         models.CharField(validators=[phone_regex], max_length=17),  # Validators should be a list
@@ -203,6 +207,19 @@ class User(ScreenxModel, auth_models.AbstractUser):
     url = models.URLField(blank=True)
 
     organizations = models.ManyToManyField(Organization)
+
+    twofa = models.CharField(max_length=40, null=True, blank=True)
+
+    class TwofaMethods(models.TextChoices):
+        email = "email", "E-mail"
+        auth = "auth", "Authenticator"
+
+    twofa_method = models.CharField(
+        choices=TwofaMethods.choices,
+        max_length=16,
+        default=TwofaMethods.email,
+        verbose_name="Two-factor verification method",
+    )
 
     @property
     def fullname(self):
@@ -257,6 +274,21 @@ class User(ScreenxModel, auth_models.AbstractUser):
     @property
     def is_screener(self):
         return self.has_perm("add_experiment")
+
+
+class LoginVerification(models.Model):
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    created = models.DateTimeField(auto_now_add=True)
+
+    count = models.IntegerField(default=0)
+
+    def save(self, *args, **kwargs):
+        q = LoginVerification.objects.filter(user=self.user).order_by("-created")
+        if q.count():
+            self.count = q[0].count + 1
+        super().save(*args, **kwargs)
 
 
 class ParameterBase(models.Model):
@@ -574,3 +606,9 @@ class Manufacturer(ScreenxModel):
 
     def __str__(self):
         return self.name
+
+
+class UserSetting(ScreenxModel):
+    key = models.CharField(max_length=255, primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    settings = models.JSONField()

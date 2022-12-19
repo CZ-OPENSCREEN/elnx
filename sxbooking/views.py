@@ -7,9 +7,10 @@ from django.views.generic import View
 from django.http import JsonResponse
 # from django.db.models import Q
 from django.utils import timezone
+from django.core.mail import send_mail
 
 from screenx.base import ScreenxView
-from sxassay.models import Device
+from sxassay.models import Device, DeviceGroup
 from screenx.forms import ScreenxSerializer
 from screenx import utils
 
@@ -21,7 +22,6 @@ from .utils import permissions
 class BookingView(ScreenxView):
 
     title = "Device booking"
-    # bundle = "booking"
     app = "booking"
 
     def init_data(self):
@@ -41,13 +41,29 @@ class BookingView(ScreenxView):
 
 def get_devices(req):
     res = []
-    for pk, name, label in Device.objects.filter(
+    groups = {
+        pk: {
+            "label": name, "children": [], "id": f"group-{pk}",
+            "pk": pk, "expanded": True, "type": "group"
+        } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
+    }
+
+    for pk, name, label, group_id in Device.objects.filter(
         in_service=True
-    ).values_list("pk", "name", "label"):
-        res.append({
-            "id": pk,
+    ).values_list("pk", "name", "label", "group_id"):
+        device = {
+            "id": f"device-{pk}",
+            "pk": pk,
             "label": f"{name} {label}",
-        })
+            "type": "device",
+        }
+        if not group_id:
+            res.append(device)
+        else:
+            device["group"] = f"group-{group_id}"
+            groups[group_id]["children"].append(device)
+
+    res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
 
     return JsonResponse({
         "devices": res,
@@ -61,18 +77,21 @@ class BookingActions(View):
 
         date_end = date + datetime.timedelta(days=1)
         bookings = DeviceBooking.objects.filter(
-            booked_from__lt=date_end, booked_to__gt=date
+            booked_from__lt=date_end, booked_to__gt=date, rejected=False
         )
 
         res = defaultdict(list)
-        for uname, uid, bf, bt, label, did, pk, eid, pid, type, prd, rep in bookings.values_list(
-            "user__username", "user__pk", "booked_from", "booked_to", "label",
-            "device__pk", "pk", "experiment_id", "project_id", "type", "period", "repetitions"
+        for (
+            uname, uid, bf, bt, label, did, gid,
+            pk, eid, pid, type, prd, rep
+        ) in bookings.values_list(
+            "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
+            "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions"
         ):
             start_time = bf.time()
             delta = bt - bf
 
-            res[did].append({
+            res[f"device-{did}" if did else f"group-{gid}"].append({
                 "username": uname,
                 "userid": uid,
                 "date": bf.date().isoformat(),
@@ -104,14 +123,16 @@ class BookingActions(View):
             "failure_details": [],
             "maintenance": 0,
             "maintenance_details": [],
+            "requests": 0,
         })
         BTS = DeviceBooking.BookingTypes
         for evt in DeviceBooking.objects.filter(
-            booked_from__lt=ed, booked_to__gt=sd
-        ).select_related("device"):
+            booked_from__lt=ed, booked_to__gt=sd, rejected=False,
+        ).select_related("device", "group"):
             # esd = evt.booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
             evt_day = evt.booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
             bt = BTS(evt.type)
+            booked_name = evt.device.name if evt.device else evt.group.name
             while True:
                 iso_day = evt_day.date().isoformat()
                 next_day = evt_day + datetime.timedelta(days=1)
@@ -127,13 +148,15 @@ class BookingActions(View):
                 elif bt is BTS.F:
                     events[iso_day]["failure"] += 1
                     events[iso_day]["failure_details"].append(
-                        f"{evt.device.name}{f' ({evt.label})' if evt.label else ''}"
+                        f"{booked_name}{f' ({evt.label})' if evt.label else ''}"
                     )
                 elif bt is BTS.M:
                     events[iso_day]["maintenance"] += 1
                     events[iso_day]["maintenance_details"].append(
-                        f"{evt.device.name}{f' ({evt.label})' if evt.label else ''}"
+                        f"{booked_name}{f' ({evt.label})' if evt.label else ''}"
                     )
+                elif bt is BTS.R:
+                    events[iso_day]["requests"] += 1
 
                 evt_day = next_day
                 if evt.booked_to <= next_day:
@@ -141,6 +164,40 @@ class BookingActions(View):
         for day, de in events.items():
             de["devices"] = list(de["devices"])
         return events
+
+    @classmethod
+    def approve(cls, booking, type):
+        BTS = DeviceBooking.BookingTypes
+        objs = []
+        if BTS(booking.type) is BTS.R:
+            parent = None
+            if booking.parent:
+                parent = booking.parent
+            else:
+                parent = booking
+            objs.append(parent)
+            objs.extend(DeviceBooking.objects.filter(parent=parent))
+            for obj in objs:
+                if type:
+                    obj.type = BTS.B
+                else:
+                    obj.rejected = True
+                obj.save()
+            d = booking.device.name if booking.device else booking.group.name
+            dfmt = "%Y-%m-%d %H:%M"
+            send_mail(
+                f"ScreenX device booking: {'Approved' if type else 'Rejected'}",
+                " ".join([
+                    f"Your reservation of {d} on",
+                    f"{booking.booked_from.strftime(dfmt)} - {booking.booked_to.strftime(dfmt)}",
+                    f"repeated {booking.repetitions}x {booking.peiod}"
+                    if booking.repetitions > 1 else "",
+                    f" was {'APPROVED' if type else 'REJECTED'}.",
+                ]),
+                "booking@screenx.cz",
+                [booking.user.email]
+
+            )
 
     def get(self, req):
         day = req.GET.get("day")
@@ -232,3 +289,14 @@ class BookingActions(View):
                 "status": False,
                 "message": f"Booking ID {booking_id} does not exist",
             })
+
+    def patch(self, req, booking_id):
+        booking = DeviceBooking.objects.get(pk=booking_id)
+        data = json.loads(req.body)
+        at = data.get("type") == "approve"
+        self.approve(booking, at)
+
+        return JsonResponse({
+            "status": True,
+            "message": f"Booking {'approved' if at else 'rejected'}",
+        })

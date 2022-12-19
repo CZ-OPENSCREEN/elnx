@@ -73,8 +73,16 @@ export function month(){
 export function day(bookingForm, devices, permissions, bookingFormEl){
     const modelValue = ref(null);
     const events = ref([]);
+    const readonly = ref(false);
 
-    const {data, errors, fieldCfg, getData, getErrors} = form(bookingForm);
+    const {data, errors, fieldCfg, getData, getErrors} = form(
+        bookingForm,
+        function(name, field, cfg){
+            if(readonly.value){
+                cfg.readonly = true;
+            }
+        }
+    );
     const user = data.value.user;
     let currentEdit;
     data.value = null;
@@ -108,7 +116,8 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
 
     function clickTime({scope}){
-        if(!permissions.value.book){
+        readonly.value = false;
+        if(!(permissions.value.book || permissions.value.maintain || permissions.value.request)){
             return;
         }
         const {date, time} = scope.timestamp;
@@ -116,43 +125,56 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
-        data.value = getData({
-            device: scope.resource.id,
+        const d = {
             booked_from,
             booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
             user,
-        });
+        }
+        if(!permissions.value.maintain && !permissions.value.book && permissions.value.request){
+            d["type"] = "request";
+        }
+        d[scope.resource.type] = scope.resource.pk; // device or group
+        data.value = getData(d);
         errors.value = getErrors();
     }
 
-    function handleResponse(resp){
-        if(resp.message){
-            Notify.create({
-                message: resp.message,
-                type: resp.status ? "positive": "negative",
-            })
-        }
-        if(resp.form && resp.form.errors && Object.keys(resp.form.errors).length){
-            const errs = resp.form.errors;
-            errors.value = getErrors(errs);
-            if(hasKey(errs, "__all__")){
-                for(const message of errs["__all__"]){
-                    Notify.create({
-                        type: "negative",
-                        message,
-                    });
+    async function handleResponse(resp){
+        try{
+            const respData = (await resp).data;
+            if(respData.message){
+                Notify.create({
+                    message: respData.message,
+                    type: respData.status ? "positive": "negative",
+                })
+            }
+            if(respData.form && respData.form.errors && Object.keys(respData.form.errors).length){
+                const errs = respData.form.errors;
+                errors.value = getErrors(errs);
+                if(hasKey(errs, "__all__")){
+                    for(const message of errs["__all__"]){
+                        Notify.create({
+                            type: "negative",
+                            message,
+                        });
+                    }
                 }
             }
-        }
 
-        if(resp.status){
-            data.value = null;
+            if(respData.status){
+                data.value = null;
+            }
+            getBookings();
         }
-        getBookings();
+        catch(e){
+            Notify.create({
+                type: "negative",
+                message: String(e),
+            });
+        }
     }
 
 
-    async function _confirmBooking(repeating=null){
+    function _confirmBooking(repeating=null){
         const fd = new FormData(bookingFormEl.value);
         if(repeating){
             fd.set("repeating", repeating);
@@ -160,7 +182,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         let resp;
         const bid = data.value.id;
         if(bid){
-            resp = await axios.put(actionIdUrl.value.replace("0000", bid), fd, {
+            resp = axios.put(actionIdUrl.value.replace("0000", bid), fd, {
                 headers: {
                     "X-CSRFToken": Cookies.get("csrftoken"),
                 }
@@ -169,11 +191,10 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
         else{
             fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-            resp = await axios.post(actionUrl.value, fd);
+            resp = axios.post(actionUrl.value, fd);
 
         }
-        await resp;
-        handleResponse(resp.data);
+        handleResponse(resp);
     }
 
     function confirmRepating(title, all=true){
@@ -237,13 +258,18 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     }
 
     function eventColor(event){
-        if(event.event.type == "failure"){
-            return "negative";
+        switch(event.event.type){
+            case "groupSpan":
+                return "secondary";
+            case "failure":
+                return "negative";
+            case "maintenance":
+                return "positive";
+            case "request":
+                return "info";
+            default:
+                return "primary";
         }
-        if(event.event.type == "maintenance"){
-            return "positive";
-        }
-        return "primary";
     }
 
     function parseTime(t){
@@ -251,42 +277,60 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         return [parseInt(h), parseInt(m)];
     }
 
+    function processEvent(evt, date, scope){
+        const evtDate = new Date(evt.date);
+        let start = evt.start;
+        let duration = evt.duration;
+        const attrs = {};
+        if(evtDate < date){ // if event start previous day (s)
+            attrs.icon = "fa fa-angle-left";
+            const [sh, sm] = parseTime(start);
+            start = "00:00";
+            const endDate = new Date( // compute end timestamp
+                evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
+            );
+            // recompute duration starting this day
+            duration = (endDate - date) / (1000 * 60 * 60);
+        }
+
+        // compute max duration - starting event start time, ends by end of this day
+        const [h, m] = parseTime(start);
+        const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
+        if(duration > maxDuration){
+            attrs["icon-right"] = "fa fa-angle-right";
+        }
+        return {
+            left: scope.timeStartPosX(start),
+            width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
+            attrs
+        };
+    }
+
     function getEvents(scope){
         const res = [];
         const resId = scope.resource.id;
         const resourceEvents = events.value[resId];
+        if(scope.resource.group){
+            const groupEvents = events.value[scope.resource.group] || [];
+            const date = new Date(modelValue.value);
+            for(const ge of groupEvents){
+                res.push({
+                    event: {
+                        type: "groupSpan",
+                    },
+                    ...processEvent(ge, date, scope),
+                });
+            }
+        }
         if(resourceEvents && resourceEvents.length){
             const date = new Date(modelValue.value);
             for(const evt of resourceEvents){
-                const evtDate = new Date(evt.date);
-                let start = evt.start;
-                let duration = evt.duration;
-                const attrs = {};
-                if(evtDate < date){ // if event start previous day (s)
-                    attrs.icon = "fa fa-angle-left";
-                    const [sh, sm] = parseTime(start);
-                    start = "00:00";
-                    const endDate = new Date( // compute end timestamp
-                        evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
-                    );
-                    // recompute duration starting this day
-                    duration = (endDate - date) / (1000 * 60 * 60);
-                }
-
-                // compute max duration - starting event start time, ends by end of this day
-                const [h, m] = parseTime(start);
-                const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
-                if(duration > maxDuration){
-                    attrs["icon-right"] = "fa fa-angle-right";
-                }
                 res.push({
-                    left: scope.timeStartPosX(start),
-                    width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
                     label: evt.label,
                     username: evt.username,
                     event: evt,
                     resource: resId,
-                    attrs
+                    ...processEvent(evt, date, scope)
                 });
             }
         }
@@ -296,30 +340,50 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     function modifyEvent(event){
         const evt = event.event;
         currentEdit = event;
+        readonly.value = false;
 
-        if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
-            return;
+        if(!permissions.value.administrate){
+            const approve = evt.type == 'request' && permissions.value.approve;
+            if(evt.type != 'booking' && !approve){
+                return;
+            }
+            if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
+                if(approve){
+                    readonly.value = true;
+                }
+                else{
+                    return
+                }
+            }
         }
-        if(evt.type != "booking" && !permissions.value.administrate){
-            return;
-        }
+
+        // if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
+        //     return;
+        // }
+        // if(evt.type != "booking" && !permissions.value.administrate){
+        //     return;
+        // }
         const {date, start, duration} = evt;
         const booked_from = `${date} ${start}`;
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
-        data.value = getData({
+        const d = {
             repeat: Boolean(evt.period),
-            device: event.resource,
+            // device: event.resource,
             booked_from,
             booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
             user: evt.userid,
             ...evt,
-        });
+        };
+        const resource = resMap.value[event.resource];
+        d[resource.type] = resource.pk; // device or group
+        
+        data.value = getData(d);
         errors.value = getErrors();
     }
 
-    async function _deleteEvent(id, repeating=null){
-        const resp = await axios.delete(actionIdUrl.value.replace("0000", id), {
+    function _deleteEvent(id, repeating=null){
+        const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
             headers: {
                 "X-CSRFToken": Cookies.get("csrftoken"),
             },
@@ -327,7 +391,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
                 repeating,
             }
         });
-        handleResponse(resp.data);
+        handleResponse(resp);
     }
 
     async function deleteEvent(id){
@@ -346,17 +410,38 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const res = {};
         for(const d of devices.value){
             res[d.id] = d;
+            if(d.children){
+                for(const ch of d.children){
+                    res[ch.id] = ch;
+                }
+            }
         }
         return res;
     });
 
     const currentResource = computed(function(){
-        const did = data.value.device;
+        const did = data.value.device ? `device-${data.value.device}` : `group-${data.value.group}`;
         return resMap.value[did].label;
     });
 
+    function approve(type){
+        const resp = axios.patch(
+            actionIdUrl.value.replace("0000", data.value.id),
+            {
+                type: type ? 'approve' : 'reject',
+            },
+            {
+                headers: {
+                    "X-CSRFToken": Cookies.get("csrftoken"),
+                },
+            }
+        );
+
+        handleResponse(resp);
+    }
+
     return {
         modelValue, events, getBookings, data, fieldCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
-        currentResource, eventColor,
+        currentResource, eventColor, readonly, approve
     }
 }

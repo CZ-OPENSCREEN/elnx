@@ -66,3 +66,23 @@ export default function(){
 
     return {register, unregister}
 }
+
+export function unloadCheck2(isChanged){
+
+    function unloadCallback(e){
+        if(isChanged.value){
+            e.preventDefault();
+            e.returnValue = "";
+        }
+    }
+
+    function register() {
+        window.addEventListener("beforeunload", unloadCallback);
+    }
+
+    function unregister(){
+        window.removeEventListener("beforeunload", unloadCallback);
+    }
+
+    return {register, unregister}
+}
