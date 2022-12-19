@@ -100,7 +100,7 @@ class Experiments(NavItem):
 
 class SampleSolid(NavItem):
     name = "samplesolid:browse"
-    label = "Samples solid"
+    label = "Sample solids"
     icon = "far fa-cube"
 
 
