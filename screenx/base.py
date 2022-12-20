@@ -375,6 +375,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             )
         return ret
 
+    stat_fields = []
+
     def get_prefilters(self):
         return self.prefilters
 
@@ -433,6 +435,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "icon": self.icon,
             "permissions": self.permissions,
             "settings": browse_setings,
+            "statFields": self.stat_fields,
         }
         return ret
 
