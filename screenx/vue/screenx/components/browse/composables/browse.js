@@ -142,7 +142,7 @@ export function fp2idlist(fp, from=1){
 
 
 export function decodeHash(){
-    const bool2name = {"&": "and", "|": "or", "-": "not"}
+    const bool2name = {"&": "and", "|": "or", "-": "andNot"}
     const res = {
         sortBy: {
             index: null,
@@ -198,6 +198,8 @@ export function decodeHash(){
             bool: bool2name[bool],
             value: {}
         };
+
+        console.log(bool, r);
         // xregexp.forEach(fcargs, xargs_re, function(m2){
         for(const m2 of fcargs.matchAll(xargs_re)){
             let val;

@@ -32,9 +32,22 @@ class EventSerializer(ScreenXSerializer):
 class EventMixin(serializers.Serializer):
     events = serializers.SerializerMethodField()
 
+    def _prepare_events(self):
+        res = defaultdict(list)
+        for evt in models.Event.objects.filter(
+            object_id__in=self.instance_ids,
+            objecttype=ContentType.objects.get_for_model(self.Meta.model)
+        ):
+            res[evt.object_id].append(evt)
+        self._events_cache = res
+
     def get_events(self, obj):
+        if hasattr(self, "_events_cache"):
+            evts = self._events_cache[obj.pk]
+        else:
+            evts = models.Event.get_events(obj)
         return EventSerializer(
-            models.Event.get_events(obj), many=True
+            evts, many=True
         ).data
 
 
