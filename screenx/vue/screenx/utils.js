@@ -598,3 +598,21 @@ export function isDeepEqual(object1, object2) {
 export function deepCopy(obj) {
     return JSON.parse(JSON.stringify(obj));
 }
+
+
+// https://stackoverflow.com/questions/41938718/how-to-download-files-using-axios
+export function downloadFile(blob, fileName){
+    // create file link in browser's memory
+    const href = URL.createObjectURL(blob);
+
+    // create "a" HTML element with href to file & click
+    const link = document.createElement('a');
+    link.href = href;
+    link.setAttribute('download', fileName); //or any other extension
+    document.body.appendChild(link);
+    link.click();
+
+    // clean up "a" element & remove ObjectURL
+    document.body.removeChild(link);
+    URL.revokeObjectURL(href);
+}
