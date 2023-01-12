@@ -12,7 +12,7 @@
                 <q-list>
                     <template :key="e.name" v-for="e in cfg.exports">
                         <slot name="format" :export-object="e" :run-export="()=>{exportSubmit(e)}">
-                            <q-item :disable="ids.length == 0" clickable v-close-popup @click="exportSubmit(e)">
+                            <q-item :disable="Array.isArray(ids) && ids.length == 0" clickable v-close-popup @click="exportSubmit(e)">
                                 <q-item-section>{{e.label}}</q-item-section>
                             </q-item>
                         </slot>

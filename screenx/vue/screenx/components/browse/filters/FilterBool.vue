@@ -28,5 +28,14 @@
                 )
             },
         },
+        mounted(){
+            if(this.value !== null){
+                this.$emit("eval",
+                    {
+                        value: this.value,
+                    }
+                )  
+            }
+        }
     }
 </script>

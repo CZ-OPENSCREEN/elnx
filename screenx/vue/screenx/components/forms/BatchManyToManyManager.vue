@@ -1,5 +1,5 @@
 <template>
-    <model-autocomplete :modelValue="modelValue" @update:modelValue="passUpdate" v-bind="$attrs">
+    <model-autocomplete :modelValue="modelValue" @update:modelValue="passUpdate" v-bind="$attrs" :disable="disable">
         <template #selected-item="{opt, index, removeAtIndex}">
             <q-chip
                 :color="opt.remove ? 'negative' : 'positive'"

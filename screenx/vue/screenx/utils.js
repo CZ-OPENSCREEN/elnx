@@ -76,8 +76,8 @@ export function presentFloat(num, digits=2, abbr_hn=true){
         }
     }
 
-    var i = 0;
-    var cnum = num;
+    let i = 0;
+    let cnum = num;
     for(;;){
         if (Math.abs(cnum) > 1){
             break;
@@ -86,7 +86,7 @@ export function presentFloat(num, digits=2, abbr_hn=true){
         cnum *= 10;
     }
     
-    var round = roundNumber(num, i + digits);
+    const round = roundNumber(num, i + digits);
     return (Math.abs(round) < 0.01 ? round.toExponential() : round) + abbr;
 }
 
@@ -597,4 +597,22 @@ export function isDeepEqual(object1, object2) {
 
 export function deepCopy(obj) {
     return JSON.parse(JSON.stringify(obj));
+}
+
+
+// https://stackoverflow.com/questions/41938718/how-to-download-files-using-axios
+export function downloadFile(blob, fileName){
+    // create file link in browser's memory
+    const href = URL.createObjectURL(blob);
+
+    // create "a" HTML element with href to file & click
+    const link = document.createElement('a');
+    link.href = href;
+    link.setAttribute('download', fileName); //or any other extension
+    document.body.appendChild(link);
+    link.click();
+
+    // clean up "a" element & remove ObjectURL
+    document.body.removeChild(link);
+    URL.revokeObjectURL(href);
 }

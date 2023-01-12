@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from django.db.models import ForeignKey, ManyToManyField
+from django.db.models import ForeignKey, ManyToManyField, QuerySet
 
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
@@ -210,16 +210,19 @@ class ScreenXSerializer(serializers.ModelSerializer):
     @classmethod
     def many_init(cls, *args, **kwargs):
         ret = super().many_init(*args, **kwargs)
-        sr = getattr(ret.child, "select_related", None)
-        pr = getattr(ret.child, "prefetch_related", None)
-        if sr is not None and ret.instance and sr:
-            ret.instance = ret.instance.select_related(*sr)
-        if pr is not None and ret.instance and pr:
-            ret.instance = ret.instance.prefetch_related(*pr)
+        if isinstance(ret, QuerySet):
+            sr = getattr(ret.child, "select_related", None)
+            pr = getattr(ret.child, "prefetch_related", None)
+            if sr is not None and ret.instance and sr:
+                ret.instance = ret.instance.select_related(*sr)
+            if pr is not None and ret.instance and pr:
+                ret.instance = ret.instance.prefetch_related(*pr)
         return ret
 
     @property
     def instance_ids(self):
+        if self.instance is None:
+            return set()
         return {
             obj.pk for obj
             in (

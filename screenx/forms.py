@@ -9,7 +9,7 @@ from django.contrib.auth import forms as auth_forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
-from taggit.forms import TagWidget
+# from taggit.forms import TagWidget
 
 from django.conf import settings
 
@@ -313,6 +313,7 @@ class GenericObjectInlineFormSet(generic_forms.BaseGenericInlineFormSet):
                         "Having empty form among filled forms is not permitted"
                     )
 
+
 class ModelAutocomplete(forms.Widget):
 
     allow_multiple_selected = False
@@ -359,29 +360,30 @@ class ModelMultipleField(forms.ModelMultipleChoiceField):
     choices = property(_get_choices, _set_choices)
 
 
-# class BatchModelMultipleField(ModelField):
-#     """
-#         Handles m2m relations for batch edit
-#         Value is JSON encoded Array, e.g.: [{value: 12}, {value: 14, remove: true}]
-#     """
-#
-#     multiple = True
-#
-#     def to_python(self, value):
-#         res = {
-#             "add": [],
-#             "remove": []
-#         }
-#         try:
-#             Model = self.queryset.model
-#             for val in json.loads(value):
-#                 obj = Model.objects.get(pk=val["value"])
-#                 res["remove" if val.get("remove", False) else "add"].append(obj)
-#
-#         except Exception:
-#             raise ValidationError("Invalid value", code="invalid_choice")
-#         # raise ValidationError("Random error", code="invalid_choice")
-#         return res
+class BatchModelMultipleField(ModelField):
+    """
+        Handles m2m relations for batch edit
+        Value is JSON encoded Array, e.g.: [{value: 12}, {value: 14, remove: true}]
+    """
+
+    multiple = True
+
+    def to_python(self, value):
+        res = {
+            "add": [],
+            "remove": []
+        }
+        try:
+            Model = self.queryset.model
+            if value:
+                for val in json.loads(value):
+                    obj = Model.objects.get(pk=val["value"])
+                    res["remove" if val.get("remove", False) else "add"].append(obj)
+
+        except Exception:
+            raise ValidationError("Invalid value", code="invalid_choice")
+        # raise ValidationError("Random error", code="invalid_choice")
+        return res
 
 
 # class BatchTagField(forms.CharField):
