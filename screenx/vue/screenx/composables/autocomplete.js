@@ -1,7 +1,7 @@
 import axios from "axios";
 import {ref} from "vue";
 
-export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null){
+export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null, keepObject=false, extraParams=null){
 
     const optionsLocal = ref(opts);
     const options = ref([]);
@@ -17,16 +17,21 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
                     q: "__GET__",
                     prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
                     order_by: orderBy && orderBy.value ? orderBy.value : null,
+                    ...(extraParams ? extraParams.value : {})
                 }
             }).then((req)=>{
                 const res = req.data.results;
 
                 if(res){
                     for(const obj of res){
-                        resOpts.push({
+                        const opt = {
                             label: obj._label,
                             value: obj.pk,
-                        });
+                        };
+                        if(keepObject.value){
+                            opt.object = obj;
+                        }
+                        resOpts.push(opt);
                     }
                     optionsLocal.value = resOpts;
                     options.value = [...optionsLocal.value];
@@ -71,15 +76,20 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
                 q: val,
                 prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
                 oder_by: orderBy && orderBy.value ? orderBy.value : null,
+                ...(extraParams ? extraParams.value : {})
             }
         });
 
         const opts = [];
         for(const fk of res.data.results){
-            opts.push({
+            const opt = {
                 label: fk._label,
                 value: fk.pk,
-            });
+            }
+            if(keepObject.value){
+                opt.object = fk;
+            }
+            opts.push(opt);
         }
         options.value = opts;
         totalCount.value = res.data.count;

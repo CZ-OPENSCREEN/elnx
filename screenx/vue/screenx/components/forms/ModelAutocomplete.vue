@@ -32,13 +32,22 @@
                 default: null,
             },
             orderBy: null,
+            processOptions: {
+                type: Function,
+                default: opts=>opts
+            },
+            autocompleteExtra: Object,
+            keepObject: {
+                type: Boolean,
+                default: false,
+            }
         },
         setup(props){
-            const {model, url, disableLocalOptions, prefilter, orderBy} = toRefs(props);
+            const {model, url, disableLocalOptions, prefilter, orderBy, processOptions, autocompleteExtra, keepObject} = toRefs(props);
             const {
                 options, filter, optionsLocal, refreshLocalOptions
             } = modelAutocomplete(
-                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy
+                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra
             );
 
             watch(prefilter, refreshLocalOptions, {deep: true});
@@ -49,7 +58,7 @@
         },
         computed: {
             eoptions(){
-                return [...(this.optionsExtend || []), ...this.options];
+                return this.processOptions([...(this.optionsExtend || []), ...this.options]);
             }
         },
         methods: {
