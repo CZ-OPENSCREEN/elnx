@@ -272,6 +272,7 @@ class FilterMixin(object):
     def bool_filter(attr, value):
         f = {f"{attr}": value}
         return f
+
     @classmethod
     def filter_attr_bool(cls, attr, value):
         nf = cls.bool_filter(attr, value)
