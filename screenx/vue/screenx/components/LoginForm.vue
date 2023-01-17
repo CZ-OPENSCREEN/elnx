@@ -1,54 +1,50 @@
 <template>
     <q-form @submit.prevent="submit()">
-        <q-card>
-            <q-card-section>
-                <strong>Login</strong>
-            </q-card-section>
-            <q-card-section>
-                <input type="hidden" name="csrfmiddlewaretoken" :value="csrf()">
-                <q-input v-model="name" type="text" name="username" label="User name"></q-input>
-                <div v-show="otpRequired === true">
-                    <q-linear-progress
-                        v-if="expiration"
-                        color="accent" :value="expirationProgress"
-                    />
-                    <q-input
-                        v-model="otp"
-                        :error-message="otpError"
-                        :error="otpError !== null"
-                        name="otp"
-                        label="One time password"
-                        :hint="twofaHint"
-                        ref="otpField"
-                    >
-                        <template #append v-if="twofaMethod == 'email' && expirationProgress < 0.75">
-                            <q-btn
-                                label="Resend" color="primary" flat
-                                @click="submit(true)"
-                            />
-                        </template>
-                    </q-input>
-
-                </div>
-
+        <slot name="header"></slot>
+        <div>
+            <input type="hidden" name="csrfmiddlewaretoken" :value="csrf()">
+            <q-input v-model="name" type="text" name="username" label="User name"></q-input>
+            <div v-show="otpRequired === true">
+                <q-linear-progress
+                    v-if="expiration"
+                    color="accent" :value="expirationProgress"
+                />
                 <q-input
-                    v-show="otpRequired === false"
-                    v-model="pass"
-                    error-message="Username or password is not correct"
-                    :error="error === true"
-                    type="password"
-                    name="password"
-                    label="Password"
-                ></q-input>
-            </q-card-section>
-            <q-card-actions>
-                <q-btn
-                    v-bind="loginButton"
-                    :loading="loading"
+                    v-model="otp"
+                    :error-message="otpError"
+                    :error="otpError !== null"
+                    name="otp"
+                    label="One time password"
+                    :hint="twofaHint"
+                    ref="otpField"
                 >
-                </q-btn>
-            </q-card-actions>
-        </q-card>
+                    <template #append v-if="twofaMethod == 'email' && expirationProgress < 0.75">
+                        <q-btn
+                            label="Resend" color="primary" flat
+                            @click="submit(true)"
+                        />
+                    </template>
+                </q-input>
+
+            </div>
+
+            <q-input
+                v-show="otpRequired === false"
+                v-model="pass"
+                error-message="Username or password is not correct"
+                :error="error === true"
+                type="password"
+                name="password"
+                label="Password"
+            ></q-input>
+        </div>
+        <div class="q-mt-md">
+            <q-btn
+                v-bind="loginButton"
+                :loading="loading"
+            >
+            </q-btn>
+        </div>
     </q-form>
 </template>
 
@@ -60,6 +56,7 @@
 
     export default {
         emits: ["persistence"],
+        props: ["defaultRedirect"],
         data(){
             return {
                 name: "",
@@ -140,6 +137,9 @@
                     setTimeout(()=>{
                         if(window.location.search.startsWith("?next=")){
                             window.location = window.location.search.substr(6) + window.location.hash;
+                        }
+                        else if(this.defaultRedirect){
+                            window.location = this.defaultRedirect;
                         }
                         else{
                             window.location.reload();
