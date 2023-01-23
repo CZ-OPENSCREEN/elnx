@@ -1,6 +1,8 @@
 import datetime
 import os
 import json
+import abc
+from collections import defaultdict
 
 from django.db import models
 from django.contrib.auth import models as auth_models
@@ -13,6 +15,7 @@ from django.core.files import File
 from django.urls import reverse
 from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
+from django.utils.functional import cached_property
 
 from ontology.utils import get_ontology
 
@@ -612,3 +615,67 @@ class UserSetting(ScreenxModel):
     key = models.CharField(max_length=255, primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     settings = models.JSONField()
+
+
+class AddAttributes(abc.ABC):
+
+    @property
+    @abc.abstractmethod
+    def linker_class(self):
+        pass
+
+    @cached_property
+    def _source_field(self):
+        for f in self.linker_class._meta.fields:
+            if all([
+                isinstance(f, models.ForeignKey),
+                f.related_model not in (AttributeValue, ExternalDB)
+            ]):
+                return f
+
+    @cached_property
+    def linker_name(self):
+        return self._source_field.attname
+
+    @cached_property
+    def source_class(self):
+        return self._source_field.related_model
+
+    def __init__(self, attr):
+        self.attr = attr
+
+    def add(self, id2values):
+        # 1. get all values we'll need and add missing to DB
+        vals = set()
+        for val in id2values.values():
+            vals.update(val)
+        vals_db = {
+            value: pk for value, pk in
+            AttributeValue.objects.filter(
+                attribute=self.attr, value__in=vals
+            ).values_list("value", "pk")
+        }
+
+        for value in vals - set(vals_db.keys()):
+            new_value = AttributeValue(value=value, attribute=self.attr)
+            new_value.save()
+            vals_db[value] = new_value.pk
+
+        # 2. get map of attribute values that are already set
+        values_set = defaultdict(set)
+        LC = self.linker_class
+        for obj_id, value in LC.objects.filter(**{
+            f"{self.linker_name}__in": id2values.keys()
+        }).values_list(self.linker_name, "value__value"):
+            values_set[obj_id].add(value)
+
+        # 3. add new values
+        batch = []
+        for obj_id, vals in id2values.items():
+            for new_val in set(vals) - values_set[obj_id]:
+                batch.append(LC(**{
+                    self.linker_name: obj_id,
+                    "value_id": vals_db[new_val]
+                }))
+        if batch:
+            LC.objects.bulk_create(batch)
