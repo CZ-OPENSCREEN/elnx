@@ -88,12 +88,14 @@
                     fd.delete("otp");
                 }
                 this.loading = true;
+                this.$emit("persistence", true);
                 const res = (await axios({
                     url: await urls("login"),
                     method: "post",
                     data: fd,
                 })).data;
                 this.loading = false;
+                this.$emit("persistence", false);
                 const m = res.twofa_method;
                 if(m){
                     this.twofaMethod = m;
