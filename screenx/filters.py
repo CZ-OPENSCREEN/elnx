@@ -272,6 +272,7 @@ class FilterMixin(object):
     def bool_filter(attr, value):
         f = {f"{attr}": value}
         return f
+
     @classmethod
     def filter_attr_bool(cls, attr, value):
         nf = cls.bool_filter(attr, value)
@@ -344,7 +345,7 @@ class FilterMixin(object):
     def filter(cls, req, name):
         dic = req.GET if req.method == "GET" else req.POST
         params = json.loads(dic.get("params", "{}"))
-        ids = cls.get_ids()
+        ids = set(cls.get_ids())
         f, bfp, data = cls._filter(ids, name, params)
         res = {
             "bfp": bfp
