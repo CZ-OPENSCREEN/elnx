@@ -1,7 +1,7 @@
 import axios from "axios";
 import {ref} from "vue";
 
-export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null){
+export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null, keepObject=false, extraParams=null){
 
     const optionsLocal = ref(opts);
     const options = ref([]);
@@ -17,16 +17,21 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
                     q: "__GET__",
                     prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
                     order_by: orderBy && orderBy.value ? orderBy.value : null,
+                    ...(extraParams ? extraParams.value : {})
                 }
             }).then((req)=>{
                 const res = req.data.results;
 
                 if(res){
                     for(const obj of res){
-                        resOpts.push({
+                        const opt = {
                             label: obj._label,
                             value: obj.pk,
-                        });
+                        };
+                        if(keepObject.value){
+                            opt.object = obj;
+                        }
+                        resOpts.push(opt);
                     }
                     optionsLocal.value = resOpts;
                     options.value = [...optionsLocal.value];
@@ -65,25 +70,39 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
     }
 
     async function filterServer(val){
-        const res = await axios.get(url.value, {
-            params: {
-                model: model.value,
-                q: val,
-                prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
-                oder_by: orderBy && orderBy.value ? orderBy.value : null,
-            }
-        });
+        const params = {
+            model: model.value,
+            prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
+            oder_by: orderBy && orderBy.value ? orderBy.value : null,
+            ...(extraParams ? extraParams.value : {})
+        }
+        if(Array.isArray(val)){
+            params.pk = val;
+        }
+        else{
+            params.q = val;
+        }
+        return (await axios.get(url.value, {params})).data;
 
+    }
+
+    async function _filterServer(val){
+        const res = await filterServer(val);
         const opts = [];
-        for(const fk of res.data.results){
-            opts.push({
+        for(const fk of res.results){
+            const opt = {
                 label: fk._label,
                 value: fk.pk,
-            });
+            }
+            if(keepObject.value){
+                opt.object = fk;
+            }
+            opts.push(opt);
         }
         options.value = opts;
-        totalCount.value = res.data.count;
-        overflow.value = res.data.count > res.data.results.length;
+        totalCount.value = res.count;
+        overflow.value = res.count > res.results.length;
+
     }
 
     async function filter(query){
@@ -91,12 +110,12 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
             filterLocal(query);
         }
         else{
-            await filterServer(query);
+            await _filterServer(query);
         }
     }
 
     return {
-        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions
+        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions, filterServer
     }
 
 }
