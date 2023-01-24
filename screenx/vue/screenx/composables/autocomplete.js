@@ -70,18 +70,26 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
     }
 
     async function filterServer(val){
-        const res = await axios.get(url.value, {
-            params: {
-                model: model.value,
-                q: val,
-                prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
-                oder_by: orderBy && orderBy.value ? orderBy.value : null,
-                ...(extraParams ? extraParams.value : {})
-            }
-        });
+        const params = {
+            model: model.value,
+            prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
+            oder_by: orderBy && orderBy.value ? orderBy.value : null,
+            ...(extraParams ? extraParams.value : {})
+        }
+        if(Array.isArray(val)){
+            params.pk = val;
+        }
+        else{
+            params.q = val;
+        }
+        return (await axios.get(url.value, {params})).data;
 
+    }
+
+    async function _filterServer(val){
+        const res = await filterServer(val);
         const opts = [];
-        for(const fk of res.data.results){
+        for(const fk of res.results){
             const opt = {
                 label: fk._label,
                 value: fk.pk,
@@ -92,8 +100,9 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
             opts.push(opt);
         }
         options.value = opts;
-        totalCount.value = res.data.count;
-        overflow.value = res.data.count > res.data.results.length;
+        totalCount.value = res.count;
+        overflow.value = res.count > res.results.length;
+
     }
 
     async function filter(query){
@@ -101,12 +110,12 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
             filterLocal(query);
         }
         else{
-            await filterServer(query);
+            await _filterServer(query);
         }
     }
 
     return {
-        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions
+        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions, filterServer
     }
 
 }

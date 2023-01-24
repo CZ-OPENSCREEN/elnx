@@ -152,54 +152,61 @@ def model_autocomplete(req):
     app, model_name = m.split(".")
     app = apps.get_app_config(app)
     model = app.get_model(model_name)
-    pk = req.GET.getlist("pk", req.GET.getlist("pk[]"))
-    if pk:
-        return JsonResponse({
-            "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
-        })
-    query = req.GET["q"]
-    get_all = False
-    if query == "__GET__":
-        if model.objects.filter(**prefilter).count() <= 100:
-            get_all = True
-        else:
-            return JsonResponse({
-                "results": False,
-            })
-    q = models.Q()
-    pk_obj = None
-    if not get_all:
-        fields = []
-        for field in model._meta.fields:
-            if isinstance(field, models.CharField):
-                fields.append(field.attname)
-
-        for qp in re.split(r"\s+", query):
-            oq = models.Q()
-            for field in fields:
-                oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
-            intval = None
-            try:
-                intval = int(qp)
-            except ValueError:
-                pass
-            try:
-                pk_obj = model.objects.get(pk=intval)
-            except model.DoesNotExist:
-                pass
-            q &= oq
-
+    pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
     res = []
-    if pk_obj:  # pk goes on first
-        res.append(pk_obj)
-    query = model.objects.filter(q, **prefilter)
-    if pk_obj:  # if we already got object by pk, remove it from the rest of the query
-        query = query.exclude(pk=pk_obj.pk)
-    if order_by:
-        query = query.order_by(order_by)
-    count = query.count()
-    for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
-        res.append(obj)
+    if pks:
+        pk2idx = {pk: idx for idx, pk in enumerate(pks)}
+        objs = model.objects.filter(pk__in=pks).select_related()
+        count = objs.count()
+        for obj in objs:
+            res.append(obj)
+        res.sort(key=lambda x: pk2idx[str(x.pk)])
+        # return JsonResponse({
+        #     "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
+        # })
+    else:
+        query = req.GET["q"]
+        get_all = False
+        if query == "__GET__":
+            if model.objects.filter(**prefilter).count() <= 100:
+                get_all = True
+            else:
+                return JsonResponse({
+                    "results": False,
+                })
+        q = models.Q()
+        pk_obj = None
+        if not get_all:
+            fields = []
+            for field in model._meta.fields:
+                if isinstance(field, models.CharField):
+                    fields.append(field.attname)
+
+            for qp in re.split(r"\s+", query):
+                oq = models.Q()
+                for field in fields:
+                    oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
+                intval = None
+                try:
+                    intval = int(qp)
+                except ValueError:
+                    pass
+                try:
+                    pk_obj = model.objects.get(pk=intval)
+                except model.DoesNotExist:
+                    pass
+                q &= oq
+
+        if pk_obj:  # pk goes on first
+            res.append(pk_obj)
+        query = model.objects.filter(q, **prefilter)
+        if pk_obj:  # if we already got object by pk, remove it from the rest of the query
+            query = query.exclude(pk=pk_obj.pk)
+        if order_by:
+            query = query.order_by(order_by)
+        count = query.count()
+        for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
+            res.append(obj)
 
     serializer = req.GET.get("serializer")
     if serializer:
