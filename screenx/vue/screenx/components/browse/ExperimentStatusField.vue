@@ -20,9 +20,10 @@
                             return date.formatDate(e.start, 'DD-MM-YYYY');
                         } else if (d < new Date(e.start)) {
                             d = e.start;
-                        } else {
-                            console.log(d, e.start, d < e.start);
                         }
+                        // else {
+                        //     console.log(d, e.start, d < e.start);
+                        // }
                     }
                     if (d) {
                         return date.formatDate(d, 'DD-MM-YYYY');
