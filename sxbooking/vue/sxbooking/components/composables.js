@@ -123,6 +123,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const {date, time} = scope.timestamp;
         const booked_from = `${date} ${time}`;
         const bfd = new Date(booked_from);
+        console.log(scope);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
         const d = {
@@ -133,7 +134,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         if(!permissions.value.maintain && !permissions.value.book && permissions.value.request){
             d["type"] = "request";
         }
-        d[scope.resource.type] = scope.resource.pk; // device or group
+        // d[scope.resource.type] = scope.resource.pk; // device or group
         data.value = getData(d);
         errors.value = getErrors();
     }
@@ -420,8 +421,11 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     });
 
     const currentResource = computed(function(){
-        const did = data.value.device ? `device-${data.value.device}` : `group-${data.value.group}`;
-        return resMap.value[did].label;
+        if(data.value.device || data.value.group){
+            const did = data.value.device ? `device-${data.value.device}` : `group-${data.value.group}`;
+            return resMap.value[did].label;
+        }
+
     });
 
     function approve(type){
