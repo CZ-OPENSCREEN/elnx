@@ -209,7 +209,7 @@ class FilterMixin(object):
         fields = cls.fulltext_fields or []
         if not fields:
             for f in cls.model._meta.fields:
-                if isinstance(f, models.CharField):
+                if isinstance(f, (models.CharField, models.TextField)):
                     fields.append(f.name)
 
         if mode == "contains":
@@ -345,7 +345,7 @@ class FilterMixin(object):
     def filter(cls, req, name):
         dic = req.GET if req.method == "GET" else req.POST
         params = json.loads(dic.get("params", "{}"))
-        ids = set(cls.get_ids())
+        ids = cls.get_ids()
         f, bfp, data = cls._filter(ids, name, params)
         res = {
             "bfp": bfp
