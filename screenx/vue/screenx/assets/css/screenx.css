@@ -539,36 +539,36 @@ a, .sx-link, .sx-underline{
     background-color: var(--sx-light-gray);
 }
 
+.sx-pattern{
+    background-color: var(--sx-light-gray);
+    background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d2d2d2' fill-opacity='0.7' fill-rule='evenodd'%3E%3Cpath d='M5 0h1L0 6V5zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 .sx-form-section .sx-form-section{
     padding-top: 1rem;
-    /*border: none;*/
     border-top: solid var(--sx-dark-gray) 3px;
     margin-top: 1rem;
     background-color: var(--sx-light-gray);
     background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d2d2d2' fill-opacity='0.7' fill-rule='evenodd'%3E%3Cpath d='M5 0h1L0 6V5zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-.sx-form .q-field{
-    min-width: 150px !important;
-}
-
 .sx-form .q-field--float .q-field__label{
-    background-color: var(--q-primary);
-    color: white !important;
-    border-radius: 2px;
-    padding: 0.25rem 0.5rem;
-    transform: translateY(-75%) scale(0.8) !important;
+    font-weight: 500;
+    color: var(--sx-black);
+    top: 1rem;
 }
 
-.sx-form .q-field__label{
-    left: 0.5rem;
+.sx-form label:has(.q-btn-group) .q-field__control{
+    background-color: transparent;
+    border: none;
+    padding: 0rem !important;
 }
 
-.sx-form .q-field__control{
+.sx-form .q-field__control, .sx-form label.ontology-select .q-field__control{
     background-color: white;
     border: solid var(--sx-gray) 1px;
     border-bottom: none;
-    padding: 0rem 0.5rem;
+    padding: 0rem 0.5rem !important;
     align-items: flex-end;
 }
 

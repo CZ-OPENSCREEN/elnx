@@ -10,11 +10,10 @@
                 <q-btn color="primary" @click="goNext" label="Next >" />
             </div>
         </div>
-        
         <q-calendar-resource
             v-if="currentDay"
             v-model="currentDay"
-            v-model:model-resources="devices"
+            v-model:model-resources="devicesResource"
             resource-key="id" resource-label="label" ref="calendar"
             hour24-format :interval-minutes="60"
             :cell-width="80" bordered @click-time="clickTime"
@@ -35,6 +34,12 @@
                 </template>
             </template>
         </q-calendar-resource>
+
+        <q-page-sticky position="bottom-right" :offset="[18, 18]" v-if="currentDay">
+            <q-btn fab icon="fa fa-plus" color="accent" @click="addBooking">
+                <q-tooltip>Add new booking</q-tooltip>
+            </q-btn>
+          </q-page-sticky>
         
         <q-calendar-month
             v-else :weekdays="[1,2,3,4,5,6,0]"
@@ -111,6 +116,7 @@
                             <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
                             <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
                         </div>
+                        <q-select label="Device" :options="devices" v-model="bookingDevice" option-value="id"></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
@@ -220,6 +226,7 @@
                 devices, urlsPromise, goToday, goNext, goPrev
             } = common(calendar);
 
+
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
@@ -228,6 +235,33 @@
             const {
                 modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
             } = month();
+
+            const devicesResource = computed(function(){
+                const res = [];
+                if(currentDay.value){
+                    for(const device of devices.value){
+                        if(device.type = "device"){
+                            if(hasKey(dayBookings.value, device.id)){
+                                res.push(device)
+                            }
+                        }
+                        else{
+                            const children = [];
+                            for(const gdevice of device.children){
+                                if(hasKey(dayBookings.value, gdevice.id)){
+                                    children.push(gdevice);
+                                }
+                            }
+                            if(children.length || hasKey(dayBookings.value, device.id)){
+                                const grp = {...device, children};
+                                res.push(grp);
+                            }
+                        }
+                    }
+                    dayBookings.value;
+                }
+                return res;
+            });
 
             function clickDay({scope}){
                 currentDay.value = scope.timestamp.date;
@@ -276,10 +310,27 @@
                 }
             });
 
+            const bookingDevice = ref(null);
+
+            function addBooking(){
+                // const cd = currentDay.value;
+                // console.log(cd);
+                // const timestamp = new Date(cd.getYear(), cd.getMonth(), cd.getDay());
+                clickTime({
+                    scope: {
+                        timestamp: {date: currentDay.value, time: "00:00:00"}
+                    }
+                })
+            }
+
+            watch(bookingDevice, function(val){
+                console.log(val);
+            });
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
-                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg,
+                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg, devicesResource, addBooking, bookingDevice,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
