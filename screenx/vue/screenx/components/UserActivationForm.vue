@@ -21,9 +21,11 @@
 
 <script>
     import {toRefs, ref} from "vue";
-    import {Cookies} from "quasar";
+    import {Cookies, Notify} from "quasar";
     import axios from "axios";
     import {form} from "@maddogcz/djangoforms";
+
+    import {urls} from "/src/screenx/utils";
 
     export default {
         props: ["status", "message", "form"],
@@ -42,9 +44,20 @@
                 async function submit(){
                     const fd = new FormData(formEl.value);
                     fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                    const res = await axios.post("", fd);
-                    if(!res.data.status){
-                        errors.value = getErrors(res.data.form.errors);
+                    const res = (await axios.post("", fd)).data;
+                    if(!res.status){
+                        if(res.form){
+                            errors.value = getErrors(res.form.errors);
+                        }
+                        if(res.message){
+                            Notify.create({
+                                message: res.message,
+                                type: "negative",
+                            })
+                        }
+                    }
+                    else{
+                        window.location = await urls("profile");
                     }
                 }
 

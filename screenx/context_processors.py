@@ -37,6 +37,7 @@ class NavItem(abc.ABC):
 
     @property
     def perm(self):
+        print(self.user, self.name, user_view_permission(self.user, name=self.name))
         return user_view_permission(self.user, name=self.name)
 
     @property
