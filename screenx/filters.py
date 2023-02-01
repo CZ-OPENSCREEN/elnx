@@ -209,7 +209,7 @@ class FilterMixin(object):
         fields = cls.fulltext_fields or []
         if not fields:
             for f in cls.model._meta.fields:
-                if isinstance(f, models.CharField):
+                if isinstance(f, (models.CharField, models.TextField)):
                     fields.append(f.name)
 
         if mode == "contains":
@@ -272,6 +272,7 @@ class FilterMixin(object):
     def bool_filter(attr, value):
         f = {f"{attr}": value}
         return f
+
     @classmethod
     def filter_attr_bool(cls, attr, value):
         nf = cls.bool_filter(attr, value)

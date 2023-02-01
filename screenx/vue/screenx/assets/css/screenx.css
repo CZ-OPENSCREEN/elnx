@@ -157,11 +157,13 @@
 
 @font-face {
     font-family: "Rubik";
-    src: url("../fonts/Rubik/Rubik-Regular.ttf");
+    src: url("../fonts/Rubik/Rubik-VariableFont_wght.ttf");
+    font-weight: 300 900;
 }
 
 body{
     font-family:  "Rubik", sans-serif !important;
+    font-weight: 400;
     color: var(--sx-black);
 }
 
@@ -194,7 +196,19 @@ body{
     font-size: 0.9rem;
 }
 
-a, .sx-link{
+.fs-1{
+    font-size: 1rem;
+}
+
+.fs-11{
+    font-size: 1.1rem;
+}
+
+.fs-12{
+    font-size: 1.2rem;
+}
+
+a, .sx-link, .sx-underline{
     color: #333;
     text-decoration: underline;
     text-decoration-color: var(--q-accent);
@@ -204,6 +218,10 @@ a, .sx-link{
 
 .q-list a:not(.sx-link){
     border-bottom: none;
+}
+
+[data-prefix='fad']{
+    --fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1;
 }
 
 #menu{
@@ -246,7 +264,7 @@ a, .sx-link{
 
 .q-table th.sorted{
     background-color: var(--sx-blue);
-    font-weight: bold;
+    font-weight: 500;
     color: white;
 }
 
@@ -269,9 +287,13 @@ a, .sx-link{
     background-color: var(--q-primary);
     color: white;
     text-decoration: none;
-    padding: 0.1rem 0.3rem;
-    border-radius: 2px;
+    padding: 0rem 0.5rem;
+    border-radius: 3px;
     cursor: pointer;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 .sx-tabs .q-tab{
@@ -300,6 +322,7 @@ a, .sx-link{
 
 .sx-id{
     font-size: 0.8rem;
+    font-weight: 500;
     background-color: var(--q-primary);
     border-radius: 2px;
     text-decoration: none;
@@ -349,12 +372,13 @@ a, .sx-link{
     align-items: center;
     font-size: 1.25rem;
     word-break: break-all;
+    font-weight: 400;
 }
 
 .sx-view-title{
     background-color: var(--q-primary);
     color: white;
-    font-weight: bold;
+    font-weight: 500;
     padding: 0.5rem 1rem;
     border-radius: 3px;
     display: flex;
@@ -389,7 +413,7 @@ a, .sx-link{
 }
 
 .sx-badge-label{
-    font-weight: bold;
+    font-weight: 500;
     border-right: solid var(--q-accent) 2px;
     padding-right: 0.25rem;
     margin-right: 0.25rem;
@@ -436,7 +460,7 @@ a, .sx-link{
 }
 
 .sx-label{
-    font-weight: bold;
+    font-weight: 500;
     font-size: 0.7rem;
     color: var(--sx-black);
     text-transform: uppercase;
@@ -451,7 +475,7 @@ a, .sx-link{
 
 .sx-object-title{
     font-size: 1.1rem;
-    font-weight: bold;
+    font-weight: 400;
     display: flex;
     padding: 0.25rem 0rem;
     justify-content: space-between;
@@ -501,6 +525,29 @@ a, .sx-link{
     margin-left: 0.25rem;
 }
 
+.sx-desc{
+    white-space: pre-wrap;
+    line-height: 1.7;
+    font-style: italic;
+    padding: 1rem 1.5rem;
+}
+
+.sx-form-section{
+    padding: 1.5rem;
+    border: solid var(--sx-gray) 1px;
+    border-top: none;
+    background-color: var(--sx-light-gray);
+}
+
+.sx-form-section .sx-form-section{
+    padding-top: 1rem;
+    /*border: none;*/
+    border-top: solid var(--sx-dark-gray) 3px;
+    margin-top: 1rem;
+    background-color: var(--sx-light-gray);
+    background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d2d2d2' fill-opacity='0.7' fill-rule='evenodd'%3E%3Cpath d='M5 0h1L0 6V5zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 .sx-form .q-field{
     min-width: 150px !important;
 }
@@ -513,13 +560,31 @@ a, .sx-link{
     transform: translateY(-75%) scale(0.8) !important;
 }
 
-.sx-form .q-field__control{
-    background-color: var(--sx-light-gray);
+.sx-form .q-field__label{
+    left: 0.5rem;
 }
 
 .sx-form .q-field__control{
+    background-color: white;
+    border: solid var(--sx-gray) 1px;
+    border-bottom: none;
     padding: 0rem 0.5rem;
     align-items: flex-end;
+}
+
+.sx-file-upload .q-field__control{
+    padding: 0rem;
+}
+
+.sx-file-upload .q-field__prepend{
+    padding: 0rem 0.75rem;
+    margin-right: 0.5rem;
+    background-color: var(--sx-blue);
+    color: white;
+}
+
+.sx-file-upload .q-field--with-bottom{
+    margin-bottom: 0px;
 }
 
 .sx-form .q-field--with-bottom{

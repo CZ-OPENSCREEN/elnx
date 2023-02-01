@@ -2,7 +2,7 @@
     <q-dialog @show="onShow">
         <q-card class="scroll">
             <dialog-header><slot name="header"></slot></dialog-header>
-            <q-card-section horizontal>
+            <q-card-section horizontal class="justify-between">
                 <q-card-section>
                     <q-select
                         class="tree-search" bg-color="white"
@@ -42,7 +42,7 @@
                         Loading ontology tree ...
                     </q-inner-loading>
                 </q-card-section>
-                <q-space></q-space>
+                <!-- <q-space></q-space> -->
                 <q-card-section v-if="$slots.selected">
                     <slot name="selected">
                         
