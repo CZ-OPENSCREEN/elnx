@@ -3,15 +3,12 @@ import os
 import tempfile
 import shutil
 import magic
-import pyotp
-import datetime
 
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
 )
-from django.views.generic import TemplateView, View  # , UpdateView
-from django.urls import reverse, reverse_lazy  # , path
-from django.contrib.auth import authenticate, logout, login
+from django.views.generic import View  # , UpdateView
+from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
@@ -19,113 +16,14 @@ from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
 from django.conf import settings
 from django.db.models import Count
-from django.core.mail import send_mail
-from django.utils import timezone
 from taggit import models as tg_models
 
-from . import forms, models as screenx_models
+from . import models as screenx_models
 from .base import ScreenxView
-from screenx import utils
+from . import utils
 
 
 User = get_user_model()
-
-
-class Login(View):
-
-    def post(self, req):
-        username = req.POST["username"]
-        password = req.POST["password"]
-        user = authenticate(req, username=username, password=password)
-        if user and user.twofa:
-            otp = req.POST.get("otp")
-            twofa_method = User.TwofaMethods(user.twofa_method)
-            if otp:
-                otp = otp.replace(" ", "")
-                if twofa_method is User.TwofaMethods.auth:
-                    n = pyotp.TOTP(user.twofa).now()
-                    if otp != n:
-                        return JsonResponse({
-                            "status": False,
-                            "twofa_failed": True
-                        })
-                else:
-                    lv = screenx_models.LoginVerification.objects.filter(
-                        user=user
-                    ).order_by("-created")[0]
-                    if lv.created + datetime.timedelta(minutes=2) < timezone.now():
-                        return JsonResponse({
-                            "status": False,
-                            "twofa_expired": True,
-                        })
-                    if pyotp.HOTP(user.twofa).at(lv.count) != otp:
-                        return JsonResponse({
-                            "status": False,
-                            "twofa_failed": True
-                        })
-            else:
-                resp = {
-                    "status": True,
-                    "twofa_method": twofa_method.name,
-                }
-                if twofa_method is User.TwofaMethods.email:
-                    lv = screenx_models.LoginVerification(user=user)
-                    lv.save()
-                    resp["twofa_expires"] = lv.created + datetime.timedelta(minutes=2)
-                    send_mail(
-                        "ScreenX login",
-                        f"""Your one time password for log into ScreenX is: {
-                            pyotp.HOTP(user.twofa).at(lv.count)
-                        }""",
-                        "login@screenx.cz", [user.email]
-                    )
-                return JsonResponse(resp)
-        if user:
-            login(req, user)
-        return JsonResponse({
-            "status": user is not None,
-        })
-
-    def get(self, req):
-        logout(req)
-        return JsonResponse({
-            "status": True,
-        })
-
-
-class ProfileUpdate(ScreenxView):
-
-    app = "profile"
-    title = "User profile"
-    form_class = forms.UserForm
-    success_url = reverse_lazy("profile")
-
-    def init_data(self):
-        user = self.request.user
-        form = forms.UserForm(instance=user)
-        form.fields["username"].disabled = True
-        form.fields["username"].help_text = ""
-        form.fields["username"].required = False
-        form.fields["email"].disabled = True
-        return {
-            **super().init_data(),
-            "form": forms.ScreenxSerializer(form, True).get_result()
-        }
-
-    def post(self, req):
-        form = forms.UserForm(req.POST, instance=self.request.user)
-        if form.is_valid():
-            usr = form.save()
-            sform = forms.ScreenxSerializer(form).get_result()
-            sform["data"].update(form.twofa_vals(usr))
-            return JsonResponse({
-                "status": True,
-                "form": sform
-            })
-        else:
-            return JsonResponse({
-                "form": forms.ScreenxSerializer(form).get_result()
-            })
 
 
 class BigRequest(View):

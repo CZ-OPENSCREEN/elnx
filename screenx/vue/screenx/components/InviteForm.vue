@@ -35,6 +35,7 @@
                         message: "Invitation E-mail sent",
                         type: "positive",
                     });
+                    error.value = null;
                 }
                 else{
                     if(res.message){
