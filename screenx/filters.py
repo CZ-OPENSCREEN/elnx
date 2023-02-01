@@ -209,7 +209,7 @@ class FilterMixin(object):
         fields = cls.fulltext_fields or []
         if not fields:
             for f in cls.model._meta.fields:
-                if isinstance(f, models.CharField):
+                if isinstance(f, (models.CharField, models.TextField)):
                     fields.append(f.name)
 
         if mode == "contains":

@@ -509,7 +509,7 @@ class UserForm(forms.ModelForm):
             if user.twofa and user.twofa_method == 'auth':
                 res["twofa_authenticator"] = pyotp.TOTP(
                     user.twofa
-                ).provisioning_uri(name=self.instance.username, issuer_name="ScreenX")
+                ).provisioning_uri(name=self.instance.username, issuer_name=settings.SITE_TITLE)
         return res
 
     def __init__(self, *args, **kwargs):
