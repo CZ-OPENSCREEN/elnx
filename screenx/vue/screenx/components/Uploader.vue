@@ -42,7 +42,7 @@
                 </q-item-section>
 
                 <q-item-section>
-                  <q-item-label class="full-width ellipsis">
+                  <q-item-label class="full-width">
                     {{ file.name }}
                   </q-item-label>
                 </q-item-section>
@@ -64,6 +64,7 @@
                         size="30px"
                         color="accent"
                         :value="file.__progress"
+                        :indeterminate="file.__progress >= 0.99"
                     ></q-circular-progress>
                 </q-item-section>
               </q-item>
@@ -190,7 +191,7 @@
                 for(const f of scope.files){
                     scope.removeFile(f);
                 }
-            }
+            },
         },
         watch: {
             modelValue(val){
