@@ -13,13 +13,9 @@
     import {Cookies, Notify} from "quasar";
     import axios from "axios";
 
-    import ProxidrugsTemplate from "/src/ProxidrugsTemplate";
     import {urls} from "/src/screenx/utils";
 
     export default {
-        components: {
-            ProxidrugsTemplate,
-        },
         setup(props){
             const email = ref("");
             const error = ref(null);
