@@ -61,6 +61,7 @@
             {% endif %}
             var USER = {{ user_json|safe }};
             var MESSAGES = {{ messages_js|safe }};
+            var INSTANCE_LABEL = "{{instance_label}}";
             {% if printwes_uri %}
             const PRINTWES_URI = "{{printwes_uri}}";
             {% endif %}

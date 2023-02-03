@@ -109,14 +109,18 @@
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
             <q-card>
-                <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
+                <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
+                <dialog-header>Book on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
                         <div class="flex items-center">
                             <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
                             <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
                         </div>
-                        <q-select label="Device" :options="devices" v-model="bookingDevice" option-value="id"></q-select>
+                        <q-select
+                            v-model="bookingDevice" option-value="id" use-chips multiple options-selected-class="text-accent"
+                            label="Devices" use-input @filter="deviceFilter" :options="deviceOptions"
+                        ></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
@@ -226,7 +230,6 @@
                 devices, urlsPromise, goToday, goNext, goPrev
             } = common(calendar);
 
-
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
@@ -240,7 +243,7 @@
                 const res = [];
                 if(currentDay.value){
                     for(const device of devices.value){
-                        if(device.type = "device"){
+                        if(device.type == "device"){
                             if(hasKey(dayBookings.value, device.id)){
                                 res.push(device)
                             }
@@ -310,7 +313,22 @@
                 }
             });
 
-            const bookingDevice = ref(null);
+            const bookingDevice = ref([]);
+
+            watch(bookingDevice, function(val){
+                const devs = [], groups = [];
+                for(const v of val){
+                    if(v.type == 'device'){
+                        devs.push(v.pk);
+                    }
+                    else{
+                        groups.push(v.pk);
+                    }
+                }
+                bookingData.value.device = devs.join(",");
+                bookingData.value.group = groups.join(",");
+
+            });
 
             function addBooking(){
                 // const cd = currentDay.value;
@@ -323,14 +341,60 @@
                 })
             }
 
-            watch(bookingDevice, function(val){
-                console.log(val);
-            });
+            function deviceItem(d, g=null){
+                let label = d.label;
+                if(d.type == 'group'){
+                    label = `${label} (group)`
+                }
+                else if(g){
+                    label = `${label} (group: ${g.label})`;
+                }
+                return {
+                    id: d.id,
+                    label,
+                    pk: d.pk,
+                    type: d.type,
+                }
+            }
+
+
+            function getDeviceOptions(filter=null){
+                const res = [];
+
+                function fltr(d){
+                    if(filter){
+                        return d.label.toLowerCase().includes(filter.toLowerCase());
+                    }
+                    return true;
+                }
+
+                for(const d of devices.value){
+                    if(fltr(d)){
+                        res.push(deviceItem(d));
+                    }
+                    if(d.children){
+                        for(const ch of d.children){
+                            if(fltr(ch)){
+                                res.push(deviceItem(ch, d));
+                            }
+                        }
+                    }
+                }
+                return res;
+            }
+            const deviceOptions = ref(getDeviceOptions());
+
+            function deviceFilter(val, update){
+                deviceOptions.value = getDeviceOptions(val);
+                update();
+            }
+
 
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
-                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg, devicesResource, addBooking, bookingDevice,
+                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg, devicesResource,
+                addBooking, bookingDevice, deviceOptions, deviceFilter,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
@@ -340,6 +404,6 @@
                 currentMonth
                 
             }
-        }
+        },
     }
 </script>

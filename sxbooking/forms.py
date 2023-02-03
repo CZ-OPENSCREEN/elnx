@@ -6,13 +6,19 @@ from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 
-from screenx.forms import ModelField
+from screenx.forms import ModelField, ModelMultipleField
 from sxassay.models import Device, DeviceGroup
 
 from .models import DeviceBooking
 from .utils import permissions
 
 User = get_user_model()
+
+
+class HiddenInput(forms.HiddenInput):
+
+    def value_from_datadict(self, data, files, name):
+        return data.get(name).split(",")
 
 
 class DeviceBookingForm(forms.ModelForm):
@@ -24,14 +30,14 @@ class DeviceBookingForm(forms.ModelForm):
             "experiment", "project", "type", "period", "repetitions",
         ]
         widgets = {
-            "device": forms.HiddenInput,
-            "group": forms.HiddenInput,
+            "device": HiddenInput,
+            "group": HiddenInput,
             "user": forms.HiddenInput,
         }
 
         field_classes = {
-            "device": ModelField,
-            "group": ModelField,
+            "device": ModelMultipleField,
+            "group": ModelMultipleField,
             "user": ModelField,
             "experiment": ModelField,
             "project": ModelField,
@@ -105,7 +111,7 @@ class DeviceBookingForm(forms.ModelForm):
 
     @property
     def device_group(self):
-        return self.cleaned_data.get("device") or self.cleaned_data["group"]
+        return self.cleaned_data.get("device") or self.cleaned_data.get("group")
 
     def repeat_clean(self):
         """Repeat specific clean method"""

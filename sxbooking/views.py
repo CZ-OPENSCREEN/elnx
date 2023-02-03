@@ -213,7 +213,7 @@ class BookingActions(View):
     def post(self, req):
         form = DeviceBookingForm(req.user, data=req.POST)
         if form.is_valid():
-            form.save()
+            # form.save()
             return JsonResponse({
                 "status": True,
                 "message": "Booking created",

@@ -33,7 +33,6 @@ export function common(calendar){
     function goPrev(){
         calendar.value.prev();
     }
-
     return {
         devices, goToday, goNext, goPrev
     }
@@ -123,7 +122,6 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const {date, time} = scope.timestamp;
         const booked_from = `${date} ${time}`;
         const bfd = new Date(booked_from);
-        console.log(scope);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
         const d = {
