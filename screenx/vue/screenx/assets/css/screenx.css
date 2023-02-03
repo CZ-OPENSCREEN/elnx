@@ -572,7 +572,7 @@ a, .sx-link, .sx-underline{
     align-items: flex-end;
 }
 
-.sx-file-upload .q-field__control{
+.sx-form .sx-file-upload .q-field__control{
     padding: 0rem;
 }
 
