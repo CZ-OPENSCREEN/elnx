@@ -2,12 +2,14 @@ import datetime
 from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 import json
+import pytz
 
 from django.views.generic import View
 from django.http import JsonResponse
 # from django.db.models import Q
 from django.utils import timezone
 from django.core.mail import send_mail
+from django.utils.datastructures import MultiValueDict
 
 from screenx.base import ScreenxView
 from sxassay.models import Device, DeviceGroup
@@ -73,7 +75,8 @@ def get_devices(req):
 class BookingActions(View):
 
     def day_bookings(self, day):
-        date = datetime.datetime.fromisoformat(day).replace(tzinfo=timezone.get_current_timezone())
+        ctz = timezone.get_current_timezone()
+        date = datetime.datetime.fromisoformat(day).replace(tzinfo=ctz)
 
         date_end = date + datetime.timedelta(days=1)
         bookings = DeviceBooking.objects.filter(
@@ -88,6 +91,8 @@ class BookingActions(View):
             "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
             "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions"
         ):
+            bf = bf.astimezone(ctz)
+            bt = bt.astimezone(ctz)
             start_time = bf.time()
             delta = bt - bf
 
@@ -108,8 +113,9 @@ class BookingActions(View):
         return res
 
     def month_bookigs(self, month):
+        ctz = timezone.get_current_timezone()
         date = datetime.datetime.fromisoformat(month).replace(
-            tzinfo=timezone.get_current_timezone()
+            tzinfo=ctz
         )
         sd = date.replace(day=1)
         ed = sd + relativedelta(months=1)
@@ -129,8 +135,9 @@ class BookingActions(View):
         for evt in DeviceBooking.objects.filter(
             booked_from__lt=ed, booked_to__gt=sd, rejected=False,
         ).select_related("device", "group"):
-            # esd = evt.booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
-            evt_day = evt.booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
+            booked_from = evt.booked_from.astimezone(ctz)
+            booked_to = evt.booked_to.astimezone(ctz)
+            evt_day = booked_from.replace(hour=0, minute=0, second=0, microsecond=0)
             bt = BTS(evt.type)
             booked_name = evt.device.name if evt.device else evt.group.name
             while True:
@@ -141,8 +148,8 @@ class BookingActions(View):
                     events[iso_day]["devices"].add(evt.device_id)
                     events[iso_day]["time"] += (
                         (
-                            min(next_day, evt.booked_to)
-                            - max(evt.booked_from, evt_day)
+                            min(next_day, booked_to)
+                            - max(booked_from, evt_day)
                         ).total_seconds() / (60 * 60)
                     )
                 elif bt is BTS.F:
@@ -201,6 +208,12 @@ class BookingActions(View):
 
     def get(self, req):
         day = req.GET.get("day")
+        tz = req.GET.get("timezone")
+
+        if tz:
+            tz = pytz.timezone(tz)
+            loc_dt = tz.localize(datetime.datetime.now())
+            timezone.activate(loc_dt.tzinfo)
         res = []
         if day:
             res = self.day_bookings(day)
@@ -211,18 +224,40 @@ class BookingActions(View):
         return JsonResponse({"bookings": res})
 
     def post(self, req):
-        form = DeviceBookingForm(req.user, data=req.POST)
-        if form.is_valid():
+        forms = []
+        group_ids = []
+        for t in ["group", "device"]:
+            for i in req.POST.get(t).split(","):
+                if i:
+                    print(t, i)
+                    # print(req.POST.__class__)
+                    fd = MultiValueDict({**req.POST, "group": [""], "device": [""], **{t: [i]}})
+                    attrs = {}
+                    if t == "group":
+                        group_ids.append(i)
+                    else:
+                        attrs["group_ids"] = group_ids
+                    form = DeviceBookingForm(req.user, data=fd, **attrs)
+                    if form.is_valid():
+                        forms.append(form)
+                    else:
+                        return JsonResponse({
+                            "form": ScreenxSerializer(form).get_result(),
+                            "status": False,
+                        })
+        # form = DeviceBookingForm(req.user, data=req.POST)
+        # if form.is_valid():
+        for form in forms:
             form.save()
-            return JsonResponse({
-                "status": True,
-                "message": "Booking created",
-            })
-        else:
-            return JsonResponse({
-                "form": ScreenxSerializer(form).get_result(),
-                "status": False,
-            })
+        return JsonResponse({
+            "status": True,
+            "message": "Booking created",
+        })
+        # else:
+        #     return JsonResponse({
+        #         "form": ScreenxSerializer(form).get_result(),
+        #         "status": False,
+        #     })
 
     def put(self, req, booking_id):
         data = utils.parse_request_data(req)

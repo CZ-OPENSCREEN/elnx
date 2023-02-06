@@ -572,13 +572,13 @@ a, .sx-link, .sx-underline{
     align-items: flex-end;
 }
 
-.sx-file-upload .q-field__control{
+.sx-form .sx-file-upload .q-field__control{
     padding: 0rem;
 }
 
-.sx-file-upload .q-field__prepend{
+.sx-file-upload .q-field__before{
     padding: 0rem 0.75rem;
-    margin-right: 0.5rem;
+/*    margin-right: 0.5rem;*/
     background-color: var(--sx-blue);
     color: white;
 }

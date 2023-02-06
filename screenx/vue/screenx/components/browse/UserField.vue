@@ -21,7 +21,7 @@
         setup(props) {
             const {props:ps, roles} = toRefs(props);
             const screeners = computed(() => {
-                return ps.value.value.filter((role) => {return roles.value.includes(role.role)});
+                return ps.value.row.roles.filter((role) => {return roles.value.includes(role.role)});
             });
             return {screeners}
         }

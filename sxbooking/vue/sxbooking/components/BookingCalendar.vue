@@ -109,14 +109,19 @@
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
             <q-card>
-                <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
+                <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
+                <dialog-header>Book on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
                         <div class="flex items-center">
                             <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
                             <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
                         </div>
-                        <q-select label="Device" :options="devices" v-model="bookingDevice" option-value="id"></q-select>
+                        <q-select
+                            v-model="bookingDevice" option-value="id" use-chips multiple options-selected-class="text-accent"
+                            label="Devices" use-input @filter="deviceFilter" :options="deviceOptions" :readonly="Boolean(bookingData.id)"
+                            :error="deviceError !== null" :error-message="deviceError"
+                        ></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
@@ -226,11 +231,11 @@
                 devices, urlsPromise, goToday, goNext, goPrev
             } = common(calendar);
 
-
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
-                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve
+                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
+                deviceOptions, deviceFilter, bookingDevice, deviceError
             } = day(bookingForm, devices, permissions, bookingFormEl);
             const {
                 modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
@@ -240,7 +245,8 @@
                 const res = [];
                 if(currentDay.value){
                     for(const device of devices.value){
-                        if(device.type = "device"){
+                        // console.log(device);
+                        if(device.type == "device"){
                             if(hasKey(dayBookings.value, device.id)){
                                 res.push(device)
                             }
@@ -310,12 +316,11 @@
                 }
             });
 
-            const bookingDevice = ref(null);
-
             function addBooking(){
                 // const cd = currentDay.value;
                 // console.log(cd);
                 // const timestamp = new Date(cd.getYear(), cd.getMonth(), cd.getDay());
+                bookingDevice.value = [];
                 clickTime({
                     scope: {
                         timestamp: {date: currentDay.value, time: "00:00:00"}
@@ -323,23 +328,20 @@
                 })
             }
 
-            watch(bookingDevice, function(val){
-                console.log(val);
-            });
-
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
-                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg, devicesResource, addBooking, bookingDevice,
+                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg, devicesResource,
+                addBooking, bookingDevice, deviceOptions, deviceFilter,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
-                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly,
+                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
                 // month
                 currentMonth
                 
             }
-        }
+        },
     }
 </script>

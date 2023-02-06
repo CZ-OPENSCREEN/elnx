@@ -2,17 +2,23 @@ import datetime
 from dateutil.relativedelta import relativedelta
 
 from django import forms
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 
-from screenx.forms import ModelField
+from screenx.forms import ModelField  # , ModelMultipleField
 from sxassay.models import Device, DeviceGroup
 
 from .models import DeviceBooking
 from .utils import permissions
 
 User = get_user_model()
+
+
+class HiddenInput(forms.HiddenInput):
+
+    def value_from_datadict(self, data, files, name):
+        return data.get(name).split(",")
 
 
 class DeviceBookingForm(forms.ModelForm):
@@ -37,11 +43,12 @@ class DeviceBookingForm(forms.ModelForm):
             "project": ModelField,
         }
 
-    def __init__(self, user=None, repeat="this", *args, **kwargs):
+    def __init__(self, user=None, repeat="this", group_ids=None, *args, **kwargs):
         self.user = user
         self.repeat = repeat
         super().__init__(*args, **kwargs)
         pf = self.fields["period"]
+        self.group_ids = {int(gid) for gid in group_ids or []}
         pf.choices = filter(lambda ch: ch[0], pf.choices)
         pf.initial = "weekly"
 
@@ -105,7 +112,7 @@ class DeviceBookingForm(forms.ModelForm):
 
     @property
     def device_group(self):
-        return self.cleaned_data.get("device") or self.cleaned_data["group"]
+        return self.cleaned_data.get("device") or self.cleaned_data.get("group")
 
     def repeat_clean(self):
         """Repeat specific clean method"""
@@ -144,6 +151,13 @@ class DeviceBookingForm(forms.ModelForm):
                 self.repetitions.append((bf, bt))
             else:
                 self.add_error("repetitions", "Clash with existing event")
+
+    def clean_device(self):
+        device = self.cleaned_data.get("device")
+        if device:
+            if device.group_id in self.group_ids:
+                raise ValidationError("Device in group cannot be booked togehter with whole group")
+        return device
 
     def clean(self):
         perms = permissions(self.user)
@@ -215,7 +229,7 @@ class DeviceBookingForm(forms.ModelForm):
             if exp.project_id != proj.pk:
                 self.add_error("experiment", "Experiment desn't belong to the project")
 
-        if self.instance.pk is None or self.repeat_time_changed:
+        if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
             if(
                 bt is not DeviceBooking.BookingTypes.F  # failure don't check for availabality
                 and not self.check_device_available(

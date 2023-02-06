@@ -1,0 +1,237 @@
+import pyotp
+import datetime
+
+from django.utils import timezone
+from django.views.generic import View
+from django.http import JsonResponse
+from django.urls import reverse, reverse_lazy
+from django import forms as dj_forms
+from django.conf import settings
+from django.contrib.auth import authenticate, logout, login, get_user_model
+from django_registration.exceptions import ActivationError
+from django.contrib.auth.forms import UserCreationForm
+from django.core.mail import send_mail
+from django_registration.backends.activation.views import (
+    ActivationView, RegistrationView as BaseRegistrationView
+)
+
+from . import forms, models as screenx_models
+from .views import ScreenxView
+
+
+User = get_user_model()
+
+
+class Login(View):
+
+    def post(self, req):
+        username = req.POST["username"]
+        password = req.POST["password"]
+        user = authenticate(req, username=username, password=password)
+        if user and user.twofa:
+            otp = req.POST.get("otp")
+            twofa_method = User.TwofaMethods(user.twofa_method)
+            if otp:
+                otp = otp.replace(" ", "")
+                if twofa_method is User.TwofaMethods.auth:
+                    n = pyotp.TOTP(user.twofa).now()
+                    if otp != n:
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_failed": True
+                        })
+                else:
+                    lv = screenx_models.LoginVerification.objects.filter(
+                        user=user
+                    ).order_by("-created")[0]
+                    if lv.created + datetime.timedelta(minutes=2) < timezone.now():
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_expired": True,
+                        })
+                    if pyotp.HOTP(user.twofa).at(lv.count) != otp:
+                        return JsonResponse({
+                            "status": False,
+                            "twofa_failed": True
+                        })
+            else:
+                resp = {
+                    "status": True,
+                    "twofa_method": twofa_method.name,
+                }
+                if twofa_method is User.TwofaMethods.email:
+                    lv = screenx_models.LoginVerification(user=user)
+                    lv.save()
+                    resp["twofa_expires"] = lv.created + datetime.timedelta(minutes=2)
+                    send_mail(
+                        f"{settings.SITE_TITLE} login",
+                        f"""Your one time password for log into {settings.SITE_TITLE} is: {
+                            pyotp.HOTP(user.twofa).at(lv.count)
+                        }""",
+                        settings.DEFAULT_FROM_EMAIL, [user.email]
+                    )
+                return JsonResponse(resp)
+        if user:
+            login(req, user)
+        return JsonResponse({
+            "status": user is not None,
+        })
+
+    def get(self, req):
+        logout(req)
+        return JsonResponse({
+            "status": True,
+        })
+
+
+class ProfileUpdate(ScreenxView):
+
+    app = "profile"
+    title = "User profile"
+    form_class = forms.UserForm
+    success_url = reverse_lazy("profile")
+
+    def init_data(self):
+        user = self.request.user
+        form = forms.UserForm(instance=user)
+        form.fields["username"].disabled = True
+        form.fields["username"].help_text = ""
+        form.fields["username"].required = False
+        form.fields["email"].disabled = True
+        return {
+            **super().init_data(),
+            "form": forms.ScreenxSerializer(form, True).get_result()
+        }
+
+    def post(self, req):
+        form = forms.UserForm(req.POST, instance=self.request.user)
+        if form.is_valid():
+            usr = form.save()
+            sform = forms.ScreenxSerializer(form).get_result()
+            sform["data"].update(form.twofa_vals(usr))
+            return JsonResponse({
+                "status": True,
+                "form": sform
+            })
+        else:
+            return JsonResponse({
+                "form": forms.ScreenxSerializer(form).get_result()
+            })
+
+
+class UserForm(UserCreationForm):
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+
+
+class RegistrationView(BaseRegistrationView):
+
+    def get_email_context(self, activation_key):
+        ret = super().get_email_context(activation_key)
+        ret["activation_url"] = (
+            f"{ret['scheme']}://{ret['site']}{reverse('activate', args=[activation_key])}"
+        )
+        ret["site_name"] = getattr(settings, "SITE_TITLE", "")
+        return ret
+
+
+class ScreenxActivationView(ScreenxView):
+
+    def init_data(self):
+        # rv = RegistrationView(request=self.request)
+        # print(rv.get_activation_key(User.objects.get(username="test")))
+
+        av = ActivationView(request=self.request)
+        try:
+            username = av.validate_key(self.activation_key)
+            if not username:
+                raise ActivationError(
+                    ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated"
+                )
+            return {
+                **super().init_data(),
+                "form": forms.ScreenxSerializer(UserForm()).get_result(),
+                "status": True,
+            }
+        except Exception as err:
+            return {
+                **super().init_data(),
+                "status": False,
+                "message": str(err.args[0])
+            }
+
+    def get(self, req, activation_key):
+        self.activation_key = activation_key
+        return super().get(req)
+
+    def post(self, req, activation_key):
+        form = UserForm(req.POST)
+        if form.is_valid():
+            try:
+                av = ActivationView(request=self.request)
+                user = av.activate(activation_key=activation_key)
+                user.username = form.cleaned_data["username"]
+                user.set_password(form.cleaned_data["password1"])
+                user.save()
+                login(req, user)
+                return JsonResponse({
+                    "status": True,
+                })
+            except ActivationError as e:
+                return JsonResponse({
+                    "status": False,
+                    "message": str(e.args[0]),
+                })
+
+        else:
+            return JsonResponse({
+                "status": False,
+                "form": forms.ScreenxSerializer(form).get_result(),
+            })
+
+
+class UserInviteForm(dj_forms.ModelForm):
+
+    class Meta(UserForm.Meta):
+        model = User
+        fields = ("username", "email")
+
+    def clean_email(self):
+        mail = self.cleaned_data["email"]
+        if not mail:
+            self.add_error(
+                "email",
+                self.fields["email"].error_messages["required"]
+            )
+        return mail
+
+
+class ScreenxInviteView(ScreenxView):
+
+    def post(self, req):
+        mail = req.POST.get("email")
+        form = UserInviteForm({
+            "email": mail,
+            "username": f"__TEMP_{mail}"[:160],
+        })
+        try:
+            User.objects.get(email=mail)
+            return JsonResponse({
+                "status": False,
+                "message": "User with this E-mail already exists",
+            })
+        except User.DoesNotExist:
+            pass
+        if form.is_valid():
+            rv = RegistrationView(request=req)
+            rv.register(form)
+        else:
+            return JsonResponse({
+                "status": False,
+                "errors": form.errors
+            })
+
+        return JsonResponse({
+            "status": True,
+        })

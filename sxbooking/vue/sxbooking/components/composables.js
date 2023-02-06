@@ -33,7 +33,6 @@ export function common(calendar){
     function goPrev(){
         calendar.value.prev();
     }
-
     return {
         devices, goToday, goNext, goPrev
     }
@@ -55,6 +54,7 @@ export function month(){
         const res = await axios.get(actionUrl.value, {
             params: {
                 month,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
         });
 
@@ -74,8 +74,9 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
+    const deviceError = ref(null);
 
-    const {data, errors, fieldCfg, getData, getErrors} = form(
+    const {data, errors, fieldCfg, getData, getErrors: _getErrors} = form(
         bookingForm,
         function(name, field, cfg){
             if(readonly.value){
@@ -83,6 +84,21 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
             }
         }
     );
+
+    function getErrors(e){
+        const res = _getErrors(e);
+        let de = null;
+        if(e){
+            const errs = []
+            errs.push(...(e.device || []))
+            errs.push(...(e.group || []))
+            if(errs.length){
+                de = errs.join("; ");
+            }
+        }
+        deviceError.value = de;
+        return res;
+    }
     const user = data.value.user;
     let currentEdit;
     data.value = null;
@@ -99,6 +115,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const res = await axios.get(actionUrl.value, {
             params: {
                 day,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
         });
 
@@ -123,7 +140,6 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const {date, time} = scope.timestamp;
         const booked_from = `${date} ${time}`;
         const bfd = new Date(booked_from);
-        console.log(scope);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
         const d = {
@@ -136,6 +152,8 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         }
         // d[scope.resource.type] = scope.resource.pk; // device or group
         data.value = getData(d);
+        bookingDevice.value = [deviceItem(resMap.value[scope.resource.id])];
+        // console.log(data.value);
         errors.value = getErrors();
     }
 
@@ -377,7 +395,8 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
             ...evt,
         };
         const resource = resMap.value[event.resource];
-        d[resource.type] = resource.pk; // device or group
+        bookingDevice.value = [deviceItem(resource)];
+        // d[resource.type] = resource.pk; // device or group
         
         data.value = getData(d);
         errors.value = getErrors();
@@ -444,8 +463,76 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         handleResponse(resp);
     }
 
+    const bookingDevice = ref([]);
+
+    function deviceItem(d, g=null){
+        let label = d.label;
+        if(d.type == 'group'){
+            label = `${label} (group)`
+        }
+        else if(g){
+            label = `${label} (group: ${g.label})`;
+        }
+        return {
+            id: d.id,
+            label,
+            pk: d.pk,
+            type: d.type,
+        }
+    }
+
+
+    function getDeviceOptions(filter=null){
+        const res = [];
+
+        function fltr(d){
+            if(filter){
+                return d.label.toLowerCase().includes(filter.toLowerCase());
+            }
+            return true;
+        }
+
+        for(const d of devices.value){
+            if(fltr(d)){
+                res.push(deviceItem(d));
+            }
+            if(d.children){
+                for(const ch of d.children){
+                    if(fltr(ch)){
+                        res.push(deviceItem(ch, d));
+                    }
+                }
+            }
+        }
+        return res;
+    }
+    const deviceOptions = ref(getDeviceOptions());
+
+    function deviceFilter(val, update){
+        deviceOptions.value = getDeviceOptions(val);
+        update();
+    }
+
+     watch(bookingDevice, function(val){
+        if(!data.value){
+            return;
+        }
+        const devs = [], groups = [];
+        for(const v of val){
+            if(v.type == 'device'){
+                devs.push(v.pk);
+            }
+            else{
+                groups.push(v.pk);
+            }
+        }
+        data.value.device = devs.join(",");
+        data.value.group = groups.join(",");
+
+    }, {immediate: true});
+
     return {
         modelValue, events, getBookings, data, fieldCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
-        currentResource, eventColor, readonly, approve
+        currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError
     }
 }
