@@ -49,7 +49,6 @@
         computed: {
             inputValue() {
                 try {
-                    console.log(this.modelValue);
                     return new Date(this.modelValue).toISOString();
                 } catch (e) {
                     return "";

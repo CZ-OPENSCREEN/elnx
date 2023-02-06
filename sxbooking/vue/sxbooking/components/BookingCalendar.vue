@@ -119,7 +119,8 @@
                         </div>
                         <q-select
                             v-model="bookingDevice" option-value="id" use-chips multiple options-selected-class="text-accent"
-                            label="Devices" use-input @filter="deviceFilter" :options="deviceOptions"
+                            label="Devices" use-input @filter="deviceFilter" :options="deviceOptions" :readonly="Boolean(bookingData.id)"
+                            :error="deviceError !== null" :error-message="deviceError"
                         ></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
@@ -233,7 +234,8 @@
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
-                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve
+                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
+                deviceOptions, deviceFilter, bookingDevice, deviceError
             } = day(bookingForm, devices, permissions, bookingFormEl);
             const {
                 modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
@@ -243,6 +245,7 @@
                 const res = [];
                 if(currentDay.value){
                     for(const device of devices.value){
+                        // console.log(device);
                         if(device.type == "device"){
                             if(hasKey(dayBookings.value, device.id)){
                                 res.push(device)
@@ -313,82 +316,17 @@
                 }
             });
 
-            const bookingDevice = ref([]);
-
-            watch(bookingDevice, function(val){
-                const devs = [], groups = [];
-                for(const v of val){
-                    if(v.type == 'device'){
-                        devs.push(v.pk);
-                    }
-                    else{
-                        groups.push(v.pk);
-                    }
-                }
-                bookingData.value.device = devs.join(",");
-                bookingData.value.group = groups.join(",");
-
-            });
-
             function addBooking(){
                 // const cd = currentDay.value;
                 // console.log(cd);
                 // const timestamp = new Date(cd.getYear(), cd.getMonth(), cd.getDay());
+                bookingDevice.value = [];
                 clickTime({
                     scope: {
                         timestamp: {date: currentDay.value, time: "00:00:00"}
                     }
                 })
             }
-
-            function deviceItem(d, g=null){
-                let label = d.label;
-                if(d.type == 'group'){
-                    label = `${label} (group)`
-                }
-                else if(g){
-                    label = `${label} (group: ${g.label})`;
-                }
-                return {
-                    id: d.id,
-                    label,
-                    pk: d.pk,
-                    type: d.type,
-                }
-            }
-
-
-            function getDeviceOptions(filter=null){
-                const res = [];
-
-                function fltr(d){
-                    if(filter){
-                        return d.label.toLowerCase().includes(filter.toLowerCase());
-                    }
-                    return true;
-                }
-
-                for(const d of devices.value){
-                    if(fltr(d)){
-                        res.push(deviceItem(d));
-                    }
-                    if(d.children){
-                        for(const ch of d.children){
-                            if(fltr(ch)){
-                                res.push(deviceItem(ch, d));
-                            }
-                        }
-                    }
-                }
-                return res;
-            }
-            const deviceOptions = ref(getDeviceOptions());
-
-            function deviceFilter(val, update){
-                deviceOptions.value = getDeviceOptions(val);
-                update();
-            }
-
 
             return {
                 // local
@@ -399,7 +337,7 @@
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
-                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly,
+                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
                 // month
                 currentMonth
                 
