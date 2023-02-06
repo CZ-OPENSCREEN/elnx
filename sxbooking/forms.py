@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 
-from screenx.forms import ModelField, ModelMultipleField
+from screenx.forms import ModelField  # , ModelMultipleField
 from sxassay.models import Device, DeviceGroup
 
 from .models import DeviceBooking
@@ -30,14 +30,14 @@ class DeviceBookingForm(forms.ModelForm):
             "experiment", "project", "type", "period", "repetitions",
         ]
         widgets = {
-            "device": HiddenInput,
-            "group": HiddenInput,
+            "device": forms.HiddenInput,
+            "group": forms.HiddenInput,
             "user": forms.HiddenInput,
         }
 
         field_classes = {
-            "device": ModelMultipleField,
-            "group": ModelMultipleField,
+            "device": ModelField,
+            "group": ModelField,
             "user": ModelField,
             "experiment": ModelField,
             "project": ModelField,
@@ -168,6 +168,7 @@ class DeviceBookingForm(forms.ModelForm):
         try:
             duration = d.get("duration")
             booked_from = d["booked_from"]
+            print(booked_from)
             booked_to = None
             if duration:
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])

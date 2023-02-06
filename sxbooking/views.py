@@ -8,6 +8,7 @@ from django.http import JsonResponse
 # from django.db.models import Q
 from django.utils import timezone
 from django.core.mail import send_mail
+from django.utils.datastructures import MultiValueDict
 
 from screenx.base import ScreenxView
 from sxassay.models import Device, DeviceGroup
@@ -88,6 +89,7 @@ class BookingActions(View):
             "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
             "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions"
         ):
+            print(bf, timezone.now())
             start_time = bf.time()
             delta = bt - bf
 
@@ -211,18 +213,34 @@ class BookingActions(View):
         return JsonResponse({"bookings": res})
 
     def post(self, req):
-        form = DeviceBookingForm(req.user, data=req.POST)
-        if form.is_valid():
-            # form.save()
-            return JsonResponse({
-                "status": True,
-                "message": "Booking created",
-            })
-        else:
-            return JsonResponse({
-                "form": ScreenxSerializer(form).get_result(),
-                "status": False,
-            })
+        forms = []
+        for t in ["device", "group"]:
+            for i in req.POST.get(t).split(","):
+                if i:
+                    # print(req.POST.__class__)
+                    fd = MultiValueDict({**req.POST, "group": [""], "device": [""], **{t: [i]}})
+                    print(fd)
+                    form = DeviceBookingForm(req.user, data=fd)
+                    if form.is_valid():
+                        forms.append(form)
+                    else:
+                        return JsonResponse({
+                            "form": ScreenxSerializer(form).get_result(),
+                            "status": False,
+                        })
+        # form = DeviceBookingForm(req.user, data=req.POST)
+        # if form.is_valid():
+        for form in forms:
+            form.save()
+        return JsonResponse({
+            "status": True,
+            "message": "Booking created",
+        })
+        # else:
+        #     return JsonResponse({
+        #         "form": ScreenxSerializer(form).get_result(),
+        #         "status": False,
+        #     })
 
     def put(self, req, booking_id):
         data = utils.parse_request_data(req)
