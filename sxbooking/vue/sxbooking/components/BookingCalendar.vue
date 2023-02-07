@@ -123,9 +123,11 @@
                             :error="deviceError !== null" :error-message="deviceError"
                         ></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
-                        <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
-                        <!-- <q-select v-bind="fieldCfg('type')" v-show="typeOptions.length > 1" :options="typeOptions"></q-select> -->
-                        <input type="hidden" v-bind="hiddenTypeCfg" v-else>
+                        <!-- <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select> -->
+                        <!-- <q-select v-bind="typeCfg" v-show="typeCfg.options.length > 1"></q-select> -->
+                        <!-- <q-select v-bind="fieldCfg('type')" v-show="fieldCfg('type').options.length > 1"></q-select> -->
+                        <q-select v-bind="fields.type" v-show="fields.type.options.length > 1"></q-select>
+                        <!-- <input type="hidden" v-bind="hiddenTypeCfg" v-else> -->
                         <date-time-input v-bind="fieldCfg('booked_from')"></date-time-input>
                         <date-time-input :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fieldCfg('booked_to')">
                             <template #after v-if="!readonly">
@@ -146,7 +148,8 @@
                                     </q-btn>
                                 </template>
                             </q-input>
-                            <q-input :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fieldCfg('label')"></q-input>
+                            <!-- <q-input :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fieldCfg('label')"></q-input> -->
+                            <q-input :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fields.label"></q-input>
                         </div>
                         <template v-if="['booking', 'request'].indexOf(bookingData.type) >= 0">
                             <model-autocomplete v-bind="fieldCfg('project')"></model-autocomplete>
@@ -234,7 +237,7 @@
 
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
-                data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
+                data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
                 deviceOptions, deviceFilter, bookingDevice, deviceError
             } = day(bookingForm, devices, permissions, bookingFormEl);
@@ -311,12 +314,12 @@
                 return date.replaceAll("/", "-") > bookingData.value.booked_from;
             }
 
-            const hiddenTypeCfg = computed(function(){
-                const res = fieldCfg('type');
-                return {
-                    name: res.name, value: res.modelValue,
-                }
-            });
+            // const hiddenTypeCfg = computed(function(){
+            //     const res = fieldCfg('type');
+            //     return {
+            //         name: res.name, value: res.modelValue,
+            //     }
+            // });
 
             function addBooking(){
                 // const cd = currentDay.value;
@@ -333,15 +336,24 @@
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
-                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg, devicesResource,
-                addBooking, bookingDevice, deviceOptions, deviceFilter,
+                experimentPrefilter, duration, useEndDate, dateLimit, /*hiddenTypeCfg,*/ devicesResource,
+                addBooking, bookingDevice, deviceOptions, deviceFilter, //typeCfg: ref(fieldCfg("type")),
+                fields: fieldsCfg(),
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
                 // month
-                currentMonth
+                currentMonth,
+                // test: ref({
+                //     type: computed(function(){
+                //         return fieldCfg('type');
+                //     }),
+                //     label: computed(function(){
+                //         return fieldCfg('label')
+                //     }),
+                // })
                 
             }
         },

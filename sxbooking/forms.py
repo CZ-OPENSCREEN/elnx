@@ -51,6 +51,14 @@ class DeviceBookingForm(forms.ModelForm):
         self.group_ids = {int(gid) for gid in group_ids or []}
         pf.choices = filter(lambda ch: ch[0], pf.choices)
         pf.initial = "weekly"
+        btype = self.fields["type"]
+        btype2perm = {
+            "booking": "book", "request": "request",
+            "maintenance": "administrate", "failure": "administrate"
+        }
+        if user:
+            perms = permissions(user)
+            btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
 
     duration = forms.FloatField(
         label="Duration [hours]", initial=2, min_value=0.5, max_value=48, required=False
