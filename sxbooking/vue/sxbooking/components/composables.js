@@ -150,10 +150,13 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         if(!permissions.value.maintain && !permissions.value.book && permissions.value.request){
             d["type"] = "request";
         }
-        // d[scope.resource.type] = scope.resource.pk; // device or group
         data.value = getData(d);
-        bookingDevice.value = [deviceItem(resMap.value[scope.resource.id])];
-        // console.log(data.value);
+        if(scope.resource){
+            bookingDevice.value = [deviceItem(resMap.value[scope.resource.id])];
+        }
+        else{
+            bookingDevice.value = [];
+        }
         errors.value = getErrors();
     }
 
@@ -267,13 +270,17 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     }
 
     function getStyle(event){
-        return {
+        const ret = {
             position: 'absolute',
             background: 'white',
             left: `${event.left}px`,
             width: `${event.width}px`,
             top: '6px',
+        };
+        if(event.event.type == "groupSpan"){
+            ret["pointer-events"] = "none";
         }
+        return ret;
     }
 
     function eventColor(event){
