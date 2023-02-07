@@ -82,10 +82,11 @@ class DeviceBookingForm(forms.ModelForm):
                 if not gavail:
                     return False
         q = DeviceBooking.objects.filter(
-            booked_from__lt=tto, booked_to__gt=tfrom, **fltr
+            booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, **fltr
         )
         if exclude:
             q = q.exclude(**exclude)
+        print(obj, tfrom, tto, fltr, exclude, q)
         return q.count() == 0
 
     def convert_period(self):
@@ -160,6 +161,10 @@ class DeviceBookingForm(forms.ModelForm):
         return device
 
     def clean(self):
+        if not self.device_group:
+            self.add_error(
+                "device", self.fields["device"].error_messages["required"]
+            )
         perms = permissions(self.user)
         if self.cleaned_data["type"] == 'book' and not perms["book"]:
             raise PermissionDenied()
@@ -210,7 +215,7 @@ class DeviceBookingForm(forms.ModelForm):
         if self.cleaned_data["user"] and not perms["change_user"]:
             raise PermissionDenied()
 
-        if bt is booking_type and not proj:
+        if bt in (booking_type, DBT.R) and not proj:
             self.add_error("project", self.fields["project"].error_messages["required"])
 
         if d["repeat"]:
@@ -233,7 +238,8 @@ class DeviceBookingForm(forms.ModelForm):
             if(
                 bt is not DeviceBooking.BookingTypes.F  # failure don't check for availabality
                 and not self.check_device_available(
-                    self.device_group, booked_from, booked_to, {"pk": self.instance.pk}
+                    self.device_group, booked_from, booked_to, {"pk": self.instance.pk},
+                    group_check=bt is not DBT.R
                 )
             ):
                 self.add_error("booked_from", "Device is not available for this time")

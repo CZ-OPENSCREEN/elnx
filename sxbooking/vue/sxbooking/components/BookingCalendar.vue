@@ -124,6 +124,7 @@
                         ></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
                         <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
+                        <!-- <q-select v-bind="fieldCfg('type')" v-show="typeOptions.length > 1" :options="typeOptions"></q-select> -->
                         <input type="hidden" v-bind="hiddenTypeCfg" v-else>
                         <date-time-input v-bind="fieldCfg('booked_from')"></date-time-input>
                         <date-time-input :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fieldCfg('booked_to')">
@@ -139,7 +140,7 @@
                                 v-if="!useEndDate"
                                 v-bind="fieldCfg('duration')" step="0.5" class="col-6"
                             >
-                                <template #before v-if="bookingData.type != 'booking' && !readonly">
+                                <template #before v-if="!readonly">
                                     <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
                                         <q-tooltip>Switch duration / end date</q-tooltip>
                                     </q-btn>
@@ -147,7 +148,7 @@
                             </q-input>
                             <q-input :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fieldCfg('label')"></q-input>
                         </div>
-                        <template v-if="bookingData.type == 'booking'">
+                        <template v-if="['booking', 'request'].indexOf(bookingData.type) >= 0">
                             <model-autocomplete v-bind="fieldCfg('project')"></model-autocomplete>
                             <model-autocomplete
                                 :disable="!bookingData.project?.value" v-bind="fieldCfg('experiment')"
@@ -166,7 +167,7 @@
                             </div>
                         </div>
                         <div class="flex justify-between q-mt-lg">
-                            <div v-if="bookingData.type == 'request' && permissions.approve">
+                            <div v-if="bookingData.type == 'request' && permissions.approve && bookingData.id">
                                 <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
                                     <q-tooltip>Approve</q-tooltip>
                                 </q-btn>
@@ -302,7 +303,8 @@
             });
 
             const useEndDate = computed(function(){
-                return bookingData.value.type != "booking" && !duration.value;
+                // return bookingData.value.type != "booking" && !duration.value;
+                return !duration.value;
             });
 
             function dateLimit(date){

@@ -229,8 +229,6 @@ class BookingActions(View):
         for t in ["group", "device"]:
             for i in req.POST.get(t).split(","):
                 if i:
-                    print(t, i)
-                    # print(req.POST.__class__)
                     fd = MultiValueDict({**req.POST, "group": [""], "device": [""], **{t: [i]}})
                     attrs = {}
                     if t == "group":
@@ -247,6 +245,13 @@ class BookingActions(View):
                         })
         # form = DeviceBookingForm(req.user, data=req.POST)
         # if form.is_valid():
+        if not forms:
+            form = DeviceBookingForm(req.user, data=req.POST)
+            form.is_valid()
+            return JsonResponse({
+                "form": ScreenxSerializer(form).get_result(),
+                "status": False,
+            })
         for form in forms:
             form.save()
         return JsonResponse({
@@ -265,7 +270,7 @@ class BookingActions(View):
         repeat = data.get("repeating", "this")
         try:
             instance = DeviceBooking.objects.get(pk=booking_id)
-            form = DeviceBookingForm(req.user, repeat, data, instance=instance)
+            form = DeviceBookingForm(req.user, repeat, data=data, instance=instance)
             if form.is_valid():
                 form.save()
                 return JsonResponse({
