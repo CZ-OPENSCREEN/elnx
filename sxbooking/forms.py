@@ -94,7 +94,6 @@ class DeviceBookingForm(forms.ModelForm):
         )
         if exclude:
             q = q.exclude(**exclude)
-        print(obj, tfrom, tto, fltr, exclude, q)
         return q.count() == 0
 
     def convert_period(self):
