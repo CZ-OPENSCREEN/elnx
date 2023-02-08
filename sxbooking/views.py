@@ -31,6 +31,7 @@ class BookingView(ScreenxView):
             **super().init_data(),
             "bookingForm": ScreenxSerializer(
                 DeviceBookingForm(
+                    self.request.user,
                     initial={
                         "user": self.request.user.pk,
                         "period": "weekly",

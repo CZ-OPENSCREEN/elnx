@@ -76,7 +76,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     const readonly = ref(false);
     const deviceError = ref(null);
 
-    const {data, errors, fieldCfg, getData, getErrors: _getErrors} = form(
+    const {data, errors, fieldCfg, getData, getErrors: _getErrors, fieldsCfg} = form(
         bookingForm,
         function(name, field, cfg){
             if(readonly.value){
@@ -539,7 +539,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     }, {immediate: true});
 
     return {
-        modelValue, events, getBookings, data, fieldCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
+        modelValue, events, getBookings, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
         currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError
     }
 }

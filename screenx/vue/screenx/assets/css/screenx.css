@@ -555,6 +555,12 @@ a, .sx-link, .sx-underline{
 .sx-form .q-field--float .q-field__label{
     font-weight: 500;
     color: var(--sx-black);
+/*    top: 1rem;*/
+}
+
+.sx-form .q-field--float:not(.q-field--dense) .q-field__label{
+    /*font-weight: 500;
+    color: var(--sx-black);*/
     top: 1rem;
 }
 
@@ -569,7 +575,7 @@ a, .sx-link, .sx-underline{
     border: solid var(--sx-gray) 1px;
     border-bottom: none;
     padding: 0rem 0.5rem !important;
-    align-items: flex-end;
+/*    align-items: flex-end;*/
 }
 
 .sx-form .sx-file-upload .q-field__control{
