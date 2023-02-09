@@ -4,12 +4,15 @@ from dateutil.relativedelta import relativedelta
 import json
 import pytz
 
+from django.conf import settings
 from django.views.generic import View
 from django.http import JsonResponse
-# from django.db.models import Q
+from django.db.models import Q
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.utils.datastructures import MultiValueDict
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 
 from screenx.base import ScreenxView
 from sxassay.models import Device, DeviceGroup
@@ -19,6 +22,9 @@ from screenx import utils
 from .models import DeviceBooking
 from .forms import DeviceBookingForm
 from .utils import permissions
+
+
+User = get_user_model()
 
 
 class BookingView(ScreenxView):
@@ -74,6 +80,9 @@ def get_devices(req):
 
 
 class BookingActions(View):
+
+    booking_admin_permission = "administerate_booking"
+    dfmt = "%Y-%m-%d %H:%M"
 
     def day_bookings(self, day):
         ctz = timezone.get_current_timezone()
@@ -192,13 +201,16 @@ class BookingActions(View):
                     obj.rejected = True
                 obj.save()
             d = booking.device.name if booking.device else booking.group.name
-            dfmt = "%Y-%m-%d %H:%M"
             send_mail(
                 f"ScreenX device booking: {'Approved' if type else 'Rejected'}",
                 " ".join([
                     f"Your reservation of {d} on",
-                    f"{booking.booked_from.strftime(dfmt)} - {booking.booked_to.strftime(dfmt)}",
-                    f"repeated {booking.repetitions}x {booking.peiod}"
+                    f"""{
+                        booking.booked_from.strftime(cls.dfmt)
+                    } - {
+                        booking.booked_to.strftime(cls.dfmt)
+                    }""",
+                    f"repeated {booking.repetitions}x {booking.period}"
                     if booking.repetitions > 1 else "",
                     f" was {'APPROVED' if type else 'REJECTED'}.",
                 ]),
@@ -223,6 +235,12 @@ class BookingActions(View):
             res = self.month_bookigs(month)
 
         return JsonResponse({"bookings": res})
+
+    def get_booking_admins(self):
+        perm = Permission.objects.get(codename=self.booking_admin_permission)
+        return User.objects.filter(
+            Q(groups__permissions=perm) | Q(user_permissions=perm)
+        ).distinct()
 
     def post(self, req):
         forms = []
@@ -253,8 +271,28 @@ class BookingActions(View):
                 "form": ScreenxSerializer(form).get_result(),
                 "status": False,
             })
+        booking_admins = None
         for form in forms:
-            form.save()
+
+            obj = form.save()
+            if obj.BookingTypes(obj.type) is obj.BookingTypes.R:
+                if not booking_admins:
+                    booking_admins = self.get_booking_admins()
+                    mails = [a.email for a in booking_admins if a.email]
+                    if mails:
+                        send_mail(
+                            f"{settings.SITE_TITLE}: Resolve booking request",
+                            " ".join([
+                                f"{obj.user.username} requests booking",
+                                f"of {obj.device or obj.group}",
+                                f"on {obj.booked_from} - {obj.booked_to}",
+                                f"repeated {obj.repetitions}x {obj.period}"
+                                if obj.repetitions > 1 else "",
+                            ]),
+                            "booking@screenx.cz",
+                            mails,
+                        )
+
         return JsonResponse({
             "status": True,
             "message": "Booking created",
