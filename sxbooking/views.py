@@ -11,8 +11,10 @@ from django.db.models import Q
 from django.utils import timezone
 from django.core.mail import send_mail
 from django.utils.datastructures import MultiValueDict
+from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.template.loader import render_to_string
 
 from screenx.base import ScreenxView
 from sxassay.models import Device, DeviceGroup
@@ -33,7 +35,7 @@ class BookingView(ScreenxView):
     app = "booking"
 
     def init_data(self):
-        return {
+        ret = {
             **super().init_data(),
             "bookingForm": ScreenxSerializer(
                 DeviceBookingForm(
@@ -46,6 +48,14 @@ class BookingView(ScreenxView):
             ).get_result(),
             "permissions": permissions(self.request.user)
         }
+
+        day = self.request.GET.get("day")
+        month = self.request.GET.get("month")
+        if day:
+            ret["initDay"] = day
+        elif month:
+            ret["initMonth"] = month
+        return ret
 
 
 def get_devices(req):
@@ -182,8 +192,7 @@ class BookingActions(View):
             de["devices"] = list(de["devices"])
         return events
 
-    @classmethod
-    def approve(cls, booking, type):
+    def approve(self, booking, type):
         BTS = DeviceBooking.BookingTypes
         objs = []
         if BTS(booking.type) is BTS.R:
@@ -200,24 +209,87 @@ class BookingActions(View):
                 else:
                     obj.rejected = True
                 obj.save()
-            d = booking.device.name if booking.device else booking.group.name
-            send_mail(
-                f"ScreenX device booking: {'Approved' if type else 'Rejected'}",
-                " ".join([
-                    f"Your reservation of {d} on",
-                    f"""{
-                        booking.booked_from.strftime(cls.dfmt)
-                    } - {
-                        booking.booked_to.strftime(cls.dfmt)
-                    }""",
-                    f"repeated {booking.repetitions}x {booking.period}"
-                    if booking.repetitions > 1 else "",
-                    f" was {'APPROVED' if type else 'REJECTED'}.",
-                ]),
-                "booking@screenx.cz",
-                [booking.user.email]
-
+            # d = booking.device.name if booking.device else booking.group.name
+            self.send_mail(
+                [booking.user.email], booking, "booking_request_resolved",
+                {"type": type}
             )
+            # send_mail(
+            #     f"ScreenX device booking: {'Approved' if type else 'Rejected'}",
+            #     " ".join([
+            #         f"Your reservation of {d} on",
+            #         f"""{
+            #             booking.booked_from.strftime(cls.dfmt)
+            #         } - {
+            #             booking.booked_to.strftime(cls.dfmt)
+            #         }""",
+            #         f"repeated {booking.repetitions}x {booking.period}"
+            #         if booking.repetitions > 1 else "",
+            #         f" was {'APPROVED' if type else 'REJECTED'}.",
+            #     ]),
+            #     "booking@screenx.cz",
+            #     [booking.user.email]
+
+            # )
+
+    def get_email_context(self, booking):
+        req = self.request
+        day = booking.booked_from.strftime("%Y-%m-%d")
+        link = (
+            f'{req.scheme}://{req.get_host()}'
+            f'{reverse("booking:calendar")}?day={day}'
+        )
+        user = booking.user
+        uname = user.username
+        if user.last_name:
+            names = [user.last_name]
+            if user.first_name:
+                names.insert(0, user.first_name)
+            uname = " ".join(names)
+
+        return {
+            "user": user,
+            "device": booking.device,
+            "group": booking.group,
+            "booking_name": (booking.device or booking.group).name,
+            "date": {
+                "from": booking.booked_from,
+                "to": booking.booked_to,
+            },
+            "booking": booking,
+            "link": link,
+            "html": False,
+            "site_title": settings.SITE_TITLE,
+            "user_name": uname,
+        }
+
+    def send_mail(self, to, booking, template_basename, extra_context=None):
+        context = self.get_email_context(booking)
+        if extra_context:
+            context.update(extra_context)
+
+        subject = message = render_to_string(
+            template_name=f"email/{template_basename}_subject.txt",
+            context=context,
+            request=self.request,
+        )
+
+        message = render_to_string(
+            template_name=f"email/{template_basename}_body.txt",
+            context=context,
+            request=self.request,
+        )
+
+        message_html = render_to_string(
+            template_name=f"email/{template_basename}_body.txt",
+            context={**context, "html": True},
+            request=self.request,
+        )
+
+        send_mail(
+            subject, message,
+            "booking@screenx.cz", to, html_message=message_html
+        )
 
     def get(self, req):
         day = req.GET.get("day")
@@ -280,18 +352,7 @@ class BookingActions(View):
                     booking_admins = self.get_booking_admins()
                     mails = [a.email for a in booking_admins if a.email]
                     if mails:
-                        send_mail(
-                            f"{settings.SITE_TITLE}: Resolve booking request",
-                            " ".join([
-                                f"{obj.user.username} requests booking",
-                                f"of {obj.device or obj.group}",
-                                f"on {obj.booked_from} - {obj.booked_to}",
-                                f"repeated {obj.repetitions}x {obj.period}"
-                                if obj.repetitions > 1 else "",
-                            ]),
-                            "booking@screenx.cz",
-                            mails,
-                        )
+                        self.send_mail(mails, obj, "booking_request")
 
         return JsonResponse({
             "status": True,

@@ -105,12 +105,13 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
     const actionUrl = ref(""), actionIdUrl = ref("");
 
-    urls(["booking:actions", ["booking:actions", ["0000"]]]).then(([u, uid])=>{
+    const urlsPromise = urls(["booking:actions", ["booking:actions", ["0000"]]]).then(([u, uid])=>{
         actionUrl.value = u;
         actionIdUrl.value = uid;
     });
 
     async function getBookings(day=null){
+        await urlsPromise;
         day = day === null ? modelValue.value : day;
         const res = await axios.get(actionUrl.value, {
             params: {

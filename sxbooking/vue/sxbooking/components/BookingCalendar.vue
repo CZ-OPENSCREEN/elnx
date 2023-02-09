@@ -218,9 +218,9 @@
         components: {
             QCalendarMonth, QCalendarResource, DialogHeader, ModelAutocomplete, DateTimeInput
         },
-        props: ["bookingForm", "permissions"],
+        props: ["bookingForm", "permissions", "initDay", "initMonth"],
         setup(props){
-            const {bookingForm, permissions} = toRefs(props);
+            const {bookingForm, permissions, initDay, initMonth} = toRefs(props);
             
             const calendar = ref(null);
             const bookingFormEl = ref(null);
@@ -240,8 +240,15 @@
                 modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
             } = month();
 
+
+
+            if(initDay.value){
+                currentDay.value = initDay.value;
+            }
+
             const devicesResource = computed(function(){
                 const res = [];
+                console.log(devices.value, dayBookings.value);
                 if(currentDay.value){
                     for(const device of devices.value){
                         // console.log(device);
