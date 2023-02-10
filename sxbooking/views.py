@@ -6,15 +6,21 @@ import pytz
 
 from django.conf import settings
 from django.views.generic import View
-from django.http import JsonResponse
+from django.http import (
+    JsonResponse, HttpResponseBadRequest, HttpResponseRedirect, HttpResponseNotAllowed,
+    HttpResponseNotFound
+)
 from django.db.models import Q
 from django.utils import timezone
 from django.core.mail import send_mail
+from django.core import signing
 from django.utils.datastructures import MultiValueDict
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.template.loader import render_to_string
+from django.contrib.messages import success, info
+# from contrib.auth.decorators import user_passes_test
 
 from screenx.base import ScreenxView
 from sxassay.models import Device, DeviceGroup
@@ -27,6 +33,43 @@ from .utils import permissions
 
 
 User = get_user_model()
+
+
+class BookingSecurity(object):
+    def __init__(self, permissions=None):
+        if isinstance(permissions, str):
+            permissions = (permissions, )
+
+        self.permissions = permissions
+        # self.fn = function
+
+    def __call__(self, fc):
+        def ret(actions, req, **kwargs):
+            user = req.user
+            if self.permissions:
+                if not req.user.has_perms(self.permissions):
+                    return HttpResponseNotAllowed()
+            bid = kwargs.get("booking_id")
+            if bid:
+                try:
+                    booking = DeviceBooking.objects.get(pk=kwargs["booking_id"])
+                    if all([
+                        booking.user.pk != user.pk,
+                        not user.has_perm("sxbooking:modify_others_booking")
+                    ]):
+                        return HttpResponseNotAllowed("Modify other user's booking is not allowed")
+                    kwargs["booking"] = booking
+                except DeviceBooking.DoesNotExist:
+                    return HttPResponsenotFound()
+                    # return JsonResponse({
+                    #     "status": False,
+                    #     "message": f"Booking {bid} does not exist"
+                    # })
+            return fc(actions, req, **kwargs)
+        return ret
+        
+
+        # return self.fn(*args, **kwargs)
 
 
 class BookingView(ScreenxView):
@@ -195,7 +238,7 @@ class BookingActions(View):
     def approve(self, booking, type):
         BTS = DeviceBooking.BookingTypes
         objs = []
-        if BTS(booking.type) is BTS.R:
+        if BTS(booking.type) is BTS.R and not booking.rejected:
             parent = None
             if booking.parent:
                 parent = booking.parent
@@ -214,23 +257,8 @@ class BookingActions(View):
                 [booking.user.email], booking, "booking_request_resolved",
                 {"type": type}
             )
-            # send_mail(
-            #     f"ScreenX device booking: {'Approved' if type else 'Rejected'}",
-            #     " ".join([
-            #         f"Your reservation of {d} on",
-            #         f"""{
-            #             booking.booked_from.strftime(cls.dfmt)
-            #         } - {
-            #             booking.booked_to.strftime(cls.dfmt)
-            #         }""",
-            #         f"repeated {booking.repetitions}x {booking.period}"
-            #         if booking.repetitions > 1 else "",
-            #         f" was {'APPROVED' if type else 'REJECTED'}.",
-            #     ]),
-            #     "booking@screenx.cz",
-            #     [booking.user.email]
-
-            # )
+            return True
+        return False
 
     def get_email_context(self, booking):
         req = self.request
@@ -291,7 +319,29 @@ class BookingActions(View):
             "booking@screenx.cz", to, html_message=message_html
         )
 
-    def get(self, req):
+    @BookingSecurity(permissions="sxbooking:approve_booking")
+    def quick_request_resolve(self, req, *, booking_id, type, booking):
+        res = self.approve(booking, type)
+        day = booking.booked_from.strftime("%Y-%m-%d")
+        if res:
+            success(req, f"Booking {'Approved' if type else 'Rejected'}")
+        else:
+            info(req, "Booking status was not changed. (already resolved?)")
+        return HttpResponseRedirect(
+            f'{reverse("booking:calendar")}?day={day}'
+        )
+
+
+    def get(self, req, key=None, *args, **kwargs):
+        if key:
+            try:
+                val = signing.loads(key)
+                return self.quick_request_resolve(req, **val)
+                
+            except Exception as e:
+                raise
+                return HttpResponseBadRequest("Invalid key value")
+
         day = req.GET.get("day")
         tz = req.GET.get("timezone")
 
@@ -314,7 +364,7 @@ class BookingActions(View):
             Q(groups__permissions=perm) | Q(user_permissions=perm)
         ).distinct()
 
-    def post(self, req):
+    def post(self, req, *args, **kwargs):
         forms = []
         group_ids = []
         for t in ["group", "device"]:
@@ -352,7 +402,20 @@ class BookingActions(View):
                     booking_admins = self.get_booking_admins()
                     mails = [a.email for a in booking_admins if a.email]
                     if mails:
-                        self.send_mail(mails, obj, "booking_request")
+                        def get_link(t):
+                            key = signing.dumps({
+                                "booking_id": obj.pk,
+                                "type": t,
+                            })
+                            return (
+                                f'{req.scheme}://{req.get_host()}'
+                                f'{reverse("booking:actions", args=[key])}'
+                            )
+                        extra_context = {
+                            "link_approve": get_link(True),
+                            "link_reject": get_link(False),
+                        }
+                        self.send_mail(mails, obj, "booking_request", extra_context)
 
         return JsonResponse({
             "status": True,
@@ -364,7 +427,8 @@ class BookingActions(View):
         #         "status": False,
         #     })
 
-    def put(self, req, booking_id):
+    @BookingSecurity()
+    def put(self, req, booking_id, *args, **kwargs):
         data = utils.parse_request_data(req)
         form = None
         repeat = data.get("repeating", "this")
@@ -388,7 +452,8 @@ class BookingActions(View):
                 "message": f"Boking ID ${booking_id} does not exist"
             })
 
-    def delete(self, req, booking_id):
+    @BookingSecurity()
+    def delete(self, req, booking_id, booking, *args, **kwargs):
         try:
             body = req.body
             data = {}
@@ -430,8 +495,10 @@ class BookingActions(View):
                 "message": f"Booking ID {booking_id} does not exist",
             })
 
-    def patch(self, req, booking_id):
-        booking = DeviceBooking.objects.get(pk=booking_id)
+    # @user_passes_test(lambda user: user.has_perm("sxbooking:approve_booking"))
+    @BookingSecurity(permissions="sxbooking:approve_booking")
+    def patch(self, req, booking_id, booking, *args, **kwargs):
+        # booking = DeviceBooking.objects.get(pk=booking_id)
         data = json.loads(req.body)
         at = data.get("type") == "approve"
         self.approve(booking, at)
