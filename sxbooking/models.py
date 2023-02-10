@@ -25,7 +25,7 @@ class DeviceBooking(ScreenxModel):
             ("request_booking", "Can request booking"),
             ("administerate_booking", "Can administrate booking"),
             ("modify_others_booking", "Can modify others booking"),
-            ("change_booking_user", "Can change bookign user"),
+            ("change_booking_user", "Can change booking user"),
             ("approve_booking", "Can approve booking"),
 
         ]

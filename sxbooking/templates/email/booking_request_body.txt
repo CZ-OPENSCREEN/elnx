@@ -1,0 +1,27 @@
+{% if html %}
+<p>
+<b>{{user_name}}</b> requests booking of <b>{{booking_name}}</b> on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+<p>
+<br><br>
+Actions:
+<ul>
+    <li>
+        <a href="{{link}}">Go to booking</a>
+    </li>
+    <li>
+        <a href="{{link_approve}}">Approve</a>
+    </li>
+    <li>
+        <a href="{{link_reject}}">Reject</a>
+    </li>
+</ul>
+
+{% else %}
+{{user_name}} requests booking of {{booking_name}} on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+
+View booking: {{link}}
+
+Approve booking: {{link_approve}}
+
+Reject booking: {{link_reject}}
+{% endif %}
