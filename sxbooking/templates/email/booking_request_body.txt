@@ -1,0 +1,9 @@
+{% if html %}
+<b>{{user_name}}</b> requests booking of <b>{{booking_name}}</b> on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+
+<a href="{{link}}">Go to booking</a>
+{% else %}
+{{user_name}} requests booking of {{booking_name}} on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+
+{{link}}
+{% endif %}
