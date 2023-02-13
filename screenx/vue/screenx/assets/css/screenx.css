@@ -181,31 +181,31 @@ body{
 }
 
 .fs-06{
-    font-size: 0.6rem;
+    font-size: 0.6rem !important;
 }
 
 .fs-07{
-    font-size: 0.7rem;
+    font-size: 0.7rem !important;
 }
 
 .fs-08{
-    font-size: 0.8rem;
+    font-size: 0.8rem !important;
 }
 
 .fs-09{
-    font-size: 0.9rem;
+    font-size: 0.9rem !important;
 }
 
 .fs-1{
-    font-size: 1rem;
+    font-size: 1rem !important;
 }
 
 .fs-11{
-    font-size: 1.1rem;
+    font-size: 1.1rem !important;
 }
 
 .fs-12{
-    font-size: 1.2rem;
+    font-size: 1.2rem !important;
 }
 
 a, .sx-link, .sx-underline{
@@ -294,12 +294,6 @@ a, .sx-link, .sx-underline{
     display: flex;
     align-items: center;
     gap: 0.3rem;
-}
-
-.onto-button{
-    background-color: var(--sx-dark-green);
-    padding: 3px;
-    color: white;
 }
 
 .sx-tag:has(.onto-button){
