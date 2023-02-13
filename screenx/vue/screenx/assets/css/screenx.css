@@ -464,7 +464,7 @@ a, .sx-link, .sx-underline{
     row-gap: 1px;
     grid-template-columns: max-content auto;
     grid-auto-rows: min-content;
-    background-color: var(--sx-gray);
+    background-color: var(--sx-gray) !important;
     padding: 1px;
 }
 
