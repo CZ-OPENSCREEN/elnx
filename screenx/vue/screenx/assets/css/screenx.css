@@ -208,6 +208,10 @@ body{
     font-size: 1.2rem !important;
 }
 
+.fw-500{
+    font-weight: 500 !important;
+}
+
 a, .sx-link, .sx-underline{
     color: #333;
     text-decoration: underline;
@@ -287,7 +291,7 @@ a, .sx-link, .sx-underline{
     background-color: var(--sx-light-black);
     color: white;
     text-decoration: none;
-    padding: 3px 0.75rem;
+    padding: 0px 0.75rem;
     border-radius: 1rem;
     cursor: pointer;
     font-weight: 500;
@@ -297,6 +301,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-tag:has(.onto-button){
+    padding: 3px 3px 3px 0.75rem;
     padding-right: 3px;
 }
 
@@ -459,13 +464,22 @@ a, .sx-link, .sx-underline{
     flex-wrap: wrap;
 }
 
+.sx-table .sx-label:not(:first-of-type), .sx-table .sx-value:not(:first-of-type){
+    border-top: solid var(--sx-gray) 1px;
+}
+
 .sx-table{
     display: grid;
     row-gap: 1px;
     grid-template-columns: max-content auto;
     grid-auto-rows: min-content;
-    background-color: var(--sx-gray) !important;
-    padding: 1px;
+    /*background-color: var(--sx-gray) !important;*/
+    border: solid var(--sx-gray) 1px;
+}
+
+.q-card{
+    border-radius: 0px !important;
+    border-top: solid var(--sx-dark-gray) 6px;
 }
 
 .q-card.sx-table, .q-card-border{
@@ -474,8 +488,8 @@ a, .sx-link, .sx-underline{
 
 .sx-label{
     font-weight: 500;
-    font-size: 0.7rem;
-    color: var(--sx-black);
+    font-size: 0.65rem;
+    color: var(--sx-light-black);
     text-transform: uppercase;
     background-color: var(--sx-light-gray);
 }
@@ -492,6 +506,7 @@ a, .sx-link, .sx-underline{
     display: flex;
     padding: 0.25rem 0rem;
     justify-content: space-between;
+    align-items: flex-end;
 }
 
 .sx-object-section > .sx-object-title{
@@ -500,6 +515,10 @@ a, .sx-link, .sx-underline{
 
 .sx-object-title .right .icon{
     font-size:  1.25rem;
+}
+
+.sx-object-title .left .icon, .sx-object-title .left .q-icon{
+    margin-right: 0.25rem;
 }
 
 .sx-object-title a{
