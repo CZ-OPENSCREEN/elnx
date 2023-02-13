@@ -372,7 +372,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         if(!permissions.value.administrate){
             const approve = evt.type == 'request' && permissions.value.approve;
             if(evt.type != 'booking' && !approve){
-                return;
+                readonly.value = true;
             }
             if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
                 if(approve){

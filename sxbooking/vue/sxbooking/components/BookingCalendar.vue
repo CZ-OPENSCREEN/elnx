@@ -113,7 +113,7 @@
                 <dialog-header>Book on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
-                        <div class="flex items-center">
+                        <div class="flex items-center" v-if="!readonly && permissions.changeUser">
                             <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
                             <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fields.user"></model-autocomplete>
                         </div>
@@ -123,9 +123,9 @@
                             :error="deviceError !== null" :error-message="deviceError"
                         ></q-select>
                         <input type="hidden" v-for="f in ['device', 'group']" v-bind="fields[f]">
-                        <q-select v-bind="fields.type" v-show="fields.type.options.length > 1"></q-select>
-                        <date-time-input v-bind="fields.booked_from"></date-time-input>
-                        <date-time-input :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fields.booked_to">
+                        <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1"></q-select>
+                        <date-time-input :readonly="readonly" v-bind="fields.booked_from"></date-time-input>
+                        <date-time-input :readonly="readonly" :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fields.booked_to">
                             <template #after v-if="!readonly">
                                 <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
                                     <q-tooltip>Switch duration / end date</q-tooltip>
@@ -135,7 +135,7 @@
 
                         <div class="row">
                             <q-input
-                                v-if="!useEndDate"
+                                v-if="!useEndDate" :readonly="readonly"
                                 v-bind="fields.duration" step="0.5" class="col-6"
                             >
                                 <template #before v-if="!readonly">
@@ -144,20 +144,20 @@
                                     </q-btn>
                                 </template>
                             </q-input>
-                            <q-input :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fields.label"></q-input>
+                            <q-input :readonly="readonly" :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fields.label"></q-input>
                         </div>
                         <template v-if="['booking', 'request'].indexOf(bookingData.type) >= 0">
-                            <model-autocomplete v-bind="fields.project"></model-autocomplete>
+                            <model-autocomplete :readonly="readonly" v-bind="fields.project"></model-autocomplete>
                             <model-autocomplete
                                 :disable="!bookingData.project?.value" v-bind="fields.experiment"
-                                :prefilter="experimentPrefilter"
+                                :prefilter="experimentPrefilter" :readonly="readonly"
                             ></model-autocomplete>
                         </template>
                         <div v-if="bookingData.type != 'failure'">
                             <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                             <div v-if="bookingData.repeat">
-                                <q-select v-bind="fields.period"></q-select>
-                                <q-input type="number" v-bind="fields.repetitions"></q-input>
+                                <q-select :readonly="readonly" v-bind="fields.period"></q-select>
+                                <q-input :readonly="readonly" type="number" v-bind="fields.repetitions"></q-input>
                                 <!-- <date-time-input
                                     v-bind="fieldCfg('repeat_end')"
                                     :date-props="{options: dateLimit}" clearable
