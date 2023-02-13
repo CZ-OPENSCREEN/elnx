@@ -3,7 +3,7 @@ from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 
 from django.utils import timezone
-from django.http import HttpResponseNotAllowed, HttpResponseNotFound
+from django.http import HttpResponseForbidden, HttpResponseNotFound
 
 from sxassay.models import Device, DeviceGroup
 
@@ -36,20 +36,15 @@ class BookingSecurity(object):
             # user = req.user
             if self.permissions:
                 if not req.user.has_perms(self.permissions):
-                    return HttpResponseNotAllowed()
+                    return HttpResponseForbidden()
             bid = kwargs.get("booking_id")
             if bid:
                 try:
                     booking = DeviceBooking.objects.get(pk=kwargs["booking_id"])
-                    # if all([
-                    #     booking.user.pk != user.pk,
-                    #     not user.has_perm("sxbooking:modify_others_booking")
-                    # ]):
-                    #     return HttpResponseNotAllowed("Modify other user's booking is not allowed")
-                    # kwargs["booking"] = booking
+                    kwargs["booking"] = booking
                     if self.edit:
                         if not self.check_edit(req, booking):
-                            return HttpResponseNotAllowed()
+                            return HttpResponseForbidden()
                 except DeviceBooking.DoesNotExist:
                     return HttpResponseNotFound()
             return fc(actions, req, **kwargs)
@@ -60,11 +55,11 @@ class BookingSecurity(object):
         BTS = DeviceBooking.BookingTypes
         bt = BTS(booking.type)
         if bt in (BTS.M, BTS.M):
-            return user.has_perm("sxbooking:administerate_booking")
-        if user.has_perm("sxbooking:modify_others_booking"):
+            return user.has_perm("sxbooking.administerate_booking")
+        if user.has_perm("sxbooking.modify_others_booking"):
             return True
         if bt is BTS.B:
-            if user.has_perm("sxbooking:create_booking"):
+            if user.has_perm("sxbooking.create_booking"):
                 return booking.user == user
         return False
 
@@ -74,14 +69,14 @@ def check_create(req, booking):
     BTS = DeviceBooking.BookingTypes
     bt = BTS(booking.type)
     if bt in (BTS.M, BTS.M):
-        return user.has_perm("sxbooking:administerate_booking")
+        return user.has_perm("sxbooking.administerate_booking")
     #     return True
-    if booking.user != user and not user.has_perm("sxbooking:change_booking_user"):
+    if booking.user != user and not user.has_perm("sxbooking.change_booking_user"):
         return False
     if bt is BTS.B:
-        return user.has_perm("sxbooking:create_booking")
+        return user.has_perm("sxbooking.create_booking")
     elif bt is BTS.R:
-        return user.has_perm("sxbooking:request_booking")
+        return user.has_perm("sxbooking.request_booking")
     return False
 
 

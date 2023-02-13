@@ -204,7 +204,6 @@ def common(req):
         lt = msg.level_tag
         if lt in levels:
             messages[lt].append(msg.message)
-    print(messages, "<<<<<<<<<<<<<<<<")
     return {
         "html_head": getattr(settings, "HTML_HEAD", []),
         "site_title": getattr(settings, "SITE_TITLE", ""),

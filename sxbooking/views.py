@@ -6,7 +6,7 @@ from django.conf import settings
 from django.views.generic import View
 from django.http import (
     JsonResponse, HttpResponseBadRequest, HttpResponseRedirect,
-    HttpResponseNotAllowed
+    HttpResponseForbidden
 )
 from django.db.models import Q
 from django.utils import timezone
@@ -220,7 +220,7 @@ class BookingActions(View):
                     if form.is_valid():
                         forms.append(form)
                         if not utils.check_create(req, form.instance):
-                            return HttpResponseNotAllowed()
+                            return HttpResponseForbidden()
                     else:
                         return JsonResponse({
                             "form": ScreenxSerializer(form).get_result(),
@@ -299,48 +299,41 @@ class BookingActions(View):
 
     @utils.BookingSecurity(edit=True)
     def delete(self, req, booking_id, booking, *args, **kwargs):
-        try:
-            body = req.body
-            data = {}
-            if body:
-                data = json.loads(body)
-            repeat = data.get("repeating", "this")
-            # obj = DeviceBooking.objects.get(pk=booking_id)
-            if repeat == "this":
-                # if deleting parent event of repeating event
-                # we have to set new parent for rest of the events
-                if booking.parent and booking.parent == booking:
-                    new_parent = DeviceBooking.objects.filter(parent=booking.parent).exclude(
+        body = req.body
+        data = {}
+        if body:
+            data = json.loads(body)
+        repeat = data.get("repeating", "this")
+        # obj = DeviceBooking.objects.get(pk=booking_id)
+        if repeat == "this":
+            # if deleting parent event of repeating event
+            # we have to set new parent for rest of the events
+            if booking.parent and booking.parent == booking:
+                new_parent = DeviceBooking.objects.filter(parent=booking.parent).exclude(
+                    pk=booking.pk
+                ).order_by("booked_from")
+                if new_parent:
+                    new_parent = new_parent[0]
+                    DeviceBooking.objects.filter(parent=booking.parent).exclude(
                         pk=booking.pk
-                    ).order_by("booked_from")
-                    if new_parent:
-                        new_parent = new_parent[0]
-                        DeviceBooking.objects.filter(parent=booking.parent).exclude(
-                            pk=booking.pk
-                        ).update(parent=new_parent)
-                booking.delete()
-            elif repeat == "follow":
-                booking.delete()
-                if booking.parent_id:
+                    ).update(parent=new_parent)
+            booking.delete()
+        elif repeat == "follow":
+            booking.delete()
+            if booking.parent_id:
 
-                    DeviceBooking.objects.filter(
-                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
-                    ).delete()
+                DeviceBooking.objects.filter(
+                    parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                ).delete()
 
-            elif repeat == "all":
-                booking.parent.delete()
+        elif repeat == "all":
+            booking.parent.delete()
 
-            return JsonResponse({
-                "status": True,
-                "message": "Booking deleted"
-            })
-        except DeviceBooking.DoesNotExist:
-            return JsonResponse({
-                "status": False,
-                "message": f"Booking ID {booking_id} does not exist",
-            })
+        return JsonResponse({
+            "status": True,
+            "message": "Booking deleted"
+        })
 
-    # @user_passes_test(lambda user: user.has_perm("sxbooking:approve_booking"))
     @utils.BookingSecurity(permissions="sxbooking:approve_booking")
     def patch(self, req, booking_id, booking, *args, **kwargs):
         # booking = DeviceBooking.objects.get(pk=booking_id)
