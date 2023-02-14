@@ -51,7 +51,6 @@
             );
 
             watch(prefilter, function(){
-                console.log(prefilter.value);
                 refreshLocalOptions();
             }, {deep: true});
 

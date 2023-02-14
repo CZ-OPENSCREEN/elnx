@@ -1,6 +1,6 @@
 <template>
     <div>
-        <slot :btnCfg="btnCfg"></slot>
+        <slot :btnCfg="{...btnCfg}"></slot>
         <q-btn v-if="cfg.tags" :icon="`fa${type == 'table' ? 'r' : 's'} fa-tag`" v-bind="btnCfg" @click="$emit('tagEdit', object.pk)">
             <q-tooltip>Edit tags</q-tooltip>
         </q-btn>
