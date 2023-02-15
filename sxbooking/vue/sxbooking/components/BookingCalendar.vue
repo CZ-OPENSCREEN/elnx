@@ -256,14 +256,14 @@
             } = common(calendar);
 
             const {
+                events: monthBookings, getBookings: getMonthBookings,
+            } = month(currentDay);
+            const {
                 events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
                 deviceOptions, deviceFilter, bookingDevice, deviceError
-            } = day(currentDay, bookingForm, devices, permissions, bookingFormEl);
-            const {
-                events: monthBookings, getBookings: getMonthBookings,
-            } = month(currentDay);
+            } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getMonthBookings);
 
             // console.log(currentMonth.value);
 
@@ -300,10 +300,7 @@
             });
 
             function clickDay({scope}){
-                // console.log(scope.timestamp.date);
-                console.log(scope);
                 currentDay.value = scope.timestamp.date;
-                // currentDay.value = scope.timestamp.date;
             }
 
             const monthLabel = computed(function(){

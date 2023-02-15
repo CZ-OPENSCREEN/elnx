@@ -70,7 +70,7 @@ export function month(modelValue){
 
 }
 
-export function day(modelValue, bookingForm, devices, permissions, bookingFormEl){
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getMonthBookings){
     // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
@@ -187,6 +187,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                 data.value = null;
             }
             getBookings();
+            getMonthBookings();
         }
         catch(e){
             Notify.create({
