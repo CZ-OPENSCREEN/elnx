@@ -14,7 +14,7 @@ export function common(calendar){
     const devices = ref([]);
     const dayEvents = ref([]);
     
-    const selectedDay = ref(null);
+    // const selectedDay = ref(null);
 
     urls("booking:devices").then(url=>{
         axios.get(url).then(({data})=>{
@@ -38,8 +38,8 @@ export function common(calendar){
     }
 }
 
-export function month(){
-    const modelValue = ref(today());
+export function month(modelValue){
+    // const modelValue = ref(today());
     const events = ref({});
 
     const actionUrl = ref("");
@@ -70,8 +70,8 @@ export function month(){
 
 }
 
-export function day(bookingForm, devices, permissions, bookingFormEl){
-    const modelValue = ref(null);
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl){
+    // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
     const deviceError = ref(null);
@@ -130,7 +130,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         else{
             events.value = [];
         }
-    });
+    }, {immediate: true});
 
 
     function clickTime({scope}){
@@ -138,8 +138,8 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         if(!(permissions.value.book || permissions.value.maintain || permissions.value.request)){
             return;
         }
-        const {date, time} = scope.timestamp;
-        const booked_from = `${date} ${time}`;
+        // const {date, time} = scope.timestamp;
+        const booked_from = `${modelValue.value} ${scope.time}`;
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
@@ -274,8 +274,8 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const ret = {
             position: 'absolute',
             background: 'white',
-            left: `${event.left}px`,
-            width: `${event.width}px`,
+            left: `${event.left}%`,
+            width: `${event.width}%`,
             top: '6px',
         };
         if(event.event.type == "groupSpan"){
@@ -361,6 +361,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
                 });
             }
         }
+
         return res
     }
 
