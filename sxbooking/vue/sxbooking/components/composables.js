@@ -353,11 +353,15 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         if(resourceEvents && resourceEvents.length){
             const date = new Date(modelValue.value);
             for(const evt of resourceEvents){
+                const chipLabel = `${evt.username}: ${evt.label || evt.project_name}`
                 res.push({
                     label: evt.label,
                     username: evt.username,
+                    user: evt.user,
+                    project: evt.project_name,
                     event: evt,
                     resource: resId,
+                    chipLabel,
                     ...processEvent(evt, date, scope)
                 });
             }
@@ -543,6 +547,6 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     return {
         modelValue, events, getBookings, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
-        currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError
+        currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
     }
 }

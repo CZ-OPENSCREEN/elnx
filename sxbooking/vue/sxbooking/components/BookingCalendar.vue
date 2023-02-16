@@ -14,14 +14,12 @@
             :weekdays="[1,2,3,4,5,6,0]" mode="month"
             bordered ref="calendar" v-model="currentDay"
             @click-day="clickDay" animated :day-min-height="90"
+            :day-max-height="90"
         >
             <template #day="{scope: {timestamp}}">
-                <template v-for="evt in monthOverview(timestamp)" :key="timestamp">
-                    <!-- <div class="q-px-sm">
-                        Devices: {{evt.devices.length}} <br>
-                        Bookings: {{evt.bookings}} <br>
-                        Hours: {{evt.time}}
-                    </div> -->
+                <q-chip v-for="b in monthDevices(timestamp)" :label="`${b.device.label}`" dense class="q-ma-xs">
+                </q-chip>
+                <!-- <template v-for="evt in monthOverview(timestamp)" :key="timestamp">
                     <div class="flex justify-around">
                         <template v-if="evt.bookings">
                             <span>
@@ -72,7 +70,7 @@
                             </q-tooltip>
                         </span>
                     </div>
-                </template>
+                </template> -->
             </template>
         </q-calendar-month>
         <resource-planner v-if="devicesResource.length" :resources="devicesResource" @click-time="clickTime" class="q-mt-lg">
@@ -83,11 +81,16 @@
                     >
                         <q-chip
                             :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                            :label="event.username || event.label ?  `${event.username}: ${event.label}` : null"
+                            :label="event.chipLabel"
                             :style="dayEventStyle(event)" @click="modifyEvent(event)"
                             v-bind="event.attrs"
                             :clickable="event.event.type != 'groupSpan'"
-                        />
+                        >
+                            <q-tooltip>
+                                <div>{{event.user || event.username}}</div>
+                                <div>{{event.project}}</div>
+                            </q-tooltip>
+                        </q-chip>
                     </template>
                 </template>
         </resource-planner>
@@ -262,7 +265,7 @@
                 events: dayBookings, getBookings: getDayBookings, clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
-                deviceOptions, deviceFilter, bookingDevice, deviceError
+                deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap
             } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getMonthBookings);
 
             // console.log(currentMonth.value);
@@ -349,6 +352,42 @@
                 })
             }
 
+            function monthDevices(timestamp){
+                const res = [];
+                const evts = monthBookings.value[timestamp.date];
+                if(evts){
+                    for(const did of Object.keys(evts)){
+                        const device = resourceMap.value[did];
+                        if(device){
+                            const bookings = evts[did];
+                            for(const booking of bookings){
+                                res.push({
+                                    device, booking
+                                });
+                            }
+                        }
+                    }
+                }
+                const sorted = res.sort(function({date: da, time: ta}, {date: db, time: tb}){
+                    if(da == db){
+                        if(ta < tb){
+                            return -1;
+                        }
+                        else if(ta > tb){
+                            return 1
+                        }
+                        return 0;
+                    }
+                    else{
+                        if(da < db){
+                            return -1;
+                        }
+                        return 0;
+                    }
+                });
+                return sorted;
+            }
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
@@ -359,6 +398,8 @@
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
+                // month
+                monthBookings, monthDevices
                 
             }
         },

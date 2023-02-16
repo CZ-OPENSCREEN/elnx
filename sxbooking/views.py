@@ -194,7 +194,8 @@ class BookingActions(View):
             res = utils.day_bookings(day)
         else:
             month = req.GET.get("month")
-            res = utils.month_bookigs(month)
+            # res = utils.month_bookigs(month)
+            res = utils.month_bookigs_alt(month)
 
         return JsonResponse({"bookings": res})
 

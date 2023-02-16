@@ -120,19 +120,29 @@ def day_bookings(day):
     res = defaultdict(list)
     for (
         uname, uid, bf, bt, label, did, gid,
-        pk, eid, pid, type, prd, rep
+        pk, eid, pid, type, prd, rep,
+        ufname, usname, pname, psname
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
-        "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions"
+        "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions",
+        "user__first_name", "user__last_name", "project__name", "project__short_name"
     ):
         bf = bf.astimezone(ctz)
         bt = bt.astimezone(ctz)
         start_time = bf.time()
         delta = bt - bf
 
+        user = None
+        if usname:
+            names = [usname]
+            if ufname:
+                names.insert(0, ufname)
+            user = " ".join(names)
         res[f"device-{did}" if did else f"group-{gid}"].append({
             "username": uname,
             "userid": uid,
+            "user": user,
+            "project_name": psname or pname,
             "date": bf.date().isoformat(),
             "start": start_time.strftime("%H:%M"),
             "duration": delta.total_seconds() / 3600,
@@ -144,6 +154,60 @@ def day_bookings(day):
             "period": prd,
             "repetitions": rep,
         })
+    return res
+
+
+def month_bookigs_alt(month):
+    ctz = timezone.get_current_timezone()
+    date = datetime.datetime.fromisoformat(month).replace(tzinfo=ctz, day=1)
+    date_end = date + relativedelta(months=1)
+
+    # date_end = date + datetime.timedelta(days=1)
+    bookings = DeviceBooking.objects.filter(
+        booked_from__lt=date_end, booked_to__gt=date, rejected=False
+    ).order_by("booked_from")
+
+    res = defaultdict(lambda: defaultdict(list))
+    for (
+        uname, uid, bf, bt, label, did, gid,
+        pk, eid, pid, btype, prd, rep,
+        ufname, usname, pname, psname
+    ) in bookings.values_list(
+        "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
+        "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions",
+        "user__first_name", "user__last_name", "project__name", "project__short_name"
+    ):
+        bf = bf.astimezone(ctz)
+        bt = bt.astimezone(ctz)
+        start_time = bf.time()
+        delta = bt - bf
+
+        user = None
+        if usname:
+            names = [usname]
+            if ufname:
+                names.insert(0, ufname)
+            user = " ".join(names)
+
+        day_from = bf.date()
+        for dayspan in range((bt.date() - day_from).days + 1):
+            day = day_from + datetime.timedelta(days=dayspan)
+            res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
+                "username": uname,
+                "userid": uid,
+                "user": user,
+                "project_name": psname or pname,
+                "date": bf.date().isoformat(),
+                "start": start_time.strftime("%H:%M"),
+                "duration": delta.total_seconds() / 3600,
+                "experiment": eid,
+                "project": pid,
+                "type": btype,
+                "label": label,
+                "id": pk,
+                "period": prd,
+                "repetitions": rep,
+            })
     return res
 
 
