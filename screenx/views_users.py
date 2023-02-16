@@ -235,3 +235,10 @@ class ScreenxInviteView(ScreenxView):
         return JsonResponse({
             "status": True,
         })
+
+
+def session_expiration(req):
+    expires = getattr(req.session, "expire_date", None)
+    return JsonResponse({
+        "expiration": expires,
+    })
