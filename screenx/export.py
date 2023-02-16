@@ -8,6 +8,8 @@ import pandas
 
 from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
 
+from screenx import utils
+
 
 class ExportFormat(abc.ABC):
 
@@ -169,7 +171,9 @@ class ExportMixin(object):
 
     @classmethod
     def export_objects(cls, ids):
-        return cls.model.objects.filter(pk__in=ids).select_related()
+        return cls.model.objects.filter(pk__in=ids).order_by(
+            utils.order_by_pks(ids)
+        ).select_related()
 
     @classmethod
     def export_iterator(cls, ids, export_obj):

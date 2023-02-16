@@ -106,7 +106,7 @@ def group_by(records, field):
 
     if len(records):
         records = list(records)
-        field = field if type(field) is list else [field]
+        field = field if isinstance(field, list) else [field]
 
         if type(records[0] in [dict, list, tuple]):
             for r in records:
@@ -132,6 +132,17 @@ def bulk_store(objects, table=None, app=None):
 
     else:
         apps.get_model(app, table).objects.bulk_create(objects)
+
+
+def order_by_pks(ids, field="pk"):
+    """
+        Preserve order of objects in queryset given by PKs
+
+        Usage: Model.objects.filter(pk__in=pks).order_by(order_by_pks(pks))
+    """
+    return models.Case(
+        *[models.When(then=pos, **{field: i}) for pos, i in enumerate(ids)]
+    )
 
 
 def dumps(obj):
