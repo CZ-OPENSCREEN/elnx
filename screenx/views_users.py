@@ -28,7 +28,7 @@ class Login(View):
         username = req.POST["username"]
         password = req.POST["password"]
         user = authenticate(req, username=username, password=password)
-        if user and user.twofa:
+        if user and user.twofa and not getattr(settings, "TWOFA_DISABLED", False):
             otp = req.POST.get("otp")
             twofa_method = User.TwofaMethods(user.twofa_method)
             if otp:
@@ -98,10 +98,12 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        return {
+        ret = {
             **super().init_data(),
-            "form": forms.ScreenxSerializer(form, True).get_result()
+            "form": forms.ScreenxSerializer(form, True).get_result(),
+            "twofa": not getattr(settings, "TWOFA_DISABLED", False)
         }
+        return ret
 
     def post(self, req):
         form = forms.UserForm(req.POST, instance=self.request.user)

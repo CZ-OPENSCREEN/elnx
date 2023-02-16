@@ -5,23 +5,25 @@
                 v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again']"
                 :key="f" v-bind="fieldCfg(f)"
             ></q-input>
-            <q-toggle v-bind="fieldCfg('twofa_enabled')"></q-toggle>
-            <q-select v-bind="fieldCfg('twofa_method')" :readonly="!data.twofa_enabled">
-                <template #after v-if="data.twofa_authenticator">
-                    <q-btn icon="far fa-qrcode" color="primary" flat round>
-                        <q-menu v-model="showQR">
-                            <q-card>
-                                <q-card-section>
-                                    <div>
-                                        Scan this QR code with your authenticator app.
-                                    </div>
-                                    <canvas ref="qrcanvas"></canvas>
-                                </q-card-section>
-                            </q-card>
-                        </q-menu>
-                    </q-btn>
-                </template>
-            </q-select>
+            <template v-if="twofa">
+                <q-toggle v-bind="fieldCfg('twofa_enabled')"></q-toggle>
+                <q-select v-bind="fieldCfg('twofa_method')" :readonly="!data.twofa_enabled">
+                    <template #after v-if="data.twofa_authenticator">
+                        <q-btn icon="far fa-qrcode" color="primary" flat round>
+                            <q-menu v-model="showQR">
+                                <q-card>
+                                    <q-card-section>
+                                        <div>
+                                            Scan this QR code with your authenticator app.
+                                        </div>
+                                        <canvas ref="qrcanvas"></canvas>
+                                    </q-card-section>
+                                </q-card>
+                            </q-menu>
+                        </q-btn>
+                    </template>
+                </q-select>
+            </template>
         </div>
         <div class="flex justify-between q-mt-md">
             <q-btn type="submit" label="Update" color="primary"></q-btn>
@@ -43,7 +45,7 @@
         components: {
             DjangoForm,
         },
-        props: ["form"],
+        props: ["form", "twofa"],
         setup(props){
             const {form: userForm} = toRefs(props);
             function cfgExtend(fname, field, cfg){
