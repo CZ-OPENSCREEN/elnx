@@ -19,7 +19,7 @@
             <template #day="{scope: {timestamp}}">
                 <q-chip
                     v-for="b in monthDevices(timestamp)" :label="`${b.device.label}`"
-                    dense class="q-ma-xs device-chip text-white" :color="eventColor({event: b.booking})"
+                    dense class="month-chip text-white" :color="eventColor({event: b.booking})"
                 >
                 </q-chip>
                 <!-- <template v-for="evt in monthOverview(timestamp)" :key="timestamp">
@@ -84,7 +84,7 @@
                     >
                         <q-chip
                             :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                            :label="event.chipLabel"
+                            :label="event.chipLabel" class="resource-chip"
                             :style="dayEventStyle(event)" @click="modifyEvent(event)"
                             v-bind="event.attrs"
                             :clickable="event.event.type != 'groupSpan'"
@@ -168,7 +168,14 @@
                             <q-input :readonly="readonly" :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fields.label"></q-input>
                         </div>
                         <template v-if="['booking', 'request'].indexOf(bookingData.type) >= 0">
-                            <model-autocomplete :readonly="readonly" v-bind="fields.project"></model-autocomplete>
+                            <model-autocomplete
+                                :readonly="readonly" v-bind="fields.project"
+                                :autocomplete-extra="{
+                                    serializer_params: JSON.stringify({include: ['roles']}),
+                                    serializer: 'sxassay.api.serializers.ProjectSerializer'
+                                }"
+                                :processOptions="projectSort" keep-object
+                            ></model-autocomplete>
                             <model-autocomplete
                                 :disable="!bookingData.project?.value" v-bind="fields.experiment"
                                 :prefilter="experimentPrefilter" :readonly="readonly"
@@ -222,8 +229,16 @@
 </style> -->
 
 <style scoped>
-    .device-chip{
+    .month-chip{
         font-size: 0.7em;
+        margin: 2px;
+    }
+
+    .resource-chip{
+        font-size: .8em;
+        top: 50%;
+        height: 70%;
+        transform: translate(0, -50%);
     }
 </style>
 
@@ -380,11 +395,31 @@
                 return res;
             }
 
+            function projectSort(options){
+                options.sort(keySort(function(opt){
+                    const res = [opt.label.toLowerCase()];
+                    const myId = window.USER.pk;
+                    let involved = false;
+                    if(opt.object){
+                        for(const r of opt.object.roles){
+                            if(r.user.pk == myId){
+                                involved = true;
+                                break;
+                            }
+                        }
+                    }
+                    res.unshift(involved ? 0 : 1);
+                    return res;
+                }))
+                return options;
+            }
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
                 addBooking, bookingDevice, deviceOptions, deviceFilter, fields: fieldsCfg(),
+                projectSort,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day

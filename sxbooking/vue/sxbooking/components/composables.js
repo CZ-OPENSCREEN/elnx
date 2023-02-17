@@ -282,7 +282,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             background: 'white',
             left: `${event.left}%`,
             width: `${event.width}%`,
-            top: '6px',
+            // top: '6px',
         };
         if(event.event.type == "groupSpan"){
             ret["pointer-events"] = "none";
