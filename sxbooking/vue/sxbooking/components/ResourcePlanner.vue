@@ -46,7 +46,7 @@
     }
 
     .resource.rp-row{
-        min-height: 40px;
+        min-height: 35px;
     }
 
     .resource-label{

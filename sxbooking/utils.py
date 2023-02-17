@@ -89,14 +89,15 @@ def get_devices():
         } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
     }
 
-    for pk, name, label, group_id in Device.objects.filter(
+    for pk, name, label, group_id, location in Device.objects.filter(
         in_service=True
-    ).values_list("pk", "name", "label", "group_id"):
+    ).values_list("pk", "name", "label", "group_id", "location__name"):
         device = {
             "id": f"device-{pk}",
             "pk": pk,
             "label": f"{name} {label}",
             "type": "device",
+            "location": location,
         }
         if not group_id:
             res.append(device)
