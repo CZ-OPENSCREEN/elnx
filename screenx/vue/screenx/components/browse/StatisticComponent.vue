@@ -1,15 +1,23 @@
 <template>
-    <div>
-        <stat-plot v-for="(filter, index) in filterList"
-                   :key="index"
+    <q-list bordered>
+        <template v-for="(filter, index) in filterList" :key="index">
+            <stat-plot
                    :filter="filter"
                    :active-set="sActiveIds"
                    :cfg="cfg"
                    :all-set="sIds"
                    :ids="ids"
-        />
-    </div>
+            />
+            <q-separator />
+        </template>
+    </q-list>
 </template>
+
+<style scoped>
+    .object {
+        /*margin-left: 1.5rem;*/
+    }
+</style>
 
 <script>
 import axios from "axios";
@@ -159,7 +167,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-
-</style>

@@ -1,15 +1,46 @@
 <template>
     <div>
-        {{filter.label}} <q-btn :icon="`fa ${opened?'fa-caret-up':'fa-caret-down'}`" @click="open();"></q-btn>
+        <!--{{filter.label}} <q-btn :icon="`fa ${opened?'fa-caret-up':'fa-caret-down'}`" @click="open();"></q-btn>
         <template v-for="(choice, index) in choices" :key="index">
-            <!--div v-if="numbers[index].size">{{choice.label}} {{numbers[index].size}}</div-->
+            <div v-if="numbers[index].size">{{choice.label}} {{numbers[index].size}}</div>
 
         </template>
         <div style="height: 300px" v-if="opened">
             <e-charts :option="options" />
-        </div>
+        </div-->
+    <q-expansion-item
+
+        expand-separator
+        :label="filter.label"
+        class="full-width"
+        @show="open"
+        @after-show="expanded=true"
+        @hide="expanded=false"
+    >
+        <q-card>
+            <q-card-section class="full-width">
+                <div  class="plot-section">
+                    <e-charts :option="options" v-if="expanded"></e-charts>
+                </div>
+            </q-card-section>
+        </q-card>
+    </q-expansion-item>
     </div>
+
 </template>
+
+<style scoped>
+    .object {
+        /*margin-top: 1.5rem;*/
+        /*border-top: solid var(--sx-dark-gray) 3px;*/
+    }
+
+    .plot-section {
+        height: 300px;
+        width: 800px;
+    }
+
+</style>
 
 <script>
 import ECharts from 'vue-echarts'
@@ -49,27 +80,29 @@ export default {
     components: {ECharts},
     setup(props) {
         const {filter, activeSet, cfg, allSet, ids} = toRefs(props);
-        const opened = ref(false);
+        const expanded = ref(false);
         const loaded = ref(false);
         const choices = ref([]);
 
         async function getBitset(filtername, value) {
             const params = qs.stringify({
-                            "params": JSON.stringify({value: value}),
-                            "csrfmiddlewaretoken": Cookies.get("csrftoken"),
-                        });
+                "params": JSON.stringify({value: value}),
+                "csrfmiddlewaretoken": Cookies.get("csrftoken"),
+            });
+
             const res = await axios.post(`${cfg.value.urls.filter.replace("0000", filtername)}`, params);
             const bfp = new BitSet(res.data.bfp);
             return {"bfp": bfp};
         }
 
-        function getQueryIds(bfp){
+
+        function getQueryIds(bfp) {
             const q = new Set();
             let queryFp = bfp.clone();
 
             let idx = 0;
-            for(const b of queryFp){
-                if(b){
+            for (const b of queryFp) {
+                if (b) {
                     q.add(ids.value[idx]);
                 }
                 idx++;
@@ -87,8 +120,9 @@ export default {
                         get_all: true
                     }
                 });
-                if(res.data){
-                    for(const obj of res.data.results){
+
+                if (res.data) {
+                    for (const obj of res.data.results) {
                         chs.push({
                             label: obj._label,
                             value: obj.pk,
@@ -101,7 +135,8 @@ export default {
             for (const choice of chs) {
                 promises.push(
                     getBitset(filter.value.name, [choice.value]).then((res) => {
-                        choice.ids = getQueryIds(res.bfp)})
+                        choice.ids = getQueryIds(res.bfp)
+                    })
                 );
             }
             await Promise.all(promises);
@@ -125,7 +160,7 @@ export default {
           return intersection;
         }
 
-        const numbers = computed(()=>{
+        const numbers = computed(() => {
             const chs = [];
             //allSet.value.size;
             for (const choice of choices.value) {
@@ -139,9 +174,7 @@ export default {
             return chs;
         });
 
-
         const options = computed(()=>{
-
             const values = [];
             for (const choice of choices.value) {
                 const inter = intersection(choice.ids, activeSet.value).size
@@ -183,20 +216,14 @@ export default {
             }
         });
 
-        return {choices, getChoices, numbers, options, opened, loaded};
-    },
-    methods: {
-        open() {
-            this.opened = !this.opened;
-            if (!this.loaded) {
-                this.loaded = true;
-                this.getChoices();
+        async function open() {
+            if (!loaded.value) {
+                loaded.value = true;
+                await getChoices();
             }
         }
-    }
+
+        return {choices, expanded, numbers, options, loaded, open};
+    },
 }
 </script>
-
-<style scoped>
-
-</style>
