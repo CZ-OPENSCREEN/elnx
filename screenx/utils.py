@@ -166,7 +166,9 @@ def model_autocomplete(req):
         query = req.GET["q"]
         get_all = False
         if query == "__GET__":
-            if model.objects.filter(**prefilter).count() <= 100:
+            if req.GET.get("get_all", False):
+                get_all = True
+            elif model.objects.filter(**prefilter).count() <= 100:
                 get_all = True
             else:
                 return JsonResponse({
