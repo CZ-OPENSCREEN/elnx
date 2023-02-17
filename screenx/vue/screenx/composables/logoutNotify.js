@@ -65,6 +65,5 @@ export default function(getExpiration){
 
         }
     }
-    checkExpiration();
     setTimeout(checkExpiration, 60 * 60 * 1000);
 }
