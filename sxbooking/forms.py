@@ -67,7 +67,7 @@ class DeviceBookingForm(forms.ModelForm):
     repeat = forms.BooleanField(initial=False, label="Repeat", required=False)
 
     # repeat_end = forms.DateTimeField(label="Repeat end", required=False)
-    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=50, required=False)
+    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=5, required=False)
 
     user = ModelField(User.objects.all(), label="User", required=False)
 
@@ -207,6 +207,7 @@ class DeviceBookingForm(forms.ModelForm):
 
         proj = d.get("project")
         exp = d.get("experiment")
+        label = d.get("label")
 
         DBT = DeviceBooking.BookingTypes
 
@@ -223,8 +224,14 @@ class DeviceBookingForm(forms.ModelForm):
         if self.cleaned_data["user"] and not perms["change_user"]:
             raise PermissionDenied()
 
-        if bt in (booking_type, DBT.R) and not proj:
-            self.add_error("project", self.fields["project"].error_messages["required"])
+        if bt in (booking_type, DBT.R) and not proj and not label:
+            # self.add_error("project", self.fields["project"].error_messages["required"])
+            # self.add_error("label", self.fields["label"].error_messages["required"])
+
+            msg = "Project or Label fields is required"
+
+            self.add_error("project", msg)
+            self.add_error("label", msg)
 
         if d["repeat"]:
             if self.repeat == "all":
@@ -240,7 +247,8 @@ class DeviceBookingForm(forms.ModelForm):
             #     self.add_error("repeat_end", "End time must be > than start time")
         if exp and proj:
             if exp.project_id != proj.pk:
-                self.add_error("experiment", "Experiment desn't belong to the project")
+                if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
+                    self.add_error("experiment", "Experiment doesn't belong to the project")
 
         if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
             if(

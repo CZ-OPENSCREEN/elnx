@@ -14,7 +14,7 @@ export function common(calendar){
     const devices = ref([]);
     const dayEvents = ref([]);
     
-    const selectedDay = ref(null);
+    // const selectedDay = ref(null);
 
     urls("booking:devices").then(url=>{
         axios.get(url).then(({data})=>{
@@ -38,9 +38,9 @@ export function common(calendar){
     }
 }
 
-export function month(){
-    const modelValue = ref(today());
-    const events = ref({});
+export function month(modelValue){
+    // const modelValue = ref(today());
+    const bookings = ref({});
 
     const actionUrl = ref("");
 
@@ -58,23 +58,28 @@ export function month(){
             }
         });
 
-        events.value = res.data.bookings;
+        bookings.value = res.data.bookings;
 
     }
 
     watch(modelValue, getBookings);
 
     return {
-        modelValue, events, getBookings
+        modelValue, bookings, getBookings
     }
 
 }
 
-export function day(bookingForm, devices, permissions, bookingFormEl){
-    const modelValue = ref(null);
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings){
+    // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
     const deviceError = ref(null);
+
+    const dayBookings = computed(function(){
+        const db = bookings.value[modelValue.value];
+        return db || {};
+    });
 
     const {data, errors, fieldCfg, getData, getErrors: _getErrors, fieldsCfg} = form(
         bookingForm,
@@ -110,27 +115,27 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         actionIdUrl.value = uid;
     });
 
-    async function getBookings(day=null){
-        await urlsPromise;
-        day = day === null ? modelValue.value : day;
-        const res = await axios.get(actionUrl.value, {
-            params: {
-                day,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            }
-        });
+    // async function getBookings(day=null){
+    //     await urlsPromise;
+    //     day = day === null ? modelValue.value : day;
+    //     const res = await axios.get(actionUrl.value, {
+    //         params: {
+    //             day,
+    //             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    //         }
+    //     });
 
-        events.value = res.data.bookings;
-    }
+    //     events.value = res.data.bookings;
+    // }
 
-    watch(modelValue, function(val){
-        if(val){
-            getBookings(val);
-        }
-        else{
-            events.value = [];
-        }
-    });
+    // watch(modelValue, function(val){
+    //     if(val){
+    //         getBookings(val);
+    //     }
+    //     else{
+    //         events.value = [];
+    //     }
+    // }, {immediate: true});
 
 
     function clickTime({scope}){
@@ -138,8 +143,8 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         if(!(permissions.value.book || permissions.value.maintain || permissions.value.request)){
             return;
         }
-        const {date, time} = scope.timestamp;
-        const booked_from = `${date} ${time}`;
+        // const {date, time} = scope.timestamp;
+        const booked_from = `${modelValue.value} ${scope.time}`;
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
 
@@ -186,6 +191,7 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
             if(respData.status){
                 data.value = null;
             }
+            getBookings();
             getBookings();
         }
         catch(e){
@@ -274,9 +280,9 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         const ret = {
             position: 'absolute',
             background: 'white',
-            left: `${event.left}px`,
-            width: `${event.width}px`,
-            top: '6px',
+            left: `${event.left}%`,
+            width: `${event.width}%`,
+            // top: '6px',
         };
         if(event.event.type == "groupSpan"){
             ret["pointer-events"] = "none";
@@ -336,9 +342,9 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
     function getEvents(scope){
         const res = [];
         const resId = scope.resource.id;
-        const resourceEvents = events.value[resId];
+        const resourceEvents = dayBookings.value[resId];
         if(scope.resource.group){
-            const groupEvents = events.value[scope.resource.group] || [];
+            const groupEvents = dayBookings.value[scope.resource.group] || [];
             const date = new Date(modelValue.value);
             for(const ge of groupEvents){
                 res.push({
@@ -352,15 +358,20 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
         if(resourceEvents && resourceEvents.length){
             const date = new Date(modelValue.value);
             for(const evt of resourceEvents){
+                const chipLabel = `${evt.username}: ${evt.label || evt.project_name}`
                 res.push({
                     label: evt.label,
                     username: evt.username,
+                    user: evt.user,
+                    project: evt.project_name,
                     event: evt,
                     resource: resId,
+                    chipLabel,
                     ...processEvent(evt, date, scope)
                 });
             }
         }
+
         return res
     }
 
@@ -541,6 +552,6 @@ export function day(bookingForm, devices, permissions, bookingFormEl){
 
     return {
         modelValue, events, getBookings, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
-        currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError
+        currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
     }
 }
