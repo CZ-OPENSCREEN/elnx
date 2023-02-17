@@ -182,7 +182,7 @@ class BookingActions(View):
             except Exception:
                 return HttpResponseBadRequest("Invalid key value")
 
-        day = req.GET.get("day")
+        # day = req.GET.get("day")
         tz = req.GET.get("timezone")
 
         if tz:
@@ -190,12 +190,11 @@ class BookingActions(View):
             loc_dt = tz.localize(datetime.datetime.now())
             timezone.activate(loc_dt.tzinfo)
         res = []
-        if day:
-            res = utils.day_bookings(day)
-        else:
-            month = req.GET.get("month")
-            # res = utils.month_bookigs(month)
-            res = utils.month_bookigs_alt(month)
+        # if day:
+        #     res = utils.day_bookings(day)
+        # else:
+        month = req.GET.get("month")
+        res = utils.month_bookigs(month)
 
         return JsonResponse({"bookings": res})
 

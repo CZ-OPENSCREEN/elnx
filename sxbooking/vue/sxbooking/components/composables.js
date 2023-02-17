@@ -40,7 +40,7 @@ export function common(calendar){
 
 export function month(modelValue){
     // const modelValue = ref(today());
-    const events = ref({});
+    const bookings = ref({});
 
     const actionUrl = ref("");
 
@@ -58,23 +58,28 @@ export function month(modelValue){
             }
         });
 
-        events.value = res.data.bookings;
+        bookings.value = res.data.bookings;
 
     }
 
     watch(modelValue, getBookings);
 
     return {
-        modelValue, events, getBookings
+        modelValue, bookings, getBookings
     }
 
 }
 
-export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getMonthBookings){
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings){
     // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
     const deviceError = ref(null);
+
+    const dayBookings = computed(function(){
+        const db = bookings.value[modelValue.value];
+        return db || {};
+    });
 
     const {data, errors, fieldCfg, getData, getErrors: _getErrors, fieldsCfg} = form(
         bookingForm,
@@ -110,27 +115,27 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         actionIdUrl.value = uid;
     });
 
-    async function getBookings(day=null){
-        await urlsPromise;
-        day = day === null ? modelValue.value : day;
-        const res = await axios.get(actionUrl.value, {
-            params: {
-                day,
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            }
-        });
+    // async function getBookings(day=null){
+    //     await urlsPromise;
+    //     day = day === null ? modelValue.value : day;
+    //     const res = await axios.get(actionUrl.value, {
+    //         params: {
+    //             day,
+    //             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    //         }
+    //     });
 
-        events.value = res.data.bookings;
-    }
+    //     events.value = res.data.bookings;
+    // }
 
-    watch(modelValue, function(val){
-        if(val){
-            getBookings(val);
-        }
-        else{
-            events.value = [];
-        }
-    }, {immediate: true});
+    // watch(modelValue, function(val){
+    //     if(val){
+    //         getBookings(val);
+    //     }
+    //     else{
+    //         events.value = [];
+    //     }
+    // }, {immediate: true});
 
 
     function clickTime({scope}){
@@ -187,7 +192,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                 data.value = null;
             }
             getBookings();
-            getMonthBookings();
+            getBookings();
         }
         catch(e){
             Notify.create({
@@ -337,9 +342,9 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     function getEvents(scope){
         const res = [];
         const resId = scope.resource.id;
-        const resourceEvents = events.value[resId];
+        const resourceEvents = dayBookings.value[resId];
         if(scope.resource.group){
-            const groupEvents = events.value[scope.resource.group] || [];
+            const groupEvents = dayBookings.value[scope.resource.group] || [];
             const date = new Date(modelValue.value);
             for(const ge of groupEvents){
                 res.push({

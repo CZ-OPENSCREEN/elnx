@@ -247,7 +247,8 @@ class DeviceBookingForm(forms.ModelForm):
             #     self.add_error("repeat_end", "End time must be > than start time")
         if exp and proj:
             if exp.project_id != proj.pk:
-                self.add_error("experiment", "Experiment desn't belong to the project")
+                if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
+                    self.add_error("experiment", "Experiment doesn't belong to the project")
 
         if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
             if(

@@ -17,7 +17,10 @@
             :day-max-height="90"
         >
             <template #day="{scope: {timestamp}}">
-                <q-chip v-for="b in monthDevices(timestamp)" :label="`${b.device.label}`" dense class="q-ma-xs">
+                <q-chip
+                    v-for="b in monthDevices(timestamp)" :label="`${b.device.label}`"
+                    dense class="q-ma-xs device-chip text-white" :color="eventColor({event: b.booking})"
+                >
                 </q-chip>
                 <!-- <template v-for="evt in monthOverview(timestamp)" :key="timestamp">
                     <div class="flex justify-around">
@@ -94,32 +97,29 @@
                     </template>
                 </template>
         </resource-planner>
-        <!-- <q-calendar mode="month"></q-calendar> -->
-        <!-- <div>
-            <q-calendar
-                v-model="currentDay" class="q-mt-lg" mode="resource"
-                v-model:model-resources="devicesResource"
-                resource-key="id" resource-label="label" ref="calendar-day"
-                hour24-format :interval-minutes="60"
-                :cell-width="80" bordered @click-time="clickTime"
-                hoverable animated :resource-min-height="40"
-            >
-                <template #resource-intervals="{scope}">
-                    <template
-                      v-for="(event, index) in getDayEvents(scope)"
-                      :key="index"
-                    >
-                        <q-chip
-                            :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                            :label="event.username || event.label ?  `${event.username}: ${event.label}` : null"
-                            :style="dayEventStyle(event)" @click="modifyEvent(event)"
-                            v-bind="event.attrs"
-                            :clickable="event.event.type != 'groupSpan'"
-                        />
-                    </template>
+        <!-- <q-calendar
+            v-model="currentDay" class="q-mt-lg" mode="resource"
+            v-model:model-resources="devicesResource"
+            resource-key="id" resource-label="label" ref="calendar-day"
+            hour24-format :interval-minutes="60"
+            :cell-width="80" bordered @click-time="clickTime"
+            hoverable animated :resource-min-height="40"
+        >
+            <template #resource-intervals="{scope}">
+                <template
+                  v-for="(event, index) in getDayEvents(scope)"
+                  :key="index"
+                >
+                    <q-chip
+                        :color="eventColor(event)" square text-color="white" style="margin: 0;"
+                        :label="event.username || event.label ?  `${event.username}: ${event.label}` : null"
+                        :style="dayEventStyle(event)" @click="modifyEvent(event)"
+                        v-bind="event.attrs"
+                        :clickable="event.event.type != 'groupSpan'"
+                    />
                 </template>
-            </q-calendar>
-        </div> -->
+            </template>
+        </q-calendar> -->
 
 
         <q-page-sticky position="bottom-right" :offset="[18, 18]">
@@ -131,7 +131,7 @@
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
             <q-card>
                 <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
-                <dialog-header>Book on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
+                <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
                         <div class="flex items-center" v-if="!readonly && permissions.changeUser">
@@ -221,13 +221,19 @@
     }
 </style> -->
 
+<style scoped>
+    .device-chip{
+        font-size: 0.7em;
+    }
+</style>
+
 <script>
     import {ref, computed, toRefs, watch} from "vue";
     // import {QCalendarMonth, QCalendarResource, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import DialogHeader from "/src/screenx/components/DialogHeader";
-    import {hasKey} from "/src/screenx/utils";
+    import {hasKey, keySort} from "/src/screenx/utils";
     import ModelAutocomplete from "/src/screenx/components/forms/ModelAutocomplete";
     import DateTimeInput from "/src/screenx/components/forms/DateTimeInput";
 
@@ -259,14 +265,14 @@
             } = common(calendar);
 
             const {
-                events: monthBookings, getBookings: getMonthBookings,
+                bookings, getBookings,
             } = month(currentDay);
             const {
-                events: dayBookings, getBookings: getDayBookings, clickTime,
+                clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
                 deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap
-            } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getMonthBookings);
+            } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings);
 
             // console.log(currentMonth.value);
 
@@ -277,27 +283,29 @@
             const devicesResource = computed(function(){
                 const res = [];
                 if(currentDay.value){
-                    for(const device of devices.value){
-                        // console.log(device);
-                        if(device.type == "device"){
-                            if(hasKey(dayBookings.value, device.id)){
-                                res.push(device)
-                            }
-                        }
-                        else{
-                            const children = [];
-                            for(const gdevice of device.children){
-                                if(hasKey(dayBookings.value, gdevice.id)){
-                                    children.push(gdevice);
+                    const dayBookings = bookings.value[currentDay.value];
+                    if(dayBookings){
+                        for(const device of devices.value){
+                            // console.log(device);
+                            if(device.type == "device"){
+                                if(hasKey(dayBookings, device.id)){
+                                    res.push(device)
                                 }
                             }
-                            if(children.length || hasKey(dayBookings.value, device.id)){
-                                const grp = {...device, children};
-                                res.push(grp);
+                            else{
+                                const children = [];
+                                for(const gdevice of device.children){
+                                    if(hasKey(dayBookings, gdevice.id)){
+                                        children.push(gdevice);
+                                    }
+                                }
+                                if(children.length || hasKey(dayBookings, device.id)){
+                                    const grp = {...device, children};
+                                    res.push(grp);
+                                }
                             }
                         }
                     }
-                    dayBookings.value;
                 }
                 return res;
             });
@@ -312,8 +320,8 @@
             });
 
             function monthOverview(timestamp){
-                if(hasKey(monthBookings.value, timestamp.date)){
-                    return [monthBookings.value[timestamp.date]];
+                if(hasKey(bookings.value, timestamp.date)){
+                    return [bookings.value[timestamp.date]];
                 }
                 else{
                     return [];
@@ -330,7 +338,7 @@
 
             watch(currentDay, function(val){
                 if(val === null){
-                    getMonthBookings();
+                    getBookings();
                 }
             });
 
@@ -354,7 +362,7 @@
 
             function monthDevices(timestamp){
                 const res = [];
-                const evts = monthBookings.value[timestamp.date];
+                const evts = bookings.value[timestamp.date];
                 if(evts){
                     for(const did of Object.keys(evts)){
                         const device = resourceMap.value[did];
@@ -368,24 +376,8 @@
                         }
                     }
                 }
-                const sorted = res.sort(function({date: da, time: ta}, {date: db, time: tb}){
-                    if(da == db){
-                        if(ta < tb){
-                            return -1;
-                        }
-                        else if(ta > tb){
-                            return 1
-                        }
-                        return 0;
-                    }
-                    else{
-                        if(da < db){
-                            return -1;
-                        }
-                        return 0;
-                    }
-                });
-                return sorted;
+                res.sort(keySort(x=>[x.booking.date, x.booking.start]));
+                return res;
             }
 
             return {
@@ -399,7 +391,7 @@
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
                 // month
-                monthBookings, monthDevices
+                bookings, monthDevices
                 
             }
         },
