@@ -9,4 +9,5 @@ urlpatterns = [
     path("devices", views.get_devices, name="devices"),
     path("actions", views.BookingActions.as_view(), name="actions"),
     path("actions/<int:booking_id>", views.BookingActions.as_view(), name="actions"),
+    path("actions/<str:key>", views.BookingActions.as_view(), name="actions"),
 ]

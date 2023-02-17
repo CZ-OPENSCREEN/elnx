@@ -102,7 +102,9 @@ class ExportCSV(ExportFormat):
             ])
         if not self.headers_extended:
             self.headers_extended = True
-            self.headers.extend(self.handle_header.keys())
+            hs = set(self.headers)
+            ss = set(self.handle_header.keys())
+            self.headers.extend(ss - hs)
 
     def get_row(self, obj):
         row = {}
@@ -120,7 +122,6 @@ class ExportCSV(ExportFormat):
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
         self.ensure_headers(objs)
-
         sio = io.StringIO()
         writer = csv.DictWriter(sio, fieldnames=self.headers)
         if batch_idx == 0:

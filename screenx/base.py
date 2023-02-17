@@ -494,8 +494,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
             upath("export", cls.export, name="export"),
             upath("batch_edit", cls.batch_edit, name="batch-edit"),
-            upath("add", Edit.as_view(), name="add"),
-            upath("<str:pk>/edit", Edit.as_view(), name="edit"),
+            ppath("add", Edit.as_view(), perm=cls.perm_name("add"), name="add"),
+            ppath("<str:pk>/edit", Edit.as_view(), perm=cls.perm_name("change"), name="edit"),
             upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
             upath("save_settings", cls.save_settings, name="save-settings"),
         ]

@@ -18,6 +18,7 @@ from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
 from django.contrib.contenttypes import models as ct_models
+from django.utils.module_loading import import_string
 from taggit import models as tg_models
 
 from api.renderers import ScreenxJSONEncoder
@@ -108,13 +109,11 @@ def group_by(records, field):
         field = field if type(field) is list else [field]
 
         if type(records[0] in [dict, list, tuple]):
-            print(type(records[0]))
             for r in records:
                 key = "_".join([str(r[k]) for k in field]) if len(field) > 1 else r[field[0]]
                 field2records[key].append(r)
 
         else:
-
             for r in records:
                 key = "_".join(
                     [str(getattr(r, k)) for k in field]
@@ -151,56 +150,70 @@ def model_autocomplete(req):
     app, model_name = m.split(".")
     app = apps.get_app_config(app)
     model = app.get_model(model_name)
-    pk = req.GET.getlist("pk", req.GET.getlist("pk[]"))
-    if pk:
-        return JsonResponse({
-            "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
-        })
-    query = req.GET["q"]
-    get_all = False
-    if query == "__GET__":
-        if req.GET.get("get_all", False):
-            get_all = True
-        elif model.objects.filter(**prefilter).count() <= 100:
-            get_all = True
-        else:
-            return JsonResponse({
-                "results": False,
-            })
-    q = models.Q()
-    pk_obj = None
-    if not get_all:
-        fields = []
-        for field in model._meta.fields:
-            if isinstance(field, models.CharField):
-                fields.append(field.attname)
-
-        for qp in re.split(r"\s+", query):
-            oq = models.Q()
-            for field in fields:
-                oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
-            intval = None
-            try:
-                intval = int(qp)
-            except ValueError:
-                pass
-            try:
-                pk_obj = model.objects.get(pk=intval)
-            except model.DoesNotExist:
-                pass
-            q &= oq
-
+    pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
     res = []
-    if pk_obj:  # pk goes on first
-        res.append(pk_obj.as_json(False))
-    query = model.objects.filter(q, **prefilter)
-    if pk_obj:  # if we already got object by pk, remove it from the rest of the query
-        query = query.exclude(pk=pk_obj.pk)
-    if order_by:
-        query = query.order_by(order_by)
-    count = query.count()
-    for obj in query.select_related()[0:(count - (1 if pk_obj else 0))]:
-        res.append(obj.as_json(False))
+    if pks:
+        pk2idx = {pk: idx for idx, pk in enumerate(pks)}
+        objs = model.objects.filter(pk__in=pks).select_related()
+        count = objs.count()
+        for obj in objs:
+            res.append(obj)
+        res.sort(key=lambda x: pk2idx[str(x.pk)])
+        # return JsonResponse({
+        #     "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
+        # })
+    else:
+        query = req.GET["q"]
+        get_all = False
+        if query == "__GET__":
+            if model.objects.filter(**prefilter).count() <= 100:
+                get_all = True
+            else:
+                return JsonResponse({
+                    "results": False,
+                })
+        q = models.Q()
+        pk_obj = None
+        if not get_all:
+            fields = []
+            for field in model._meta.fields:
+                if isinstance(field, models.CharField):
+                    fields.append(field.attname)
+
+            for qp in re.split(r"\s+", query):
+                oq = models.Q()
+                for field in fields:
+                    oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
+                intval = None
+                try:
+                    intval = int(qp)
+                except ValueError:
+                    pass
+                try:
+                    pk_obj = model.objects.get(pk=intval)
+                except model.DoesNotExist:
+                    pass
+                q &= oq
+
+        if pk_obj:  # pk goes on first
+            res.append(pk_obj)
+        query = model.objects.filter(q, **prefilter)
+        if pk_obj:  # if we already got object by pk, remove it from the rest of the query
+            query = query.exclude(pk=pk_obj.pk)
+        if order_by:
+            query = query.order_by(order_by)
+        count = query.count()
+        for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
+            res.append(obj)
+
+    serializer = req.GET.get("serializer")
+    if serializer:
+        serializer = import_string(serializer)
+        serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
+        res = serializer(res, many=True, **serializer_params).data
+    else:
+        res = [r.as_json(False) for r in res]
+
     return JsonResponse({
         "results": res,
         "count": count,

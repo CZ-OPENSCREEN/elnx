@@ -1,13 +1,13 @@
 <template>
     <div>
-        <slot :btnCfg="btnCfg"></slot>
-        <q-btn v-if="cfg.tags" :icon="`fa${type == 'table' ? 'r' : 's'} fa-tag`" v-bind="btnCfg()" @click="$emit('tagEdit', object.pk)">
+        <slot :btnCfg="{...btnCfg}"></slot>
+        <q-btn v-if="cfg.tags" :icon="`fa${type == 'table' ? 'r' : 's'} fa-tag`" v-bind="btnCfg" @click="$emit('tagEdit', object.pk)">
             <q-tooltip>Edit tags</q-tooltip>
         </q-btn>
         <q-btn v-if="cfg.permissions.change" v-bind="editCfg" icon="fa fa-edit">
             <q-tooltip>Edit</q-tooltip>
         </q-btn>
-        <q-btn v-if="!noExpand" v-bind="btnCfg()" icon="fa fa-expand-alt" @click="$emit('detail', object.pk)">
+        <q-btn v-if="!noExpand" v-bind="btnCfg" icon="fa fa-expand-alt" @click="$emit('detail', object.pk)">
             <q-tooltip>View detail</q-tooltip>
         </q-btn>
     </div>
@@ -32,7 +32,7 @@ export default {
         }
     },
     emits: ["edit", "detail", "tagEdit"],
-    methods: {
+    computed: {
         btnCfg(){
             switch(this.type){
                 case "table":
@@ -52,11 +52,9 @@ export default {
             return {
                 color: "primary",
             }
-        }
-    },
-    computed: {
+        },
         editCfg(){
-            const ret = {...this.btnCfg()};
+            const ret = {...this.btnCfg};
             if(this.cfg.addRedirect || this.forceRedirect){
                 ret.type = "a";
                 ret.href = this.cfg.urls.edit.replace('0000', this.object[this.cfg.tableIdCol.field]);

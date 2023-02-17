@@ -165,7 +165,7 @@ class Admin(NavItem):
 class Import(NavItem):
     name = "import"
     label = "Import"
-    icon = "fad fa-upload"
+    icon = "fad fa-download fa-rotate-180"
     omit = True
 
 
@@ -198,7 +198,7 @@ def common(req):
     user = req.user
 
     messages = defaultdict(list)
-    levels = set(['success', 'warning', 'error'])
+    levels = set(['success', 'warning', 'error', 'info'])
 
     for msg in get_messages(req):
         lt = msg.level_tag

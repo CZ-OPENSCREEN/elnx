@@ -10,11 +10,10 @@
                 <q-btn color="primary" @click="goNext" label="Next >" />
             </div>
         </div>
-        
         <q-calendar-resource
             v-if="currentDay"
             v-model="currentDay"
-            v-model:model-resources="devices"
+            v-model:model-resources="devicesResource"
             resource-key="id" resource-label="label" ref="calendar"
             hour24-format :interval-minutes="60"
             :cell-width="80" bordered @click-time="clickTime"
@@ -35,6 +34,12 @@
                 </template>
             </template>
         </q-calendar-resource>
+
+        <q-page-sticky position="bottom-right" :offset="[18, 18]" v-if="currentDay">
+            <q-btn fab icon="fa fa-plus" color="accent" @click="addBooking">
+                <q-tooltip>Add new booking</q-tooltip>
+            </q-btn>
+          </q-page-sticky>
         
         <q-calendar-month
             v-else :weekdays="[1,2,3,4,5,6,0]"
@@ -104,18 +109,23 @@
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
             <q-card>
-                <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
+                <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
+                <dialog-header>Book on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
-                        <div class="flex items-center">
+                        <div class="flex items-center" v-if="!readonly && permissions.changeUser">
                             <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
-                            <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fieldCfg('user')"></model-autocomplete>
+                            <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fields.user"></model-autocomplete>
                         </div>
-                        <input type="hidden" v-for="f in ['device', 'group']" v-bind="fieldCfg(f)">
-                        <q-select v-bind="fieldCfg('type')" v-if="permissions.administrate"></q-select>
-                        <input type="hidden" v-bind="hiddenTypeCfg" v-else>
-                        <date-time-input v-bind="fieldCfg('booked_from')"></date-time-input>
-                        <date-time-input :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fieldCfg('booked_to')">
+                        <q-select
+                            v-model="bookingDevice" option-value="id" use-chips multiple options-selected-class="text-accent"
+                            label="Devices" use-input @filter="deviceFilter" :options="deviceOptions" :readonly="Boolean(bookingData.id)"
+                            :error="deviceError !== null" :error-message="deviceError"
+                        ></q-select>
+                        <input type="hidden" v-for="f in ['device', 'group']" v-bind="fields[f]">
+                        <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1"></q-select>
+                        <date-time-input :readonly="readonly" v-bind="fields.booked_from"></date-time-input>
+                        <date-time-input :readonly="readonly" :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fields.booked_to">
                             <template #after v-if="!readonly">
                                 <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
                                     <q-tooltip>Switch duration / end date</q-tooltip>
@@ -125,29 +135,29 @@
 
                         <div class="row">
                             <q-input
-                                v-if="!useEndDate"
-                                v-bind="fieldCfg('duration')" step="0.5" class="col-6"
+                                v-if="!useEndDate" :readonly="readonly"
+                                v-bind="fields.duration" step="0.5" class="col-6"
                             >
-                                <template #before v-if="bookingData.type != 'booking' && !readonly">
+                                <template #before v-if="!readonly">
                                     <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
                                         <q-tooltip>Switch duration / end date</q-tooltip>
                                     </q-btn>
                                 </template>
                             </q-input>
-                            <q-input :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fieldCfg('label')"></q-input>
+                            <q-input :readonly="readonly" :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fields.label"></q-input>
                         </div>
-                        <template v-if="bookingData.type == 'booking'">
-                            <model-autocomplete v-bind="fieldCfg('project')"></model-autocomplete>
+                        <template v-if="['booking', 'request'].indexOf(bookingData.type) >= 0">
+                            <model-autocomplete :readonly="readonly" v-bind="fields.project"></model-autocomplete>
                             <model-autocomplete
-                                :disable="!bookingData.project?.value" v-bind="fieldCfg('experiment')"
-                                :prefilter="experimentPrefilter"
+                                :disable="!bookingData.project?.value" v-bind="fields.experiment"
+                                :prefilter="experimentPrefilter" :readonly="readonly"
                             ></model-autocomplete>
                         </template>
                         <div v-if="bookingData.type != 'failure'">
-                            <q-toggle label="Repeat" v-bind="fieldCfg('repeat')" :disable="readonly"></q-toggle>
+                            <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                             <div v-if="bookingData.repeat">
-                                <q-select v-bind="fieldCfg('period')"></q-select>
-                                <q-input type="number" v-bind="fieldCfg('repetitions')"></q-input>
+                                <q-select :readonly="readonly" v-bind="fields.period"></q-select>
+                                <q-input :readonly="readonly" type="number" v-bind="fields.repetitions"></q-input>
                                 <!-- <date-time-input
                                     v-bind="fieldCfg('repeat_end')"
                                     :date-props="{options: dateLimit}" clearable
@@ -155,7 +165,7 @@
                             </div>
                         </div>
                         <div class="flex justify-between q-mt-lg">
-                            <div v-if="bookingData.type == 'request' && permissions.approve">
+                            <div v-if="bookingData.type == 'request' && permissions.approve && bookingData.id">
                                 <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
                                     <q-tooltip>Approve</q-tooltip>
                                 </q-btn>
@@ -208,9 +218,9 @@
         components: {
             QCalendarMonth, QCalendarResource, DialogHeader, ModelAutocomplete, DateTimeInput
         },
-        props: ["bookingForm", "permissions"],
+        props: ["bookingForm", "permissions", "initDay", "initMonth"],
         setup(props){
-            const {bookingForm, permissions} = toRefs(props);
+            const {bookingForm, permissions, initDay, initMonth} = toRefs(props);
             
             const calendar = ref(null);
             const bookingFormEl = ref(null);
@@ -222,12 +232,48 @@
 
             const {
                 modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
-                data: bookingData, fieldCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
-                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve
+                data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
+                confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
+                deviceOptions, deviceFilter, bookingDevice, deviceError
             } = day(bookingForm, devices, permissions, bookingFormEl);
             const {
                 modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
             } = month();
+
+
+
+            if(initDay.value){
+                currentDay.value = initDay.value;
+            }
+
+            const devicesResource = computed(function(){
+                const res = [];
+                console.log(devices.value, dayBookings.value);
+                if(currentDay.value){
+                    for(const device of devices.value){
+                        // console.log(device);
+                        if(device.type == "device"){
+                            if(hasKey(dayBookings.value, device.id)){
+                                res.push(device)
+                            }
+                        }
+                        else{
+                            const children = [];
+                            for(const gdevice of device.children){
+                                if(hasKey(dayBookings.value, gdevice.id)){
+                                    children.push(gdevice);
+                                }
+                            }
+                            if(children.length || hasKey(dayBookings.value, device.id)){
+                                const grp = {...device, children};
+                                res.push(grp);
+                            }
+                        }
+                    }
+                    dayBookings.value;
+                }
+                return res;
+            });
 
             function clickDay({scope}){
                 currentDay.value = scope.timestamp.date;
@@ -262,33 +308,37 @@
             });
 
             const useEndDate = computed(function(){
-                return bookingData.value.type != "booking" && !duration.value;
+                // return bookingData.value.type != "booking" && !duration.value;
+                return !duration.value;
             });
 
             function dateLimit(date){
                 return date.replaceAll("/", "-") > bookingData.value.booked_from;
             }
 
-            const hiddenTypeCfg = computed(function(){
-                const res = fieldCfg('type');
-                return {
-                    name: res.name, value: res.modelValue,
-                }
-            });
+            function addBooking(){
+                bookingDevice.value = [];
+                clickTime({
+                    scope: {
+                        timestamp: {date: currentDay.value, time: "00:00:00"}
+                    }
+                })
+            }
 
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
-                experimentPrefilter, duration, useEndDate, dateLimit, hiddenTypeCfg,
+                experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
+                addBooking, bookingDevice, deviceOptions, deviceFilter, fields: fieldsCfg(),
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
-                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly,
+                currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
                 // month
-                currentMonth
+                currentMonth,
                 
             }
-        }
+        },
     }
 </script>

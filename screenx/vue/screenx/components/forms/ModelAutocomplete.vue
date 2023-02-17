@@ -15,7 +15,7 @@
 <script>
     import {modelAutocomplete} from "/src/screenx/composables/autocomplete";
     import {toRefs, watch, ref} from "vue";
-    import axios from "axios";
+    // import axios from "axios";
 
     export default {
         props: {
@@ -32,24 +32,35 @@
                 default: null,
             },
             orderBy: null,
+            processOptions: {
+                type: Function,
+                default: opts=>opts
+            },
+            autocompleteExtra: Object,
+            keepObject: {
+                type: Boolean,
+                default: false,
+            }
         },
         setup(props){
-            const {model, url, disableLocalOptions, prefilter, orderBy} = toRefs(props);
+            const {model, url, disableLocalOptions, prefilter, orderBy, processOptions, autocompleteExtra, keepObject} = toRefs(props);
             const {
-                options, filter, optionsLocal, refreshLocalOptions
+                options, filter, optionsLocal, refreshLocalOptions, filterServer
             } = modelAutocomplete(
-                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy
+                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra
             );
 
-            watch(prefilter, refreshLocalOptions, {deep: true});
+            watch(prefilter, function(){
+                refreshLocalOptions();
+            }, {deep: true});
 
             return {
-                options, filter, optionsLocal, refreshLocalOptions
+                options, filter, optionsLocal, refreshLocalOptions, filterServer
             }
         },
         computed: {
             eoptions(){
-                return [...(this.optionsExtend || []), ...this.options];
+                return this.processOptions([...(this.optionsExtend || []), ...this.options]);
             }
         },
         methods: {
@@ -103,17 +114,22 @@
                 // query server for the rest
                 const unmapped = Object.keys(valMap).filter((k)=>(valMap[k]===null && k != "" &&!isNaN(Number(k))));
                 if(unmapped.length){
-                    const res = (await axios.get(this.url, {
-                        params: {
-                            model: this.model,
-                            pk: unmapped,
-                        }
-                    })).data.results;
+                    // const res = (await axios.get(this.url, {
+                    //     params: {
+                    //         model: this.model,
+                    //         pk: unmapped,
+                    //     }
+                    // })).data.results;
+                    const res = (await this.filterServer(unmapped)).results;
                     for(const r of res){
-                        valMap[r.pk] = {
+                        const opt = {
                             value: r.pk,
                             label: r._label,
+                        };
+                        if(this.keepObject){
+                            opt.object = r
                         }
+                        valMap[r.pk] = opt;
                     }
                 }
                 const mapped = [];
