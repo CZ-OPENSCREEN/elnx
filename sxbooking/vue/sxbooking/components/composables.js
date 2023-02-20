@@ -1,4 +1,4 @@
-import {watch, ref, computed} from "vue";
+import {watch, ref, computed, nextTick} from "vue";
 import {Notify, Cookies, Dialog} from "quasar";
 import axios from "axios";
 import DateFormat from "date-format";
@@ -44,13 +44,23 @@ export function month(modelValue){
 
     const actionUrl = ref("");
 
-    urls("booking:actions").then(url=>{
+    const urlPromise = urls("booking:actions").then(url=>{
         actionUrl.value = url;
         getBookings();
     });
     
-    async function getBookings(month=null){
+    let lastBooking;
+    async function getBookings(month=null, force=false){
+        await urlPromise;
         month = month === null ? today() : modelValue.value;
+        const cdate = new Date(month);
+        if(lastBooking && !force){
+            if(lastBooking.getDate() == cdate.getDate() && lastBooking.getYear() == cdate.getYear()){
+                return;
+            }
+        }
+        lastBooking = cdate;
+        lastBooking = new Date(month);
         const res = await axios.get(actionUrl.value, {
             params: {
                 month,
@@ -62,7 +72,7 @@ export function month(modelValue){
 
     }
 
-    watch(modelValue, getBookings);
+    // watch(modelValue, getBookings);
 
     return {
         modelValue, bookings, getBookings
@@ -70,7 +80,7 @@ export function month(modelValue){
 
 }
 
-export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings){
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent){
     // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
@@ -191,8 +201,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             if(respData.status){
                 data.value = null;
             }
-            getBookings();
-            getBookings();
+            getBookings(modelValue.value, true);
         }
         catch(e){
             Notify.create({
@@ -363,6 +372,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                     label: evt.label,
                     username: evt.username,
                     user: evt.user,
+                    userid: evt.userid,
                     project: evt.project_name,
                     event: evt,
                     resource: resId,
@@ -395,12 +405,6 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             }
         }
 
-        // if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
-        //     return;
-        // }
-        // if(evt.type != "booking" && !permissions.value.administrate){
-        //     return;
-        // }
         const {date, start, duration} = evt;
         const booked_from = `${date} ${start}`;
         const bfd = new Date(booked_from);
@@ -467,19 +471,39 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     });
 
     function approve(type){
-        const resp = axios.patch(
-            actionIdUrl.value.replace("0000", data.value.id),
-            {
-                type: type ? 'approve' : 'reject',
-            },
-            {
-                headers: {
-                    "X-CSRFToken": Cookies.get("csrftoken"),
+        function proceed(reason=null){
+            const resp = axios.patch(
+                actionIdUrl.value.replace("0000", data.value.id),
+                {
+                    type: type ? 'approve' : 'reject',
+                    reason,
                 },
-            }
-        );
+                {
+                    headers: {
+                        "X-CSRFToken": Cookies.get("csrftoken"),
+                    },
+                }
+            );
+            handleResponse(resp);
+        }
 
-        handleResponse(resp);
+        if(!type){
+            Dialog.create({
+                title: `Confirm booking rejection`,
+                prompt: {
+                    model: "",
+                    type: "textarea",
+                    label: "Rejection reason (optional)"
+                },
+                cancel: true,
+                persistent: true,
+            }).onOk(data=>{
+                proceed(data);
+            });
+        }
+        else{
+            proceed();
+        }
     }
 
     const bookingDevice = ref([]);
@@ -532,7 +556,30 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         update();
     }
 
-     watch(bookingDevice, function(val){
+    let initEventResolved = false;
+    watch(modelValue, async function(){
+        await getBookings(modelValue.value);
+
+        if(initEvent.value && !initEventResolved){
+            const evt = parseInt(initEvent.value);
+            for(const devices of Object.values(bookings.value)){
+                for(const did of Object.keys(devices)){
+                    for(const booking of devices[did]){
+                        if(booking.id == evt){
+                            modifyEvent({
+                                event: booking, resource: did
+                            });
+                            initEventResolved = true;
+                            return;
+                        }
+                    }
+                }
+            }
+            initEventResolved = true;
+        }
+    });
+
+    watch(bookingDevice, function(val){
         if(!data.value){
             return;
         }
@@ -551,7 +598,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     }, {immediate: true});
 
     return {
-        modelValue, events, getBookings, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
+        modelValue, events, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
         currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
     }
 }

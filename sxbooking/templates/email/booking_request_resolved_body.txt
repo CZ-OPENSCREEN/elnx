@@ -1,9 +1,13 @@
 {% if html %}
+<p>
 Your reservation of <b>{{booking_name}}</b> on {{date.from}} - {{date.to}} {% if booking.repetitions > 1 %}repeated {{booking.repetitions}}x {{booking.period}}{% endif %} was <b>{% if type %}APPROVED{% else %}REJECTED{% endif %}</b>
+</p>
+{% if reason %}<p><b>Reason:</b> {{reason}}</p>{% endif %}
 
 <a href="{{link}}">Go to reservation</a>
 {% else %}
 Your reservation of {{booking_name}} on {{date.from}} - {{date.to}} {% if booking.repetitions > 1 %}repeated {{booking.repetitions}}x {{booking.period}}{% endif %} was {% if type %}APPROVED{% else %}REJECTED{% endif %}
+{% if reason %}Reason: {{reason}}{% endif %}
 
 {{link}}
 {% endif %}

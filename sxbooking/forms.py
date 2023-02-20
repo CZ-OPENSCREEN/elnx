@@ -27,7 +27,8 @@ class DeviceBookingForm(forms.ModelForm):
         model = DeviceBooking
         fields = [
             "label", "duration", "device", "group", "booked_from", "booked_to", "user",
-            "experiment", "project", "type", "period", "repetitions",
+            "experiment", "project", "type", "period", "repetitions", "room_restriction",
+            "restriction_label"
         ]
         widgets = {
             "device": forms.HiddenInput,
@@ -94,7 +95,6 @@ class DeviceBookingForm(forms.ModelForm):
         )
         if exclude:
             q = q.exclude(**exclude)
-        print(obj, tfrom, tto, fltr, exclude, q)
         return q.count() == 0
 
     def convert_period(self):
@@ -262,6 +262,12 @@ class DeviceBookingForm(forms.ModelForm):
 
         if d.get("repeat") and not self.errors:
             self.repeat_clean()
+
+        if d.get("room_restriction") and not d.get("restriction_label"):
+            self.add_error(
+                "restriction_label",
+                self.fields["restriction_label"].error_messages["required"]
+            )
 
         d["user"] = d.get("user") or self.user
 
