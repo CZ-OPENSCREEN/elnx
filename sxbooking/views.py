@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.core.mail import send_mail
 from django.core import signing
 from django.utils.datastructures import MultiValueDict
+from django.utils.safestring import mark_safe
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -54,11 +55,14 @@ class BookingView(ScreenxView):
         }
 
         day = self.request.GET.get("day")
-        month = self.request.GET.get("month")
+        event = self.request.GET.get("event")
+        # month = self.request.GET.get("month")
         if day:
             ret["initDay"] = day
-        elif month:
-            ret["initMonth"] = month
+        if event:
+            ret["initEvent"] = event
+        # elif month:
+        #     ret["initMonth"] = month
         return ret
 
 
@@ -68,12 +72,23 @@ def get_devices(req):
     })
 
 
+def user_bookings(req, user_id):
+    res = []
+    for db in DeviceBooking.objects.filter(
+        user_id=user_id,
+    ).select_related(
+    ).order_by("-booked_from"):
+        res.append(db.as_json(True, False))
+
+    return JsonResponse({"bookings": res})
+
+
 class BookingActions(View):
 
     booking_admin_permission = "administerate_booking"
     dfmt = "%Y-%m-%d %H:%M"
 
-    def approve(self, booking, type):
+    def approve(self, booking, type, reason=None):
         BTS = DeviceBooking.BookingTypes
         objs = []
         if BTS(booking.type) is BTS.R and not booking.rejected:
@@ -89,11 +104,13 @@ class BookingActions(View):
                     obj.type = BTS.B
                 else:
                     obj.rejected = True
+                    if reason:
+                        obj.rejected_reason = reason
                 obj.save()
             # d = booking.device.name if booking.device else booking.group.name
             self.send_mail(
                 [booking.user.email], booking, "booking_request_resolved",
-                {"type": type}
+                {"type": type, "reason": reason}
             )
             return True
         return False
@@ -108,7 +125,8 @@ class BookingActions(View):
         link = req.build_absolute_uri(
             reverse("booking:calendar")
         )
-        link = f"{link}?day={day}"
+        link = mark_safe(f"{link}?day={day}")
+        link_event = mark_safe(f"{link}&event={booking.pk}")
         user = booking.user
         uname = user.username
         if user.last_name:
@@ -128,6 +146,7 @@ class BookingActions(View):
             },
             "booking": booking,
             "link": link,
+            "link_event": link_event,
             "html": False,
             "site_title": settings.SITE_TITLE,
             "user_name": uname,
@@ -339,7 +358,7 @@ class BookingActions(View):
         # booking = DeviceBooking.objects.get(pk=booking_id)
         data = json.loads(req.body)
         at = data.get("type") == "approve"
-        self.approve(booking, at)
+        self.approve(booking, at, data.get("reason"))
 
         return JsonResponse({
             "status": True,

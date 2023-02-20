@@ -105,5 +105,15 @@ class DeviceBooking(ScreenxModel):
         default=False, blank=True
     )
 
+    rejected_reason = models.TextField(default="", blank=True)
+
+    room_restriction = models.BooleanField(
+        default=False, verbose_name="Restrict room access", blank=True
+    )
+
+    restriction_label = models.CharField(
+        max_length=64, verbose_name="Room restriction label", blank=True
+    )
+
     def __str__(self):
         return f"{self.pk} {self.device_id} {self.type}: {self.booked_from}-{self.booked_to}"
