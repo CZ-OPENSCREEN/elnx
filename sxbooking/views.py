@@ -192,6 +192,11 @@ class BookingActions(View):
             f'{reverse("booking:calendar")}?day={day}'
         )
 
+    def set_tz(self, tz):
+        tz = pytz.timezone(tz)
+        loc_dt = tz.localize(datetime.datetime.now())
+        timezone.activate(loc_dt.tzinfo)
+
     def get(self, req, key=None, *args, **kwargs):
         if key:
             try:
@@ -203,11 +208,9 @@ class BookingActions(View):
 
         # day = req.GET.get("day")
         tz = req.GET.get("timezone")
-
         if tz:
-            tz = pytz.timezone(tz)
-            loc_dt = tz.localize(datetime.datetime.now())
-            timezone.activate(loc_dt.tzinfo)
+            self.set_tz(tz)
+
         res = []
         # if day:
         #     res = utils.day_bookings(day)
@@ -226,6 +229,10 @@ class BookingActions(View):
     def post(self, req, *args, **kwargs):
         forms = []
         group_ids = []
+        tz = req.POST.get("timzeone")
+        if tz:
+            self.set_tz(tz)
+
         for t in ["group", "device"]:
             for i in req.POST.get(t).split(","):
                 if i:

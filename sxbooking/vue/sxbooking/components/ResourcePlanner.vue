@@ -112,12 +112,12 @@
                 return getRes(resources.value);
             });
 
-            function parseTime(t){
-                const [, h, m] = t.match(/(\d+):(\d+)/);
-                return [parseInt(h), parseInt(m)];
-            }
-            function timeStartPosX(time){
-                const [h, m] = parseTime(time);
+            // function parseTime(t){
+            //     const [, h, m] = t.match(/(\d+):(\d+)/);
+            //     return [parseInt(h), parseInt(m)];
+            // }
+            function timeStartPosX(h, m){
+                // const [h, m] = parseTime(time);
                 const hw = 100/24;
                 return hw * h + (m / 60) * hw;
             }

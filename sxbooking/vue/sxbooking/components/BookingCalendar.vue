@@ -21,7 +21,7 @@
                     v-for="{booking, device, time, mine} in monthDevices(timestamp)"
                     dense class="month-chip text-white" :color="eventColor({event: booking})"
                 >
-                    <q-avatar icon="fa fa-star" class="text-accent" v-if="mine"></q-avatar>
+                    <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                     <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
                         <q-tooltip>{{booking.restriction_label}}</q-tooltip>
                     </q-avatar>
@@ -94,7 +94,8 @@
                             v-bind="event.attrs"
                             :clickable="event.event.type != 'groupSpan'"
                         >
-                            <q-avatar icon="fa fa-star" class="text-accent q-mr-none" v-if="event.event.userid == userId"></q-avatar>
+                            {{}}
+                            <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
                             <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
                                 <q-tooltip>{{event.event.restriction_label}}</q-tooltip>
                             </q-avatar>
@@ -141,7 +142,7 @@
           </q-page-sticky>
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
-            <q-card>
+            <q-card class="booking-dialog">
                 <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
                 <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
@@ -196,8 +197,12 @@
                         <div v-if="bookingData.type != 'failure'">
                             <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                             <div v-if="bookingData.repeat">
-                                <q-select :readonly="readonly" v-bind="fields.period"></q-select>
-                                <q-input :readonly="readonly" type="number" v-bind="fields.repetitions"></q-input>
+                                <q-select :readonly="readonly" v-bind="{...fields.period, options: periodOptions}"></q-select>
+                                <div class="q-mt-md"><b>End after</b></div>
+                                <div class="flex">
+                                    <q-toggle :disable="readonly" v-bind="fields.endless"></q-toggle>
+                                    <q-input :readonly="readonly" :disable="fields.endless.modelValue" type="number" v-bind="fields.repetitions" class="q-ml-md col-grow"></q-input>
+                                </div>
                                 <!-- <date-time-input
                                     v-bind="fieldCfg('repeat_end')"
                                     :date-props="{options: dateLimit}" clearable
@@ -257,11 +262,16 @@
         transform: translate(0, -50%);
     }
 
+    .booking-dialog{
+        min-width: 650px;
+    }
+
 </style>
 
 
 <script>
     import {ref, computed, toRefs, watch} from "vue";
+    import {date} from "quasar";
     // import {QCalendarMonth, QCalendarResource, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
@@ -299,7 +309,7 @@
 
             const {
                 bookings, getBookings,
-            } = month(currentDay);
+            } = month(currentDay, initDay);
             const {
                 clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
@@ -403,12 +413,15 @@
                         if(device){
                             const bookings = evts[did];
                             for(const booking of bookings){
-                                const start = new Date(`${booking.date}T${booking.start}`);
-                                const end = new Date(start.getTime() + booking.duration * 60 * 60 * 1000);
-                                const endTime = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`
+                                // const start = new Date(`${booking.date}T${booking.start}`);
+                                // const start = new Date(booking.date);
+                                // const end = new Date(start.getTime() + booking.duration * 60 * 60 * 1000);
+                                // const endTime = date.formatDate(booking.end, "HH:mm");
+                                // const endTime = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`
                                 const time = {
-                                    start: start.getDate() < timestamp.day ? "00:00" : booking.start,
-                                    end: end.getDate() > timestamp.day ? "23:59" : endTime,
+                                    // start: start.getDate() < timestamp.day ? "00:00" : booking.start,
+                                    start: booking.date.getDate() < timestamp.day ? "00:00" : date.formatDate(booking.date, "HH:mm"),
+                                    end: booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
                                 };
 
                                 res.push({
@@ -418,7 +431,7 @@
                         }
                     }
                 }
-                res.sort(keySort(x=>[x.booking.date, x.booking.start]));
+                res.sort(keySort(x=>x.booking.date));
                 return res;
             }
 
@@ -441,17 +454,62 @@
                 return options;
             }
 
+            const fields = fieldsCfg();
+            const periodOptions = computed(function(){
+                const res = [];
+                const dayVal = new Date(bookingData.value.booked_from);
+                for(const opt of fields.period.options){
+                    if(opt.value.startsWith('monthly')){
+                        switch(opt.value){
+                            case "monthly":
+                                res.push({...opt, label: `Monthly ${dayVal.getDate()}. day`});
+                                break;
+                            case "monthly_ord":
+                                const ord = Math.floor((dayVal.getDate() - 1) / 7) + 1;
+                                res.push({...opt, label: `Monthly every ${ord}. ${date.formatDate(dayVal, 'dddd')}`});
+                                break;
+                            case "monthly_last":
+                                const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
+                                if(dayVal.getMonth() != dcheck.getMonth()){
+                                    res.push({...opt, label: `Monthly every last ${date.formatDate(dayVal, 'dddd')}`});
+                                }
+                                break;
+                        }   
+                    }
+                    else{
+                        res.push(opt);
+                    }
+
+                }
+                return res;
+            });
+
+            const booked_from = computed(function(){
+                return bookingData.value?.booked_from;
+            });
+
+            watch(booked_from, function(){
+                if(
+                    bookingData.value?.period == "monthly_last"
+                    && periodOptions.value.filter(x=>x.value == "monthly_last").length == 0
+                ){
+                    bookingData.value.period = "monthly_ord"
+                }
+            });
+
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
-                addBooking, bookingDevice, deviceOptions, deviceFilter, fields: fieldsCfg(),
+                addBooking, bookingDevice, deviceOptions, deviceFilter, fields,
                 projectSort, userId: window.USER.pk,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
+                periodOptions,
                 // month
                 bookings, monthDevices
                 

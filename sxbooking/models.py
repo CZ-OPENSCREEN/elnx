@@ -87,7 +87,12 @@ class DeviceBooking(ScreenxModel):
     class PeriodChoices(models.TextChoices):
         daily = "daily", "Daily"
         weekly = "weekly", "Weekly"
+        eoweek = "eoweek", "Every other week"
         monthly = "monthly", "Monthly"
+        monthly_ord = "monthly_ord", "Monthly"
+        monthly_last = "monthly_last", "Monthly"
+        quarterly = "quarterly", "Quarterly"
+        semianually = "semianually", "Semianually"
         yearly = "yearly", "Yearly"
 
     period = models.CharField(

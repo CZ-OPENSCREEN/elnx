@@ -182,9 +182,10 @@ def month_bookigs(month):
         "user__first_name", "user__last_name", "project__name", "project__short_name",
         "room_restriction", "restriction_label",
     ):
+        print(bf, bt)
         bf = bf.astimezone(ctz)
         bt = bt.astimezone(ctz)
-        start_time = bf.time()
+        # start_time = bf.time()
         delta = bt - bf
 
         user = None
@@ -202,8 +203,8 @@ def month_bookigs(month):
                 "userid": uid,
                 "user": user,
                 "project_name": psname or pname,
-                "date": bf.date().isoformat(),
-                "start": start_time.strftime("%H:%M"),
+                "date": bf.isoformat(),
+                # "start": start_time.strftime("%H:%M"),
                 "duration": delta.total_seconds() / 3600,
                 "experiment": eid,
                 "project": pid,
