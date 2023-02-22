@@ -303,7 +303,7 @@ class BookingActions(View):
         data = parse_request_data(req)
         form = None
         repeat = data.get("repeating", "this")
-        tz = req.POST.get("timzeone")
+        tz = data.get("timezone")
         if tz:
             self.set_tz(tz)
         try:

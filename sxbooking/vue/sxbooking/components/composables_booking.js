@@ -104,6 +104,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     const events = ref([]);
     const readonly = ref(false);
     const deviceError = ref(null);
+    const submitLoading = ref(false);
 
     const dayBookings = computed(function(){
         const db = bookings.value[modelValue.value];
@@ -229,6 +230,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                 message: String(e),
             });
         }
+        submitLoading.value = false;
     }
 
 
@@ -240,6 +242,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         fd.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
         let resp;
         const bid = data.value.id;
+        submitLoading.value = true;
         if(bid){
             resp = axios.put(actionIdUrl.value.replace("0000", bid), fd, {
                 headers: {
@@ -480,7 +483,13 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             }
         }
         else{
-            _deleteEvent(id);
+            Dialog.create({
+                title: "Confirm event deletion",
+                message: "Are you sure you want to delete this event?",
+                cancel: true,
+            }).onOk(()=>{
+                _deleteEvent(id);
+            });
         }
     }
 
@@ -636,5 +645,6 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     return {
         modelValue, events, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
         currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
+        submitLoading,
     }
 }
