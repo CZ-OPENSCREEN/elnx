@@ -182,7 +182,6 @@ def month_bookigs(month):
         "user__first_name", "user__last_name", "project__name", "project__short_name",
         "room_restriction", "restriction_label",
     ):
-        print(bf, bt)
         bf = bf.astimezone(ctz)
         bt = bt.astimezone(ctz)
         # start_time = bf.time()

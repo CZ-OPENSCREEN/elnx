@@ -45,7 +45,7 @@ class DeviceBookingForm(forms.ModelForm):
             "project": ModelField,
         }
 
-    def __init__(self, user=None, repeat="this", group_ids=None, *args, **kwargs):
+    def __init__(self, user=None, repeat="this", group_ids=None, timezone=None, *args, **kwargs):
         self.user = user
         self.repeat = repeat
         super().__init__(*args, **kwargs)
@@ -58,6 +58,7 @@ class DeviceBookingForm(forms.ModelForm):
             "booking": "book", "request": "request",
             "maintenance": "administrate", "failure": "administrate"
         }
+        self.timezone = timezone
         if user:
             perms = permissions(user)
             btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
@@ -80,6 +81,7 @@ class DeviceBookingForm(forms.ModelForm):
             bf = bf.astimezone(timezone.get_current_timezone())
         if not bf:
             raise ValidationError(self.fields["booked_from"].error_messages["required"])
+        self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
         return bf
 
     def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True):
@@ -181,6 +183,8 @@ class DeviceBookingForm(forms.ModelForm):
             # print(bf)
             period = self.convert_period(bf)
             bf += period
+            bf = bf.astimezone(self.timezone)
+            bf += self.booked_from_offest - bf.utcoffset()
             # print(bf)
             # bf = bf.replace(tzinfo=timezone.get_current_timezone())
             # print(bf)

@@ -193,8 +193,8 @@ class BookingActions(View):
         )
 
     def set_tz(self, tz):
-        tz = pytz.timezone(tz)
-        loc_dt = tz.localize(datetime.datetime.now())
+        self.timezone = pytz.timezone(tz)
+        loc_dt = self.timezone.localize(datetime.datetime.now())
         timezone.activate(loc_dt.tzinfo)
 
     def get(self, req, key=None, *args, **kwargs):
@@ -229,7 +229,7 @@ class BookingActions(View):
     def post(self, req, *args, **kwargs):
         forms = []
         group_ids = []
-        tz = req.POST.get("timzeone")
+        tz = req.POST.get("timezone")
         if tz:
             self.set_tz(tz)
 
@@ -242,7 +242,7 @@ class BookingActions(View):
                         group_ids.append(i)
                     else:
                         attrs["group_ids"] = group_ids
-                    form = DeviceBookingForm(req.user, data=fd, **attrs)
+                    form = DeviceBookingForm(req.user, data=fd, timezone=self.timezone, **attrs)
                     if form.is_valid():
                         forms.append(form)
                         if not utils.check_create(req, form.instance):
@@ -255,7 +255,7 @@ class BookingActions(View):
         # form = DeviceBookingForm(req.user, data=req.POST)
         # if form.is_valid():
         if not forms:
-            form = DeviceBookingForm(req.user, data=req.POST)
+            form = DeviceBookingForm(req.user, data=req.POST, timezone=self.timezone)
             form.is_valid()
             return JsonResponse({
                 "form": ScreenxSerializer(form).get_result(),
@@ -303,9 +303,14 @@ class BookingActions(View):
         data = parse_request_data(req)
         form = None
         repeat = data.get("repeating", "this")
+        tz = req.POST.get("timzeone")
+        if tz:
+            self.set_tz(tz)
         try:
             instance = DeviceBooking.objects.get(pk=booking_id)
-            form = DeviceBookingForm(req.user, repeat, data=data, instance=instance)
+            form = DeviceBookingForm(
+                req.user, repeat, data=data, instance=instance, timezone=self.timezone
+            )
             if form.is_valid():
                 form.save()
                 return JsonResponse({
