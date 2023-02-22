@@ -87,7 +87,12 @@ class DeviceBooking(ScreenxModel):
     class PeriodChoices(models.TextChoices):
         daily = "daily", "Daily"
         weekly = "weekly", "Weekly"
+        eoweek = "eoweek", "Every other week"
         monthly = "monthly", "Monthly"
+        monthly_ord = "monthly_ord", "Monthly"
+        monthly_last = "monthly_last", "Monthly"
+        quarterly = "quarterly", "Quarterly"
+        semianually = "semianually", "Semianually"
         yearly = "yearly", "Yearly"
 
     period = models.CharField(
@@ -103,6 +108,16 @@ class DeviceBooking(ScreenxModel):
 
     rejected = models.BooleanField(
         default=False, blank=True
+    )
+
+    rejected_reason = models.TextField(default="", blank=True)
+
+    room_restriction = models.BooleanField(
+        default=False, verbose_name="Restrict room access", blank=True
+    )
+
+    restriction_label = models.CharField(
+        max_length=64, verbose_name="Room restriction label", blank=True
     )
 
     def __str__(self):

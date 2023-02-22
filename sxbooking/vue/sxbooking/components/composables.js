@@ -1,12 +1,18 @@
-import {watch, ref, computed} from "vue";
-import {Notify, Cookies, Dialog} from "quasar";
+import {watch, ref, computed, nextTick} from "vue";
+import {Notify, Cookies, Dialog, date} from "quasar";
 import axios from "axios";
-import DateFormat from "date-format";
+// import DateFormat from "date-format";
 
 import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 import {form} from "@maddogcz/djangoforms";
 
 import {urls, hasKey} from "/src/screenx/utils";
+
+
+function timestamp2date(ts){
+    const [year, month, day] = ts.split("-").map(x=>parseInt(x));
+    return new Date(year, month - 1, day);
+}
 
 
 export function common(calendar){
@@ -38,31 +44,55 @@ export function common(calendar){
     }
 }
 
-export function month(modelValue){
+export function month(modelValue, initDay){
     // const modelValue = ref(today());
     const bookings = ref({});
 
     const actionUrl = ref("");
 
-    urls("booking:actions").then(url=>{
+
+    const urlPromise = urls("booking:actions").then(url=>{
         actionUrl.value = url;
-        getBookings();
+        getBookings(initDay.value);
     });
     
-    async function getBookings(month=null){
+    let lastBooking;
+    async function getBookings(month=null, force=false){
+        await urlPromise;
         month = month === null ? today() : modelValue.value;
-        const res = await axios.get(actionUrl.value, {
+        // const cdate = new Date(month);
+        const cdate = timestamp2date(month);
+        if(lastBooking && !force){
+            if(lastBooking.getMonth() == cdate.getMonth() && lastBooking.getYear() == cdate.getYear()){
+                return;
+            }
+        }
+        lastBooking = cdate;
+        lastBooking = new Date(month);
+        const resp = await axios.get(actionUrl.value, {
             params: {
                 month,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
         });
-
-        bookings.value = res.data.bookings;
+        const res = resp.data.bookings;
+        for(const day of Object.keys(res)){
+            const devices = res[day];
+            for(const did of Object.keys(devices)){
+                const dbookings = devices[did];
+                for(const db of dbookings){
+                    const start = new Date(db.date);
+                    db.date = start
+                    db.end = new Date(start.getTime() + db.duration * 60 * 60 * 1000);
+                }
+            }
+        }
+        console.log(res);
+        bookings.value = res;
 
     }
 
-    watch(modelValue, getBookings);
+    // watch(modelValue, getBookings);
 
     return {
         modelValue, bookings, getBookings
@@ -70,7 +100,7 @@ export function month(modelValue){
 
 }
 
-export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings){
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent){
     // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
@@ -150,7 +180,8 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
         const d = {
             booked_from,
-            booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            // booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
             user,
         }
         if(!permissions.value.maintain && !permissions.value.book && permissions.value.request){
@@ -191,8 +222,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             if(respData.status){
                 data.value = null;
             }
-            getBookings();
-            getBookings();
+            getBookings(modelValue.value, true);
         }
         catch(e){
             Notify.create({
@@ -208,6 +238,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         if(repeating){
             fd.set("repeating", repeating);
         }
+        fd.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
         let resp;
         const bid = data.value.id;
         if(bid){
@@ -311,29 +342,37 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     }
 
     function processEvent(evt, date, scope){
-        const evtDate = new Date(evt.date);
-        let start = evt.start;
-        let duration = evt.duration;
+        // const evtDate = new Date(evt.date);
+        // let start = evt.start;
+        const duration = evt.duration;
         const attrs = {};
-        if(evtDate < date){ // if event start previous day (s)
+        let startH, startM;
+        if(evt.date < date){ // if event start previous day (s)
             attrs.icon = "fa fa-angle-left";
-            const [sh, sm] = parseTime(start);
-            start = "00:00";
-            const endDate = new Date( // compute end timestamp
-                evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
-            );
+            // const [sh, sm] = parseTime(start);
+            // start = "00:00";
+            startH = 0;
+            startM = 0;
+            // const endDate = new Date( // compute end timestamp
+            //     evtDate.getTime() + ((sh + duration) * 60 + sm) * 60 * 1000
+            // );
             // recompute duration starting this day
-            duration = (endDate - date) / (1000 * 60 * 60);
+            // duration = (evt.end - date) / (1000 * 60 * 60);
+        }
+        else{
+            startH = evt.date.getHours();
+            startM = evt.date.getMinutes();
         }
 
         // compute max duration - starting event start time, ends by end of this day
-        const [h, m] = parseTime(start);
-        const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
+        // const [h, m] = parseTime(start);
+        // const maxDuration = 24 - (parseInt(h) + parseInt(m) / 60);
+        const maxDuration = 24 - (startH + startM / 60);
         if(duration > maxDuration){
             attrs["icon-right"] = "fa fa-angle-right";
         }
         return {
-            left: scope.timeStartPosX(start),
+            left: scope.timeStartPosX(startH, startM),
             width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
             attrs
         };
@@ -343,26 +382,30 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const res = [];
         const resId = scope.resource.id;
         const resourceEvents = dayBookings.value[resId];
+        // const [year, month, day] = modelValue.value.split("-").map(x=>parseInt(x));
+        // const date = new Date(year, month - 1, day);
+        const date = timestamp2date(modelValue.value);
         if(scope.resource.group){
+            const group = resMap.value[scope.resource.group];
             const groupEvents = dayBookings.value[scope.resource.group] || [];
-            const date = new Date(modelValue.value);
             for(const ge of groupEvents){
                 res.push({
                     event: {
                         type: "groupSpan",
                     },
+                    chipLabel: `(${group.label})`,
                     ...processEvent(ge, date, scope),
                 });
             }
         }
         if(resourceEvents && resourceEvents.length){
-            const date = new Date(modelValue.value);
             for(const evt of resourceEvents){
-                const chipLabel = `${evt.username}: ${evt.label || evt.project_name}`
+                const chipLabel = `${evt.username}: ${evt.label || evt.project_name || '-'}`
                 res.push({
                     label: evt.label,
                     username: evt.username,
                     user: evt.user,
+                    userid: evt.userid,
                     project: evt.project_name,
                     event: evt,
                     resource: resId,
@@ -395,21 +438,18 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             }
         }
 
-        // if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
-        //     return;
-        // }
-        // if(evt.type != "booking" && !permissions.value.administrate){
-        //     return;
-        // }
-        const {date, start, duration} = evt;
-        const booked_from = `${date} ${start}`;
+        const {date: dateStart, start, duration} = evt;
+        const booked_from = `${date.formatDate(dateStart, "YYYY-MM-DD HH:mm")}`;
         const bfd = new Date(booked_from);
         const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
         const d = {
             repeat: Boolean(evt.period),
+            endless: evt.repetitions == 0,
+            repetitions: evt.repetitions == 0 ? 5 : evt.repetitions,
             // device: event.resource,
             booked_from,
-            booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            // booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
+            booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
             user: evt.userid,
             ...evt,
         };
@@ -467,19 +507,39 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     });
 
     function approve(type){
-        const resp = axios.patch(
-            actionIdUrl.value.replace("0000", data.value.id),
-            {
-                type: type ? 'approve' : 'reject',
-            },
-            {
-                headers: {
-                    "X-CSRFToken": Cookies.get("csrftoken"),
+        function proceed(reason=null){
+            const resp = axios.patch(
+                actionIdUrl.value.replace("0000", data.value.id),
+                {
+                    type: type ? 'approve' : 'reject',
+                    reason,
                 },
-            }
-        );
+                {
+                    headers: {
+                        "X-CSRFToken": Cookies.get("csrftoken"),
+                    },
+                }
+            );
+            handleResponse(resp);
+        }
 
-        handleResponse(resp);
+        if(!type){
+            Dialog.create({
+                title: `Confirm booking rejection`,
+                prompt: {
+                    model: "",
+                    type: "textarea",
+                    label: "Rejection reason (optional)"
+                },
+                cancel: true,
+                persistent: true,
+            }).onOk(data=>{
+                proceed(data);
+            });
+        }
+        else{
+            proceed();
+        }
     }
 
     const bookingDevice = ref([]);
@@ -532,7 +592,30 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         update();
     }
 
-     watch(bookingDevice, function(val){
+    let initEventResolved = false;
+    watch(modelValue, async function(){
+        await getBookings(modelValue.value);
+
+        if(initEvent.value && !initEventResolved){
+            const evt = parseInt(initEvent.value);
+            for(const devices of Object.values(bookings.value)){
+                for(const did of Object.keys(devices)){
+                    for(const booking of devices[did]){
+                        if(booking.id == evt){
+                            modifyEvent({
+                                event: booking, resource: did
+                            });
+                            initEventResolved = true;
+                            return;
+                        }
+                    }
+                }
+            }
+            initEventResolved = true;
+        }
+    });
+
+    watch(bookingDevice, function(val){
         if(!data.value){
             return;
         }
@@ -550,8 +633,9 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     }, {immediate: true});
 
+
     return {
-        modelValue, events, getBookings, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
+        modelValue, events, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
         currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
     }
 }

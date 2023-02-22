@@ -165,22 +165,27 @@ def month_bookigs(month):
 
     # date_end = date + datetime.timedelta(days=1)
     bookings = DeviceBooking.objects.filter(
-        booked_from__lt=date_end, booked_to__gt=date, rejected=False
+        booked_from__lt=date_end + datetime.timedelta(days=10),
+        booked_to__gt=date - datetime.timedelta(days=10),
+        rejected=False
     ).order_by("booked_from")
 
     res = defaultdict(lambda: defaultdict(list))
     for (
         uname, uid, bf, bt, label, did, gid,
         pk, eid, pid, btype, prd, rep,
-        ufname, usname, pname, psname
+        ufname, usname, pname, psname,
+        rr, rl
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
         "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions",
-        "user__first_name", "user__last_name", "project__name", "project__short_name"
+        "user__first_name", "user__last_name", "project__name", "project__short_name",
+        "room_restriction", "restriction_label",
     ):
+        print(bf, bt)
         bf = bf.astimezone(ctz)
         bt = bt.astimezone(ctz)
-        start_time = bf.time()
+        # start_time = bf.time()
         delta = bt - bf
 
         user = None
@@ -198,8 +203,8 @@ def month_bookigs(month):
                 "userid": uid,
                 "user": user,
                 "project_name": psname or pname,
-                "date": bf.date().isoformat(),
-                "start": start_time.strftime("%H:%M"),
+                "date": bf.isoformat(),
+                # "start": start_time.strftime("%H:%M"),
                 "duration": delta.total_seconds() / 3600,
                 "experiment": eid,
                 "project": pid,
@@ -208,6 +213,8 @@ def month_bookigs(month):
                 "id": pk,
                 "period": prd,
                 "repetitions": rep,
+                "room_restriction": rr,
+                "restriction_label": rl,
             })
     return res
 
