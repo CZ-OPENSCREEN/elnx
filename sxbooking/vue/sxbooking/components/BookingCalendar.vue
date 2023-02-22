@@ -14,7 +14,7 @@
             :weekdays="[1,2,3,4,5,6,0]" mode="month"
             bordered ref="calendar" v-model="currentDay"
             @click-day="clickDay" animated :day-min-height="90"
-            :day-max-height="90"
+            :day-max-height="90" @wheel.prevent="onWheel"
         >
             <template #day="{scope: {timestamp}}">
                 <q-chip
@@ -103,36 +103,14 @@
                                 <q-tooltip>
                                     <div>{{event.user || event.username}}</div>
                                     <div>{{event.project}}</div>
+                                    <div>{{durationTooltip(event.event)}}</div>
+                                    <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
                                 </q-tooltip>
                             </span>
                         </q-chip>
                     </template>
                 </template>
         </resource-planner>
-        <!-- <q-calendar
-            v-model="currentDay" class="q-mt-lg" mode="resource"
-            v-model:model-resources="devicesResource"
-            resource-key="id" resource-label="label" ref="calendar-day"
-            hour24-format :interval-minutes="60"
-            :cell-width="80" bordered @click-time="clickTime"
-            hoverable animated :resource-min-height="40"
-        >
-            <template #resource-intervals="{scope}">
-                <template
-                  v-for="(event, index) in getDayEvents(scope)"
-                  :key="index"
-                >
-                    <q-chip
-                        :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                        :label="event.username || event.label ?  `${event.username}: ${event.label}` : null"
-                        :style="dayEventStyle(event)" @click="modifyEvent(event)"
-                        v-bind="event.attrs"
-                        :clickable="event.event.type != 'groupSpan'"
-                    />
-                </template>
-            </template>
-        </q-calendar> -->
-
 
         <q-page-sticky position="bottom-right" :offset="[18, 18]">
             <q-btn fab icon="fa fa-plus" color="accent" @click="addBooking">
@@ -197,15 +175,11 @@
                             <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                             <div v-if="bookingData.repeat">
                                 <q-select :readonly="readonly" v-bind="{...fields.period, options: periodOptions}"></q-select>
-                                <div class="q-mt-md"><b>End after</b></div>
                                 <div class="flex">
+                                    <div class="q-mt-md"><b>End</b></div>
                                     <q-toggle :disable="readonly" v-bind="fields.endless"></q-toggle>
                                     <q-input :readonly="readonly" :disable="fields.endless.modelValue" type="number" v-bind="fields.repetitions" class="q-ml-md col-grow"></q-input>
                                 </div>
-                                <!-- <date-time-input
-                                    v-bind="fieldCfg('repeat_end')"
-                                    :date-props="{options: dateLimit}" clearable
-                                ></date-time-input> -->
                             </div>
                         </div>
                         <div>
@@ -239,14 +213,6 @@
 </template>
 
 <style src="@quasar/quasar-ui-qcalendar/dist/QCalendarMonth.min.css"></style>
-<!-- <style src="@quasar/quasar-ui-qcalendar/dist/QCalendarResource.min.css"></style>
-<style src="@quasar/quasar-ui-qcalendar/dist/QCalendar.min.css"></style> -->
-
-<!-- <style>
-    :root {
-        --calendar-resources-width: 160px;
-    }
-</style> -->
 
 <style scoped>
     .month-chip{
@@ -270,8 +236,7 @@
 
 <script>
     import {ref, computed, toRefs, watch} from "vue";
-    import {date} from "quasar";
-    // import {QCalendarMonth, QCalendarResource, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+    import {date, debounce} from "quasar";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import DialogHeader from "/src/screenx/components/DialogHeader";
@@ -287,9 +252,6 @@
     import '@quasar/quasar-ui-qcalendar/src/QCalendarMonth.sass'
     import '@quasar/quasar-ui-qcalendar/src/QCalendarResource.sass'
     export default {
-        // components: {
-        //     QCalendarMonth, QCalendarResource, DialogHeader, ModelAutocomplete, DateTimeInput
-        // },
         components: {
             QCalendarMonth, DialogHeader, ModelAutocomplete, DateTimeInput, ResourcePlanner
         },
@@ -412,13 +374,7 @@
                         if(device){
                             const bookings = evts[did];
                             for(const booking of bookings){
-                                // const start = new Date(`${booking.date}T${booking.start}`);
-                                // const start = new Date(booking.date);
-                                // const end = new Date(start.getTime() + booking.duration * 60 * 60 * 1000);
-                                // const endTime = date.formatDate(booking.end, "HH:mm");
-                                // const endTime = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`
                                 const time = {
-                                    // start: start.getDate() < timestamp.day ? "00:00" : booking.start,
                                     start: booking.date.getDate() < timestamp.day ? "00:00" : date.formatDate(booking.date, "HH:mm"),
                                     end: booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
                                 };
@@ -453,6 +409,32 @@
                 return options;
             }
             const fields = fieldsCfg();
+            function dayOrd(date){
+                return Math.floor((date.getDate() - 1) / 7) + 1;;
+            }
+
+            const period2label = computed(function(){
+                const res = {};
+                for(const opt of bookingForm.value.fileds.period.options){
+                    res[opt.value] = opt.label;
+                }
+                return res;
+            });
+
+            function repPeriodLabel(val, dayVal){
+                if(val.startsWith('monthly')){
+                    switch(val){
+                        case "monthly":
+                            return `Monthly ${dayVal.getDate()}. day`;
+                        case "monthly_ord":
+                            return `Monthly every ${dayOrd(dayVal)}. ${date.formatDate(dayVal, 'dddd')}`;
+                        case "monthly_last":
+                            return `Monthly every last ${date.formatDate(dayVal, 'dddd')}`;
+                    }   
+                }
+                return period2label[val];
+            }
+
             const periodOptions = computed(function(){
                 const res = [];
                 const dayVal = new Date(bookingData.value.booked_from);
@@ -460,16 +442,21 @@
                     if(opt.value.startsWith('monthly')){
                         switch(opt.value){
                             case "monthly":
-                                res.push({...opt, label: `Monthly ${dayVal.getDate()}. day`});
+                                // res.push({...opt, label: `Monthly ${dayVal.getDate()}. day`});
+                                res.push({...opt, label: repPeriodLabel(opt.value, dayVal)});
                                 break;
                             case "monthly_ord":
-                                const ord = Math.floor((dayVal.getDate() - 1) / 7) + 1;
-                                res.push({...opt, label: `Monthly every ${ord}. ${date.formatDate(dayVal, 'dddd')}`});
+                                const ord = dayOrd(dayVal);
+                                if(ord < 5){
+                                    // res.push({...opt, label: `Monthly every ${ord}. ${date.formatDate(dayVal, 'dddd')}`});
+                                    res.push({...opt, label: repPeriodLabel(opt.value, dayVal)});
+                                }
                                 break;
                             case "monthly_last":
                                 const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
                                 if(dayVal.getMonth() != dcheck.getMonth()){
-                                    res.push({...opt, label: `Monthly every last ${date.formatDate(dayVal, 'dddd')}`});
+                                    // res.push({...opt, label: `Monthly every last ${date.formatDate(dayVal, 'dddd')}`});
+                                    res.push({...opt, label: repPeriodLabel(opt.value, dayVal)});
                                 }
                                 break;
                         }   
@@ -486,14 +473,40 @@
                 return bookingData.value?.booked_from;
             });
 
-            watch(booked_from, function(){
+            watch(booked_from, function(val){
                 if(
                     bookingData.value?.period == "monthly_last"
                     && periodOptions.value.filter(x=>x.value == "monthly_last").length == 0
                 ){
                     bookingData.value.period = "monthly_ord"
                 }
+
+                if(bookingData.value?.period == "monthly_ord" && dayOrd(new Date(val)) > 4){
+                    bookingData.value.period = "monthly_last";
+                }
             });
+
+            function onWheel(evt){
+                if(evt.deltaY > 0){
+                    goNext();
+                }
+                else{
+                    goPrev();
+                }
+            }
+
+            function durationTooltip(evt){
+                if(evt.date.getDate() == evt.end.getDate()){
+                    return `${date.formatDate(evt.date, "HH:mm")} - ${date.formatDate(evt.end, "HH:mm")}`;
+                }
+                else{
+                    return `${event.date.toLocaleString()} - ${event.end.toLocaleString()}`;
+                }
+            }
+
+            function repTooltip(evt){
+                return repPeriodLabel(evt.period, evt.date);
+            }
 
 
             return {
@@ -501,7 +514,8 @@
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
                 addBooking, bookingDevice, deviceOptions, deviceFilter, fields,
-                projectSort, userId: window.USER.pk,
+                projectSort, userId: window.USER.pk, onWheel: debounce(onWheel, 300, true),
+                durationTooltip, repTooltip,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day

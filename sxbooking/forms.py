@@ -81,7 +81,7 @@ class DeviceBookingForm(forms.ModelForm):
             bf = bf.astimezone(timezone.get_current_timezone())
         if not bf:
             raise ValidationError(self.fields["booked_from"].error_messages["required"])
-        self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
+        # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
         return bf
 
     def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True):
@@ -177,24 +177,22 @@ class DeviceBookingForm(forms.ModelForm):
                 return
 
         reps = 1000 if self.cleaned_data["endless"] else self.cleaned_data["repetitions"]
+        orig_bf = bf
         for x in range(reps - 1):
-            # print(bf)
-            # bf = bf.replace(tzinfo=None)
-            # print(bf)
             period = self.convert_period(bf)
+            utcoffset = bf.utcoffset()
             bf += period
+            # re-set timezone because we might have crossed DST
             bf = bf.astimezone(self.timezone)
-            bf += self.booked_from_offest - bf.utcoffset()
-            # print(bf)
-            # bf = bf.replace(tzinfo=timezone.get_current_timezone())
-            # print(bf)
+            bf += utcoffset - bf.utcoffset()
             bt = bf + self.duration_delta
-            # print(bt)
-            # print("--------------------------")
             if self.check_device_available(self.device_group, bf, bt, check_exclude):
                 self.repetitions.append((bf, bt))
             else:
                 self.add_error("repetitions", "Clash with existing event")
+            # 100 reps and 10 years is endless enough
+            if x > 100 and bf - orig_bf > datetime.timedelta(days=365 * 10):
+                break
 
     def clean_device(self):
         device = self.cleaned_data.get("device")

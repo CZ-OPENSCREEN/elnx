@@ -87,7 +87,6 @@ export function month(modelValue, initDay){
                 }
             }
         }
-        console.log(res);
         bookings.value = res;
 
     }
