@@ -1,26 +1,63 @@
 <template>
-    <q-table :rows="rows" :columns="columns">
-        <template #body-cell-device="props">
-            <q-td :props="props">
-                <a :href="`${bookingUrl}?day=${formatDate(props.row.booked_from)}`">{{props.value}}</a>
-            </q-td>
-        </template>
-    </q-table>
+    <div>
+        <div class="flex justify-center">
+            <div class="flex items-center">
+                <q-btn icon="fa fa-angle-left" flat @click="addMonth(-1)"></q-btn>
+                <div style="min-width: 120px" class="flex justify-center">
+                    {{monthLabel}}
+                </div>
+                <q-btn icon="fa fa-angle-right" flat @click="addMonth(1)"></q-btn>
+            </div>
+        </div>
+        <q-table :rows="rows" :columns="columns" v-bind="$attrs" :pagination="{rowsPerPage: 0}" :rows-per-page-options="[0]">
+            <template #body-cell-device="props">
+                <q-td :props="props">
+                    <a :href="`${bookingUrl}?day=${formatDate(props.row.booked_from)}`">{{props.value}}</a>
+                </q-td>
+            </template>
+
+            <template #body-cell-type="props">
+                <q-td :props="props">
+                    {{props.value}}
+                    <span v-if="props.row.rejected">
+                        <q-icon name="fa fa-times" color="negative" />
+                        <q-tooltip>Rejected</q-tooltip>
+                    </span>
+                </q-td>
+            </template>
+        </q-table>
+    </div>
 </template>
 
 <script>
     import axios from "axios";
-    import {ref} from "vue";
+    import {ref, computed} from "vue";
     import {date} from "quasar";
 
-    import {urls} from "/src/screenx/utils";
+    import {urls, roundNumber} from "/src/screenx/utils";
 
     export default {
         setup(){
             const rows = ref([]);
-            urls("booking:user-bookings", [window.USER.pk]).then(async u=>{
-                const bookings = (await axios.get(u)).data.bookings;
+            const now = new Date();
+            const month = ref(new Date(now.getFullYear(), now.getMonth(), 1));
+            let bookingsUrl;
+            async function getBookings(){
+                const bookings = (await axios.get(
+                    bookingsUrl.replace("0000", date.formatDate(month.value, "YYYY-MM-DD")),
+                    {
+                        params: {
+                            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                        }
+                    }
+                )).data.bookings;
                 rows.value = bookings;
+                console.log(rows.value);
+            }
+
+            urls("booking:user-bookings", ["0000"]).then(u=>{
+                bookingsUrl = u;
+                getBookings();
             });
 
             const bookingUrl = ref("");
@@ -28,29 +65,45 @@
                 bookingUrl.value = u;
             });
 
+            const monthLabel = computed(function(){
+                return date.formatDate(month.value, "MMMM YYYY");
+            });
+
+            function addMonth(num){
+                month.value = date.addToDate(month.value, {month: num});
+                getBookings();
+            }
+
             const columns = [
                 {
                     name: "device",
                     label: "Device",
                     field: "device",
-                    format(d){
-                        return d._label;
+                    format(d, row){
+                        return d ? d._label : row.group._label;
                     }
+                },
+                {
+                    name: "type",
+                    label: "Type",
+                    field: "type",
                 },
                 {
                     name: "booked_from",
                     label: "Booked from",
                     field: "booked_from",
                     format(d){
-                        return new Date(d).toLocaleString();
+                        return date.formatDate(new Date(d), "YYYY-MM-DD HH:mm");
                     }
                 },
                 {
-                    name: "booked_to",
-                    label: "Booked to",
+                    name: "duration",
+                    label: "Duration [hours]",
                     field: "booked_to",
-                    format(d){
-                        return new Date(d).toLocaleString();
+                    format(d, row){
+                        const diff = (new Date(d) - new Date(row.booked_from)) / (60 * 60 * 1000);
+
+                        return roundNumber(diff, 1);
                     }
                 },
                 {
@@ -58,8 +111,11 @@
                     label: "Repeat",
                     field: "repetitions",
                     format(val, row){
-                        if(val > 1){
-                            return `${val}x ${row.period}`
+                        if(row.period){
+                            if(val > 1){
+                                return `${val}x ${row.period}`
+                            }
+                            return "Infinite";
                         }
                         return "-";
                     }
@@ -71,7 +127,7 @@
             }
 
             return {
-                rows, columns, bookingUrl, formatDate
+                rows, columns, bookingUrl, formatDate, monthLabel, addMonth
             }
         }
     }

@@ -1,6 +1,7 @@
 import datetime
 import json
 import pytz
+from dateutil.relativedelta import relativedelta
 
 from django.conf import settings
 from django.views.generic import View
@@ -72,12 +73,26 @@ def get_devices(req):
     })
 
 
-def user_bookings(req, user_id):
+def user_bookings(req, month):
     res = []
+    fr = None
+    # m = req.GET.get("month")
+    if month:
+        try:
+            fr = datetime.datetime.fromisoformat(month)
+        except Exception:
+            pass
+    if fr is None:
+        fr = datetime.datetime.now()
+    fr = fr.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    to = fr + relativedelta(months=1)
+    tz = pytz.timezone(req.GET["timezone"])
+
     for db in DeviceBooking.objects.filter(
-        user_id=user_id,
-    ).select_related(
-    ).order_by("-booked_from"):
+        user=req.user,
+        booked_from__lt=tz.localize(to),
+        booked_to__gt=tz.localize(fr),
+    ).select_related().order_by("-booked_from"):
         res.append(db.as_json(True, False))
 
     return JsonResponse({"bookings": res})
