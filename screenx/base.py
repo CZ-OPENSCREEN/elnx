@@ -347,6 +347,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     # whether to redirect for adding new object or use embedded form
     add_redirect = False
 
+    # by default taken from model
+    viewset_name = None
+
     exports = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
@@ -394,7 +397,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "appNamespace": self.app_namespace,
             "urls": {
                 "idlist": reverse(f"{self.app_namespace}:idlist"),
-                "getObjects": reverse(f"api:{self.model.__name__}-list"),
+                "getObjects": reverse(f"api:{self.viewset_name or self.model.__name__}-list"),
                 "detail": reverse(f"{self.app_namespace}:detail", args=("0000", )),
                 "getFilters": reverse(f"{self.app_namespace}:get-filters"),
                 "filter": reverse(f"{self.app_namespace}:filter", args=("0000",)),
