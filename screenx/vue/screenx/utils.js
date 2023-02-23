@@ -616,3 +616,26 @@ export function downloadFile(blob, fileName){
     document.body.removeChild(link);
     URL.revokeObjectURL(href);
 }
+
+
+export function keySort(getKey){
+    function _sort(a, b){
+        let k1 = getKey(a), k2 = getKey(b);
+        if(k1.constructor !== Array){
+            k1 = [k1];
+            k2 = [k2];
+        }
+        for(let i=0; i<k1.length; i++){
+            const v1 = k1[i], v2 = k2[i];
+            if(v1 < v2){
+                return -1
+            }
+            else if(v1 > v2){
+                return 1;
+            }
+            
+        }
+        return 0;
+    }
+    return _sort;
+}

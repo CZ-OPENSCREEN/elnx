@@ -1,10 +1,11 @@
 import datetime
-from dateutil.relativedelta import relativedelta
+from dateutil.relativedelta import relativedelta, weekdays
 
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
+from django.utils import timezone
 
 from screenx.forms import ModelField  # , ModelMultipleField
 from sxassay.models import Device, DeviceGroup
@@ -27,7 +28,8 @@ class DeviceBookingForm(forms.ModelForm):
         model = DeviceBooking
         fields = [
             "label", "duration", "device", "group", "booked_from", "booked_to", "user",
-            "experiment", "project", "type", "period", "repetitions",
+            "experiment", "project", "type", "period", "repetitions", "room_restriction",
+            "restriction_label"
         ]
         widgets = {
             "device": forms.HiddenInput,
@@ -43,7 +45,7 @@ class DeviceBookingForm(forms.ModelForm):
             "project": ModelField,
         }
 
-    def __init__(self, user=None, repeat="this", group_ids=None, *args, **kwargs):
+    def __init__(self, user=None, repeat="this", group_ids=None, timezone=None, *args, **kwargs):
         self.user = user
         self.repeat = repeat
         super().__init__(*args, **kwargs)
@@ -56,6 +58,7 @@ class DeviceBookingForm(forms.ModelForm):
             "booking": "book", "request": "request",
             "maintenance": "administrate", "failure": "administrate"
         }
+        self.timezone = timezone
         if user:
             perms = permissions(user)
             btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
@@ -67,9 +70,19 @@ class DeviceBookingForm(forms.ModelForm):
     repeat = forms.BooleanField(initial=False, label="Repeat", required=False)
 
     # repeat_end = forms.DateTimeField(label="Repeat end", required=False)
-    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=50, required=False)
+    endless = forms.BooleanField(initial=False, label="Never", required=False)
+    repetitions = forms.IntegerField(min_value=1, max_value=200, initial=5, required=False)
 
     user = ModelField(User.objects.all(), label="User", required=False)
+
+    def clean_booked_from(self):
+        bf = self.cleaned_data["booked_from"]
+        if bf:
+            bf = bf.astimezone(timezone.get_current_timezone())
+        if not bf:
+            raise ValidationError(self.fields["booked_from"].error_messages["required"])
+        # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
+        return bf
 
     def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True):
         fltr = {}
@@ -94,17 +107,27 @@ class DeviceBookingForm(forms.ModelForm):
         )
         if exclude:
             q = q.exclude(**exclude)
-        print(obj, tfrom, tto, fltr, exclude, q)
         return q.count() == 0
 
-    def convert_period(self):
+    def convert_period(self, dt):
         val = self.cleaned_data["period"]
         if val == "daily":
             return datetime.timedelta(days=1)
         elif val == "weekly":
             return datetime.timedelta(days=7)
+        elif val == "eoweek":
+            return datetime.timedelta(days=14)
         elif val == "monthly":
             return relativedelta(months=1)
+        elif val == "monthly_ord":
+            wd_ord = (dt.day - 1) // 7 + 1
+            return relativedelta(months=1, day=1, weekday=weekdays[dt.weekday()](wd_ord))
+        elif val == "monthly_last":
+            return relativedelta(months=2, day=1, days=-1, weekday=weekdays[dt.weekday()](-1))
+        elif val == "quarterly":
+            return relativedelta(months=3)
+        elif val == "semianually":
+            return relativedelta(months=6)
         elif val == "yearly":
             return relativedelta(years=1)
         raise self.add_error(f"Invalid period value '{val}'")
@@ -153,13 +176,23 @@ class DeviceBookingForm(forms.ModelForm):
                 }
                 return
 
-        for x in range(self.cleaned_data["repetitions"] - 1):
-            bf += self.period_val
-            bt += self.period_val
+        reps = 1000 if self.cleaned_data["endless"] else self.cleaned_data["repetitions"]
+        orig_bf = bf
+        for x in range(reps - 1):
+            period = self.convert_period(bf)
+            utcoffset = bf.utcoffset()
+            bf += period
+            # re-set timezone because we might have crossed DST
+            bf = bf.astimezone(self.timezone)
+            bf += utcoffset - bf.utcoffset()
+            bt = bf + self.duration_delta
             if self.check_device_available(self.device_group, bf, bt, check_exclude):
                 self.repetitions.append((bf, bt))
             else:
                 self.add_error("repetitions", "Clash with existing event")
+            # 100 reps and 10 years is endless enough
+            if x > 100 and bf - orig_bf > datetime.timedelta(days=365 * 10):
+                break
 
     def clean_device(self):
         device = self.cleaned_data.get("device")
@@ -202,11 +235,13 @@ class DeviceBookingForm(forms.ModelForm):
                 self.add_error("booked_to", "End time must be > than start time")
             d["booked_from"] = booked_from
             d["booked_to"] = booked_to
+            self.duration_delta = booked_to - booked_from
         except Exception:
             pass
 
         proj = d.get("project")
         exp = d.get("experiment")
+        label = d.get("label")
 
         DBT = DeviceBooking.BookingTypes
 
@@ -223,8 +258,14 @@ class DeviceBookingForm(forms.ModelForm):
         if self.cleaned_data["user"] and not perms["change_user"]:
             raise PermissionDenied()
 
-        if bt in (booking_type, DBT.R) and not proj:
-            self.add_error("project", self.fields["project"].error_messages["required"])
+        if bt in (booking_type, DBT.R) and not proj and not label:
+            # self.add_error("project", self.fields["project"].error_messages["required"])
+            # self.add_error("label", self.fields["label"].error_messages["required"])
+
+            msg = "Project or Label fields is required"
+
+            self.add_error("project", msg)
+            self.add_error("label", msg)
 
         if d["repeat"]:
             if self.repeat == "all":
@@ -235,12 +276,13 @@ class DeviceBookingForm(forms.ModelForm):
             if not d["period"]:
                 self.add_error("period", self.fields["period"].error_messages["required"])
 
-            self.period_val = self.convert_period()
+            # self.period_val = self.convert_period()
             # if d["repeat_end"] < d["booked_from"]:
             #     self.add_error("repeat_end", "End time must be > than start time")
         if exp and proj:
             if exp.project_id != proj.pk:
-                self.add_error("experiment", "Experiment desn't belong to the project")
+                if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
+                    self.add_error("experiment", "Experiment doesn't belong to the project")
 
         if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
             if(
@@ -255,7 +297,16 @@ class DeviceBookingForm(forms.ModelForm):
         if d.get("repeat") and not self.errors:
             self.repeat_clean()
 
+        if d.get("room_restriction") and not d.get("restriction_label"):
+            self.add_error(
+                "restriction_label",
+                self.fields["restriction_label"].error_messages["required"]
+            )
+
         d["user"] = d.get("user") or self.user
+
+        if self.cleaned_data["endless"]:
+            self.cleaned_data["repetitions"] = 0
 
     def save(self, *args, **kwargs):
         new = self.instance.pk is None
