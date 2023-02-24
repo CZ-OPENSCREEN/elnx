@@ -438,6 +438,14 @@ a, .sx-link, .sx-underline{
 }
 
 
+.sx-endpoint-result{
+    font-weight: 500;
+}
+
+.sx-endpoint-result.active{
+    color: var(--sx-dark-green);
+}
+
 .sx-section, .sx-table{
     border-radius: 0px !important;
 }
@@ -617,7 +625,8 @@ a, .sx-link, .sx-underline{
 
 .sx-file-upload .q-field__before{
     padding: 0rem 0.75rem;
-/*    margin-right: 0.5rem;*/
+    border-top-left-radius: 3px;
+    border-bottom-left-radius: 3px;
     background-color: var(--sx-light-black);
     color: white;
 }
