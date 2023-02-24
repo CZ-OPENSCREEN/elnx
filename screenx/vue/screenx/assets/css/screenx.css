@@ -479,7 +479,15 @@ a, .sx-link, .sx-underline{
 
 .q-card{
     border-radius: 0px !important;
-    border-top: solid var(--sx-dark-gray) 6px;
+    border-top: solid var(--sx-dark-gray) 5px;
+}
+
+.sx-filter .q-card__section--vert{
+    padding: 0rem !important;
+}
+
+.sx-filter-bottom{
+    padding: 0.5rem 0.75rem;
 }
 
 .q-card.sx-table, .q-card-border{
