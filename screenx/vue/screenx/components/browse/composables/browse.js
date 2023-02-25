@@ -231,7 +231,7 @@ export function decodeHash(){
 
 }
 
-export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
+export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
     const res = [];
     const bool2symbol = {
         "and": "",
@@ -271,7 +271,13 @@ export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, on
     if(page > 1){
         res.push(`@{${page},${onPage}}`);
     }
-    const ret = res.join("")
-    window.location.hash = ret;
+    return res.join("");
+    // const ret = res.join("")
+}
+
+
+export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
+    window.location.hash = getFilterHash(filters, sortFilter, sortOrder, page, onPage);
     return ret;
+
 }
