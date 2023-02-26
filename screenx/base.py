@@ -231,8 +231,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     urls_secured = True
 
     # default pagination
-    on_page = 20
-    on_page_choices = [10, 20, 50, 100]
+    on_page = 15
+    on_page_choices = [10, 15, 20, 50, 100]
 
     # attributes for table view browse
     table_id_col = {

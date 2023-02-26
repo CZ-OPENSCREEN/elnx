@@ -5,7 +5,7 @@
         <template v-if="!links">
             <template v-for="(l, i) in list" :key="l">
                 <span class="q-mr-sm">{{ l }}</span>
-                <i v-if="i < list.length-1" class="fas fa-circle q-mr-sm text-sx-gray"></i>
+                <i v-if="i < list.length-1" class="fas fa-circle q-mr-sm text-sx-light-black"></i>
             </template>
         </template>
         
@@ -14,7 +14,7 @@
                 <a :href="l[1]" :target="externalLinks ? '_blank' : ''" class="q-mr-sm">{{ l[0] }}
                     <i class="fas fa-external-link"></i>
                 </a>
-                <i v-if="i < list.length-1" class="fas fa-circle q-mr-sm text-sx-gray"></i>
+                <i v-if="i < list.length-1" class="fas fa-circle q-mr-sm text-sx-light-black"></i>
             </template>
         </template>
 
@@ -24,14 +24,14 @@
         
         <template v-if="!links">
             <div class="flex items-baseline no-wrap" v-for="l in list" :key="l">
-                <i class="fas fa-circle q-mr-sm text-sx-gray"></i>
+                <i class="fas fa-circle q-mr-sm text-sx-light-black"></i>
                 <span class="q-mr-sm">{{ l }}</span>
             </div>
         </template>
         
         <template v-else>
             <div class="flex items-baseline no-wrap" v-for="l in list" :key="l[0]">
-                <i class="fas fa-circle q-mr-sm text-sx-gray"></i>
+                <i class="fas fa-circle q-mr-sm text-sx-light-black"></i>
                 <a :href="l[1]" :target="externalLinks ? '_blank' : ''" class="q-mr-sm">{{ l[0] }}
                     <i class="fas fa-external-link"></i>
                 </a>
