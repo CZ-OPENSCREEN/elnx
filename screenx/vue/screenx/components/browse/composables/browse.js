@@ -278,6 +278,5 @@ export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1,
 
 export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
     window.location.hash = getFilterHash(filters, sortFilter, sortOrder, page, onPage);
-    return ret;
 
 }
