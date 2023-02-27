@@ -199,7 +199,6 @@ export function decodeHash(){
             value: {}
         };
 
-        console.log(bool, r);
         // xregexp.forEach(fcargs, xargs_re, function(m2){
         for(const m2 of fcargs.matchAll(xargs_re)){
             let val;
