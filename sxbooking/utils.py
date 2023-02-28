@@ -158,11 +158,9 @@ def get_devices():
 #     return res
 
 
-def month_bookigs(month):
-    ctz = timezone.get_current_timezone()
-    date = datetime.datetime.fromisoformat(month).replace(tzinfo=ctz, day=1)
+def month_bookigs(date):
     date_end = date + relativedelta(months=1)
-
+    ctz = timezone.get_current_timezone()
     # date_end = date + datetime.timedelta(days=1)
     bookings = DeviceBooking.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),

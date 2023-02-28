@@ -20,7 +20,7 @@
         >
             <template #day="{scope: {timestamp}}">
                 <q-chip
-                    v-for="{booking, device, time, mine} in monthDevices(timestamp)"
+                    v-for="{booking, device, time, mine} in monthDevices(timestamp)" draggable="true"
                     dense class="month-chip text-white" :color="eventColor({event: booking})"
                 >
                     <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>

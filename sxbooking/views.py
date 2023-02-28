@@ -230,8 +230,14 @@ class BookingActions(View):
         # if day:
         #     res = utils.day_bookings(day)
         # else:
-        month = req.GET.get("month")
-        res = utils.month_bookigs(month)
+        try:
+            month = req.GET.get("month")
+            ctz = timezone.get_current_timezone()
+            date = datetime.datetime.fromisoformat(month).replace(tzinfo=ctz, day=1)
+            res = utils.month_bookigs(date)
+        except Exception as e:
+            print(e)
+            return HttpResponseBadRequest("Invalid date")
 
         return JsonResponse({"bookings": res})
 
