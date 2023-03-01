@@ -187,6 +187,13 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         return `${repPeriodLabel(evt.period, evt.date)}${evt.repetitions ? ` ${evt.repetitions}x` : ''}`;
     }
 
+    function getDayClass({scope}){
+        // console.log(scope.droppable);
+        return {
+            droppable: scope.droppable,
+        };
+    }
+
     return {
         devicesResource,
         monthLabel,
@@ -197,6 +204,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         durationTooltip,
         repTooltip,
         periodOptions,
+        getDayClass,
     }
 
 }

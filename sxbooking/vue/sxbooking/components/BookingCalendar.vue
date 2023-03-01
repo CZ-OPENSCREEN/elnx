@@ -16,12 +16,14 @@
             :weekdays="[1,2,3,4,5,6,0]" mode="month"
             bordered ref="calendar" v-model="currentDay"
             @click-day="clickDay" animated :day-min-height="90"
-            :day-max-height="90" @wheel.prevent="onWheel"
+            :day-max-height="90" @wheel.prevent="onWheel" :day-class="getDayClass"
+            :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
+            :drag-leave-func="onDragLeave"
         >
             <template #day="{scope: {timestamp}}">
                 <q-chip
                     v-for="{booking, device, time, mine} in monthDevices(timestamp)" draggable="true"
-                    dense class="month-chip text-white" :color="eventColor({event: booking})"
+                    dense class="month-chip text-white" :color="eventColor({event: booking})" @dragstart="onDragStart"
                 >
                     <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                     <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
@@ -184,6 +186,14 @@
         min-width: 650px;
     }
 
+
+</style>
+
+<style>
+    .droppable{
+        box-shadow: inset 0 0 0 1px var(--q-accent);
+    }
+    
 </style>
 
 
@@ -228,14 +238,15 @@
                 clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
-                deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap, submitLoading
+                deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap, submitLoading, onDrop, onDragStart,
+                onDragEnter, onDragOver, onDragLeave,
             } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent);
 
             const fields = fieldsCfg();
 
             const {
                 devicesResource, monthLabel, experimentPrefilter, dateLimit, monthDevices,
-                projectSort, durationTooltip, repTooltip, periodOptions,
+                projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
             } = calendarUtils(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields);
 
             if(initDay.value){
@@ -280,9 +291,9 @@
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
-                periodOptions, submitLoading,
+                periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, onDragLeave,
                 // month
-                bookings, monthDevices
+                bookings, monthDevices, getDayClass
                 
             }
         },

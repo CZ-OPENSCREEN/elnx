@@ -550,6 +550,34 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         }
     }
 
+    function onDrop(e, i){
+        console.log(e, i);
+    }
+
+    function onDragStart(e, i){
+        console.log(e, i);
+        e.dataTransfer.dropEffect = 'copy';
+        e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function onDragEnter(e, i){
+        // console.log(e, i);
+        e.preventDefault();
+        return true;
+    }
+
+    function onDragOver(e, i){
+        // console.log(e, i);
+        e.preventDefault();
+        return true;
+    }
+
+    function onDragLeave(e, i){
+        // console.log(e, i);
+        // e.preventDefault();
+        // return false;
+    }
+
     const bookingDevice = ref([]);
 
     function deviceItem(d, g=null){
@@ -645,6 +673,6 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     return {
         modelValue, events, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
         currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
-        submitLoading,
+        submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, onDragLeave,
     }
 }
