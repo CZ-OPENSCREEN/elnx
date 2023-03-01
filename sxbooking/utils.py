@@ -35,6 +35,7 @@ class BookingSecurity(object):
         def ret(actions, req, **kwargs):
             # user = req.user
             if self.permissions:
+                print(req.user, self.permissions, req.user.has_perms(self.permissions))
                 if not req.user.has_perms(self.permissions):
                     return HttpResponseForbidden()
             bid = kwargs.get("booking_id")

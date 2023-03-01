@@ -29,7 +29,7 @@ class DeviceBookingForm(forms.ModelForm):
         fields = [
             "label", "duration", "device", "group", "booked_from", "booked_to", "user",
             "experiment", "project", "type", "period", "repetitions", "room_restriction",
-            "restriction_label"
+            "restriction_label",
         ]
         widgets = {
             "device": forms.HiddenInput,
@@ -44,6 +44,8 @@ class DeviceBookingForm(forms.ModelForm):
             "experiment": ModelField,
             "project": ModelField,
         }
+
+    clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(self, user=None, repeat="this", group_ids=None, timezone=None, *args, **kwargs):
         self.user = user
@@ -84,29 +86,43 @@ class DeviceBookingForm(forms.ModelForm):
         # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
         return bf
 
-    def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True):
+    def check_device_available(
+        self, obj, tfrom, tto, exclude=None, group_check=True, return_query=False
+    ):
         fltr = {}
         if isinstance(obj, DeviceGroup):
             fltr["group"] = obj
             if group_check:  # booking group: check all devices in group
-                res = []
+                # res = []
                 for d in Device.objects.filter(group=obj):
-                    res.append(
-                        self.check_device_available(d, tfrom, tto, exclude, False)
-                    )
-                if not all(res):
-                    return False
+                    for name, time in self.check_device_available(
+                        d, tfrom, tto, exclude, False, True
+                    ).values_list(
+                        "device__name", "booked_from"
+                    ):
+                        self.indirect_clash.append((name, time))
+                    # res.append(
+                    #     self.check_device_available(d, tfrom, tto, exclude, False, True)
+                    # )
+                # if not all(res):
+                #     return False
         else:
             fltr["device"] = obj
             if group_check and obj.group:  # booking device: check also its group if any
-                gavail = self.check_device_available(obj.group, tfrom, tto, exclude, False)
-                if not gavail:
-                    return False
+                for name, time in self.check_device_available(
+                    obj.group, tfrom, tto, exclude, False, True
+                ).values_list("group__name", "booked_from"):
+                    self.indirect_clash.append((name, time))
+                # gavail = self.check_device_available(obj.group, tfrom, tto, exclude, False, True)
+                # if not gavail:
+                #     return False
         q = DeviceBooking.objects.filter(
             booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, **fltr
         )
         if exclude:
             q = q.exclude(**exclude)
+        if return_query:
+            return q
         return q.count() == 0
 
     def convert_period(self, dt):
@@ -202,6 +218,8 @@ class DeviceBookingForm(forms.ModelForm):
         return device
 
     def clean(self):
+        self.indirect_clash = []
+        self.clash_approval_needed = False
         if not self.device_group:
             self.add_error(
                 "device", self.fields["device"].error_messages["required"]
@@ -248,7 +266,7 @@ class DeviceBookingForm(forms.ModelForm):
         booking_type = DBT.B
         bt = d["type"]
         if bt:
-            bt = DeviceBooking.BookingTypes(bt)
+            bt = DBT(bt)
         else:
             bt = booking_type
 
@@ -286,16 +304,28 @@ class DeviceBookingForm(forms.ModelForm):
 
         if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
             if(
-                bt is not DeviceBooking.BookingTypes.F  # failure don't check for availabality
+                bt is not DBT.F  # failure don't check for availabality
                 and not self.check_device_available(
                     self.device_group, booked_from, booked_to, {"pk": self.instance.pk},
-                    group_check=bt is not DBT.R
+                    # group_check=bt is not DBT.R
                 )
             ):
                 self.add_error("booked_from", "Device is not available for this time")
 
         if d.get("repeat") and not self.errors:
             self.repeat_clean()
+
+        if self.indirect_clash:
+            if bt is DBT.R:  # requesting is OK
+                pass
+            elif bt is DBT.B:
+                # user can approve himself
+                if self.user.has_perm("sxbooking.approve_booking"):
+                    # and already approved
+                    if d.get("clash_approve"):
+                        pass
+                    else:  # ask for approval
+                        self.clash_approval_needed = True
 
         if d.get("room_restriction") and not d.get("restriction_label"):
             self.add_error(

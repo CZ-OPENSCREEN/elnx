@@ -195,7 +195,7 @@ class BookingActions(View):
             "booking@screenx.cz", to, html_message=message_html
         )
 
-    @utils.BookingSecurity(permissions="sxbooking:approve_booking")
+    @utils.BookingSecurity(permissions="sxbooking.approve_booking")
     def quick_request_resolve(self, req, *, booking_id, type, booking):
         res = self.approve(booking, type)
         day = booking.booked_from.strftime("%Y-%m-%d")
@@ -254,6 +254,8 @@ class BookingActions(View):
         if tz:
             self.set_tz(tz)
 
+        clash_approve_needed = False
+        idc = []
         for t in ["group", "device"]:
             for i in req.POST.get(t).split(","):
                 if i:
@@ -265,7 +267,9 @@ class BookingActions(View):
                         attrs["group_ids"] = group_ids
                     form = DeviceBookingForm(req.user, data=fd, timezone=self.timezone, **attrs)
                     if form.is_valid():
+                        idc.extend(form.indirect_clash)
                         forms.append(form)
+                        clash_approve_needed = clash_approve_needed or form.clash_approval_needed
                         if not utils.check_create(req, form.instance):
                             return HttpResponseForbidden()
                     else:
@@ -273,6 +277,13 @@ class BookingActions(View):
                             "form": ScreenxSerializer(form).get_result(),
                             "status": False,
                         })
+        if clash_approve_needed:
+            return JsonResponse({
+                "form": ScreenxSerializer(form).get_result(),
+                "status": False,
+                "indirect_clashes": idc,
+                "clash_approve_needed": clash_approve_needed,
+            })
         # form = DeviceBookingForm(req.user, data=req.POST)
         # if form.is_valid():
         if not forms:
@@ -386,7 +397,7 @@ class BookingActions(View):
             "message": "Booking deleted"
         })
 
-    @utils.BookingSecurity(permissions="sxbooking:approve_booking")
+    @utils.BookingSecurity(permissions="sxbooking.approve_booking")
     def patch(self, req, booking_id, booking, *args, **kwargs):
         # booking = DeviceBooking.objects.get(pk=booking_id)
         data = json.loads(req.body)

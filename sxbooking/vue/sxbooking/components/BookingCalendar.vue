@@ -18,12 +18,11 @@
             @click-day="clickDay" animated :day-min-height="90"
             :day-max-height="90" @wheel.prevent="onWheel" :day-class="getDayClass"
             :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
-            :drag-leave-func="onDragLeave"
         >
             <template #day="{scope: {timestamp}}">
                 <q-chip
                     v-for="{booking, device, time, mine} in monthDevices(timestamp)" draggable="true"
-                    dense class="month-chip text-white" :color="eventColor({event: booking})" @dragstart="onDragStart"
+                    dense class="month-chip text-white" :color="eventColor({event: booking})" @dragstart="onDragStart($event, booking, device, timestamp)"
                 >
                     <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                     <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
@@ -33,6 +32,22 @@
                 </q-chip>
             </template>
         </q-calendar-month>
+        <q-menu v-model="moveMenu" :target="moveMenuTarget" no-parent-event v-if="moveMenuTarget" cover>
+            <q-list>
+                <q-item clickable v-close-popup @click="clone">
+                    <q-item-section avatar>
+                        <q-icon name="far fa-copy"></q-icon>
+                    </q-item-section>
+                    <q-item-section>Copy</q-item-section>
+                </q-item>
+                <q-item clickable v-close-popup @click="move">
+                    <q-item-section avatar>
+                        <q-icon name="fa fa-arrows"></q-icon>
+                    </q-item-section>
+                    <q-item-section>Move</q-item-section>
+                </q-item>
+            </q-list>
+        </q-menu>
         <template v-if="devicesResource.length">
             <div class="sx-title">{{new Date(currentDay).toDateString()}}</div>
             <resource-planner :resources="devicesResource" @click-time="clickTime">
@@ -79,9 +94,10 @@
                 <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
-                        <div class="flex items-center" v-if="!readonly && permissions.changeUser">
-                            <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
-                            <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fields.user"></model-autocomplete>
+                        <input v-bind="fields.clash_approve">
+                        <div class="flex items-center">
+                            <!-- <q-btn label="Change user" dense @click="changeUser=!changeUser" flat v-if="permissions.change_user" class="q-mr-md"></q-btn> -->
+                            <model-autocomplete :readonly="readonly || !permissions.change_user" v-bind="fields.user"></model-autocomplete>
                         </div>
                         <q-select
                             v-model="bookingDevice" option-value="id" use-chips multiple options-selected-class="text-accent"
@@ -182,8 +198,10 @@
         transform: translate(0, -50%);
     }
 
-    .booking-dialog{
-        min-width: 650px;
+    @media (min-width: 700px){
+        .booking-dialog{
+            min-width: 650px;
+       }
     }
 
 
@@ -239,7 +257,7 @@
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
                 deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap, submitLoading, onDrop, onDragStart,
-                onDragEnter, onDragOver, onDragLeave,
+                onDragEnter, onDragOver, moveMenu, moveMenuTarget, move, clone
             } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent);
 
             const fields = fieldsCfg();
@@ -279,19 +297,22 @@
                 return !duration.value;
             });
 
+            const menuCp = ref(null);
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
-                addBooking, bookingDevice, deviceOptions, deviceFilter, fields,
+                addBooking, bookingDevice, deviceOptions, deviceFilter, fields, 
                 projectSort, userId: window.USER.pk, onWheel: debounce(onWheel, 300, true),
-                durationTooltip, repTooltip,
+                durationTooltip, repTooltip, menuCp,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
-                periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, onDragLeave,
+                periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, moveMenu, moveMenuTarget,
+                move, clone,
                 // month
                 bookings, monthDevices, getDayClass
                 

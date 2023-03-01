@@ -62,8 +62,8 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
                     const bookings = evts[did];
                     for(const booking of bookings){
                         const time = {
-                            start: booking.date.getDate() < timestamp.day ? "00:00" : date.formatDate(booking.date, "HH:mm"),
-                            end: booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
+                            start: booking.date.getMonth() < timestamp.month - 1 || booking.date.getDate() < timestamp.day ? "00:00" : date.formatDate(booking.date, "HH:mm"),
+                            end: booking.end.getMonth() > timestamp.month - 1 || booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
                         };
 
                         res.push({
@@ -179,7 +179,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
             return `${date.formatDate(evt.date, "HH:mm")} - ${date.formatDate(evt.end, "HH:mm")}`;
         }
         else{
-            return `${event.date.toLocaleString()} - ${event.end.toLocaleString()}`;
+            return `${evt.date.toLocaleString()} - ${evt.end.toLocaleString()}`;
         }
     }
 
@@ -188,7 +188,6 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
     }
 
     function getDayClass({scope}){
-        // console.log(scope.droppable);
         return {
             droppable: scope.droppable,
         };
