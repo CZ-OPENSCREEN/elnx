@@ -3,7 +3,7 @@ import {date} from "quasar";
 
 import {hasKey, keySort} from "/src/screenx/utils";
 
-export default function(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields){
+export default function(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields, dragging){
     const devicesResource = computed(function(){
         const res = [];
         if(currentDay.value && bookings.value){
@@ -189,7 +189,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
 
     function getDayClass({scope}){
         return {
-            droppable: scope.droppable,
+            droppable: dragging.value && scope.droppable,
         };
     }
 

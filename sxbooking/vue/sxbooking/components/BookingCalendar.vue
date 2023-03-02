@@ -8,30 +8,45 @@
                 <!-- <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" /> -->
                 <q-btn color="accent" label="Add booking" icon="fa fa-plus" class="q-mr-lg" @click="addBooking"></q-btn>
                 <q-btn color="accent" class="text-weight-bold" @click="goToday" label="Today" />
-                <q-btn color="primary" @click="goPrev" label="< Prev" />
-                <q-btn color="primary" @click="goNext" label="Next >" />
+                <q-btn color="primary" @click="goPrev" icon="fa fa-chevron-left" label="Prev" />
+                <q-btn color="primary" icon="fa fa-calendar-alt">
+                    <q-popup-proxy ref="dateSelect">
+                        <q-date v-model="currentDay" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                    <q-tooltip>Select date</q-tooltip>
+                </q-btn>
+                <q-btn color="primary" @click="goNext" icon-right="fa fa-chevron-right" label="Next" />
             </div>
         </div>
-        <q-calendar-month
-            :weekdays="[1,2,3,4,5,6,0]" mode="month"
-            bordered ref="calendar" v-model="currentDay"
-            @click-day="clickDay" animated :day-min-height="90"
-            :day-max-height="90" @wheel.prevent="onWheel" :day-class="getDayClass"
-            :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
-        >
-            <template #day="{scope: {timestamp}}">
-                <q-chip
-                    v-for="{booking, device, time, mine} in monthDevices(timestamp)" :draggable="booking.userid == userId || permissions.modify_others ? 'true' : 'false'"
-                    dense class="month-chip text-white" :color="eventColor({event: booking})" @dragstart="onDragStart($event, booking, device, timestamp)"
-                >
-                    <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
-                    <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
-                        <q-tooltip>{{booking.restriction_label}}</q-tooltip>
-                    </q-avatar>
-                    {{device.label}} {{time.start}}-{{time.end}}
-                </q-chip>
-            </template>
-        </q-calendar-month>
+        <div class="relative-position">
+            <div class="absolute-left drag-prev flex items-center justify-center" v-if="showDragmove" @dragenter="dbPrev">
+                <q-icon name="fa fa-chevron-left" size="xl"></q-icon>
+            </div>
+            <div class="absolute-right drag-next flex items-center justify-center" v-if="showDragmove" @dragenter="dbNext">
+                <q-icon name="fa fa-chevron-right" size="xl"></q-icon>
+            </div>
+            <q-calendar-month
+                :weekdays="[1,2,3,4,5,6,0]" mode="month"
+                bordered ref="calendar" v-model="currentDay"
+                @click-day="clickDay" animated :day-min-height="90"
+                :day-max-height="90" :day-class="getDayClass"
+                :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
+            >
+                <template #day="{scope: {timestamp}}">
+                    <q-chip
+                        v-for="{booking, device, time, mine} in monthDevices(timestamp)" :draggable="booking.userid == userId || permissions.modify_others ? 'true' : 'false'"
+                        dense class="month-chip text-white" :color="eventColor({event: booking})"
+                        @dragstart="onDragStart($event, booking, device, timestamp)" @dragend="onDragEnd"
+                    >
+                        <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                        <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
+                            <q-tooltip>{{booking.restriction_label}}</q-tooltip>
+                        </q-avatar>
+                        {{device.label}} {{time.start}}-{{time.end}}
+                    </q-chip>
+                </template>
+            </q-calendar-month>
+        </div>
         <q-menu v-model="moveMenu" :target="moveMenuTarget" no-parent-event v-if="moveMenuTarget" cover>
             <q-list>
                 <q-item clickable v-close-popup @click="clone">
@@ -204,6 +219,14 @@
        }
     }
 
+    .drag-next, .drag-prev{
+        width: 2%;
+        height: 100%;
+        background-color: #FFFFFF99;
+/*        background-color: #FF0000;*/
+        z-index: 100;
+    }
+
 
 </style>
 
@@ -216,7 +239,7 @@
 
 
 <script>
-    import {ref, computed, toRefs} from "vue";
+    import {ref, computed, toRefs, watch} from "vue";
     import {debounce} from "quasar";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
@@ -257,7 +280,7 @@
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
                 deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap, submitLoading, onDrop, onDragStart,
-                onDragEnter, onDragOver, moveMenu, moveMenuTarget, move, clone
+                onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone
             } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent);
 
             const fields = fieldsCfg();
@@ -265,7 +288,7 @@
             const {
                 devicesResource, monthLabel, experimentPrefilter, dateLimit, monthDevices,
                 projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
-            } = calendarUtils(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields);
+            } = calendarUtils(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields, dragging);
 
             if(initDay.value){
                 currentDay.value = initDay.value;
@@ -284,14 +307,14 @@
                 })
             }
 
-            function onWheel(evt){
-                if(evt.deltaY > 0){
-                    goNext();
-                }
-                else{
-                    goPrev();
-                }
-            }
+            // function onWheel(evt){
+            //     if(evt.deltaY > 0){
+            //         goNext();
+            //     }
+            //     else{
+            //         goPrev();
+            //     }
+            // }
 
             const useEndDate = computed(function(){
                 return !duration.value;
@@ -299,20 +322,44 @@
 
             const menuCp = ref(null);
 
+            const dateSelect = ref(null)
+            watch(currentDay, function(){
+                dateSelect.value.hide();
+            });
+
+            const showDragmove = ref(false);
+            let showTo = null;
+            watch(dragging, function(val){
+                if(val){
+                    showTo = setTimeout(()=>{
+                        showDragmove.value = true;
+                        showTo = null;
+                    }, 200);
+                }
+                else{
+                    showDragmove.value = false;
+                    if(showTo){
+                        clearInterval(showTo);
+                        showTo = null;
+                    }
+                }
+            });
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
                 addBooking, bookingDevice, deviceOptions, deviceFilter, fields, 
-                projectSort, userId: window.USER.pk, onWheel: debounce(onWheel, 300, true),
-                durationTooltip, repTooltip, menuCp,
+                projectSort, userId: window.USER.pk, // onWheel: debounce(onWheel, 300, true),
+                durationTooltip, repTooltip, menuCp, dateSelect, showDragmove,
+                dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
-                periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, moveMenu, moveMenuTarget,
-                move, clone,
+                periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging,
+                moveMenu, moveMenuTarget, move, clone,
                 // month
                 bookings, monthDevices, getDayClass
                 
