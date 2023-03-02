@@ -555,7 +555,10 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         moveMenu.value = true;
     }
 
+    const dragging = ref(false);
+
     function onDragStart(evt, booking, device, timestamp){
+        dragging.value = true;
         moveEvent.value = {
             event: booking,
             resource: device.id,
@@ -563,6 +566,10 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         }
         evt.dataTransfer.dropEffect = 'copy';
         evt.dataTransfer.effectAllowed = 'move';
+    }
+
+    function onDragEnd(evt){
+        dragging.value = false;
     }
 
     function onDragEnter(e, i){
@@ -597,9 +604,10 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const dateFrom = evt.date;
         const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
         const repeat = Boolean(evt.period);
+        console.log(permissions.value);
         const d = {
             ...evt,
-            user: permissions.value.change_booking_user ? evt.userid : window.USER.pk,
+            user: permissions.value.change_user ? evt.userid : window.USER.pk,
             booked_from: date.formatDate(dateFrom, "YYYY-MM-DD HH:mm"),
             booked_to: date.formatDate(dateTo, "YYYY-MM-DD HH:mm"),
             id: undefined,
@@ -706,7 +714,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     return {
         modelValue, events, data, fieldCfg, fieldsCfg, clickTime, getStyle, getEvents, modifyEvent, deleteEvent, confirmBooking,
         currentResource, eventColor, readonly, approve, deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap: resMap,
-        submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, moveMenu, moveMenuTarget,
-        move, clone,
+        submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget,
+        move, clone, 
     }
 }
