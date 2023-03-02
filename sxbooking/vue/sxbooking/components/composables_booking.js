@@ -597,10 +597,9 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const dateFrom = evt.date;
         const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
         const repeat = Boolean(evt.period);
-        console.log(evt);
         const d = {
             ...evt,
-            user: evt.userid,
+            user: permissions.value.change_booking_user ? evt.userid : window.USER.pk,
             booked_from: date.formatDate(dateFrom, "YYYY-MM-DD HH:mm"),
             booked_to: date.formatDate(dateTo, "YYYY-MM-DD HH:mm"),
             id: undefined,
