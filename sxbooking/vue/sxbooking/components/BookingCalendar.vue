@@ -1,121 +1,103 @@
 <template>
-    <div class="q-pa-md">
+    <div class="q-pa-md booking-calendar">
         <div class="q-mb-sm flex items-center justify-between">
-            <span v-if="currentDay" class="sx-title">{{new Date(currentDay).toDateString()}}</span>
-            <span v-else class="sx-title">{{monthLabel}}</span>
+            <!-- <span v-if="currentDay" class="sx-title">{{new Date(currentDay).toDateString()}}</span>
+            <span v-else class="sx-title">{{monthLabel}}</span> -->
+            <span class="sx-title">{{monthLabel}}</span>
             <div class="flex grid-gap-025">
-                <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" />
+                <!-- <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" /> -->
+                <q-btn color="accent" label="Add booking" icon="fa fa-plus" class="q-mr-lg" @click="addBooking"></q-btn>
                 <q-btn color="accent" class="text-weight-bold" @click="goToday" label="Today" />
                 <q-btn color="primary" @click="goPrev" label="< Prev" />
                 <q-btn color="primary" @click="goNext" label="Next >" />
             </div>
         </div>
-        <q-calendar-resource
-            v-if="currentDay"
-            v-model="currentDay"
-            v-model:model-resources="devicesResource"
-            resource-key="id" resource-label="label" ref="calendar"
-            hour24-format :interval-minutes="60"
-            :cell-width="80" bordered @click-time="clickTime"
-            hoverable animated :resource-min-height="40"
+        <q-calendar-month
+            :weekdays="[1,2,3,4,5,6,0]" mode="month"
+            bordered ref="calendar" v-model="currentDay"
+            @click-day="clickDay" animated :day-min-height="90"
+            :day-max-height="90" @wheel.prevent="onWheel" :day-class="getDayClass"
+            :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
         >
-            <template #resource-intervals="{scope}">
-                <template
-                  v-for="(event, index) in getDayEvents(scope)"
-                  :key="index"
+            <template #day="{scope: {timestamp}}">
+                <q-chip
+                    v-for="{booking, device, time, mine} in monthDevices(timestamp)" :draggable="booking.userid == userId || permissions.modify_others ? 'true' : 'false'"
+                    dense class="month-chip text-white" :color="eventColor({event: booking})" @dragstart="onDragStart($event, booking, device, timestamp)"
                 >
-                    <q-chip
-                        :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                        :label="event.username || event.label ?  `${event.username}: ${event.label}` : null"
-                        :style="dayEventStyle(event)" @click="modifyEvent(event)"
-                        v-bind="event.attrs"
-                        :clickable="event.event.type != 'groupSpan'"
-                    />
-                </template>
+                    <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                    <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
+                        <q-tooltip>{{booking.restriction_label}}</q-tooltip>
+                    </q-avatar>
+                    {{device.label}} {{time.start}}-{{time.end}}
+                </q-chip>
             </template>
-        </q-calendar-resource>
+        </q-calendar-month>
+        <q-menu v-model="moveMenu" :target="moveMenuTarget" no-parent-event v-if="moveMenuTarget" cover>
+            <q-list>
+                <q-item clickable v-close-popup @click="clone">
+                    <q-item-section avatar>
+                        <q-icon name="far fa-copy"></q-icon>
+                    </q-item-section>
+                    <q-item-section>Copy</q-item-section>
+                </q-item>
+                <q-item clickable v-close-popup @click="move">
+                    <q-item-section avatar>
+                        <q-icon name="fa fa-arrows"></q-icon>
+                    </q-item-section>
+                    <q-item-section>Move</q-item-section>
+                </q-item>
+            </q-list>
+        </q-menu>
+        <template v-if="devicesResource.length">
+            <div class="sx-title">{{new Date(currentDay).toDateString()}}</div>
+            <resource-planner :resources="devicesResource" @click-time="clickTime">
+                 <template #resource-intervals="scope">
+                        <template
+                          v-for="(event, index) in getDayEvents(scope)"
+                          :key="index"
+                        >
+                            <q-chip
+                                :color="eventColor(event)" square text-color="white" style="margin: 0;"
+                                class="resource-chip"
+                                :style="dayEventStyle(event)" @click="modifyEvent(event)"
+                                v-bind="event.attrs"
+                                :clickable="event.event.type != 'groupSpan'"
+                            >
+                                <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
+                                <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
+                                    <q-tooltip>{{event.event.restriction_label}}</q-tooltip>
+                                </q-avatar>
+                                <span>
+                                    {{event.chipLabel}}
+                                    <q-tooltip>
+                                        <div>{{event.user || event.username}} {{event.label || ''}}</div>
+                                        <div>{{event.project}}</div>
+                                        <div>{{durationTooltip(event.event)}}</div>
+                                        <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
+                                    </q-tooltip>
+                                </span>
+                            </q-chip>
+                        </template>
+                    </template>
+            </resource-planner>
+        </template>
 
-        <q-page-sticky position="bottom-right" :offset="[18, 18]" v-if="currentDay">
+        <q-page-sticky position="bottom-right" :offset="[18, 18]">
             <q-btn fab icon="fa fa-plus" color="accent" @click="addBooking">
                 <q-tooltip>Add new booking</q-tooltip>
             </q-btn>
           </q-page-sticky>
-        
-        <q-calendar-month
-            v-else :weekdays="[1,2,3,4,5,6,0]"
-            bordered ref="calendar" v-model="currentMonth"
-            @click-day="clickDay" animated :day-min-height="90"
-        >
-            <template #day="{scope: {timestamp}}">
-                <template v-for="evt in monthOverview(timestamp)" :key="timestamp">
-                    <!-- <div class="q-px-sm">
-                        Devices: {{evt.devices.length}} <br>
-                        Bookings: {{evt.bookings}} <br>
-                        Hours: {{evt.time}}
-                    </div> -->
-                    <div class="flex justify-around">
-                        <template v-if="evt.bookings">
-                            <span>
-                                <q-icon name="fa fa-cog" color="primary" size="xs" />
-                                {{evt.devices.length}}
-                                <q-tooltip>Devices</q-tooltip>
-                            </span>
-                            <span>
-                                <q-icon name="fa fa-hourglass-half" color="primary" size="xs" />
-                                {{evt.time}}
-                                <q-tooltip>Total time [hours]</q-tooltip>
-                            </span>
-                            <span>
-                                <q-icon name="fa fa-calendar-day" color="primary" size="xs" />
-                                {{evt.bookings}}
-                                <q-tooltip>Number of bookings</q-tooltip>
-                            </span>
-                        </template>
-                        <span v-if="evt.failure">
-                            <q-icon name="fa fa-exclamation-triangle" color="negative" size="xs" />
-                            {{evt.failure}}
-                            <q-tooltip>
-                                Device failure
-                                <template v-if="evt.failure_details">
-                                    <div :key="idx" v-for="(d, idx) in evt.failure_details">
-                                        {{d}}
-                                    </div>
-                                </template>
-                            </q-tooltip>
-                        </span>
-                        <span v-if="evt.maintenance">
-                            <q-icon name="fa fa-wrench" color="positive" size="xs" />
-                            {{evt.maintenance}}
-                            <q-tooltip>
-                                Device maintenance
-                                <template v-if="evt.maintenance_details">
-                                    <div :key="idx" v-for="(d, idx) in evt.maintenance_details">
-                                        {{d}}
-                                    </div>
-                                </template>
-                            </q-tooltip>
-                        </span>
-                        <span v-if="evt.requests">
-                            <q-icon name="fa fa-flag-alt" color="info" size="xs" />
-                            {{evt.requests}}
-                            <q-tooltip>
-                                Booking requests
-                            </q-tooltip>
-                        </span>
-                    </div>
-                </template>
-            </template>
-        </q-calendar-month>
 
         <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
-            <q-card>
+            <q-card class="booking-dialog">
                 <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
-                <dialog-header>Book on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header>
+                <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
-                        <div class="flex items-center" v-if="!readonly && permissions.changeUser">
-                            <q-btn label="Change user" dense @click="changeUser=!changeUser" flat></q-btn>
-                            <model-autocomplete class="q-ml-md" v-if="changeUser" v-bind="fields.user"></model-autocomplete>
+                        <input v-bind="fields.clash_approve">
+                        <div class="flex items-center">
+                            <!-- <q-btn label="Change user" dense @click="changeUser=!changeUser" flat v-if="permissions.change_user" class="q-mr-md"></q-btn> -->
+                            <model-autocomplete :readonly="readonly || !permissions.change_user" v-bind="fields.user"></model-autocomplete>
                         </div>
                         <q-select
                             v-model="bookingDevice" option-value="id" use-chips multiple options-selected-class="text-accent"
@@ -147,7 +129,14 @@
                             <q-input :readonly="readonly" :class="{'col-6': !useEndDate, 'col': useEndDate}" v-bind="fields.label"></q-input>
                         </div>
                         <template v-if="['booking', 'request'].indexOf(bookingData.type) >= 0">
-                            <model-autocomplete :readonly="readonly" v-bind="fields.project"></model-autocomplete>
+                            <model-autocomplete
+                                :readonly="readonly" v-bind="fields.project"
+                                :autocomplete-extra="{
+                                    serializer_params: JSON.stringify({include: ['roles']}),
+                                    serializer: 'sxassay.api.serializers.ProjectSerializer'
+                                }"
+                                :processOptions="projectSort" keep-object
+                            ></model-autocomplete>
                             <model-autocomplete
                                 :disable="!bookingData.project?.value" v-bind="fields.experiment"
                                 :prefilter="experimentPrefilter" :readonly="readonly"
@@ -156,13 +145,17 @@
                         <div v-if="bookingData.type != 'failure'">
                             <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                             <div v-if="bookingData.repeat">
-                                <q-select :readonly="readonly" v-bind="fields.period"></q-select>
-                                <q-input :readonly="readonly" type="number" v-bind="fields.repetitions"></q-input>
-                                <!-- <date-time-input
-                                    v-bind="fieldCfg('repeat_end')"
-                                    :date-props="{options: dateLimit}" clearable
-                                ></date-time-input> -->
+                                <q-select :readonly="readonly" v-bind="{...fields.period, options: periodOptions}"></q-select>
+                                <div class="flex">
+                                    <div class="q-mt-md"><b>End</b></div>
+                                    <q-toggle :disable="readonly" v-bind="fields.endless"></q-toggle>
+                                    <q-input :readonly="readonly" :disable="fields.endless.modelValue" type="number" v-bind="fields.repetitions" class="q-ml-md col-grow"></q-input>
+                                </div>
                             </div>
+                        </div>
+                        <div>
+                            <q-toggle v-bind="fields.room_restriction"></q-toggle>
+                            <q-input v-if="bookingData.room_restriction" v-bind="fields.restriction_label"></q-input>
                         </div>
                         <div class="flex justify-between q-mt-lg">
                             <div v-if="bookingData.type == 'request' && permissions.approve && bookingData.id">
@@ -178,7 +171,7 @@
                                 <q-btn label="Delete booking" color="secondary" @click="deleteEvent(bookingData.id)" v-if="bookingData.id" class="q-mr-md" />
                                 <q-btn
                                     type="submit" :label="`${bookingData.id ? 'Modify' : 'Create'} ${bookingData.type}`"
-                                    :color="eventColor({event: {type: bookingData.type}})"
+                                    :color="eventColor({event: {type: bookingData.type}})" :loading="submitLoading"
                                 />
                             </div>
                             <div v-else></div>
@@ -191,24 +184,49 @@
 </template>
 
 <style src="@quasar/quasar-ui-qcalendar/dist/QCalendarMonth.min.css"></style>
-<style src="@quasar/quasar-ui-qcalendar/dist/QCalendarResource.min.css"></style>
 
-<style>
-    :root {
-        --calendar-resources-width: 160px;
+<style scoped>
+    .month-chip{
+        font-size: 0.7em;
+        margin: 2px;
     }
+
+    .resource-chip{
+        font-size: .8em;
+        top: 50%;
+        height: 70%;
+        transform: translate(0, -50%);
+    }
+
+    @media (min-width: 700px){
+        .booking-dialog{
+            min-width: 650px;
+       }
+    }
+
+
 </style>
 
+<style>
+    .droppable{
+        box-shadow: inset 0 0 0 1px var(--q-accent);
+    }
+    
+</style>
+
+
 <script>
-    import {ref, computed, toRefs, watch} from "vue";
-    import {QCalendarMonth, QCalendarResource} from '@quasar/quasar-ui-qcalendar/src/index.js';
+    import {ref, computed, toRefs} from "vue";
+    import {debounce} from "quasar";
+    import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import DialogHeader from "/src/screenx/components/DialogHeader";
-    import {hasKey} from "/src/screenx/utils";
     import ModelAutocomplete from "/src/screenx/components/forms/ModelAutocomplete";
     import DateTimeInput from "/src/screenx/components/forms/DateTimeInput";
 
-    import {common, day, month} from "./composables";
+    import ResourcePlanner from "./ResourcePlanner";
+    import {common, day, month} from "./composables_booking";
+    import calendarUtils from "./composables_calendar";
 
     import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
     import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
@@ -216,14 +234,15 @@
     import '@quasar/quasar-ui-qcalendar/src/QCalendarResource.sass'
     export default {
         components: {
-            QCalendarMonth, QCalendarResource, DialogHeader, ModelAutocomplete, DateTimeInput
+            QCalendarMonth, DialogHeader, ModelAutocomplete, DateTimeInput, ResourcePlanner
         },
-        props: ["bookingForm", "permissions", "initDay", "initMonth"],
+        props: ["bookingForm", "permissions", "initDay", "initEvent"],
         setup(props){
-            const {bookingForm, permissions, initDay, initMonth} = toRefs(props);
+            const {bookingForm, permissions, initDay, initEvent} = toRefs(props);
             
             const calendar = ref(null);
             const bookingFormEl = ref(null);
+            const currentDay = ref(today());
             const duration = ref(true);
 
             const {
@@ -231,112 +250,71 @@
             } = common(calendar);
 
             const {
-                modelValue: currentDay, events: dayBookings, getBookings: getDayBookings, clickTime,
+                bookings, getBookings,
+            } = month(currentDay, initDay);
+            const {
+                clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
-                deviceOptions, deviceFilter, bookingDevice, deviceError
-            } = day(bookingForm, devices, permissions, bookingFormEl);
+                deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap, submitLoading, onDrop, onDragStart,
+                onDragEnter, onDragOver, moveMenu, moveMenuTarget, move, clone
+            } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent);
+
+            const fields = fieldsCfg();
+
             const {
-                modelValue: currentMonth, events: monthBookings, getBookings: getMonthBookings,
-            } = month();
-
-
+                devicesResource, monthLabel, experimentPrefilter, dateLimit, monthDevices,
+                projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
+            } = calendarUtils(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields);
 
             if(initDay.value){
                 currentDay.value = initDay.value;
             }
 
-            const devicesResource = computed(function(){
-                const res = [];
-                console.log(devices.value, dayBookings.value);
-                if(currentDay.value){
-                    for(const device of devices.value){
-                        // console.log(device);
-                        if(device.type == "device"){
-                            if(hasKey(dayBookings.value, device.id)){
-                                res.push(device)
-                            }
-                        }
-                        else{
-                            const children = [];
-                            for(const gdevice of device.children){
-                                if(hasKey(dayBookings.value, gdevice.id)){
-                                    children.push(gdevice);
-                                }
-                            }
-                            if(children.length || hasKey(dayBookings.value, device.id)){
-                                const grp = {...device, children};
-                                res.push(grp);
-                            }
-                        }
-                    }
-                    dayBookings.value;
-                }
-                return res;
-            });
-
             function clickDay({scope}){
                 currentDay.value = scope.timestamp.date;
-            }
-
-            const monthLabel = computed(function(){
-                const d = new Date(currentMonth.value);
-                return `${d.toLocaleString('default', {month: 'long'})} ${d.getFullYear()}`;
-            });
-
-            function monthOverview(timestamp){
-                if(hasKey(monthBookings.value, timestamp.date)){
-                    return [monthBookings.value[timestamp.date]];
-                }
-                else{
-                    return [];
-                }
-            }
-
-            const experimentPrefilter = computed(function(){
-                const proj = bookingData.value.project;
-                if(proj && proj.value){
-                    return {project_id: proj.value};
-                }
-                return null;
-            });
-
-            watch(currentDay, function(val){
-                if(val === null){
-                    getMonthBookings();
-                }
-            });
-
-            const useEndDate = computed(function(){
-                // return bookingData.value.type != "booking" && !duration.value;
-                return !duration.value;
-            });
-
-            function dateLimit(date){
-                return date.replaceAll("/", "-") > bookingData.value.booked_from;
             }
 
             function addBooking(){
                 bookingDevice.value = [];
                 clickTime({
                     scope: {
-                        timestamp: {date: currentDay.value, time: "00:00:00"}
+                        time: "12:00:00",
                     }
                 })
             }
 
+            function onWheel(evt){
+                if(evt.deltaY > 0){
+                    goNext();
+                }
+                else{
+                    goPrev();
+                }
+            }
+
+            const useEndDate = computed(function(){
+                return !duration.value;
+            });
+
+            const menuCp = ref(null);
+
             return {
                 // local
-                clickTime, calendar, clickDay, monthLabel, bookingFormEl, monthOverview,
+                clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
-                addBooking, bookingDevice, deviceOptions, deviceFilter, fields: fieldsCfg(),
+                addBooking, bookingDevice, deviceOptions, deviceFilter, fields, 
+                projectSort, userId: window.USER.pk, onWheel: debounce(onWheel, 300, true),
+                durationTooltip, repTooltip, menuCp,
                 // common
                 goToday, goNext, goPrev, devices, 
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
+                periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, moveMenu, moveMenuTarget,
+                move, clone,
                 // month
-                currentMonth,
+                bookings, monthDevices, getDayClass
                 
             }
         },

@@ -6,7 +6,7 @@
 Actions:
 <ul>
     <li>
-        <a href="{{link}}">Go to booking</a>
+        <a href="{{link_event}}">Go to booking</a>
     </li>
     <li>
         <a href="{{link_approve}}">Approve</a>
@@ -19,7 +19,7 @@ Actions:
 {% else %}
 {{user_name}} requests booking of {{booking_name}} on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
 
-View booking: {{link}}
+View booking: {{link_event}}
 
 Approve booking: {{link_approve}}
 

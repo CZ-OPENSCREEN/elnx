@@ -1,6 +1,7 @@
 import datetime
 import json
 import pytz
+from dateutil.relativedelta import relativedelta
 
 from django.conf import settings
 from django.views.generic import View
@@ -13,6 +14,7 @@ from django.utils import timezone
 from django.core.mail import send_mail
 from django.core import signing
 from django.utils.datastructures import MultiValueDict
+from django.utils.safestring import mark_safe
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -54,11 +56,14 @@ class BookingView(ScreenxView):
         }
 
         day = self.request.GET.get("day")
-        month = self.request.GET.get("month")
+        event = self.request.GET.get("event")
+        # month = self.request.GET.get("month")
         if day:
             ret["initDay"] = day
-        elif month:
-            ret["initMonth"] = month
+        if event:
+            ret["initEvent"] = event
+        # elif month:
+        #     ret["initMonth"] = month
         return ret
 
 
@@ -68,12 +73,37 @@ def get_devices(req):
     })
 
 
+def user_bookings(req, month):
+    res = []
+    fr = None
+    # m = req.GET.get("month")
+    if month:
+        try:
+            fr = datetime.datetime.fromisoformat(month)
+        except Exception:
+            pass
+    if fr is None:
+        fr = datetime.datetime.now()
+    fr = fr.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    to = fr + relativedelta(months=1)
+    tz = pytz.timezone(req.GET["timezone"])
+
+    for db in DeviceBooking.objects.filter(
+        user=req.user,
+        booked_from__lt=tz.localize(to),
+        booked_to__gt=tz.localize(fr),
+    ).select_related().order_by("-booked_from"):
+        res.append(db.as_json(True, False))
+
+    return JsonResponse({"bookings": res})
+
+
 class BookingActions(View):
 
     booking_admin_permission = "administerate_booking"
     dfmt = "%Y-%m-%d %H:%M"
 
-    def approve(self, booking, type):
+    def approve(self, booking, type, reason=None):
         BTS = DeviceBooking.BookingTypes
         objs = []
         if BTS(booking.type) is BTS.R and not booking.rejected:
@@ -89,11 +119,13 @@ class BookingActions(View):
                     obj.type = BTS.B
                 else:
                     obj.rejected = True
+                    if reason:
+                        obj.rejected_reason = reason
                 obj.save()
             # d = booking.device.name if booking.device else booking.group.name
             self.send_mail(
                 [booking.user.email], booking, "booking_request_resolved",
-                {"type": type}
+                {"type": type, "reason": reason}
             )
             return True
         return False
@@ -108,7 +140,8 @@ class BookingActions(View):
         link = req.build_absolute_uri(
             reverse("booking:calendar")
         )
-        link = f"{link}?day={day}"
+        link = mark_safe(f"{link}?day={day}")
+        link_event = mark_safe(f"{link}&event={booking.pk}")
         user = booking.user
         uname = user.username
         if user.last_name:
@@ -128,6 +161,7 @@ class BookingActions(View):
             },
             "booking": booking,
             "link": link,
+            "link_event": link_event,
             "html": False,
             "site_title": settings.SITE_TITLE,
             "user_name": uname,
@@ -161,7 +195,7 @@ class BookingActions(View):
             "booking@screenx.cz", to, html_message=message_html
         )
 
-    @utils.BookingSecurity(permissions="sxbooking:approve_booking")
+    @utils.BookingSecurity(permissions="sxbooking.approve_booking")
     def quick_request_resolve(self, req, *, booking_id, type, booking):
         res = self.approve(booking, type)
         day = booking.booked_from.strftime("%Y-%m-%d")
@@ -173,6 +207,11 @@ class BookingActions(View):
             f'{reverse("booking:calendar")}?day={day}'
         )
 
+    def set_tz(self, tz):
+        self.timezone = pytz.timezone(tz)
+        loc_dt = self.timezone.localize(datetime.datetime.now())
+        timezone.activate(loc_dt.tzinfo)
+
     def get(self, req, key=None, *args, **kwargs):
         if key:
             try:
@@ -182,19 +221,23 @@ class BookingActions(View):
             except Exception:
                 return HttpResponseBadRequest("Invalid key value")
 
-        day = req.GET.get("day")
+        # day = req.GET.get("day")
         tz = req.GET.get("timezone")
-
         if tz:
-            tz = pytz.timezone(tz)
-            loc_dt = tz.localize(datetime.datetime.now())
-            timezone.activate(loc_dt.tzinfo)
+            self.set_tz(tz)
+
         res = []
-        if day:
-            res = utils.day_bookings(day)
-        else:
+        # if day:
+        #     res = utils.day_bookings(day)
+        # else:
+        try:
             month = req.GET.get("month")
-            res = utils.month_bookigs(month)
+            ctz = timezone.get_current_timezone()
+            date = datetime.datetime.fromisoformat(month).replace(tzinfo=ctz, day=1)
+            res = utils.month_bookigs(date)
+        except Exception as e:
+            print(e)
+            return HttpResponseBadRequest("Invalid date")
 
         return JsonResponse({"bookings": res})
 
@@ -207,6 +250,12 @@ class BookingActions(View):
     def post(self, req, *args, **kwargs):
         forms = []
         group_ids = []
+        tz = req.POST.get("timezone")
+        if tz:
+            self.set_tz(tz)
+
+        clash_approve_needed = False
+        idc = []
         for t in ["group", "device"]:
             for i in req.POST.get(t).split(","):
                 if i:
@@ -216,9 +265,11 @@ class BookingActions(View):
                         group_ids.append(i)
                     else:
                         attrs["group_ids"] = group_ids
-                    form = DeviceBookingForm(req.user, data=fd, **attrs)
+                    form = DeviceBookingForm(req.user, data=fd, timezone=self.timezone, **attrs)
                     if form.is_valid():
+                        idc.extend(form.indirect_clash)
                         forms.append(form)
+                        clash_approve_needed = clash_approve_needed or form.clash_approval_needed
                         if not utils.check_create(req, form.instance):
                             return HttpResponseForbidden()
                     else:
@@ -226,10 +277,17 @@ class BookingActions(View):
                             "form": ScreenxSerializer(form).get_result(),
                             "status": False,
                         })
+        if clash_approve_needed:
+            return JsonResponse({
+                "form": ScreenxSerializer(form).get_result(),
+                "status": False,
+                "indirect_clashes": idc,
+                "clash_approve_needed": clash_approve_needed,
+            })
         # form = DeviceBookingForm(req.user, data=req.POST)
         # if form.is_valid():
         if not forms:
-            form = DeviceBookingForm(req.user, data=req.POST)
+            form = DeviceBookingForm(req.user, data=req.POST, timezone=self.timezone)
             form.is_valid()
             return JsonResponse({
                 "form": ScreenxSerializer(form).get_result(),
@@ -277,9 +335,14 @@ class BookingActions(View):
         data = parse_request_data(req)
         form = None
         repeat = data.get("repeating", "this")
+        tz = data.get("timezone")
+        if tz:
+            self.set_tz(tz)
         try:
             instance = DeviceBooking.objects.get(pk=booking_id)
-            form = DeviceBookingForm(req.user, repeat, data=data, instance=instance)
+            form = DeviceBookingForm(
+                req.user, repeat, data=data, instance=instance, timezone=self.timezone
+            )
             if form.is_valid():
                 form.save()
                 return JsonResponse({
@@ -334,12 +397,12 @@ class BookingActions(View):
             "message": "Booking deleted"
         })
 
-    @utils.BookingSecurity(permissions="sxbooking:approve_booking")
+    @utils.BookingSecurity(permissions="sxbooking.approve_booking")
     def patch(self, req, booking_id, booking, *args, **kwargs):
         # booking = DeviceBooking.objects.get(pk=booking_id)
         data = json.loads(req.body)
         at = data.get("type") == "approve"
-        self.approve(booking, at)
+        self.approve(booking, at, data.get("reason"))
 
         return JsonResponse({
             "status": True,
