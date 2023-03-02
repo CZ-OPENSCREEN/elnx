@@ -55,6 +55,8 @@ class BookingSecurity(object):
         user = req.user
         BTS = DeviceBooking.BookingTypes
         bt = BTS(booking.type)
+        if booking.user != user and not user.has_perm("sxbooking.change_booking_user"):
+            return False
         if bt in (BTS.M, BTS.M):
             return user.has_perm("sxbooking.administerate_booking")
         if user.has_perm("sxbooking.modify_others_booking"):

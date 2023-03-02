@@ -21,7 +21,7 @@
         >
             <template #day="{scope: {timestamp}}">
                 <q-chip
-                    v-for="{booking, device, time, mine} in monthDevices(timestamp)" draggable="true"
+                    v-for="{booking, device, time, mine} in monthDevices(timestamp)" :draggable="booking.userid == userId || permissions.modify_others ? 'true' : 'false'"
                     dense class="month-chip text-white" :color="eventColor({event: booking})" @dragstart="onDragStart($event, booking, device, timestamp)"
                 >
                     <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
