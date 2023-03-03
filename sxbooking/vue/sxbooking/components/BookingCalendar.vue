@@ -1,24 +1,34 @@
 <template>
-    <div class="q-pa-md booking-calendar">
-        <div class="q-mb-sm flex items-center justify-between">
+    <div class="q-pt-md q-px-md q-pb-lg booking-calendar">
+        <div class="q-mb-sm grid-gap-025 flex items-center justify-between q-pa-sm bg-sx-light-gray">
             <!-- <span v-if="currentDay" class="sx-title">{{new Date(currentDay).toDateString()}}</span>
             <span v-else class="sx-title">{{monthLabel}}</span> -->
-            <span class="sx-title">{{monthLabel}}</span>
+            <q-btn color="primary" @click="addBooking">
+                <div class="flex items-center grid-gap-05">
+                    <q-icon name="fas fa-plus-circle" color="accent"></q-icon>
+                    <div>Add booking</div>
+                </div>
+            </q-btn>
             <div class="flex grid-gap-025">
-                <!-- <q-btn label="< Back" @click="currentDay=null" v-if="currentDay !== null" /> -->
-                <q-btn color="accent" label="Add booking" icon="fa fa-plus" class="q-mr-lg" @click="addBooking"></q-btn>
-                <q-btn color="accent" class="text-weight-bold" @click="goToday" label="Today" />
-                <q-btn color="primary" @click="goPrev" icon="fa fa-chevron-left" label="Prev" />
+                <q-btn color="sx-dark-gray" unelevated @click="goPrev" icon="fa fa-chevron-left">
+                    <q-tooltip>Previous month</q-tooltip>
+                </q-btn>
+                <span class="sx-title fw-500 text-sx-white bg-primary q-px-md">{{monthLabel}}</span>
+                <q-btn color="sx-dark-gray" unelevated @click="goNext" icon-right="fa fa-chevron-right">
+                    <q-tooltip>Next month</q-tooltip>
+                </q-btn>
+            </div>
+            <div class="flex grid-gap-025">
                 <q-btn color="primary" icon="fa fa-calendar-alt">
                     <q-popup-proxy ref="dateSelect">
                         <q-date v-model="currentDay" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                     <q-tooltip>Select date</q-tooltip>
                 </q-btn>
-                <q-btn color="primary" @click="goNext" icon-right="fa fa-chevron-right" label="Next" />
+                <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
             </div>
         </div>
-        <div class="relative-position">
+        <div class="relative-position q-pa-sm bg-sx-light-gray">
             <div class="absolute-left drag-prev flex items-center justify-center" v-if="showDragmove" @dragenter="dbPrev">
                 <q-icon name="fa fa-chevron-left" size="xl"></q-icon>
             </div>
@@ -28,6 +38,7 @@
             <q-calendar-month
                 :weekdays="[1,2,3,4,5,6,0]" mode="month"
                 bordered ref="calendar" v-model="currentDay"
+                date-align="right" date-type="round"
                 @click-day="clickDay" animated :day-min-height="90"
                 :day-max-height="90" :day-class="getDayClass"
                 :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
@@ -63,39 +74,45 @@
                 </q-item>
             </q-list>
         </q-menu>
-        <template v-if="devicesResource.length">
-            <div class="sx-title">{{new Date(currentDay).toDateString()}}</div>
-            <resource-planner :resources="devicesResource" @click-time="clickTime">
-                 <template #resource-intervals="scope">
-                        <template
-                          v-for="(event, index) in getDayEvents(scope)"
-                          :key="index"
-                        >
-                            <q-chip
-                                :color="eventColor(event)" square text-color="white" style="margin: 0;"
-                                class="resource-chip"
-                                :style="dayEventStyle(event)" @click="modifyEvent(event)"
-                                v-bind="event.attrs"
-                                :clickable="event.event.type != 'groupSpan'"
+        
+        <div v-if="devicesResource.length" class="q-mt-md">
+            <!-- <div class="sx-title fw-500 text-sx-white bg-primary q-px-md q-py-xs" style="width: fit-content;">
+                <q-icon name="fas fa-circle" size="xs" color="accent" class="q-mr-sm"></q-icon>
+                {{new Date(currentDay).toDateString()}}
+            </div> -->
+            <div class="q-mt-sm q-pa-sm bg-sx-light-gray">
+                <resource-planner :resources="devicesResource" :date="new Date(currentDay).toDateString()" @click-time="clickTime" class="bg-sx-white">
+                     <template #resource-intervals="scope">
+                            <template
+                              v-for="(event, index) in getDayEvents(scope)"
+                              :key="index"
                             >
-                                <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
-                                <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
-                                    <q-tooltip>{{event.event.restriction_label}}</q-tooltip>
-                                </q-avatar>
-                                <span>
-                                    {{event.chipLabel}}
-                                    <q-tooltip>
-                                        <div>{{event.user || event.username}} {{event.label || ''}}</div>
-                                        <div>{{event.project}}</div>
-                                        <div>{{durationTooltip(event.event)}}</div>
-                                        <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
-                                    </q-tooltip>
-                                </span>
-                            </q-chip>
+                                <q-chip
+                                    :color="eventColor(event)" text-color="white" style="margin: 0;"
+                                    class="resource-chip"
+                                    :style="dayEventStyle(event)" @click="modifyEvent(event)"
+                                    v-bind="event.attrs"
+                                    :clickable="event.event.type != 'groupSpan'"
+                                >
+                                    <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
+                                    <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
+                                        <q-tooltip>{{event.event.restriction_label}}</q-tooltip>
+                                    </q-avatar>
+                                    <span>
+                                        {{event.chipLabel}}
+                                        <q-tooltip>
+                                            <div>{{event.user || event.username}} {{event.label || ''}}</div>
+                                            <div>{{event.project}}</div>
+                                            <div>{{durationTooltip(event.event)}}</div>
+                                            <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
+                                        </q-tooltip>
+                                    </span>
+                                </q-chip>
+                            </template>
                         </template>
-                    </template>
-            </resource-planner>
-        </template>
+                </resource-planner>
+            </div>
+        </div>
 
         <q-page-sticky position="bottom-right" :offset="[18, 18]">
             <q-btn fab icon="fa fa-plus" color="accent" @click="addBooking">
@@ -209,7 +226,7 @@
     .resource-chip{
         font-size: .8em;
         top: 50%;
-        height: 70%;
+        /*height: 70%;*/
         transform: translate(0, -50%);
     }
 
@@ -231,8 +248,38 @@
 </style>
 
 <style>
+    .q-active-date, .q-calendar-month__day:hover{
+        background-color: rgb(199 241 112 / 30%);
+    }
+
     .droppable{
         box-shadow: inset 0 0 0 1px var(--q-accent);
+    }
+
+    .q-active-date .q-calendar-month__day--label{
+        background-color: var(--sx-dark-black) !important;
+        color: white !important;
+        border: none !important;
+    }
+
+    .q-current-day .q-calendar-month__day--label{
+        background-color: var(--sx-blue);
+        border-color: var(--sx-blue) !important;
+        color: white;
+    }
+
+    .q-calendar-month__day--label{
+        font-weight: 500;
+        color: var(--sx-dark-black);
+    }
+
+    .q-calendar-month__head--weekday{
+        padding: 0.25rem;
+        color: white;
+        background-color: var(--sx-black);
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        font-weight: 500;
     }
     
 </style>
