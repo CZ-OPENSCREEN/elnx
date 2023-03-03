@@ -354,13 +354,14 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     }
 
     function processEvent(evt, date, scope){
-        const duration = evt.duration;
+        let duration = evt.duration;
         const attrs = {};
         let startH, startM;
-        if(evt.date < date){ // if event start previous day (s)
+        if(evt.date < date){ // if event start previous day
             attrs.icon = "fa fa-angle-left";
             startH = 0;
             startM = 0;
+            duration = (evt.end.getTime() - date.getTime()) / (60 * 60 * 1000);
         }
         else{
             startH = evt.date.getHours();

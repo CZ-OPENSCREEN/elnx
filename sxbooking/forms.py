@@ -362,7 +362,7 @@ class DeviceBookingForm(forms.ModelForm):
             for bf, bt in self.repetitions:
                 robj = DeviceBooking(parent=obj, booked_from=bf, booked_to=bt)
                 for attr in [
-                    "label", "device", "group", "user",
+                    "label", "device", "group", "user", "room_restriction", "restriction_label",
                     "experiment", "project", "type", "period", "repetitions"
                 ]:
                     setattr(robj, attr, getattr(obj, attr))
