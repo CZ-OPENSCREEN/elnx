@@ -1,14 +1,16 @@
 <template>
     <div class="wrapper">
-        <div class="resource rp-header">
-            <div class="resource-label">
+        <div class="resource rp-header fw-500">
+            <div class="resource-label bg-sx-black q-px-md">
+                <q-icon name="fas fa-circle" color="accent" class="q-mr-sm"></q-icon> {{ date }}
             </div>
             <div class="event-list">
-                <div v-for="i in 24" class="time-header">{{i - 1}}</div>
+                <div v-for="i in 24" class="time-header fs-07">{{i - 1}}:00</div>
             </div>
         </div>
         <div v-for="r in flatRes" :key="r.id" class="resource rp-row">
-            <div class="resource-label q-pa-xs">
+            <div class="resource-label q-pl-md fs-08 q-py-xs fw-500 bg-sx-black text-sx-white" 
+                :style="{'border-left': `solid ${r.level ? 'var(--sx-blue)' : 'var(--sx-dark-gray)'} 5px`}">
                 <span :style="{'padding-left': `${r.level}rem`}">
                     {{r.label}}
                 </span>
@@ -41,8 +43,12 @@
     }
 
     .resource{
-        display: flex;
+        display: grid;
+        grid-template-columns: 170px auto;
+        padding-top: 1px;
+        grid-gap: 1px;
         width: 100%;
+        background-color: #e0e0e0;
     }
 
     .resource.rp-row{
@@ -50,36 +56,41 @@
     }
 
     .resource-label{
-        width: 150px;
-        border-bottom: 1px solid lightgrey;
+        width: 170px;
+        height: 100%;
+        background-color: white;
         display: flex;
         align-items: center;
     }    
 
     .rp-row .resource-label{
-        border-bottom: 1px solid lightgrey;
-        border-left: 1px solid lightgrey;
-        border-right: 1px solid lightgrey;
+        background-color: white;
     }
 
     .event-list{
-        flex-grow: 1;
+        display: grid;
+        grid-gap: 1px;
+        grid-template-columns: repeat(24, 1fr);
         position: relative;
-        display: flex;
+    }
+
+    .rp-header{
+        color: white;
+        padding-top: 0px;
+        background-color: var(--sx-black);
     }
 
     .time-header{
-        width: calc(100%/24);
-        text-align: center;
-        border-bottom: 1px solid lightgrey;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem 0.25rem 0.5rem 0.25rem;
     }
 
     .time-placeholder{
         height: 100%;
-        width: calc(100%/24);
         transition: background .2s;
-        border-right: 1px solid lightgrey;
-        border-bottom: 1px solid lightgrey;
+        background-color: white;
     }
 
     .time-placeholder:hover{
@@ -91,7 +102,7 @@
     import {computed, toRefs} from "vue";
 
     export default {
-        props: ["resources"],
+        props: ["resources", "date"],
         emits: ["clickTime"],
         setup(props){
 
