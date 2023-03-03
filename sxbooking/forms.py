@@ -273,7 +273,7 @@ class DeviceBookingForm(forms.ModelForm):
         if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
             raise PermissionDenied()
 
-        if self.cleaned_data["user"] and not perms["change_user"]:
+        if self.cleaned_data["user"] != self.user and not perms["change_user"]:
             raise PermissionDenied()
 
         if bt in (booking_type, DBT.R) and not proj and not label:
