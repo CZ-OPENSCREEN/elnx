@@ -199,7 +199,6 @@ export function decodeHash(){
             value: {}
         };
 
-        console.log(bool, r);
         // xregexp.forEach(fcargs, xargs_re, function(m2){
         for(const m2 of fcargs.matchAll(xargs_re)){
             let val;
@@ -231,7 +230,7 @@ export function decodeHash(){
 
 }
 
-export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
+export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
     const res = [];
     const bool2symbol = {
         "and": "",
@@ -271,7 +270,12 @@ export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, on
     if(page > 1){
         res.push(`@{${page},${onPage}}`);
     }
-    const ret = res.join("")
-    window.location.hash = ret;
-    return ret;
+    return res.join("");
+    // const ret = res.join("")
+}
+
+
+export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
+    window.location.hash = getFilterHash(filters, sortFilter, sortOrder, page, onPage);
+
 }

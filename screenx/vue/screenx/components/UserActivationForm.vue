@@ -1,12 +1,12 @@
 <template>
     <form action="" v-if="status" @submit.prevent="submit" ref="formEl" novalidate>
-        <q-input v-bind="fieldCfg('username')"></q-input>
-        <q-input type="password" v-bind="p1Cfg()" bottom-slots>
+        <q-input v-bind="fields.username"></q-input>
+        <q-input type="password" v-bind="fields.password1" bottom-slots>
             <template #hint>
                 <div v-html="p1hint"></div>
             </template>
         </q-input>
-        <q-input style="margin-top: 50px;" type="password" v-bind="fieldCfg('password2')"></q-input>
+        <q-input style="margin-top: 50px;" type="password" v-bind="fields.password2"></q-input>
         <q-btn type="submit" label="Submit" color="accent" class="q-mt-lg"></q-btn>
     </form>
     <div v-else class="q-pa-md">
@@ -32,14 +32,10 @@
         setup(props){
             const {status, form: activateForm} = toRefs(props);
             if(status.value){
-                const {data, errors, fieldCfg, getErrors} = form(activateForm);
-                const p1hint = ref("");
-                function p1Cfg(){
-                    const ret = fieldCfg("password1");
-                    p1hint.value = ret.hint;
-                    delete ret["hint"];
-                    return ret;
-                }
+                const {data, errors, fieldsCfg, getErrors} = form(activateForm);
+                const fields = fieldsCfg();
+                const p1hint = fields.password1.hint;
+                delete fields.password1.hint;
 
                 async function submit(){
                     const fd = new FormData(formEl.value);
@@ -64,7 +60,7 @@
                 const formEl = ref(null);
 
                 return {
-                    fieldCfg, p1Cfg, p1hint, formEl, submit
+                    p1hint, formEl, submit, fields,
                 }
             }
         }

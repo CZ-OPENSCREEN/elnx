@@ -9,7 +9,7 @@ class DynamicSessionExpiration:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.user.is_authenticated:
+        if request.user.is_authenticated and not request.GET.get("session_expiry_check"):
             expires = getattr(request.session, "expire_date", None)
             if(
                 expires

@@ -395,16 +395,19 @@ class Attachment(ScreenxModel):
     )
 
     @classmethod
-    def add_attachment(cls, obj, of, filename=None, attachment_type=""):
-        fn = filename or of.name
+    def add_attachment(cls, obj, of, filename=None, attachment_type="", ignore_existing=False):
+        fn = os.path.split(filename or of.name)[1]
 
-        djfile = File(of, filename)
+        djfile = File(of, fn)
         fa = cls(object=obj, file=djfile, type=attachment_type)
         if os.path.exists(os.path.join(
             settings.MEDIA_ROOT,
             filefiled_split_by_object(fa, fn),
         )):
-            raise Exception(f"File with name '{fn}' already exists for this object")
+            if ignore_existing:
+                return
+            else:
+                raise Exception(f"File with name '{fn}' already exists for this object")
         fa.save()
         return fa
 

@@ -438,6 +438,14 @@ a, .sx-link, .sx-underline{
 }
 
 
+.sx-endpoint-result{
+    font-weight: 500;
+}
+
+.sx-endpoint-result.active{
+    color: var(--sx-dark-green);
+}
+
 .sx-section, .sx-table{
     border-radius: 0px !important;
 }
@@ -479,7 +487,15 @@ a, .sx-link, .sx-underline{
 
 .q-card{
     border-radius: 0px !important;
-    border-top: solid var(--sx-dark-gray) 6px;
+    border-top: solid var(--sx-dark-gray) 5px;
+}
+
+.sx-filter .q-card__section--vert{
+    padding: 0rem !important;
+}
+
+.sx-filter-bottom{
+    padding: 0.5rem 0.75rem;
 }
 
 .q-card.sx-table, .q-card-border{
@@ -609,7 +625,8 @@ a, .sx-link, .sx-underline{
 
 .sx-file-upload .q-field__before{
     padding: 0rem 0.75rem;
-/*    margin-right: 0.5rem;*/
+    border-top-left-radius: 3px;
+    border-bottom-left-radius: 3px;
     background-color: var(--sx-light-black);
     color: white;
 }

@@ -1,9 +1,9 @@
 <template>
-    <q-card class="q-ma-xs">
+    <q-card class="sx-filter q-ma-xs">
         <q-linear-progress :animation-speed="500" v-bind="progressCfg" color="accent" v-show="true"></q-linear-progress>
-        <q-card-section>
-            <div class="flex">
-                <div class="sort-handle text-weight-bold flex grid-gap-05 items-center">
+        <q-card-section class="q-pa-sm">
+            <div class="sx-filter-top flex q-py-sm q-pl-md q-pr-sm bg-sx-light-black text-sx-white">
+                <div class="sort-handle fw-500 flex grid-gap-05 items-center">
                     <div class="text-white q-px-xs rounded-borders" 
                         :class="[count > 0 ? 'bg-accent': count === 0 ? 'bg-negative' : 'bg-primary']">
                         <q-tooltip>Number of matched objects</q-tooltip>
@@ -25,19 +25,23 @@
                     </q-btn>
                     <q-btn-toggle
                         dense
-                        class="bool"
+                        color="sx-light-gray"
+                        text-color="primary"
+                        toggle-color="sx-dark-gray"
+                        class="sx-bool"
                         :options="bool"
                         v-model="boolVal"
-                        toggle-color="primary"
                     ></q-btn-toggle>
                 </div>
                 
-                <q-btn class="q-pa-sm" dense color="primary" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
+                <q-btn class="q-pa-sm" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
+                    <q-tooltip>Remove filter</q-tooltip>
                     <q-icon name="fa fa-times"></q-icon>
                 </q-btn>
 
             </div>
             <component
+                class="sx-filter-bottom"
                 @eval='evaluateFilter'
                 @update-filter="updateFilter"
                 :filter="filter"
@@ -49,10 +53,20 @@
     </q-card>
 </template>
 
+<style>
+    .sx-bool span.block{
+        padding: 0rem 0.25rem;
+    }
+</style>
+
 <style scoped>
     .sort-handle{
         cursor: move;
         flex-grow: 1;
+    }
+
+    .sx-filter{
+        border-top: none;
     }
 </style>
 
@@ -202,10 +216,10 @@
             },
             sortIcon(){
                 if(this.sortOrder && this.sortFilter === this.filter){
-                    return "fa fa-sort-alpha-up";   
+                    return "far fa-sort-alpha-up";   
                 }
                 else{
-                    return "fa fa-sort-alpha-down";
+                    return "far fa-sort-alpha-down";
                 }
             },
             progressCfg(){
