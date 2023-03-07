@@ -15,7 +15,7 @@
                 </q-btn>
                 <q-btn color="primary" :label="monthLabel" dense class="sx-title fw-500 q-py-none q-px-md">
                     <q-popup-proxy ref="dateSelect">
-                        <q-date v-model="currentDay" mask="YYYY-MM-DD" />
+                        <q-date first-day-of-week="1" v-model="currentDay" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                     <q-tooltip>Select date</q-tooltip>
                 </q-btn>
@@ -230,6 +230,7 @@
     }
 
     .resource-chip{
+        overflow: hidden;
         font-size: .8em;
         top: 50%;
         /*height: 70%;*/
