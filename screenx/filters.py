@@ -298,6 +298,7 @@ class FilterMixin(object):
         for idx, val in enumerate(values):
             v2idx[str(val)] = idx
         res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
+        print(res)
 
         ids = [x[0] for x in res]
         res.sort(key=lambda x: v2idx[str(x[1])])
