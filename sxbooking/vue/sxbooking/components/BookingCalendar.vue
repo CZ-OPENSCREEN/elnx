@@ -19,18 +19,11 @@
                     </q-popup-proxy>
                     <q-tooltip>Select date</q-tooltip>
                 </q-btn>
-                <!-- <span class="sx-title fw-500 text-sx-white bg-primary q-px-md">{{monthLabel}}</span> -->
                 <q-btn color="sx-dark-gray" unelevated @click="goNext" icon-right="fa fa-chevron-right">
                     <q-tooltip>Next month</q-tooltip>
                 </q-btn>
             </div>
             <div class="flex grid-gap-025">
-                <!-- <q-btn color="primary" icon="fa fa-calendar-alt">
-                    <q-popup-proxy ref="dateSelect">
-                        <q-date v-model="currentDay" mask="YYYY-MM-DD" />
-                    </q-popup-proxy>
-                    <q-tooltip>Select date</q-tooltip>
-                </q-btn> -->
                 <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
             </div>
         </div>
@@ -126,15 +119,13 @@
             </q-btn>
           </q-page-sticky>
 
-        <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus>
+        <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus ref="dialog" v-bind="dialogProps">
             <q-card class="booking-dialog">
-                <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
                 <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
                     <form ref="bookingFormEl" @submit.prevent="confirmBooking">
                         <input v-bind="fields.clash_approve">
                         <div class="flex items-center">
-                            <!-- <q-btn label="Change user" dense @click="changeUser=!changeUser" flat v-if="permissions.change_user" class="q-mr-md"></q-btn> -->
                             <model-autocomplete :readonly="readonly || !permissions.change_user" v-bind="fields.user"></model-autocomplete>
                         </div>
                         <q-select
@@ -177,7 +168,7 @@
                             ></model-autocomplete>
                             <model-autocomplete
                                 :disable="!bookingData.project?.value" v-bind="fields.experiment"
-                                :prefilter="experimentPrefilter" :readonly="readonly"
+                                :prefilter="experimentPrefilter" :readonly="readonly" :process-options="experimentoptions"
                             ></model-autocomplete>
                         </template>
                         <div v-if="bookingData.type != 'failure'">
@@ -300,6 +291,7 @@
     import DialogHeader from "/src/screenx/components/DialogHeader";
     import ModelAutocomplete from "/src/screenx/components/forms/ModelAutocomplete";
     import DateTimeInput from "/src/screenx/components/forms/DateTimeInput";
+    import draggableDialog from "/src/screenx/composables/draggableDialog";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month} from "./composables_booking";
@@ -361,15 +353,6 @@
                 })
             }
 
-            // function onWheel(evt){
-            //     if(evt.deltaY > 0){
-            //         goNext();
-            //     }
-            //     else{
-            //         goPrev();
-            //     }
-            // }
-
             const useEndDate = computed(function(){
                 return !duration.value;
             });
@@ -399,13 +382,26 @@
                 }
             });
 
+            function experimentoptions(opts){
+                for(const opt of opts){
+                    if(!opt._label && opt.value){
+                        opt._label = opt.label;
+                        opt.label = `${opt.value}: ${opt.label}`;
+                    }
+                }
+                return opts;
+            }
+
+            const dialog = ref(null);
+            const {dialogProps} = draggableDialog(dialog);
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
                 experimentPrefilter, duration, useEndDate, dateLimit, devicesResource,
                 addBooking, bookingDevice, deviceOptions, deviceFilter, fields, 
-                projectSort, userId: window.USER.pk, // onWheel: debounce(onWheel, 300, true),
-                durationTooltip, repTooltip, menuCp, dateSelect, showDragmove,
+                projectSort, userId: window.USER.pk, experimentoptions,
+                durationTooltip, repTooltip, menuCp, dateSelect, showDragmove, dialogProps, dialog,
                 dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),
                 // common
                 goToday, goNext, goPrev, devices, 

@@ -7,6 +7,7 @@ import math
 import pandas
 
 from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
+from django.db import models
 
 
 class ExportFormat(abc.ABC):
@@ -172,12 +173,31 @@ class ExportMixin(object):
         return cls.model.objects.filter(pk__in=ids).select_related()
 
     @classmethod
+    def get_include_exclude(cls, export_obj):
+        Model = cls.serializer.Meta.model
+
+        include = [*(
+            cls.export_include if export_obj.include is None
+            else export_obj.include
+        )]
+        exclude = [*(
+            cls.export_exclude if export_obj.exclude is None
+            else export_obj.exclude
+        )]
+        for fld in Model._meta.fields:
+            if isinstance(fld, models.ForeignKey):
+                if fld.name not in include and fld.name not in exclude:
+                    include.append(fld.name)
+        return tuple(include), tuple(exclude)
+
+    @classmethod
     def export_iterator(cls, ids, export_obj):
         bs = cls.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
         buffer = []
         # cfg_obj = cfg()
+        include, exclude = cls.get_include_exclude(export_obj)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
@@ -188,14 +208,8 @@ class ExportMixin(object):
                 cls.serializer(
                     query,
                     many=True,
-                    include=(
-                        cls.export_include if export_obj.include is None
-                        else export_obj.include
-                    ),
-                    exclude=(
-                        cls.export_exclude if export_obj.exclude is None
-                        else export_obj.exclude
-                    ),
+                    include=include,
+                    exclude=exclude,
                 ).data
             ):
                 if export_obj.serialize_many:
@@ -224,21 +238,15 @@ class ExportMixin(object):
             resp = StreamingHttpResponse(cls.export_iterator(ids, export_obj))
             resp["X-Accel-Buffering"] = "no"
         else:
+            include, exclude = cls.get_include_exclude(export_obj)
+
             resp = HttpResponse(
                 export_obj.format(
                     cls.serializer(
-                        # cls.get_object(ids),
-                        # cls.model.objects.filter(pk__in=ids).select_related(),
                         cls.export_objects(ids),
                         many=True,
-                        include=(
-                            cls.export_include if export_obj.include is None
-                            else export_obj.include
-                        ),
-                        exclude=(
-                            cls.export_exclude if export_obj.exclude is None
-                            else export_obj.exclude
-                        ),
+                        include=include,
+                        exclude=exclude,
                     ).data,
                     batch_idx=None,
                     batches=None,
