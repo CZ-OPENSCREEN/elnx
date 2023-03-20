@@ -95,17 +95,21 @@
                                 >
                                     <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
                                     <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
-                                        <q-tooltip>{{event.event.restriction_label}}</q-tooltip>
                                     </q-avatar>
+                                        <!-- <q-tooltip>{{event.event.restriction_label}}</q-tooltip> -->
                                     <span>
                                         {{event.chipLabel}}
-                                        <q-tooltip>
-                                            <div>{{event.user || event.username}} {{event.label || ''}}</div>
-                                            <div>{{event.project}}</div>
-                                            <div>{{durationTooltip(event.event)}}</div>
-                                            <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
-                                        </q-tooltip>
                                     </span>
+                                    <q-tooltip>
+                                        <div>{{event.user || event.username}} {{event.label || ''}}</div>
+                                        <div>{{event.project}}</div>
+                                        <div v-if="event.event.room_restriction">
+                                            <q-icon name="fa fa-exclamation-triangle" class="text-warning"></q-icon>
+                                            {{event.event.restriction_label}}
+                                        </div>
+                                        <div>{{durationTooltip(event.event)}}</div>
+                                        <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
+                                    </q-tooltip>
                                 </q-chip>
                             </template>
                         </template>
