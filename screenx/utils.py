@@ -382,12 +382,25 @@ class ImportFiles(object):
             })
         return files
 
-    def complete(self, itype, files):
+    def clean_archive(self, d, keep):
+        """
+        If only some of the files in archive were used, remove the rest
+        """
+        for i in os.listdir(d):
+            p = os.path.join(d, i)
+            if os.path.isdir(p):
+                self.clean_archive(p, keep)
+            elif os.path.isfile(p) and i not in keep:
+                os.remove(p)
+
+    def complete(self, itype, files, archive_used=None):
         res_dir = self.finished_dir(itype)
         if not os.path.exists(res_dir):
             pathlib.Path(res_dir).mkdir(parents=True, exist_ok=True)
         for f, res in files:
             fp = self.file_path(itype, f)
+            if os.path.isdir(fp) and archive_used:
+                self.clean_archive(fp, archive_used)
             np = os.path.join(res_dir, f)
             os.rename(fp, np)
             meta = self.get_meta(itype, f)
