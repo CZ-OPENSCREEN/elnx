@@ -1,0 +1,190 @@
+<template>
+    <div>
+        <q-tabs v-model="tab" align="justify">
+            <q-tab :key="t.name" v-for="t in imports" v-bind="t"></q-tab>
+        </q-tabs>
+
+        <q-tab-panels v-model="tab" keep-alive>
+            <q-tab-panel :name="i.name" :key="i.name" v-for="i in imports">
+                <div class="flex no-wrap">
+                    <component
+                        :is="importComponents[i.component]"
+                        :uploader-cfg="getUploaderCfg(i.name)"
+                        :submit="submit(i.name)"
+                        @set-files="setFiles(i.name, $event)"
+                    ></component>
+                    <div class="q-ml-lg">
+                        <template v-if="results[i.name]">
+                            <template v-if="results[i.name].errors && results[i.name].errors.length">
+                                <q-toolbar class="bg-negative text-white shadow-2">
+                                    <q-toolbar-title>Errors</q-toolbar-title>
+                                </q-toolbar>
+                                <q-list dense>
+                                    <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
+                                        <q-item-section>
+                                            {{m}}
+                                        </q-item-section>
+                                    </q-item>
+                                </q-list>
+                            </template>
+                            <template v-if="results[i.name].messages && results[i.name].messages.length">
+                                <q-toolbar class="bg-positive text-white shadow-2">
+                                    <q-toolbar-title>Messages</q-toolbar-title>
+                                </q-toolbar>
+                                <q-list dense>
+                                    <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
+                                        <q-item-section>
+                                            {{m}}
+                                        </q-item-section>
+                                    </q-item>
+                                </q-list>
+                            </template>
+                            <template v-if="results[i.name].files">
+                                <div :key="idx" v-for="(f, idx) in results[i.name].files">
+                                    <q-toolbar class="bg-primary text-white shadow-2">
+                                        <q-toolbar-title>{{f.filename}}</q-toolbar-title>
+                                    </q-toolbar>
+                                    <q-list dense>
+                                        <q-item :key="midx" v-for="(m, midx) in f.messages">
+                                            <q-item-section>
+                                                {{m}}
+                                            </q-item-section>
+                                        </q-item>
+                                    </q-list>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </div>
+            </q-tab-panel>
+        </q-tab-panels>
+    </div>
+
+</template>
+
+<script>
+    import qs from "qs";
+    import axios from "axios";
+    import {ref, toRefs} from "vue";
+
+    import importCfg from "/config/import";
+    import {urls} from "/src/screenx/utils";
+
+    export default {
+        props: ["uploadFiles", "imports"],
+        setup(props){
+            const {imports, uploadFiles} = toRefs(props);
+            const url = ref("");
+            urls("import").then(u=>{
+                url.value = u;
+            });
+
+            const icfg = new importCfg();
+            const importComponents = {};
+            for(const i of imports.value){
+                importComponents[i.component] = icfg.getImport(i.component);
+            }
+            return {
+                url, importComponents,
+            }
+        },
+        data(){
+            return {
+                tab: this.imports[0].name,
+                files: this.uploadFiles,
+                results: {},
+            }
+        },
+        methods: {
+            getUploaderCfg(type){
+                return {
+                    multiple: true,
+                    url: this.url,
+                    formFields: [
+                        {
+                            name: "csrfmiddlewaretoken",
+                            value: this.$q.cookies.get("csrftoken"),
+                        },
+                        {
+                            name: "importType",
+                            value: type,
+                        }
+                    ],
+                    fieldName: "file",
+                    onRemoved: this.filesRemoved,
+                    onFailed: ({files, xhr})=>{
+                        this.filesFailed(files, xhr, type);
+                    },
+                    onUploaded: ({files, xhr})=>{
+                        this.filesUploaded(files, xhr, type);
+                    },
+                    "onUpdate:modelValue": (val)=>{
+                        this.files[type] = val;
+                    },
+                    modelValue: this.files[type] || [],
+                }
+            },
+            setFiles(name, files){
+                this.files[name] = files;
+            },
+            filesFailed(files, xhr){
+                const resp = JSON.parse(xhr.response);
+                if(resp.errors){
+                    files[0].__errors = resp.errors;
+                }
+            },
+            filesUploaded(files, xhr){
+                const resp = JSON.parse(xhr.response);
+                files[0].__meta = {check: resp};
+            },
+            filesRemoved(files){
+                for(const f of files){
+                    axios.delete(this.url, {
+                        data: JSON.stringify({
+                            fileName: f.name,
+                            importType: this.tab,
+                        }),
+                        headers: {
+                            "X-CSRFToken": this.$q.cookies.get("csrftoken"),
+                        }
+
+                    });
+                }
+            },
+            submit(importType){
+                return async (params)=>{
+                    try{
+                        const data = (await axios.post(
+                            this.url, 
+                            qs.stringify({
+                                csrfmiddlewaretoken: this.$q.cookies.get("csrftoken"),
+                                params: JSON.stringify(params),
+                                importType,
+                                import: 1,
+                            }),
+                        )).data;
+                        if(data.imported){
+                            this.results[importType] = {
+                                files: data.imported,
+                                messages: data.messages,
+                                errors: data.errors,
+                            };
+                        }
+
+                        return data;
+                    }
+                    catch(e){
+                        this.$q.notify({
+                            message: "Error",
+                            type: "negative",
+                        });
+                        return {};
+                    }
+                }
+            }
+        },
+    }
+
+
+    
+</script>

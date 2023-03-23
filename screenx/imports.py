@@ -158,7 +158,6 @@ class Import(ScreenxView):
             errors = [f"Error: {str(e)}"]
             imported_res = []
             messages = []
-            raise
         finally:
             i.update_meta(obj.name, data={"importing": False})
         if imported:
