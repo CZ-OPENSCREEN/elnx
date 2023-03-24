@@ -116,7 +116,9 @@ class Import(ScreenxView):
                     errors = res.get("errors") or []
             elif obj.separate_files:
                 for fn, fp in i.get_files(obj.name):
+                    meta = i.get_meta(obj.name, fn)
                     with open(fp, "rb") as o:
+                        o.content_type = meta.get("content_type")
                         status, msg = obj.run(o, **params)
                         if status:
                             imported.append((fn, {"messages": msg}))

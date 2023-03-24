@@ -54,6 +54,28 @@
                                 </div>
                             </template>
                         </template>
+                        <template v-if="errors">
+                            <q-toolbar
+                                class="shadow-2"
+                                :class="{
+                                    'bg-negative': errors.type == 'error',
+                                    'bg-warning': errors.type == 'warning',
+                                    'text-white': errors.type == 'error',
+                                    'text-black': errors.type == 'warning',
+
+                                }"
+                            >
+                                <q-toolbar-title>{{errors.filename}}</q-toolbar-title>
+                                <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
+                            </q-toolbar>
+                            <q-list dense>
+                                <q-item :key="idx" v-for="(e, idx) in errors.errors">
+                                    <q-item-section>
+                                        {{e}}
+                                    </q-item-section>
+                                </q-item>
+                            </q-list>
+                        </template>
                     </div>
                 </div>
             </q-tab-panel>
@@ -93,6 +115,7 @@
                 tab: this.imports[0].name,
                 files: this.uploadFiles,
                 results: {},
+                errors: null,
             }
         },
         methods: {
@@ -122,6 +145,9 @@
                         this.files[type] = val;
                     },
                     modelValue: this.files[type] || [],
+                    onShowErrors: (errors)=>{
+                        this.errors = errors;
+                    }
                 }
             },
             setFiles(name, files){

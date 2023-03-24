@@ -305,6 +305,7 @@ class ImportFiles(object):
             meta["check"] = check
         elif "check" in meta:
             del meta["check"]
+        meta["content_type"] = of.content_type
         mp = self.dir_meta(itype)
         if not os.path.exists(mp):
             self.write_meta(itype, data={"importing": False})

@@ -25,9 +25,12 @@
 
               <q-item v-for="file in scope.files" :key="file.name">
                 <q-item-section side v-if="file.__status == 'failed'">
-                    <q-icon name="fa fa-exclamation-triangle" color="negative"></q-icon>
+                    <q-btn
+                        dense flat @click="$emit('showErrors', {type: 'error', errors: file.__errors, filename: file.name})"
+                        icon="fa fa-exclamation-triangle" color="negative"
+                    ></q-btn>
                     <q-tooltip>
-                        <div :key="idx" v-for="(e, idx) in file.__errors">
+                        <div :key="idx" v-for="(e, idx) in errorList(file.__errors)">
                             {{e}}
                         </div>
                     </q-tooltip>
@@ -42,7 +45,7 @@
                 </q-item-section>
 
                 <q-item-section>
-                  <q-item-label class="full-width">
+                  <q-item-label class="full-width filename">
                     {{ file.name }}
                   </q-item-label>
                 </q-item-section>
@@ -75,10 +78,16 @@
     </q-uploader>
 </template>
 
+<style scoped>
+    .filename{
+        word-break: break-all;
+    }
+</style>
+
 <script>
     export default {
         props: ["modelValue"],
-        emits: ["update:modelValue"],
+        emits: ["update:modelValue", "showErrors"],
         data(){
             return {
                 autoUpload: true,
@@ -192,6 +201,14 @@
                     scope.removeFile(f);
                 }
             },
+            errorList(errs){
+                if(errs.length > 15){
+                    const ret = errs.slice(0, 10);
+                    ret.push(`...ERROR LIST TRUNCATED, TOTAL ${errs.length} ERRORS`);
+                    return ret;
+                }
+                return errs;
+            }
         },
         watch: {
             modelValue(val){
