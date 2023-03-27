@@ -114,6 +114,18 @@ class BookingActions(View):
                 parent = booking
             objs.append(parent)
             objs.extend(DeviceBooking.objects.filter(parent=parent))
+            dbf = DeviceBookingForm(user=self.request.user, instance=parent, available_force=True)
+            data = {**dbf.initial}
+            data["repeat"] = bool(dbf.initial["period"])
+            data["endless"] = bool(dbf.initial["repetitions"] == 0)
+            # dbf.cleaned_data = dbf.initial
+            # dbf.cleaned_data["repeat"] = bool(dbf.initial["period"])
+            # dbf.cleaned_data["endless"] = bool(dbf.initial["repetitions"] == 0)
+            dbf.data = data
+            dbf.is_valid()
+            import ipdb; ipdb.set_trace()  # breakpoint 9f508d3f //
+            # dbf.clean()
+
             for obj in objs:
                 if type:
                     obj.type = BTS.B
@@ -255,7 +267,7 @@ class BookingActions(View):
             self.set_tz(tz)
 
         clash_approve_needed = False
-        idc = []
+        passable_clashes = []
         for t in ["group", "device"]:
             for i in req.POST.get(t).split(","):
                 if i:
@@ -267,7 +279,7 @@ class BookingActions(View):
                         attrs["group_ids"] = group_ids
                     form = DeviceBookingForm(req.user, data=fd, timezone=self.timezone, **attrs)
                     if form.is_valid():
-                        idc.extend(form.indirect_clash)
+                        passable_clashes.extend(form.passable_clash)
                         forms.append(form)
                         clash_approve_needed = clash_approve_needed or form.clash_approval_needed
                         if not utils.check_create(req, form.instance):
@@ -281,7 +293,7 @@ class BookingActions(View):
             return JsonResponse({
                 "form": ScreenxSerializer(form).get_result(),
                 "status": False,
-                "indirect_clashes": idc,
+                "passable_clashes": passable_clashes,
                 "clash_approve_needed": clash_approve_needed,
             })
         # form = DeviceBookingForm(req.user, data=req.POST)

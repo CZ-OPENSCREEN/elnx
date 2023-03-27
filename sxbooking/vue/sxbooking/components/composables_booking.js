@@ -185,16 +185,16 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             if(respData.clash_approve_needed){
                 errors.value = getErrors();
                 const clashLi = [];
-                for(const [d, t] of respData.indirect_clashes){
+                for(const [d, t] of respData.passable_clashes){
                     clashLi.push(`<li>${d}: ${new Date(t).toLocaleString()}</li>`);
                 }
                 Dialog.create({
-                    title: 'Indirect booking clash',
+                    title: 'Passable booking clash',
                     message: `
-                        <p>Indirect clashes detected. Do you really want to create this booking?<p>
+                        <p>Passable clashes detected. Do you really want to create this booking?<p>
                         <p>Clashes:</p>
                         <ul>
-                            ${clashLi}
+                            ${clashLi.join('')}
                         </ul>
                     `,
                     cancel: true,
