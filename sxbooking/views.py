@@ -129,6 +129,10 @@ class BookingActions(View):
                             **notify
                         })
             print(clash_report)
+            for mail, data in clash_report.items():
+                self.send_mail(
+                    [mail], None, "clash_report", {"details": data}
+                )
 
             for obj in objs:
                 if type:
@@ -184,7 +188,7 @@ class BookingActions(View):
         }
 
     def send_mail(self, to, booking, template_basename, extra_context=None):
-        context = self.get_email_context(booking)
+        context = self.get_email_context(booking) if booking else {}
         if extra_context:
             context.update(extra_context)
 
@@ -360,6 +364,14 @@ class BookingActions(View):
                 req.user, repeat, data=data, instance=instance, timezone=self.timezone
             )
             if form.is_valid():
+                clash_approve_needed = form.clash_approval_needed
+                if clash_approve_needed:
+                    return JsonResponse({
+                        "form": ScreenxSerializer(form).get_result(),
+                        "status": False,
+                        "passable_clashes": form.passable_clash,
+                        "clash_approve_needed": clash_approve_needed,
+                    })
                 form.save()
                 return JsonResponse({
                     "status": True,

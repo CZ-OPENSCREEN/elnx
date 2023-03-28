@@ -110,12 +110,10 @@ class DeviceBookingForm(forms.ModelForm):
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(
-        self, user=None, repeat="this", group_ids=None, timezone=None, available_force=False,
-        *args, **kwargs
+        self, user=None, repeat="this", group_ids=None, timezone=None, *args, **kwargs
     ):
         self.user = user
         self.repeat = repeat
-        self.available_force = available_force
         super().__init__(*args, **kwargs)
         pf = self.fields["period"]
         self.group_ids = {int(gid) for gid in group_ids or []}
@@ -233,10 +231,12 @@ class DeviceBookingForm(forms.ModelForm):
     def repeat_time_changed(self):
         i = self.orig_instance
         d = self.cleaned_data
+        print(i.period, d["period"], i.repetitions, d["repetitions"])
         return not all([
-            i.booked_from == self.cleaned_data["booked_from"],
-            i.booked_to == self.cleaned_data["booked_to"],
-            i.period == d["period"], i.repetitions == d["repetitions"]
+            not (i.booked_from - self.cleaned_data["booked_from"]),
+            not (i.booked_to - self.cleaned_data["booked_to"]),
+            i.period == d["period"],
+            i.repetitions == (1 if d["repetitions"] is None else d["repetitions"])
         ])
 
     @property
@@ -386,10 +386,7 @@ class DeviceBookingForm(forms.ModelForm):
                 if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
                     self.add_error("experiment", "Experiment doesn't belong to the project")
 
-        if(
-            (self.instance.pk is None or self.repeat_time_changed) and self.device_group
-            or self.available_force
-        ):
+        if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
             # if bt is not DBT.F:
             #     avail, pclash = check_device_available(
             #         self.device_group, booked_from, booked_to, {"pk": self.instance.pk},
@@ -420,6 +417,8 @@ class DeviceBookingForm(forms.ModelForm):
                         pass
                     else:  # ask for approval
                         self.clash_approval_needed = True
+                else:
+                    self.add_error("booked_from", "Device is not available for this time")
 
         if d.get("room_restriction") and not d.get("restriction_label"):
             self.add_error(
