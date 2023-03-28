@@ -2,6 +2,7 @@ import datetime
 import json
 import pytz
 from dateutil.relativedelta import relativedelta
+from collections import defaultdict
 
 from django.conf import settings
 from django.views.generic import View
@@ -28,7 +29,7 @@ from screenx.forms import ScreenxSerializer
 from screenx.utils import parse_request_data
 
 from .models import DeviceBooking
-from .forms import DeviceBookingForm
+from .forms import DeviceBookingForm, check_device_available
 from . import utils
 
 
@@ -114,17 +115,20 @@ class BookingActions(View):
                 parent = booking
             objs.append(parent)
             objs.extend(DeviceBooking.objects.filter(parent=parent))
-            dbf = DeviceBookingForm(user=self.request.user, instance=parent, available_force=True)
-            data = {**dbf.initial}
-            data["repeat"] = bool(dbf.initial["period"])
-            data["endless"] = bool(dbf.initial["repetitions"] == 0)
-            # dbf.cleaned_data = dbf.initial
-            # dbf.cleaned_data["repeat"] = bool(dbf.initial["period"])
-            # dbf.cleaned_data["endless"] = bool(dbf.initial["repetitions"] == 0)
-            dbf.data = data
-            dbf.is_valid()
-            import ipdb; ipdb.set_trace()  # breakpoint 9f508d3f //
-            # dbf.clean()
+            clash_report = defaultdict(list)
+            for obj in objs:
+                avail, pclash = check_device_available(
+                    obj.device or obj.group, obj.booked_from, obj.booked_to,
+                    {"pk": obj.pk}, user=obj.user
+                )
+                for name, bf, notify in pclash:
+                    if notify:
+                        clash_report[notify["email"]].append({
+                            "name": name,
+                            "from": bf,
+                            **notify
+                        })
+            print(clash_report)
 
             for obj in objs:
                 if type:
