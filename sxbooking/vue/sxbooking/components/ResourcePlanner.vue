@@ -8,7 +8,7 @@
                 <div v-for="i in 24" class="time-header fs-07">{{i - 1}}:00</div>
             </div>
         </div>
-        <div v-for="r in flatRes" :key="r.id" class="resource rp-row">
+        <div v-for="r in flatRes" :key="r.id" class="resource rp-row" :style="{height: r.height}">
             <div class="resource-label q-pl-md fs-08 q-py-xs fw-500 bg-sx-black text-sx-white" 
                 :style="{'border-left': `solid ${r.level ? 'var(--sx-blue)' : 'var(--sx-dark-gray)'} 5px`}">
                 <span :style="{'padding-left': `${r.level}rem`}">
@@ -51,9 +51,9 @@
         background-color: #e0e0e0;
     }
 
-    .resource.rp-row{
+    /*.resource.rp-row{
         min-height: 35px;
-    }
+    }*/
 
     .resource-label{
         width: 170px;
@@ -123,10 +123,6 @@
                 return getRes(resources.value);
             });
 
-            // function parseTime(t){
-            //     const [, h, m] = t.match(/(\d+):(\d+)/);
-            //     return [parseInt(h), parseInt(m)];
-            // }
             function timeStartPosX(h, m){
                 // const [h, m] = parseTime(time);
                 const hw = 100/24;

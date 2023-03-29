@@ -353,7 +353,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         return [parseInt(h), parseInt(m)];
     }
 
-    function processEvent(evt, date, scope){
+    function processEvent(evt, date, scope, stack){
         let duration = evt.duration;
         const attrs = {};
         let startH, startM;
@@ -372,9 +372,13 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         if(duration > maxDuration){
             attrs["icon-right"] = "fa fa-angle-right";
         }
+
         return {
             left: scope.timeStartPosX(startH, startM),
             width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
+            style: {
+                top: `${0.2 * (stack + 1) + 1.5 * stack }rem`,
+            },
             attrs
         };
     }
@@ -393,12 +397,35 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                         type: "groupSpan",
                     },
                     chipLabel: `(${group.label})`,
-                    ...processEvent(ge, date, scope),
+                    ...processEvent(ge, date, scope, 0),
                 });
             }
         }
+        const stackMap = new Map([[0, []]]);
         if(resourceEvents && resourceEvents.length){
+
             for(const evt of resourceEvents){
+                let placed = false;
+                let stack;
+                for(const [st, evts] of stackMap){
+                    let clash = false
+                    for(const pevt of evts){
+                        if(pevt.end > evt.date){
+                            clash = true;
+                            break;
+                        }
+                    }
+                    if(!clash){
+                        evts.push(evt);
+                        stack = st;
+                        placed = true;
+                        break;
+                    }
+                }
+                if(!placed){
+                    stack = Math.max(...stackMap.keys()) + 1;
+                    stackMap.set(stack, [evt])
+                }
                 const chipLabel = `${evt.username}: ${evt.label || evt.project_name || '-'}`
                 res.push({
                     label: evt.label,
@@ -409,10 +436,12 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                     event: evt,
                     resource: resId,
                     chipLabel,
-                    ...processEvent(evt, date, scope)
+                    ...processEvent(evt, date, scope, stack)
                 });
             }
         }
+
+        resMap.value[resId].height = `${1.9 + 1.7 * Math.max(...stackMap.keys())}rem`
 
         return res
     }

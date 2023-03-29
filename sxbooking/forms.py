@@ -231,7 +231,6 @@ class DeviceBookingForm(forms.ModelForm):
     def repeat_time_changed(self):
         i = self.orig_instance
         d = self.cleaned_data
-        print(i.period, d["period"], i.repetitions, d["repetitions"])
         return not all([
             not (i.booked_from - self.cleaned_data["booked_from"]),
             not (i.booked_to - self.cleaned_data["booked_to"]),

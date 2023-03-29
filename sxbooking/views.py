@@ -104,6 +104,29 @@ class BookingActions(View):
     booking_admin_permission = "administerate_booking"
     dfmt = "%Y-%m-%d %H:%M"
 
+    def mail_clash_report(self, bookings):
+        clash_report = defaultdict(list)
+        for obj in bookings:
+            avail, pclash = check_device_available(
+                obj.device or obj.group, obj.booked_from, obj.booked_to,
+                {"pk": obj.pk}, user=obj.user
+            )
+            for name, bf, notify in pclash:
+                if notify:
+                    day = bf.strftime("%Y-%m-%d")
+                    clash_report[notify["email"]].append({
+                        "name": name,
+                        "from": bf,
+                        "booking_url": self.request.build_absolute_uri(
+                            f'{reverse("booking:calendar")}?day={day}'
+                        ),
+                        **notify
+                    })
+        for mail, data in clash_report.items():
+            self.send_mail(
+                [mail], None, "clash_report", {"details": data}
+            )
+
     def approve(self, booking, type, reason=None):
         BTS = DeviceBooking.BookingTypes
         objs = []
@@ -115,24 +138,24 @@ class BookingActions(View):
                 parent = booking
             objs.append(parent)
             objs.extend(DeviceBooking.objects.filter(parent=parent))
-            clash_report = defaultdict(list)
-            for obj in objs:
-                avail, pclash = check_device_available(
-                    obj.device or obj.group, obj.booked_from, obj.booked_to,
-                    {"pk": obj.pk}, user=obj.user
-                )
-                for name, bf, notify in pclash:
-                    if notify:
-                        clash_report[notify["email"]].append({
-                            "name": name,
-                            "from": bf,
-                            **notify
-                        })
-            print(clash_report)
-            for mail, data in clash_report.items():
-                self.send_mail(
-                    [mail], None, "clash_report", {"details": data}
-                )
+            self.mail_clash_report(objs)
+            # clash_report = defaultdict(list)
+            # for obj in objs:
+            #     avail, pclash = check_device_available(
+            #         obj.device or obj.group, obj.booked_from, obj.booked_to,
+            #         {"pk": obj.pk}, user=obj.user
+            #     )
+            #     for name, bf, notify in pclash:
+            #         if notify:
+            #             clash_report[notify["email"]].append({
+            #                 "name": name,
+            #                 "from": bf,
+            #                 **notify
+            #             })
+            # for mail, data in clash_report.items():
+            #     self.send_mail(
+            #         [mail], None, "clash_report", {"details": data}
+            #     )
 
             for obj in objs:
                 if type:
@@ -304,8 +327,7 @@ class BookingActions(View):
                 "passable_clashes": passable_clashes,
                 "clash_approve_needed": clash_approve_needed,
             })
-        # form = DeviceBookingForm(req.user, data=req.POST)
-        # if form.is_valid():
+
         if not forms:
             form = DeviceBookingForm(req.user, data=req.POST, timezone=self.timezone)
             form.is_valid()
@@ -314,6 +336,7 @@ class BookingActions(View):
                 "status": False,
             })
         booking_admins = None
+        all_objs = []
         for form in forms:
 
             obj = form.save()
@@ -330,25 +353,19 @@ class BookingActions(View):
                             return req.build_absolute_uri(
                                 reverse("booking:actions", args=[key])
                             )
-                            # (
-                            #     f'{req.scheme}://{req.get_host()}'
-                            #     f'{reverse("booking:actions", args=[key])}'
-                            # )
                         extra_context = {
                             "link_approve": get_link(True),
                             "link_reject": get_link(False),
                         }
                         self.send_mail(mails, obj, "booking_request", extra_context)
+            all_objs.append(obj)
+            all_objs.extend(form.repeat_objects)
+        self.mail_clash_report(all_objs)
 
         return JsonResponse({
             "status": True,
             "message": "Booking created",
         })
-        # else:
-        #     return JsonResponse({
-        #         "form": ScreenxSerializer(form).get_result(),
-        #         "status": False,
-        #     })
 
     @utils.BookingSecurity(edit=True)
     def put(self, req, booking_id, *args, **kwargs):
