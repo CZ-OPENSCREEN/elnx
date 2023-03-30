@@ -185,8 +185,8 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             if(respData.clash_approve_needed){
                 errors.value = getErrors();
                 const clashLi = [];
-                for(const [d, t] of respData.passable_clashes){
-                    clashLi.push(`<li>${d}: ${new Date(t).toLocaleString()}</li>`);
+                for(const [d, t, ct] of respData.passable_clashes){
+                    clashLi.push(`<li>${ct != 'booking' ? `(${ct})` : ''} ${d}: ${new Date(t).toLocaleString()}</li>`);
                 }
                 Dialog.create({
                     title: 'Passable booking clash',

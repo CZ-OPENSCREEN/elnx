@@ -111,12 +111,13 @@ class BookingActions(View):
                 obj.device or obj.group, obj.booked_from, obj.booked_to,
                 {"pk": obj.pk}, user=obj.user
             )
-            for name, bf, notify in pclash:
+            for name, bf, bt, notify in pclash:
                 if notify:
                     day = bf.strftime("%Y-%m-%d")
                     clash_report[notify["email"]].append({
                         "name": name,
                         "from": bf,
+                        "type": bt,
                         "booking_url": self.request.build_absolute_uri(
                             f'{reverse("booking:calendar")}?day={day}'
                         ),

@@ -33,19 +33,19 @@ def check_device_available(
         if group_check:  # booking group: check all devices in group
             # res = []
             for d in Device.objects.filter(group=obj):
-                for name, time in check_device_available(
+                for name, time, bt in check_device_available(
                     d, tfrom, tto, exclude, False, True, user
                 ).values_list(
-                    "device__name", "booked_from"
+                    "device__name", "booked_from", "type"
                 ):
-                    pclash.append((name, time, None))
+                    pclash.append((name, time, bt, None))
     else:
         fltr["device"] = obj
         if group_check and obj.group:  # booking device: check also its group if any
-            for name, time in check_device_available(
+            for name, time, bt in check_device_available(
                 obj.group, tfrom, tto, exclude, False, True, user
-            ).values_list("group__name", "booked_from"):
-                pclash.append((name, time, None))
+            ).values_list("group__name", "booked_from", "type"):
+                pclash.append((name, time, bt, None))
             # gavail = self.check_device_available(obj.group, tfrom, tto, exclude, False, True)
             # if not gavail:
             #     return False
@@ -57,14 +57,13 @@ def check_device_available(
     if return_query:
         return q
     c = 0
-    for gn, gpk, bf, mail in q.values_list(
-        "group__name", "group__pk", "booked_from", "user__email"
+    for gn, gpk, bf, mail, bt in q.values_list(
+        "group__name", "group__pk", "booked_from", "user__email", "type"
     ):
-        # print(gn, gpk, mail)
         if isinstance(obj, DeviceGroup) and obj.pk == gpk:
             pclash.append(
                 (
-                    gn, bf, {
+                    gn, bf, bt, {
                         "email": mail,
                         "cname": obj.name,
                         "cfrom": tfrom,
