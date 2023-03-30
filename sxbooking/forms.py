@@ -23,32 +23,34 @@ class HiddenInput(forms.HiddenInput):
 
 
 def check_device_available(
-    obj, tfrom, tto, exclude=None, group_check=True, return_query=False, user=None
+    obj, tfrom, tto, exclude=None, group_check=True,
+    return_query=False, user=None, pass_all=False
 ):
-    # print(obj)
     pclash = []
     fltr = {}
     if isinstance(obj, DeviceGroup):
         fltr["group"] = obj
         if group_check:  # booking group: check all devices in group
-            # res = []
             for d in Device.objects.filter(group=obj):
-                for name, time, bt in check_device_available(
+                for name, time, bt, mail in check_device_available(
                     d, tfrom, tto, exclude, False, True, user
                 ).values_list(
-                    "device__name", "booked_from", "type"
+                    "device__name", "booked_from", "type", "user__email"
                 ):
-                    pclash.append((name, time, bt, None))
+                    notify = None
+                    if pass_all:
+                        notify = {"email": mail}
+                    pclash.append((name, time, bt, notify))
     else:
         fltr["device"] = obj
         if group_check and obj.group:  # booking device: check also its group if any
-            for name, time, bt in check_device_available(
+            for name, time, bt, mail in check_device_available(
                 obj.group, tfrom, tto, exclude, False, True, user
-            ).values_list("group__name", "booked_from", "type"):
-                pclash.append((name, time, bt, None))
-            # gavail = self.check_device_available(obj.group, tfrom, tto, exclude, False, True)
-            # if not gavail:
-            #     return False
+            ).values_list("group__name", "booked_from", "type", "user__email"):
+                notify = None
+                if pass_all:
+                    notify = {"email": mail}
+                pclash.append((name, time, bt, notify))
     q = DeviceBooking.objects.filter(
         booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, **fltr
     )
@@ -57,13 +59,13 @@ def check_device_available(
     if return_query:
         return q
     c = 0
-    for gn, gpk, bf, mail, bt in q.values_list(
-        "group__name", "group__pk", "booked_from", "user__email", "type"
+    for gn, dn, gpk, bf, mail, bt in q.values_list(
+        "group__name", "device__name", "group__pk", "booked_from", "user__email", "type"
     ):
-        if isinstance(obj, DeviceGroup) and obj.pk == gpk:
+        if (isinstance(obj, DeviceGroup) and obj.pk == gpk) or pass_all:
             pclash.append(
                 (
-                    gn, bf, bt, {
+                    gn or dn, bf, bt, {
                         "email": mail,
                         "cname": obj.name,
                         "cfrom": tfrom,
@@ -153,55 +155,6 @@ class DeviceBookingForm(forms.ModelForm):
         avail, pclash = check_device_available(obj, tfrom, tto, exclude, group_check, user=user)
         self.passable_clash.extend(pclash)
         return avail
-
-    # def check_device_available(
-    #     self, obj, tfrom, tto, exclude=None, group_check=True, return_query=False
-    # ):
-    #     print(obj)
-    #     fltr = {}
-    #     if isinstance(obj, DeviceGroup):
-    #         fltr["group"] = obj
-    #         if group_check:  # booking group: check all devices in group
-    #             # res = []
-    #             for d in Device.objects.filter(group=obj):
-    #                 for name, time in self.check_device_available(
-    #                     d, tfrom, tto, exclude, False, True
-    #                 ).values_list(
-    #                     "device__name", "booked_from"
-    #                 ):
-    #                     self.passable_clash.append((name, time, None))
-    #                 # res.append(
-    #                 #     self.check_device_available(d, tfrom, tto, exclude, False, True)
-    #                 # )
-    #             # if not all(res):
-    #             #     return False
-    #     else:
-    #         fltr["device"] = obj
-    #         if group_check and obj.group:  # booking device: check also its group if any
-    #             for name, time in self.check_device_available(
-    #                 obj.group, tfrom, tto, exclude, False, True
-    #             ).values_list("group__name", "booked_from"):
-    #                 self.passable_clash.append((name, time, None))
-    #             # gavail = self.check_device_available(obj.group, tfrom, tto, exclude, False, True)
-    #             # if not gavail:
-    #             #     return False
-    #     q = DeviceBooking.objects.filter(
-    #         booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, **fltr
-    #     )
-    #     if exclude:
-    #         q = q.exclude(**exclude)
-    #     if return_query:
-    #         return q
-    #     c = 0
-    #     for gn, gpk, bf, mail in q.values_list(
-    #         "group__name", "group__pk", "booked_from", "user__email"
-    #     ):
-    #         print(gn, gpk, mail)
-    #         if isinstance(obj, DeviceGroup) and obj.pk == gpk:
-    #             self.passable_clash.append((gn, bf, mail))
-    #         else:
-    #             c += 1
-    #     return c == 0
 
     def convert_period(self, dt):
         val = self.cleaned_data["period"]
@@ -376,22 +329,12 @@ class DeviceBookingForm(forms.ModelForm):
             if not d["period"]:
                 self.add_error("period", self.fields["period"].error_messages["required"])
 
-            # self.period_val = self.convert_period()
-            # if d["repeat_end"] < d["booked_from"]:
-            #     self.add_error("repeat_end", "End time must be > than start time")
         if exp and proj:
             if exp.project_id != proj.pk:
                 if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
                     self.add_error("experiment", "Experiment doesn't belong to the project")
 
         if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
-            # if bt is not DBT.F:
-            #     avail, pclash = check_device_available(
-            #         self.device_group, booked_from, booked_to, {"pk": self.instance.pk},
-            #     )
-            #     self.passable_clash.extend(pclash)
-            #     if not avail:
-            #         self.add_error("booked_from", "Device is not available for this time")
             if(
                 bt is not DBT.F  # failure don't check for availabality
                 and not self.check_device_available(

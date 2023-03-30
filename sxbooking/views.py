@@ -125,7 +125,7 @@ class BookingActions(View):
                     })
         for mail, data in clash_report.items():
             self.send_mail(
-                [mail], None, "clash_report", {"details": data}
+                [mail], None, "booking_clash_report", {"details": data}
             )
 
     def approve(self, booking, type, reason=None):
@@ -140,23 +140,6 @@ class BookingActions(View):
             objs.append(parent)
             objs.extend(DeviceBooking.objects.filter(parent=parent))
             self.mail_clash_report(objs)
-            # clash_report = defaultdict(list)
-            # for obj in objs:
-            #     avail, pclash = check_device_available(
-            #         obj.device or obj.group, obj.booked_from, obj.booked_to,
-            #         {"pk": obj.pk}, user=obj.user
-            #     )
-            #     for name, bf, notify in pclash:
-            #         if notify:
-            #             clash_report[notify["email"]].append({
-            #                 "name": name,
-            #                 "from": bf,
-            #                 **notify
-            #             })
-            # for mail, data in clash_report.items():
-            #     self.send_mail(
-            #         [mail], None, "clash_report", {"details": data}
-            #     )
 
             for obj in objs:
                 if type:
@@ -177,10 +160,6 @@ class BookingActions(View):
     def get_email_context(self, booking):
         req = self.request
         day = booking.booked_from.strftime("%Y-%m-%d")
-        # link = (
-        #     f'{req.scheme}://{req.get_host()}'
-        #     f'{reverse("booking:calendar")}?day={day}'
-        # )
         link = req.build_absolute_uri(
             reverse("booking:calendar")
         )
@@ -338,10 +317,12 @@ class BookingActions(View):
             })
         booking_admins = None
         all_objs = []
+        bt = None
         for form in forms:
 
             obj = form.save()
-            if obj.BookingTypes(obj.type) is obj.BookingTypes.R:
+            bt = obj.BookingTypes(obj.type)
+            if bt is obj.BookingTypes.R:
                 if not booking_admins:
                     booking_admins = self.get_booking_admins()
                     mails = [a.email for a in booking_admins if a.email]
@@ -357,11 +338,38 @@ class BookingActions(View):
                         extra_context = {
                             "link_approve": get_link(True),
                             "link_reject": get_link(False),
+                            "clash": form.passable_clash,
                         }
                         self.send_mail(mails, obj, "booking_request", extra_context)
             all_objs.append(obj)
             all_objs.extend(form.repeat_objects)
-        self.mail_clash_report(all_objs)
+        if bt is DeviceBooking.BookingTypes.B:
+            self.mail_clash_report(all_objs)
+        elif bt is DeviceBooking.BookingTypes.F:
+            for obj in all_objs:
+                p, clashes = check_device_available(
+                    obj.device or obj.group, obj.booked_from, obj.booked_to,
+                    exclude={"pk": obj.pk},
+                    user=obj.user, pass_all=True
+                )
+                res = defaultdict(list)
+                for name, fr, bt, notify in clashes:
+                    day = fr.strftime("%Y-%m-%d")
+                    res[notify["email"]].append({
+                        "name": name,
+                        "from": fr,
+                        "link": req.build_absolute_uri(
+                            f'{reverse("booking:calendar")}?day={day}'
+                        ),
+                    })
+                for mail, data in res.items():
+                    self.send_mail(
+                        [mail], None, "booking_failure_notice", {
+                            "failure": obj,
+                            "name": (obj.group or obj.device).name,
+                            "details": data
+                        }
+                    )
 
         return JsonResponse({
             "status": True,
