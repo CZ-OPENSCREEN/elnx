@@ -198,6 +198,11 @@ export function decodeHash(){
             bool: bool2name[bool],
             value: {}
         };
+        if(r.name == "filter"){
+            r.filterProps = {
+                noMode: true,
+            };
+        }
 
         // xregexp.forEach(fcargs, xargs_re, function(m2){
         for(const m2 of fcargs.matchAll(xargs_re)){

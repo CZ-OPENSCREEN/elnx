@@ -17,6 +17,24 @@ NUMBERS = (models.IntegerField, models.FloatField)
 DATES = (models.DateTimeField, models.DateField)
 
 
+def filter_attr_string(model, attr, value, mode="contains", **kwargs):
+    if isinstance(value, str):
+        value = value.strip()
+    q = models.Q()
+    if isinstance(value, list):
+        q = q & models.Q(**{f"{attr}__in": [v.strip() for v in value]})
+    else:
+        if mode == "contains":
+            values = re.split(r"\s+", value)
+        else:
+            values = [value]
+        for val in values:
+            q &= models.Q(**{
+                f"{attr}__i{mode}": val
+            })
+    return model.objects.filter(q).values_list("pk", flat=True)
+
+
 class FilterMixin(object):
 
     @classmethod
@@ -108,6 +126,7 @@ class FilterMixin(object):
                 "type": "str",
                 "sortable": False,
                 "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
+                "filterProps": {"noMode": True},
             }
 
         if name == "pk":
@@ -205,6 +224,12 @@ class FilterMixin(object):
 
     @classmethod
     def fulltext_filter(cls, value, mode="contains", **kwargs):
+        pk_field = cls.get_edit_class().pk_field
+        pks = []
+        try:
+            pks.apped(cls.model.objects.values_list("pk", flat=True).get(**{pk_field: value}))
+        except Exception:
+            pass
         q = models.Q()
         fields = cls.fulltext_fields or []
         if not fields:
@@ -227,25 +252,11 @@ class FilterMixin(object):
                         fltr = {f"{f}__i{mode}": val}
                     sq |= models.Q(**fltr)
                 q &= sq
-        return cls.model.objects.filter(q).values_list("pk", flat=True)
+        return [*pks, *cls.model.objects.filter(q).values_list("pk", flat=True)]
 
     @classmethod
     def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
-        if isinstance(value, str):
-            value = value.strip()
-        q = models.Q()
-        if isinstance(value, list):
-            q = q & models.Q(**{f"{attr}__in": [v.strip() for v in value]})
-        else:
-            if mode == "contains":
-                values = re.split(r"\s+", value)
-            else:
-                values = [value]
-            for val in values:
-                q &= models.Q(**{
-                    f"{attr}__i{mode}": val
-                })
-        return cls.model.objects.filter(q).values_list("pk", flat=True)
+        return filter_attr_string(cls.model, attr, value, mode, **kwargs)
 
     @staticmethod
     def num_filter(attr, value, value2=None, mode="exact"):
