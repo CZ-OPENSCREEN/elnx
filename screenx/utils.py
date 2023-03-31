@@ -19,6 +19,7 @@ from django.conf import settings
 from django.http.multipartparser import MultiPartParser
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
+from django.core.exceptions import ValidationError
 from taggit import models as tg_models
 
 from api.renderers import ScreenxJSONEncoder
@@ -153,6 +154,9 @@ def model_autocomplete(req):
     m = req.GET["model"]
     prefilter = req.GET.get("prefilter")
     order_by = req.GET.get("order_by")
+    exclude_fields = set()
+    for ef in req.GET.getlist("exclude_fields[]"):
+        exclude_fields.add(ef)
     if prefilter:
         prefilter = json.loads(prefilter)
     else:
@@ -187,23 +191,42 @@ def model_autocomplete(req):
         pk_obj = None
         if not get_all:
             fields = []
+            id_fields = []
             for field in model._meta.fields:
+                if field.unique:
+                    try:
+                        field.to_python(query)
+                        id_fields.append(field.attname)
+                    except ValidationError:
+                        pass
+                if field.name in exclude_fields:
+                    continue
                 if isinstance(field, models.CharField):
                     fields.append(field.attname)
+
+            pk_obj = None
+            id_q = models.Q()
+            for idf in id_fields:
+                id_q |= models.Q(**{idf: query})
+            if id_q:
+                try:
+                    pk_obj = model.objects.get(id_q)
+                except model.DoesNotExist:
+                    pass
 
             for qp in re.split(r"\s+", query):
                 oq = models.Q()
                 for field in fields:
                     oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
-                intval = None
-                try:
-                    intval = int(qp)
-                except ValueError:
-                    pass
-                try:
-                    pk_obj = model.objects.get(pk=intval)
-                except model.DoesNotExist:
-                    pass
+                # intval = None
+                # try:
+                #     intval = int(qp)
+                # except ValueError:
+                #     pass
+                # try:
+                #     pk_obj = model.objects.get(pk=intval)
+                # except model.DoesNotExist:
+                #     pass
                 q &= oq
 
         if pk_obj:  # pk goes on first
@@ -371,12 +394,25 @@ class ImportFiles(object):
             })
         return files
 
-    def complete(self, itype, files):
+    def clean_archive(self, d, keep):
+        """
+        If only some of the files in archive were used, remove the rest
+        """
+        for i in os.listdir(d):
+            p = os.path.join(d, i)
+            if os.path.isdir(p):
+                self.clean_archive(p, keep)
+            elif os.path.isfile(p) and i not in keep:
+                os.remove(p)
+
+    def complete(self, itype, files, archive_used=None):
         res_dir = self.finished_dir(itype)
         if not os.path.exists(res_dir):
             pathlib.Path(res_dir).mkdir(parents=True, exist_ok=True)
         for f, res in files:
             fp = self.file_path(itype, f)
+            if os.path.isdir(fp) and archive_used:
+                self.clean_archive(fp, archive_used)
             np = os.path.join(res_dir, f)
             os.rename(fp, np)
             meta = self.get_meta(itype, f)
