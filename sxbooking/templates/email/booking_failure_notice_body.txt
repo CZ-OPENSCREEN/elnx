@@ -1,0 +1,14 @@
+{% if html %}
+<p>
+    {{name}} failure was reported, estimate time of repair is {{failure.booked_to}}. This incident may affect your bookings:
+</p>
+
+<ul>
+{% for d in details %}
+    <li>{{d.name}} on {{d.from}} <a href="{{d.link}}">Go to booking</a></li>
+{% endfor %}
+</ul>
+
+{% else %}
+
+{% endif %}
