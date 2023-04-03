@@ -653,7 +653,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     function deviceItem(d, g=null){
         let label = d.label;
-        if(d.type == 'group'){
+        if(d.children){
             label = `${label} (group)`
         }
         else if(g){

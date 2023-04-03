@@ -8,7 +8,7 @@ from django.utils.functional import cached_property
 from django.utils import timezone
 
 from screenx.forms import ModelField  # , ModelMultipleField
-from sxassay.models import Device, DeviceGroup
+from sxassay.models import Device  # , DeviceGroup
 
 from .models import DeviceBooking
 from .utils import permissions
@@ -27,32 +27,32 @@ def check_device_available(
     return_query=False, user=None, pass_all=False
 ):
     pclash = []
-    fltr = {}
-    if isinstance(obj, DeviceGroup):
-        fltr["group"] = obj
-        if group_check:  # booking group: check all devices in group
-            for d in Device.objects.filter(group=obj):
-                for name, time, bt, mail in check_device_available(
-                    d, tfrom, tto, exclude, False, True, user
-                ).values_list(
-                    "device__name", "booked_from", "type", "user__email"
-                ):
-                    notify = None
-                    if pass_all:
-                        notify = {"email": mail}
-                    pclash.append((name, time, bt, notify))
-    else:
-        fltr["device"] = obj
-        if group_check and obj.group:  # booking device: check also its group if any
+    # fltr = {}
+    # if isinstance(obj, DeviceGroup):
+    #     fltr["group"] = obj
+    if group_check:  # booking group: check all devices in group
+        for d in Device.objects.filter(parent=obj):
             for name, time, bt, mail in check_device_available(
-                obj.group, tfrom, tto, exclude, False, True, user
+                d, tfrom, tto, exclude, False, True, user
+            ).values_list(
+                "device__name", "booked_from", "type", "user__email"
+            ):
+                notify = None
+                if pass_all:
+                    notify = {"email": mail}
+                pclash.append((name, time, bt, notify))
+    else:
+        # fltr["device"] = obj
+        if group_check and obj.parent_id:  # booking device: check also its group if any
+            for name, time, bt, mail in check_device_available(
+                obj.parent, tfrom, tto, exclude, False, True, user
             ).values_list("group__name", "booked_from", "type", "user__email"):
                 notify = None
                 if pass_all:
                     notify = {"email": mail}
                 pclash.append((name, time, bt, notify))
     q = DeviceBooking.objects.filter(
-        booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, **fltr
+        booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, device=obj
     )
     if exclude:
         q = q.exclude(**exclude)
@@ -62,7 +62,8 @@ def check_device_available(
     for gn, dn, gpk, bf, mail, bt in q.values_list(
         "group__name", "device__name", "group__pk", "booked_from", "user__email", "type"
     ):
-        if (isinstance(obj, DeviceGroup) and obj.pk == gpk) or pass_all:
+        # if (isinstance(obj, DeviceGroup) and obj.pk == gpk) or pass_all:
+        if pass_all or obj.device.all().count():
             pclash.append(
                 (
                     gn or dn, bf, bt, {
@@ -90,19 +91,20 @@ class DeviceBookingForm(forms.ModelForm):
     class Meta:
         model = DeviceBooking
         fields = [
-            "label", "duration", "device", "group", "booked_from", "booked_to", "user",
+            "label", "duration", "device",  # "group",
+            "booked_from", "booked_to", "user",
             "experiment", "project", "type", "period", "repetitions", "room_restriction",
             "restriction_label",
         ]
         widgets = {
             "device": forms.HiddenInput,
-            "group": forms.HiddenInput,
+            # "group": forms.HiddenInput,
             "user": forms.HiddenInput,
         }
 
         field_classes = {
             "device": ModelField,
-            "group": ModelField,
+            # "group": ModelField,
             "user": ModelField,
             "experiment": ModelField,
             "project": ModelField,
