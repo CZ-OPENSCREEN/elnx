@@ -10,12 +10,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
             const dayBookings = bookings.value[currentDay.value];
             if(dayBookings){
                 for(const device of devices.value){
-                    if(device.type == "device"){
-                        if(hasKey(dayBookings, device.id)){
-                            res.push(device)
-                        }
-                    }
-                    else{
+                    if(device.children){
                         const children = [];
                         for(const gdevice of device.children){
                             if(hasKey(dayBookings, gdevice.id)){
@@ -25,6 +20,11 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
                         if(children.length || hasKey(dayBookings, device.id)){
                             const grp = {...device, children};
                             res.push(grp);
+                        }
+                    }
+                    else{
+                        if(hasKey(dayBookings, device.id)){
+                            res.push(device)
                         }
                     }
                 }

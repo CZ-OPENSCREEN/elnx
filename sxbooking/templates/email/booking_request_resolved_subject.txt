@@ -1,1 +1,1 @@
-{{site_title}}: {{booking_name}} booking {% if type %}approved{% else %}rejected{% endif %}
+{{site_title}}: {{device.name}} booking {% if type %}approved{% else %}rejected{% endif %}

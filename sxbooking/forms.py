@@ -41,16 +41,16 @@ def check_device_available(
                 if pass_all:
                     notify = {"email": mail}
                 pclash.append((name, time, bt, notify))
-    else:
-        # fltr["device"] = obj
-        if group_check and obj.parent_id:  # booking device: check also its group if any
-            for name, time, bt, mail in check_device_available(
-                obj.parent, tfrom, tto, exclude, False, True, user
-            ).values_list("group__name", "booked_from", "type", "user__email"):
-                notify = None
-                if pass_all:
-                    notify = {"email": mail}
-                pclash.append((name, time, bt, notify))
+    # else:
+    # fltr["device"] = obj
+    if group_check and obj.parent_id:  # booking device: check also its group if any
+        for name, time, bt, mail in check_device_available(
+            obj.parent, tfrom, tto, exclude, False, True, user
+        ).values_list("device__name", "booked_from", "type", "user__email"):
+            notify = None
+            if pass_all:
+                notify = {"email": mail}
+            pclash.append((name, time, bt, notify))
     q = DeviceBooking.objects.filter(
         booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, device=obj
     )
@@ -59,14 +59,14 @@ def check_device_available(
     if return_query:
         return q
     c = 0
-    for gn, dn, gpk, bf, mail, bt in q.values_list(
-        "group__name", "device__name", "group__pk", "booked_from", "user__email", "type"
+    for dn, bf, mail, bt in q.values_list(
+        "device__name", "booked_from", "user__email", "type"
     ):
         # if (isinstance(obj, DeviceGroup) and obj.pk == gpk) or pass_all:
-        if pass_all or obj.device.all().count():
+        if pass_all or obj.device_set.all().count() > 0:
             pclash.append(
                 (
-                    gn or dn, bf, bt, {
+                    dn, bf, bt, {
                         "email": mail,
                         "cname": obj.name,
                         "cfrom": tfrom,
@@ -113,13 +113,16 @@ class DeviceBookingForm(forms.ModelForm):
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(
-        self, user=None, repeat="this", group_ids=None, timezone=None, *args, **kwargs
+        self, user=None, repeat="this", parent_child_error=False, timezone=None, *args, **kwargs
     ):
         self.user = user
         self.repeat = repeat
         super().__init__(*args, **kwargs)
         pf = self.fields["period"]
-        self.group_ids = {int(gid) for gid in group_ids or []}
+        # externally check if we book parent and child in one request, is so fail in validation
+        self.parent_child_error = parent_child_error
+        # self.device_ids = {int(did) for did in device_ids or []}
+        # self.device_parent_ids = {}
         pf.choices = filter(lambda ch: ch[0], pf.choices)
         pf.initial = "weekly"
         btype = self.fields["type"]
@@ -196,6 +199,14 @@ class DeviceBookingForm(forms.ModelForm):
     def device_group(self):
         return self.cleaned_data.get("device") or self.cleaned_data.get("group")
 
+    @property
+    def device(self):
+        return self.cleaned_data.get("device")
+
+    @cached_property
+    def is_group(self):
+        return self.device.device_set.all().count() > 0
+
     def repeat_clean(self):
         """Repeat specific clean method"""
         self.repetitions = []
@@ -237,7 +248,7 @@ class DeviceBookingForm(forms.ModelForm):
             bf = bf.astimezone(self.timezone)
             bf += utcoffset - bf.utcoffset()
             bt = bf + self.duration_delta
-            if self.check_device_available(self.device_group, bf, bt, check_exclude, user=user):
+            if self.check_device_available(self.device, bf, bt, check_exclude, user=user):
                 self.repetitions.append((bf, bt))
             else:
                 self.add_error("repetitions", "Clash with existing event")
@@ -246,11 +257,12 @@ class DeviceBookingForm(forms.ModelForm):
                 break
 
     def clean_device(self):
-        device = self.cleaned_data.get("device")
-        if device:
-            if device.group_id in self.group_ids:
-                raise ValidationError("Device in group cannot be booked togehter with whole group")
-        return device
+        if self.parent_child_error:
+            raise ValidationError("Device in group cannot be booked togehter with whole group")
+        # device = self.cleaned_data.get("device")
+        # if device:
+        #     if device.group_id in self.group_ids:
+        return self.cleaned_data.get("device")
 
     def clean(self):
         self.passable_clash = []
@@ -258,7 +270,7 @@ class DeviceBookingForm(forms.ModelForm):
         d = self.cleaned_data
         user = d["user"]
         rtype = d["type"]
-        if not self.device_group:
+        if not self.device:
             self.add_error(
                 "device", self.fields["device"].error_messages["required"]
             )
@@ -336,11 +348,11 @@ class DeviceBookingForm(forms.ModelForm):
                 if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
                     self.add_error("experiment", "Experiment doesn't belong to the project")
 
-        if (self.instance.pk is None or self.repeat_time_changed) and self.device_group:
+        if (self.instance.pk is None or self.repeat_time_changed) and self.device:
             if(
                 bt is not DBT.F  # failure don't check for availabality
                 and not self.check_device_available(
-                    self.device_group, booked_from, booked_to, {"pk": self.instance.pk},
+                    self.device, booked_from, booked_to, {"pk": self.instance.pk},
                     user=user
                 )
             ):
