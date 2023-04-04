@@ -268,6 +268,7 @@ class DeviceBookingForm(forms.ModelForm):
             raise PermissionDenied()
 
         if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
+
             raise PermissionDenied()
 
         self.orig_instance = self.instance
@@ -308,8 +309,12 @@ class DeviceBookingForm(forms.ModelForm):
         if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
             raise PermissionDenied()
 
-        if user != self.user and not perms["change_user"]:
-            raise PermissionDenied()
+        if self.instance:
+            if self.instance.user != self.cleaned_data["user"] and not perms["change_user"]:
+                raise PermissionDenied()
+        else:
+            if user != self.user and not perms["change_user"]:
+                raise PermissionDenied()
 
         if bt in (booking_type, DBT.R) and not proj and not label:
             # self.add_error("project", self.fields["project"].error_messages["required"])

@@ -231,9 +231,16 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             getBookings(modelValue.value, true);
         }
         catch(e){
+            let message;
+            if(e.response.status == 403){
+                message = "Permission denied";
+            }
+            else{
+                message = String(e);
+            }
             Notify.create({
                 type: "negative",
-                message: String(e),
+                message,
             });
         }
         submitLoading.value = false;
