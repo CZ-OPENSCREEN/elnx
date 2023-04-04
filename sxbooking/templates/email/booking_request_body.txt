@@ -2,6 +2,20 @@
 <p>
 <b>{{user_name}}</b> requests booking of <b>{{booking_name}}</b> on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
 <p>
+{% if clash %}
+<p>
+    <strong>Clashes:</strong>
+</p>
+<ul>
+{% for c in clash %}
+    <li>({{c.2}}) {{c.0}} on {{c.1}}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p>
+    <strong>No clashes</strong>
+</p>
+{% endif %}
 <br><br>
 Actions:
 <ul>
@@ -18,6 +32,10 @@ Actions:
 
 {% else %}
 {{user_name}} requests booking of {{booking_name}} on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+
+{% if clash %}Clashes:{% for c in clash %}
+    - ({{c.2}}) {{c.0}} on {{c.1}}{% endfor %}
+{% else %}No clashes{% endif %}
 
 View booking: {{link_event}}
 

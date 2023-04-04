@@ -89,7 +89,7 @@
                                 <q-chip
                                     :color="eventColor(event)" text-color="white" style="margin: 0;"
                                     class="resource-chip"
-                                    :style="dayEventStyle(event)" @click="modifyEvent(event)"
+                                    :style="{...dayEventStyle(event), ...event.style}" @click="modifyEvent(event)"
                                     v-bind="event.attrs"
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
@@ -226,10 +226,13 @@
 
     .resource-chip{
         overflow: hidden;
-        font-size: .8em;
-        top: 50%;
+        font-size: .8rem;
+        height: 1.5rem;
         /*height: 70%;*/
+        /*
+        top: 50%;
         transform: translate(0, -50%);
+        */
     }
 
     @media (min-width: 700px){
