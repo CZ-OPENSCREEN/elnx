@@ -270,7 +270,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "label": "Plate",
         "sortable": False,
         "component": "PlateField",
-        "componentAttrs": {"url_base": reverse_lazy("plates:detail", args=["0000"])}
+        "componentAttrs": {"url_base": reverse_lazy("plates:detail-barcode", args=["0000"])}
     }
 
     @classmethod
