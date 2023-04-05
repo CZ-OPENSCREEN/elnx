@@ -62,8 +62,7 @@ def check_device_available(
     for dn, bf, mail, bt in q.values_list(
         "device__name", "booked_from", "user__email", "type"
     ):
-        # if (isinstance(obj, DeviceGroup) and obj.pk == gpk) or pass_all:
-        if pass_all or obj.device_set.all().count() > 0:
+        if pass_all or obj.sharable:
             pclash.append(
                 (
                     dn, bf, bt, {

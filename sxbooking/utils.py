@@ -14,7 +14,10 @@ def permissions(user):
     return {
         "book": user.has_perm("sxbooking.create_booking"),
         "request": user.has_perm("sxbooking.request_booking"),
-        "approve": user.has_perm("sxbooking.approve_booking"),
+        "approve": (
+            user.has_perm("sxbooking.approve_booking")
+            or user.has_perm("sxbooking.approve_booking_device")
+        ),
         "administrate": user.has_perm("sxbooking.administerate_booking"),
         "modify_others": user.has_perm("sxbooking.modify_others_booking"),
         "change_user": user.has_perm("sxbooking.change_booking_user"),
@@ -23,12 +26,13 @@ def permissions(user):
 
 
 class BookingSecurity(object):
-    def __init__(self, permissions=None, edit=False):
+    def __init__(self, permissions=None, edit=False, approve=False):
         if isinstance(permissions, str):
             permissions = (permissions, )
 
         self.permissions = permissions
         self.edit = edit
+        self.approve = approve
         # self.fn = function
 
     def __call__(self, fc):
@@ -41,10 +45,13 @@ class BookingSecurity(object):
             bid = kwargs.get("booking_id")
             if bid:
                 try:
-                    booking = DeviceBooking.objects.get(pk=kwargs["booking_id"])
+                    booking = DeviceBooking.objects.select_related().get(pk=kwargs["booking_id"])
                     kwargs["booking"] = booking
                     if self.edit:
                         if not self.check_edit(req, booking):
+                            return HttpResponseForbidden()
+                    elif self.approve:
+                        if not self.check_approve(req, booking):
                             return HttpResponseForbidden()
                 except DeviceBooking.DoesNotExist:
                     return HttpResponseNotFound()
@@ -64,6 +71,17 @@ class BookingSecurity(object):
         if bt is BTS.B:
             if user.has_perm("sxbooking.create_booking"):
                 return booking.user == user
+        return False
+
+    def check_approve(self, req, booking):
+        user = req.user
+        if user.has_perm("sxbooking.approve_booking"):
+            return True
+        if (
+            user.has_perm("sxbooking.approve_booking_device")
+            and booking.device.users.filter(pk=user.pk)
+        ):
+            return True
         return False
 
 

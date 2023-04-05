@@ -10,15 +10,6 @@ User = get_user_model()
 class DeviceBooking(ScreenxModel):
 
     class Meta:
-        # constraints = [
-        #     models.CheckConstraint(
-        #         name="device_xor_group",
-        #         check=(
-        #             models.Q(device__isnull=True, group__isnull=False)
-        #             | models.Q(device__isnull=False, group__isnull=True)
-        #         )
-        #     )
-        # ]
 
         permissions = [
             ("create_booking", "Can create booking"),
@@ -26,7 +17,8 @@ class DeviceBooking(ScreenxModel):
             ("administerate_booking", "Can administrate booking"),
             ("modify_others_booking", "Can modify others booking"),
             ("change_booking_user", "Can change booking user"),
-            ("approve_booking", "Can approve booking"),
+            ("approve_booking", "Can approve any booking"),
+            ("approve_booking_device", "Can approve booking for assigned device"),
 
         ]
 
@@ -48,12 +40,6 @@ class DeviceBooking(ScreenxModel):
         on_delete=models.CASCADE,
         null=True, blank=True,
     )
-
-    # group = models.ForeignKey(
-    #     DeviceGroup,
-    #     on_delete=models.CASCADE,
-    #     null=True, blank=True,
-    # )
 
     experiment = models.ForeignKey(
         Experiment, on_delete=models.SET_NULL,

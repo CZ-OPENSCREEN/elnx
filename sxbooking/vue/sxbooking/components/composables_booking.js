@@ -1,4 +1,4 @@
-import {watch, ref, computed, nextTick} from "vue";
+import {watch, ref, computed, nextTick, onMounted, onUnmounted} from "vue";
 import {Notify, Cookies, Dialog, date} from "quasar";
 import axios from "axios";
 // import DateFormat from "date-format";
@@ -56,7 +56,7 @@ export function month(modelValue, initDay){
         getBookings(initDay.value);
     });
     
-    let lastBooking;
+    let lastRefresh, lastBooking;
     async function getBookings(month=null, force=false){
         await urlPromise;
         month = month === null ? today() : modelValue.value;
@@ -88,8 +88,27 @@ export function month(modelValue, initDay){
             }
         }
         bookings.value = res;
+        lastRefresh = new Date();
 
     }
+
+    let refreshInterval;
+    const refreshEveryS = 20, refreshCheckEveryS = 5;
+    onMounted(function(){
+        refreshInterval = setInterval(function(){
+            if(!lastRefresh){
+                return;
+            }
+            if(new Date() - lastRefresh >= refreshEveryS * 1000){
+                getBookings(modelValue.value, true);
+            }
+        }, refreshCheckEveryS * 1000);
+    });
+
+    onUnmounted(function(){
+        clearInterval(refreshInterval);
+    });
+
 
     // watch(modelValue, getBookings);
 

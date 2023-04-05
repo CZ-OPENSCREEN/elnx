@@ -102,7 +102,7 @@ def user_bookings(req, month):
 
 class BookingActions(View):
 
-    booking_admin_permission = "administerate_booking"
+    booking_admin_permission = "approve_booking"
     dfmt = "%Y-%m-%d %H:%M"
 
     def mail_clash_report(self, bookings):
@@ -219,7 +219,7 @@ class BookingActions(View):
             "booking@screenx.cz", to, html_message=message_html
         )
 
-    @utils.BookingSecurity(permissions="sxbooking.approve_booking")
+    @utils.BookingSecurity(approve=True)
     def quick_request_resolve(self, req, *, booking_id, type, booking):
         res = self.approve(booking, type)
         day = booking.booked_from.strftime("%Y-%m-%d")
@@ -266,12 +266,17 @@ class BookingActions(View):
         return JsonResponse({"bookings": res})
 
     def get_booking_admins(self, device):
-        eusers = set(device.users.all())
+        eusers = [
+            u for u in device.users.all()
+            if u.has_perm("sxbooking.approve_booking_device")
+        ]
+        if eusers:
+            return eusers
         perm = Permission.objects.get(codename=self.booking_admin_permission)
         admins = set(User.objects.filter(
             Q(groups__permissions=perm) | Q(user_permissions=perm)
         ).distinct())
-        return (eusers & admins) or admins
+        return admins
 
     def post(self, req, *args, **kwargs):
         forms = []
@@ -335,7 +340,7 @@ class BookingActions(View):
                 "form": ScreenxSerializer(form).get_result(),
                 "status": False,
             })
-        booking_admins = None
+        # booking_admins = None
         all_objs = []
         bt = None
         for form in forms:
@@ -343,24 +348,24 @@ class BookingActions(View):
             obj = form.save()
             bt = obj.BookingTypes(obj.type)
             if bt is obj.BookingTypes.R:
-                if not booking_admins:
-                    booking_admins = self.get_booking_admins(obj.device)
-                    mails = [a.email for a in booking_admins if a.email]
-                    if mails:
-                        def get_link(t):
-                            key = signing.dumps({
-                                "booking_id": obj.pk,
-                                "type": t,
-                            })
-                            return req.build_absolute_uri(
-                                reverse("booking:actions", args=[key])
-                            )
-                        extra_context = {
-                            "link_approve": get_link(True),
-                            "link_reject": get_link(False),
-                            "clash": form.passable_clash,
-                        }
-                        self.send_mail(mails, obj, "booking_request", extra_context)
+                # if not booking_admins:
+                booking_admins = self.get_booking_admins(obj.device)
+                mails = [a.email for a in booking_admins if a.email]
+                if mails:
+                    def get_link(t):
+                        key = signing.dumps({
+                            "booking_id": obj.pk,
+                            "type": t,
+                        })
+                        return req.build_absolute_uri(
+                            reverse("booking:actions", args=[key])
+                        )
+                    extra_context = {
+                        "link_approve": get_link(True),
+                        "link_reject": get_link(False),
+                        "clash": form.passable_clash,
+                    }
+                    self.send_mail(mails, obj, "booking_request", extra_context)
             all_objs.append(obj)
             all_objs.extend(form.repeat_objects)
         if bt is DeviceBooking.BookingTypes.B:
@@ -471,7 +476,7 @@ class BookingActions(View):
             "message": "Booking deleted"
         })
 
-    @utils.BookingSecurity(permissions="sxbooking.approve_booking")
+    @utils.BookingSecurity(approve=True)
     def patch(self, req, booking_id, booking, *args, **kwargs):
         # booking = DeviceBooking.objects.get(pk=booking_id)
         data = json.loads(req.body)
