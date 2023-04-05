@@ -27,6 +27,7 @@ from screenx.base import ScreenxView
 
 from screenx.forms import ScreenxSerializer
 from screenx.utils import parse_request_data
+from sxassay.models import Device
 
 from .models import DeviceBooking
 from .forms import DeviceBookingForm, check_device_available
@@ -176,8 +177,8 @@ class BookingActions(View):
         return {
             "user": user,
             "device": booking.device,
-            "group": booking.group,
-            "booking_name": (booking.device or booking.group).name,
+            # "group": booking.group,
+            # "booking_name": (booking.device or booking.group).name,
             "date": {
                 "from": booking.booked_from,
                 "to": booking.booked_to,
@@ -264,42 +265,61 @@ class BookingActions(View):
 
         return JsonResponse({"bookings": res})
 
-    def get_booking_admins(self):
+    def get_booking_admins(self, device):
+        eusers = set(device.users.all())
         perm = Permission.objects.get(codename=self.booking_admin_permission)
-        return User.objects.filter(
+        admins = set(User.objects.filter(
             Q(groups__permissions=perm) | Q(user_permissions=perm)
-        ).distinct()
+        ).distinct())
+        return (eusers & admins) or admins
 
     def post(self, req, *args, **kwargs):
         forms = []
-        group_ids = []
+        # group_ids = []
+        # device_ids = []
         tz = req.POST.get("timezone")
         if tz:
             self.set_tz(tz)
 
         clash_approve_needed = False
         passable_clashes = []
-        for t in ["group", "device"]:
-            for i in req.POST.get(t).split(","):
-                if i:
-                    fd = MultiValueDict({**req.POST, "group": [""], "device": [""], **{t: [i]}})
-                    attrs = {}
-                    if t == "group":
-                        group_ids.append(i)
-                    else:
-                        attrs["group_ids"] = group_ids
-                    form = DeviceBookingForm(req.user, data=fd, timezone=self.timezone, **attrs)
-                    if form.is_valid():
-                        passable_clashes.extend(form.passable_clash)
-                        forms.append(form)
-                        clash_approve_needed = clash_approve_needed or form.clash_approval_needed
-                        if not utils.check_create(req, form.instance):
-                            return HttpResponseForbidden()
-                    else:
-                        return JsonResponse({
-                            "form": ScreenxSerializer(form).get_result(),
-                            "status": False,
-                        })
+        # for t in ["group", "device"]:
+        device_ids = set()
+        for i in req.POST.get("device").split(","):
+            if i:
+                fd = MultiValueDict({**req.POST, "device": [i]})
+                # device_ids.add(i)
+                # attrs = {}
+                # if t == "group":
+                #     group_ids.append(i)
+                # else:
+                #     attrs["group_ids"] = group_ids
+                parent_child_error = False
+                did, pdid = Device.objects.values_list("pk", "parent_id").get(pk=i)
+                parent_child_error = did in device_ids or pdid in device_ids
+                device_ids.add(did)
+                if pdid:
+                    device_ids.add(pdid)
+
+                form = DeviceBookingForm(
+                    req.user, data=fd, timezone=self.timezone,
+                    parent_child_error=parent_child_error
+                )
+                if form.is_valid():
+                    # device = form.device
+                    # devices.append(device.pk)
+                    # if device.parent_id:
+                    #     parents.add(device.parent_id)
+                    passable_clashes.extend(form.passable_clash)
+                    forms.append(form)
+                    clash_approve_needed = clash_approve_needed or form.clash_approval_needed
+                    if not utils.check_create(req, form.instance):
+                        return HttpResponseForbidden()
+                else:
+                    return JsonResponse({
+                        "form": ScreenxSerializer(form).get_result(),
+                        "status": False,
+                    })
         if clash_approve_needed:
             return JsonResponse({
                 "form": ScreenxSerializer(form).get_result(),
@@ -324,7 +344,7 @@ class BookingActions(View):
             bt = obj.BookingTypes(obj.type)
             if bt is obj.BookingTypes.R:
                 if not booking_admins:
-                    booking_admins = self.get_booking_admins()
+                    booking_admins = self.get_booking_admins(obj.device)
                     mails = [a.email for a in booking_admins if a.email]
                     if mails:
                         def get_link(t):

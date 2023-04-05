@@ -3,22 +3,22 @@ from django.contrib.auth import get_user_model
 
 from screenx.models import ScreenxModel
 
-from sxassay.models import Device, Experiment, Project, DeviceGroup
+from sxassay.models import Device, Experiment, Project  # , DeviceGroup
 User = get_user_model()
 
 
 class DeviceBooking(ScreenxModel):
 
     class Meta:
-        constraints = [
-            models.CheckConstraint(
-                name="device_xor_group",
-                check=(
-                    models.Q(device__isnull=True, group__isnull=False)
-                    | models.Q(device__isnull=False, group__isnull=True)
-                )
-            )
-        ]
+        # constraints = [
+        #     models.CheckConstraint(
+        #         name="device_xor_group",
+        #         check=(
+        #             models.Q(device__isnull=True, group__isnull=False)
+        #             | models.Q(device__isnull=False, group__isnull=True)
+        #         )
+        #     )
+        # ]
 
         permissions = [
             ("create_booking", "Can create booking"),
@@ -49,11 +49,11 @@ class DeviceBooking(ScreenxModel):
         null=True, blank=True,
     )
 
-    group = models.ForeignKey(
-        DeviceGroup,
-        on_delete=models.CASCADE,
-        null=True, blank=True,
-    )
+    # group = models.ForeignKey(
+    #     DeviceGroup,
+    #     on_delete=models.CASCADE,
+    #     null=True, blank=True,
+    # )
 
     experiment = models.ForeignKey(
         Experiment, on_delete=models.SET_NULL,

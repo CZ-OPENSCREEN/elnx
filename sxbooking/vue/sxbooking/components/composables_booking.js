@@ -395,15 +395,15 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const resId = scope.resource.id;
         const resourceEvents = dayBookings.value[resId];
         const date = timestamp2date(modelValue.value);
-        if(scope.resource.group){
-            const group = resMap.value[scope.resource.group];
-            const groupEvents = dayBookings.value[scope.resource.group] || [];
+        if(scope.resource.parent){
+            const parent = resMap.value[scope.resource.parent];
+            const groupEvents = dayBookings.value[scope.resource.parent] || [];
             for(const ge of groupEvents){
                 res.push({
                     event: {
                         type: "groupSpan",
                     },
-                    chipLabel: `(${group.label})`,
+                    chipLabel: `(${parent.label})`,
                     ...processEvent(ge, date, scope, 0),
                 });
             }
@@ -660,7 +660,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     function deviceItem(d, g=null){
         let label = d.label;
-        if(d.type == 'group'){
+        if(d.children){
             label = `${label} (group)`
         }
         else if(g){

@@ -5,7 +5,7 @@ from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from django.http import HttpResponseForbidden, HttpResponseNotFound
 
-from sxassay.models import Device, DeviceGroup
+from sxassay.models import Device  # , DeviceGroup
 
 from .models import DeviceBooking
 
@@ -85,30 +85,39 @@ def check_create(req, booking):
 
 def get_devices():
     res = []
-    groups = {
-        pk: {
-            "label": name, "children": [], "id": f"group-{pk}",
-            "pk": pk, "expanded": True, "type": "group"
-        } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
-    }
+    # groups = {
+    #     pk: {
+    #         "label": name, "children": [], "id": f"group-{pk}",
+    #         "pk": pk, "expanded": True, "type": "group"
+    #     } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
+    # }
+    device_map = {}
 
-    for pk, name, label, group_id, location in Device.objects.filter(
+    for pk, name, label, location, parent_id in Device.objects.filter(
         in_service=True
-    ).values_list("pk", "name", "label", "group_id", "location__name"):
+    ).values_list("pk", "name", "label", "location__name", "parent_id").order_by(
+        "-parent_id"  # i.e. non-group members first
+    ):
         device = {
             "id": f"device-{pk}",
             "pk": pk,
             "label": f"{name} {label}",
             "type": "device",
             "location": location,
+            "parent": f"device-{parent_id}" if parent_id else None,
         }
-        if not group_id:
+        device_map[device["id"]] = device
+        if not parent_id:
             res.append(device)
         else:
-            device["group"] = f"group-{group_id}"
-            groups[group_id]["children"].append(device)
+            pd = device_map[f"device-{parent_id}"]
+            if "children" not in pd:
+                pd["children"] = []
+            pd["children"].append(device)
+            # device["group"] = f"group-{group_id}"
+            # groups[group_id]["children"].append(device)
 
-    res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
+    # res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
     return res
 
 
@@ -124,13 +133,14 @@ def month_bookigs(date):
 
     res = defaultdict(lambda: defaultdict(list))
     for (
-        uname, uid, bf, bt, label, did, gid,
+        uname, uid, bf, bt, label, did,  # gid,
         pk, eid, pid, btype, prd, rep,
         ufname, usname, pname, psname,
         rr, rl
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
-        "group_id", "pk", "experiment_id", "project_id", "type", "period", "repetitions",
+        # "group_id",
+        "pk", "experiment_id", "project_id", "type", "period", "repetitions",
         "user__first_name", "user__last_name", "project__name", "project__short_name",
         "room_restriction", "restriction_label",
     ):
@@ -149,7 +159,8 @@ def month_bookigs(date):
         day_from = bf.date()
         for dayspan in range((bt.date() - day_from).days + 1):
             day = day_from + datetime.timedelta(days=dayspan)
-            res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
+            # res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
+            res[day.strftime("%Y-%m-%d")][f"device-{did}"].append({
                 "username": uname,
                 "userid": uid,
                 "user": user,
