@@ -270,6 +270,11 @@ class BookingActions(View):
             u for u in device.users.all()
             if u.has_perm("sxbooking.approve_booking_device")
         ]
+        if not eusers and device.parent:
+            eusers = [
+                u for u in device.parent.users.all()
+                if u.has_perm("sxbooking.approve_booking_device")
+            ]
         if eusers:
             return eusers
         perm = Permission.objects.get(codename=self.booking_admin_permission)

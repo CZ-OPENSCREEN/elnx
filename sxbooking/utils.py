@@ -77,11 +77,12 @@ class BookingSecurity(object):
         user = req.user
         if user.has_perm("sxbooking.approve_booking"):
             return True
-        if (
-            user.has_perm("sxbooking.approve_booking_device")
-            and booking.device.users.filter(pk=user.pk)
-        ):
-            return True
+        device = booking.device
+        if user.has_perm("sxbooking.approve_booking_device"):
+            if device.users.filter(pk=user.pk):
+                return True
+            elif device.parent and device.parent.users.filter(pk=user.pk):
+                return True
         return False
 
 
