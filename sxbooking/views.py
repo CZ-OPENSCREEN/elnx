@@ -3,6 +3,7 @@ import json
 import pytz
 from dateutil.relativedelta import relativedelta
 from collections import defaultdict
+from dateutil.parser import isoparse
 
 from django.conf import settings
 from django.views.generic import View
@@ -258,12 +259,21 @@ class BookingActions(View):
             month = req.GET.get("month")
             ctz = timezone.get_current_timezone()
             date = datetime.datetime.fromisoformat(month).replace(tzinfo=ctz, day=1)
+
+            last_update = req.GET.get("update")
+            if last_update:
+                last_update = isoparse(last_update)
+                if not utils.month_booking_update_check(date, last_update):
+                    return JsonResponse({"bookings": None})
+
             res = utils.month_bookigs(date)
         except Exception as e:
-            print(e)
-            return HttpResponseBadRequest("Invalid date")
+            return HttpResponseBadRequest(str(e))
 
-        return JsonResponse({"bookings": res})
+        return JsonResponse({
+            "bookings": res,
+            "date": timezone.now().isoformat(),
+        })
 
     def get_booking_admins(self, device):
         eusers = [

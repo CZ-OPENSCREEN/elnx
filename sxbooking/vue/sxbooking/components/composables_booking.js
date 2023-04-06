@@ -56,7 +56,7 @@ export function month(modelValue, initDay){
         getBookings(initDay.value);
     });
     
-    let lastRefresh, lastBooking;
+    let lastRefresh, lastBooking, lastUpdate;
     async function getBookings(month=null, force=false){
         await urlPromise;
         month = month === null ? today() : modelValue.value;
@@ -67,15 +67,21 @@ export function month(modelValue, initDay){
                 return;
             }
         }
-        lastBooking = cdate;
+        // lastBooking = cdate;
         lastBooking = new Date(month);
-        const resp = await axios.get(actionUrl.value, {
+        lastRefresh = new Date();
+        const resp = (await axios.get(actionUrl.value, {
             params: {
                 month,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                update: lastUpdate ? lastUpdate.toISOString() : null,
             }
-        });
-        const res = resp.data.bookings;
+        })).data;
+        if(resp.bookings === null){ // no change
+            return;
+        }
+        lastUpdate = new Date(resp.date);
+        const res = resp.bookings;
         for(const day of Object.keys(res)){
             const devices = res[day];
             for(const did of Object.keys(devices)){
@@ -88,19 +94,36 @@ export function month(modelValue, initDay){
             }
         }
         bookings.value = res;
-        lastRefresh = new Date();
 
     }
 
     let refreshInterval;
-    const refreshEveryS = 20, refreshCheckEveryS = 5;
+    const refreshEveryS = 20, refreshCheckEveryS = 5, retries = 10;
+    let failCount = 0;
     onMounted(function(){
-        refreshInterval = setInterval(function(){
+        refreshInterval = setInterval(async function(){
             if(!lastRefresh){
                 return;
             }
             if(new Date() - lastRefresh >= refreshEveryS * 1000){
-                getBookings(modelValue.value, true);
+                try{
+                    await getBookings(modelValue.value, true);
+                    failCount = 0;
+                }
+                catch(e){
+                    failCount++;
+                    if(failCount > retries){
+                        Notify.create({
+                            message: "Booking refreshing failed and was stopped",
+                            type: "negative",
+                            timeout: 0,
+                            actions: [{
+                                label: "Dismiss"
+                            }]
+                        });
+                        clearInterval(refreshInterval);
+                    }
+                }
             }
         }, refreshCheckEveryS * 1000);
     });

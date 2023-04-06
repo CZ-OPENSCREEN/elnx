@@ -106,5 +106,7 @@ class DeviceBooking(ScreenxModel):
         max_length=64, verbose_name="Room restriction label", blank=True
     )
 
+    modified = models.DateTimeField(auto_now=True)
+
     def __str__(self):
         return f"{self.pk} {self.device_id} {self.type}: {self.booked_from}-{self.booked_to}"

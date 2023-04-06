@@ -140,7 +140,17 @@ def get_devices():
     return res
 
 
-def month_bookigs(date):
+def month_booking_update_check(date, last_update):
+    date_end = date + relativedelta(months=1)
+    return DeviceBooking.objects.filter(
+        booked_from__lt=date_end + datetime.timedelta(days=10),
+        booked_to__gt=date - datetime.timedelta(days=10),
+        rejected=False,
+        modified__gt=last_update
+    ).count() > 0
+
+
+def month_bookigs(date, update=None):
     date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
     # date_end = date + datetime.timedelta(days=1)
