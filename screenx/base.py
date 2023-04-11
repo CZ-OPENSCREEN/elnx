@@ -381,7 +381,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def browse_cfg(self):
         try:
             browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
-                key=f"browse.{self.app_namespace}"
+                key=f"browse.{self.app_namespace}", user=self.request.user
             )
         except UserSetting.DoesNotExist:
             browse_setings = {}
