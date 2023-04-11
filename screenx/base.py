@@ -270,7 +270,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "label": "Plate",
         "sortable": False,
         "component": "PlateField",
-        "componentAttrs": {"url_base": reverse_lazy("plates:detail", args=["0000"])}
+        "componentAttrs": {"url_base": reverse_lazy("plates:detail-barcode", args=["0000"])}
     }
 
     @classmethod
@@ -384,7 +384,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     def browse_cfg(self):
         try:
             browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
-                key=f"browse.{self.app_namespace}"
+                key=f"browse.{self.app_namespace}", user=self.request.user,
             )
         except UserSetting.DoesNotExist:
             browse_setings = {}

@@ -615,7 +615,9 @@ class Manufacturer(ScreenxModel):
 
 
 class UserSetting(ScreenxModel):
-    key = models.CharField(max_length=255, primary_key=True)
+    class Meta:
+        unique_together = ("key", "user")
+    key = models.CharField(max_length=255)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     settings = models.JSONField()
 

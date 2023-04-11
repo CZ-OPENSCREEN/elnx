@@ -1,4 +1,4 @@
-import {watch, ref, computed, nextTick} from "vue";
+import {watch, ref, computed, nextTick, onMounted, onUnmounted} from "vue";
 import {Notify, Cookies, Dialog, date} from "quasar";
 import axios from "axios";
 // import DateFormat from "date-format";
@@ -56,26 +56,38 @@ export function month(modelValue, initDay){
         getBookings(initDay.value);
     });
     
-    let lastBooking;
+    let lastRefresh, lastBooking, lastUpdate;
     async function getBookings(month=null, force=false){
         await urlPromise;
         month = month === null ? today() : modelValue.value;
         // const cdate = new Date(month);
         const cdate = timestamp2date(month);
-        if(lastBooking && !force){
+        let monthCahnged = true;
+        if(lastBooking){
             if(lastBooking.getMonth() == cdate.getMonth() && lastBooking.getYear() == cdate.getYear()){
-                return;
+                monthCahnged = false;
             }
         }
-        lastBooking = cdate;
+        if(!monthCahnged && !force){
+            return;
+        }
+        // lastBooking = cdate;
+        const _lastBooking = lastBooking;
         lastBooking = new Date(month);
-        const resp = await axios.get(actionUrl.value, {
+        lastRefresh = new Date();
+        const resp = (await axios.get(actionUrl.value, {
             params: {
                 month,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                // use update only if month didn't change
+                update: lastUpdate && !monthCahnged ? lastUpdate.toISOString() : null,
             }
-        });
-        const res = resp.data.bookings;
+        })).data;
+        if(resp.bookings === null){ // no change
+            return;
+        }
+        lastUpdate = new Date(resp.date);
+        const res = resp.bookings;
         for(const day of Object.keys(res)){
             const devices = res[day];
             for(const did of Object.keys(devices)){
@@ -91,7 +103,51 @@ export function month(modelValue, initDay){
 
     }
 
-    // watch(modelValue, getBookings);
+    let refreshInterval;
+    const refreshEveryS = 20, refreshCheckEveryS = 5, retries = 5;
+    let failCount = 0;
+    function startRefresh(){
+        refreshInterval = setInterval(async function(){
+            if(!lastRefresh){
+                return;
+            }
+            if(new Date() - lastRefresh >= refreshEveryS * 1000){
+                try{
+                    await getBookings(modelValue.value, true);
+                    failCount = 0;
+                }
+                catch(e){
+                    failCount++;
+                    if(failCount > retries){
+                        Notify.create({
+                            message: "Booking refreshing failed and was stopped",
+                            type: "negative",
+                            timeout: 0,
+                            actions: [
+                                {
+                                    label: "Dismiss"
+                                },
+                                {
+                                    label: "Try again",
+                                    handler(){
+                                        failCount--;
+                                        startRefresh();
+                                    }
+                                }
+                            ]
+                        });
+                        clearInterval(refreshInterval);
+                    }
+                }
+            }
+        }, refreshCheckEveryS * 1000);
+    }
+    onMounted(startRefresh);
+
+    onUnmounted(function(){
+        clearInterval(refreshInterval);
+    });
+
 
     return {
         modelValue, bookings, getBookings
@@ -395,15 +451,15 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const resId = scope.resource.id;
         const resourceEvents = dayBookings.value[resId];
         const date = timestamp2date(modelValue.value);
-        if(scope.resource.group){
-            const group = resMap.value[scope.resource.group];
-            const groupEvents = dayBookings.value[scope.resource.group] || [];
+        if(scope.resource.parent){
+            const parent = resMap.value[scope.resource.parent];
+            const groupEvents = dayBookings.value[scope.resource.parent] || [];
             for(const ge of groupEvents){
                 res.push({
                     event: {
                         type: "groupSpan",
                     },
-                    chipLabel: `(${group.label})`,
+                    chipLabel: `(${parent.label})`,
                     ...processEvent(ge, date, scope, 0),
                 });
             }
@@ -641,7 +697,6 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const dateFrom = evt.date;
         const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
         const repeat = Boolean(evt.period);
-        console.log(permissions.value);
         const d = {
             ...evt,
             user: permissions.value.change_user ? evt.userid : window.USER.pk,
@@ -660,7 +715,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     function deviceItem(d, g=null){
         let label = d.label;
-        if(d.type == 'group'){
+        if(d.children){
             label = `${label} (group)`
         }
         else if(g){

@@ -1,6 +1,6 @@
 {% if html %}
 <p>
-<b>{{user_name}}</b> requests booking of <b>{{booking_name}}</b> on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+<b>{{user_name}}</b> requests booking of <b>{{device.name}}</b> on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
 <p>
 {% if clash %}
 <p>
@@ -31,7 +31,7 @@ Actions:
 </ul>
 
 {% else %}
-{{user_name}} requests booking of {{booking_name}} on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
+{{user_name}} requests booking of {{device.name}} on {{date.from}} - {{date.to}}{% if booking.repetitions > 1 %} repeated {{booking.repetitions}}x {{booking.period}}{% endif %}
 
 {% if clash %}Clashes:{% for c in clash %}
     - ({{c.2}}) {{c.0}} on {{c.1}}{% endfor %}

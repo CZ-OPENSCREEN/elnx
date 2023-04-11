@@ -137,7 +137,8 @@
                             label="Devices" use-input @filter="deviceFilter" :options="deviceOptions" :readonly="Boolean(bookingData.id)"
                             :error="deviceError !== null" :error-message="deviceError"
                         ></q-select>
-                        <input type="hidden" v-for="f in ['device', 'group']" v-bind="fields[f]">
+                        <!-- <input type="hidden" v-for="f in ['device', 'group']" v-bind="fields[f]"> -->
+                        <input type="hidden" v-bind="fields.device">
                         <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1"></q-select>
                         <date-time-input :readonly="readonly" v-bind="fields.booked_from"></date-time-input>
                         <date-time-input :readonly="readonly" :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fields.booked_to">
