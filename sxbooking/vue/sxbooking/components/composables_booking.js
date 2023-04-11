@@ -62,19 +62,25 @@ export function month(modelValue, initDay){
         month = month === null ? today() : modelValue.value;
         // const cdate = new Date(month);
         const cdate = timestamp2date(month);
-        if(lastBooking && !force){
+        let monthCahnged = true;
+        if(lastBooking){
             if(lastBooking.getMonth() == cdate.getMonth() && lastBooking.getYear() == cdate.getYear()){
-                return;
+                monthCahnged = false;
             }
         }
+        if(!monthCahnged && !force){
+            return;
+        }
         // lastBooking = cdate;
+        const _lastBooking = lastBooking;
         lastBooking = new Date(month);
         lastRefresh = new Date();
         const resp = (await axios.get(actionUrl.value, {
             params: {
                 month,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                update: lastUpdate ? lastUpdate.toISOString() : null,
+                // use update only if month didn't change
+                update: lastUpdate && !monthCahnged ? lastUpdate.toISOString() : null,
             }
         })).data;
         if(resp.bookings === null){ // no change
@@ -98,9 +104,9 @@ export function month(modelValue, initDay){
     }
 
     let refreshInterval;
-    const refreshEveryS = 20, refreshCheckEveryS = 5, retries = 10;
+    const refreshEveryS = 20, refreshCheckEveryS = 5, retries = 5;
     let failCount = 0;
-    onMounted(function(){
+    function startRefresh(){
         refreshInterval = setInterval(async function(){
             if(!lastRefresh){
                 return;
@@ -117,23 +123,31 @@ export function month(modelValue, initDay){
                             message: "Booking refreshing failed and was stopped",
                             type: "negative",
                             timeout: 0,
-                            actions: [{
-                                label: "Dismiss"
-                            }]
+                            actions: [
+                                {
+                                    label: "Dismiss"
+                                },
+                                {
+                                    label: "Try again",
+                                    handler(){
+                                        failCount--;
+                                        startRefresh();
+                                    }
+                                }
+                            ]
                         });
                         clearInterval(refreshInterval);
                     }
                 }
             }
         }, refreshCheckEveryS * 1000);
-    });
+    }
+    onMounted(startRefresh);
 
     onUnmounted(function(){
         clearInterval(refreshInterval);
     });
 
-
-    // watch(modelValue, getBookings);
 
     return {
         modelValue, bookings, getBookings
@@ -683,7 +697,6 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         const dateFrom = evt.date;
         const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
         const repeat = Boolean(evt.period);
-        console.log(permissions.value);
         const d = {
             ...evt,
             user: permissions.value.change_user ? evt.userid : window.USER.pk,
