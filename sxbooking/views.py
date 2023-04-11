@@ -462,6 +462,9 @@ class BookingActions(View):
             data = json.loads(body)
         repeat = data.get("repeating", "this")
         # obj = DeviceBooking.objects.get(pk=booking_id)
+        created_field = DeviceBooking._meta.get_field("modified")
+        created_field.auto_now = False
+        now = timezone.now()
         if repeat == "this":
             # if deleting parent event of repeating event
             # we have to set new parent for rest of the events
@@ -473,19 +476,36 @@ class BookingActions(View):
                     new_parent = new_parent[0]
                     DeviceBooking.objects.filter(parent=booking.parent).exclude(
                         pk=booking.pk
-                    ).update(parent=new_parent)
-            booking.delete()
+                    ).update(parent=new_parent, modified=now)
+            # booking.delete()
+            booking.rejected = True
+            booking.modified = now
+            booking.save()
         elif repeat == "follow":
-            booking.delete()
+            # booking.delete()
+            booking.rejected = True
+            booking.modified = now
+            booking.save()
             if booking.parent_id:
 
+                # DeviceBooking.objects.filter(
+                #     parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                # ).delete()
                 DeviceBooking.objects.filter(
                     parent_id=booking.parent_id, booked_from__gt=booking.booked_from
-                ).delete()
+                ).update(rejected=True, modified=now)
 
         elif repeat == "all":
-            booking.parent.delete()
-
+            # booking.parent.delete()
+            if booking.parent_id:
+                DeviceBooking.objects.filter(parent_id=booking.parent_id).update(
+                    rejected=True, modified=now
+                )
+            else:
+                booking.rejected = True
+                booking.modified = now
+                booking.save()
+        created_field.auto_now = True
         return JsonResponse({
             "status": True,
             "message": "Booking deleted"
