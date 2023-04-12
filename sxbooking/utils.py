@@ -39,7 +39,6 @@ class BookingSecurity(object):
         def ret(actions, req, **kwargs):
             # user = req.user
             if self.permissions:
-                print(req.user, self.permissions, req.user.has_perms(self.permissions))
                 if not req.user.has_perms(self.permissions):
                     return HttpResponseForbidden()
             bid = kwargs.get("booking_id")
@@ -145,7 +144,6 @@ def month_booking_update_check(date, last_update):
     return DeviceBooking.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
-        rejected=False,
         modified__gt=last_update
     ).count() > 0
 

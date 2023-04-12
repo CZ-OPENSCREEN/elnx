@@ -190,13 +190,13 @@ class DeviceBookingForm(forms.ModelForm):
         return not all([
             not (i.booked_from - self.cleaned_data["booked_from"]),
             not (i.booked_to - self.cleaned_data["booked_to"]),
-            i.period == d["period"],
-            i.repetitions == (1 if d["repetitions"] is None else d["repetitions"])
+            i.period == d.get("period"),
+            i.repetitions == (1 if d.get("repetitions") is None else d.get("repetitions"))
         ])
 
-    @property
-    def device_group(self):
-        return self.cleaned_data.get("device") or self.cleaned_data.get("group")
+    # @property
+    # def device_group(self):
+    #     return self.cleaned_data.get("device") or self.cleaned_data.get("group")
 
     @property
     def device(self):
@@ -322,7 +322,7 @@ class DeviceBookingForm(forms.ModelForm):
         if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
             raise PermissionDenied()
 
-        if self.instance:
+        if self.instance and self.instance.pk:
             if self.instance.user != self.cleaned_data["user"] and not perms["change_user"]:
                 raise PermissionDenied()
         else:
@@ -414,7 +414,7 @@ class DeviceBookingForm(forms.ModelForm):
             for bf, bt in self.repetitions:
                 robj = DeviceBooking(parent=obj, booked_from=bf, booked_to=bt)
                 for attr in [
-                    "label", "device", "group", "user", "room_restriction", "restriction_label",
+                    "label", "device", "user", "room_restriction", "restriction_label",
                     "experiment", "project", "type", "period", "repetitions"
                 ]:
                     setattr(robj, attr, getattr(obj, attr))
