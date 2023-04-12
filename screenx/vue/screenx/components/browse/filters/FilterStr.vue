@@ -1,16 +1,16 @@
 <template>
     <div>
-        <div class="row">
-            <div class="col-4">
+        <div :class="{row: !noMode}">
+            <div class="col-4" v-if="!noMode">
                 <q-select
                     :options="options"
-                    v-model="mode"
+                    :model-value="mode"
                     label="Mode"
-                    @update:modelValue="selectInput"
+                    @update:model-value="selectInput"
                     dense
                 ></q-select>
             </div>
-            <div class="col-8">
+            <div :class="{'col-8': !noMode}">
                 <q-input
                     v-model="value"
                     label="Value"
@@ -27,7 +27,13 @@
 
 <script>
     export default {
-        props: ["filter"],
+        props: {
+            filter: Object,
+            noMode: {
+                type: Boolean,
+                default: false,
+            }
+        },
         emits: ["eval"],
         data(){
             const options = [
@@ -72,16 +78,20 @@
         methods: {
             getValue(){
                 if(this.value.trim()){
-                    return {
+                    const ret = {
                         value: this.value,
-                        mode: this.mode.value,
                     }
+                    if(!this.noMode){
+                        ret.mode = this.mode.value;
+                    }
+                    return ret;
                 }
                 else{
                     return null;
                 }
             },
-            selectInput(){
+            selectInput(val){
+                this.mode = val;
                 if(this.value){
                     this.emit();
                     this.changed = true;

@@ -1,5 +1,6 @@
 import axios from "axios";
 import {ref} from "vue";
+import {urls} from "/src/screenx/utils";
 
 export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy=null, keepObject=false, extraParams=null){
 
@@ -8,10 +9,10 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
     const overflow = ref(false);
     const totalCount = ref(0);
 
-    function refreshLocalOptions(force=true){
+    async function refreshLocalOptions(force=true){
         if(force || optionsLocal.value === null){
             const resOpts = [];
-            axios.get(url.value, {
+            axios.get(url.value || await urls("model-autocomplete"), {
                 params: {
                     model: model.value,
                     q: "__GET__",
