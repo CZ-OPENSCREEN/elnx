@@ -227,7 +227,7 @@ class FilterMixin(object):
         pk_field = cls.get_edit_class().pk_field
         pks = []
         try:
-            pks.apped(cls.model.objects.values_list("pk", flat=True).get(**{pk_field: value}))
+            pks.append(cls.model.objects.values_list("pk", flat=True).get(**{pk_field: value}))
         except Exception:
             pass
         q = models.Q()
