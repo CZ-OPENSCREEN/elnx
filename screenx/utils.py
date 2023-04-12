@@ -167,6 +167,7 @@ def model_autocomplete(req):
     model = app.get_model(model_name)
     pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
     res = []
+    max_length = 100
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
         objs = model.objects.filter(pk__in=pks).select_related()
@@ -181,7 +182,10 @@ def model_autocomplete(req):
         query = req.GET["q"]
         get_all = False
         if query == "__GET__":
-            if model.objects.filter(**prefilter).count() <= 100:
+            if req.GET.get("get_all", False):
+                get_all = True
+                max_length = model.objects.filter(**prefilter).count()
+            elif model.objects.filter(**prefilter).count() <= max_length:
                 get_all = True
             else:
                 return JsonResponse({
@@ -237,7 +241,7 @@ def model_autocomplete(req):
         if order_by:
             query = query.order_by(order_by)
         count = query.count()
-        for obj in query.select_related()[0:(100 - (1 if pk_obj else 0))]:
+        for obj in query.select_related()[0:(max_length - (1 if pk_obj else 0))]:
             res.append(obj)
 
     serializer = req.GET.get("serializer")
@@ -247,6 +251,7 @@ def model_autocomplete(req):
         res = serializer(res, many=True, **serializer_params).data
     else:
         res = [r.as_json(False) for r in res]
+
     return JsonResponse({
         "results": res,
         "count": count,
