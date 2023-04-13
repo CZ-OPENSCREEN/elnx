@@ -46,6 +46,7 @@ class ScreenxImport(abc.ABC):
 
     separate_files = True
     extract_archive = False
+    archive_file_used = None
     ignore_subfolders = False
     import_from_fileimport = False
 
@@ -110,13 +111,15 @@ class Import(ScreenxView):
                 status, res = obj.run_with_fileimport(i, **params)
                 if status:
                     messages = res.get("messages") or []
-                    i.complete(obj.name, res["files"])
+                    i.complete(obj.name, res["files"], obj.archive_file_used)
                     # imported_res.extend(res["files"])
                 else:
                     errors = res.get("errors") or []
             elif obj.separate_files:
                 for fn, fp in i.get_files(obj.name):
+                    meta = i.get_meta(obj.name, fn)
                     with open(fp, "rb") as o:
+                        o.content_type = meta.get("content_type")
                         status, msg = obj.run(o, **params)
                         if status:
                             imported.append((fn, {"messages": msg}))
@@ -158,11 +161,10 @@ class Import(ScreenxView):
             errors = [f"Error: {str(e)}"]
             imported_res = []
             messages = []
-            raise
         finally:
             i.update_meta(obj.name, data={"importing": False})
         if imported:
-            i.complete(obj.name, imported)
+            i.complete(obj.name, imported, obj.archive_file_used)
 
         return JsonResponse({
             "imported": imported_res,

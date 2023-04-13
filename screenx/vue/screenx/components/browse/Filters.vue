@@ -107,6 +107,9 @@
                     sortable: false,
                     value: {
                         value: val,
+                    },
+                    filterProps: {
+                        noMode: true,
                     }
                 }
                 this.select.updateInputValue("", false);

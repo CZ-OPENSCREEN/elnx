@@ -13,18 +13,24 @@
                 <q-btn color="sx-dark-gray" unelevated @click="goPrev" icon="fa fa-chevron-left">
                     <q-tooltip>Previous month</q-tooltip>
                 </q-btn>
-                <span class="sx-title fw-500 text-sx-white bg-primary q-px-md">{{monthLabel}}</span>
-                <q-btn color="sx-dark-gray" unelevated @click="goNext" icon-right="fa fa-chevron-right">
-                    <q-tooltip>Next month</q-tooltip>
-                </q-btn>
-            </div>
-            <div class="flex grid-gap-025">
-                <q-btn color="primary" icon="fa fa-calendar-alt">
+                <q-btn color="primary" :label="monthLabel" dense class="sx-title fw-500 q-py-none q-px-md">
                     <q-popup-proxy ref="dateSelect">
                         <q-date v-model="currentDay" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                     <q-tooltip>Select date</q-tooltip>
                 </q-btn>
+                <!-- <span class="sx-title fw-500 text-sx-white bg-primary q-px-md">{{monthLabel}}</span> -->
+                <q-btn color="sx-dark-gray" unelevated @click="goNext" icon-right="fa fa-chevron-right">
+                    <q-tooltip>Next month</q-tooltip>
+                </q-btn>
+            </div>
+            <div class="flex grid-gap-025">
+                <!-- <q-btn color="primary" icon="fa fa-calendar-alt">
+                    <q-popup-proxy ref="dateSelect">
+                        <q-date v-model="currentDay" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                    <q-tooltip>Select date</q-tooltip>
+                </q-btn> -->
                 <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
             </div>
         </div>
