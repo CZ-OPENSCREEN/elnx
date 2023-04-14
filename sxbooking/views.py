@@ -305,6 +305,7 @@ class BookingActions(View):
         passable_clashes = []
         # for t in ["group", "device"]:
         device_ids = set()
+        device_parents = set()
         for i in req.POST.get("device").split(","):
             if i:
                 fd = MultiValueDict({**req.POST, "device": [i]})
@@ -316,10 +317,11 @@ class BookingActions(View):
                 #     attrs["group_ids"] = group_ids
                 parent_child_error = False
                 did, pdid = Device.objects.values_list("pk", "parent_id").get(pk=i)
-                parent_child_error = did in device_ids or pdid in device_ids
+                # parent_child_error = did in device_ids or pdid in device_ids
+                parent_child_error = pdid in device_ids or did in device_parents
                 device_ids.add(did)
                 if pdid:
-                    device_ids.add(pdid)
+                    device_parents.add(pdid)
 
                 form = DeviceBookingForm(
                     req.user, data=fd, timezone=self.timezone,

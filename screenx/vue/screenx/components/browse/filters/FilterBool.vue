@@ -6,36 +6,32 @@
 </template>
 
 <script>
+    import {ref, toRefs, watch, computed} from "vue";
+
     export default {
         props: ["filter"],
         emits: ["eval"],
-        data(){
-            const f = this.filter;
-            let value = this.filter.explicit ? null : true;
-            if(f && f.value && f.value.value !== undefined){
-                value = f.value.value;
-            } 
-            return {
-                value,
-            }
-        },
-        watch: {
-            value(){
-                this.$emit("eval",
-                    this.value === null ? null : {
-                        value: this.value,
+        setup(props, {emit}){
+            const {filter} = toRefs(props);
+            const value = ref(null);
+            const pvalue = computed(function(){
+                let res = value.value;
+                if(res !== null && res.constructor === String){
+                    res = res.toLowerCase() == 'true' ? true : false;
+                }
+                return res;
+            });
+            value.value = filter.value.value.value
+            watch(pvalue, function(val){
+                emit("eval",
+                    val === null ? null : {
+                        value: val,
                     }
                 )
-            },
+            });
+
+            return {value}
+
         },
-        mounted(){
-            if(this.value !== null){
-                this.$emit("eval",
-                    {
-                        value: this.value,
-                    }
-                )  
-            }
-        }
     }
 </script>

@@ -1,8 +1,16 @@
 <template>
     <q-td :props="props">
-        <div class="q-ma-xs" v-for="p in screeners" :key="p.id" style="cursor: pointer;">
+        <div class="q-ma-xs cursor-pointer" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)">
             {{p.user.fullname}}
-          <q-popup-proxy>
+            <template v-if="!roles">
+                <span>
+                    <strong>
+                        {{p.role.substr(0, 1).toUpperCase()}}
+                    </strong>
+                    <q-tooltip>{{p.role}}</q-tooltip>
+                </span>
+            </template>
+          <q-popup-proxy v-if="clickAction == 'contact'">
             <q-banner>
               <span class="row">{{p.user.fullname}}</span>
               <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
@@ -17,13 +25,36 @@
 <script>
     import {computed, toRefs} from "vue";
     export default {
-        props: ["props", "roles"],
-        setup(props) {
-            const {props:ps, roles} = toRefs(props);
+        props: {
+            props: Object, 
+            roles: Array,
+            clickAction: {
+                type: String,
+                default: "contact" // or 'filter'
+            }
+        },
+        emits: ["addFilter"],
+        setup(props, {emit}) {
+            const {props:ps, roles, clickAction} = toRefs(props);
             const screeners = computed(() => {
-                return ps.value.row.roles.filter((role) => {return roles.value.includes(role.role)});
+                const rls = ps.value.row.roles
+                if(roles.value && roles.value.length){
+                    return rls.filter((role) => {return roles.value.includes(role.role)});
+                }
+                else{
+                    return rls;
+                }
             });
-            return {screeners}
+
+            function onClick(uid){
+                if(clickAction.value == 'filter'){
+                    emit("addFilter", "people", {value: [uid]});
+                }
+            }
+
+            return {
+                screeners, onClick
+            }
         }
     }
 </script>

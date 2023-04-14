@@ -15,7 +15,7 @@
                 </q-btn>
                 <q-btn color="primary" :label="monthLabel" dense class="sx-title fw-500 q-py-none q-px-md">
                     <q-popup-proxy ref="dateSelect">
-                        <q-date v-model="currentDay" mask="YYYY-MM-DD" />
+                        <q-date v-model="currentDay" mask="YYYY-MM-DD" :locale="{firstDayOfWeek: 1}" />
                     </q-popup-proxy>
                     <q-tooltip>Select date</q-tooltip>
                 </q-btn>
@@ -112,6 +112,33 @@
                                             <div>{{durationTooltip(event.event)}}</div>
                                             <div v-if="event.event.period">{{repTooltip(event.event)}}</div>
                                         </q-tooltip>
+                                    </span>
+                                </q-chip>
+                            </template>
+                        </template>
+
+                        <template #resource-intervals-narrow="scope">
+                            <template
+                              v-for="(event, index) in getDayEvents(scope)"
+                              :key="index"
+                            >
+                                <q-chip
+                                    :color="eventColor(event)" text-color="white"
+                                    @click="modifyEvent(event)"
+                                    v-bind="event.attrs"
+                                    :clickable="event.event.type != 'groupSpan'"
+                                >
+                                    <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
+                                    <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
+                                        <q-tooltip>{{event.event.restriction_label}}</q-tooltip>
+                                    </q-avatar>
+                                    <span class="ellipsis">
+                                        {{event.user || event.username}} {{event.label || ''}}
+                                        {{event.project}}
+                                        {{durationTooltip(event.event)}}
+                                        <template v-if="event.event.period">
+                                            {{repTooltip(event.event)}}
+                                        </template>
                                     </span>
                                 </q-chip>
                             </template>
