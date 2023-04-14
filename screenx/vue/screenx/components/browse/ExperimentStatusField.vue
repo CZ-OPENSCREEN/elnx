@@ -1,6 +1,7 @@
 <template>
-    <q-td :props="props">
-        {{props.value?._label}} {{dateV}}
+    <q-td :props="props" class="cursor-pointer" @click="$emit('addFilter', 'status', {value: [props.value.pk]})">
+        <div>{{props.value?._label}}</div>
+        <div v-if="dateV">{{dateV}}</div>
     </q-td>
 </template>
 
@@ -9,6 +10,7 @@
     import {date} from "quasar";
     export default {
         props: ["props"],
+        emits: ["addFilter"],
         setup(props) {
             const {props:ps} = toRefs(props);
             const dateV = computed(() => {
