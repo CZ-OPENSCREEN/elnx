@@ -4,10 +4,10 @@
         <q-btn v-if="cfg.tags" :icon="`fa${type == 'table' ? 'r' : 's'} fa-tag`" v-bind="btnCfg" @click="$emit('tagEdit', object.pk)">
             <q-tooltip>Edit tags</q-tooltip>
         </q-btn>
-        <q-btn v-if="cfg.permissions.change" v-bind="editCfg" icon="fa fa-edit">
+        <q-btn v-if="cfg.editObject && cfg.permissions.change" v-bind="editCfg" icon="fa fa-edit">
             <q-tooltip>Edit</q-tooltip>
         </q-btn>
-        <q-btn v-if="!noExpand" v-bind="btnCfg" icon="fa fa-expand-alt" @click="$emit('detail', object.pk)">
+        <q-btn v-if="cfg.expandObject && !noExpand" v-bind="btnCfg" icon="fa fa-expand-alt" @click="$emit('detail', object.pk)">
             <q-tooltip>View detail</q-tooltip>
         </q-btn>
     </div>

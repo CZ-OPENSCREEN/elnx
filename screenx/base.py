@@ -304,6 +304,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         if hasattr(cls.model, 'tags'):
             res.append(cls.tags_field)
         return res
+    view_switch = True  # allow switch view in browse between table / tiles
     table = False  # whether to use table view by default
     table_fields_exclude = None
 
@@ -326,6 +327,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     prefilters = []
 
     add_enabled = True
+    edit_enabled = True
+    expand_enabled = True
+    tags_enabled = True
     edit_extra_fields = []
     edit_exclude = []
 
@@ -338,6 +342,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     # transfer ID list as fingerprint - efficient for large lists !BUT! Must be ordered by ID
     idlist_fp = True
+
+    # reverse record order by default
+    latest_first = True
 
     # add some extra links in 'Actions' menu
     actions_links = [
@@ -417,17 +424,21 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "fields": self.model.fields(),
             "objecttype": ctt_models.ContentType.objects.get_for_model(self.model).id,
             "prefilters": self.get_prefilters(),
+            "latestFirst": self.latest_first,
             "addRedirect": self.add_redirect,
+            "view_switch": self.view_switch,
             "table": self.table,
             "tableFields": (
                 self.table_fields() if callable(self.table_fields) else self.table_fields
             ),
             "batchEdit": self.batch_edit_enabled,
             "addObject": self.add_enabled,
+            "editObject": self.edit_enabled,
+            "expandObject": self.expand_enabled,
             "tableIdCol": self.table_id_col,
             "onPage": self.on_page,
             "onPageChoices": self.on_page_choices,
-            "tags": True if getattr(self.model, "tags", None) else False,
+            "tags": True if getattr(self.model, "tags", None) and self.tags_enabled else False,
             "exports": [
                 {
                     "name": e.name,

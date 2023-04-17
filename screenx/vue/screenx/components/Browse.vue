@@ -1,0 +1,788 @@
+<template>
+    <component :is="BaseTemplate">
+        <template #page>
+            <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center">
+                <div class="flex grid-gap-025">
+                    <div class="sx-view-title">
+                        <i class="icon fas fa-circle q-mr-sm text-sx-green"></i>
+                        {{ cfg.viewTitle }}
+                    </div>
+                    <q-btn icon="fa fa-plus" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add">
+                        <q-tooltip>Add new</q-tooltip>
+                    </q-btn>
+
+                    <hover-dropdown v-if="actions.length || BrowseActions" icon="fa fa-bars" color="primary">
+                        <template #menu="{events}">
+                            <component
+                                :is="BrowseActions" v-if="BrowseActions" :events="events" :actions="actions"
+                                :edit="edit" :batchEdit="openBatchEdit"
+                                v-model:config="config" :cfg="cfg"
+                            ></component>
+                            <q-list v-bind="events" v-else>
+                                <q-item v-bind="a.itemCfg || {}" v-for="a in actions" :key="a.label">
+                                    <q-item-section avatar>
+                                        <q-icon :name="a.icon"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>{{a.label}}</q-item-section>
+                                </q-item>
+                            </q-list>
+                        </template>
+                    </hover-dropdown>
+                </div>
+                <div class="flex items-center" v-if="!statsOn">
+                    <q-select class="on-page" :options="cfg.onPageChoices" v-model="onPage" label="On page"></q-select>
+                    <q-pagination class="q-mx-sm pagination" id="browse-pagination"
+                        :max-pages="3" 
+                        active-color='secondary'
+                        :max="pages" 
+                        v-model="page"
+                    />
+                    <div>
+                        {{recFirst + 1}} - {{recLast}}/{{records}}
+                        <q-popup-edit v-model="page" v-slot="scope" auto-save :validate="val=>val>=1 && val<=pages">
+                            <q-input
+                                type="number" v-model.number="scope.value" @keyup.enter="scope.set"
+                                label="Page" min="1" :max="pages" step="1" autofocus
+                            />
+                        </q-popup-edit>
+                    </div>
+                </div>
+                <div class="flex grid-gap-025">
+                    <q-btn
+                        :icon="`${statsOn? (!table ? 'fa fa-th' : 'far fa-list-alt'):'fas fa-chart-pie'}`"
+                        size="md"
+                        color="primary"
+                        unelevated
+                        @click="statsOn=!statsOn"
+                        v-if="statsEnabled"
+                    >
+                        <q-tooltip v-if="!statsOn">Show statistics</q-tooltip>
+                        <q-tooltip v-else>Show browse view</q-tooltip>
+                    </q-btn>
+                    <q-btn
+                        :icon="table ? 'fa fa-th' : 'far fa-list-alt'"
+                        color="primary" @click="table = !table; statsOn=false"
+                        v-if="!statsOn && cfg.view_switch"
+                    >
+                        <q-tooltip>Switch table / objects view</q-tooltip>
+                    </q-btn>
+
+                    <component :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
+                </div>
+            </div>
+            <statistic-component
+                v-if="statsOn"
+                :activeIds="queryIds"
+                :filterList="filterForStats"
+                :cfg="cfg"
+                :ids="ids"
+            />
+            <q-table
+                v-else-if="table"
+                class="q-pa-sm"
+                :rows="objectsPage" :columns="tableCols"
+                :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
+                :pagination="{sortBy, descending: sortOrder, page, rowsPerPage: onPage, rowsNumber: records}"
+                @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
+                hide-bottom
+            >
+
+                <template v-slot:[`header-cell-${cp.name}`]="props" v-for="cp in tableCols" :key="cp.name">
+                    <q-th :props="props">
+                        {{cp.label}}
+                        <q-tooltip v-if="cp.tooltip">
+                            {{cp.tooltip}}
+                        </q-tooltip>
+                    </q-th>
+                </template>
+
+
+                <template v-slot:[`body-cell-${name}`]="props" v-for="(cp, name) in tableCells" :key="name">
+                    <component :is="cp" :props="props" @add-filter="addFilter" v-bind="colComponentAttrs[name] || {}" />
+                </template>
+
+                <template v-slot:[`body-cell-${cfg.tableIdCol.name}`]="props">
+                    <q-td :props="props">
+                        <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.tableIdCol.field])}`">
+                            {{props.row[cfg.tableIdCol.field]}}
+                        </a>
+                        <q-btn
+                            class="q-ml-md" size="sm" icon="fa fa-expand-alt" color="primary"
+                            dense flat @click="showDetail(props.row.pk)"
+                        >
+                            <q-tooltip>Expand</q-tooltip>
+                        </q-btn>
+                    </q-td>
+                </template>
+
+                <template #body-cell-actions="props">
+
+                    <q-td :props="props">
+                        <component
+                            :is="ObjectActions" @tag-edit="tagEdit=$event" @edit="edit"
+                            :cfg="cfg" :object="props.row" type="table" no-expand
+                        />
+                    </q-td>
+                </template>
+            </q-table>
+            <template v-else>
+                <div id="objects" :data-model="cfg.modelName" class="flex grid-gap-15" v-if="objectsPage.length">
+                    <component
+                        :is="RowComponent" v-for="obj in objectsPage" :key="obj.id" :object="obj" :filters="filters"
+                        :labels="labels" :cfg="cfg"
+                        @detail="showDetail" @edit="edit" :config="config"
+                        @add-filter="addFilter" @tag-edit="tagEdit=$event" :object-actions="ObjectActions"
+                    ></component>
+                </div>
+                <q-banner v-else-if="init" class="bg-sx-gray q-ma-md">
+                    <template #avatar>
+                        <q-icon name="fa fa-info-circle"></q-icon>
+                    </template>
+                    No records found
+                </q-banner>
+            </template>
+            <q-dialog v-model="detailDialog" full-width full-height @hide="configCopy=null">
+                <q-card>
+                    <q-inner-loading :showing="detailCfg===null">
+                        <q-spinner  size="50px" color="primary"></q-spinner>
+                    </q-inner-loading>
+                    <template v-if="detailCfg">
+                        <dialog-header>
+                            Detail of {{cfg.modelName}} {{ detailCfg.object._label }}
+                            <template #right>
+                                <q-btn
+                                    icon="fa fa-angle-left" flat :disable="idsPage[0] == detailCfg.object.pk"
+                                    @click="showDetail(idsPage[idsPage.indexOf(detailCfg.object.pk) - 1], true)"
+                                />
+                                <q-btn
+                                    icon="fa fa-angle-right" flat :disable="idsPage[idsPage.length - 1] == detailCfg.object.pk"
+                                    @click="showDetail(idsPage[idsPage.indexOf(detailCfg.object.pk) + 1], true)"
+                                />
+                            </template>
+                        </dialog-header>
+                        <q-card-section>
+                            <component :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy" @update:config="configCopy=$event">
+                                <template #buttons>
+                                    <div class="flex">
+                                        <component
+                                            :is="ObjectActions" @tag-edit="tagEdit=$event" @edit="edit"
+                                            :cfg="cfg" :object="detailCfg.object" no-expand type="header"
+                                            class="q-gutter-xs q-mr-xs"
+                                        />
+                                        <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" />
+                                    </div>
+                                    
+                                </template>
+                            </component>
+                        </q-card-section>
+                    </template>
+                </q-card>
+            </q-dialog>
+
+            <q-dialog :modelValue="batchEditForm !== null" persistent>
+                <q-card style="min-width: 800px;">
+                    <dialog-header :close-button="false">
+                        Batch edit {{queryIds.length}} records
+                        <template #right>
+                            <q-btn icon="fa fa-times" flat round @click="batchEditForm=null"></q-btn>
+                        </template>
+                    </dialog-header>
+                    <q-card-section>
+                        <batch-edit-form
+                            :url="cfg.urls.batchEdit" :pks="queryIds" :form="batchEditForm"
+                            @success="batchEditForm=null; objectsUpdated();"
+                        ></batch-edit-form>
+                    </q-card-section>
+                </q-card>
+            </q-dialog>
+
+            <q-dialog :modelValue="editCfg !== null" persistent>
+                <q-card style="min-width: 450px; max-width: unset;">
+                    <dialog-header :close-button="false">
+                        {{ editCfg.objectId ? `Edit ${editCfg.objectLabel}` : `Create new ${editCfg.modelName}`}}
+                        <template #right>
+                            <q-btn icon="fa fa-times" flat round @click="editCfg=null"></q-btn>
+                        </template>
+                    </dialog-header>
+                    <q-card-section>
+                        <component
+                            :is="EditComponent" v-bind="editCfg" @success="editSuccess()" no-success
+                        />
+                    </q-card-section>
+                </q-card>
+            </q-dialog>
+
+            <tag-edit-dialog
+                @hide="tagEdit=null" persistent :model-value="tagEdit !== null"
+                :model="cfg.model" :pk="tagEdit" @update:tags="objectsUpdated()"
+            />
+
+        </template>
+        <template #left>
+            <q-select
+                class="q-pa-sm"
+                multiple :options="prefiltersOptions" v-model="prefiltersModel" use-chips
+                options-selected-class="text-accent" v-if="prefiltersOptions.length" label="Prefilters"
+            ></q-select>
+
+            <filter-component
+                ref="filtersComp"
+                :cfg="cfg"
+                :sortFilter="sortBy"
+                :sortOrder="sortOrder"
+                @sort="sort"
+                @filters-changed="filtersChanged"
+                @loaded:filters="filtersLoaded"
+                :filter-select="browseCfg.filterSearch()"
+            >
+            </filter-component>
+        </template>
+    </component>
+</template>
+
+<style>
+    
+    #browse-pagination.pagination button{
+        min-width: inherit !important;
+        padding: 4px 16px !important;
+    }
+
+
+</style>
+
+<style scoped>
+
+    #top-nav{
+        position: sticky;
+        top: 2.5rem;
+        z-index: 100;
+        background-color: var(--sx-light-gray);
+        border-bottom: solid var(--sx-gray) 1px;
+    }
+
+    #objects{
+        justify-content: space-evenly;
+        align-items: stretch;
+        margin: 1rem;
+    }
+    .object-row{
+        margin-top: 10px;
+    }
+
+    .on-page{
+        min-width: 100px;
+    }
+</style>
+
+<script>
+    import {ref, watch, toRefs, computed} from "vue";
+    import { date, Cookies } from 'quasar'
+
+    import axios from "axios";
+    import browseCfg from "/config/browse";
+    import BatchEditForm from "/src/screenx/components/forms/BatchEditForm";
+    import {decodeHash, encodeHash, browse, fp2idlist} from "/src/screenx/components/browse/composables/browse";
+    import {idFilterSortMap} from "/src/screenx/components/browse/utils";
+    // import ScreenxTemplate from "/src/ScreenxTemplate";
+    import FilterComponent from "/src/screenx/components/browse/Filters"
+    import DialogHeader from "/src/screenx/components/DialogHeader"
+    // import EditObject from "/src/screenx/components/forms/EditObject";
+    import TagEditDialog from "/src/screenx/components/TagEditDialog";
+    import {browsePrefilters, removablePrefilters} from "/src/screenx/components/browse/composables/prefilters";
+    import HoverDropdown from "/src/screenx/components/HoverDropdown";
+    import initData from "/src/screenx/initData";
+    import {getSortmap} from "/src/screenx/components/browse/composables/browseComponent";
+    import {hasKey, urls} from "/src/screenx/utils";
+    import StatisticComponent from "/src/screenx/components/browse/StatisticComponent";
+
+    export default {
+        components: {
+            // ScreenxTemplate,
+            FilterComponent,
+            BatchEditForm,
+            // EditObject,
+            DialogHeader,
+            HoverDropdown,
+            TagEditDialog,
+            StatisticComponent
+        },
+        props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate"],
+        setup(props){
+            const {cfg, BaseTemplate} = toRefs(props);
+            const table = ref(cfg.value.table);
+            const {
+                page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
+                queryIds, sortMap, sortOrder, filters, records, ids
+            } = browse();
+            onPage.value = cfg.value.onPage;
+            sortOrder.value = cfg.value.latestFirst;
+            const browseSettings = ref(cfg.value.settings || {});
+            const pfs = cfg.value.prefilters || [];
+            if(browseSettings.value.prefilters){
+                const activeInit = new Set(browseSettings.value.prefilters);
+                for(const pf of pfs){
+                    pf.active = activeInit.has(pf.label);
+                }
+            }
+            const prefilters = ref(pfs);
+
+            watch(browseSettings, async function(val){
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("settings", JSON.stringify(val));
+                fd.set("key", `browse.${cfg.value.appNamespace}`);
+                // axios.post(await urls(`${cfg.value.appNamespace}:save-settings`), fd);
+                axios.post(await urls("settings"), fd);
+            }, {deep: true});
+
+            const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
+            const {filtersChanged: _filtersChanged} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
+            watch(activePrefilters, function(val){
+                const active = activePrefilters.value.map(x=>x.label);
+                browseSettings.value.prefilters = active;
+            });
+
+            const sortBy = ref(null); // filter that is used for sorting, must contain 'sortMap' key
+
+            const hashValue = ref("");
+
+            function eh(){
+                hashValue.value = encodeHash(filters.value, sortBy.value, sortOrder.value, page.value, onPage.value);
+            }
+
+            async function filtersChanged(f){
+                await _filtersChanged(f);
+                eh();
+            }
+
+            const filterList = ref([]);
+
+            watch(page, eh);
+            watch(onPage, eh);
+
+            const bcfg = new browseCfg(cfg.value);
+            const RowComponent = bcfg.getComponent('row');
+            const BrowseActions = bcfg.getComponent('actions');
+            const ObjectActions = bcfg.getComponent('objectActions');
+            const ExportComponent = bcfg.getComponent('export');
+            const DetailComponent = bcfg.getComponent('detail');
+            const EditComponent = bcfg.getComponent('edit');
+
+            const tableCells = {};
+            for(const f of cfg.value.tableFields){
+                if(f.component){
+                    tableCells[f.name] = bcfg.getTableCol(f.component);
+                }
+            }
+
+            const statsEnabled = ref(cfg.value.statFields.length>0);
+            const statsOn = ref(false);
+
+            const filterForStats = computed(() => {
+                const filters = [];
+                const fs = new Set(cfg.value.statFields.map(obj => obj.filter));
+
+                if (statsEnabled.value) {
+                    for (const filter of filterList.value) {
+                        if (fs.has(filter.name)) {
+                            filters.push(filter);
+                        }
+                    }
+                }
+                return filters;
+            });
+
+            return {
+                page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
+                queryIds, sortMap, sortOrder, filters, records,
+                filtersChanged, prefiltersModel, prefiltersOptions,
+                sortBy, filtersComp: ref(null), eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
+                browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, filterForStats,
+                objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
+                batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
+                filter2sortable: ref({}), filterList, tagEdit: ref(null),
+                DetailComponent, EditComponent, configCopy: ref(null)
+            }
+        },
+        methods: {
+            /*formatedDate(date_str){
+                return date.formatDate(date_str, 'DD-MM-YYYY')
+            },*/
+            addItemCfg(){
+                if(this.cfg.addRedirect){
+                    return {
+                        type: "a",
+                        href: this.cfg.urls.add,
+                    }
+                }
+                else{
+                    return {
+                        clickable: true,
+                        onClick: ()=>{
+                            this.edit();
+                        }
+                    }
+                }
+            },
+            async loadIds(){
+                const res = (await axios.get(this.cfg.urls.idlist)).data;
+                if(res.ids){
+                    this.setIds(res.ids);
+                }
+                else{
+                    this.setIds(fp2idlist(res.fp, res.from));
+                }
+            },
+            async getObjectsPage(){
+                this.$q.loading.show();
+
+                // we gotta be sure we still work with the same numbers (since the array is reactive and all)
+                const idsPage = [...this.idsPage];
+                const params = {
+                    params: {
+                        ids: idsPage,
+                        field_labels: 1,
+                    }
+                };
+                const include = this.cfg.include;
+                if(include.length){
+                    params.params.include = include;
+                }
+                const exclude = this.cfg.exclude;
+                if(exclude.length){
+                    params.params.exclude = exclude;
+                }
+                if(idsPage.length){
+                    const req = (await axios.get(this.cfg.urls.getObjects, params)).data;
+                    this.objectsPage = req.results;
+                    if(req.labels){
+                        this.labels = req.labels;
+                    }
+                } else {
+                    this.objectsPage = [];
+                }
+                
+                this.$q.loading.hide();
+                this.init = true;
+            },
+            
+            sort(filter, order=false, refresh=true){
+                if(filter && filter.sortMap){
+                    this.sortBy = filter;
+                    this.sortMap = filter.sortMap;
+                    this.sortOrder = order;
+                }
+                else{
+                    this.sortBy = null;
+                    this.sortMap = null;
+                    this.sortOrder = true;
+                }
+                if(refresh){
+                    this.refreshPage();
+                }
+            },
+            async refreshPage(){
+                this.eh();
+                await this.getQueryIds();
+            },
+            exportIds(){
+                return [...this.queryIds]; 
+            },
+            showDetail(pk, keepCfg=false){
+                this.detailDialog = true;
+                if(!keepCfg){
+                    this.detailCfg = null;
+                }
+                if(this.configCopy === null){
+                    this.configCopy = {...this.config};
+                }
+                this._showDetail(pk);
+            },
+            async _showDetail(pk){
+                this.detailCfg = await initData(this.cfg.urls.detail.replace("0000", pk));
+            },
+            async edit(pk=null, cfg=null){
+                if(cfg){
+                    this.editCfg = cfg;    
+                }
+                else{
+                    const url = pk ? this.cfg.urls.edit.replace("0000", pk) : this.cfg.urls.add;
+                    this.editCfg = await initData(url);
+                }
+            },
+            async editSuccess(){
+                this.$q.notify({
+                    message: (
+                        this.editObject ? `Object ${this.editObject._label} successfully edited`
+                        : "Object successfully added"
+                    ),
+                    type: "positive",
+                });
+                if(this.editCfg.objectId){
+                    this.objectsUpdated();
+                }
+                else{
+                    await this.loadIds();
+                    this.recomputeFilters();
+                    this.filtersChanged(this.filtersComp.filters);
+                    this.refreshPage();
+                }
+                this.editCfg = null;
+            },
+            async openBatchEdit(){
+                this.batchEditForm = (await axios.get(this.cfg.urls.batchEdit)).data.form;
+            },
+            async recomputeFilters(){
+                const filters = [];
+                for(const f of this.filtersComp.filters){
+                    filters.push({
+                        name: f.name,
+                        bool: f.bool,
+                        value: f.value,
+                    });
+                }
+
+                const res = await axios.get(this.cfg.urls.getFilters, {
+                    params: {
+                        action: "filter",
+                        filters: JSON.stringify(filters),
+                    }
+                });
+
+                let sfIdx = null;
+                if(this.filtersComp.sortFilter){
+                    sfIdx = this.filtersComp.filters.indexOf(this.filtersComp.sortFilter);
+                }
+                this.filtersComp.filters = [];
+                for(const filter of res.data.filters){
+                    this.filtersComp.addFilter(filter);
+                }
+                if(sfIdx && sfIdx >= 0){
+                    await this.filtersComp.sortByIndex(
+                        sfIdx,
+                        this.filtersComp.sortOrder,
+                        false
+                    );
+                }
+
+            },
+            async filtersLoaded(filters){
+                const dh = decodeHash();
+                this.filterList = filters;
+                await this.idsPromise;
+                if(dh.filters.length || dh.page){
+                    const res = await axios.get(this.cfg.urls.getFilters, {
+                        params: {
+                            action: "filter",
+                            filters: JSON.stringify(dh.filters),
+                        }
+                    });
+                    const filters = res.data.filters;
+                    await this.$nextTick();
+                    for(let i=0; i<dh.filters.length; i++){
+                        const dhf = dh.filters[i]
+                        const filter = filters[i];
+                        filter.bool = dhf.bool;
+                        if(filter.type == "id"){
+                            const sm = idFilterSortMap(filter);
+                            if(sm){
+                                filter.sortMap = sm;
+                                filter.sortable = true;   
+                            }
+                        }
+                        this.filtersComp.addFilter(filter);
+                    }
+                    if(dh.sortBy.index !== null){
+                        await this.filtersComp.sortByIndex(
+                            dh.sortBy.index,
+                            dh.sortBy.order,
+                            false
+                        );
+                    }
+
+                    if(dh.page){
+                        const page = parseInt(dh.page);
+                        if(page && page > 0){
+                            this.page = page;
+                        }
+                    }
+                    if(dh.onPage){
+                        const onPage = parseInt(dh.onPage);
+                        if(this.cfg.onPageChoices.indexOf(onPage) > -1){
+                            this.onPage = onPage;
+                        }
+                    }
+
+                    this.filtersChanged(this.filtersComp.filters);
+                    // this.refreshPage();
+                }
+                else{
+                    await this.filtersChanged([]);
+                }
+            },
+            async onRequest({pagination}){
+                const {sortBy: sb, descending: desc} = pagination;
+                this.sortOrder = desc;
+                if(!sb){
+                    this.sortMap = null;
+                }
+                else if(sb != this.sortBy){
+                    this.$q.loading.show({
+                        delay: 200,
+                    });
+                    this.sortMap = await getSortmap(this.cfg, sb);
+                    this.$q.loading.hide();
+                }
+                this.sortBy = sb;
+                this.refreshPage();
+            },
+            addFilter(name, value=null){
+                this.filtersComp.addFilter({
+                    ...this.filterMap[name],
+                    value: value,
+                });
+            },
+            objectsUpdated(){
+                this.getObjectsPage();
+                if(this.detailCfg){
+                    this._showDetail(this.detailCfg.object.pk);
+                }
+            }
+        },
+        computed: {
+            filterMap(){
+                const res = {};
+                for(const f of this.filterList){
+                    res[f.name] = f;
+                }
+                return res;
+            },
+            colComponentAttrs(){
+                const res = {};
+                for(const f of this.cfg.tableFields){
+                    if(f.componentAttrs){
+                        res[f.name] = f.componentAttrs
+                    }
+                }
+                return res;
+            },
+            tableCols(){
+                const res = [
+                    this.cfg.tableIdCol,
+                ];
+                for(const f of this.cfg.tableFields){
+                    let label = f, name, filter;
+                    let key = f;
+
+                    if(label.constructor === String){
+                        name = label;
+                    }
+                    else if(label.constructor === Array){
+                        name = label.join("/");
+                        label = label.join("/");
+                        key = label[0];
+                    }
+                    else{
+                        name = label.name;
+                        label = label.label;
+                        key = name;
+                    }
+
+                    if(hasKey(this.filterMap, name)){
+                        filter = this.filterMap[key];
+                    }
+
+                    const col = {
+                        name, field: name, 
+                        label: label ? label : (filter ? filter.label : name),
+                        align: "left", sortable: filter && filter.sortable,
+                        /*classes: "ellipsis", */
+                        style: "max-width: max-content",
+                    };
+
+                    if (f.tooltip) {
+                        col.tooltip = f.tooltip;
+                    }
+
+                    if(filter && filter.type == "date"){
+                        col.format = function(val){
+                            if(val){
+                                return date.formatDate(val, 'DD-MM-YYYY');
+                            }
+                            return "";
+                        }
+                    }
+                    res.push(col);
+                }
+
+                res.push({
+                    label: "",
+                    name: "actions",
+                    field: "action",
+                });
+
+                return res;
+            },
+            actions(){
+                const res = [];
+                if(this.cfg.permissions.change && this.cfg.batchEdit){
+                    res.push({
+                        icon: "fa fa-edit",
+                        label: "Batch edit",
+                        itemCfg: {
+                            onClick: ()=>{
+                                this.openBatchEdit();
+                            },
+                            clickable: true
+                        }
+                    });
+                }
+
+                for(const [label, href, icon] of this.actionsLinks){
+                    res.push({
+                        label, icon,
+                        itemCfg: {
+                            type: "a",
+                            clickable: true,
+                            href
+                        }
+                    })
+                }
+
+                return res
+
+            }
+        },
+        watch: {
+            idsPage(nu, old){
+                let change = false;
+                if(nu.length != old.length){
+                    change = true;
+                }
+                else{
+                    for(let i=0; i<nu.length; i++){
+                        if(nu[i] != old[i]){
+                            change = true;
+                            break;
+                        }
+                    }
+                }
+                if(change){
+                    this.getObjectsPage();
+                }
+            }
+        },
+        mounted(){
+            // const dh = decodeHash();
+            this.idsPromise = this.loadIds();
+            window.addEventListener("beforeunload", (evt)=>{
+                if(this.batchEditForm || this.editCfg){
+                    evt.preventDefault();
+                    evt.returnValue = "";
+                }
+            });
+        }
+    }
+
+    
+</script>
