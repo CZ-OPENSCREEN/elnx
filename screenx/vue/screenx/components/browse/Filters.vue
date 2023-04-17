@@ -20,6 +20,11 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
+            <template #after v-if="structureFilter">
+                <q-btn icon="far fa-hexagon" color="primary" @click="sketcherDialog=true">
+                    <q-tooltip>Structure search</q-tooltip>
+                </q-btn>
+            </template>
         </q-select>
         
         <slot name="preFilters"></slot>
@@ -50,13 +55,18 @@
                 </template>
             </draggable>
         </div>
+        <q-dialog v-model="sketcherDialog">
+            <component :is="sketcher" class="bg-white" @structure-search="addFilter({...structureFilter, value: $event}); sketcherDialog=false;" />
+        </q-dialog>
     </div>
 </template>
 
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref} from "vue";
+    import {ref, watch} from "vue";
+
+    import structureCfg from "/config/structure";
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
@@ -84,13 +94,25 @@
         },
         emits: ["filtersChanged", "sort", "loaded:filters"],
         setup(){
+            const filterList = ref([]);
+            const structureFilter = ref(null);
+            // watch(filterList, function(val){
+            //     for(const f of val){
+            //         if(f.type == "structure"){
+            //             structureFilter.value = f;
+            //             break;
+            //         }
+            //     }
+            // });
+
+            const sketcherDialog = ref(false);
+
             return {
-                select: ref(null),
+                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg.sketcher,
             }
         },
         data(){
             return {
-               filterList: [],
                filterOptions: [],
                filterVal: "",
                filters: [],
@@ -117,7 +139,15 @@
                 this.select.hidePopup();
             },
             async getFilters(){
-                const res = (await axios.get(this.cfg.urls.getFilters)).data.filters;
+                const res = []
+                for(const f of (await axios.get(this.cfg.urls.getFilters)).data.filters){
+                    if(f.type == "structure"){
+                        this.structureFilter = f;
+                    }
+                    else{
+                        res.push(f);
+                    }
+                }
                 res.push(...this.localFilters);
                 res.sort((a, b)=>{
                     const al = a.label, bl = b.label;

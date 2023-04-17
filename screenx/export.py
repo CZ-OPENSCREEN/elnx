@@ -230,9 +230,13 @@ class ExportMixin(object):
             buffer = []
 
     @classmethod
+    def export_ids(cls, post):
+        return post["ids"].split(",")
+
+    @classmethod
     def export(cls, req):
         frm = req.POST.get("format", "csv")
-        ids = req.POST["ids"].split(",")
+        ids = cls.export_ids(req.POST)
         export_cls = cls.exports.get(frm)
         if export_cls is None:
             return HttpResponseBadRequest(f"Export format {frm} not recognized.")
