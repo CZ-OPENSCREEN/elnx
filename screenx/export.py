@@ -14,8 +14,9 @@ from screenx import utils
 
 class ExportFormat(abc.ABC):
 
-    def __init__(self, exports=None):
+    def __init__(self, ids, exports=None):
         self.exports = exports
+        self.ids = ids
 
     @abc.abstractmethod
     def name(self):
@@ -109,14 +110,19 @@ class ExportCSV(ExportFormat):
             ss = set(self.handle_header.keys())
             self.headers.extend(ss - hs)
 
+    def get_value(self, header, obj):
+        return None
+
     def get_row(self, obj):
         row = {}
         for h in self.headers:
             handle = self.handle_header.get(h)
-            if handle:
-                val = handle(obj)
-            else:
-                val = obj.get(h)
+            val = self.get_value(h, obj)
+            if val is None:
+                if handle:
+                    val = handle(obj)
+                else:
+                    val = obj.get(h)
             if isinstance(val, dict) and "_label" in val:
                 val = val["_label"]
             if val is not None and not isinstance(val, (list, dict)):
@@ -241,7 +247,7 @@ class ExportMixin(object):
         if export_cls is None:
             return HttpResponseBadRequest(f"Export format {frm} not recognized.")
 
-        export_obj = export_cls(cls.exports)
+        export_obj = export_cls(ids, cls.exports)
         if export_obj.streaming:
             resp = StreamingHttpResponse(cls.export_iterator(ids, export_obj))
             resp["X-Accel-Buffering"] = "no"
