@@ -42,7 +42,7 @@ export function roundNumber(num, dec) { // round number to specified number of d
     return Math.round(num * 10**dec) / 10**dec;
 }
 
-export function presentFloat(num, digits=2, abbr_hn=true){ 
+export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){ 
     /*
         display float in a short nice form
 
@@ -66,11 +66,11 @@ export function presentFloat(num, digits=2, abbr_hn=true){
 
     if(abbr_hn){
         var abbr = "";
-        if(Math.abs(num) >= 10e6){
+        if(Math.abs(num) >= abbr_ord * 1e6){
             num /= 1e6;
             abbr = " M";
         }
-        else if(Math.abs(num) >= 10e3){
+        else if(Math.abs(num) >= abbr_ord * 1e3){
             num /= 1e3;
             abbr = " K";
         }
