@@ -286,7 +286,7 @@
         },
         async mounted(){
             this.filterList = await this.getFilters();
-            this.$emit("loaded:filters", this.filterList);
+            this.$emit("loaded:filters", [...this.filterList, ...(this.structureFilter ? [this.structureFilter] : [])]);
         },
     }
 </script>
