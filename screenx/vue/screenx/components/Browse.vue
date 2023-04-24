@@ -30,7 +30,10 @@
                     </hover-dropdown>
                 </div>
                 <div class="flex items-center" v-if="!statsOn">
-                    <q-select class="on-page" :options="cfg.onPageChoices" v-model="onPage" label="On page"></q-select>
+                    <q-select
+                        class="on-page" :options="cfg.onPageChoices" v-model="onPage" label="On page"
+                        use-input :style="{width: '30px'}" @new-value="onPageNV"
+                    ></q-select>
                     <q-pagination class="q-mx-sm pagination" id="browse-pagination"
                         :max-pages="3" 
                         active-color='secondary'
@@ -247,6 +250,9 @@
         padding: 4px 16px !important;
     }
 
+    .on-page .q-field__input{
+        min-width: inherit !important;
+    }
 
 </style>
 
@@ -392,6 +398,13 @@
                 return filters;
             });
 
+            async function onPageNV(val, done){
+                val = parseInt(val);
+                if(val && val > 0){
+                    onPage.value = val;
+                }
+            }
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
@@ -401,7 +414,7 @@
                 objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
                 batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
                 filter2sortable: ref({}), filterList, tagEdit: ref(null),
-                DetailComponent, EditComponent, configCopy: ref(null)
+                DetailComponent, EditComponent, configCopy: ref(null), onPageNV
             }
         },
         methods: {
