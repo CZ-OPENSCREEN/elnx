@@ -250,7 +250,7 @@
         padding: 4px 16px !important;
     }
 
-    .on-page .q-field__input{
+    .on-page input.q-field__input{
         min-width: inherit !important;
     }
 
