@@ -31,8 +31,8 @@
                 </div>
                 <div class="flex items-center" v-if="!statsOn">
                     <q-select
-                        class="on-page" :options="cfg.onPageChoices" v-model="onPage" label="On page"
-                        use-input :style="{width: '30px'}" @new-value="onPageNV"
+                        class="on-page" :options="onPageChoices" v-model="onPage" label="On page"
+                        use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter"
                     ></q-select>
                     <q-pagination class="q-mx-sm pagination" id="browse-pagination"
                         :max-pages="3" 
@@ -405,6 +405,18 @@
                 }
             }
 
+            const onPageChoices = ref([...cfg.value.onPageChoices]);
+
+            function onPageFilter(val, update){
+                if(val == ""){
+                    onPageChoices.value = cfg.value.onPageChoices;
+                }
+                else{
+                    onPageChoices.value = [];
+                }
+                update();
+            }
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
@@ -414,7 +426,7 @@
                 objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
                 batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
                 filter2sortable: ref({}), filterList, tagEdit: ref(null),
-                DetailComponent, EditComponent, configCopy: ref(null), onPageNV
+                DetailComponent, EditComponent, configCopy: ref(null), onPageNV, onPageChoices, onPageFilter
             }
         },
         methods: {
