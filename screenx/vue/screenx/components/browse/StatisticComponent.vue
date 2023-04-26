@@ -1,12 +1,21 @@
 <template>
     <q-list bordered>
-        <template v-for="(filter, index) in filterList" :key="index">
+        <template v-for="(stat, index) in statFields" :key="index">
             <stat-plot
-                   :filter="filter"
+                   v-if="stat.filter"
+                   :stat="stat"
                    :active-set="sActiveIds"
                    :cfg="cfg"
                    :all-set="sIds"
                    :ids="ids"
+            />
+            <histogram
+                    v-if="stat.type == 'histogram'"
+                    :stat="stat"
+                    :active-set="sActiveIds"
+                    :cfg="cfg"
+                    :all-set="sIds"
+                    :ids="ids"
             />
             <q-separator />
         </template>
@@ -23,25 +32,27 @@
 import axios from "axios";
 import {Cookies} from "quasar";
 import qs from "qs";
-import {toRefs, ref, watch, computed} from "vue";
+import {toRefs, ref, watch, computed, onMounted} from "vue";
 import BitSet from 'bitset';
 import StatPlot from "/src/screenx/components/browse/stats/StatPlot";
+import Histogram from "/src/screenx/components/browse/stats/Histogram";
 
 
 export default {
     name: "StatisticComponent",
-    components: {StatPlot},
+    components: {StatPlot, Histogram},
     props: [
         "activeIds",
-        "filterList",
+        "statFields",
         "cfg",
         "ids",
     ],
     setup(props) {
-        const {cfg, activeIds, filterList, ids} = toRefs(props);
+        const {cfg, activeIds, statFields, ids} = toRefs(props);
         const sActiveIds = computed(() => {
             return new Set(activeIds.value)
         });
+
         const sIds = computed(() => {
             return new Set(ids.value)
         });
@@ -58,33 +69,22 @@ export default {
         }
 
         async function updateFilters() {
-            filters.value = {};
-            for (const filter of filterList.value) {
-                if (filter.name) {
-                    filters.value[filter.name] = {...filter, choices: []};
-                    getFilter(filter).then((res) => {
-                        filters.value[filter.name].choices = res.choices;
-                    });
-                } else {
-                    // console.log(filter);
-                }
-            }
-        }
-
-        watch(
-            () => filterList,
-            () => {
-                //updateFilters()
-            },
-            {deep: true}
-        );
-
-        //updateFilters();
-
-        async function getFilters() {
             const res = await axios.get(`${cfg.value.urls.getFilters}`, {
                 });
-            return res.data;
+            for (const filter of res.data.filters) {
+                filters.value[filter.name] = filter;
+            }
+            for (const index in statFields.value) {
+                let sf = statFields.value[index];
+                if (sf.filter && sf.filter in filters.value) {
+                    sf = {...filters.value[sf.filter], ...sf}
+                    statFields.value[index] = sf;
+                    sf.choices = [];
+                    getFilter(sf.filter).then((res) => {
+                        sf.choices = res.choices;
+                    });
+                }
+            }
         }
 
         async function getBitset(filtername, value) {
@@ -160,10 +160,15 @@ export default {
             return res;
         });
 
-        return {filters, getFilters, getFilter, getQueryIds, intersection, sActiveIds, numbers, sIds};
+        onMounted(() => {
+
+        });
+
+        return {filters, updateFilters, getFilter, getQueryIds, intersection, sActiveIds, numbers, sIds};
     },
-    mounted() {
+    async mounted() {
         window.sc = this;
+        await this.updateFilters();
     }
 }
 </script>

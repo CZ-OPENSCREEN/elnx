@@ -512,6 +512,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             ppath("<str:pk>/edit", Edit.as_view(), perm=cls.perm_name("change"), name="edit"),
             upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
             upath("save_settings", cls.save_settings, name="save-settings"),
+            upath("data/<str:name>", cls.get_full_data, name="get-full-data"),
         ]
 
     def get_cfg(self):
@@ -698,3 +699,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         return JsonResponse({
             "status": True
         })
+
+    @classmethod
+    def get_full_data(cls, req, name):
+        ids = cls.get_ids()
+        data = {d["pk"]: d[name] for d in cls.model.objects.filter(pk__in=ids).values("pk", name)}
+        return JsonResponse({"data": [data[pk] for pk in ids]})
