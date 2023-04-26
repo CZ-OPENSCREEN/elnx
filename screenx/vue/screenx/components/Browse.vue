@@ -31,7 +31,7 @@
                 </div>
                 <div class="flex items-center" v-if="!statsOn">
                     <q-select
-                        class="on-page" :options="onPageChoices" v-model="onPage" label="On page"
+                        class="on-page" :options="onPageChoices" v-model="onPage" label="On page" :input-debounce="100"
                         use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter"
                     ></q-select>
                     <q-pagination class="q-mx-sm pagination" id="browse-pagination"
