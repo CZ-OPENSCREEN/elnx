@@ -16,7 +16,7 @@
                             <component
                                 :is="BrowseActions" v-if="BrowseActions" :events="events" :actions="actions"
                                 :edit="edit" :batchEdit="openBatchEdit"
-                                v-model:config="config" :cfg="cfg"
+                                v-model:config="config" :cfg="cfg" :objectsPage="objectsPage"
                             ></component>
                             <q-list v-bind="events" v-else>
                                 <q-item v-bind="a.itemCfg || {}" v-for="a in actions" :key="a.label">
