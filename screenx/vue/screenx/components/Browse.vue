@@ -104,14 +104,14 @@
                     <component :is="cp" :props="props" @add-filter="addFilter" v-bind="colComponentAttrs[name] || {}" />
                 </template>
 
-                <template v-slot:[`body-cell-${cfg.tableIdCol.name}`]="props">
+                <template v-slot:[`body-cell-${cfg.table.idCol.name}`]="props">
                     <q-td :props="props">
-                        <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.tableIdCol.field])}`">
-                            {{props.row[cfg.tableIdCol.field]}}
+                        <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.table.idCol.field])}`">
+                            {{props.row[cfg.table.idCol.field]}}
                         </a>
                         <q-btn
                             class="q-ml-md" size="sm" icon="fa fa-expand-alt" color="primary"
-                            dense flat @click="showDetail(props.row.pk)"
+                            dense flat @click="showDetail(props.row.pk)" v-if="!cfg.table.actionsPosition"
                         >
                             <q-tooltip>Expand</q-tooltip>
                         </q-btn>
@@ -122,8 +122,9 @@
 
                     <q-td :props="props">
                         <component
-                            :is="ObjectActions" @tag-edit="tagEdit=$event" @edit="edit"
-                            :cfg="cfg" :object="props.row" type="table" no-expand
+                            :is="ObjectActions" @tag-edit="tagEdit=props.row.pk" @edit="edit"
+                            :cfg="cfg" :object="props.row" type="table" :no-expand="!cfg.table.actionsPosition"
+                            @detail="showDetail(props.row.pk)"
                         />
                     </q-td>
                 </template>
@@ -131,11 +132,19 @@
             <template v-else>
                 <div id="objects" :data-model="cfg.modelName" class="flex grid-gap-15" v-if="objectsPage.length">
                     <component
-                        :is="RowComponent" v-for="obj in objectsPage" :key="obj.id" :object="obj" :filters="filters"
+                        :is="RowComponent" v-for="obj in objectsPage" :key="obj.pk" :object="obj" :filters="filters"
                         :labels="labels" :cfg="cfg"
-                        @detail="showDetail" @edit="edit" :config="config"
-                        @add-filter="addFilter" @tag-edit="tagEdit=$event" :object-actions="ObjectActions"
-                    ></component>
+                        @detail="showDetail(obj.pk)" @edit="edit" :config="config"
+                        @add-filter="addFilter" @tag-edit="tagEdit=obj.pk" :object-actions="ObjectActions"
+                    >
+                        <template #actions>
+                            <component
+                                :is="ObjectActions" @tag-edit="tagEdit=obj.pk" @edit="edit"
+                                :cfg="cfg" :object="obj" type="tile"
+                                @detail="showDetail(obj.pk)"
+                            />
+                        </template>
+                    </component>
                 </div>
                 <q-banner v-else-if="init" class="bg-sx-gray q-ma-md">
                     <template #avatar>
@@ -165,11 +174,11 @@
                         </dialog-header>
                         <q-card-section>
                             <component :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy" @update:config="configCopy=$event">
-                                <template #buttons>
+                                <template #actions>
                                     <div class="flex">
                                         <component
-                                            :is="ObjectActions" @tag-edit="tagEdit=$event" @edit="edit"
-                                            :cfg="cfg" :object="detailCfg.object" no-expand type="header"
+                                            :is="ObjectActions" @tag-edit="tagEdit=detailCfg.object.pk" @edit="edit"
+                                            :cfg="cfg" :object="detailCfg.object" no-expand type="detail"
                                             class="q-gutter-xs q-mr-xs"
                                         />
                                         <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" />
@@ -315,7 +324,7 @@
         props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate"],
         setup(props){
             const {cfg, BaseTemplate} = toRefs(props);
-            const table = ref(cfg.value.table);
+            const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records, ids
@@ -375,7 +384,7 @@
             const EditComponent = bcfg.getComponent('edit');
 
             const tableCells = {};
-            for(const f of cfg.value.tableFields){
+            for(const f of cfg.value.table.fields){
                 if(f.component){
                     tableCells[f.name] = bcfg.getTableCol(f.component);
                 }
@@ -673,7 +682,7 @@
             },
             colComponentAttrs(){
                 const res = {};
-                for(const f of this.cfg.tableFields){
+                for(const f of this.cfg.table.fields){
                     if(f.componentAttrs){
                         res[f.name] = f.componentAttrs
                     }
@@ -682,9 +691,9 @@
             },
             tableCols(){
                 const res = [
-                    this.cfg.tableIdCol,
+                    this.cfg.table.idCol,
                 ];
-                for(const f of this.cfg.tableFields){
+                for(const f of this.cfg.table.fields){
                     let label = f, name, filter;
                     let key = f;
 
@@ -729,7 +738,9 @@
                     res.push(col);
                 }
 
-                res.push({
+
+                const pos = this.cfg.table.actionsPosition ? 'unshift' : 'push';
+                res[pos]({
                     label: "",
                     name: "actions",
                     field: "action",

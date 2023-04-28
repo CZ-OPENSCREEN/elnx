@@ -185,7 +185,7 @@
                 if(post){
                     post(this.filter);
                     if(idf && this.filter.sortMap){
-                        this.$emit("sort", this.filter);
+                        this.$emit("sort", this.filter, this.sortOrder);
                     }
                     else{
                         this.$emit("updateFilter", this.filter, {});
