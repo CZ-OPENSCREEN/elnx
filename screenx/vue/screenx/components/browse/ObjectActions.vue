@@ -1,18 +1,21 @@
 <template>
     <div>
-        <slot :btnCfg="{...btnCfg}"></slot>
-
-       <!--  <q-btn v-if="cfg.tags" :icon="`fa${type == 'table' ? 'r' : 's'} fa-tag`" v-bind="btnCfg" @click="$emit('tagEdit', object.pk)">
-            <q-tooltip>Edit tags</q-tooltip>
+        <q-btn  v-if="menuItems.length" icon="fa fa-ellipsis-v" flat dense size="xs">
+            <q-menu>
+                <q-list>
+                    <q-item v-for="mi in menuItems" clickable v-bind="mi.cfg">
+                        <q-item-section avatar>
+                            <q-icon :name="mi.icon"></q-icon>
+                        </q-item-section>
+                        <q-item-section>{{mi.label}}</q-item-section>
+                    </q-item>
+                    <slot name="menu"></slot>
+                </q-list>
+            </q-menu>
         </q-btn>
-        <q-btn v-if="cfg.editObject && cfg.permissions.change" v-bind="editCfg" icon="fa fa-edit">
-            <q-tooltip>Edit</q-tooltip>
-        </q-btn>
-        <q-btn v-if="cfg.expandObject && !noExpand" v-bind="btnCfg" icon="fa fa-expand-alt" @click="$emit('detail', object.pk)">
-            <q-tooltip>View detail</q-tooltip>
-        </q-btn> -->
 
-        <q-btn v-for="btn in buttons" v-bind="{...btn.btnCfg, ...btn.cfg}" :icon="btn.icon">
+        <slot name="buttons" :btnCfg="{...btnCfg}"></slot>
+        <q-btn v-for="btn in buttons" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
             <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
     </div>
@@ -29,19 +32,27 @@ export default {
             type: String,
             default: "tile",
         },
-        forceRedirect: {
-            type: Boolean,
-            defaul: false,
-        },
         noExpand: {
             type: Boolean,
             default: false,
         },
-        addButtons: Array,
+        extraActions: Array,
+        menu: {
+            type: Boolean,
+            default: false,
+        },
+        menuExempt: {
+            type: Array,
+            default: [],
+        },
+        forceRedirect: { // always redirect to edit page(s) e.g. in case of standalone detail page
+            type: Boolean,
+            defaul: false,
+        }
     },
     emits: ["edit", "detail", "tagEdit"],
-    setup(props, {emit}){
-        const {cfg, object, type, forceRedirect, noExpand, addButtons} = toRefs(props);
+    setup(props, {emit, attrs}){
+        const {cfg, object, type, noExpand, extraActions, menu, menuExempt, forceRedirect} = toRefs(props);
         const btnCfg = computed(function(){
             switch(type.value){
                 case "table":
@@ -57,39 +68,28 @@ export default {
                         flat: true,
                         dense: true,
                     }
+                case "detail":
+                    // nada
+                    break;
             }
 
             return {
                 color: "primary",
             }
         });
-        const editCfg = computed(function(){
-            // const ret = {...btnCfg.value};
-            if(cfg.value.addRedirect || forceRedirect.value){
-                ret.type = "a";
-                ret.href = cfg.value.urls.edit.replace('0000', object.value[cfg.value.tableIdCol.field]);
-            }
-            else{
-                ret.onClick = ()=>{
-                    this.$emit("edit", this.object.pk);
-                }
-            }
-            return ret;
-        });
 
         const editBtn = {
             name: "edit",
             label: "Edit",
             icon: "fa fa-edit",
-            btnCfg: btnCfg.value,
             filter(){
                 return cfg.value.editObject && cfg.value.permissions.change;
             }
         };
         const editBtnCfg = {};
         if(cfg.value.addRedirect || forceRedirect.value){
-                editBtnCfg.type = "a";
-                editBtnCfg.href = cfg.value.urls.edit.replace('0000', object.value[cfg.value.tableIdCol.field]);
+            editBtnCfg.type = "a";
+            editBtnCfg.href = cfg.value.urls.edit.replace('0000', object.value[cfg.value.table.idCol.field]);
         }
         else{
             editBtnCfg.onClick = ()=>{
@@ -98,15 +98,14 @@ export default {
         }
         editBtn.cfg = editBtnCfg;
 
-        const defaultButtons = ref([
+        const defaultActions = ref([
             {
                 name: "tags",
                 label: "Edit tags",
                 icon: `fa${type.value == 'table' ? 'r' : 's'} fa-tag`,
-                btnCfg: btnCfg.value,
                 cfg: {
                     onClick(){
-                        emit('tagEdit', object.value.pk);
+                        emit('tagEdit');
                     }
                 },
                 filter(){
@@ -118,10 +117,9 @@ export default {
                 name: "expand",
                 label: "View detail",
                 icon: "fa fa-expand-alt",
-                btnCfg: btnCfg.value,
                 cfg: {
                     onClick(){
-                        emit('detail', object.pk);
+                        emit('detail');
                     }
                 },
                 filter(){
@@ -130,19 +128,39 @@ export default {
             },
         ]);
 
+        const mes = computed(function(){
+            return new Set(menuExempt.value);
+        });
+
         const buttons = computed(function(){
             const res = [];
-            for(const db of [...defaultButtons.value, ...(addButtons.value || [])]){
-                if(!db.filter || db.filter()){
-                    res.push(db);
+            for(const act of [...(extraActions.value || []), ...defaultActions.value]){
+                if(menu.value && !mes.value.has(act.name)){
+                    continue;
+                }
+                if(!act.filter || act.filter()){
+                    res.push(act);
                 }
             }
             return res;
 
         });
 
+        const menuItems = computed(function(){
+            const res = [];
+            if(menu.value){
+                for(const act of [...(extraActions.value || []), ...defaultActions.value]){
+                    if(mes.value.has(act.name) || (act.filter && !act.filter())){
+                        continue;
+                    }
+                    res.push(act)
+                }
+            }
+            return res;
+        });
+
         return {
-            buttons, btnCfg
+            buttons, btnCfg, menuItems
         }
     },
 }
