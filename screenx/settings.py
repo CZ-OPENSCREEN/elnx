@@ -54,7 +54,7 @@ INSTALLED_APPS = [
     'ontology',
     'rest_framework',
     'django_filters',
-    'ontodemo',
+    # 'ontodemo',
     'screenx_migrate',
     'ModelTracker',
 ]
