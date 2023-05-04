@@ -2,8 +2,8 @@ import pyotp
 import datetime
 
 from django.utils import timezone
-from django.views.generic import View
-from django.http import JsonResponse
+# from django.views.generic import View
+from django.http import JsonResponse, HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
 from django.conf import settings
@@ -22,7 +22,16 @@ from .views import ScreenxView
 User = get_user_model()
 
 
-class Login(View):
+class Login(ScreenxView):
+
+    app = "simpleForm"
+
+    def init_data(self):
+        ret = super().init_data()
+        ret["component"] = "login"
+        ret["label"] = "ScreenX login"
+        # ret["defaultRedirect"] = "/"
+        return ret
 
     def post(self, req):
         username = req.POST["username"]
@@ -78,6 +87,12 @@ class Login(View):
         })
 
     def get(self, req):
+        if req.user.is_authenticated:
+            return HttpResponseRedirect("/")
+        return super().get(req)
+
+    @classmethod
+    def logout(cls, req):
         logout(req)
         return JsonResponse({
             "status": True,

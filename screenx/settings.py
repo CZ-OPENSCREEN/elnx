@@ -115,7 +115,7 @@ AUTH_USER_MODEL = 'screenx.User'
 
 AUTHENTICATION_BACKENDS = [
     'screenx.auth_backends.ScreenxModelBackend',
-    'screenx.auth_backends.PasswordlessAuthBackend',
+    # 'screenx.auth_backends.PasswordlessAuthBackend',
 ]
 
 # Password validation
@@ -239,5 +239,7 @@ HTML_HEAD = [
         "tag": "meta", "attrs": {"name": "theme-color", "content": "#ffffff"}
     }
 ]
+
+ACCOUNT_ACTIVATION_DAYS = 30
 
 SITE_TITLE = "ScreenX"

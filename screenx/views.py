@@ -21,6 +21,7 @@ from taggit import models as tg_models
 from . import models as screenx_models
 from .base import ScreenxView
 from . import utils
+from . import views_users
 
 
 User = get_user_model()
@@ -458,3 +459,25 @@ class SettingsView(View):
             )
         except screenx_models.UserSetting.DoesNotExist:
             return JsonResponse({})
+
+
+class ActivateView(views_users.ScreenxActivationView):
+
+    app = "simpleForm"
+
+    def init_data(self):
+        ret = super().init_data()
+        ret["component"] = "activate"
+        ret["label"] = "Activate user"
+        return ret
+
+
+class InviteView(views_users.ScreenxInviteView):
+
+    app = "simpleForm"
+
+    def init_data(self):
+        ret = super().init_data()
+        ret["component"] = "invite"
+        ret["label"] = "invite user"
+        return ret
