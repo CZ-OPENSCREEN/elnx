@@ -115,7 +115,7 @@ AUTH_USER_MODEL = 'screenx.User'
 
 AUTHENTICATION_BACKENDS = [
     'screenx.auth_backends.ScreenxModelBackend',
-    # 'screenx.auth_backends.PasswordlessAuthBackend',
+    'screenx.auth_backends.PasswordlessAuthBackend',
 ]
 
 # Password validation
