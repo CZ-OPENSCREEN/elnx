@@ -240,4 +240,6 @@ HTML_HEAD = [
     }
 ]
 
+ACCOUNT_ACTIVATION_DAYS = 30
+
 SITE_TITLE = "ScreenX"
