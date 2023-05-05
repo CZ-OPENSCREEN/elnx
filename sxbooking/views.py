@@ -109,7 +109,7 @@ class BookingActions(View):
     def mail_clash_report(self, bookings):
         clash_report = defaultdict(list)
         for obj in bookings:
-            avail, pclash = check_device_available(
+            avail, pclash, npclash = check_device_available(
                 obj.device or obj.group, obj.booked_from, obj.booked_to,
                 {"pk": obj.pk}, user=obj.user
             )
@@ -295,29 +295,19 @@ class BookingActions(View):
 
     def post(self, req, *args, **kwargs):
         forms = []
-        # group_ids = []
-        # device_ids = []
         tz = req.POST.get("timezone")
         if tz:
             self.set_tz(tz)
 
         clash_approve_needed = False
         passable_clashes = []
-        # for t in ["group", "device"]:
         device_ids = set()
         device_parents = set()
         for i in req.POST.get("device").split(","):
             if i:
                 fd = MultiValueDict({**req.POST, "device": [i]})
-                # device_ids.add(i)
-                # attrs = {}
-                # if t == "group":
-                #     group_ids.append(i)
-                # else:
-                #     attrs["group_ids"] = group_ids
                 parent_child_error = False
                 did, pdid = Device.objects.values_list("pk", "parent_id").get(pk=i)
-                # parent_child_error = did in device_ids or pdid in device_ids
                 parent_child_error = pdid in device_ids or did in device_parents
                 device_ids.add(did)
                 if pdid:
@@ -328,10 +318,6 @@ class BookingActions(View):
                     parent_child_error=parent_child_error
                 )
                 if form.is_valid():
-                    # device = form.device
-                    # devices.append(device.pk)
-                    # if device.parent_id:
-                    #     parents.add(device.parent_id)
                     passable_clashes.extend(form.passable_clash)
                     forms.append(form)
                     clash_approve_needed = clash_approve_needed or form.clash_approval_needed
@@ -340,6 +326,7 @@ class BookingActions(View):
                 else:
                     return JsonResponse({
                         "form": ScreenxSerializer(form).get_result(),
+                        "clashes": getattr(form, "not_passable_clash", []),
                         "status": False,
                     })
         if clash_approve_needed:
@@ -389,7 +376,7 @@ class BookingActions(View):
             self.mail_clash_report(all_objs)
         elif bt is DeviceBooking.BookingTypes.F:
             for obj in all_objs:
-                p, clashes = check_device_available(
+                p, clashes, npclash = check_device_available(
                     obj.device or obj.group, obj.booked_from, obj.booked_to,
                     exclude={"pk": obj.pk},
                     user=obj.user, pass_all=True
@@ -467,6 +454,7 @@ class BookingActions(View):
         created_field = DeviceBooking._meta.get_field("modified")
         created_field.auto_now = False
         now = timezone.now()
+        is_booking = DeviceBooking.BookingTypes(booking.type) is DeviceBooking.BookingTypes.B
         if repeat == "this":
             # if deleting parent event of repeating event
             # we have to set new parent for rest of the events
@@ -479,34 +467,41 @@ class BookingActions(View):
                     DeviceBooking.objects.filter(parent=booking.parent).exclude(
                         pk=booking.pk
                     ).update(parent=new_parent, modified=now)
-            # booking.delete()
-            booking.rejected = True
-            booking.modified = now
-            booking.save()
-        elif repeat == "follow":
-            # booking.delete()
-            booking.rejected = True
-            booking.modified = now
-            booking.save()
-            if booking.parent_id:
-
-                # DeviceBooking.objects.filter(
-                #     parent_id=booking.parent_id, booked_from__gt=booking.booked_from
-                # ).delete()
-                DeviceBooking.objects.filter(
-                    parent_id=booking.parent_id, booked_from__gt=booking.booked_from
-                ).update(rejected=True, modified=now)
-
-        elif repeat == "all":
-            # booking.parent.delete()
-            if booking.parent_id:
-                DeviceBooking.objects.filter(parent_id=booking.parent_id).update(
-                    rejected=True, modified=now
-                )
-            else:
+            if is_booking:
                 booking.rejected = True
                 booking.modified = now
                 booking.save()
+            else:
+                booking.delete()
+        elif repeat == "follow":
+            if is_booking:
+                booking.rejected = True
+                booking.modified = now
+                booking.save()
+            else:
+                booking.delete()
+            if booking.parent_id:
+                if is_booking:
+                    DeviceBooking.objects.filter(
+                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                    ).update(rejected=True, modified=now)
+                else:
+                    DeviceBooking.objects.filter(
+                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                    ).delete()
+
+        elif repeat == "all":
+            if is_booking:
+                if booking.parent_id:
+                    DeviceBooking.objects.filter(parent_id=booking.parent_id).update(
+                        rejected=True, modified=now
+                    )
+                else:
+                    booking.rejected = True
+                    booking.modified = now
+                    booking.save()
+            else:
+                booking.parent.delete()
         created_field.auto_now = True
         return JsonResponse({
             "status": True,
