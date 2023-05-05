@@ -43,7 +43,7 @@ export default {
         },
         menuExempt: {
             type: Array,
-            default: [],
+            default: ["expand"],
         },
         forceRedirect: { // always redirect to edit page(s) e.g. in case of standalone detail page
             type: Boolean,

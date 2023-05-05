@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, login, models as auth_models
+from django.contrib.auth import authenticate, login, models as auth_models, get_user_model
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin, GroupAdmin
 from . import models
@@ -8,6 +8,8 @@ from django.utils.translation import gettext_lazy as _
 from django.urls import path
 from django.urls import reverse
 from django.http import HttpResponseRedirect
+
+User = get_user_model()
 
 
 class ScreenxAdminSite(admin.AdminSite):

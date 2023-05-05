@@ -284,7 +284,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     view_switch = True  # allow switch view in browse between table / tiles
     table = False  # whether to use table view by default
     table_fields_exclude = None
-    table_actions_position = False  # True = first item; False = last item
+    table_actions_position = True  # True = first item; False = last item
 
     # Class for object add / edit, a child of EditViewBase
     # will be auto-generated if not set
