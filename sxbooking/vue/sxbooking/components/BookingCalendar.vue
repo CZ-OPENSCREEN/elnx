@@ -130,8 +130,8 @@
                                 <q-chip
                                     :color="eventColor(event)" text-color="white"
                                     @click="modifyEvent(event)"
-                                    v-bind="event.attrs"
-                                    :clickable="event.event.type != 'groupSpan'"
+                                    v-bind="event.attrs" clickable
+                                    v-if="event.event.type != 'groupSpan'"
                                 >
                                     <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
                                     <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">

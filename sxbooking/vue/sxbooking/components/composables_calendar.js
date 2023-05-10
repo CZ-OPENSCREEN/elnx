@@ -136,8 +136,8 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
     });
 
     function _repPeriodLabel(val, dayVal){
-        const res = repPeriodLabel(val,dayVal);
-        return res || period2label[val];
+        const res = repPeriodLabel(val, dayVal);
+        return res || period2label.value[val];
     }
 
     const periodOptions = computed(function(){
