@@ -181,7 +181,7 @@
                                             :cfg="cfg" :object="detailCfg.object" no-expand type="detail"
                                             class="q-gutter-xs q-mr-xs"
                                         />
-                                        <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" />
+                                        <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" :object="detailCfg.object" />
                                     </div>
                                     
                                 </template>
