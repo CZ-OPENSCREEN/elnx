@@ -378,6 +378,9 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     }
 
     async function confirmBooking(){
+        if(!(await bookingFormEl.value.validate())){
+            return;
+        }
         if(data.value.id && data.value.repeat){
             const {date, start, duration, period: cPeriod, repetitions: cRep} = currentEdit.event;
             const fr = `${date} ${start}`;

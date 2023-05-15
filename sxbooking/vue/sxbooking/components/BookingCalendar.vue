@@ -163,7 +163,7 @@
                 <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
                 <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
-                    <form ref="bookingFormEl" @submit.prevent="confirmBooking">
+                    <q-form ref="bookingFormEl" @submit.prevent="confirmBooking">
                         <input v-bind="fields.clash_approve">
                         <div class="flex items-center">
                             <!-- <q-btn label="Change user" dense @click="changeUser=!changeUser" flat v-if="permissions.change_user" class="q-mr-md"></q-btn> -->
@@ -264,7 +264,7 @@
                             </div>
                             <div v-else></div>
                         </div>
-                    </form>
+                    </q-form>
                 </q-card-section>
             </q-card>
         </q-dialog>
