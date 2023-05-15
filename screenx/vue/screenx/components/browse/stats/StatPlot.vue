@@ -105,32 +105,60 @@ export default {
         async function getFilter() {
             const chs = [];
 
-            const res = await axios.get(stat.value.modelAutocomplete, {
-                params: {
-                    model: stat.value.model,
-                    q: "__GET__",
-                    get_all: true
-                }
-            });
+            if (stat.value.modelAutocomplete) {
+                const res = await axios.get(stat.value.modelAutocomplete, {
+                    params: {
+                        model: stat.value.model,
+                        q: "__GET__",
+                        get_all: true
+                    }
+                });
 
-            if (res.data) {
-                for (const obj of res.data.results) {
-                    chs.push({
-                        label: obj._label,
-                        value: obj.pk,
-                    });
+                if (res.data) {
+                    for (const obj of res.data.results) {
+                        chs.push({
+                            label: obj._label,
+                            value: obj.pk,
+                        });
+                    }
                 }
-            }
+                const promises = [];
+                for (const choice of chs) {
+                    promises.push(
+                        getBitset(stat.value.filter, [choice.value]).then((res) => {
+                            choice.ids = getQueryIds(res.bfp)
+                        })
+                    );
+                }
+                await Promise.all(promises);
 
-            const promises = [];
-            for (const choice of chs) {
-                promises.push(
-                    getBitset(stat.value.name, [choice.value]).then((res) => {
-                        choice.ids = getQueryIds(res.bfp)
-                    })
+            } else if (stat.value.model == "boolean") {
+                chs.push(
+                    {
+                        label: "True",
+                        value: true,
+                    }
                 );
+                chs.push(
+                    {
+                        label: "False",
+                        value: false,
+                    }
+                );
+                const promises = [];
+                for (const choice of chs) {
+                    promises.push(
+                        getBitset(stat.value.filter, choice.value).then((res) => {
+                            choice.ids = getQueryIds(res.bfp)
+                        })
+                    );
+                }
+                await Promise.all(promises);
+            } else {
+                throw Error("Unknown filter type");
             }
-            await Promise.all(promises);
+
+
             return chs;
         }
 

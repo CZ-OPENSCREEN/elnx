@@ -10,7 +10,7 @@
                    :ids="ids"
             />
             <histogram
-                    v-if="stat.type == 'histogram'"
+                    v-else-if="stat.type == 'histogram'"
                     :stat="stat"
                     :active-set="sActiveIds"
                     :cfg="cfg"

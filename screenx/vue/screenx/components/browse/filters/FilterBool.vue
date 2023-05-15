@@ -21,7 +21,7 @@
                 }
                 return res;
             });
-            value.value = filter.value.value.value
+
             watch(pvalue, function(val){
                 emit("eval",
                     val === null ? null : {
@@ -29,6 +29,8 @@
                     }
                 )
             });
+
+            value.value = filter.value.value?filter.value.value:true;
 
             return {value}
 
