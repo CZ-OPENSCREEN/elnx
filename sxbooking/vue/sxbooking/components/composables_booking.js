@@ -316,7 +316,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             data.value.clash_approve = true;
             await nextTick()
         }
-        const fd = new FormData(bookingFormEl.value);
+        const fd = new FormData(bookingFormEl.value.$el);
         if(repeating){
             fd.set("repeating", repeating);
         }
