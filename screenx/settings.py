@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'sxcurves.apps.SxcurvesConfig',
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
+    'sxactivity',
     'ontology',
     'rest_framework',
     'django_filters',
