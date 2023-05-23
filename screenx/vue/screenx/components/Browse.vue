@@ -74,11 +74,12 @@
                 </div>
             </div>
             <statistic-component
-                v-if="statsOn"
+                v-if="statsOn && filterList.length > 0"
                 :activeIds="queryIds"
                 :statFields="statsFields"
                 :cfg="cfg"
                 :ids="ids"
+                :filters="filterList"
             />
             <q-table
                 v-else-if="table"

@@ -1,22 +1,20 @@
 <template>
     <q-list bordered>
-        <template v-for="(stat, index) in statFields" :key="index">
-            <stat-plot
-                   v-if="stat.filter"
-                   :stat="stat"
-                   :active-set="sActiveIds"
-                   :cfg="cfg"
-                   :all-set="sIds"
-                   :ids="ids"
-            />
-            <histogram
-                    v-else-if="stat.type == 'histogram'"
-                    :stat="stat"
-                    :active-set="sActiveIds"
-                    :cfg="cfg"
-                    :all-set="sIds"
-                    :ids="ids"
-            />
+        <template
+            v-for="(field, index) in fields" :key="index"
+        >
+            <q-expansion-item
+                expand-separator
+                :label="field.label"
+                class="full-width"
+                v-model="field.expanded"
+            >
+                <q-card>
+                    <q-card-section class="full-width" v-if="field.expanded">
+                        <component :is="field.component" v-bind="field.props" />
+                    </q-card-section>
+                </q-card>
+            </q-expansion-item>
             <q-separator />
         </template>
     </q-list>
@@ -26,6 +24,7 @@
     .object {
         /*margin-left: 1.5rem;*/
     }
+
 </style>
 
 <script>
@@ -40,15 +39,16 @@ import Histogram from "/src/screenx/components/browse/stats/Histogram";
 
 export default {
     name: "StatisticComponent",
-    components: {StatPlot, Histogram},
+    // components: {StatPlot, Histogram},
     props: [
         "activeIds",
         "statFields",
         "cfg",
         "ids",
+        "filters",
     ],
     setup(props) {
-        const {cfg, activeIds, statFields, ids} = toRefs(props);
+        const {cfg, activeIds, statFields, ids, filters} = toRefs(props);
         const sActiveIds = computed(() => {
             return new Set(activeIds.value)
         });
@@ -56,7 +56,7 @@ export default {
         const sIds = computed(() => {
             return new Set(ids.value)
         });
-        const filters = ref({});
+        // const filters = ref({});
 
         function intersection(mySet1, mySet2) {
           const intersection = new Set();
@@ -68,30 +68,31 @@ export default {
           return intersection;
         }
 
-        async function updateFilters() {
-            const res = await axios.get(`${cfg.value.urls.getFilters}`, {
-                });
-            for (const filter of res.data.filters) {
-                filters.value[filter.name] = filter;
+        const filterMap = computed(function(){
+            const res = new Map();
+            for (const filter of filters.value) {
+                res.set(filter.name, filter);
             }
-            for (const index in statFields.value) {
-                let sf = statFields.value[index];
-                if (sf.filter && sf.filter in filters.value) {
-                    sf = {...filters.value[sf.filter], ...sf}
-                    statFields.value[index] = sf;
-                    sf.choices = [];
-                    getFilter(sf.filter).then((res) => {
-                        sf.choices = res.choices;
-                    });
-                }
+            return res;
+        });
+
+        for(const index in statFields.value) {
+            let sf = statFields.value[index];
+            if(sf.filter && filterMap.value.has(sf.filter)){
+                sf = {...filterMap.value.get(sf.filter), ...sf};
+                statFields.value[index] = sf;
+                sf.choices = [];
+                getFilter(sf.filter).then((res) => {
+                    sf.choices = res.choices;
+                });
             }
         }
 
         async function getBitset(filtername, value) {
             const params = qs.stringify({
-                            "params": JSON.stringify({value: value}),
-                            "csrfmiddlewaretoken": Cookies.get("csrftoken"),
-                        });
+                "params": JSON.stringify({value: value}),
+                "csrfmiddlewaretoken": Cookies.get("csrftoken"),
+            });
             const res = await axios.post(`${cfg.value.urls.filter.replace("0000", filtername)}`, params);
             const bfp = new BitSet(res.data.bfp);
             return {"bfp": bfp};
@@ -111,11 +112,10 @@ export default {
             return q;
         }
 
-        async function getFilter(filter) {
-
+        async function getFilter(filter){
             const choices = [];
 
-            if (filter.type === "select") {
+            if(filter.type === "select"){
                 const res = await axios.get(filter.modelAutocomplete, {
                     params: {
                         model: filter.model,
@@ -146,29 +146,42 @@ export default {
             return {choices};
         }
 
-        const numbers = computed(() => {
-            const res = {};
-            console.log(Object.keys(filters.value));
-            for (const filtername of Object.keys(filters.value)) {
-                const filter = filters.value[filtername];
-                res[filtername] =  {label: filter.label, choices: []};
-                for (const choice of filter.choices) {
-                    //console.log(choice.ids);
-                    res[filtername].choices.push({label: choice.label, ids: intersection(choice.ids, sActiveIds.value)});
-                }
-            }
-            return res;
-        });
+        const expanded = ref(statFields.value.map(f=>false));
 
-        onMounted(() => {
+        const fields = [];
+        for(const sf of statFields.value){
+            fields.push({
+                stat: sf,
+                label: computed(function(){
+                    return sf.label || sf.name || 'UNNAMED';
+                }),
+                component: computed(function(){
+                    if(sf.filter){
+                        return StatPlot;
+                    }
+                    else if(sf.type == "histogram"){
+                        return Histogram;
+                    }
+                }),
+                props: {
+                    stat: sf,
+                    activeSet: sActiveIds,
+                    cfg: cfg,
+                    allSet: sIds,
+                    ids: ids,
+                },
+                expanded: false,
+            });
+        }
 
-        });
-
-        return {filters, updateFilters, getFilter, getQueryIds, intersection, sActiveIds, numbers, sIds};
+        return {
+            filters, /*updateFilters, */getFilter, getQueryIds, intersection, sActiveIds, sIds, expanded,
+            fields: ref(fields),
+        };
     },
-    async mounted() {
-        window.sc = this;
-        await this.updateFilters();
-    }
+    // async mounted() {
+    //     window.sc = this;
+    //     await this.updateFilters();
+    // }
 }
 </script>

@@ -1,5 +1,8 @@
 <template>
-    <div>
+    <div class="plot-section">
+        <e-charts :option="options" v-if="options !== null"></e-charts>
+    </div>
+    <!-- <div>
         <q-expansion-item
             expand-separator
             :label="name"
@@ -10,13 +13,10 @@
         >
             <q-card>
                 <q-card-section class="full-width">
-                    <div  class="plot-section">
-                        <e-charts :option="options" v-if="expanded"></e-charts>
-                    </div>
                 </q-card-section>
             </q-card>
         </q-expansion-item>
-    </div>
+    </div> -->
 
 </template>
 
@@ -62,7 +62,7 @@ import {ref, toRefs, onMounted, computed} from "vue";
 import axios from "axios";
 
 export default {
-    name: "StatPlot",
+    name: "StatHistogram",
     props: ["stat", "activeSet", "cfg", "allSet", "ids"],
     components: {ECharts},
     setup(props) {
@@ -72,24 +72,27 @@ export default {
         const loaded = ref(false);
         const data = ref([]);
 
-        const name = computed(()=>{
-            return stat.value?.name || stat.value?.filter || "UNNAMED";
-        })
+        // const name = computed(()=>{
+        //     return stat.value?.name || stat.value?.filter || "UNNAMED";
+        // })
 
 
-        function intersection(mySet1, mySet2) {
-          const intersection = new Set();
-          for (const x of mySet1) {
-              if (mySet2.has(x)) {
-                  intersection.add(x);
-              }
-          }
-          return intersection;
-        }
+        // function intersection(mySet1, mySet2) {
+        //   const intersection = new Set();
+        //   for (const x of mySet1) {
+        //       if (mySet2.has(x)) {
+        //           intersection.add(x);
+        //       }
+        //   }
+        //   return intersection;
+        // }
 
         const numbers = computed(() => {
             const d = [];
-            for (const idx in ids.value) {
+            if(data.value.length == 0){
+                return d;
+            }
+            for(const idx in ids.value){
                 if (activeSet.value.has(ids.value[idx])) {
                     d.push(data.value[idx]);
                 }
@@ -99,10 +102,16 @@ export default {
         });
 
         const bins = computed(() => {
-           return ecStat.histogram(numbers.value);
+            if(numbers.value.length > 0) {
+                return ecStat.histogram(numbers.value);
+            }
+           return null;
         });
 
         const options = computed(()=>{
+            if(bins.value === null){
+                return null;
+            }
             return {
               /*title: {
               },*/
@@ -147,15 +156,22 @@ export default {
             }
         });
 
-        async function open() {
-            if (!loaded.value) {
-                const res = await axios.get(stat.value.url);
-                data.value = res.data.data;
-                loaded.value = true;
-            }
-        }
+        // async function open() {
+        //     if (!loaded.value) {
+        //         const res = await axios.get(stat.value.url);
+        //         data.value = res.data.data;
+        //         loaded.value = true;
+        //     }
+        // }
 
-        return {name, data, expanded, numbers, options, loaded, open, ecStat};
+        axios.get(stat.value.url).then(function(res){
+            data.value = res.data.data;
+        });
+
+        return {
+            data, expanded, numbers, options, loaded, open, ecStat,
+            // name,
+        };
     },
     mounted() {
         window.sp = this;

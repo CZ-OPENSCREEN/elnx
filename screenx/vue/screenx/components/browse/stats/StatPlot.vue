@@ -1,4 +1,8 @@
 <template>
+    <div class="plot-section">
+        <e-charts :option="options" v-if="options !== null"></e-charts>
+    </div>
+    <!-- 
     <div>
         <q-expansion-item
             expand-separator
@@ -8,15 +12,12 @@
             @after-show="expanded=true"
             @hide="expanded=false"
         >
-            <q-card>
+            <q-card v-if="">
                 <q-card-section class="full-width">
-                    <div  class="plot-section">
-                        <e-charts :option="options" v-if="expanded"></e-charts>
-                    </div>
                 </q-card-section>
             </q-card>
         </q-expansion-item>
-    </div>
+    </div> -->
 
 </template>
 
@@ -30,6 +31,8 @@
 </style>
 
 <script>
+import { EnhancedSet as ESet } from '@datastructures-js/set';
+
 import ECharts from 'vue-echarts'
 import { use } from "echarts/core"
 
@@ -68,6 +71,9 @@ export default {
     setup(props) {
 
         const {stat, activeSet, cfg, allSet, ids} = toRefs(props);
+        const activeESet = computed(function(){
+            return new ESet([...activeSet.value]);
+        })
         const expanded = ref(false);
         const loaded = ref(false);
         const choices = ref([]);
@@ -169,15 +175,15 @@ export default {
             });
         }
 
-        function intersection(mySet1, mySet2) {
-          const intersection = new Set();
-          for (const x of mySet1) {
-              if (mySet2.has(x)) {
-                  intersection.add(x);
-              }
-          }
-          return intersection;
-        }
+        // function intersection(mySet1, mySet2) {
+        //   const intersection = new Set();
+        //   for (const x of mySet1) {
+        //       if (mySet2.has(x)) {
+        //           intersection.add(x);
+        //       }
+        //   }
+        //   return intersection;
+        // }
 
         const numbers = computed(() => {
             const chs = [];
@@ -185,18 +191,23 @@ export default {
             for (const choice of choices.value) {
 
                 if (choice.ids) {
-                    chs.push(intersection(choice.ids, activeSet.value));
+                    // chs.push(intersection(choice.ids, activeSet.value));
+                    chs.push(choice.ids.intersect())
                 } else {
-                    chs.push(new Set());
+                    chs.push(new ESet());
                 }
             }
             return chs;
         });
 
         const options = computed(()=>{
+            if(choices.value.length == 0){
+                return null;
+            }
             const values = [];
             for (const choice of choices.value) {
-                const inter = intersection(choice.ids, activeSet.value).size
+                // const inter = intersection(choice.ids, activeESet.value).size
+                const inter = new ESet(choice.ids).intersect(activeESet.value).size;
                 if (inter > 0) {
                     values.push({
                         value: inter,
@@ -235,12 +246,14 @@ export default {
             }
         });
 
-        async function open() {
-            if (!loaded.value) {
-                await getChoices();
-                loaded.value = true;
-            }
-        }
+        // async function open() {
+        //     if (!loaded.value) {
+        //         await getChoices();
+        //         loaded.value = true;
+        //     }
+        // }
+
+        getChoices();
 
         return {name, choices, expanded, numbers, options, loaded, open, getChoices, getFilter};
     },
