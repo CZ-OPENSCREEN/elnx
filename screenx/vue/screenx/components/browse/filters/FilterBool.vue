@@ -1,7 +1,7 @@
 <template>
     <div>
-        <q-toggle toggle-indeterminate v-if="filter.explicit" v-model="value"></q-toggle>
-        <q-toggle v-else v-model="value"></q-toggle>
+        <q-toggle toggle-indeterminate v-if="filter.explicit" v-model="pvalue"></q-toggle>
+        <q-toggle v-else v-model="pvalue"></q-toggle>
     </div>
 </template>
 
@@ -14,12 +14,20 @@
         setup(props, {emit}){
             const {filter} = toRefs(props);
             const value = ref(null);
-            const pvalue = computed(function(){
-                let res = value.value;
-                if(res !== null && res.constructor === String){
-                    res = res.toLowerCase() == 'true' ? true : false;
+            const pvalue = computed({
+                get(){
+                    let res = value.value;
+                    if(res == null || res == undefined){
+                        res = null;
+                    }
+                    else if(res.constructor === String){
+                        res = res.toLowerCase() == 'true' ? true : false;
+                    }
+                    return res;
+                },
+                set(val){
+                    value.value = val;
                 }
-                return res;
             });
             value.value = filter.value.value ? filter.value.value.value : null;
             watch(pvalue, function(val){
@@ -30,7 +38,7 @@
                 )
             });
 
-            return {value}
+            return {pvalue}
 
         },
     }

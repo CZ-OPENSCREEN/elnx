@@ -130,8 +130,8 @@
                                 <q-chip
                                     :color="eventColor(event)" text-color="white"
                                     @click="modifyEvent(event)"
-                                    v-bind="event.attrs"
-                                    :clickable="event.event.type != 'groupSpan'"
+                                    v-bind="event.attrs" clickable
+                                    v-if="event.event.type != 'groupSpan'"
                                 >
                                     <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.userid == userId"></q-avatar>
                                     <q-avatar v-if="event.event.room_restriction" icon="fa fa-exclamation-triangle" class="text-warning">
@@ -163,7 +163,7 @@
                 <!-- <dialog-header>Book {{currentResource}} on {{new Date(bookingData.booked_from).toDateString()}}</dialog-header> -->
                 <dialog-header>{{bookingData.id ? 'Modify' : 'Create'}} booking</dialog-header>
                 <q-card-section>
-                    <form ref="bookingFormEl" @submit.prevent="confirmBooking">
+                    <q-form ref="bookingFormEl" @submit.prevent="confirmBooking">
                         <input v-bind="fields.clash_approve">
                         <div class="flex items-center">
                             <!-- <q-btn label="Change user" dense @click="changeUser=!changeUser" flat v-if="permissions.change_user" class="q-mr-md"></q-btn> -->
@@ -264,7 +264,7 @@
                             </div>
                             <div v-else></div>
                         </div>
-                    </form>
+                    </q-form>
                 </q-card-section>
             </q-card>
         </q-dialog>

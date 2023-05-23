@@ -316,7 +316,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             data.value.clash_approve = true;
             await nextTick()
         }
-        const fd = new FormData(bookingFormEl.value);
+        const fd = new FormData(bookingFormEl.value.$el);
         if(repeating){
             fd.set("repeating", repeating);
         }
@@ -378,6 +378,9 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     }
 
     async function confirmBooking(){
+        if(!(await bookingFormEl.value.validate())){
+            return;
+        }
         if(data.value.id && data.value.repeat){
             const {date, start, duration, period: cPeriod, repetitions: cRep} = currentEdit.event;
             const fr = `${date} ${start}`;

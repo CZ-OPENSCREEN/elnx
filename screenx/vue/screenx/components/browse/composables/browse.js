@@ -153,7 +153,7 @@ export function decodeHash(){
         filters: [],
     };
 
-    const xargs_re = /([a-zA-Z0-9]+)=(?:(-?\d+(?:\.\d+)?)|(?:'([^']+?)')|(null)|(?:\[([^\]]+)\]))/g;
+    const xargs_re = /([a-zA-Z0-9]+)=(?:(-?\d+(?:\.\d+)?)|(?:'([^']+?)')|(null)|((?:true)|(?:false))|(?:\[([^\]]+)\]))/g;
     const xfc_re = /(&|\||-)?([a-zA-Z_@]+){(.*?)}+/g;
 
     // let empty = true;
@@ -207,7 +207,7 @@ export function decodeHash(){
         // xregexp.forEach(fcargs, xargs_re, function(m2){
         for(const m2 of fcargs.matchAll(xargs_re)){
             let val;
-            const [, argname, numval, strval, nullval, arrayval] = m2;
+            const [, argname, numval, strval, nullval, boolval, arrayval] = m2;
             if(argname == 'sort'){
                 res.sortBy.index = i;
                 res.sortBy.order = strval == 'DESC';
@@ -218,6 +218,9 @@ export function decodeHash(){
             }
             else if(nullval){
                 val = null;
+            }
+            else if(boolval){
+                val = boolval == 'true';
             }
             else if(arrayval){
                 val = arrayval.split(",").map(x=>decodeURIComponent(x));
@@ -258,7 +261,7 @@ export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1,
                 else if(v.constructor === Array){
                     v = `[${v.map(x=>encodeURIComponent(x)).join(',')}]`;
                 }
-                else if(v.constructor !== Number){
+                else if(v.constructor == String){
                     v = `'${encodeURIComponent(v)}'`
                 }
                 args.push(`${arg}=${v}`);
