@@ -42,6 +42,22 @@ class FilterMixin(object):
         return cls.model.objects.all().values_list("pk", flat=True).order_by("pk")
 
     @classmethod
+    def _get_bfp(cls, arr):
+        arr.extend([False for x in range(4 - (len(arr) % 4))])
+        arr.reverse()
+        ba = bitarray(arr)
+        return f"0x{ba2hex(ba)}"
+
+    @classmethod
+    def get_bfp(cls, ids, ids_all):
+        arr = [id in ids_all for id in ids]
+        return cls._get_bfp(arr)
+        # arr.extend([False for x in range(4 - (len(arr) % 4))])
+        # arr.reverse()
+        # ba = bitarray(arr)
+        # return f"0x{ba2hex(ba)}"
+
+    @classmethod
     def idlist(cls, req):
         ids = list(cls.get_ids())
         if not cls.idlist_fp:
@@ -56,14 +72,14 @@ class FilterMixin(object):
                 arr.extend([False] * diff)
             arr.append(True)
             last_id = i
-        arr.extend([False for x in range(4 - (len(arr) % 4))])
-        arr.reverse()
-        ba = bitarray(arr)
-        fp = f"0x{ba2hex(ba)}"
+        # arr.extend([False for x in range(4 - (len(arr) % 4))])
+        # arr.reverse()
+        # ba = bitarray(arr)
+        # fp = f"0x{ba2hex(ba)}"
 
         return JsonResponse({
             "from": ids[0] if len(ids) else 1,
-            "fp": fp,
+            "fp": cls._get_bfp(arr),
         })
 
     @classmethod
@@ -343,11 +359,12 @@ class FilterMixin(object):
             if isinstance(res, tuple):
                 res, data = res
             res = set(res)
-            arr = [id in res for id in ids]
-            arr.extend([False for x in range(4 - (len(arr) % 4))])
-            arr.reverse()
-            ba = bitarray(arr)
-            bfp = f"0x{ba2hex(ba)}"
+            # arr = [id in res for id in ids]
+            # arr.extend([False for x in range(4 - (len(arr) % 4))])
+            # arr.reverse()
+            # ba = bitarray(arr)
+            # bfp = f"0x{ba2hex(ba)}"
+            bfp = cls.get_bfp(res, ids)
         except Exception as e:
             print(e)
         return f, bfp, data

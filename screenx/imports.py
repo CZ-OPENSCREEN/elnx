@@ -44,6 +44,7 @@ class ScreenxImport(abc.ABC):
     def component(self):
         pass
 
+    permissions = None
     separate_files = True
     extract_archive = False
     archive_file_used = None
@@ -81,11 +82,15 @@ class Import(ScreenxView):
     title = "Import"
 
     def init_data(self):
-        i = ImportFiles(self.request.user)
+        user = self.request.user
+        i = ImportFiles(user)
         return {
             **super().init_data(),
             "uploadFiles": i.get_all() or {},
-            "imports": [si.config() for si in settings.SCREENX_IMPORT]
+            "imports": [
+                si.config() for si in settings.SCREENX_IMPORT
+                if not si.permissions or user.has_perms(si.permissions)
+            ]
         }
 
     # def get_context_data(self, **kwargs):

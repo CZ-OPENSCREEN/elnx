@@ -63,10 +63,11 @@ import axios from "axios";
 import qs from "qs";
 import {Cookies} from "quasar";
 import BitSet from "bitset";
+import {urls} from "/src/screenx/utils";
 
 export default {
     name: "StatPlot",
-    props: ["stat", "activeSet", "cfg", "allSet", "ids"],
+    props: ["stat", "activeSet", "cfg"],
     components: {ECharts},
     setup(props) {
 
@@ -74,131 +75,7 @@ export default {
         const activeESet = computed(function(){
             return new ESet([...activeSet.value]);
         })
-        const expanded = ref(false);
-        const loaded = ref(false);
         const choices = ref([]);
-
-        const name = computed(()=>{
-            return stat.value?.name || stat.value?.filter || "UNNAMED";
-        })
-
-        async function getBitset(filtername, value) {
-            const params = qs.stringify({
-                "params": JSON.stringify({value: value}),
-                "csrfmiddlewaretoken": Cookies.get("csrftoken"),
-            });
-
-            const res = await axios.post(`${cfg.value.urls.filter.replace("0000", filtername)}`, params);
-            const bfp = new BitSet(res.data.bfp);
-            return {"bfp": bfp};
-        }
-
-
-        function getQueryIds(bfp) {
-            const q = new Set();
-            let queryFp = bfp.clone();
-
-            let idx = 0;
-            for (const b of queryFp) {
-                if (b) {
-                    q.add(ids.value[idx]);
-                }
-                idx++;
-            }
-            return q;
-        }
-
-        async function getFilter() {
-            const chs = [];
-
-            if (stat.value.modelAutocomplete) {
-                const res = await axios.get(stat.value.modelAutocomplete, {
-                    params: {
-                        model: stat.value.model,
-                        q: "__GET__",
-                        get_all: true
-                    }
-                });
-
-                if (res.data) {
-                    for (const obj of res.data.results) {
-                        chs.push({
-                            label: obj._label,
-                            value: obj.pk,
-                        });
-                    }
-                }
-                const promises = [];
-                for (const choice of chs) {
-                    promises.push(
-                        getBitset(stat.value.filter, [choice.value]).then((res) => {
-                            choice.ids = getQueryIds(res.bfp)
-                        })
-                    );
-                }
-                await Promise.all(promises);
-
-            } else if (stat.value.model == "boolean") {
-                chs.push(
-                    {
-                        label: "True",
-                        value: true,
-                    }
-                );
-                chs.push(
-                    {
-                        label: "False",
-                        value: false,
-                    }
-                );
-                const promises = [];
-                for (const choice of chs) {
-                    promises.push(
-                        getBitset(stat.value.filter, choice.value).then((res) => {
-                            choice.ids = getQueryIds(res.bfp)
-                        })
-                    );
-                }
-                await Promise.all(promises);
-            } else {
-                throw Error("Unknown filter type");
-            }
-
-
-            return chs;
-        }
-
-
-        async function getChoices() {
-            getFilter().then((res) => {
-                choices.value = res;
-            });
-        }
-
-        // function intersection(mySet1, mySet2) {
-        //   const intersection = new Set();
-        //   for (const x of mySet1) {
-        //       if (mySet2.has(x)) {
-        //           intersection.add(x);
-        //       }
-        //   }
-        //   return intersection;
-        // }
-
-        const numbers = computed(() => {
-            const chs = [];
-            //allSet.value.size;
-            for (const choice of choices.value) {
-
-                if (choice.ids) {
-                    // chs.push(intersection(choice.ids, activeSet.value));
-                    chs.push(choice.ids.intersect())
-                } else {
-                    chs.push(new ESet());
-                }
-            }
-            return chs;
-        });
 
         const options = computed(()=>{
             if(choices.value.length == 0){
@@ -246,16 +123,15 @@ export default {
             }
         });
 
-        // async function open() {
-        //     if (!loaded.value) {
-        //         await getChoices();
-        //         loaded.value = true;
-        //     }
-        // }
+        async function getChoices(){
+            choices.value = (await axios(
+                await urls(`${cfg.value.appNamespace}:get-options-sets`, [stat.value.filter])
+            )).data.options;
+        }
 
         getChoices();
 
-        return {name, choices, expanded, numbers, options, loaded, open, getChoices, getFilter};
+        return {choices, options};
     },
     mounted() {
         window.sp = this;

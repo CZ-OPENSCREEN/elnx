@@ -31,7 +31,7 @@ from . import forms
 from .models import UserSetting
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
-from .utils import tag_update
+from .utils import tag_update, _model_autocomplete
 
 
 class ScreenxView(abc.ABC, TemplateView):
@@ -499,6 +499,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
             upath("save_settings", cls.save_settings, name="save-settings"),
             upath("data/<str:name>", cls.get_full_data, name="get-full-data"),
+            upath("options/<str:name>", cls.get_full_options_sets, name="get-options-sets"),
         ]
 
     def get_cfg(self):
@@ -691,3 +692,24 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         ids = cls.get_ids()
         data = {d["pk"]: d[name] for d in cls.model.objects.filter(pk__in=ids).values("pk", name)}
         return JsonResponse({"data": [data[pk] for pk in ids]})
+
+    @classmethod
+    def get_full_options_sets(cls, req, name):
+        """
+        Return FK filter choices with result IDs
+        """
+        field = cls.model._meta.get_field(name)
+        if isinstance(field, models.ForeignKey):
+            res = []
+            rel_model = field.related_model
+            opts, count = _model_autocomplete(rel_model, query="__GET__", max_length=False)
+            # all_ids = cls.get_ids()
+            for opt in opts:
+                ids = cls.filter_fk(name, opt["pk"])
+                res.append({
+                    "ids": list(ids),
+                    "label": opt["_label"],
+                    "value": opt["pk"],
+                })
+
+        return JsonResponse({"options": res})
