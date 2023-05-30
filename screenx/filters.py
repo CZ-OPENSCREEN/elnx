@@ -50,7 +50,7 @@ class FilterMixin(object):
 
     @classmethod
     def get_bfp(cls, ids, ids_all):
-        arr = [id in ids_all for id in ids]
+        arr = [id in ids for id in ids_all]
         return cls._get_bfp(arr)
         # arr.extend([False for x in range(4 - (len(arr) % 4))])
         # arr.reverse()
