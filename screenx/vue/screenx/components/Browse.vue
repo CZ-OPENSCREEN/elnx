@@ -29,7 +29,7 @@
                         </template>
                     </hover-dropdown>
                 </div>
-                <div class="flex items-center" v-if="!statsOn">
+                <div class="flex items-center">
                     <q-select
                         class="on-page" :options="onPageChoices" v-model="onPage" label="On page" :input-debounce="100"
                         use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter"
@@ -50,22 +50,23 @@
                         </q-popup-edit>
                     </div>
                 </div>
+                
                 <div class="flex grid-gap-025">
                     <q-btn
-                        :icon="`${statsOn? (!table ? 'fa fa-th' : 'far fa-list-alt'):'fas fa-chart-pie'}`"
+                        :icon="'fas fa-chart-pie'"
                         size="md"
-                        color="primary"
+                        :color="!statsOn ? 'primary' : 'sx-green'"
                         unelevated
                         @click="statsOn=!statsOn"
                         v-if="statsEnabled"
                     >
                         <q-tooltip v-if="!statsOn">Show statistics</q-tooltip>
-                        <q-tooltip v-else>Show browse view</q-tooltip>
+                        <q-tooltip v-else>Hide statistics</q-tooltip>
                     </q-btn>
                     <q-btn
                         :icon="table ? 'fa fa-th' : 'far fa-list-alt'"
                         color="primary" @click="table = !table; statsOn=false"
-                        v-if="!statsOn && cfg.view_switch"
+                        v-if="cfg.view_switch"
                     >
                         <q-tooltip>Switch table / objects view</q-tooltip>
                     </q-btn>
@@ -73,15 +74,17 @@
                     <component :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
                 </div>
             </div>
-            <statistic-component
-                v-if="statsOn"
-                :activeIds="queryIds"
-                :filterList="filterForStats"
-                :cfg="cfg"
-                :ids="ids"
-            />
+            <q-card class="q-ma-md" v-if="statsOn">
+                <statistic-component
+                    :activeIds="queryIds"
+                    :filterList="filterForStats"
+                    :cfg="cfg"
+                    :ids="ids"
+                />
+            </q-card>
+            
             <q-table
-                v-else-if="table"
+                v-if="table"
                 class="q-pa-sm"
                 :rows="objectsPage" :columns="tableCols"
                 :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
