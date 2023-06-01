@@ -154,7 +154,7 @@ class ExportXLS(ExportFormat):
     csv_export = "csv"
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
-        csv_format = self.exports[self.csv_export]()
+        csv_format = self.exports[self.csv_export](self.ids)
         csv_format.ensure_headers(objs)
         bio = io.BytesIO()
         headers = csv_format.headers

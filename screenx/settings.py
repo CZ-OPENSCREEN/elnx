@@ -51,10 +51,11 @@ INSTALLED_APPS = [
     'sxcurves.apps.SxcurvesConfig',
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
+    'sxactivity',
     'ontology',
     'rest_framework',
     'django_filters',
-    'ontodemo',
+    # 'ontodemo',
     'screenx_migrate',
     'ModelTracker',
 ]
@@ -239,5 +240,7 @@ HTML_HEAD = [
         "tag": "meta", "attrs": {"name": "theme-color", "content": "#ffffff"}
     }
 ]
+
+ACCOUNT_ACTIVATION_DAYS = 30
 
 SITE_TITLE = "ScreenX"

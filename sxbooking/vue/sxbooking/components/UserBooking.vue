@@ -36,6 +36,8 @@
 
     import {urls, roundNumber} from "/src/screenx/utils";
 
+    import {repPeriodLabel} from "./composables_calendar";
+
     export default {
         setup(){
             const rows = ref([]);
@@ -52,7 +54,6 @@
                     }
                 )).data.bookings;
                 rows.value = bookings;
-                console.log(rows.value);
             }
 
             urls("booking:user-bookings", ["0000"]).then(u=>{
@@ -113,7 +114,7 @@
                     format(val, row){
                         if(row.period){
                             if(val > 1){
-                                return `${val}x ${row.period}`
+                                return `${val}x ${repPeriodLabel(row.period, new Date(row.booked_from))}`
                             }
                             return "Infinite";
                         }

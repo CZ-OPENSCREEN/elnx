@@ -96,7 +96,7 @@
             ids2fp: Function,
         },
         setup(props, {emit}){
-            const {filter} = toRefs(props);
+            const {filter, sortOrder} = toRefs(props);
             const sortLoading = ref(false);
             function sortClick(){
                 if(!filter.value.sortMap){
@@ -185,7 +185,11 @@
                 if(post){
                     post(this.filter);
                     if(idf && this.filter.sortMap){
-                        this.$emit("sort", this.filter);
+                        let sortOrder = false;
+                        if(this.sortFilter && this.sortFilter.id == this.filter.id){
+                            let sortOrder = this.sortOrder;
+                        }
+                        this.$emit("sort", this.filter, sortOrder);
                     }
                     else{
                         this.$emit("updateFilter", this.filter, {});

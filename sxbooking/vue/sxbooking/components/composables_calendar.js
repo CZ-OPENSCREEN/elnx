@@ -3,6 +3,37 @@ import {date} from "quasar";
 
 import {hasKey, keySort} from "/src/screenx/utils";
 
+
+function dayOrd(date){
+    return Math.floor((date.getDate() - 1) / 7) + 1;;
+}
+
+function parseMonthlyVals(val){
+    const match = val.match(/^(eo)?monthly(?:_(.*))?$/);
+    if(match){
+        const [, eo, mod] = match;
+        return [eo, mod];
+    }
+    return null;
+}
+
+export function repPeriodLabel(val, dayVal){
+    const match = parseMonthlyVals(val);
+    if(match){
+        const [eo, mod] = match;
+        switch(mod){
+            case undefined:
+                return `${eo ? "Every other month" : "Mothly"} ${dayVal.getDate()}. day`;
+            case "ord":
+                return `${eo ? "Every other month," : "Monthly every"} ${dayOrd(dayVal)}. ${date.formatDate(dayVal, 'dddd')}`;
+            case "last":
+                return `${eo ? "Every other month, last" : "Monthly every last"} ${date.formatDate(dayVal, 'dddd')}`;
+        }   
+    }
+    return null;
+    // return period2label.value[val];
+}
+
 export default function(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields, dragging){
     const devicesResource = computed(function(){
         const res = [];
@@ -96,10 +127,6 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         return options;
     }
     
-    function dayOrd(date){
-        return Math.floor((date.getDate() - 1) / 7) + 1;;
-    }
-
     const period2label = computed(function(){
         const res = {};
         for(const [val, label] of bookingForm.value.fields.period.choices){
@@ -108,42 +135,32 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         return res;
     });
 
-    function repPeriodLabel(val, dayVal){
-        if(val.startsWith('monthly')){
-            switch(val){
-                case "monthly":
-                    return `Monthly ${dayVal.getDate()}. day`;
-                case "monthly_ord":
-                    return `Monthly every ${dayOrd(dayVal)}. ${date.formatDate(dayVal, 'dddd')}`;
-                case "monthly_last":
-                    return `Monthly every last ${date.formatDate(dayVal, 'dddd')}`;
-            }   
-        }
-        return period2label.value[val];
+    function _repPeriodLabel(val, dayVal){
+        const res = repPeriodLabel(val, dayVal);
+        return res || period2label.value[val];
     }
 
     const periodOptions = computed(function(){
         const res = [];
         const dayVal = new Date(bookingData.value.booked_from);
         for(const opt of fields.period.options){
-            if(opt.value.startsWith('monthly')){
-                switch(opt.value){
-                    case "monthly":
-                        // res.push({...opt, label: `Monthly ${dayVal.getDate()}. day`});
-                        res.push({...opt, label: repPeriodLabel(opt.value, dayVal)});
+            const match = parseMonthlyVals(opt.value)
+            if(match){
+                const [eo, mod] = match;
+                switch(mod){
+                    case undefined:
+                        res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
                         break;
-                    case "monthly_ord":
+                    case "ord":
                         const ord = dayOrd(dayVal);
                         if(ord < 5){
-                            // res.push({...opt, label: `Monthly every ${ord}. ${date.formatDate(dayVal, 'dddd')}`});
-                            res.push({...opt, label: repPeriodLabel(opt.value, dayVal)});
+                            res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
                         }
                         break;
-                    case "monthly_last":
+                    case "last":
                         const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
                         if(dayVal.getMonth() != dcheck.getMonth()){
-                            // res.push({...opt, label: `Monthly every last ${date.formatDate(dayVal, 'dddd')}`});
-                            res.push({...opt, label: repPeriodLabel(opt.value, dayVal)});
+                            res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
                         }
                         break;
                 }   
@@ -161,15 +178,19 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
     });
 
     watch(booked_from, function(val){
-        if(
-            bookingData.value?.period == "monthly_last"
-            && periodOptions.value.filter(x=>x.value == "monthly_last").length == 0
-        ){
-            bookingData.value.period = "monthly_ord"
-        }
+        const match = parseMonthlyVals(bookingData.value?.period || "");
+        if(match){
+            const [eo, mod] = match;
+            if(
+                mod == "last"
+                && periodOptions.value.filter(x=>x.value == `${eo}monthly_last`).length == 0
+            ){
+                bookingData.value.period = `${eo || ''}monthly_ord`
+            }
 
-        if(bookingData.value?.period == "monthly_ord" && dayOrd(new Date(val)) > 4){
-            bookingData.value.period = "monthly_last";
+            if(mod == "ord" && dayOrd(new Date(val)) > 4){
+                bookingData.value.period = `${eo || ''}monthly_last`;
+            }
         }
     });
 
@@ -184,7 +205,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
     }
 
     function repTooltip(evt){
-        return `${repPeriodLabel(evt.period, evt.date)}${evt.repetitions ? ` ${evt.repetitions}x` : ''}`;
+        return `${_repPeriodLabel(evt.period, evt.date)}${evt.repetitions ? ` ${evt.repetitions}x` : ''}`;
     }
 
     function getDayClass({scope}){

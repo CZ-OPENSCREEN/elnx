@@ -27,9 +27,6 @@ def check_device_available(
     return_query=False, user=None, pass_all=False
 ):
     pclash = []
-    # fltr = {}
-    # if isinstance(obj, DeviceGroup):
-    #     fltr["group"] = obj
     if group_check:  # booking group: check all devices in group
         for d in Device.objects.filter(parent=obj):
             for name, time, bt, mail in check_device_available(
@@ -41,8 +38,6 @@ def check_device_available(
                 if pass_all:
                     notify = {"email": mail}
                 pclash.append((name, time, bt, notify))
-    # else:
-    # fltr["device"] = obj
     if group_check and obj.parent_id:  # booking device: check also its group if any
         for name, time, bt, mail in check_device_available(
             obj.parent, tfrom, tto, exclude, False, True, user
@@ -59,6 +54,7 @@ def check_device_available(
     if return_query:
         return q
     c = 0
+    npclash = []
     for dn, bf, mail, bt in q.values_list(
         "device__name", "booked_from", "user__email", "type"
     ):
@@ -81,8 +77,9 @@ def check_device_available(
                 )
             )
         else:
+            npclash.append((dn, bf))
             c += 1
-    return c == 0, pclash
+    return c == 0, pclash, npclash
 
 
 class DeviceBookingForm(forms.ModelForm):
@@ -156,12 +153,20 @@ class DeviceBookingForm(forms.ModelForm):
         return bf
 
     def check_device_available(self, obj, tfrom, tto, exclude=None, group_check=True, user=None):
-        avail, pclash = check_device_available(obj, tfrom, tto, exclude, group_check, user=user)
+        avail, pclash, npclash = check_device_available(
+            obj, tfrom, tto, exclude, group_check, user=user
+        )
         self.passable_clash.extend(pclash)
+        self.not_passable_clash.extend(npclash)
         return avail
 
-    def convert_period(self, dt):
+    def convert_period(self, dt, orig_dt):
         val = self.cleaned_data["period"]
+        eomonth = 0
+        weekday = weekdays[dt.weekday()]
+        if val.startswith("eomonthly"):
+            eomonth = 1
+            val = val[2:]
         if val == "daily":
             return datetime.timedelta(days=1)
         elif val == "weekly":
@@ -169,18 +174,20 @@ class DeviceBookingForm(forms.ModelForm):
         elif val == "eoweek":
             return datetime.timedelta(days=14)
         elif val == "monthly":
-            return relativedelta(months=1)
+            return relativedelta(months=1 + eomonth)
         elif val == "monthly_ord":
             wd_ord = (dt.day - 1) // 7 + 1
-            return relativedelta(months=1, day=1, weekday=weekdays[dt.weekday()](wd_ord))
+            return relativedelta(months=1 + eomonth, day=1, weekday=weekday(wd_ord))
         elif val == "monthly_last":
-            return relativedelta(months=2, day=1, days=-1, weekday=weekdays[dt.weekday()](-1))
+            return relativedelta(
+                months=2 + eomonth, day=1, days=-1, weekday=weekday(-1)
+            )
         elif val == "quarterly":
-            return relativedelta(months=3)
+            return relativedelta(months=3, day=orig_dt.day, weekday=weekday)
         elif val == "semianually":
-            return relativedelta(months=6)
+            return relativedelta(months=6, day=orig_dt.day, weekday=weekday)
         elif val == "yearly":
-            return relativedelta(years=1)
+            return relativedelta(years=1, day=orig_dt.day, weekday=weekday)
         raise self.add_error(f"Invalid period value '{val}'")
 
     @cached_property
@@ -240,7 +247,7 @@ class DeviceBookingForm(forms.ModelForm):
         reps = 1000 if self.cleaned_data["endless"] else self.cleaned_data["repetitions"]
         orig_bf = bf
         for x in range(reps - 1):
-            period = self.convert_period(bf)
+            period = self.convert_period(bf, orig_bf)
             utcoffset = bf.utcoffset()
             bf += period
             # re-set timezone because we might have crossed DST
@@ -249,11 +256,17 @@ class DeviceBookingForm(forms.ModelForm):
             bt = bf + self.duration_delta
             if self.check_device_available(self.device, bf, bt, check_exclude, user=user):
                 self.repetitions.append((bf, bt))
-            else:
-                self.add_error("repetitions", "Clash with existing event")
+            # else:
+            #     self.add_error("repetitions", "Clash with existing event")
             # 100 reps and 10 years is endless enough
             if x > 100 and bf - orig_bf > datetime.timedelta(days=365 * 10):
                 break
+        if self.not_passable_clash:
+            npcl = len(self.not_passable_clash)
+            self.add_error(
+                "repetitions",
+                f"Clash with existing event{f' ({npcl}x)' if npcl > 1 else ''}"
+            )
 
     def clean_device(self):
         if self.parent_child_error:
@@ -265,6 +278,7 @@ class DeviceBookingForm(forms.ModelForm):
 
     def clean(self):
         self.passable_clash = []
+        self.not_passable_clash = []
         self.clash_approval_needed = False
         d = self.cleaned_data
         user = d["user"]

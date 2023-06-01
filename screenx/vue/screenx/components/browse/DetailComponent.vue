@@ -5,7 +5,7 @@
                 {{object._label}}
             </div>
             <div>
-                <slot name="buttons"></slot>
+                <slot name="action"></slot>
             </div>
         </div>
         

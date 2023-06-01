@@ -1,7 +1,7 @@
 <template>
     <q-input
         :modelValue="modelValue" @update:modelValue="$emit('update:modelValue', $event)" v-bind="$attrs"
-        :disable="disable" :readonly="readonly"
+        :disable="disable" :readonly="readonly" :rules="[val=>inputValue !== null || 'Invalid input' ]"
     >
         <template #prepend>
             <input type="hidden" :name="name" v-if="name" :value="inputValue" />
@@ -47,11 +47,15 @@
             }
         },
         computed: {
-            inputValue() {
-                try {
-                    return new Date(this.modelValue).toISOString();
-                } catch (e) {
+            inputValue(){
+                if(!this.modelValue){
                     return "";
+                }
+                try{
+                    return new Date(this.modelValue).toISOString();
+                }
+                catch (e) {
+                    return null;
                 }
             }
         }

@@ -1,19 +1,29 @@
 <template>
     <div>
-        <slot :btnCfg="{...btnCfg}"></slot>
-        <q-btn v-if="cfg.tags" :icon="`fa${type == 'table' ? 'r' : 's'} fa-tag`" v-bind="btnCfg" @click="$emit('tagEdit', object.pk)">
-            <q-tooltip>Edit tags</q-tooltip>
+        <q-btn  v-if="menuItems.length" icon="fa fa-ellipsis-v" flat dense size="xs">
+            <q-menu>
+                <q-list>
+                    <q-item v-for="mi in menuItems" clickable v-bind="mi.cfg">
+                        <q-item-section avatar>
+                            <q-icon :name="mi.icon"></q-icon>
+                        </q-item-section>
+                        <q-item-section>{{mi.label}}</q-item-section>
+                    </q-item>
+                    <slot name="menu"></slot>
+                </q-list>
+            </q-menu>
         </q-btn>
-        <q-btn v-if="cfg.editObject && cfg.permissions.change" v-bind="editCfg" icon="fa fa-edit">
-            <q-tooltip>Edit</q-tooltip>
-        </q-btn>
-        <q-btn v-if="cfg.expandObject && !noExpand" v-bind="btnCfg" icon="fa fa-expand-alt" @click="$emit('detail', object.pk)">
-            <q-tooltip>View detail</q-tooltip>
+
+        <slot name="buttons" :btnCfg="{...btnCfg}"></slot>
+        <q-btn v-for="btn in buttons" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
+            <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
     </div>
 </template>
 
 <script>
+    import {computed, toRefs, ref} from "vue";
+
 export default {
     props: {
         cfg: Object,
@@ -22,19 +32,29 @@ export default {
             type: String,
             default: "tile",
         },
-        forceRedirect: {
-            type: Boolean,
-            defaul: false,
-        },
         noExpand: {
             type: Boolean,
             default: false,
+        },
+        extraActions: Array,
+        menu: {
+            type: Boolean,
+            default: false,
+        },
+        menuExempt: {
+            type: Array,
+            default: ["expand"],
+        },
+        forceRedirect: { // always redirect to edit page(s) e.g. in case of standalone detail page
+            type: Boolean,
+            defaul: false,
         }
     },
     emits: ["edit", "detail", "tagEdit"],
-    computed: {
-        btnCfg(){
-            switch(this.type){
+    setup(props, {emit, attrs}){
+        const {cfg, object, type, noExpand, extraActions, menu, menuExempt, forceRedirect} = toRefs(props);
+        const btnCfg = computed(function(){
+            switch(type.value){
                 case "table":
                     return {
                         size: "sm",
@@ -48,24 +68,100 @@ export default {
                         flat: true,
                         dense: true,
                     }
+                case "detail":
+                    // nada
+                    break;
             }
+
             return {
                 color: "primary",
             }
-        },
-        editCfg(){
-            const ret = {...this.btnCfg};
-            if(this.cfg.addRedirect || this.forceRedirect){
-                ret.type = "a";
-                ret.href = this.cfg.urls.edit.replace('0000', this.object[this.cfg.tableIdCol.field]);
+        });
+
+        const editBtn = {
+            name: "edit",
+            label: "Edit",
+            icon: "fa fa-edit",
+            filter(){
+                return cfg.value.editObject && cfg.value.permissions.change;
             }
-            else{
-                ret.onClick = ()=>{
-                    this.$emit("edit", this.object.pk);
+        };
+        const editBtnCfg = {};
+        if(cfg.value.addRedirect || forceRedirect.value){
+            editBtnCfg.type = "a";
+            editBtnCfg.href = cfg.value.urls.edit.replace('0000', object.value[cfg.value.table.idCol.field]);
+        }
+        else{
+            editBtnCfg.onClick = ()=>{
+                emit("edit", object.value.pk);
+            }
+        }
+        editBtn.cfg = editBtnCfg;
+
+        const defaultActions = ref([
+            {
+                name: "tags",
+                label: "Edit tags",
+                icon: `fa${type.value == 'table' ? 'r' : 's'} fa-tag`,
+                cfg: {
+                    onClick(){
+                        emit('tagEdit');
+                    }
+                },
+                filter(){
+                    return cfg.value.tags;
+                },
+            },
+            editBtn,
+            {
+                name: "expand",
+                label: "View detail",
+                icon: "fa fa-expand-alt",
+                cfg: {
+                    onClick(){
+                        emit('detail');
+                    }
+                },
+                filter(){
+                    return cfg.value.expandObject && !noExpand.value;
+                }
+            },
+        ]);
+
+        const mes = computed(function(){
+            return new Set(menuExempt.value);
+        });
+
+        const buttons = computed(function(){
+            const res = [];
+            for(const act of [...(extraActions.value || []), ...defaultActions.value]){
+                if(menu.value && !mes.value.has(act.name)){
+                    continue;
+                }
+                if(!act.filter || act.filter()){
+                    res.push(act);
                 }
             }
-            return ret;
+            return res;
+
+        });
+
+        const menuItems = computed(function(){
+            const res = [];
+            if(menu.value){
+                for(const act of [...(extraActions.value || []), ...defaultActions.value]){
+                    if(mes.value.has(act.name) || (act.filter && !act.filter())){
+                        continue;
+                    }
+                    res.push(act)
+                }
+            }
+            return res;
+        });
+
+        return {
+            buttons, btnCfg, menuItems
         }
-    }
+    },
 }
 </script>

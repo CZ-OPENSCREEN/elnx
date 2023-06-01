@@ -57,7 +57,7 @@ export function month(modelValue, initDay){
     });
     
     let lastRefresh, lastBooking, lastUpdate;
-    async function getBookings(month=null, force=false){
+    async function getBookings(month=null, forceCheck=false, forceUpdate=false){
         await urlPromise;
         month = month === null ? today() : modelValue.value;
         // const cdate = new Date(month);
@@ -68,7 +68,7 @@ export function month(modelValue, initDay){
                 monthCahnged = false;
             }
         }
-        if(!monthCahnged && !force){
+        if(!monthCahnged && !forceCheck){
             return;
         }
         // lastBooking = cdate;
@@ -79,8 +79,8 @@ export function month(modelValue, initDay){
             params: {
                 month,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                // use update only if month didn't change
-                update: lastUpdate && !monthCahnged ? lastUpdate.toISOString() : null,
+                // use update only if month didn't change or force refresh is ON
+                update: lastUpdate && !monthCahnged && !forceUpdate ? lastUpdate.toISOString() : null,
             }
         })).data;
         if(resp.bookings === null){ // no change
@@ -104,16 +104,17 @@ export function month(modelValue, initDay){
     }
 
     let refreshInterval;
-    const refreshEveryS = 20, refreshCheckEveryS = 5, retries = 5;
+    const refreshEveryS = 20, refreshCheckEveryS = 5, retries = 5, forceUpdateEveryMin = 30;
     let failCount = 0;
     function startRefresh(){
         refreshInterval = setInterval(async function(){
             if(!lastRefresh){
                 return;
             }
-            if(new Date() - lastRefresh >= refreshEveryS * 1000){
+            const now = new Date()
+            if(now - lastRefresh >= refreshEveryS * 1000){
                 try{
-                    await getBookings(modelValue.value, true);
+                    await getBookings(modelValue.value, true, now - lastRefresh > forceUpdateEveryMin * 60 * 1000);
                     failCount = 0;
                 }
                 catch(e){
@@ -280,11 +281,18 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                     }
                 }
 
+                if(respData.clashes){
+                    data.value.clashes = respData.clashes;
+                }
+                else{
+                    data.value.clashes = null;   
+                }
+
                 if(respData.status){
                     data.value = null;
                 }
             }
-            getBookings(modelValue.value, true);
+            getBookings(modelValue.value, true, true);
         }
         catch(e){
             let message;
@@ -308,7 +316,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
             data.value.clash_approve = true;
             await nextTick()
         }
-        const fd = new FormData(bookingFormEl.value);
+        const fd = new FormData(bookingFormEl.value.$el);
         if(repeating){
             fd.set("repeating", repeating);
         }
@@ -332,7 +340,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
         handleResponse(resp, repeating);
     }
 
-    function confirmRepating(title, all=true){
+    function confirmRepating(title, all=true, reason=false){
         const items = [
             {label: "Only this booking", value: "this"},
             {label: "This and following bookings", value: "follow"},
@@ -342,6 +350,14 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                 {label: "All bookings", value: "all"},
             );
         }
+        let prompt = null;
+        // if(reason){
+        //     prompt = {
+        //         model: "",
+        //         type: "textarea",
+        //         label: "Deletion reason (optional)"
+        //     };
+        // }
         return new Promise((resolve)=>{
             Dialog.create({
                 title: `${title} repeating booking`,
@@ -350,6 +366,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
                     model: "this",
                     items,
                 },
+                // prompt,
                 cancel: true,
                 persistent: true,
             }).onOk(data=>{
@@ -361,6 +378,9 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
     }
 
     async function confirmBooking(){
+        if(!(await bookingFormEl.value.validate())){
+            return;
+        }
         if(data.value.id && data.value.repeat){
             const {date, start, duration, period: cPeriod, repetitions: cRep} = currentEdit.event;
             const fr = `${date} ${start}`;
@@ -566,7 +586,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     async function deleteEvent(id){
         if(data.value.repeat){
-            const cf = await confirmRepating("Delete");
+            const cf = await confirmRepating("Delete", true, true);
             if(cf){
                 _deleteEvent(id, cf);
             }

@@ -6,7 +6,7 @@ from collections import OrderedDict
 from django.http import (
     JsonResponse, Http404
 )
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse
 from django.db import models
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib import messages
@@ -250,29 +250,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         "component": "TagField"
     }
 
-    description_field = {
-        "name": "description",
-        "label": "Description",
-        "sortable": False,
-        "component": "DescriptionField"
-    }
-
-    sample_field = {
-        "name": "sample",
-        "label": "Sample",
-        "sortable": False,
-        "component": "SampleField",
-        "componentAttrs": {"url_base": reverse_lazy("samples:detail", args=["0000"])}
-    }
-
-    plate_field = {
-        "name": "plate_barcode",
-        "label": "Plate",
-        "sortable": False,
-        "component": "PlateField",
-        "componentAttrs": {"url_base": reverse_lazy("plates:detail-barcode", args=["0000"])}
-    }
-
     @classmethod
     def table_fields(cls):
         """
@@ -307,6 +284,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     view_switch = True  # allow switch view in browse between table / tiles
     table = False  # whether to use table view by default
     table_fields_exclude = None
+    table_actions_position = True  # True = first item; False = last item
 
     # Class for object add / edit, a child of EditViewBase
     # will be auto-generated if not set
@@ -427,15 +405,23 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "latestFirst": self.latest_first,
             "addRedirect": self.add_redirect,
             "view_switch": self.view_switch,
-            "table": self.table,
-            "tableFields": (
-                self.table_fields() if callable(self.table_fields) else self.table_fields
-            ),
+            "table": {
+                "default": self.table,
+                "fields": (
+                    self.table_fields() if callable(self.table_fields) else self.table_fields
+                ),
+                "actionsPosition": self.table_actions_position,
+                "idCol": self.table_id_col,
+            },
+            # "table": self.table,
+            # "tableFields": (
+            #     self.table_fields() if callable(self.table_fields) else self.table_fields
+            # ),
             "batchEdit": self.batch_edit_enabled,
             "addObject": self.add_enabled,
             "editObject": self.edit_enabled,
             "expandObject": self.expand_enabled,
-            "tableIdCol": self.table_id_col,
+            # "tableIdCol": self.table_id_col,
             "onPage": self.on_page,
             "onPageChoices": self.on_page_choices,
             "tags": True if getattr(self.model, "tags", None) and self.tags_enabled else False,

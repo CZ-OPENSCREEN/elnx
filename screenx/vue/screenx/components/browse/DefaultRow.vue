@@ -7,7 +7,7 @@
                 ID<div class="sx-id-spacer"></div>{{ object.pk }}
             </a>
             <div class="right">
-                <component :is="objectActions" :cfg="cfg" :object="object" v-bind="$attrs" />
+                <slot name="actions"></slot>
             </div>
         </div>
         <q-card>
@@ -39,11 +39,8 @@
 <script>
     // const cfg = document.browseCfg;
     export default {
-        props: ["object", "filters", "labels", "objectActions", "cfg"],
+        props: ["object", "filters", "labels", "cfg"],
         computed: {
-            // cfg(){
-            //     return cfg;
-            //     },
             rows(){
                 const res = [];
                 for(const key of Object.keys(this.object)){
@@ -58,9 +55,6 @@
                 }
                 return res;
             },
-            // hrefDetail(){
-            //     return this.detailUrl.replace("0000", this.object.id);
-            // }
         },
     }
 </script>

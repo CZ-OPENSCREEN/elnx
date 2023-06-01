@@ -2,12 +2,12 @@ import pyotp
 import datetime
 
 from django.utils import timezone
-from django.views.generic import View
-from django.http import JsonResponse
+# from django.views.generic import View
+from django.http import JsonResponse, HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
 from django.conf import settings
-from django.contrib.auth import authenticate, logout, login, get_user_model
+from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
 from django_registration.exceptions import ActivationError
 from django.contrib.auth.forms import UserCreationForm
 from django.core.mail import send_mail
@@ -22,7 +22,16 @@ from .views import ScreenxView
 User = get_user_model()
 
 
-class Login(View):
+class Login(ScreenxView):
+
+    app = "simpleForm"
+
+    def init_data(self):
+        ret = super().init_data()
+        ret["component"] = "login"
+        ret["label"] = "ScreenX login"
+        # ret["defaultRedirect"] = "/"
+        return ret
 
     def post(self, req):
         username = req.POST["username"]
@@ -78,6 +87,12 @@ class Login(View):
         })
 
     def get(self, req):
+        if req.user.is_authenticated:
+            return HttpResponseRedirect("/")
+        return super().get(req)
+
+    @classmethod
+    def logout(cls, req):
         logout(req)
         return JsonResponse({
             "status": True,
@@ -131,9 +146,12 @@ class RegistrationView(BaseRegistrationView):
 
     def get_email_context(self, activation_key):
         ret = super().get_email_context(activation_key)
-        ret["activation_url"] = (
-            f"{ret['scheme']}://{ret['site']}{reverse('activate', args=[activation_key])}"
+        ret["activation_url"] = self.request.build_absolute_uri(
+            reverse('activate', args=[activation_key])
         )
+        # (
+        #     f"{ret['scheme']}://{ret['site']}{reverse('activate', args=[activation_key])}"
+        # )
         ret["site_name"] = getattr(settings, "SITE_TITLE", "")
         return ret
 
@@ -176,7 +194,8 @@ class ScreenxActivationView(ScreenxView):
                 user.username = form.cleaned_data["username"]
                 user.set_password(form.cleaned_data["password1"])
                 user.save()
-                login(req, user)
+                backend, backend_path = _get_backends(True)[0]
+                login(req, user, backend_path)
                 return JsonResponse({
                     "status": True,
                 })
