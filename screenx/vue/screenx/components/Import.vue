@@ -1,18 +1,30 @@
 <template>
-    <div>
-        <q-tabs v-model="tab" align="justify">
+    <div class="sx-container q-mt-md">
+        <div class="sx-view-title text-uppercase" style="font-size: 1.25rem;">
+            <i class="fad fa-file-upload q-mr-sm"></i>
+            Data import
+        </div>
+
+        <q-tabs v-model="tab" 
+            align="justify"
+            class="sx-tabs" 
+            active-bg-color='primary' 
+            indicator-color="transparent" 
+            content-class="bg-sx-light-gray q-mt-sm"
+            >
             <q-tab :key="t.name" v-for="t in importComponents" :label="t.label" :name="t.name"></q-tab>
         </q-tabs>
 
         <q-tab-panels v-model="tab" keep-alive>
-            <q-tab-panel :name="i.name" :key="i.name" v-for="i in importComponents">
-                <div class="flex no-wrap">
+            <q-tab-panel class="q-px-none q-py-sm" :name="i.name" :key="i.name" v-for="i in importComponents">
+                <div class="">
                     <component
                         :is="i.component"
                         :uploader-cfg="getUploaderCfg(i.name)"
                         :submit="submit(i.name)"
                         @set-files="setFiles(i.name, $event)"
                     ></component>
+                    
                     <div class="q-ml-lg">
                         <template v-if="results[i.name]">
                             <template v-if="results[i.name].errors && results[i.name].errors.length">

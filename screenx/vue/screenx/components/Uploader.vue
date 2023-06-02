@@ -7,21 +7,22 @@
         @added="added"
     >
         <template #header="scope">
-            <div class="row no-wrap items-center q-pa-sm q-gutter-xs">
+            <div class="row no-wrap items-center q-py-xs q-pl-md q-pr-sm">
                 <q-btn v-if="fileList.length > 0" icon="fa fa-trash" @click="removeFiles(scope)" round dense flat >
                     <q-tooltip>Remove Uploaded Files</q-tooltip>
                 </q-btn>
                 <div class="col">
                     <div class="q-uploader__title">Upload your files</div>
                 </div>
-                <q-btn :disable="!scope.canAddFiles" type="a" icon="fa fa-plus-square" round dense flat>
+                <q-btn :disable="!scope.canAddFiles" type="a" icon="fa fa-plus-circle" color="accent" size="md" round dense flat>
                     <q-uploader-add-trigger />
                     <q-tooltip>Pick Files</q-tooltip>
                 </q-btn>
             </div>
         </template>
+
         <template #list="scope">
-            <q-list separator>
+            <q-list separator v-if="scope.files.length">
 
               <q-item v-for="file in scope.files" :key="file.name">
                 <q-item-section side v-if="file.__status == 'failed'">
@@ -73,6 +74,8 @@
               </q-item>
 
             </q-list>
+
+            <div class="text-bold q-pa-sm" v-else>No files selected...</div>
       </template>
 
     </q-uploader>

@@ -318,7 +318,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-tabs .q-tabs__content{
-    gap: 1rem;
+    gap: 0.25rem;
 }
 
 .sx-inline-list i{
