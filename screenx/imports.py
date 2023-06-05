@@ -229,7 +229,6 @@ class Import(ScreenxView):
             else:
                 status, msg = obj.file_check(of)
         except Exception as e:
-            raise
             status = False
             msg = [str(e)]
         if status:
