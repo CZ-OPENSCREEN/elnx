@@ -376,6 +376,12 @@ a, .sx-link, .sx-underline{
     padding-bottom: 0.25rem;
 }
 
+a:hover .sx-title{
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--sx-green);
+}
 
 .sx-title{
     display: flex;
@@ -468,7 +474,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-label, .sx-value{
-    padding: 0.75rem 1rem 0.5rem 1rem;
+    padding: 0.75rem 1.25rem 0.5rem 0.75rem;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -511,7 +517,7 @@ a, .sx-link, .sx-underline{
 .sx-label{
     font-weight: 500;
     font-size: 0.65rem;
-    color: var(--sx-light-black);
+    color: var(--sx-black);
     text-transform: uppercase;
     background-color: var(--sx-light-gray);
 }
