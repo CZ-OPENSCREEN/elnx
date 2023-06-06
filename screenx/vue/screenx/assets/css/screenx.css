@@ -478,6 +478,10 @@ a, .sx-link, .sx-underline{
     border-top: solid var(--sx-gray) 1px;
 }
 
+.sx-table .sx-label:first-of-type + .sx-value{
+    border-top: none !important;
+}
+
 .sx-table{
     display: grid;
     row-gap: 1px;
