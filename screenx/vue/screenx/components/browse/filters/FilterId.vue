@@ -70,15 +70,11 @@
                         // },
                         data,
                         (f)=>{
-                            if(f.data && f.data.ids){
-                                const ids = new Set(f.data.ids);
-                                const qset = new Set(this.value.split(/ +|\n|,/));
-                                if(ids.size != qset.size){
-                                    this.$q.notify({
-                                        message: `It appears that some (${qset.size - ids.size}) records were not found`,
-                                        type: "warning",
-                                    });
-                                }
+                            if(f.data && f.data.missing){
+                                this.$q.notify({
+                                    message: `Some ${this.filter.label}(s) were not found: ${f.data.missing.join(", ")}`,
+                                    type: "warning",
+                                });
                             }
                             if(this.filter.sortable !== false){
                                 this.$emit("updateFilter", {

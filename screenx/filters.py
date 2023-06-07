@@ -330,7 +330,14 @@ class FilterMixin(object):
         res.sort(key=lambda x: v2idx[str(x[1])])
         ids_order = [x[0] for x in res]
 
-        return ids, {"ids": ids_order}
+        aux = {"ids": ids_order}
+
+        print(values)
+        missing = set(values) - set([str(attr) for pk, attr in res])
+        if missing:
+            aux["missing"] = list(missing)
+
+        return ids, aux
 
     @classmethod
     def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
