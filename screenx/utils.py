@@ -11,6 +11,9 @@ import curses
 import logging
 import io
 import math
+import codecs
+import csv
+import pandas
 
 from django.apps import apps
 from django.http import JsonResponse
@@ -150,24 +153,15 @@ def dumps(obj):
     return json.dumps(obj, cls=ScreenxJSONEncoder)
 
 
-def model_autocomplete(req):
-    m = req.GET["model"]
-    prefilter = req.GET.get("prefilter")
-    order_by = req.GET.get("order_by")
-    exclude_fields = set()
-    for ef in req.GET.getlist("exclude_fields[]"):
-        exclude_fields.add(ef)
-    if prefilter:
-        prefilter = json.loads(prefilter)
-    else:
-        prefilter = {}
+def _model_autocomplete(
+    model, query=None, pks=None, prefilter=None,
+    exclude_fields=None, order_by=None, max_length=20,
+    serializer=None, serializer_params=None
+):
+    prefilter = prefilter or {}
+    exclude_fields = set(exclude_fields or [])
 
-    app, model_name = m.split(".")
-    app = apps.get_app_config(app)
-    model = app.get_model(model_name)
-    pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
     res = []
-    max_length = 100
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
         objs = model.objects.filter(pk__in=pks).select_related()
@@ -179,18 +173,20 @@ def model_autocomplete(req):
         #     "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
         # })
     else:
-        query = req.GET["q"]
+        # query = req.GET["q"]
         get_all = False
         if query == "__GET__":
-            if req.GET.get("get_all", False):
+            # if req.GET.get("get_all", False):
+            if not max_length:
                 get_all = True
                 max_length = model.objects.filter(**prefilter).count()
             elif model.objects.filter(**prefilter).count() <= max_length:
                 get_all = True
             else:
-                return JsonResponse({
-                    "results": False,
-                })
+                return None, None
+                # return JsonResponse({
+                #     "results": False,
+                # })
         q = models.Q()
         pk_obj = None
         if not get_all:
@@ -244,14 +240,54 @@ def model_autocomplete(req):
         for obj in query.select_related()[0:(max_length - (1 if pk_obj else 0))]:
             res.append(obj)
 
-    serializer = req.GET.get("serializer")
+    # serializer = req.GET.get("serializer")
     if serializer:
         serializer = import_string(serializer)
-        serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
-        res = serializer(res, many=True, **serializer_params).data
+        # serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
+        res = serializer(res, many=True, **(serializer_params or {})).data
     else:
         res = [r.as_json(False) for r in res]
 
+    return res, count
+
+
+def model_autocomplete(req):
+    m = req.GET["model"]
+    prefilter = req.GET.get("prefilter")
+    # order_by = req.GET.get("order_by")
+    exclude_fields = set()
+    for ef in req.GET.getlist("exclude_fields[]"):
+        exclude_fields.add(ef)
+    if prefilter:
+        prefilter = json.loads(prefilter)
+    # else:
+    #     prefilter = {}
+
+    app, model_name = m.split(".")
+    app = apps.get_app_config(app)
+    model = app.get_model(model_name)
+    pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
+    params = {
+        # "model": model,
+        "exclude_fields": exclude_fields,
+        "order_by": req.GET.get("order_by")
+    }
+    if pks:
+        params["pks"] = pks
+    else:
+        params["query"] = req.GET["q"]
+
+    serializer = req.GET.get("serializer")
+    if serializer:
+        params.update({
+            "serializer": serializer,
+            "serializer_params": json.loads(req.GET.get("serializer_params") or "{}"),
+        })
+
+    if req.GET.get("get_all", False):
+        params["max_length"] = False
+
+    res, count = _model_autocomplete(model, **params)
     return JsonResponse({
         "results": res,
         "count": count,
@@ -517,3 +553,21 @@ def iter_queryset(qs, batch_size=1000):
         start = b * batch_size
         for obj in qs[start:start + batch_size]:
             yield obj
+
+
+def iter_csv_or_excel(of, type):
+    if type == "text/csv":
+        try:
+            if getattr(of, 'encoding', None) != 'UTF-8':
+                of = codecs.iterdecode(of, 'utf-8')
+                # reader = InsensitiveDictReader(of)
+            reader = csv.DictReader(of)
+            for row in reader:
+                yield row
+        except UnicodeDecodeError:
+            raise Exception("Error reading CSV file")
+    else:
+        xl_file = pandas.ExcelFile(of)
+        df = xl_file.parse(xl_file.sheet_names[0])
+        for idx, row in df.iterrows():
+            yield row

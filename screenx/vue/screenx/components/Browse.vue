@@ -74,11 +74,12 @@
                 </div>
             </div>
             <statistic-component
-                v-if="statsOn"
+                v-if="statsOn && filterList.length > 0"
                 :activeIds="queryIds"
-                :filterList="filterForStats"
+                :statFields="statsFields"
                 :cfg="cfg"
                 :ids="ids"
+                :filters="filterList"
             />
             <q-table
                 v-else-if="table"
@@ -393,19 +394,8 @@
             const statsEnabled = ref(cfg.value.statFields.length>0);
             const statsOn = ref(false);
 
-            const filterForStats = computed(() => {
-                const filters = [];
-                const fs = new Set(cfg.value.statFields.map(obj => obj.filter));
-
-                if (statsEnabled.value) {
-                    for (const filter of filterList.value) {
-                        if (fs.has(filter.name)) {
-                            filters.push(filter);
-                        }
-                    }
-                }
-                return filters;
-            });
+            const statsFields = ref(cfg.value.statFields);
+            //const fs = new Set(cfg.value.statFields.map(obj => obj.filter));
 
             async function onPageNV(val, done){
                 val = parseInt(val);
@@ -431,7 +421,7 @@
                 queryIds, sortMap, sortOrder, filters, records,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, filtersComp: ref(null), eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
-                browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, filterForStats,
+                browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, statsFields,
                 objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
                 batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
                 filter2sortable: ref({}), filterList, tagEdit: ref(null),

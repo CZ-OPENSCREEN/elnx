@@ -15,6 +15,7 @@
 
 <script>
     import {idFilterSortMap} from "/src/screenx/components/browse/utils";
+    // import { EnhancedSet as ESet } from '@datastructures-js/set';
 
     export default {
         props: {
@@ -69,6 +70,16 @@
                         // },
                         data,
                         (f)=>{
+                            if(f.data && f.data.ids){
+                                const ids = new Set(f.data.ids);
+                                const qset = new Set(this.value.split(/ +|\n|,/));
+                                if(ids.size != qset.size){
+                                    this.$q.notify({
+                                        message: `It appears that some (${qset.size - ids.size}) records were not found`,
+                                        type: "warning",
+                                    });
+                                }
+                            }
                             if(this.filter.sortable !== false){
                                 this.$emit("updateFilter", {
                                     sortable: true,
