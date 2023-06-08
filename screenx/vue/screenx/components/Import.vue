@@ -23,72 +23,76 @@
                         :uploader-cfg="getUploaderCfg(i.name)"
                         :submit="submit(i.name)"
                         @set-files="setFiles(i.name, $event)"
-                    ></component>
-                    
-                    <div class="q-ml-lg">
-                        <template v-if="results[i.name]">
-                            <template v-if="results[i.name].errors && results[i.name].errors.length">
-                                <q-toolbar class="bg-negative text-white shadow-2">
-                                    <q-toolbar-title>Errors</q-toolbar-title>
-                                </q-toolbar>
-                                <q-list dense>
-                                    <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
-                                        <q-item-section>
-                                            {{m}}
-                                        </q-item-section>
-                                    </q-item>
-                                </q-list>
-                            </template>
-                            <template v-if="results[i.name].messages && results[i.name].messages.length">
-                                <q-toolbar class="bg-positive text-white shadow-2">
-                                    <q-toolbar-title>Messages</q-toolbar-title>
-                                </q-toolbar>
-                                <q-list dense>
-                                    <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
-                                        <q-item-section>
-                                            {{m}}
-                                        </q-item-section>
-                                    </q-item>
-                                </q-list>
-                            </template>
-                            <template v-if="results[i.name].files">
-                                <div :key="idx" v-for="(f, idx) in results[i.name].files">
-                                    <q-toolbar class="bg-primary text-white shadow-2">
-                                        <q-toolbar-title>{{f.filename}}</q-toolbar-title>
+                    >
+                        <template #results>
+                            
+                            <div class="q-mt-md">
+                                <template v-if="results[i.name]">
+                                    <template v-if="results[i.name].errors && results[i.name].errors.length">
+                                        <q-toolbar class="bg-negative text-white shadow-2">
+                                            <q-toolbar-title>Errors</q-toolbar-title>
+                                        </q-toolbar>
+                                        <q-list dense>
+                                            <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
+                                                <q-item-section>
+                                                    {{m}}
+                                                </q-item-section>
+                                            </q-item>
+                                        </q-list>
+                                    </template>
+                                    <template v-if="results[i.name].messages && results[i.name].messages.length">
+                                        <q-toolbar class="bg-positive text-white shadow-2">
+                                            <q-toolbar-title>Messages</q-toolbar-title>
+                                        </q-toolbar>
+                                        <q-list dense>
+                                            <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
+                                                <q-item-section>
+                                                    {{m}}
+                                                </q-item-section>
+                                            </q-item>
+                                        </q-list>
+                                    </template>
+                                    <template v-if="results[i.name].files">
+                                        <div :key="idx" v-for="(f, idx) in results[i.name].files">
+                                            <q-toolbar class="bg-primary text-white shadow-2">
+                                                <q-toolbar-title>{{f.filename}}</q-toolbar-title>
+                                            </q-toolbar>
+                                            <q-list dense>
+                                                <q-item :key="midx" v-for="(m, midx) in f.messages">
+                                                    <q-item-section>
+                                                        {{m}}
+                                                    </q-item-section>
+                                                </q-item>
+                                            </q-list>
+                                        </div>
+                                    </template>
+                                </template>
+                                <template v-if="errors">
+                                    <q-toolbar
+                                        class="shadow-2"
+                                        :class="{
+                                            'bg-negative': errors.type == 'error',
+                                            'bg-warning': errors.type == 'warning',
+                                            'text-white': errors.type == 'error',
+                                            'text-black': errors.type == 'warning',
+
+                                        }"
+                                    >
+                                        <q-toolbar-title>{{errors.filename}}</q-toolbar-title>
+                                        <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list dense>
-                                        <q-item :key="midx" v-for="(m, midx) in f.messages">
+                                        <q-item :key="idx" v-for="(e, idx) in errors.errors">
                                             <q-item-section>
-                                                {{m}}
+                                                {{e}}
                                             </q-item-section>
                                         </q-item>
                                     </q-list>
-                                </div>
-                            </template>
+                                </template>
+                            </div>
                         </template>
-                        <template v-if="errors">
-                            <q-toolbar
-                                class="shadow-2"
-                                :class="{
-                                    'bg-negative': errors.type == 'error',
-                                    'bg-warning': errors.type == 'warning',
-                                    'text-white': errors.type == 'error',
-                                    'text-black': errors.type == 'warning',
-
-                                }"
-                            >
-                                <q-toolbar-title>{{errors.filename}}</q-toolbar-title>
-                                <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
-                            </q-toolbar>
-                            <q-list dense>
-                                <q-item :key="idx" v-for="(e, idx) in errors.errors">
-                                    <q-item-section>
-                                        {{e}}
-                                    </q-item-section>
-                                </q-item>
-                            </q-list>
-                        </template>
-                    </div>
+                    </component>
+                    
                 </div>
             </q-tab-panel>
         </q-tab-panels>
