@@ -35,6 +35,7 @@ import {toRefs, ref, watch, computed, onMounted} from "vue";
 import BitSet from 'bitset';
 import StatPlot from "/src/screenx/components/browse/stats/StatPlot";
 import Histogram from "/src/screenx/components/browse/stats/Histogram";
+import ChemSpaceComponent from "/src/screenx/components/browse/stats/ChemSpaceComponent";
 
 
 export default {
@@ -163,6 +164,10 @@ export default {
                     }
                     else if(sf.type == "histogram"){
                         return Histogram;
+                    } else if (sf.type == "chemspace") {
+                        return ChemSpaceComponent;
+                    } else {
+                        throw Error("Unknown statistic component");
                     }
                 }),
                 props: {
