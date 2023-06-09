@@ -167,6 +167,9 @@ body{
     color: var(--sx-black);
 }
 
+.text-wrap{
+    white-space: pre-wrap !important;
+}
 
 .lh-1{
     line-height: 1;
@@ -352,7 +355,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-count{
-    padding: 0rem 0.5rem;
+    padding: 0.25rem 0.5rem;
     font-weight: 500;
     border-radius: 2px;
     background-color: var(--sx-light-black);
