@@ -28,6 +28,7 @@
                             </q-list>
                         </template>
                     </hover-dropdown>
+                    <slot name="top-left" :add-filter="addFilter"></slot>
                 </div>
                 <div class="flex items-center" v-if="!statsOn">
                     <q-select
@@ -51,6 +52,7 @@
                     </div>
                 </div>
                 <div class="flex grid-gap-025">
+                    <slot name="top-right" :add-filter="addFilter"></slot>
                     <q-btn
                         :icon="`${statsOn? (!table ? 'fa fa-th' : 'far fa-list-alt'):'fas fa-chart-pie'}`"
                         size="md"
