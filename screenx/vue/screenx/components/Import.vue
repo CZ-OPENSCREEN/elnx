@@ -32,6 +32,7 @@
                                         <q-toolbar class="bg-negative text-white shadow-2">
                                             <q-toolbar-title>Errors</q-toolbar-title>
                                         </q-toolbar>
+
                                         <q-list dense>
                                             <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
                                                 <q-item-section>
@@ -40,24 +41,27 @@
                                             </q-item>
                                         </q-list>
                                     </template>
-                                    <template v-if="results[i.name].messages && results[i.name].messages.length">
+                                    
+                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[i.name].messages && results[i.name].messages.length">
                                         <q-toolbar class="bg-positive text-white shadow-2">
                                             <q-toolbar-title>Messages</q-toolbar-title>
                                         </q-toolbar>
-                                        <q-list dense>
+
+                                        <q-list class="q-pa-sm" bordered separator>
                                             <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
                                                 <q-item-section>
                                                     {{m}}
                                                 </q-item-section>
                                             </q-item>
                                         </q-list>
-                                    </template>
-                                    <template v-if="results[i.name].files">
+                                    </q-card>
+
+                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[i.name].files">
                                         <div :key="idx" v-for="(f, idx) in results[i.name].files">
-                                            <q-toolbar class="bg-primary text-white shadow-2">
-                                                <q-toolbar-title>{{f.filename}}</q-toolbar-title>
+                                            <q-toolbar class="bg-primary text-white">
+                                                <q-toolbar-title>Report: {{f.filename}}</q-toolbar-title>
                                             </q-toolbar>
-                                            <q-list dense>
+                                            <q-list class="q-pa-sm" bordered separator>
                                                 <q-item :key="midx" v-for="(m, midx) in f.messages">
                                                     <q-item-section>
                                                         {{m}}
@@ -65,11 +69,11 @@
                                                 </q-item>
                                             </q-list>
                                         </div>
-                                    </template>
+                                    </q-card>
+
                                 </template>
-                                <template v-if="details">
+                                <q-card style="border: solid 2px var(--sx-red);" v-if="details">
                                     <q-toolbar
-                                        class="shadow-2"
                                         :class="{
                                             'bg-negative': details.type == 'error',
                                             'bg-warning': details.type == 'warning',
@@ -77,21 +81,19 @@
                                             'text-white': details.type == 'error',
                                             'text-black': details.type == 'warning',
                                             'text-white': details.type == 'positive',
-
-
                                         }"
                                     >
-                                        <q-toolbar-title>{{details.filename}}</q-toolbar-title>
-                                        <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
+                                        <q-toolbar-title>{{detail.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
+                                        <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
                                     </q-toolbar>
-                                    <q-list dense>
-                                        <q-item :key="idx" v-for="(d, idx) in details.messages">
+                                    <q-list class="q-pa-sm" bordered separator>
+                                        <q-item :key="idx" v-for="(e, idx) in details.messages">
                                             <q-item-section>
                                                 {{d}}
                                             </q-item-section>
                                         </q-item>
                                     </q-list>
-                                </template>
+                                </q-card>
                             </div>
                         </template>
                     </component>

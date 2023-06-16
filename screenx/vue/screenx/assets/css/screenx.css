@@ -167,6 +167,9 @@ body{
     color: var(--sx-black);
 }
 
+.text-wrap{
+    white-space: pre-wrap !important;
+}
 
 .lh-1{
     line-height: 1;
@@ -352,7 +355,7 @@ a, .sx-link, .sx-underline{
 }
 
 .sx-count{
-    padding: 0rem 0.5rem;
+    padding: 0.25rem 0.5rem;
     font-weight: 500;
     border-radius: 2px;
     background-color: var(--sx-light-black);
@@ -383,6 +386,13 @@ a:hover .sx-title{
     text-decoration-color: var(--sx-green);
 }
 
+a:hover .sx-title{
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--sx-green);
+}
+
 .sx-title{
     display: flex;
     align-items: center;
@@ -390,7 +400,7 @@ a:hover .sx-title{
     word-break: break-all;
     font-weight: 400;
     text-transform: uppercase;
-    line-height: 1;
+    line-height: 1.1;
 }
 
 .sx-view-title{
@@ -512,6 +522,10 @@ a:hover .sx-title{
 
 .q-card.sx-table, .q-card-border{
     border-top: solid var(--sx-dark-gray) 5px;
+}
+
+.q-card-border > .sx-table{
+    border-top: none;    
 }
 
 .sx-label{

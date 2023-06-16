@@ -18,6 +18,8 @@ class NavItem(abc.ABC):
     label = ""
     icon = ""
     omit = False
+    other = False
+    tile = True
     children = []
     children_split = False
 
@@ -81,6 +83,8 @@ class NavItem(abc.ABC):
             'active': self.active,
             'icon': self.icon,
             'omit': self.omit,
+            'other': self.other,
+            'tile': self.tile,
             'children': [ch.get_json() for ch in self.children],
             'childrenSplit': self.children_split,
         }

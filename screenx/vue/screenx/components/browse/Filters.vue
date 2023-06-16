@@ -96,15 +96,6 @@
         setup(){
             const filterList = ref([]);
             const structureFilter = ref(null);
-            // watch(filterList, function(val){
-            //     for(const f of val){
-            //         if(f.type == "structure"){
-            //             structureFilter.value = f;
-            //             break;
-            //         }
-            //     }
-            // });
-
             const sketcherDialog = ref(false);
 
             return {

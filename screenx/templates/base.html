@@ -24,7 +24,7 @@
         <meta name="theme-color" content="#ffffff">
         {% endcomment %}
         
-        <title>{% if title%}{{title}} - {% endif %}{{site_title}}</title>
+        <title>{% if site_title %}{{site_title}}{% else %}{{title}}{% endif %}</title>
 
         {% block extra_css %}{% endblock %}
     </head>
