@@ -72,7 +72,7 @@
                                     </q-card>
 
                                 </template>
-                                <q-card style="border: solid 2px var(--sx-red);" v-if="details">
+                                <q-card style="border: solid 2px;" v-if="details">
                                     <q-toolbar
                                         :class="{
                                             'bg-negative': details.type == 'error',
@@ -83,13 +83,13 @@
                                             'text-white': details.type == 'positive',
                                         }"
                                     >
-                                        <q-toolbar-title>{{detail.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
+                                        <q-toolbar-title>{{details.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
                                         <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list class="q-pa-sm" bordered separator>
                                         <q-item :key="idx" v-for="(e, idx) in details.messages">
                                             <q-item-section>
-                                                {{d}}
+                                                {{e}}
                                             </q-item-section>
                                         </q-item>
                                     </q-list>
