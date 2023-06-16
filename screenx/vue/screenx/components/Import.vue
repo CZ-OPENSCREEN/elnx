@@ -67,24 +67,27 @@
                                         </div>
                                     </template>
                                 </template>
-                                <template v-if="errors">
+                                <template v-if="details">
                                     <q-toolbar
                                         class="shadow-2"
                                         :class="{
-                                            'bg-negative': errors.type == 'error',
-                                            'bg-warning': errors.type == 'warning',
-                                            'text-white': errors.type == 'error',
-                                            'text-black': errors.type == 'warning',
+                                            'bg-negative': details.type == 'error',
+                                            'bg-warning': details.type == 'warning',
+                                            'bg-positive': details.type == 'positive',
+                                            'text-white': details.type == 'error',
+                                            'text-black': details.type == 'warning',
+                                            'text-white': details.type == 'positive',
+
 
                                         }"
                                     >
-                                        <q-toolbar-title>{{errors.filename}}</q-toolbar-title>
-                                        <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
+                                        <q-toolbar-title>{{details.filename}}</q-toolbar-title>
+                                        <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list dense>
-                                        <q-item :key="idx" v-for="(e, idx) in errors.errors">
+                                        <q-item :key="idx" v-for="(d, idx) in details.messages">
                                             <q-item-section>
-                                                {{e}}
+                                                {{d}}
                                             </q-item-section>
                                         </q-item>
                                     </q-list>
@@ -130,7 +133,7 @@
             }
             return {
                 url, importComponents, tab: ref(importComponents[0].name),
-                files: ref(uploadFiles.value), results: ref({}), errors: ref(null),
+                files: ref(uploadFiles.value), results: ref({}), details: ref(null),
             }
         },
         methods: {
@@ -160,8 +163,8 @@
                         this.files[type] = val;
                     },
                     modelValue: this.files[type] || [],
-                    onShowErrors: (errors)=>{
-                        this.errors = errors;
+                    onShowDetails: (details)=>{
+                        this.details = details;
                     }
                 }
             },
