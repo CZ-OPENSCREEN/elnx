@@ -33,5 +33,12 @@
       "type": "cas",
       "description": "CAS RN"
     }
+  },
+  {
+    "model": "screenx.AttributeType",
+    "fields": {
+      "type": "category",
+      "description": "Category"
+    }
   }
 ]
