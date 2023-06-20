@@ -39,6 +39,12 @@ class ExportFormat(abc.ABC):
     def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
         pass
 
+    def batch(self, objs):
+        """
+        Aux method that is called for each batch e.g. to fetch additional data
+        """
+        pass
+
 
 class ExportJSON(ExportFormat):
     name = "json"
@@ -156,6 +162,7 @@ class ExportXLS(ExportFormat):
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
         csv_format = self.exports[self.csv_export](self.ids)
         csv_format.ensure_headers(objs)
+        csv_format.batch(objs)
         bio = io.BytesIO()
         headers = csv_format.headers
         with pandas.ExcelWriter(bio, engine='xlsxwriter') as writer:
@@ -222,6 +229,7 @@ class ExportMixin(object):
                     exclude=exclude,
                 ).data
             ):
+                export_obj.batch(d)
                 if export_obj.serialize_many:
                     objs.append(d)
                 else:
