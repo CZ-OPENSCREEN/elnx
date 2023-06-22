@@ -171,9 +171,10 @@
                             if(!all && i >= 9){
                                 break;
                             }
+                            i++;
                         }
                         if(!all && len > 10){
-                            res.push(`(${ln - 10} more warning(s)...)`)
+                            res.push(`(${len - 10} more warning(s)...)`)
                         }
                         res.push(...(check.messages || []));
                     }
