@@ -165,7 +165,7 @@
                     if(meta.check){
                         const check = meta.check;
                         let i = 0;
-                        const len = check.warnings.length;
+                        const len = check.warnings?.length;
                         for(const w of check.warnings || []){
                             res.push(`Warning: ${w}`);
                             if(!all && i >= 9){

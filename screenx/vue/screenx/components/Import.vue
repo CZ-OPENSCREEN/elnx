@@ -84,7 +84,7 @@
                                         }"
                                     >
                                         <q-toolbar-title>{{details.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
-                                        <q-btn flat dense icon="fa fa-times" @click="errors=null;"></q-btn>
+                                        <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list class="q-pa-sm" bordered separator>
                                         <q-item :key="idx" v-for="(e, idx) in details.messages">
