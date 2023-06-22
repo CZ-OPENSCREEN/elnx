@@ -20,6 +20,7 @@ class NavItem(abc.ABC):
     omit = False
     other = False
     tile = True
+    target_blank = False
     children = []
     children_split = False
 
@@ -78,6 +79,7 @@ class NavItem(abc.ABC):
     def get_json(self):
         return {
             'href': self.href,
+            'target_blank': self.target_blank,
             'label': self.label,
             'name': self.name.replace(":", "_"),
             'active': self.active,
