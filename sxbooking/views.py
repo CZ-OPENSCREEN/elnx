@@ -377,7 +377,7 @@ class BookingActions(View):
         elif bt is DeviceBooking.BookingTypes.F:
             for obj in all_objs:
                 p, clashes, npclash = check_device_available(
-                    obj.device or obj.group, obj.booked_from, obj.booked_to,
+                    obj.device, obj.booked_from, obj.booked_to,
                     exclude={"pk": obj.pk},
                     user=obj.user, pass_all=True
                 )
@@ -395,7 +395,7 @@ class BookingActions(View):
                     self.send_mail(
                         [mail], None, "booking_failure_notice", {
                             "failure": obj,
-                            "name": (obj.group or obj.device).name,
+                            "name": obj.device.name,
                             "details": data
                         }
                     )
