@@ -11,7 +11,7 @@ import curses
 import logging
 import io
 import math
-import codecs
+# import codecs
 import csv
 import pandas
 
@@ -24,6 +24,7 @@ from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.core.exceptions import ValidationError
 from taggit import models as tg_models
+from charset_normalizer import from_bytes
 
 from api.renderers import ScreenxJSONEncoder
 
@@ -558,10 +559,14 @@ def iter_queryset(qs, batch_size=1000):
 def iter_csv_or_excel(of, type):
     if type == "text/csv":
         try:
-            if getattr(of, 'encoding', None) != 'UTF-8':
-                of = codecs.iterdecode(of, 'utf-8')
-                # reader = InsensitiveDictReader(of)
-            reader = csv.DictReader(of)
+            res = from_bytes(of.read()).best()
+            # print(res)
+            sio = io.StringIO(str(res))
+            # print(sio.getvalue())
+            # if getattr(of, 'encoding', None) != 'UTF-8':
+            #     of = codecs.iterdecode(of, 'utf-8')
+            #     # reader = InsensitiveDictReader(of)
+            reader = csv.DictReader(sio)
             for row in reader:
                 yield row
         except UnicodeDecodeError:

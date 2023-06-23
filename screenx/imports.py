@@ -163,7 +163,6 @@ class Import(ScreenxView):
                                     {"import": {"errors": f.get("errors") or []}}
                                 )
         except Exception as e:
-            raise
             errors = [f"Error: {str(e)}"]
             imported_res = []
             messages = []
@@ -230,7 +229,6 @@ class Import(ScreenxView):
             else:
                 status, msg = obj.file_check(of)
         except Exception as e:
-            raise
             status = False
             msg = [str(e)]
         if status:
