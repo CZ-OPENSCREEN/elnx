@@ -3,102 +3,35 @@ from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 
 from django.utils import timezone
-from django.http import HttpResponseForbidden, HttpResponseNotFound
 
 from sxassay.models import Device  # , DeviceGroup
 
 from .models import DeviceBooking
 
 
-def permissions(user):
+def permissions(user, booking=None):
+    approve = False
+    if user.has_perm("sxbooking.approve_booking"):
+        approve = True
+    else:
+        if user.has_perm("sxbooking.approve_booking_device"):
+            if booking:
+                device = booking.device
+                if device.users.filter(pk=user.pk):
+                    approve = True
+                elif device.parent and device.parent.users.filter(pk=user.pk):
+                    approve = True
+            approve = True
+
     return {
         "book": user.has_perm("sxbooking.create_booking"),
         "request": user.has_perm("sxbooking.request_booking"),
-        "approve": (
-            user.has_perm("sxbooking.approve_booking")
-            or user.has_perm("sxbooking.approve_booking_device")
-        ),
+        "approve": approve,
         "administrate": user.has_perm("sxbooking.administerate_booking"),
         "modify_others": user.has_perm("sxbooking.modify_others_booking"),
         "change_user": user.has_perm("sxbooking.change_booking_user"),
         "user_id": user.pk,
     }
-
-
-class BookingSecurity(object):
-    def __init__(self, permissions=None, edit=False, approve=False):
-        if isinstance(permissions, str):
-            permissions = (permissions, )
-
-        self.permissions = permissions
-        self.edit = edit
-        self.approve = approve
-        # self.fn = function
-
-    def __call__(self, fc):
-        def ret(actions, req, **kwargs):
-            # user = req.user
-            if self.permissions:
-                if not req.user.has_perms(self.permissions):
-                    return HttpResponseForbidden()
-            bid = kwargs.get("booking_id")
-            if bid:
-                try:
-                    booking = DeviceBooking.objects.select_related().get(pk=kwargs["booking_id"])
-                    kwargs["booking"] = booking
-                    if self.edit:
-                        if not self.check_edit(req, booking):
-                            return HttpResponseForbidden()
-                    elif self.approve:
-                        if not self.check_approve(req, booking):
-                            return HttpResponseForbidden()
-                except DeviceBooking.DoesNotExist:
-                    return HttpResponseNotFound()
-            return fc(actions, req, **kwargs)
-        return ret
-
-    def check_edit(self, req, booking):
-        user = req.user
-        BTS = DeviceBooking.BookingTypes
-        bt = BTS(booking.type)
-        if bt in (BTS.M, BTS.F):
-            return user.has_perm("sxbooking.administerate_booking")
-        if booking.user != user and not user.has_perm("sxbooking.change_booking_user"):
-            return False
-        if user.has_perm("sxbooking.modify_others_booking"):
-            return True
-        if bt is BTS.B:
-            if user.has_perm("sxbooking.create_booking"):
-                return booking.user == user
-        return False
-
-    def check_approve(self, req, booking):
-        user = req.user
-        if user.has_perm("sxbooking.approve_booking"):
-            return True
-        device = booking.device
-        if user.has_perm("sxbooking.approve_booking_device"):
-            if device.users.filter(pk=user.pk):
-                return True
-            elif device.parent and device.parent.users.filter(pk=user.pk):
-                return True
-        return False
-
-
-def check_create(req, booking):
-    user = req.user
-    BTS = DeviceBooking.BookingTypes
-    bt = BTS(booking.type)
-    if bt in (BTS.M, BTS.F):
-        return user.has_perm("sxbooking.administerate_booking")
-    #     return True
-    if booking.user != user and not user.has_perm("sxbooking.change_booking_user"):
-        return False
-    if bt is BTS.B:
-        return user.has_perm("sxbooking.create_booking")
-    elif bt is BTS.R:
-        return user.has_perm("sxbooking.request_booking")
-    return False
 
 
 def get_devices():

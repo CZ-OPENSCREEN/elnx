@@ -7,20 +7,9 @@ from sxassay.models import Device, Experiment, Project  # , DeviceGroup
 User = get_user_model()
 
 
-class DeviceBooking(ScreenxModel):
-
+class BookingBase(ScreenxModel):
     class Meta:
-
-        permissions = [
-            ("create_booking", "Can create booking"),
-            ("request_booking", "Can request booking"),
-            ("administerate_booking", "Can administrate booking"),
-            ("modify_others_booking", "Can modify others booking"),
-            ("change_booking_user", "Can change booking user"),
-            ("approve_booking", "Can approve any booking"),
-            ("approve_booking_device", "Can approve booking for assigned device"),
-
-        ]
+        abstract = True
 
     user = models.ForeignKey(
         User,
@@ -34,22 +23,6 @@ class DeviceBooking(ScreenxModel):
     booked_to = models.DateTimeField(blank=True)
 
     label = models.CharField(max_length=128, default="", blank=True)
-
-    device = models.ForeignKey(
-        Device,
-        on_delete=models.CASCADE,
-        null=True, blank=True,
-    )
-
-    experiment = models.ForeignKey(
-        Experiment, on_delete=models.SET_NULL,
-        null=True, blank=True
-    )
-
-    project = models.ForeignKey(
-        Project, on_delete=models.SET_NULL,
-        null=True, blank=True
-    )
 
     class BookingTypes(models.TextChoices):
 
@@ -101,6 +74,40 @@ class DeviceBooking(ScreenxModel):
 
     rejected_reason = models.TextField(default="", blank=True)
 
+    modified = models.DateTimeField(auto_now=True)
+
+
+class DeviceBooking(BookingBase):
+
+    class Meta:
+
+        permissions = [
+            ("create_booking", "Can create booking"),
+            ("request_booking", "Can request booking"),
+            ("administerate_booking", "Can administrate booking"),
+            ("modify_others_booking", "Can modify others booking"),
+            ("change_booking_user", "Can change booking user"),
+            ("approve_booking", "Can approve any booking"),
+            ("approve_booking_device", "Can approve booking for assigned device"),
+
+        ]
+
+    device = models.ForeignKey(
+        Device,
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+    )
+
+    experiment = models.ForeignKey(
+        Experiment, on_delete=models.SET_NULL,
+        null=True, blank=True
+    )
+
+    project = models.ForeignKey(
+        Project, on_delete=models.SET_NULL,
+        null=True, blank=True
+    )
+
     room_restriction = models.BooleanField(
         default=False, verbose_name="Restrict room access", blank=True
     )
@@ -108,8 +115,6 @@ class DeviceBooking(ScreenxModel):
     restriction_label = models.CharField(
         max_length=64, verbose_name="Room restriction label", blank=True
     )
-
-    modified = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.pk} {self.device_id} {self.type}: {self.booked_from}-{self.booked_to}"

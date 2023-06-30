@@ -15,16 +15,16 @@ function timestamp2date(ts){
 }
 
 
-export function common(calendar){
+export function common(calendar, urlName){
     // const actionUrl = ref(""), actionIdUrl = ref(""),
-    const devices = ref([]);
+    const resources = ref([]);
     const dayEvents = ref([]);
 
     // const selectedDay = ref(null);
 
-    urls("booking:devices").then(url=>{
+    urls(`${urlName.value}-resources`).then(url=>{
         axios.get(url).then(({data})=>{
-            devices.value = data.devices;
+            resources.value = data.resources;
         });
     });
 
@@ -40,18 +40,18 @@ export function common(calendar){
         calendar.value.prev();
     }
     return {
-        devices, goToday, goNext, goPrev
+        resources, goToday, goNext, goPrev
     }
 }
 
-export function month(modelValue, initDay){
+export function month(modelValue, initDay, urlName){
     // const modelValue = ref(today());
     const bookings = ref({});
 
     const actionUrl = ref("");
 
 
-    const urlPromise = urls("booking:actions").then(url=>{
+    const urlPromise = urls(`${urlName.value}-actions`).then(url=>{
         actionUrl.value = url;
         getBookings(initDay.value);
     });
@@ -156,7 +156,7 @@ export function month(modelValue, initDay){
 
 }
 
-export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent){
+export function day(modelValue, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent, urlName){
     // const modelValue = ref(null);
     const events = ref([]);
     const readonly = ref(false);
@@ -201,7 +201,7 @@ export function day(modelValue, bookingForm, devices, permissions, bookingFormEl
 
     const actionUrl = ref(""), actionIdUrl = ref("");
 
-    const urlsPromise = urls(["booking:actions", ["booking:actions", ["0000"]]]).then(([u, uid])=>{
+    const urlsPromise = urls([`${urlName.value}-actions`, [`${urlName.value}-actions`, ["0000"]]]).then(([u, uid])=>{
         actionUrl.value = u;
         actionIdUrl.value = uid;
     });

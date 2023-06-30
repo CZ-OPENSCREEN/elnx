@@ -367,9 +367,9 @@
         components: {
             QCalendarMonth, DialogHeader, ModelAutocomplete, DateTimeInput, ResourcePlanner
         },
-        props: ["bookingForm", "permissions", "initDay", "initEvent"],
+        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName"],
         setup(props){
-            const {bookingForm, permissions, initDay, initEvent} = toRefs(props);
+            const {bookingForm, permissions, initDay, initEvent, urlName} = toRefs(props);
             
             const calendar = ref(null);
             const bookingFormEl = ref(null);
@@ -377,26 +377,26 @@
             const duration = ref(true);
 
             const {
-                devices, urlsPromise, goToday, goNext, goPrev
-            } = common(calendar);
+                resources, urlsPromise, goToday, goNext, goPrev
+            } = common(calendar, urlName);
 
             const {
                 bookings, getBookings,
-            } = month(currentDay, initDay);
+            } = month(currentDay, initDay, urlName);
             const {
                 clickTime,
                 data: bookingData, fieldCfg, fieldsCfg, getStyle: dayEventStyle, getEvents: getDayEvents,
                 confirmBooking, modifyEvent, deleteEvent, currentResource, eventColor, readonly, approve,
                 deviceOptions, deviceFilter, bookingDevice, deviceError, resourceMap, submitLoading, onDrop, onDragStart,
                 onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone
-            } = day(currentDay, bookingForm, devices, permissions, bookingFormEl, getBookings, bookings, initEvent);
+            } = day(currentDay, bookingForm, resources, permissions, bookingFormEl, getBookings, bookings, initEvent, urlName);
 
             const fields = fieldsCfg();
 
             const {
                 devicesResource, monthLabel, experimentPrefilter, dateLimit, monthDevices,
                 projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
-            } = calendarUtils(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields, dragging);
+            } = calendarUtils(currentDay, bookings, resources, bookingData, resourceMap, bookingForm, fields, dragging);
 
             if(initDay.value){
                 currentDay.value = initDay.value;
@@ -475,7 +475,7 @@
                 durationTooltip, repTooltip, menuCp, dateSelect, showDragmove, experimentoptions, dialog, dialogProps,
                 dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),
                 // common
-                goToday, goNext, goPrev, devices, 
+                goToday, goNext, goPrev,
                 // day
                 currentDay, getDayEvents, bookingData, fieldCfg, confirmBooking, dayEventStyle, approve,
                 currentResource, modifyEvent, deleteEvent, eventColor, changeUser: ref(false), readonly, deviceError,
