@@ -17,45 +17,63 @@ function parseMonthlyVals(val){
     return null;
 }
 
-export function repPeriodLabel(val, dayVal){
-    const match = parseMonthlyVals(val);
-    if(match){
-        const [eo, mod] = match;
-        switch(mod){
-            case undefined:
-                return `${eo ? "Every other month" : "Mothly"} ${dayVal.getDate()}. day`;
-            case "ord":
-                return `${eo ? "Every other month," : "Monthly every"} ${dayOrd(dayVal)}. ${date.formatDate(dayVal, 'dddd')}`;
-            case "last":
-                return `${eo ? "Every other month, last" : "Monthly every last"} ${date.formatDate(dayVal, 'dddd')}`;
-        }   
+
+export function periodLabel(form){
+
+    function _repPeriodLabel(val, dayVal){
+        const match = parseMonthlyVals(val);
+        if(match){
+            const [eo, mod] = match;
+            switch(mod){
+                case undefined:
+                    return `${eo ? "Every other month" : "Mothly"} ${dayVal.getDate()}. day`;
+                case "ord":
+                    return `${eo ? "Every other month," : "Monthly every"} ${dayOrd(dayVal)}. ${date.formatDate(dayVal, 'dddd')}`;
+                case "last":
+                    return `${eo ? "Every other month, last" : "Monthly every last"} ${date.formatDate(dayVal, 'dddd')}`;
+            }   
+        }
+        return null;
+        // return period2label.value[val];
     }
-    return null;
-    // return period2label.value[val];
+
+
+    const period2label = computed(function(){
+        const res = {};
+        for(const [val, label] of form.value.fields.period.choices){
+            res[val] = label;
+        }
+        return res;
+    });
+
+    return function repPeriodLabel(val, dayVal){
+        const res = _repPeriodLabel(val, dayVal);
+        return res || period2label.value[val];
+    }
 }
 
-export default function(currentDay, bookings, devices, bookingData, resourceMap, bookingForm, fields, dragging){
-    const devicesResource = computed(function(){
+export default function(currentDay, bookings, resources, resourceMap, dragging, form){
+    const dayResources = computed(function(){
         const res = [];
         if(currentDay.value && bookings.value){
             const dayBookings = bookings.value[currentDay.value];
             if(dayBookings){
-                for(const device of devices.value){
-                    if(device.children){
+                for(const resource of resources.value){
+                    if(resource.children){
                         const children = [];
-                        for(const gdevice of device.children){
-                            if(hasKey(dayBookings, gdevice.id)){
-                                children.push(gdevice);
+                        for(const gresource of resource.children){
+                            if(hasKey(dayBookings, gresource.id)){
+                                children.push(gresource);
                             }
                         }
-                        if(children.length || hasKey(dayBookings, device.id)){
-                            const grp = {...device, children};
+                        if(children.length || hasKey(dayBookings, resource.id)){
+                            const grp = {...resource, children};
                             res.push(grp);
                         }
                     }
                     else{
-                        if(hasKey(dayBookings, device.id)){
-                            res.push(device)
+                        if(hasKey(dayBookings, resource.id)){
+                            res.push(resource)
                         }
                     }
                 }
@@ -80,7 +98,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         return date.replaceAll("/", "-") > bookingData.value.booked_from;
     }
 
-    function monthDevices(timestamp){
+    function monthResources(timestamp){
         const res = [];
         if(!bookings.value){
             return res;
@@ -88,8 +106,8 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         const evts = bookings.value[timestamp.date];
         if(evts){
             for(const did of Object.keys(evts)){
-                const device = resourceMap.value[did];
-                if(device){
+                const resource = resourceMap.value[did];
+                if(resource){
                     const bookings = evts[did];
                     for(const booking of bookings){
                         const time = {
@@ -98,7 +116,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
                         };
 
                         res.push({
-                            device, booking, time, mine: booking.userid == window.USER.pk,
+                            resource, booking, time, mine: booking.userid == window.USER.pk,
                         });
                     }
                 }
@@ -108,91 +126,93 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
         return res;
     }
 
-    function projectSort(options){
-        options.sort(keySort(function(opt){
-            const res = [opt.label.toLowerCase()];
-            const myId = window.USER.pk;
-            let involved = false;
-            if(opt.object){
-                for(const r of opt.object.roles){
-                    if(r.user.pk == myId){
-                        involved = true;
-                        break;
-                    }
-                }
-            }
-            res.unshift(involved ? 0 : 1);
-            return res;
-        }))
-        return options;
-    }
+    // function projectSort(options){
+    //     options.sort(keySort(function(opt){
+    //         const res = [opt.label.toLowerCase()];
+    //         const myId = window.USER.pk;
+    //         let involved = false;
+    //         if(opt.object){
+    //             for(const r of opt.object.roles){
+    //                 if(r.user.pk == myId){
+    //                     involved = true;
+    //                     break;
+    //                 }
+    //             }
+    //         }
+    //         res.unshift(involved ? 0 : 1);
+    //         return res;
+    //     }))
+    //     return options;
+    // }
     
-    const period2label = computed(function(){
-        const res = {};
-        for(const [val, label] of bookingForm.value.fields.period.choices){
-            res[val] = label;
-        }
-        return res;
-    });
+    // const period2label = computed(function(){
+    //     const res = {};
+    //     for(const [val, label] of bookingForm.value.fields.period.choices){
+    //         res[val] = label;
+    //     }
+    //     return res;
+    // });
 
-    function _repPeriodLabel(val, dayVal){
-        const res = repPeriodLabel(val, dayVal);
-        return res || period2label.value[val];
-    }
+    // function _repPeriodLabel(val, dayVal){
+    //     const res = repPeriodLabel(val, dayVal);
+    //     return res || period2label.value[val];
+    // }
 
-    const periodOptions = computed(function(){
-        const res = [];
-        const dayVal = new Date(bookingData.value.booked_from);
-        for(const opt of fields.period.options){
-            const match = parseMonthlyVals(opt.value)
-            if(match){
-                const [eo, mod] = match;
-                switch(mod){
-                    case undefined:
-                        res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
-                        break;
-                    case "ord":
-                        const ord = dayOrd(dayVal);
-                        if(ord < 5){
-                            res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
-                        }
-                        break;
-                    case "last":
-                        const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
-                        if(dayVal.getMonth() != dcheck.getMonth()){
-                            res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
-                        }
-                        break;
-                }   
-            }
-            else{
-                res.push(opt);
-            }
+    // const periodOptions = computed(function(){
+    //     const res = [];
+    //     const dayVal = new Date(bookingData.value.booked_from);
+    //     for(const opt of fields.period.options){
+    //         const match = parseMonthlyVals(opt.value)
+    //         if(match){
+    //             const [eo, mod] = match;
+    //             switch(mod){
+    //                 case undefined:
+    //                     res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
+    //                     break;
+    //                 case "ord":
+    //                     const ord = dayOrd(dayVal);
+    //                     if(ord < 5){
+    //                         res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
+    //                     }
+    //                     break;
+    //                 case "last":
+    //                     const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
+    //                     if(dayVal.getMonth() != dcheck.getMonth()){
+    //                         res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
+    //                     }
+    //                     break;
+    //             }   
+    //         }
+    //         else{
+    //             res.push(opt);
+    //         }
 
-        }
-        return res;
-    });
+    //     }
+    //     return res;
+    // });
 
-    const booked_from = computed(function(){
-        return bookingData.value?.booked_from;
-    });
+    // const booked_from = computed(function(){
+    //     return bookingData.value?.booked_from;
+    // });
 
-    watch(booked_from, function(val){
-        const match = parseMonthlyVals(bookingData.value?.period || "");
-        if(match){
-            const [eo, mod] = match;
-            if(
-                mod == "last"
-                && periodOptions.value.filter(x=>x.value == `${eo}monthly_last`).length == 0
-            ){
-                bookingData.value.period = `${eo || ''}monthly_ord`
-            }
+    // watch(booked_from, function(val){
+    //     const match = parseMonthlyVals(bookingData.value?.period || "");
+    //     if(match){
+    //         const [eo, mod] = match;
+    //         if(
+    //             mod == "last"
+    //             && periodOptions.value.filter(x=>x.value == `${eo}monthly_last`).length == 0
+    //         ){
+    //             bookingData.value.period = `${eo || ''}monthly_ord`
+    //         }
 
-            if(mod == "ord" && dayOrd(new Date(val)) > 4){
-                bookingData.value.period = `${eo || ''}monthly_last`;
-            }
-        }
-    });
+    //         if(mod == "ord" && dayOrd(new Date(val)) > 4){
+    //             bookingData.value.period = `${eo || ''}monthly_last`;
+    //         }
+    //     }
+    // });
+
+    const plabel = periodLabel(form);
 
 
     function durationTooltip(evt){
@@ -205,7 +225,7 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
     }
 
     function repTooltip(evt){
-        return `${_repPeriodLabel(evt.period, evt.date)}${evt.repetitions ? ` ${evt.repetitions}x` : ''}`;
+        return `${plabel(evt.period, evt.date)}${evt.repetitions ? ` ${evt.repetitions}x` : ''}`;
     }
 
     function getDayClass({scope}){
@@ -215,15 +235,15 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
     }
 
     return {
-        devicesResource,
+        dayResources,
         monthLabel,
         experimentPrefilter,
         dateLimit,
-        monthDevices,
-        projectSort,
+        monthResources,
+        // projectSort,
         durationTooltip,
         repTooltip,
-        periodOptions,
+        // periodOptions,
         getDayClass,
     }
 
