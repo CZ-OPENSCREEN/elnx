@@ -4,11 +4,11 @@ import {date} from "quasar";
 import {hasKey, keySort} from "/src/screenx/utils";
 
 
-function dayOrd(date){
+export function dayOrd(date){
     return Math.floor((date.getDate() - 1) / 7) + 1;;
 }
 
-function parseMonthlyVals(val){
+export function parseMonthlyVals(val){
     const match = val.match(/^(eo)?monthly(?:_(.*))?$/);
     if(match){
         const [, eo, mod] = match;
@@ -238,7 +238,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         dayResources,
         monthLabel,
         experimentPrefilter,
-        dateLimit,
+        // dateLimit,
         monthResources,
         // projectSort,
         durationTooltip,

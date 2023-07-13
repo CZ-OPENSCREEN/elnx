@@ -158,7 +158,7 @@
             </q-btn>
           </q-page-sticky>
 
-        <q-dialog :model-value="bookingData !== null" @hide="bookingData=null;" no-refocus ref="dialog" v-bind="dialogProps">
+        <q-dialog :model-value="bookingData !== null" @hide="bookingData=null; bookingObject=null;" no-refocus ref="dialog" v-bind="dialogProps">
             <slot name="bookingForm" v-bind="formAttrs">
                 <booking-form v-bind="formAttrs"></booking-form>
             </slot>
@@ -273,6 +273,7 @@
             const currentDay = ref(today());
             // const duration = ref(true);
             const bookingData = ref(null);
+            const bookingObject = ref(null);
 
             const {
                 resources, urlsPromise, goToday, goNext, goPrev
@@ -283,7 +284,7 @@
             } = month(currentDay, initDay, urlName);
             const {
                 // fieldCfg, fieldsCfg, currentResource, deviceOptions, deviceFilter, bookingDevice, deviceError, data: bookingData,
-                // confirmBooking, modifyEvent, deleteEvent, submitLoading, approve, readonly,
+                // confirmBooking, deleteEvent, submitLoading, approve, readonly, modifyEvent,
                 clickTime,
                 getStyle: dayEventStyle, getEvents: getDayEvents,
                 resourceMap, onDrop, onDragStart,
@@ -312,7 +313,7 @@
                 //         time: "12:00:00",
                 //     }
                 // })
-                const st = new Date(currentDay.value).getTime() + 12 * 60 * 60 * 1000;
+                const st = new Date(`${currentDay.value} 12:00`).getTime();
                 const fmt = "YYYY-MM-DD HH:mm";
                 bookingData.value = {
                     booked_from: date.formatDate(st, fmt),
@@ -402,16 +403,23 @@
             const {dialogProps} = draggableDialog(dialog);
 
             const formAttrs = {
-                form: bookingForm, resources, day: currentDay, permissions
+                form: bookingForm, resources, day: currentDay, permissions, data: bookingData,
+                booking: bookingObject,
             };
+
+
+            function modifyEvent(evt){
+                bookingObject.value = evt.event;
+                bookingData.value = {};
+            }
 
             return {
                 // local
                 // menuCp,
                 // bookingFormEl, experimentPrefilter, duration, useEndDate, dateLimit, projectSort experimentoptions, 
-                // fieldCfg, confirmBooking, approve, currentResource, modifyEvent, deleteEvent, deviceError,
+                // fieldCfg, confirmBooking, approve, currentResource, deleteEvent, deviceError,
                 // bookingDevice, deviceOptions, deviceFilter, readonly, changeUser: ref(false), submitLoading, periodOptions,
-                formAttrs,
+                formAttrs, modifyEvent,
                 clickTime, calendar, clickDay, monthLabel, // monthOverview,
                 dayResources,
                 addBooking,// fields, 

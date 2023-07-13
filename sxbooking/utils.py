@@ -50,18 +50,17 @@ def get_devices():
         "-parent_id"  # i.e. non-group members first
     ):
         device = {
-            "id": f"device-{pk}",
+            "id": pk,
             "pk": pk,
             "label": f"{name} {label}",
-            "type": "device",
             "location": location,
-            "parent": f"device-{parent_id}" if parent_id else None,
+            "parent": parent_id if parent_id else None,
         }
         device_map[device["id"]] = device
         if not parent_id:
             res.append(device)
         else:
-            pd = device_map[f"device-{parent_id}"]
+            pd = device_map[parent_id]
             if "children" not in pd:
                 pd["children"] = []
             pd["children"].append(device)
@@ -120,12 +119,15 @@ def month_bookigs(date, update=None):
         for dayspan in range((bt.date() - day_from).days + 1):
             day = day_from + datetime.timedelta(days=dayspan)
             # res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
-            res[day.strftime("%Y-%m-%d")][f"device-{did}"].append({
+            res[day.strftime("%Y-%m-%d")][did].append({
                 "username": uname,
                 "userid": uid,
                 "user": user,
+                "device": did,
                 "project_name": psname or pname,
                 "date": bf.isoformat(),
+                # "booked_from": bf.strftime("%Y-%m-%d %H:%M:%S"),
+                # "booked_to": bt.strftime("%Y-%m-%d %H:%M:%S"),
                 # "start": start_time.strftime("%H:%M"),
                 "duration": delta.total_seconds() / 3600,
                 "experiment": eid,

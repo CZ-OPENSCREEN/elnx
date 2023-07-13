@@ -1,10 +1,13 @@
 import {computed, ref, watch} from "vue";
+import {date as qdate} from "quasar";
 import {form} from "@maddogcz/djangoforms";
 
-import {periodLabel} from "./composables_calendar";
+import {hasKey} from "/src/screenx/utils";
+
+import {periodLabel, parseMonthlyVals, dayOrd} from "./composables_calendar";
 
 
-export default function(bookingForm, date, readonly){
+export default function(bookingForm, date, initData, booking, readonly){
     // const errors = ref(null);
 
     const {data, errors, getData, getErrors, fieldsCfg} = form(
@@ -15,6 +18,25 @@ export default function(bookingForm, date, readonly){
             }
         }
     );
+
+    const objVals = {};
+    if(booking.value){
+        for(const k of Object.keys(booking.value)){
+            if(hasKey(bookingForm.value.fields, k)){
+                objVals[k] = booking.value[k];
+            }
+        }
+        const bf = booking.value.date;
+        const fmt = "YYYY-MM-DD HH:mm";
+        objVals.booked_from = qdate.formatDate(bf, fmt);
+        objVals.booked_to = qdate.formatDate(new Date(
+            bf.getTime() + booking.value.duration * 60 * 60 * 1000
+        ), fmt);
+    }
+
+    const fields = fieldsCfg();
+
+    data.value = {...data.value, ...objVals, ...initData.value};
 
     const submitLoading = ref(false);
 
@@ -58,18 +80,18 @@ export default function(bookingForm, date, readonly){
                 const [eo, mod] = match;
                 switch(mod){
                     case undefined:
-                        res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
+                        res.push({...opt, label: plabel(opt.value, dayVal)});
                         break;
                     case "ord":
                         const ord = dayOrd(dayVal);
                         if(ord < 5){
-                            res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
+                            res.push({...opt, label: plabel(opt.value, dayVal)});
                         }
                         break;
                     case "last":
                         const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
                         if(dayVal.getMonth() != dcheck.getMonth()){
-                            res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
+                            res.push({...opt, label: plabel(opt.value, dayVal)});
                         }
                         break;
                 }   
@@ -102,6 +124,10 @@ export default function(bookingForm, date, readonly){
             }
         }
     });
+
+    function dateLimit(date){
+        return date.replaceAll("/", "-") > data.value.booked_from;
+    }
 
     async function handleResponse(resp, repeating_val=null){
         try{
@@ -271,6 +297,6 @@ export default function(bookingForm, date, readonly){
 
     return {
         data, errors, getData, getErrors, fieldsCfg, confirmRepating, confirmBooking,
-        periodOptions, submitLoading
+        periodOptions, submitLoading, fields, dateLimit
     };
 }

@@ -128,28 +128,47 @@
     import {eventColor} from "./composables_booking";
 
     export default {
-        props: ["form", "readonly", "date", "permissions"],
+        props: ["form", "date", "permissions", "booking", "data"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
-            const {form: bookingForm, readonly, date} = toRefs(props);
+            const {form: bookingForm, date, data: initData, booking, permissions} = toRefs(props);
             const duration = ref(true);
             const useEndDate = computed(function(){
                 return !duration.value;
             });
 
+            // const readonly = ref(false);
+            const readonly = computed(function(){
+                let res = false;
+                if(booking.value){
+                     if(!permissions.value.administrate){
+                        const approve = booking.value.type == 'request' && permissions.value.approve;
+                        if(booking.value.type != 'booking' && !approve){
+                            res = true;
+                        }
+                        if(booking.value.userid != permissions.value.user_id && !permissions.value.modify_others){
+                            if(approve){
+                                res = true;
+                            }
+                        }
+                    }
+                }
+                return res;
+            });
+
             const {
                 data, errors, fieldsCfg, confirmRepating, confirmBooking,
-                periodOptions, submitLoading
-            } = formHandle(bookingForm, date, readonly);
+                periodOptions, submitLoading, fields, dateLimit
+            } = formHandle(bookingForm, date, initData, booking, readonly);
             const bookingFormEl = ref(null);
 
-            const fields = fieldsCfg();
+            // const fields = fieldsCfg();
             const slotAttrs = {
                 data, errors, fields, readonly
             }
             return {
-                data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading,
-                confirmRepating, confirmBooking, periodOptions, duration, useEndDate
+                data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
+                confirmRepating, confirmBooking, periodOptions, duration, useEndDate, dateLimit
             };
 
         }

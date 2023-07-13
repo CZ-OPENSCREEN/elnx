@@ -27,7 +27,7 @@
                     :processOptions="projectSort" keep-object
                 ></model-autocomplete>
                 <model-autocomplete
-                    :disable="!data.project?.value" v-bind="fields.experiment"
+                    :disable="!data.value.project?.value" v-bind="fields.experiment"
                     :prefilter="experimentPrefilter" :readonly="readonly"
                 ></model-autocomplete>
             </template>
@@ -36,7 +36,7 @@
         <template #afterRepeat="{fields, data}">
             <div>
                 <q-toggle v-bind="fields.room_restriction"></q-toggle>
-                <q-input v-if="data.room_restriction" v-bind="fields.restriction_label"></q-input>
+                <q-input v-if="data.value.room_restriction" v-bind="fields.restriction_label"></q-input>
             </div>
         </template>
     </booking-form>
@@ -138,8 +138,15 @@
 
             function deviceModelvalue(data){
                 const res = [];
-                for(const d of data.value.device){
-                    res.push(deviceItem(resMap.value[d]))
+                if(data.value.device){
+                    if(data.value.device.constructor === Array){
+                        for(const d of data.value.device){
+                            res.push(deviceItem(resMap.value[d]))
+                        }
+                    }
+                    else if(data.value.device.constructor === Number){
+                        res.push(deviceItem(resMap.value[data.value.device]));
+                    }
                 }
                 return res;
             }

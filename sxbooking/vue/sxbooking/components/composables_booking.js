@@ -211,7 +211,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     //     return res;
     // }
     // const user = data.value.user;
-    let currentEdit;
+    // let currentEdit;
     // data.value = null;
 
     const actionUrl = ref(""), actionIdUrl = ref("");
@@ -500,46 +500,46 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         return res
     }
 
-    // function modifyEvent(event){
-    //     const evt = event.event;
-    //     currentEdit = event;
-    //     readonly.value = false;
+    function modifyEvent(event){
+        const evt = event.event;
+        // currentEdit = event;
+        // readonly.value = false;
 
-    //     if(!permissions.value.administrate){
-    //         const approve = evt.type == 'request' && permissions.value.approve;
-    //         if(evt.type != 'booking' && !approve){
-    //             readonly.value = true;
-    //         }
-    //         if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
-    //             if(approve){
-    //                 readonly.value = true;
-    //             }
-    //             else{
-    //                 return
-    //             }
-    //         }
-    //     }
+        // if(!permissions.value.administrate){
+        //     const approve = evt.type == 'request' && permissions.value.approve;
+        //     if(evt.type != 'booking' && !approve){
+        //         readonly.value = true;
+        //     }
+        //     if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
+        //         if(approve){
+        //             readonly.value = true;
+        //         }
+        //         else{
+        //             return
+        //         }
+        //     }
+        // }
 
-    //     const {date: dateStart, start, duration} = evt;
-    //     const booked_from = `${date.formatDate(dateStart, "YYYY-MM-DD HH:mm")}`;
-    //     const bfd = new Date(booked_from);
-    //     const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
-    //     const d = {
-    //         repeat: Boolean(evt.period),
-    //         endless: evt.repetitions == 0,
-    //         repetitions: evt.repetitions == 0 ? 5 : evt.repetitions,
-    //         booked_from,
-    //         booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
-    //         ...evt,
-    //         user: evt.userid,
-    //     };
-    //     const resource = resMap.value[event.resource];
-    //     bookingDevice.value = [deviceItem(resource)];
-    //     // d[resource.type] = resource.pk; // device or group
+        const {date: dateStart, start, duration} = evt;
+        const booked_from = `${date.formatDate(dateStart, "YYYY-MM-DD HH:mm")}`;
+        const bfd = new Date(booked_from);
+        const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
+        const d = {
+            repeat: Boolean(evt.period),
+            endless: evt.repetitions == 0,
+            repetitions: evt.repetitions == 0 ? 5 : evt.repetitions,
+            booked_from,
+            booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
+            ...evt,
+            user: evt.userid,
+        };
+        const resource = resMap.value[event.resource];
+        // bookingDevice.value = [deviceItem(resource)];
+        // d[resource.type] = resource.pk; // device or group
         
-    //     data.value = getData(d);
-    //     errors.value = getErrors();
-    // }
+        // data.value = getData(d);
+        // errors.value = getErrors();
+    }
 
     // function _deleteEvent(id, repeating=null){
     //     const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
@@ -794,8 +794,8 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     return {
         // data, fieldCfg, fieldsCfg, clickTime, currentResource, bookingDevice, deviceError, deviceOptions, deviceFilter,
-        // modifyEvent, deleteEvent, confirmBooking, approve, submitLoading, readonly, 
-        modelValue, events, 
+        // deleteEvent, confirmBooking, approve, submitLoading, readonly, 
+        modelValue, events, modifyEvent,
         getStyle, getEvents, 
         resourceMap: resMap,
         onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget,
