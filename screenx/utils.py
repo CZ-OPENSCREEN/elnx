@@ -155,7 +155,7 @@ def dumps(obj):
 
 def _model_autocomplete(
     model, query=None, pks=None, prefilter=None,
-    exclude_fields=None, order_by=None, max_length=20,
+    exclude_fields=None, order_by=None, max_length=50,
     serializer=None, serializer_params=None
 ):
     prefilter = prefilter or {}
@@ -177,6 +177,7 @@ def _model_autocomplete(
         get_all = False
         if query == "__GET__":
             # if req.GET.get("get_all", False):
+            print(prefilter)
             if not max_length:
                 get_all = True
                 max_length = model.objects.filter(**prefilter).count()
@@ -270,7 +271,8 @@ def model_autocomplete(req):
     params = {
         # "model": model,
         "exclude_fields": exclude_fields,
-        "order_by": req.GET.get("order_by")
+        "order_by": req.GET.get("order_by"),
+        "prefilter": prefilter,
     }
     if pks:
         params["pks"] = pks
