@@ -196,7 +196,15 @@ export default function(currentDay, bookings, devices, bookingData, resourceMap,
 
 
     function durationTooltip(evt){
-        if(evt.date.getDate() == evt.end.getDate()){
+        let sameDay = true;
+        for(const m of ["Day", "Date", "FullYear"]){
+            const methodName = `get${m}`;
+            if(evt.date[methodName]() != evt.end[methodName]()){
+                sameDay = false;
+                break;
+            }
+        }
+        if(sameDay){
             return `${date.formatDate(evt.date, "HH:mm")} - ${date.formatDate(evt.end, "HH:mm")}`;
         }
         else{

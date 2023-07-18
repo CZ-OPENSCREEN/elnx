@@ -110,7 +110,8 @@
                                     </span>
                                     <q-tooltip>
                                         <div>{{event.user || event.username}} {{event.label || ''}}</div>
-                                        <div>{{event.project}}</div>
+                                        <div v-if="event.event.project">{{event.event.project}}: {{event.event.project_name}}</div>
+                                        <div v-if="event.event.experiment">{{event.event.experiment}}: {{event.event.experiment_name}}</div>
                                         <div v-if="event.event.room_restriction">
                                             <q-icon name="fa fa-exclamation-triangle" class="text-warning"></q-icon>
                                             {{event.event.restriction_label}}
@@ -206,11 +207,11 @@
                                     serializer_params: JSON.stringify({include: ['roles']}),
                                     serializer: 'sxassay.api.serializers.ProjectSerializer'
                                 }"
-                                :processOptions="projectSort" keep-object
+                                :processOptions="projectSort" keep-object :option-label="selectIdLabel"
                             ></model-autocomplete>
                             <model-autocomplete
                                 :disable="!bookingData.project?.value" v-bind="fields.experiment"
-                                :prefilter="experimentPrefilter" :readonly="readonly"
+                                :prefilter="experimentPrefilter" :readonly="readonly" :option-label="selectIdLabel"
                             ></model-autocomplete>
                         </template>
                         <div v-if="bookingData.type != 'failure'">
@@ -466,6 +467,10 @@
             const dialog = ref(null);
             const {dialogProps} = draggableDialog(dialog);
 
+            function selectIdLabel({label, value}){
+                return `${value ? `${value}: ` : ''}${label}`;
+            }
+
             return {
                 // local
                 clickTime, calendar, clickDay, monthLabel, bookingFormEl, // monthOverview,
@@ -482,7 +487,7 @@
                 periodOptions, submitLoading, onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging,
                 moveMenu, moveMenuTarget, move, clone,
                 // month
-                bookings, monthDevices, getDayClass
+                bookings, monthDevices, getDayClass, selectIdLabel
                 
             }
         },

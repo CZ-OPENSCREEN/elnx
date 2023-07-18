@@ -21,12 +21,13 @@ User = get_user_model()
 class DeviceBookingActions(BookingActionsBase):
     model = DeviceBooking
     form = DeviceBookingForm
+    url_name = "device"
 
     def get_email_context(self, booking):
         req = self.request
         day = booking.booked_from.strftime("%Y-%m-%d")
         link = req.build_absolute_uri(
-            reverse("booking:calendar")
+            reverse(f"{self.url_namespace}:{self.url_name}-calendar")
         )
         link = mark_safe(f"{link}?day={day}")
         link_event = mark_safe(f"{link}&event={booking.pk}")
@@ -116,7 +117,9 @@ class DeviceBookingActions(BookingActionsBase):
                         "from": bf,
                         "type": bt,
                         "booking_url": self.request.build_absolute_uri(
-                            f'{reverse("booking:calendar")}?day={day}'
+                            f'''{reverse(
+                                f"{self.url_namespace}:{self.url_name}-calender"
+                            )}?day={day}'''
                         ),
                         **notify
                     })
