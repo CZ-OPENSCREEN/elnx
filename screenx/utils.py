@@ -177,7 +177,6 @@ def _model_autocomplete(
         get_all = False
         if query == "__GET__":
             # if req.GET.get("get_all", False):
-            print(prefilter)
             if not max_length:
                 get_all = True
                 max_length = model.objects.filter(**prefilter).count()
