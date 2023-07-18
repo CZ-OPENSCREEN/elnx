@@ -66,13 +66,13 @@
         </div>
         <q-menu v-model="moveMenu" :target="moveMenuTarget" no-parent-event v-if="moveMenuTarget" cover>
             <q-list>
-                <q-item clickable v-close-popup @click="clone">
+                <q-item clickable v-close-popup @click="clone" :disable="!canClone">
                     <q-item-section avatar>
                         <q-icon name="far fa-copy"></q-icon>
                     </q-item-section>
                     <q-item-section>Copy</q-item-section>
                 </q-item>
-                <q-item clickable v-close-popup @click="move">
+                <q-item clickable v-close-popup @click="move" :disable="!canMove">
                     <q-item-section avatar>
                         <q-icon name="fa fa-arrows"></q-icon>
                     </q-item-section>
@@ -272,8 +272,8 @@
             // const bookingFormEl = ref(null);
             const currentDay = ref(today());
             // const duration = ref(true);
-            const bookingData = ref(null);
-            const bookingObject = ref(null);
+            // const bookingData = ref(null);
+            // const bookingObject = ref(null);
 
             const {
                 resources, urlsPromise, goToday, goNext, goPrev
@@ -285,10 +285,12 @@
             const {
                 // fieldCfg, fieldsCfg, currentResource, deviceOptions, deviceFilter, bookingDevice, deviceError, data: bookingData,
                 // confirmBooking, deleteEvent, submitLoading, approve, readonly, modifyEvent,
-                clickTime,
+                // clickTime,
+                addBooking, clickTime, modifyEvent,
+                bookingData, bookingObject,
                 getStyle: dayEventStyle, getEvents: getDayEvents,
                 resourceMap, onDrop, onDragStart,
-                onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone
+                onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone, canMove, canClone
             } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName);
 
             // const fields = fieldsCfg();
@@ -306,21 +308,29 @@
                 currentDay.value = scope.timestamp.date;
             }
 
-            function addBooking(){
-                // bookingDevice.value = [];
-                // clickTime({
-                //     scope: {
-                //         time: "12:00:00",
-                //     }
-                // })
-                const st = new Date(`${currentDay.value} 12:00`).getTime();
-                const fmt = "YYYY-MM-DD HH:mm";
-                bookingData.value = {
-                    booked_from: date.formatDate(st, fmt),
-                    booked_to: date.formatDate(st + 2 * 60 * 60 * 1000, fmt),
-                };
+            // function addBooking(){
+            //     // bookingDevice.value = [];
+            //     // clickTime({
+            //     //     scope: {
+            //     //         time: "12:00:00",
+            //     //     }
+            //     // })
+            //     const st = new Date(`${currentDay.value} 12:00`).getTime();
+            //     bookingData.value = {
+            //         booked_from: date.formatDate(st, dfmt),
+            //         booked_to: date.formatDate(st + 2 * 60 * 60 * 1000, dfmt),
+            //     };
 
-            }
+            // }
+
+            // function clickTime({scope}){
+            //     const bf = new Date(`${currentDay.value} ${scope.time}`);
+            //     bookingData.value = {
+            //         resource: scope.resource.id,
+            //         booked_from: date.formatDate(bf, dfmt),
+            //         booked_to: date.formatDate(bf + 2 * 60 * 60 * 1000, dfmt),
+            //     };
+            // }
 
             // function clickTime({scope}){
             //     readonly.value = false;
@@ -389,29 +399,23 @@
                 }
             });
 
-            function experimentoptions(opts){
-                for(const opt of opts){
-                    if(!opt._label && opt.value){
-                        opt._label = opt.label;
-                        opt.label = `${opt.value}: ${opt.label}`;
-                    }
-                }
-                return opts;
-            }
+            // function experimentoptions(opts){
+            //     for(const opt of opts){
+            //         if(!opt._label && opt.value){
+            //             opt._label = opt.label;
+            //             opt.label = `${opt.value}: ${opt.label}`;
+            //         }
+            //     }
+            //     return opts;
+            // }
 
             const dialog = ref(null);
             const {dialogProps} = draggableDialog(dialog);
 
-            const formAttrs = {
+            const formAttrs = ref({
                 form: bookingForm, resources, day: currentDay, permissions, data: bookingData,
                 booking: bookingObject,
-            };
-
-
-            function modifyEvent(evt){
-                bookingObject.value = evt.event;
-                bookingData.value = {};
-            }
+            });
 
             return {
                 // local
@@ -431,7 +435,7 @@
                 // day
                 currentDay, getDayEvents, bookingData, dayEventStyle,
                 onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging,
-                moveMenu, moveMenuTarget, move, clone,
+                moveMenu, moveMenuTarget, move, clone, canMove, canClone,
                 // month
                 bookings, monthResources, getDayClass, eventColor
                 

@@ -138,6 +138,12 @@
 
             function deviceModelvalue(data){
                 const res = [];
+                if(data.value.resource){
+                    const r = data.value.resource;
+                    delete data.value.resource;
+                    data.value.device = [r];
+                    return [r]
+                }
                 if(data.value.device){
                     if(data.value.device.constructor === Array){
                         for(const d of data.value.device){

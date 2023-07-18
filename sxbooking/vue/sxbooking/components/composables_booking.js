@@ -7,6 +7,7 @@ import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
 import {urls, hasKey} from "/src/screenx/utils";
 
+const dfmt = "YYYY-MM-DD HH:mm";
 
 function timestamp2date(ts){
     const [year, month, day] = ts.split("-").map(x=>parseInt(x));
@@ -61,9 +62,7 @@ export function eventColor(event){
 export function month(modelValue, initDay, urlName){
     // const modelValue = ref(today());
     const bookings = ref({});
-
     const actionUrl = ref("");
-
 
     const urlPromise = urls(`${urlName.value}-actions`).then(url=>{
         actionUrl.value = url;
@@ -181,6 +180,9 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     const moveMenuTarget = ref(null);
     const moveEvent = ref(null);
     const moveTimestamp = ref(null);
+
+    const bookingData = ref(null);
+    const bookingObject = ref(null);
 
     const dayBookings = computed(function(){
         const db = bookings.value[modelValue.value];
@@ -500,46 +502,46 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         return res
     }
 
-    function modifyEvent(event){
-        const evt = event.event;
-        // currentEdit = event;
-        // readonly.value = false;
+    // function modifyEvent(event){
+    //     const evt = event.event;
+    //     // currentEdit = event;
+    //     // readonly.value = false;
 
-        // if(!permissions.value.administrate){
-        //     const approve = evt.type == 'request' && permissions.value.approve;
-        //     if(evt.type != 'booking' && !approve){
-        //         readonly.value = true;
-        //     }
-        //     if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
-        //         if(approve){
-        //             readonly.value = true;
-        //         }
-        //         else{
-        //             return
-        //         }
-        //     }
-        // }
+    //     // if(!permissions.value.administrate){
+    //     //     const approve = evt.type == 'request' && permissions.value.approve;
+    //     //     if(evt.type != 'booking' && !approve){
+    //     //         readonly.value = true;
+    //     //     }
+    //     //     if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
+    //     //         if(approve){
+    //     //             readonly.value = true;
+    //     //         }
+    //     //         else{
+    //     //             return
+    //     //         }
+    //     //     }
+    //     // }
 
-        const {date: dateStart, start, duration} = evt;
-        const booked_from = `${date.formatDate(dateStart, "YYYY-MM-DD HH:mm")}`;
-        const bfd = new Date(booked_from);
-        const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
-        const d = {
-            repeat: Boolean(evt.period),
-            endless: evt.repetitions == 0,
-            repetitions: evt.repetitions == 0 ? 5 : evt.repetitions,
-            booked_from,
-            booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
-            ...evt,
-            user: evt.userid,
-        };
-        const resource = resMap.value[event.resource];
-        // bookingDevice.value = [deviceItem(resource)];
-        // d[resource.type] = resource.pk; // device or group
+    //     const {date: dateStart, start, duration} = evt;
+    //     const booked_from = `${date.formatDate(dateStart, "YYYY-MM-DD HH:mm")}`;
+    //     const bfd = new Date(booked_from);
+    //     const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
+    //     const d = {
+    //         repeat: Boolean(evt.period),
+    //         endless: evt.repetitions == 0,
+    //         repetitions: evt.repetitions == 0 ? 5 : evt.repetitions,
+    //         booked_from,
+    //         booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
+    //         ...evt,
+    //         user: evt.userid,
+    //     };
+    //     const resource = resMap.value[event.resource];
+    //     // bookingDevice.value = [deviceItem(resource)];
+    //     // d[resource.type] = resource.pk; // device or group
         
-        // data.value = getData(d);
-        // errors.value = getErrors();
-    }
+    //     // data.value = getData(d);
+    //     // errors.value = getErrors();
+    // }
 
     // function _deleteEvent(id, repeating=null){
     //     const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
@@ -677,28 +679,65 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     }
 
+    function timeShift(evt){
+        const bf = new Date(evt.date.getTime());
+        const {year, day, month} = moveTimestamp.value;
+        bf.setFullYear(year);
+        bf.setMonth(month - 1);
+        bf.setDate(day);
+        const bt = new Date(bf.getTime() + evt.duration * 60 * 60 * 1000);
+        return {
+            booked_from: date.formatDate(bf, dfmt),
+            booked_to: date.formatDate(bt, dfmt),
+        };
+    }
+
     function move(){
-        modifyEvent(moveCopyEvent());
+        const evt = moveEvent.value.event;
+        
+        modifyEvent(moveEvent.value, timeShift(evt));
+        // modifyEvent(moveCopyEvent());
     }
 
     function clone(){
-        const evt = moveCopyEvent().event;
-        const dateFrom = evt.date;
-        const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
-        const repeat = Boolean(evt.period);
-        const d = {
+        const evt = moveEvent.value.event;
+        const data = {
             ...evt,
-            user: permissions.value.change_user ? evt.userid : window.USER.pk,
-            booked_from: date.formatDate(dateFrom, "YYYY-MM-DD HH:mm"),
-            booked_to: date.formatDate(dateTo, "YYYY-MM-DD HH:mm"),
-            id: undefined,
-            repeat,
-            endless: repeat && evt.repetitions == 0,
-        }
-        // bookingDevice.value = [deviceItem(resMap.value[moveEvent.value.resource])];
-        // data.value = getData(d);
-        // errors.value = getErrors();
+            ...timeShift(evt),
+            user: permissions.value.change_user ? evt.user : permissions.value.user_id,
+        };
+        bookingData.value = data;
+        // const evt = moveCopyEvent().event;
+        // const dateFrom = evt.date;
+        // const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
+        // const repeat = Boolean(evt.period);
+        // const d = {
+        //     ...evt,
+        //     user: permissions.value.change_user ? evt.userid : window.USER.pk,
+        //     booked_from: date.formatDate(dateFrom, "YYYY-MM-DD HH:mm"),
+        //     booked_to: date.formatDate(dateTo, "YYYY-MM-DD HH:mm"),
+        //     id: undefined,
+        //     repeat,
+        //     endless: repeat && evt.repetitions == 0,
+        // }
+        // // bookingDevice.value = [deviceItem(resMap.value[moveEvent.value.resource])];
+        // // data.value = getData(d);
+        // // errors.value = getErrors();
     }
+
+    const canMove = computed(function(){
+        if(permissions.value.book){
+            const event = moveEvent.value.event;
+            if(event.user == permissions.value.user_id || permissions.value.modify_others){
+                return true;
+            }
+        }
+        return false;
+    });
+
+    const canClone = computed(function(){
+        return permissions.value.book;
+    });
 
     // const bookingDevice = ref([]);
 
@@ -791,14 +830,45 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     // }, {immediate: true});
 
+    function addBooking(){
+        // bookingDevice.value = [];
+        // clickTime({
+        //     scope: {
+        //         time: "12:00:00",
+        //     }
+        // })
+        const st = new Date(`${modelValue.value} 12:00`).getTime();
+        bookingData.value = {
+            booked_from: date.formatDate(st, dfmt),
+            booked_to: date.formatDate(st + 2 * 60 * 60 * 1000, dfmt),
+        };
+        bookingObject.value = null;
+    }
+
+    function clickTime({scope}){
+        const bf = new Date(`${modelValue.value} ${scope.time}`);
+        bookingData.value = {
+            resource: scope.resource.id,
+            booked_from: date.formatDate(bf, dfmt),
+            booked_to: date.formatDate(new Date(bf.getTime() + 2 * 60 * 60 * 1000), dfmt),
+        };
+        bookingObject.value = null;
+    }
+    
+    function modifyEvent(evt, data){
+        bookingObject.value = evt.event;
+        bookingData.value = data || {};
+    }
+
 
     return {
         // data, fieldCfg, fieldsCfg, clickTime, currentResource, bookingDevice, deviceError, deviceOptions, deviceFilter,
         // deleteEvent, confirmBooking, approve, submitLoading, readonly, 
-        modelValue, events, modifyEvent,
+        modelValue, events,
         getStyle, getEvents, 
         resourceMap: resMap,
         onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget,
-        move, clone, 
+        move, clone, canMove, canClone,
+        bookingData, bookingObject, addBooking, clickTime, modifyEvent,
     }
 }

@@ -1,6 +1,6 @@
 <template>
     <q-card class="booking-dialog">
-        <dialog-header>{{data.id ? 'Modify' : 'Create'}} booking</dialog-header>
+        <dialog-header>{{booking === null ? 'Create' : 'Modify'}} booking</dialog-header>
         <q-card-section>
             <q-form ref="bookingFormEl" @submit.prevent="confirmBooking">
                 <input v-bind="fields.clash_approve">
@@ -136,7 +136,6 @@
             const useEndDate = computed(function(){
                 return !duration.value;
             });
-
             // const readonly = ref(false);
             const readonly = computed(function(){
                 let res = false;

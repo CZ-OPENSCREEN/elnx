@@ -119,10 +119,11 @@ def month_bookigs(date, update=None):
         for dayspan in range((bt.date() - day_from).days + 1):
             day = day_from + datetime.timedelta(days=dayspan)
             # res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
+            repeat = bool(prd)
             res[day.strftime("%Y-%m-%d")][did].append({
                 "username": uname,
-                "userid": uid,
-                "user": user,
+                "user": uid,
+                "userLabel": user,
                 "device": did,
                 "project_name": psname or pname,
                 "date": bf.isoformat(),
@@ -135,6 +136,8 @@ def month_bookigs(date, update=None):
                 "type": btype,
                 "label": label,
                 "id": pk,
+                "repeat": repeat,
+                "endless": repeat and not rep,
                 "period": prd,
                 "repetitions": rep,
                 "room_restriction": rr,
