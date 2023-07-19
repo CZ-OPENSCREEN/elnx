@@ -24,11 +24,11 @@
                         serializer_params: JSON.stringify({include: ['roles']}),
                         serializer: 'sxassay.api.serializers.ProjectSerializer'
                     }"
-                    :processOptions="projectSort" keep-object
+                    :processOptions="projectSort" keep-object :option-label="selectIdLabel"
                 ></model-autocomplete>
                 <model-autocomplete
-                    :disable="!data.value.project?.value" v-bind="fields.experiment"
-                    :prefilter="experimentPrefilter" :readonly="readonly"
+                    :disable="!data.project?.value" v-bind="fields.experiment"
+                    :prefilter="experimentPrefilter(data)" :readonly="readonly" :option-label="selectIdLabel"
                 ></model-autocomplete>
             </template>
         </template>
@@ -36,7 +36,7 @@
         <template #afterRepeat="{fields, data}">
             <div>
                 <q-toggle v-bind="fields.room_restriction"></q-toggle>
-                <q-input v-if="data.value.room_restriction" v-bind="fields.restriction_label"></q-input>
+                <q-input v-if="data.room_restriction" v-bind="fields.restriction_label"></q-input>
             </div>
         </template>
     </booking-form>
@@ -51,7 +51,7 @@
     import BookingForm from "./BookingForm";
 
     export default {
-        props: ["resources"],
+        props: ["resources", "data"],
         components: {BookingForm, ModelAutocomplete},
         setup(props){
             const {resources} = toRefs(props);
@@ -136,21 +136,30 @@
                 return options;
             }
 
+            function experimentPrefilter(data){
+                const proj = data.project;
+                if(proj && proj.value){
+                    return {project_id: proj.value};
+                }
+                return null;
+            }
+
+
             function deviceModelvalue(data){
                 const res = [];
-                if(data.value.resource){
-                    const r = data.value.resource;
-                    delete data.value.resource;
-                    data.value.device = [r];
+                if(data.resource){
+                    const r = data.resource;
+                    delete data.resource;
+                    data.device = [r];
                     return [r]
                 }
-                if(data.value.device){
-                    if(data.value.device.constructor === Array){
-                        for(const d of data.value.device){
+                if(data.device){
+                    if(data.device.constructor === Array){
+                        for(const d of data.device){
                             res.push(deviceItem(resMap.value[d]))
                         }
                     }
-                    else if(data.value.device.constructor === Number){
+                    else if(data.device.constructor === Number){
                         res.push(deviceItem(resMap.value[data.value.device]));
                     }
                 }
@@ -159,7 +168,7 @@
 
 
             function updateModelValue(data, val){
-                data.value.device = val.map(v=>v.pk);
+                data.device = val.map(v=>v.pk);
             }
 
             function deviceError(errors){
@@ -169,8 +178,13 @@
                 return null
             }
 
+            function selectIdLabel({label, value}){
+                return `${value ? `${value}: ` : ''}${label}`;
+            }
+
             return {
-                deviceOptions, deviceFilter, projectSort, deviceModelvalue, updateModelValue, deviceError
+                deviceOptions, deviceFilter, projectSort, deviceModelvalue, updateModelValue, deviceError, selectIdLabel,
+                experimentPrefilter,
             }
 
         }

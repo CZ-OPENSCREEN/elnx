@@ -148,6 +148,13 @@ class BookingActionsBase(View):
     def model(self):
         pass
 
+    @property
+    @abc.abstractmethod
+    def url_name(self):
+        pass
+
+    url_namespace = "booking"
+
     def approve(self, booking, type, reason=None):
         BTS = self.model.BookingTypes
         objs = []
@@ -169,7 +176,6 @@ class BookingActionsBase(View):
                     if reason:
                         obj.rejected_reason = reason
                 obj.save()
-            # d = booking.device.name if booking.device else booking.group.name
             self.send_mail(
                 [booking.user.email], booking, "booking_request_resolved",
                 {"type": type, "reason": reason}
@@ -186,7 +192,7 @@ class BookingActionsBase(View):
         else:
             info(req, "Booking status was not changed. (already resolved?)")
         return HttpResponseRedirect(
-            f'{reverse("booking:calendar")}?day={day}'
+            f'{reverse(f"{self.url_namespace}:{self.url_name}-calendar")}?day={day}'
         )
 
     def set_tz(self, tz):
@@ -301,7 +307,7 @@ class BookingActionsBase(View):
                             "type": t,
                         })
                         return req.build_absolute_uri(
-                            reverse("booking:actions", args=[key])
+                            reverse(f"{self.url_namespace}:{self.url_name}-actions", args=[key])
                         )
                     extra_context = {
                         "link_approve": get_link(True),
@@ -316,7 +322,7 @@ class BookingActionsBase(View):
         elif bt is DeviceBooking.BookingTypes.F:
             for obj in all_objs:
                 p, clashes, npclash = check_device_available(
-                    obj.device or obj.group, obj.booked_from, obj.booked_to,
+                    obj.device, obj.booked_from, obj.booked_to,
                     exclude={"pk": obj.pk},
                     user=obj.user, pass_all=True
                 )
@@ -327,14 +333,16 @@ class BookingActionsBase(View):
                         "name": name,
                         "from": fr,
                         "link": req.build_absolute_uri(
-                            f'{reverse("booking:calendar")}?day={day}'
+                            f'''{reverse(
+                                f"{self.url_namespace}:{self.url_name}-calendar"
+                            )}?day={day}'''
                         ),
                     })
                 for mail, data in res.items():
                     self.send_mail(
                         [mail], None, "booking_failure_notice", {
                             "failure": obj,
-                            "name": (obj.group or obj.device).name,
+                            "name": obj.device.name,
                             "details": data
                         }
                     )

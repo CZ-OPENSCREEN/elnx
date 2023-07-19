@@ -110,7 +110,8 @@
                                     </span>
                                     <q-tooltip>
                                         <div>{{event.user || event.username}} {{event.label || ''}}</div>
-                                        <div>{{event.project}}</div>
+                                        <div v-if="event.event.project">{{event.event.project}}: {{event.event.project_name}}</div>
+                                        <div v-if="event.event.experiment">{{event.event.experiment}}: {{event.event.experiment_name}}</div>
                                         <div v-if="event.event.room_restriction">
                                             <q-icon name="fa fa-exclamation-triangle" class="text-warning"></q-icon>
                                             {{event.event.restriction_label}}

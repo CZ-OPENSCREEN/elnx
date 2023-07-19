@@ -162,9 +162,9 @@
             const bookingFormEl = ref(null);
 
             // const fields = fieldsCfg();
-            const slotAttrs = {
+            const slotAttrs = ref({
                 data, errors, fields, readonly
-            }
+            });
             return {
                 data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
                 confirmRepating, confirmBooking, periodOptions, duration, useEndDate, dateLimit

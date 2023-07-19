@@ -10,5 +10,9 @@
 </ul>
 
 {% else %}
+{{name}} failure was reported, estimate time of repair is {{failure.booked_to}}. This incident may affect your bookings:
 
+{% for d in details %}
+    - {{d.name}} on {{d.from}} {{d.link}}
+{% endfor %}
 {% endif %}

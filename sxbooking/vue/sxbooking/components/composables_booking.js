@@ -94,6 +94,7 @@ export function month(modelValue, initDay, urlName){
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 // use update only if month didn't change or force refresh is ON
                 update: lastUpdate && !monthCahnged && !forceUpdate ? lastUpdate.toISOString() : null,
+                session_expiry_check: 1, // prevent regular update check to renew the login session
             }
         })).data;
         if(resp.bookings === null){ // no change

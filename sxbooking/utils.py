@@ -93,13 +93,13 @@ def month_bookigs(date, update=None):
     res = defaultdict(lambda: defaultdict(list))
     for (
         uname, uid, bf, bt, label, did,  # gid,
-        pk, eid, pid, btype, prd, rep,
+        pk, eid, ename, pid, btype, prd, rep,
         ufname, usname, pname, psname,
         rr, rl
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
         # "group_id",
-        "pk", "experiment_id", "project_id", "type", "period", "repetitions",
+        "pk", "experiment_id", "experiment__name", "project_id", "type", "period", "repetitions",
         "user__first_name", "user__last_name", "project__name", "project__short_name",
         "room_restriction", "restriction_label",
     ):
@@ -132,6 +132,7 @@ def month_bookigs(date, update=None):
                 # "start": start_time.strftime("%H:%M"),
                 "duration": delta.total_seconds() / 3600,
                 "experiment": eid,
+                "experiment_name": ename,
                 "project": pid,
                 "type": btype,
                 "label": label,

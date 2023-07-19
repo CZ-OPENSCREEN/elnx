@@ -86,13 +86,13 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         return date.formatDate(new Date(currentDay.value), "MMMM YYYY");
     });
 
-    const experimentPrefilter = computed(function(){
-        const proj = bookingData.value.project;
-        if(proj && proj.value){
-            return {project_id: proj.value};
-        }
-        return null;
-    });
+    // const experimentPrefilter = computed(function(){
+    //     const proj = bookingData.value.project;
+    //     if(proj && proj.value){
+    //         return {project_id: proj.value};
+    //     }
+    //     return null;
+    // });
 
     function dateLimit(date){
         return date.replaceAll("/", "-") > bookingData.value.booked_from;
@@ -216,7 +216,15 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
 
 
     function durationTooltip(evt){
-        if(evt.date.getDate() == evt.end.getDate()){
+        let sameDay = true;
+        for(const m of ["Day", "Date", "FullYear"]){
+            const methodName = `get${m}`;
+            if(evt.date[methodName]() != evt.end[methodName]()){
+                sameDay = false;
+                break;
+            }
+        }
+        if(sameDay){
             return `${date.formatDate(evt.date, "HH:mm")} - ${date.formatDate(evt.end, "HH:mm")}`;
         }
         else{
@@ -237,7 +245,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
     return {
         dayResources,
         monthLabel,
-        experimentPrefilter,
+        // experimentPrefilter,
         // dateLimit,
         monthResources,
         // projectSort,
