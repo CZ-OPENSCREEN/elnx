@@ -380,17 +380,26 @@ class DeviceBookingForm(forms.ModelForm):
             self.repeat_clean()
 
         if self.passable_clash:
+            # no booking or request in clashes e.g. indirect failures or maintanance
+            # just warn user and let him / her make the booking
+            nbr = True
+            br_set = {DBT.R, DBT.B}
+            for pc in self.passable_clash:
+                if DBT(pc[2]) in br_set:
+                    nbr = False
+                    break
             if bt is DBT.R:  # requesting is OK
                 pass
             elif bt is DBT.B:
                 # user can approve himself
-                if self.user.has_perm("sxbooking.approve_booking"):
+                if self.user.has_perm("sxbooking.approve_booking") or nbr:
                     # and already approved
                     if d.get("clash_approve"):
                         pass
                     else:  # ask for approval
                         self.clash_approval_needed = True
                 else:
+                    print("huh")
                     self.add_error("booked_from", "Device is not available for this time")
 
         if d.get("room_restriction") and not d.get("restriction_label"):
