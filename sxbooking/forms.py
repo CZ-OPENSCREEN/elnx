@@ -253,11 +253,19 @@ class BookingFormBase(forms.ModelForm):
             self.repeat_clean()
 
         if self.passable_clash:
+            # no booking or request in clashes e.g. indirect failures or maintanance
+            # just warn user and let him / her make the booking
+            nbr = True
+            br_set = {DBT.R, DBT.B}
+            for pc in self.passable_clash:
+                if DBT(pc[2]) in br_set:
+                    nbr = False
+                    break
             if bt is DBT.R:  # requesting is OK
                 pass
             elif bt is DBT.B:
                 # user can approve himself
-                if perms["approve"]:
+                if perms["approve"] or nbr:
                     # and already approved
                     if d.get("clash_approve"):
                         pass
