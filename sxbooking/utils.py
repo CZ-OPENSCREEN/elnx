@@ -71,20 +71,20 @@ def get_devices():
     return res
 
 
-def month_booking_update_check(date, last_update):
+def month_booking_update_check(model, date, last_update):
     date_end = date + relativedelta(months=1)
-    return DeviceBooking.objects.filter(
+    return model.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
         modified__gt=last_update
     ).count() > 0
 
 
-def month_bookigs(date, update=None):
+def month_bookigs(model, date, resource_id_name, extra_fileds=None, extra=None):
     date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
     # date_end = date + datetime.timedelta(days=1)
-    bookings = DeviceBooking.objects.filter(
+    bookings = model.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
         rejected=False
@@ -92,16 +92,13 @@ def month_bookigs(date, update=None):
 
     res = defaultdict(lambda: defaultdict(list))
     for (
-        uname, uid, bf, bt, label, did,  # gid,
-        pk, eid, ename, pid, btype, prd, rep,
-        ufname, usname, pname, psname,
-        rr, rl
+        uname, uid, bf, bt, label, rid,  # gid,
+        pk, btype, prd, rep,
+        ufname, usname, *extra_values
     ) in bookings.values_list(
-        "user__username", "user__pk", "booked_from", "booked_to", "label", "device_id",
-        # "group_id",
-        "pk", "experiment_id", "experiment__name", "project_id", "type", "period", "repetitions",
-        "user__first_name", "user__last_name", "project__name", "project__short_name",
-        "room_restriction", "restriction_label",
+        "user__username", "user__pk", "booked_from", "booked_to", "label", resource_id_name,
+        "pk", "type", "period", "repetitions",
+        "user__first_name", "user__last_name", *(extra_fileds or [])
     ):
         bf = bf.astimezone(ctz)
         bt = bt.astimezone(ctz)
@@ -120,20 +117,17 @@ def month_bookigs(date, update=None):
             day = day_from + datetime.timedelta(days=dayspan)
             # res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
             repeat = bool(prd)
-            res[day.strftime("%Y-%m-%d")][did].append({
+            item = {
                 "username": uname,
                 "user": uid,
                 "userLabel": user,
-                "device": did,
-                "project_name": psname or pname,
+                "resource": rid,
+                # "project_name": psname or pname,
                 "date": bf.isoformat(),
-                # "booked_from": bf.strftime("%Y-%m-%d %H:%M:%S"),
-                # "booked_to": bt.strftime("%Y-%m-%d %H:%M:%S"),
-                # "start": start_time.strftime("%H:%M"),
                 "duration": delta.total_seconds() / 3600,
-                "experiment": eid,
-                "experiment_name": ename,
-                "project": pid,
+                # "experiment": eid,
+                # "experiment_name": ename,
+                # "project": pid,
                 "type": btype,
                 "label": label,
                 "id": pk,
@@ -141,7 +135,15 @@ def month_bookigs(date, update=None):
                 "endless": repeat and not rep,
                 "period": prd,
                 "repetitions": rep,
-                "room_restriction": rr,
-                "restriction_label": rl,
-            })
+                # "room_restriction":. rr,
+                # "restriction_label": rl,
+            }
+            if extra_fileds:
+                if extra:
+                    extra(item, extra_values)
+                else:
+                    for i, ef in enumerate(extra_fileds):
+                        item[ef] = extra_values[i]
+
+            res[day.strftime("%Y-%m-%d")][rid].append(item)
     return res

@@ -9,7 +9,7 @@
 <script>
     import ScreenxTemplate from "/src/ScreenxTemplate";
     
-    import BookingCalendar from "./components/BookingCalendar";
+    import BookingCalendar from "./components/DeviceBookingCalendar";
 
     export default {
         components: {BookingCalendar, ScreenxTemplate},

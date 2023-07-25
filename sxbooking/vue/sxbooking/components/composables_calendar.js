@@ -86,14 +86,6 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         return date.formatDate(new Date(currentDay.value), "MMMM YYYY");
     });
 
-    // const experimentPrefilter = computed(function(){
-    //     const proj = bookingData.value.project;
-    //     if(proj && proj.value){
-    //         return {project_id: proj.value};
-    //     }
-    //     return null;
-    // });
-
     function dateLimit(date){
         return date.replaceAll("/", "-") > bookingData.value.booked_from;
     }
@@ -116,7 +108,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
                         };
 
                         res.push({
-                            resource, booking, time, mine: booking.userid == window.USER.pk,
+                            resource, booking, time, mine: booking.user == window.USER.pk,
                         });
                     }
                 }
@@ -126,94 +118,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         return res;
     }
 
-    // function projectSort(options){
-    //     options.sort(keySort(function(opt){
-    //         const res = [opt.label.toLowerCase()];
-    //         const myId = window.USER.pk;
-    //         let involved = false;
-    //         if(opt.object){
-    //             for(const r of opt.object.roles){
-    //                 if(r.user.pk == myId){
-    //                     involved = true;
-    //                     break;
-    //                 }
-    //             }
-    //         }
-    //         res.unshift(involved ? 0 : 1);
-    //         return res;
-    //     }))
-    //     return options;
-    // }
-    
-    // const period2label = computed(function(){
-    //     const res = {};
-    //     for(const [val, label] of bookingForm.value.fields.period.choices){
-    //         res[val] = label;
-    //     }
-    //     return res;
-    // });
-
-    // function _repPeriodLabel(val, dayVal){
-    //     const res = repPeriodLabel(val, dayVal);
-    //     return res || period2label.value[val];
-    // }
-
-    // const periodOptions = computed(function(){
-    //     const res = [];
-    //     const dayVal = new Date(bookingData.value.booked_from);
-    //     for(const opt of fields.period.options){
-    //         const match = parseMonthlyVals(opt.value)
-    //         if(match){
-    //             const [eo, mod] = match;
-    //             switch(mod){
-    //                 case undefined:
-    //                     res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
-    //                     break;
-    //                 case "ord":
-    //                     const ord = dayOrd(dayVal);
-    //                     if(ord < 5){
-    //                         res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
-    //                     }
-    //                     break;
-    //                 case "last":
-    //                     const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
-    //                     if(dayVal.getMonth() != dcheck.getMonth()){
-    //                         res.push({...opt, label: _repPeriodLabel(opt.value, dayVal)});
-    //                     }
-    //                     break;
-    //             }   
-    //         }
-    //         else{
-    //             res.push(opt);
-    //         }
-
-    //     }
-    //     return res;
-    // });
-
-    // const booked_from = computed(function(){
-    //     return bookingData.value?.booked_from;
-    // });
-
-    // watch(booked_from, function(val){
-    //     const match = parseMonthlyVals(bookingData.value?.period || "");
-    //     if(match){
-    //         const [eo, mod] = match;
-    //         if(
-    //             mod == "last"
-    //             && periodOptions.value.filter(x=>x.value == `${eo}monthly_last`).length == 0
-    //         ){
-    //             bookingData.value.period = `${eo || ''}monthly_ord`
-    //         }
-
-    //         if(mod == "ord" && dayOrd(new Date(val)) > 4){
-    //             bookingData.value.period = `${eo || ''}monthly_last`;
-    //         }
-    //     }
-    // });
-
     const plabel = periodLabel(form);
-
 
     function durationTooltip(evt){
         let sameDay = true;
@@ -245,13 +150,9 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
     return {
         dayResources,
         monthLabel,
-        // experimentPrefilter,
-        // dateLimit,
         monthResources,
-        // projectSort,
         durationTooltip,
         repTooltip,
-        // periodOptions,
         getDayClass,
     }
 

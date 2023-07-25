@@ -1,12 +1,6 @@
 <template>
-    <booking-form>
+    <booking-form :data="data" :resources="resources" style="min-width: 600px;">
         <template #bookingObject="{fields, readonly, data, errors}">
-            <!-- <q-select
-                v-model="bookingDevice" 
-                option-value="id" use-chips multiple options-selected-class="text-accent"
-                label="Devices" use-input @filter="deviceFilter" :options="deviceOptions" :readonly="Boolean(data.id)"
-                :error="deviceError !== null" :error-message="deviceError"
-            ></q-select> -->
             <q-select
                 :model-value="deviceModelvalue(data)" @update:modelValue="updateModelValue(data, $event)"
                 option-value="id" use-chips multiple options-selected-class="text-accent"
@@ -160,7 +154,7 @@
                         }
                     }
                     else if(data.device.constructor === Number){
-                        res.push(deviceItem(resMap.value[data.value.device]));
+                        res.push(deviceItem(resMap.value[data.device]));
                     }
                 }
                 return res;

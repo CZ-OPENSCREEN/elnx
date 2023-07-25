@@ -16,11 +16,8 @@ function timestamp2date(ts){
 
 
 export function common(calendar, urlName){
-    // const actionUrl = ref(""), actionIdUrl = ref(""),
     const resources = ref([]);
     const dayEvents = ref([]);
-
-    // const selectedDay = ref(null);
 
     urls(`${urlName.value}-resources`).then(url=>{
         axios.get(url).then(({data})=>{
@@ -60,7 +57,6 @@ export function eventColor(event){
 }
 
 export function month(modelValue, initDay, urlName){
-    // const modelValue = ref(today());
     const bookings = ref({});
     const actionUrl = ref("");
 
@@ -73,7 +69,6 @@ export function month(modelValue, initDay, urlName){
     async function getBookings(month=null, forceCheck=false, forceUpdate=false){
         await urlPromise;
         month = month === null ? today() : modelValue.value;
-        // const cdate = new Date(month);
         const cdate = timestamp2date(month);
         let monthCahnged = true;
         if(lastBooking){
@@ -84,7 +79,6 @@ export function month(modelValue, initDay, urlName){
         if(!monthCahnged && !forceCheck){
             return;
         }
-        // lastBooking = cdate;
         const _lastBooking = lastBooking;
         lastBooking = new Date(month);
         lastRefresh = new Date();
@@ -172,11 +166,7 @@ export function month(modelValue, initDay, urlName){
 
 
 export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName){
-    // const modelValue = ref(null);
     const events = ref([]);
-    // const readonly = ref(false);
-    // const deviceError = ref(null);
-    // const submitLoading = ref(false);
     const moveMenu = ref(false);
     const moveMenuTarget = ref(null);
     const moveEvent = ref(null);
@@ -190,33 +180,6 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         return db || {};
     });
 
-    // const {data, errors, fieldCfg, getData, getErrors: _getErrors, fieldsCfg} = form(
-    //     bookingForm,
-    //     function(name, field, cfg){
-    //         if(readonly.value){
-    //             cfg.readonly = true;
-    //         }
-    //     }
-    // );
-
-    // function getErrors(e){
-    //     const res = _getErrors(e);
-    //     let de = null;
-    //     if(e){
-    //         const errs = []
-    //         errs.push(...(e.device || []))
-    //         errs.push(...(e.group || []))
-    //         if(errs.length){
-    //             de = errs.join("; ");
-    //         }
-    //     }
-    //     deviceError.value = de;
-    //     return res;
-    // }
-    // const user = data.value.user;
-    // let currentEdit;
-    // data.value = null;
-
     const actionUrl = ref(""), actionIdUrl = ref("");
 
     const urlsPromise = urls([`${urlName.value}-actions`, [`${urlName.value}-actions`, ["0000"]]]).then(([u, uid])=>{
@@ -224,172 +187,6 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         actionIdUrl.value = uid;
     });
 
-
-    // async function handleResponse(resp, repeating_val=null){
-    //     try{
-    //         const respData = (await resp).data;
-    //         if(respData.clash_approve_needed){
-    //             errors.value = getErrors();
-    //             const clashLi = [];
-    //             for(const [d, t, ct] of respData.passable_clashes){
-    //                 clashLi.push(`<li>${ct != 'booking' ? `(${ct})` : ''} ${d}: ${new Date(t).toLocaleString()}</li>`);
-    //             }
-    //             Dialog.create({
-    //                 title: 'Passable booking clash',
-    //                 message: `
-    //                     <p>Passable clashes detected. Do you really want to create this booking?<p>
-    //                     <p>Clashes:</p>
-    //                     <ul>
-    //                         ${clashLi.join('')}
-    //                     </ul>
-    //                 `,
-    //                 cancel: true,
-    //                 persistent: true,
-    //                 html: true,
-    //             }).onOk(data=>{
-    //                 _confirmBooking(repeating_val, true);
-    //             });
-    //         }
-    //         else{
-    //             if(respData.message){
-    //                 Notify.create({
-    //                     message: respData.message,
-    //                     type: respData.status ? "positive": "negative",
-    //                 })
-    //             }
-    //             if(respData.form && respData.form.errors && Object.keys(respData.form.errors).length){
-    //                 const errs = respData.form.errors;
-    //                 errors.value = getErrors(errs);
-    //                 if(hasKey(errs, "__all__")){
-    //                     for(const message of errs["__all__"]){
-    //                         Notify.create({
-    //                             type: "negative",
-    //                             message,
-    //                         });
-    //                     }
-    //                 }
-    //             }
-
-    //             if(respData.clashes){
-    //                 data.value.clashes = respData.clashes;
-    //             }
-    //             else{
-    //                 data.value.clashes = null;   
-    //             }
-
-    //             if(respData.status){
-    //                 data.value = null;
-    //             }
-    //         }
-    //         getBookings(modelValue.value, true, true);
-    //     }
-    //     catch(e){
-    //         let message;
-    //         if(e.response.status == 403){
-    //             message = "Permission denied";
-    //         }
-    //         else{
-    //             message = String(e);
-    //         }
-    //         Notify.create({
-    //             type: "negative",
-    //             message,
-    //         });
-    //     }
-    //     submitLoading.value = false;
-    // }
-
-
-    // async function _confirmBooking(repeating=null, clash_approve=false){
-    //     if(clash_approve){
-    //         data.value.clash_approve = true;
-    //         await nextTick()
-    //     }
-    //     const fd = new FormData(bookingFormEl.value.$el);
-    //     if(repeating){
-    //         fd.set("repeating", repeating);
-    //     }
-    //     fd.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
-    //     let resp;
-    //     const bid = data.value.id;
-    //     submitLoading.value = true;
-    //     if(bid){
-    //         resp = axios.put(actionIdUrl.value.replace("0000", bid), fd, {
-    //             headers: {
-    //                 "X-CSRFToken": Cookies.get("csrftoken"),
-    //             }
-    //         });
-    //     }
-
-    //     else{
-    //         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-    //         resp = axios.post(actionUrl.value, fd);
-
-    //     }
-    //     handleResponse(resp, repeating);
-    // }
-
-    // function confirmRepating(title, all=true, reason=false){
-    //     const items = [
-    //         {label: "Only this booking", value: "this"},
-    //         {label: "This and following bookings", value: "follow"},
-    //     ]
-    //     if(all){
-    //         items.push(
-    //             {label: "All bookings", value: "all"},
-    //         );
-    //     }
-    //     let prompt = null;
-    //     // if(reason){
-    //     //     prompt = {
-    //     //         model: "",
-    //     //         type: "textarea",
-    //     //         label: "Deletion reason (optional)"
-    //     //     };
-    //     // }
-    //     return new Promise((resolve)=>{
-    //         Dialog.create({
-    //             title: `${title} repeating booking`,
-    //             options: {
-    //                 type: "radio",
-    //                 model: "this",
-    //                 items,
-    //             },
-    //             // prompt,
-    //             cancel: true,
-    //             persistent: true,
-    //         }).onOk(data=>{
-    //             resolve(data);
-    //         }).onCancel(()=>{
-    //             resolve(null);
-    //         });
-    //     })
-    // }
-
-    // async function confirmBooking(){
-    //     if(!(await bookingFormEl.value.validate())){
-    //         return;
-    //     }
-    //     if(data.value.id && data.value.repeat){
-    //         const {date, start, duration, period: cPeriod, repetitions: cRep} = currentEdit.event;
-    //         const fr = `${date} ${start}`;
-    //         const toDate = new Date(new Date(fr).getTime() + duration * 60 * 60 * 1000);
-    //         let timeChange = false;
-    //         const {booked_from, booked_to, period, repetitions} = data.value;
-    //         if(fr != booked_from || toDate.getTime() != new Date(booked_to).getTime() || period != cPeriod || repetitions != cRep){
-    //             timeChange = true;
-    //         }
-
-    //         const cf = await confirmRepating("Modify", !timeChange);
-    //         if(cf){
-    //             _confirmBooking(cf);
-    //         }
-    //     }
-    //     else{
-    //         _confirmBooking();
-    //     }
-        
-    // }
 
     function getStyle(event){
         const ret = {
@@ -404,11 +201,6 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         }
         return ret;
     }
-
-    // function parseTime(t){
-    //     const [, h, m] = t.match(/(\d+):(\d+)/);
-    //     return [parseInt(h), parseInt(m)];
-    // }
 
     function processEvent(evt, date, scope, stack){
         let duration = evt.duration;
@@ -446,14 +238,15 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         const resourceEvents = dayBookings.value[resId];
         const date = timestamp2date(modelValue.value);
         if(scope.resource.parent){
-            const parent = resMap.value[scope.resource.parent];
+            // const parent = resMap.value[scope.resource.parent];
             const groupEvents = dayBookings.value[scope.resource.parent] || [];
             for(const ge of groupEvents){
                 res.push({
                     event: {
                         type: "groupSpan",
                     },
-                    chipLabel: `(${parent.label})`,
+                    resource: resId,
+                    // chipLabel: `(${parent.label})`,
                     ...processEvent(ge, date, scope, 0),
                 });
             }
@@ -483,16 +276,16 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                     stack = Math.max(...stackMap.keys()) + 1;
                     stackMap.set(stack, [evt])
                 }
-                const chipLabel = `${evt.username}: ${evt.label || evt.project_name || '-'}`
+                // const chipLabel = `${evt.username}: ${evt.label || evt.project_name || '-'}`
                 res.push({
-                    label: evt.label,
-                    username: evt.username,
-                    user: evt.user,
-                    userid: evt.userid,
-                    project: evt.project_name,
+                    // label: evt.label,
+                    // username: evt.username,
+                    // user: evt.user,
+                    // userid: evt.userid,
+                    // project: evt.project_name,
                     event: evt,
                     resource: resId,
-                    chipLabel,
+                    // chipLabel,
                     ...processEvent(evt, date, scope, stack)
                 });
             }
@@ -502,77 +295,6 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
         return res
     }
-
-    // function modifyEvent(event){
-    //     const evt = event.event;
-    //     // currentEdit = event;
-    //     // readonly.value = false;
-
-    //     // if(!permissions.value.administrate){
-    //     //     const approve = evt.type == 'request' && permissions.value.approve;
-    //     //     if(evt.type != 'booking' && !approve){
-    //     //         readonly.value = true;
-    //     //     }
-    //     //     if(evt.userid != permissions.value.user_id && !permissions.value.modify_others){
-    //     //         if(approve){
-    //     //             readonly.value = true;
-    //     //         }
-    //     //         else{
-    //     //             return
-    //     //         }
-    //     //     }
-    //     // }
-
-    //     const {date: dateStart, start, duration} = evt;
-    //     const booked_from = `${date.formatDate(dateStart, "YYYY-MM-DD HH:mm")}`;
-    //     const bfd = new Date(booked_from);
-    //     const btd = new Date(bfd.getTime() + duration * 60 * 60 * 1000);
-    //     const d = {
-    //         repeat: Boolean(evt.period),
-    //         endless: evt.repetitions == 0,
-    //         repetitions: evt.repetitions == 0 ? 5 : evt.repetitions,
-    //         booked_from,
-    //         booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
-    //         ...evt,
-    //         user: evt.userid,
-    //     };
-    //     const resource = resMap.value[event.resource];
-    //     // bookingDevice.value = [deviceItem(resource)];
-    //     // d[resource.type] = resource.pk; // device or group
-        
-    //     // data.value = getData(d);
-    //     // errors.value = getErrors();
-    // }
-
-    // function _deleteEvent(id, repeating=null){
-    //     const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
-    //         headers: {
-    //             "X-CSRFToken": Cookies.get("csrftoken"),
-    //         },
-    //         data: repeating === null ? null : {
-    //             repeating,
-    //         }
-    //     });
-    //     handleResponse(resp);
-    // }
-
-    // async function deleteEvent(id){
-    //     if(data.value.repeat){
-    //         const cf = await confirmRepating("Delete", true, true);
-    //         if(cf){
-    //             _deleteEvent(id, cf);
-    //         }
-    //     }
-    //     else{
-    //         Dialog.create({
-    //             title: "Confirm event deletion",
-    //             message: "Are you sure you want to delete this event?",
-    //             cancel: true,
-    //         }).onOk(()=>{
-    //             _deleteEvent(id);
-    //         });
-    //     }
-    // }
 
     const resMap = computed(function(){
         const res = {};
@@ -586,50 +308,6 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         }
         return res;
     });
-
-    // const currentResource = computed(function(){
-    //     if(data.value.device || data.value.group){
-    //         const did = data.value.device ? `device-${data.value.device}` : `group-${data.value.group}`;
-    //         return resMap.value[did].label;
-    //     }
-
-    // });
-
-    function approve(type){
-        function proceed(reason=null){
-            const resp = axios.patch(
-                actionIdUrl.value.replace("0000", data.value.id),
-                {
-                    type: type ? 'approve' : 'reject',
-                    reason,
-                },
-                {
-                    headers: {
-                        "X-CSRFToken": Cookies.get("csrftoken"),
-                    },
-                }
-            );
-            handleResponse(resp);
-        }
-
-        if(!type){
-            Dialog.create({
-                title: `Confirm booking rejection`,
-                prompt: {
-                    model: "",
-                    type: "textarea",
-                    label: "Rejection reason (optional)"
-                },
-                cancel: true,
-                persistent: true,
-            }).onOk(data=>{
-                proceed(data);
-            });
-        }
-        else{
-            proceed();
-        }
-    }
 
     function onDrop(evt, type, scope){
         if(scope.timestamp.date == moveEvent.value.timestamp.date){
@@ -695,9 +373,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     function move(){
         const evt = moveEvent.value.event;
-        
-        modifyEvent(moveEvent.value, timeShift(evt));
-        // modifyEvent(moveCopyEvent());
+        modifyEvent(moveEvent.value.event, timeShift(evt));
     }
 
     function clone(){
@@ -707,23 +383,8 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             ...timeShift(evt),
             user: permissions.value.change_user ? evt.user : permissions.value.user_id,
         };
+        bookingObject.value = null;
         bookingData.value = data;
-        // const evt = moveCopyEvent().event;
-        // const dateFrom = evt.date;
-        // const dateTo = new Date(dateFrom.getTime() + evt.duration * 60 * 60 * 1000);
-        // const repeat = Boolean(evt.period);
-        // const d = {
-        //     ...evt,
-        //     user: permissions.value.change_user ? evt.userid : window.USER.pk,
-        //     booked_from: date.formatDate(dateFrom, "YYYY-MM-DD HH:mm"),
-        //     booked_to: date.formatDate(dateTo, "YYYY-MM-DD HH:mm"),
-        //     id: undefined,
-        //     repeat,
-        //     endless: repeat && evt.repetitions == 0,
-        // }
-        // // bookingDevice.value = [deviceItem(resMap.value[moveEvent.value.resource])];
-        // // data.value = getData(d);
-        // // errors.value = getErrors();
     }
 
     const canMove = computed(function(){
@@ -740,56 +401,6 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         return permissions.value.book;
     });
 
-    // const bookingDevice = ref([]);
-
-    // function deviceItem(d, g=null){
-    //     let label = d.label;
-    //     if(d.children){
-    //         label = `${label} (group)`
-    //     }
-    //     else if(g){
-    //         label = `${label} (group: ${g.label})`;
-    //     }
-    //     return {
-    //         id: d.id,
-    //         label,
-    //         pk: d.pk,
-    //         type: d.type,
-    //     }
-    // }
-
-
-    // function getDeviceOptions(filter=null){
-    //     const res = [];
-
-    //     function fltr(d){
-    //         if(filter){
-    //             return d.label.toLowerCase().includes(filter.toLowerCase());
-    //         }
-    //         return true;
-    //     }
-
-    //     for(const r of resources.value){
-    //         if(fltr(r)){
-    //             res.push(deviceItem(r));
-    //         }
-    //         if(r.children){
-    //             for(const ch of r.children){
-    //                 if(fltr(ch)){
-    //                     res.push(deviceItem(ch, r));
-    //                 }
-    //             }
-    //         }
-    //     }
-    //     return res;
-    // }
-    // const deviceOptions = ref(getDeviceOptions());
-
-    // function deviceFilter(val, update){
-    //     deviceOptions.value = getDeviceOptions(val);
-    //     update();
-    // }
-
     let initEventResolved = false;
     watch(modelValue, async function(){
         await getBookings(modelValue.value);
@@ -797,12 +408,10 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         if(initEvent.value && !initEventResolved){
             const evt = parseInt(initEvent.value);
             for(const resources of Object.values(bookings.value)){
-                for(const did of Object.keys(devices)){
-                    for(const booking of devices[did]){
+                for(const rid of Object.keys(resources)){
+                    for(const booking of resources[rid]){
                         if(booking.id == evt){
-                            modifyEvent({
-                                event: booking, resource: did
-                            });
+                            modifyEvent(booking);
                             initEventResolved = true;
                             return;
                         }
@@ -813,31 +422,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         }
     });
 
-    // watch(bookingDevice, function(val){
-    //     if(!data.value){
-    //         return;
-    //     }
-    //     const devs = [], groups = [];
-    //     for(const v of val){
-    //         if(v.type == 'device'){
-    //             devs.push(v.pk);
-    //         }
-    //         else{
-    //             groups.push(v.pk);
-    //         }
-    //     }
-    //     data.value.device = devs.join(",");
-    //     // data.value.group = groups.join(",");
-
-    // }, {immediate: true});
-
     function addBooking(){
-        // bookingDevice.value = [];
-        // clickTime({
-        //     scope: {
-        //         time: "12:00:00",
-        //     }
-        // })
         const st = new Date(`${modelValue.value} 12:00`).getTime();
         bookingData.value = {
             booked_from: date.formatDate(st, dfmt),
@@ -857,14 +442,19 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     }
     
     function modifyEvent(evt, data){
-        bookingObject.value = evt.event;
-        bookingData.value = data || {};
+        bookingObject.value = evt;
+        const bd = data || {};
+        if(!bd.booked_from){
+            bd.booked_from = date.formatDate(evt.date, dfmt);
+        }
+        if(!bd.booked_to){
+            bd.booked_to = date.formatDate(evt.end, dfmt);
+        }
+        bookingData.value = bd;
     }
 
 
     return {
-        // data, fieldCfg, fieldsCfg, clickTime, currentResource, bookingDevice, deviceError, deviceOptions, deviceFilter,
-        // deleteEvent, confirmBooking, approve, submitLoading, readonly, 
         modelValue, events,
         getStyle, getEvents, 
         resourceMap: resMap,

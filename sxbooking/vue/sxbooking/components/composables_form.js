@@ -1,15 +1,15 @@
-import {computed, ref, watch} from "vue";
-import {date as qdate} from "quasar";
+import axios from "axios";
+import {computed, ref, watch, nextTick} from "vue";
+import {date as qdate, Cookies, Notify, Dialog} from "quasar";
 import {form} from "@maddogcz/djangoforms";
 
-import {hasKey} from "/src/screenx/utils";
+import {hasKey, urls} from "/src/screenx/utils";
 
 import {periodLabel, parseMonthlyVals, dayOrd} from "./composables_calendar";
 
+const dfmt = "YYYY-MM-DD HH:mm";
 
-export default function(bookingForm, date, initData, booking, readonly){
-    // const errors = ref(null);
-
+export default function(bookingForm, date, initData, booking, readonly, bookingFormEl, urlName, emit){
     const {data, errors, getData, getErrors, fieldsCfg} = form(
         bookingForm,
         function(name, field, cfg){
@@ -19,6 +19,13 @@ export default function(bookingForm, date, initData, booking, readonly){
         }
     );
 
+    const actionUrl = ref(""), actionIdUrl = ref("");
+
+    const urlsPromise = urls([`${urlName.value}-actions`, [`${urlName.value}-actions`, ["0000"]]]).then(([u, uid])=>{
+        actionUrl.value = u;
+        actionIdUrl.value = uid;
+    });
+
     const objVals = {};
     if(booking.value){
         for(const k of Object.keys(booking.value)){
@@ -27,11 +34,11 @@ export default function(bookingForm, date, initData, booking, readonly){
             }
         }
         const bf = booking.value.date;
-        const fmt = "YYYY-MM-DD HH:mm";
-        objVals.booked_from = qdate.formatDate(bf, fmt);
+        
+        objVals.booked_from = qdate.formatDate(bf, dfmt);
         objVals.booked_to = qdate.formatDate(new Date(
             bf.getTime() + booking.value.duration * 60 * 60 * 1000
-        ), fmt);
+        ), dfmt);
     }
 
     const fields = fieldsCfg();
@@ -39,35 +46,6 @@ export default function(bookingForm, date, initData, booking, readonly){
     data.value = {...data.value, ...objVals, ...initData.value};
 
     const submitLoading = ref(false);
-
-    // function clickTime({scope}){
-    //     readonly.value = false;
-    //     if(!(permissions.value.book || permissions.value.maintain || permissions.value.request)){
-    //         return;
-    //     }
-    //     // const {date, time} = scope.timestamp;
-    //     const booked_from = `${modelValue.value} ${scope.time}`;
-    //     const bfd = new Date(booked_from);
-    //     const btd = new Date(bfd.getTime() + 2 * 60 * 60 * 1000);
-
-    //     const d = {
-    //         booked_from,
-    //         // booked_to: DateFormat.asString("yyyy-MM-dd hh:mm", btd),
-    //         booked_to: date.formatDate(btd, "YYYY-MM-DD HH:mm"),
-    //         user,
-    //     }
-    //     if(!permissions.value.maintain && !permissions.value.book && permissions.value.request){
-    //         d["type"] = "request";
-    //     }
-    //     data.value = getData(d);
-    //     if(scope.resource){
-    //         bookingDevice.value = [deviceItem(resMap.value[scope.resource.id])];
-    //     }
-    //     else{
-    //         bookingDevice.value = [];
-    //     }
-    //     errors.value = getErrors();
-    // }
 
     const plabel = periodLabel(bookingForm);
 
@@ -182,14 +160,13 @@ export default function(bookingForm, date, initData, booking, readonly){
                 }
 
                 if(respData.status){
-                    data.value = null;
+                    emit("refresh");
                 }
             }
-            getBookings(modelValue.value, true, true);
         }
         catch(e){
             let message;
-            if(e.response.status == 403){
+            if(e.response && e.response.status == 403){
                 message = "Permission denied";
             }
             else{
@@ -215,10 +192,11 @@ export default function(bookingForm, date, initData, booking, readonly){
         }
         fd.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
         let resp;
-        const bid = data.value.id;
+        // const bid = data.value.id;
         submitLoading.value = true;
-        if(bid){
-            resp = axios.put(actionIdUrl.value.replace("0000", bid), fd, {
+        if(booking.value){
+            await urlsPromise;
+            resp = axios.put(actionIdUrl.value.replace("0000", booking.value.id), fd, {
                 headers: {
                     "X-CSRFToken": Cookies.get("csrftoken"),
                 }
@@ -274,16 +252,15 @@ export default function(bookingForm, date, initData, booking, readonly){
         if(!(await bookingFormEl.value.validate())){
             return;
         }
-        if(data.value.id && data.value.repeat){
-            const {date, start, duration, period: cPeriod, repetitions: cRep} = currentEdit.event;
-            const fr = `${date} ${start}`;
-            const toDate = new Date(new Date(fr).getTime() + duration * 60 * 60 * 1000);
+        if(booking.value && data.value.repeat){
+            const {date: bf, end: bt, period: bp, repetitions: brep} = booking.value;
+            const {booked_from, booked_to, duration, period: dp, repetitions: drep} = data.value;
+            const df = new Date(booked_from);
+            const dt = new Date(df.getTime() + duration * 60 * 60 * 1000);
             let timeChange = false;
-            const {booked_from, booked_to, period, repetitions} = data.value;
-            if(fr != booked_from || toDate.getTime() != new Date(booked_to).getTime() || period != cPeriod || repetitions != cRep){
+            if(bf.getTime() != df.getTime() || bt.getTime() != dt.getTime() || bp != dp || brep != drep){
                 timeChange = true;
             }
-
             const cf = await confirmRepating("Modify", !timeChange);
             if(cf){
                 _confirmBooking(cf);
@@ -295,8 +272,89 @@ export default function(bookingForm, date, initData, booking, readonly){
         
     }
 
+    function approve(type){
+        function proceed(reason=null){
+            const resp = axios.patch(
+                actionIdUrl.value.replace("0000", booking.value.id),
+                {
+                    type: type ? 'approve' : 'reject',
+                    reason,
+                },
+                {
+                    headers: {
+                        "X-CSRFToken": Cookies.get("csrftoken"),
+                    },
+                }
+            );
+            handleResponse(resp);
+        }
+
+        if(!type){
+            Dialog.create({
+                title: `Confirm booking rejection`,
+                prompt: {
+                    model: "",
+                    type: "textarea",
+                    label: "Rejection reason (optional)"
+                },
+                cancel: true,
+                persistent: true,
+            }).onOk(data=>{
+                proceed(data);
+            });
+        }
+        else{
+            proceed();
+        }
+    }
+
+    function _deleteEvent(id, repeating=null){
+        const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
+            headers: {
+                "X-CSRFToken": Cookies.get("csrftoken"),
+            },
+            data: repeating === null ? null : {
+                repeating,
+            }
+        });
+        handleResponse(resp);
+    }
+
+    async function deleteEvent(id){
+        if(data.value.repeat){
+            const cf = await confirmRepating("Delete", true, true);
+            if(cf){
+                _deleteEvent(id, cf);
+            }
+        }
+        else{
+            Dialog.create({
+                title: "Confirm event deletion",
+                message: "Are you sure you want to delete this event?",
+                cancel: true,
+            }).onOk(()=>{
+                _deleteEvent(id);
+            });
+        }
+    }
+
+    function syncDuration(val){
+        try{
+            const fr = new Date(data.value.booked_from);
+            const to = new Date(val);
+            data.value.duration = (to.getTime() - fr.getTime()) / (60 * 60 * 1000);
+        }catch(e){}
+    }
+
+    function syncEndTime(val){
+        const fr = new Date(data.value.booked_from);
+        const et = new Date(fr.getTime() + parseFloat(val) * 60 * 60 * 1000);
+        data.value.booked_to = qdate.formatDate(et, dfmt);
+    }
+
     return {
         data, errors, getData, getErrors, fieldsCfg, confirmRepating, confirmBooking,
-        periodOptions, submitLoading, fields, dateLimit
+        periodOptions, submitLoading, fields, dateLimit, deleteEvent,
+        syncDuration, syncEndTime, approve
     };
 }

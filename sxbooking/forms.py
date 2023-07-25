@@ -17,17 +17,6 @@ from .utils import permissions
 User = get_user_model()
 
 
-# class HiddenInput(forms.HiddenInput):
-
-#     def value_from_datadict(self, data, files, name):
-#         return data.get(name).split(",")
-
-# def check_device_available(
-#     obj, tfrom, tto, exclude=None, group_check=True,
-#     return_query=False, user=None, pass_all=False
-# ):
-
-
 def check_device_available(
     obj, tfrom, tto, exclude=None, user=None,
     group_check=True, return_query=False, pass_all=False
@@ -98,6 +87,36 @@ class BookingFormBase(forms.ModelForm):
 
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
+    def __init__(
+        self, *args, user=None, repeat="this", timezone=None, **kwargs
+    ):
+        self.user = user
+        self.repeat = repeat
+        self.timezone = timezone
+        super().__init__(*args, **kwargs)
+        error_messages = self.error_messages
+        self.error_messages = {**self.default_error_messages, **error_messages}
+        pf = self.fields["period"]
+        # externally check if we book parent and child in one request, is so fail in validation
+        # self.parent_child_error = parent_child_error
+        # self.device_ids = {int(did) for did in device_ids or []}
+        # self.device_parent_ids = {}
+        pf.choices = filter(lambda ch: ch[0], pf.choices)
+        pf.initial = "weekly"
+        btype = self.fields["type"]
+        btype2perm = {
+            "booking": "book", "request": "request",
+            "maintenance": "administrate", "failure": "administrate"
+        }
+
+        repetitions = self.fields["repetitions"]
+        repetitions.min_value = 1
+        repetitions.max_value = 200
+        repetitions.required = False
+        if user:
+            perms = self.get_permissions(user)
+            btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
+
     def clean_booked_from(self):
         bf = self.cleaned_data["booked_from"]
         if bf:
@@ -115,11 +134,6 @@ class BookingFormBase(forms.ModelForm):
 
     # repeat_end = forms.DateTimeField(label="Repeat end", required=False)
     endless = forms.BooleanField(initial=False, label="Never", required=False)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        error_messages = self.error_messages
-        self.error_messages = {**self.default_error_messages, **error_messages}
 
     def convert_period(self, dt, orig_dt):
         val = self.cleaned_data["period"]
@@ -167,9 +181,14 @@ class BookingFormBase(forms.ModelForm):
     def get_permissions(cls, user):
         pass
 
-    @abc.abstractmethod
     def check_resource_available(self, tfrom, tto, exclude=None, user=None):
-        pass
+        q = self._meta.model.objects.filter(
+            booked_from__lt=tto, booked_to__gt=tfrom, rejected=False,
+            resource=self.cleaned_data["resource"]
+        )
+        if exclude:
+            q = q.exclude(**exclude)
+        return not q.count()
 
     def clean(self):
         self.passable_clash = []
@@ -402,34 +421,6 @@ class DeviceBookingForm(BookingFormBase):
             "project": ModelField,
         }
 
-    def __init__(
-        self, user=None, repeat="this", parent_child_error=False, timezone=None, *args, **kwargs
-    ):
-        self.user = user
-        self.repeat = repeat
-        super().__init__(*args, **kwargs)
-        pf = self.fields["period"]
-        # externally check if we book parent and child in one request, is so fail in validation
-        self.parent_child_error = parent_child_error
-        # self.device_ids = {int(did) for did in device_ids or []}
-        # self.device_parent_ids = {}
-        pf.choices = filter(lambda ch: ch[0], pf.choices)
-        pf.initial = "weekly"
-        btype = self.fields["type"]
-        btype2perm = {
-            "booking": "book", "request": "request",
-            "maintenance": "administrate", "failure": "administrate"
-        }
-
-        repetitions = self.fields["repetitions"]
-        repetitions.min_value = 1
-        repetitions.max_value = 200
-        repetitions.required = False
-        self.timezone = timezone
-        if user:
-            perms = self.get_permissions(user)
-            btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
-
     def check_resource_available(self, tfrom, tto, exclude=None, user=None):
         avail, pclash, npclash = check_device_available(
             self.device, tfrom, tto, exclude, user
@@ -450,10 +441,10 @@ class DeviceBookingForm(BookingFormBase):
     def get_permissions(self, user):
         return permissions(user)
 
-    def clean_device(self):
-        if self.parent_child_error:
-            raise ValidationError("Device in group cannot be booked togehter with whole group")
-        return self.cleaned_data.get("device")
+    # def clean_device(self):
+    #     if self.parent_child_error:
+    #         raise ValidationError("Device in group cannot be booked togehter with whole group")
+    #     return self.cleaned_data.get("device")
 
     def clean(self):
         d = self.cleaned_data

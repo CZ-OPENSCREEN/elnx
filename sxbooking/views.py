@@ -9,6 +9,11 @@ from django.urls import reverse
 from django.contrib.auth.models import Permission
 from django.template.loader import render_to_string
 from django.contrib.auth import get_user_model
+from django.utils.datastructures import MultiValueDict
+from django.core import signing
+
+from sxassay.models import Device
+from screenx.forms import ScreenxSerializer
 
 from .models import DeviceBooking
 from .forms import DeviceBookingForm, check_device_available
@@ -22,6 +27,26 @@ class DeviceBookingActions(BookingActionsBase):
     model = DeviceBooking
     form = DeviceBookingForm
     url_name = "device"
+
+    resource_id_name = "device_id"
+    resource_name = "device"  # form field name
+    booking_extra_fields = [
+        "experiment_id", "experiment__name", "project_id", "project__name",
+        "project__short_name", "room_restriction", "restriction_label"
+    ]
+
+    @staticmethod
+    def booking_extra(booking, values):
+        booking["device"] = booking["resource"]
+        eid, ename, pid, pname, psname, rres, rres_label = values
+        booking.update({
+            "project_name": psname or pname,
+            "experiment": eid,
+            "experiment_name": ename,
+            "project": pid,
+            "room_restriction": rres,
+            "restriction_label": rres_label,
+        })
 
     def get_email_context(self, booking):
         req = self.request
@@ -118,7 +143,7 @@ class DeviceBookingActions(BookingActionsBase):
                         "type": bt,
                         "booking_url": self.request.build_absolute_uri(
                             f'''{reverse(
-                                f"{self.url_namespace}:{self.url_name}-calender"
+                                f"{self.url_namespace}:{self.url_name}-calendar"
                             )}?day={day}'''
                         ),
                         **notify
@@ -127,6 +152,91 @@ class DeviceBookingActions(BookingActionsBase):
             self.send_mail(
                 [mail], None, "booking_clash_report", {"details": data}
             )
+
+    def post(self, req, *args, **kwargs):
+        dids = req.POST.get("device").split(",")
+        ids, parent_ids = set(), set()
+        for did, pdid in Device.objects.filter(pk__in=dids).values_list("pk", "parent_id"):
+            ids.add(did)
+            if pdid is not None:
+                parent_ids.add(pdid)
+        if ids & parent_ids:
+            data = MultiValueDict({**req.POST, "device": [list(ids)[0]]})
+            form = self.form(req.user, data=data)
+            form.is_valid()
+            form.add_error("device", "Device in group cannot be booked togehter with whole group")
+            return JsonResponse({
+                "status": False,
+                "form": ScreenxSerializer(form).get_result(),
+            })
+        return super().post(req, *args, **kwargs)
+
+    def booking_approved(self, booking, objects):
+        self.send_mail(
+            [booking.user.email], booking, "booking_request_resolved",
+            {"type": True}
+        )
+        self.mail_clash_report(objects)
+
+    def booking_rejected(self, booking, objects, reason):
+        self.send_mail(
+            [booking.user.email], booking, "booking_request_resolved",
+            {"type": False, "reason": reason}
+        )
+
+    def booking_added(self, type, forms, objects):
+        BTS = DeviceBooking.BookingTypes
+        if type is BTS.R:
+            for form in forms:
+                # if not booking_admins:
+                obj = form.instance
+                booking_admins = self.get_booking_admins(obj.device)
+                mails = [a.email for a in booking_admins if a.email]
+                if mails:
+                    def get_link(t):
+                        key = signing.dumps({
+                            "booking_id": obj.pk,
+                            "type": t,
+                        })
+                        return self.request.build_absolute_uri(
+                            reverse(f"{self.url_namespace}:{self.url_name}-actions", args=[key])
+                        )
+                    extra_context = {
+                        "link_approve": get_link(True),
+                        "link_reject": get_link(False),
+                        "clash": form.passable_clash,
+                    }
+                    self.send_mail(mails, obj, "booking_request", extra_context)
+
+        elif type is BTS.B:
+            self.mail_clash_report(objects)
+        elif type is BTS.F:
+            for obj in objects:
+                p, clashes, npclash = check_device_available(
+                    obj.device, obj.booked_from, obj.booked_to,
+                    exclude={"pk": obj.pk},
+                    user=obj.user, pass_all=True
+                )
+                res = defaultdict(list)
+                for name, fr, bt, notify in clashes:
+                    day = fr.strftime("%Y-%m-%d")
+                    res[notify["email"]].append({
+                        "name": name,
+                        "from": fr,
+                        "link": self.request.build_absolute_uri(
+                            f'''{reverse(
+                                f"{self.url_namespace}:{self.url_name}-calendar"
+                            )}?day={day}'''
+                        ),
+                    })
+                for mail, data in res.items():
+                    self.send_mail(
+                        [mail], None, "booking_failure_notice", {
+                            "failure": obj,
+                            "name": obj.device.name,
+                            "details": data
+                        }
+                    )
 
 
 class DeviceBookingSecurity(BookingSecurityBase):
@@ -148,7 +258,6 @@ class DeviceBookingView(BookingViewBase):
         DeviceBookingActions
     )
 
-    def get_resources(req):
-        return JsonResponse({
-            "resources": utils.get_devices(),
-        })
+    @staticmethod
+    def get_resources():
+        return utils.get_devices()
