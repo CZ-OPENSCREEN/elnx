@@ -6,7 +6,6 @@ from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
-from django.utils import timezone
 
 from screenx.forms import ModelField  # , ModelMultipleField
 from sxassay.models import Device  # , DeviceGroup
@@ -97,10 +96,6 @@ class BookingFormBase(forms.ModelForm):
         error_messages = self.error_messages
         self.error_messages = {**self.default_error_messages, **error_messages}
         pf = self.fields["period"]
-        # externally check if we book parent and child in one request, is so fail in validation
-        # self.parent_child_error = parent_child_error
-        # self.device_ids = {int(did) for did in device_ids or []}
-        # self.device_parent_ids = {}
         pf.choices = filter(lambda ch: ch[0], pf.choices)
         pf.initial = "weekly"
         btype = self.fields["type"]
@@ -116,15 +111,6 @@ class BookingFormBase(forms.ModelForm):
         if user:
             perms = self.get_permissions(user)
             btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
-
-    def clean_booked_from(self):
-        bf = self.cleaned_data["booked_from"]
-        if bf:
-            bf = bf.astimezone(timezone.get_current_timezone())
-        if not bf:
-            raise ValidationError(self.fields["booked_from"].error_messages["required"])
-        # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
-        return bf
 
     duration = forms.FloatField(
         label="Duration [hours]", initial=2, min_value=0.5, max_value=48, required=False
@@ -182,19 +168,30 @@ class BookingFormBase(forms.ModelForm):
         pass
 
     def check_resource_available(self, tfrom, tto, exclude=None, user=None):
-        q = self._meta.model.objects.filter(
-            booked_from__lt=tto, booked_to__gt=tfrom, rejected=False,
-            resource=self.cleaned_data["resource"]
-        )
-        if exclude:
-            q = q.exclude(**exclude)
-        return not q.count()
+        resource = self.cleaned_data.get("resource")
+        if resource:
+            q = self._meta.model.objects.filter(
+                booked_from__lt=tto, booked_to__gt=tfrom, rejected=False,
+                resource=resource
+            )
+            if exclude:
+                q = q.exclude(**exclude)
+            return not q.count()
+        return True
+
+    def clean_booked_from(self):
+        bf = self.cleaned_data["booked_from"]
+        if bf:
+            return bf
+        else:
+            raise ValidationError(self.fields["booked_from"].error_messages["required"])
 
     def clean(self):
         self.passable_clash = []
         self.not_passable_clash = []
         self.clash_approval_needed = False
         d = self.cleaned_data
+        # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
         user = d["user"]
         rtype = d["type"]
 
@@ -223,6 +220,9 @@ class BookingFormBase(forms.ModelForm):
                 for f in ["duration", "booked_to"]:
                     self.add_error(f, self.fields[f].error_messages["required"])
 
+            if d["whole_day"]:
+
+                booked_to += datetime.timedelta(days=1)
             if booked_to <= booked_from:
                 self.add_error("booked_to", "End time must be > than start time")
             d["booked_from"] = booked_from
@@ -401,12 +401,13 @@ class DeviceBookingForm(BookingFormBase):
 
     class Meta:
         model = DeviceBooking
-        fields = [
-            "label", "duration", "device",  # "group",
-            "booked_from", "booked_to", "user",
-            "experiment", "project", "type", "period", "repetitions", "room_restriction",
-            "restriction_label",
-        ]
+        # fields = [
+        #     "label", "duration", "device",  # "group",
+        #     "booked_from", "booked_to", "user",
+        #     "experiment", "project", "type", "period", "repetitions", "room_restriction",
+        #     "restriction_label",
+        # ]
+        exclude = ["parent"]
         widgets = {
             "device": forms.HiddenInput,
             # "group": forms.HiddenInput,

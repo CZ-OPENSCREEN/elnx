@@ -104,7 +104,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
     });
 
     function dateLimit(date){
-        return date.replaceAll("/", "-") > data.value.booked_from;
+        return date.replaceAll("/", "-") >= data.value.booked_from;
     }
 
     async function handleResponse(resp, repeating_val=null){
@@ -352,9 +352,16 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         data.value.booked_to = qdate.formatDate(et, dfmt);
     }
 
+    function updateEndTime(booked_to){
+        console.log(booked_to);
+        if(qdate.extractDate(booked_to, "YYYY-MM-DD HH:mm").getTime() >= 0){
+            syncDuration(booked_to);
+        }
+    }
+
     return {
         data, errors, getData, getErrors, fieldsCfg, confirmRepating, confirmBooking,
         periodOptions, submitLoading, fields, dateLimit, deleteEvent,
-        syncDuration, syncEndTime, approve
+        syncDuration, syncEndTime, approve, updateEndTime
     };
 }

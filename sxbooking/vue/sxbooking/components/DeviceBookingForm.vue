@@ -6,6 +6,7 @@
                 option-value="id" use-chips multiple options-selected-class="text-accent"
                 label="Devices" use-input @filter="deviceFilter" :options="deviceOptions" :readonly="Boolean(data.id)"
                 :error="deviceError(errors) !== null" :error-message="deviceError(errors)"
+                :rules="[val=>val.length > 0 || 'This field is required']" lazy-rules
             ></q-select>
             <input type="hidden" v-bind="fields.device">
         </template>

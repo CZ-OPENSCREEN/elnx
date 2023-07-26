@@ -10,11 +10,21 @@
                 <slot name="bookingObject" v-bind="slotAttrs">
                     
                 </slot>
-                <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1"></q-select>
-                <date-time-input :readonly="readonly" v-bind="fields.booked_from" @update:model-value="BFChanged"></date-time-input>
-                <date-time-input @update:model-value="syncDuration" :readonly="readonly" :date-props="{options: dateLimit}" v-if="useEndDate" v-bind="fields.booked_to">
+                <div class="flex">
+                    <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1" class="col-grow" ></q-select>
+                    <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null"></q-toggle>
+                    <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
+                </div>
+                <date-time-input
+                    :readonly="readonly" v-bind="fields.booked_from"
+                    @update:model-value="BFChanged" :time="!data.whole_day"
+                />
+                <date-time-input
+                    @update:model-value="updateEndTime" :readonly="readonly" :date-props="{options: dateLimit}"
+                    v-if="useEndDate" v-bind="fields.booked_to" :time="!data.whole_day"
+                >
                     <template #after v-if="!readonly">
-                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
+                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!data.whole_day">
                             <q-tooltip>Switch duration / end date</q-tooltip>
                         </q-btn>
                     </template>
@@ -23,7 +33,7 @@
                 <div class="row">
                     <q-input
                         v-if="!useEndDate" :readonly="readonly" @update:model-value="syncEndTime"
-                        v-bind="fields.duration" step="0.5" class="col-6"
+                        v-bind="fields.duration" step="any" class="col-6"
                     >
                         <template #before v-if="!readonly">
                             <q-btn flat dense icon="fa fa-sync" @click="duration=!duration">
@@ -103,14 +113,25 @@
     import {eventColor} from "./composables_booking";
 
     export default {
-        props: ["form", "date", "permissions", "booking", "data", "urlName"],
+        props: {
+            form: Object,
+            date: String,
+            permissions: Object,
+            booking: Object,
+            data: Object,
+            urlName: String,
+            timeToggle: {
+                type: Boolean,
+                defaultt: false,
+            }
+        },
         emits: ["refresh"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
-            const {form: bookingForm, date, data: initData, booking, permissions, urlName} = toRefs(props);
+            const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle} = toRefs(props);
             const duration = ref(true);
             const useEndDate = computed(function(){
-                return !duration.value;
+                return !duration.value || data.value.whole_day;
             });
             // const readonly = ref(false);
             const readonly = computed(function(){
@@ -135,8 +156,12 @@
             const {
                 data, errors, fieldsCfg, confirmRepating, confirmBooking,
                 periodOptions, submitLoading, fields, dateLimit, deleteEvent,
-                syncDuration, syncEndTime, approve
+                syncDuration, syncEndTime, approve, updateEndTime
             } = formHandle(bookingForm, date, initData, booking, readonly, bookingFormEl, urlName, emit);
+
+            if(timeToggle.value !== undefined){
+                data.value.whole_day = timeToggle.value;
+            }
 
             // const fields = fieldsCfg();
             const slotAttrs = ref({
@@ -146,7 +171,9 @@
             async function BFChanged(){
                 await nextTick();
                 if(useEndDate.value){
-                    syncDuration(data.value.booked_to);
+                    if(data.value.whole_day){
+                        syncDuration(data.value.booked_to);
+                    }
                 }
                 else{
                     syncEndTime(data.value.duration);
@@ -156,7 +183,7 @@
             return {
                 data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
                 confirmRepating, confirmBooking, periodOptions, duration, useEndDate, dateLimit, deleteEvent,
-                syncDuration, syncEndTime, BFChanged, approve
+                syncDuration, syncEndTime, BFChanged, approve, updateEndTime,
             };
 
         }

@@ -6,8 +6,6 @@ from django.utils import timezone
 
 from sxassay.models import Device  # , DeviceGroup
 
-from .models import DeviceBooking
-
 
 def permissions(user, booking=None):
     approve = False
@@ -80,10 +78,10 @@ def month_booking_update_check(model, date, last_update):
     ).count() > 0
 
 
-def month_bookigs(model, date, resource_id_name, extra_fileds=None, extra=None):
+def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
     date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
-    # date_end = date + datetime.timedelta(days=1)
+
     bookings = model.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
@@ -93,12 +91,12 @@ def month_bookigs(model, date, resource_id_name, extra_fileds=None, extra=None):
     res = defaultdict(lambda: defaultdict(list))
     for (
         uname, uid, bf, bt, label, rid,  # gid,
-        pk, btype, prd, rep,
+        pk, btype, prd, rep, wd,
         ufname, usname, *extra_values
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to", "label", resource_id_name,
-        "pk", "type", "period", "repetitions",
-        "user__first_name", "user__last_name", *(extra_fileds or [])
+        "pk", "type", "period", "repetitions", "whole_day",
+        "user__first_name", "user__last_name", *(extra_fields or [])
     ):
         bf = bf.astimezone(ctz)
         bt = bt.astimezone(ctz)
@@ -113,21 +111,26 @@ def month_bookigs(model, date, resource_id_name, extra_fileds=None, extra=None):
             user = " ".join(names)
 
         day_from = bf.date()
+        repeat = bool(prd)
+        date_base = (bf + datetime.timedelta(0)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
         for dayspan in range((bt.date() - day_from).days + 1):
+            span_base = date_base + datetime.timedelta(days=dayspan)
+            # if resource is booked till midnight, don't show it in this day
+            if (span_base - bt).total_seconds() == 0:
+                continue
+            # elimiate some very long out-of-scope bookings
+            if (span_base - date).days < -10 or (span_base - date_end).days > 10:
+                continue
             day = day_from + datetime.timedelta(days=dayspan)
-            # res[day.strftime("%Y-%m-%d")][f"device-{did}" if did else f"group-{gid}"].append({
-            repeat = bool(prd)
             item = {
                 "username": uname,
                 "user": uid,
                 "userLabel": user,
                 "resource": rid,
-                # "project_name": psname or pname,
                 "date": bf.isoformat(),
                 "duration": delta.total_seconds() / 3600,
-                # "experiment": eid,
-                # "experiment_name": ename,
-                # "project": pid,
                 "type": btype,
                 "label": label,
                 "id": pk,
@@ -135,14 +138,13 @@ def month_bookigs(model, date, resource_id_name, extra_fileds=None, extra=None):
                 "endless": repeat and not rep,
                 "period": prd,
                 "repetitions": rep,
-                # "room_restriction":. rr,
-                # "restriction_label": rl,
+                "whole_day": wd,
             }
-            if extra_fileds:
+            if extra_fields:
                 if extra:
                     extra(item, extra_values)
                 else:
-                    for i, ef in enumerate(extra_fileds):
+                    for i, ef in enumerate(extra_fields):
                         item[ef] = extra_values[i]
 
             res[day.strftime("%Y-%m-%d")][rid].append(item)

@@ -104,6 +104,9 @@ export function month(modelValue, initDay, urlName){
                     const start = new Date(db.date);
                     db.date = start
                     db.end = new Date(start.getTime() + db.duration * 60 * 60 * 1000);
+                    if(db.whole_day){
+                        db.end = date.addToDate(db.end, {days: -1});
+                    }
                 }
             }
         }
@@ -218,13 +221,13 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         }
 
         const maxDuration = 24 - (startH + startM / 60);
-        if(duration > maxDuration){
+        if(duration > maxDuration || (duration == maxDuration && evt.whole_day)){
             attrs["icon-right"] = "fa fa-angle-right";
         }
 
         return {
             left: scope.timeStartPosX(startH, startM),
-            width: scope.timeDurationWidth(Math.min(maxDuration, duration) * 60),
+            width: scope.timeDurationWidth((evt.whole_day ? 24 : Math.min(maxDuration, duration)) * 60),
             style: {
                 top: `${0.2 * (stack + 1) + 1.5 * stack }rem`,
             },

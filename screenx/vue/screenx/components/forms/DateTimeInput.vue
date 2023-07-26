@@ -19,7 +19,7 @@
                 </q-popup-proxy>
             </q-btn>
 
-            <q-btn round flat dense icon="fa fa-clock" class="cursor-pointer">
+            <q-btn round flat dense icon="fa fa-clock" class="cursor-pointer" v-if="time">
                 <q-tooltip>Set time</q-tooltip>
                 <q-popup-proxy cover>
                     <q-time :modelValue="modelValue" @update:modelValue="$emit('update:modelValue', $event)" :mask="mask" format24h>
@@ -38,26 +38,76 @@
 </template>
 
 <script>
+    import {date} from "quasar";
+
     export default {
-        props: ["modelValue", "dateProps", "disable", "readonly", "name"],
+        props: {
+            modelValue: String,
+            dateProps: Object,
+            disable: Boolean,
+            readonly: Boolean,
+            name: String,
+            time: {
+                type: Boolean,
+                default: true,
+            }
+        },
         emits: ["update:modelValue"],
         data(){
             return {
-                mask: "YYYY-MM-DD HH:mm",
+                cacheDate: null,
+                dtm: "YYYY-MM-DD HH:mm",
+                dm: "YYYY-MM-DD",
             }
         },
         computed: {
+            mask(){
+                return this.time ? this.dtm : this.dm;
+            },
             inputValue(){
                 if(!this.modelValue){
                     return "";
                 }
                 try{
-                    return new Date(this.modelValue).toISOString();
+                    return new Date(
+                        this.hasTime ? this.modelValue : `${this.modelValue} 00:00`,
+                    ).toISOString();
                 }
                 catch (e) {
+                    console.log(e);
                     return null;
                 }
+            },
+            hasTime(){
+                return date.extractDate(this.modelValue, this.dtm).getTime() > 0;
             }
+        },
+        methods: {
+            switchTime(){
+                if(this.time && !this.hasTime){
+                    let hours = 12, minutes = 0;
+                    if(this.cacheDate){
+                        hours = this.cacheDate.getHours();
+                        minutes = this.cacheDate.getMinutes();
+                    }
+                    const dval = new Date(this.modelValue);
+                    const adval = date.adjustDate(dval, {hours, minutes});
+                    this.$emit("update:modelValue", date.formatDate(adval, this.dtm));
+                    this.cacheDate = null;
+                }
+                else if(!this.time && this.hasTime){
+                    this.cacheDate = new Date(this.modelValue);
+                    this.$emit("update:modelValue", date.formatDate(this.cacheDate, this.dm));
+                }
+            }
+        },
+        watch:{
+            time(){
+                this.switchTime();
+            },
+        },
+        created(){
+            this.switchTime()
         }
     }
 </script>

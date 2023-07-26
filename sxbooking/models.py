@@ -22,6 +22,8 @@ class BookingBase(ScreenxModel):
 
     booked_to = models.DateTimeField(blank=True)
 
+    whole_day = models.BooleanField(blank=True, default=False)
+
     label = models.CharField(max_length=128, default="", blank=True)
 
     class BookingTypes(models.TextChoices):

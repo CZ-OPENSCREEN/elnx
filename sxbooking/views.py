@@ -23,6 +23,16 @@ from .base import BookingActionsBase, BookingViewBase, BookingSecurityBase
 User = get_user_model()
 
 
+class DeviceBookingSecurity(BookingSecurityBase):
+
+    model = DeviceBooking
+
+    @classmethod
+    def get_permissions(cls, user, booking):
+        return utils.permissions(user, booking)
+
+
+@DeviceBookingSecurity.decorate_actions
 class DeviceBookingActions(BookingActionsBase):
     model = DeviceBooking
     form = DeviceBookingForm
@@ -239,24 +249,13 @@ class DeviceBookingActions(BookingActionsBase):
                     )
 
 
-class DeviceBookingSecurity(BookingSecurityBase):
-
-    model = DeviceBooking
-
-    @classmethod
-    def get_permissions(cls, user, booking):
-        return utils.permissions(user, booking)
-
-
 class DeviceBookingView(BookingViewBase):
 
     title = "Device booking"
     form = DeviceBookingForm
     url_name = "device"
     url_namespace = "booking"
-    actions = DeviceBookingSecurity.decorate_actions(
-        DeviceBookingActions
-    )
+    actions = DeviceBookingActions
 
     @staticmethod
     def get_resources():

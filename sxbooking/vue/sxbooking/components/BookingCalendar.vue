@@ -50,7 +50,7 @@
                         <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
                             <q-tooltip>{{booking.restriction_label}}</q-tooltip>
                         </q-avatar>
-                        {{resource.label}} {{time.start}}-{{time.end}}
+                        {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
                     </q-chip>
                 </template>
             </q-calendar-month>
