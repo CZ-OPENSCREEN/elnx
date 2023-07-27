@@ -18,9 +18,11 @@ class BookingBase(ScreenxModel):
         blank=True,
     )
 
-    booked_from = models.DateTimeField(blank=True)
+    booked_from = models.DateTimeField(blank=True, null=True)
+    booked_to = models.DateTimeField(blank=True, null=True)
 
-    booked_to = models.DateTimeField(blank=True)
+    dbooked_from = models.DateField(blank=True, null=True)
+    dbooked_to = models.DateField(blank=True, null=True)
 
     whole_day = models.BooleanField(blank=True, default=False)
 

@@ -68,14 +68,16 @@
                 if(!this.modelValue){
                     return "";
                 }
-                try{
-                    return new Date(
-                        this.hasTime ? this.modelValue : `${this.modelValue} 00:00`,
-                    ).toISOString();
+                if(this.hasTime){
+                    try{
+                        return new Date(this.modelValue).toISOString();
+                    }
+                    catch (e) {
+                        return null;
+                    }
                 }
-                catch (e) {
-                    console.log(e);
-                    return null;
+                else{
+                    return this.modelValue;
                 }
             },
             hasTime(){

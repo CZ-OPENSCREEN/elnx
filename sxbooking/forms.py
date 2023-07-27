@@ -155,12 +155,23 @@ class BookingFormBase(forms.ModelForm):
     def repeat_time_changed(self):
         i = self.orig_instance
         d = self.cleaned_data
-        return not all([
-            not (i.booked_from - self.cleaned_data["booked_from"]),
-            not (i.booked_to - self.cleaned_data["booked_to"]),
+        check_list = [i.whole_day == d["whole_day"]]
+        for dt in ["from", "to"]:
+            attr = f"{'d' if d['whole_day'] else ''}booked_{dt}"
+            check_list.append(
+                getattr(i, attr) == d[attr]
+            )
+        check_list.extend([
             i.period == d.get("period"),
             i.repetitions == (1 if d.get("repetitions") is None else d.get("repetitions"))
         ])
+        return all(check_list)
+        # return not all([
+        #     i.whole_day == d["whole_day"],
+
+        #     # not (i.booked_from - d["booked_from"]) if i.booked_from else True,
+        #     # not (i.booked_to - d["booked_to"]) i.booked_to else True,
+        # ])
 
     @classmethod
     @abc.abstractmethod
@@ -179,12 +190,12 @@ class BookingFormBase(forms.ModelForm):
             return not q.count()
         return True
 
-    def clean_booked_from(self):
-        bf = self.cleaned_data["booked_from"]
-        if bf:
-            return bf
-        else:
-            raise ValidationError(self.fields["booked_from"].error_messages["required"])
+    # def clean_booked_from(self):
+    #     bf = self.cleaned_data["booked_from"]
+    #     if bf:
+    #         return bf
+    #     else:
+    #         raise ValidationError(self.fields["booked_from"].error_messages["required"])
 
     def clean(self):
         self.passable_clash = []
@@ -210,29 +221,36 @@ class BookingFormBase(forms.ModelForm):
 
         try:
             duration = d.get("duration")
-            booked_from = d["booked_from"]
+            wd = d.get("whole_day") or False
+            booked_from = d["dbooked_from"] if wd else d["dbooked_from"]
+            if not booked_from:
+                self.add_error(
+                    "booked_from", self.fields["booked_from"].error_messages["required"]
+                )
             booked_to = None
             if duration:
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             else:
-                booked_to = d["booked_to"]
+                booked_to = d["dbooked_to"] if wd else d["dbooked_to"]
             if not booked_to:
                 for f in ["duration", "booked_to"]:
                     self.add_error(f, self.fields[f].error_messages["required"])
 
-            if d["whole_day"]:
-
-                booked_to += datetime.timedelta(days=1)
-            if booked_to <= booked_from:
+            # if (wd and booked_to < booked_from) or booked_to <= booked_from:
+            if getattr(booked_to, "__lt__" if wd else "__lte__")(booked_from):
                 self.add_error("booked_to", "End time must be > than start time")
-            d["booked_from"] = booked_from
-            d["booked_to"] = booked_to
+            if wd:
+                d["dbooked_from"] = booked_from
+                d["dbooked_to"] = booked_to
+            else:
+                d["booked_from"] = booked_from
+                d["booked_to"] = booked_to
             self.duration_delta = booked_to - booked_from
         except Exception:
             pass
 
         DBT = self._meta.model.BookingTypes
-
+        print(self.cleaned_data)
         booking_type = DBT.B
         bt = d["type"]
         if bt:
@@ -381,7 +399,7 @@ class BookingFormBase(forms.ModelForm):
                 copy_attrs = (
                     set(self.fields.keys()) - set(
                         [
-                            "parent", "booked_from", "booked_to",
+                            "parent", "booked_from", "booked_to", "dbooked_from", "dbooked_to",
                             "endless", "duration", "clash_approve", "repeat"
                         ]
                     )

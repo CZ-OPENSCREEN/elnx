@@ -8,6 +8,7 @@ import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 import {urls, hasKey} from "/src/screenx/utils";
 
 const dfmt = "YYYY-MM-DD HH:mm";
+const ddfmt = "YYYY-MM-DD";
 
 function timestamp2date(ts){
     const [year, month, day] = ts.split("-").map(x=>parseInt(x));
@@ -98,14 +99,17 @@ export function month(modelValue, initDay, urlName){
         const res = resp.bookings;
         for(const day of Object.keys(res)){
             const resources = res[day];
-            for(const did of Object.keys(resources)){
-                const dbookings = resources[did];
-                for(const db of dbookings){
-                    const start = new Date(db.date);
-                    db.date = start
-                    db.end = new Date(start.getTime() + db.duration * 60 * 60 * 1000);
-                    if(db.whole_day){
-                        db.end = date.addToDate(db.end, {days: -1});
+            for(const rid of Object.keys(resources)){
+                const rbookings = resources[rid];
+                for(const rb of rbookings){
+                    if(!rb.whole_day){
+                        const start = new Date(rb.date);
+                        rb.date = start
+                        // rb.end = new Date(start.getTime() + rb.duration * 60 * 60 * 1000);
+                        rb.end = new Date(rb.end);
+                        // if(rb.whole_day){
+                        //     rb.end = date.addToDate(rb.end, {days: -1});
+                        // }
                     }
                 }
             }
@@ -214,6 +218,10 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             startH = 0;
             startM = 0;
             duration = (evt.end.getTime() - date.getTime()) / (60 * 60 * 1000);
+        }
+        else if(evt.whole_day){
+            startH = 0;
+            startM = 0; 
         }
         else{
             startH = evt.date.getHours();
@@ -362,15 +370,25 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     }
 
     function timeShift(evt){
-        const bf = new Date(evt.date.getTime());
+        let bf, duration;
+        if(evt.whole_day){
+            bf = new Date(`${evt.date} 00:00`);
+            const bt = new Date(`${evt.end} 00:00`);
+            duration = (bt - bf) / (1000 * 60 * 60);
+        }
+        else{
+            bf = new Date(evt.date.getTime());
+            duration = evt.duration;
+        }
         const {year, day, month} = moveTimestamp.value;
         bf.setFullYear(year);
         bf.setMonth(month - 1);
         bf.setDate(day);
         const bt = new Date(bf.getTime() + evt.duration * 60 * 60 * 1000);
+        const fmt = evt.whole_day ? ddfmt : dfmt;
         return {
-            booked_from: date.formatDate(bf, dfmt),
-            booked_to: date.formatDate(bt, dfmt),
+            booked_from: date.formatDate(bf, fmt),
+            booked_to: date.formatDate(bt, fmt),
         };
     }
 
@@ -448,10 +466,10 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         bookingObject.value = evt;
         const bd = data || {};
         if(!bd.booked_from){
-            bd.booked_from = date.formatDate(evt.date, dfmt);
+            bd.booked_from = evt.whole_day ? evt.date : date.formatDate(evt.date, dfmt);
         }
         if(!bd.booked_to){
-            bd.booked_to = date.formatDate(evt.end, dfmt);
+            bd.booked_from = evt.whole_day ? evt.end : date.formatDate(evt.end, dfmt);
         }
         bookingData.value = bd;
     }

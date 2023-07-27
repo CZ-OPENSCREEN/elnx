@@ -102,10 +102,13 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
                 if(resource){
                     const bookings = evts[did];
                     for(const booking of bookings){
-                        const time = {
-                            start: booking.date.getMonth() < timestamp.month - 1 || booking.date.getDate() < timestamp.day ? "00:00" : date.formatDate(booking.date, "HH:mm"),
-                            end: booking.end.getMonth() > timestamp.month - 1 || booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
-                        };
+                        let time = null;
+                        if(!booking.whole_day){
+                            time = {
+                                start: booking.date.getMonth() < timestamp.month - 1 || booking.date.getDate() < timestamp.day ? "00:00" : date.formatDate(booking.date, "HH:mm"),
+                                end: booking.end.getMonth() > timestamp.month - 1 || booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
+                            };
+                        }
 
                         res.push({
                             resource, booking, time, mine: booking.user == window.USER.pk,

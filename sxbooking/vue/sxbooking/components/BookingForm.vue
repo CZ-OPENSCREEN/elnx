@@ -18,10 +18,12 @@
                 <date-time-input
                     :readonly="readonly" v-bind="fields.booked_from"
                     @update:model-value="BFChanged" :time="!data.whole_day"
+                    :name="`${data.whole_day ? 'd' : ''}booked_from`"
                 />
                 <date-time-input
                     @update:model-value="updateEndTime" :readonly="readonly" :date-props="{options: dateLimit}"
                     v-if="useEndDate" v-bind="fields.booked_to" :time="!data.whole_day"
+                    :name="`${data.whole_day ? 'd' : ''}booked_to`"
                 >
                     <template #after v-if="!readonly">
                         <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!data.whole_day">
@@ -129,6 +131,7 @@
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
             const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle} = toRefs(props);
+            console.log(booking.value, initData.value);
             const duration = ref(true);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
@@ -159,7 +162,7 @@
                 syncDuration, syncEndTime, approve, updateEndTime
             } = formHandle(bookingForm, date, initData, booking, readonly, bookingFormEl, urlName, emit);
 
-            if(timeToggle.value !== undefined){
+            if(timeToggle.value !== null){
                 data.value.whole_day = timeToggle.value;
             }
 

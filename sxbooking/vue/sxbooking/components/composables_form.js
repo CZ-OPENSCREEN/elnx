@@ -35,10 +35,16 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         }
         const bf = booking.value.date;
         
-        objVals.booked_from = qdate.formatDate(bf, dfmt);
-        objVals.booked_to = qdate.formatDate(new Date(
-            bf.getTime() + booking.value.duration * 60 * 60 * 1000
-        ), dfmt);
+        if(booking.value.whole_day){
+            objVals.booked_from = booking.value.date;
+            objVals.booked_to = booking.value.end;
+        }
+        else{
+            objVals.booked_from = qdate.formatDate(bf, dfmt);
+            objVals.booked_to = qdate.formatDate(new Date(
+                bf.getTime() + booking.value.duration * 60 * 60 * 1000
+            ), dfmt);
+        }
     }
 
     const fields = fieldsCfg();

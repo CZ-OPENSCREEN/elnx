@@ -82,27 +82,34 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
     date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
 
-    bookings = model.objects.filter(
+    bookings = (model.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
         rejected=False
-    ).order_by("booked_from")
-
+    ) | model.objects.filter(
+        dbooked_from__lt=date_end + datetime.timedelta(days=10),
+        dbooked_to__gt=date - datetime.timedelta(days=10),
+        rejected=False
+    )).order_by("booked_from")
     res = defaultdict(lambda: defaultdict(list))
     for (
-        uname, uid, bf, bt, label, rid,  # gid,
+        uname, uid, bf, bt, dbf, dbt, label, rid,
         pk, btype, prd, rep, wd,
         ufname, usname, *extra_values
     ) in bookings.values_list(
-        "user__username", "user__pk", "booked_from", "booked_to", "label", resource_id_name,
+        "user__username", "user__pk", "booked_from", "booked_to",
+        "dbooked_from", "dbooked_to", "label", resource_id_name,
         "pk", "type", "period", "repetitions", "whole_day",
         "user__first_name", "user__last_name", *(extra_fields or [])
     ):
-        bf = bf.astimezone(ctz)
-        bt = bt.astimezone(ctz)
+        if wd:
+            bf = dbf
+            bt = dbt
+        else:
+            bf = bf.astimezone(ctz)
+            bt = bt.astimezone(ctz)
         # start_time = bf.time()
         delta = bt - bf
-
         user = None
         if usname:
             names = [usname]
@@ -110,18 +117,26 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
                 names.insert(0, ufname)
             user = " ".join(names)
 
-        day_from = bf.date()
+        day_from = bf if wd else bf.date()
         repeat = bool(prd)
-        date_base = (bf + datetime.timedelta(0)).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
-        for dayspan in range((bt.date() - day_from).days + 1):
+        date_base = bf + datetime.timedelta(0)
+        if not wd:
+            date_base = date_base.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+        for dayspan in range(((bt if wd else bt.date()) - day_from).days + 1):
             span_base = date_base + datetime.timedelta(days=dayspan)
             # if resource is booked till midnight, don't show it in this day
-            if (span_base - bt).total_seconds() == 0:
+            if not wd and (span_base - bt).total_seconds() == 0:
                 continue
             # elimiate some very long out-of-scope bookings
-            if (span_base - date).days < -10 or (span_base - date_end).days > 10:
+
+            dc = date
+            dec = date_end
+            if wd:
+                dc = dc.date()
+                dec = dec.date()
+            if (span_base - dc).days < -10 or (span_base - dec).days > 10:
                 continue
             day = day_from + datetime.timedelta(days=dayspan)
             item = {
@@ -130,6 +145,7 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
                 "userLabel": user,
                 "resource": rid,
                 "date": bf.isoformat(),
+                "end": bt.isoformat(),
                 "duration": delta.total_seconds() / 3600,
                 "type": btype,
                 "label": label,
