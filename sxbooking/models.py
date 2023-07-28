@@ -3,8 +3,26 @@ from django.contrib.auth import get_user_model
 
 from screenx.models import ScreenxModel
 
-from sxassay.models import Device, Experiment, Project  # , DeviceGroup
+from sxassay.models import Device, Experiment, Project
 User = get_user_model()
+
+BOOKING_TYPES = {
+    "booking": "booking",
+    "maintenance": "maintenance",
+    "failure": "failure",
+    "request": "request",
+}
+
+
+class BookingChoice(str):
+    """Because of str being immutable, it must be subclassed like this"""
+    def __new__(cls, value, type=None):
+        """
+        @type is by default None only because otherwise there some problem with serialization
+        """
+        inst = super().__new__(cls, value)
+        inst.type = type
+        return inst
 
 
 class BookingBase(ScreenxModel):
@@ -28,12 +46,12 @@ class BookingBase(ScreenxModel):
 
     label = models.CharField(max_length=128, default="", blank=True)
 
-    class BookingTypes(models.TextChoices):
+    class BookingTypes(BookingChoice, models.Choices):
 
-        B = "booking", "Booking"
-        M = "maintenance", "Maintenance"
-        F = "failure", "Device failure"
-        R = "request", "Booking request"
+        B = "booking", BOOKING_TYPES["booking"], "Booking"
+        M = "maintenance", BOOKING_TYPES["maintenance"], "Maintenance"
+        F = "failure", BOOKING_TYPES["failure"], "Device failure"
+        R = "request", BOOKING_TYPES["request"], "Booking request"
 
     type = models.CharField(
         verbose_name="Booking type",

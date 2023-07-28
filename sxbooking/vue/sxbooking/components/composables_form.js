@@ -264,7 +264,10 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             const df = new Date(booked_from);
             const dt = new Date(df.getTime() + duration * 60 * 60 * 1000);
             let timeChange = false;
-            if(bf.getTime() != df.getTime() || bt.getTime() != dt.getTime() || bp != dp || brep != drep){
+            if(booking.value.whole_day != data.value.whole_day){
+                timeChange = true;
+            }
+            else if(bf.getTime() != df.getTime() || bt.getTime() != dt.getTime() || bp != dp || brep != drep){
                 timeChange = true;
             }
             const cf = await confirmRepating("Modify", !timeChange);

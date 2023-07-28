@@ -3,9 +3,10 @@ import abc
 from dateutil.relativedelta import relativedelta, weekdays
 
 from django import forms
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
+from django.db.models import Q
 
 from screenx.forms import ModelField  # , ModelMultipleField
 from sxassay.models import Device  # , DeviceGroup
@@ -165,13 +166,7 @@ class BookingFormBase(forms.ModelForm):
             i.period == d.get("period"),
             i.repetitions == (1 if d.get("repetitions") is None else d.get("repetitions"))
         ])
-        return all(check_list)
-        # return not all([
-        #     i.whole_day == d["whole_day"],
-
-        #     # not (i.booked_from - d["booked_from"]) if i.booked_from else True,
-        #     # not (i.booked_to - d["booked_to"]) i.booked_to else True,
-        # ])
+        return not all(check_list)
 
     @classmethod
     @abc.abstractmethod
@@ -183,19 +178,15 @@ class BookingFormBase(forms.ModelForm):
         if resource:
             q = self._meta.model.objects.filter(
                 booked_from__lt=tto, booked_to__gt=tfrom, rejected=False,
-                resource=resource
+                resource=resource, whole_day=False
+            ) | self._meta.model.objects.filter(
+                dbooked_from__lt=tto, dbooked_to__gt=tfrom, rejected=False,
+                resource=resource, whole_day=True
             )
             if exclude:
                 q = q.exclude(**exclude)
             return not q.count()
         return True
-
-    # def clean_booked_from(self):
-    #     bf = self.cleaned_data["booked_from"]
-    #     if bf:
-    #         return bf
-    #     else:
-    #         raise ValidationError(self.fields["booked_from"].error_messages["required"])
 
     def clean(self):
         self.passable_clash = []
@@ -222,7 +213,7 @@ class BookingFormBase(forms.ModelForm):
         try:
             duration = d.get("duration")
             wd = d.get("whole_day") or False
-            booked_from = d["dbooked_from"] if wd else d["dbooked_from"]
+            booked_from = d["dbooked_from"] if wd else d["booked_from"]
             if not booked_from:
                 self.add_error(
                     "booked_from", self.fields["booked_from"].error_messages["required"]
@@ -231,13 +222,12 @@ class BookingFormBase(forms.ModelForm):
             if duration:
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             else:
-                booked_to = d["dbooked_to"] if wd else d["dbooked_to"]
+                booked_to = d["dbooked_to"] if wd else d["booked_to"]
             if not booked_to:
                 for f in ["duration", "booked_to"]:
                     self.add_error(f, self.fields[f].error_messages["required"])
 
-            # if (wd and booked_to < booked_from) or booked_to <= booked_from:
-            if getattr(booked_to, "__lt__" if wd else "__lte__")(booked_from):
+            if getattr(booked_to, "__lt__" if wd else "__le__")(booked_from):
                 self.add_error("booked_to", "End time must be > than start time")
             if wd:
                 d["dbooked_from"] = booked_from
@@ -250,7 +240,6 @@ class BookingFormBase(forms.ModelForm):
             pass
 
         DBT = self._meta.model.BookingTypes
-        print(self.cleaned_data)
         booking_type = DBT.B
         bt = d["type"]
         if bt:
@@ -321,15 +310,20 @@ class BookingFormBase(forms.ModelForm):
         self.repetitions = []
         self.edit_repeat = None
         check_exclude = {}
-        bf = self.cleaned_data["booked_from"]
-        bt = self.cleaned_data["booked_to"]
-        user = self.cleaned_data["user"]
+        d = self.cleaned_data
+        if d["whole_day"]:
+            bf = d["dbooked_from"]
+            bt = d["dbooked_to"]
+        else:
+            bf = d["booked_from"]
+            bt = d["booked_to"]
+        user = d["user"]
         if self.instance.pk:
             #  no change in times or periodicity, we dont have to check
             if self.repeat_time_changed:
                 to_del = self._meta.model.objects.filter(
+                    Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
                     parent=self.orig_instance.parent,
-                    booked_from__gt=bf
                 )
                 check_exclude["pk__in"] = [o.pk for o in to_del]
                 self.edit_repeat = {
@@ -347,15 +341,18 @@ class BookingFormBase(forms.ModelForm):
                 }
                 return
 
-        reps = 1000 if self.cleaned_data["endless"] else self.cleaned_data["repetitions"]
+        reps = 1000 if d["endless"] else d["repetitions"]
         orig_bf = bf
+        wd = d["whole_day"]
         for x in range(reps - 1):
             period = self.convert_period(bf, orig_bf)
-            utcoffset = bf.utcoffset()
+            if not wd:
+                utcoffset = bf.utcoffset()
             bf += period
-            # re-set timezone because we might have crossed DST
-            bf = bf.astimezone(self.timezone)
-            bf += utcoffset - bf.utcoffset()
+            if not wd:
+                # re-set timezone because we might have crossed DST
+                bf = bf.astimezone(self.timezone)
+                bf += utcoffset - bf.utcoffset()
             bt = bf + self.duration_delta
             if self.check_resource_available(bf, bt, check_exclude, user):
                 self.repetitions.append((bf, bt))
@@ -373,6 +370,7 @@ class BookingFormBase(forms.ModelForm):
 
     def save(self, *args, **kwargs):
         new = self.instance.pk is None
+        # return self.instance
         obj = super().save(*args, **kwargs)
         self.repeat_objects = []
         BookingCls = self._meta.model
@@ -385,16 +383,28 @@ class BookingFormBase(forms.ModelForm):
                 if self.edit_repeat["type"] == "replace":
                     self.edit_repeat["delete"].delete()
                 elif self.edit_repeat["type"] == "edit":
+                    ibf = self.instance.booked_from or self.instance.dbooked_from
                     BookingCls.objects.filter(
+                        Q(booked_from__gt=ibf) | Q(dbooked_from__gt=ibf),
                         parent=self.instance.parent,
-                        booked_from__gt=self.instance.booked_from
                     ).update(
                         **self.edit_repeat["changed_fields"]
                     )
                     return obj
 
             for bf, bt in self.repetitions:
-                robj = BookingCls(parent=obj, booked_from=bf, booked_to=bt)
+                # tattrs = {}
+                if self.cleaned_data["whole_day"]:
+                    tattrs = {
+                        "dbooked_from": bf,
+                        "dbooked_to": bt,
+                    }
+                else:
+                    tattrs = {
+                        "booked_from": bf,
+                        "booked_to": bt,
+                    }
+                robj = BookingCls(parent=obj, **tattrs)
                 #  copy all attrs except those we just set and aux attrs that are not in model
                 copy_attrs = (
                     set(self.fields.keys()) - set(
@@ -452,18 +462,9 @@ class DeviceBookingForm(BookingFormBase):
     def device(self):
         return self.cleaned_data.get("device")
 
-    # @cached_property
-    # def is_group(self):
-    #     return self.device.device_set.all().count() > 0
-
     @classmethod
     def get_permissions(self, user):
         return permissions(user)
-
-    # def clean_device(self):
-    #     if self.parent_child_error:
-    #         raise ValidationError("Device in group cannot be booked togehter with whole group")
-    #     return self.cleaned_data.get("device")
 
     def clean(self):
         d = self.cleaned_data

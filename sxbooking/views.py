@@ -15,7 +15,7 @@ from django.core import signing
 from sxassay.models import Device
 from screenx.forms import ScreenxSerializer
 
-from .models import DeviceBooking
+from .models import DeviceBooking, BOOKING_TYPES
 from .forms import DeviceBookingForm, check_device_available
 from . import utils
 from .base import BookingActionsBase, BookingViewBase, BookingSecurityBase
@@ -196,7 +196,7 @@ class DeviceBookingActions(BookingActionsBase):
 
     def booking_added(self, type, forms, objects):
         BTS = DeviceBooking.BookingTypes
-        if type is BTS.R:
+        if type.type == BOOKING_TYPES["request"]:
             for form in forms:
                 # if not booking_admins:
                 obj = form.instance
@@ -218,9 +218,9 @@ class DeviceBookingActions(BookingActionsBase):
                     }
                     self.send_mail(mails, obj, "booking_request", extra_context)
 
-        elif type is BTS.B:
+        elif type.type == BOOKING_TYPES["booking"]:
             self.mail_clash_report(objects)
-        elif type is BTS.F:
+        elif type.type == BOOKING_TYPES["failure"]:
             for obj in objects:
                 p, clashes, npclash = check_device_available(
                     obj.device, obj.booked_from, obj.booked_to,

@@ -24,7 +24,7 @@ from screenx.base import ScreenxView
 from screenx.forms import ScreenxSerializer
 from screenx.utils import parse_request_data
 
-from .models import DeviceBooking
+from .models import DeviceBooking, BOOKING_TYPES
 from . import utils
 
 User = get_user_model()
@@ -181,10 +181,14 @@ class BookingActionsBase(View):
     def booking_rejected(self, booking, objects, reason):
         pass
 
+    def approve_type(self, booking):
+        return self.model.BookingTypes.B
+
     def approve(self, booking, type, reason=None):
         BTS = self.model.BookingTypes
         objs = []
-        if BTS(booking.type) is BTS.R and not booking.rejected:
+        btype = BTS(booking.type)
+        if btype.type == BOOKING_TYPES["request"] and not booking.rejected:
             parent = None
             if booking.parent:
                 parent = booking.parent
@@ -195,7 +199,7 @@ class BookingActionsBase(View):
 
             for obj in objs:
                 if type:
-                    obj.type = BTS.B
+                    obj.type = self.approve_type(obj)
                 else:
                     obj.rejected = True
                     if reason:
@@ -377,7 +381,7 @@ class BookingActionsBase(View):
         created_field = self.model._meta.get_field("modified")
         created_field.auto_now = False
         now = timezone.now()
-        is_booking = self.model.BookingTypes(booking.type) is self.model.BookingTypes.B
+        is_booking = self.model.BookingTypes(booking.type).type == BOOKING_TYPES["booking"]
         if repeat == "this":
             # if deleting parent event of repeating event
             # we have to set new parent for rest of the events
@@ -491,7 +495,7 @@ class BookingSecurityBase(abc.ABC):
         BTS = self.model.BookingTypes
         bt = BTS(booking.type)
         perms = self.get_permissions(user, booking)
-        if bt in (BTS.M, BTS.F):
+        if bt.type in (BOOKING_TYPES["maintenance"], BOOKING_TYPES["failure"]):
             return perms["administrate"]
             # return user.has_perm("sxbooking.administerate_booking")
         # if booking.user != user and not user.has_perm("sxbooking.change_booking_user"):
@@ -500,7 +504,7 @@ class BookingSecurityBase(abc.ABC):
         # if user.has_perm("sxbooking.modify_others_booking"):
         if perms["modify_others"]:
             return True
-        if bt is BTS.B:
+        if bt.type == BOOKING_TYPES["booking"]:
             # if user.has_perm("sxbooking.create_booking"):
             if perms["book"]:
                 return booking.user == user
@@ -526,17 +530,17 @@ class BookingSecurityBase(abc.ABC):
         BTS = cls.model.BookingTypes
         bt = BTS(booking.type)
         perms = cls.get_permissions(user, booking)
-        if bt in (BTS.M, BTS.F):
+        if bt.type in (BOOKING_TYPES["maintenance"], BOOKING_TYPES["failure"]):
             return perms["administrate"]
             # return user.has_perm("sxbooking.administerate_booking")
         #     return True
         # if booking.user != user and not user.has_perm("sxbooking.change_booking_user"):
         if booking.user != user and not perms["change_user"]:
             return False
-        if bt is BTS.B:
+        if bt.type == BOOKING_TYPES["booking"]:
             # return user.has_perm("sxbooking.create_booking")
             return perms["book"]
-        elif bt is BTS.R:
+        elif bt.type == BOOKING_TYPES["request"]:
             return perms["request"]
             # return user.has_perm("sxbooking.request_booking")
         return False

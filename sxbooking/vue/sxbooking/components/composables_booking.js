@@ -271,7 +271,10 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                 for(const [st, evts] of stackMap){
                     let clash = false
                     for(const pevt of evts){
-                        if(pevt.end > evt.date){
+                        if(pevt.whole_day || evt.whole_day){
+                            clash = true;
+                        }
+                        else if(pevt.end > evt.date){
                             clash = true;
                             break;
                         }
@@ -287,16 +290,9 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                     stack = Math.max(...stackMap.keys()) + 1;
                     stackMap.set(stack, [evt])
                 }
-                // const chipLabel = `${evt.username}: ${evt.label || evt.project_name || '-'}`
                 res.push({
-                    // label: evt.label,
-                    // username: evt.username,
-                    // user: evt.user,
-                    // userid: evt.userid,
-                    // project: evt.project_name,
                     event: evt,
                     resource: resId,
-                    // chipLabel,
                     ...processEvent(evt, date, scope, stack)
                 });
             }

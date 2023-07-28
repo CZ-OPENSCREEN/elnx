@@ -90,7 +90,7 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
         dbooked_from__lt=date_end + datetime.timedelta(days=10),
         dbooked_to__gt=date - datetime.timedelta(days=10),
         rejected=False
-    )).order_by("booked_from")
+    ))
     res = defaultdict(lambda: defaultdict(list))
     for (
         uname, uid, bf, bt, dbf, dbt, label, rid,
@@ -164,4 +164,17 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
                         item[ef] = extra_values[i]
 
             res[day.strftime("%Y-%m-%d")][rid].append(item)
+
+    def sort_key(i):
+        if i["whole_day"]:
+            return datetime.datetime.combine(
+                datetime.date.fromisoformat(i["date"]),
+                datetime.time(0),
+                date.tzinfo,
+            )
+        return datetime.datetime.fromisoformat(i["date"])
+
+    for ress in res.values():
+        for bookings in ress.values():
+            bookings.sort(key=sort_key)
     return res
