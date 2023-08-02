@@ -42,15 +42,14 @@
             >
                 <template #day="{scope: {timestamp}}">
                     <q-chip
-                        v-for="{booking, resource, time, mine} in monthResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
-                        dense class="month-chip text-white" :color="eventColor({event: booking})"
+                        v-for="{booking, resource, time, mine, color} in monthResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
+                        dense class="month-chip text-white" :color="color"
                         @dragstart="onDragStart($event, booking, resource, timestamp)" @dragend="onDragEnd"
                     >
-                        <q-avatar icon="fa fa-star" :class="`text-${booking.type == 'maintenance' ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
-                        <q-avatar icon="fa fa-exclamation-triangle" class="text-warning" v-if="booking.room_restriction">
-                            <q-tooltip>{{booking.restriction_label}}</q-tooltip>
-                        </q-avatar>
-                        {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
+                        <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                        <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
+                            {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
+                        </slot>
                     </q-chip>
                 </template>
             </q-calendar-month>
@@ -81,14 +80,14 @@
                               :key="index"
                             >
                                 <q-chip
-                                    :color="eventColor(event)" text-color="white" style="margin: 0;"
+                                    :color="event.color" text-color="white" style="margin: 0;"
                                     class="resource-chip"
                                     :style="{...dayEventStyle(event), ...event.style}" @click="modifyEvent(event.event)"
                                     v-bind="event.attrs"
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
                                     <q-avatar
-                                        icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`"
+                                        icon="fa fa-star" :class="`text-${accentLike(event.color) ? 'primary' : 'accent'}`"
                                         class="q-mr-none" v-if="event.event.user == userId"
                                     />
                                     <slot name="resource" v-bind="resourceSlotScope(event)">
@@ -104,12 +103,12 @@
                               :key="index"
                             >
                                 <q-chip
-                                    :color="eventColor(event)" text-color="white"
+                                    :color="event.color" text-color="white"
                                     @click="modifyEvent(event.event)"
                                     v-bind="event.attrs" clickable
                                     v-if="event.event.type != 'groupSpan'"
                                 >
-                                    <q-avatar icon="fa fa-star" :class="`text-${event.event.type == 'maintenance' ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.user == userId"></q-avatar>
+                                    <q-avatar icon="fa fa-star" :class="`text-${accentLike(event.color) ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.user == userId"></q-avatar>
                                     <slot name="resourceNarrow" v-bind="resourceSlotScope(event)">
                                         {{event.event.username}}: {{event.event.label}} {{durationTooltip(event.event)}}
                                     </slot>
@@ -210,10 +209,11 @@
 
 <script>
     import {ref, computed, toRefs, watch} from "vue";
-    import {debounce, date} from "quasar";
+    import {debounce, date, colors} from "quasar";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import draggableDialog from "/src/screenx/composables/draggableDialog";
+    import {RGBColor} from "/src/screenx/utils_colors";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month, eventColor} from "./composables_booking";
@@ -226,9 +226,9 @@
         components: {
             QCalendarMonth, ResourcePlanner, // BookingForm
         },
-        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName"],
+        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName", "bookingTypes"],
         setup(props){
-            const {bookingForm, permissions, initDay, initEvent, urlName} = toRefs(props);
+            const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes} = toRefs(props);
             
             const calendar = ref(null);
             const currentDay = ref(today());
@@ -246,14 +246,14 @@
                 getStyle: dayEventStyle, getEvents: getDayEvents,
                 resourceMap, onDrop, onDragStart,
                 onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone, canMove, canClone
-            } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName);
+            } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes);
 
             // const fields = fieldsCfg();
 
             const {
                 dayResources, monthLabel, experimentPrefilter, dateLimit, monthResources,
                 projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
-            } = calendarUtils(currentDay, bookings, resources, resourceMap, dragging, bookingForm);
+            } = calendarUtils(currentDay, bookings, resources, resourceMap, dragging, bookingForm, bookingTypes);
 
             if(initDay.value){
                 currentDay.value = initDay.value;
@@ -295,7 +295,8 @@
                 onRefresh(){
                     getBookings(currentDay, true, true);
                     bookingData.value = null;
-                }
+                },
+                bookingTypes: bookingTypes.value,
             });
 
             function resourceSlotScope(event){
@@ -305,14 +306,37 @@
                     resourceMap: resourceMap.value,
                     durationLabel: durationTooltip,
                     repetitionLabel: repTooltip,
+                    bookingTypes: bookingTypes.value,
                 }
+            }
+
+            function color2hsv(c){
+                return colors.rgbToHsv(colors.hexToRgb(colors.getPaletteColor(c)));
+            }
+
+            const accentColor = color2hsv('accent');
+            function accentLike(color){
+                const col = new RGBColor(color);
+                let val;
+                if(col.ok){
+                    const [h, s, v] = col.toHSVValues();
+                    val = {h, s: s * 100, v: v * 100};
+                }
+                else{
+                    val = color2hsv(color);
+                }
+                let diff = 0;
+                for(const c of ["h", "s", "v"]){
+                    diff += Math.sqrt((val[c] - accentColor[c])**2);
+                }
+                return diff < 100;
             }
 
             return {
                 // local
                 formAttrs, modifyEvent,
                 clickTime, calendar, clickDay, monthLabel, // monthOverview,
-                dayResources, resourceSlotScope,
+                dayResources, resourceSlotScope, accentLike,
                 addBooking,// fields, 
                 userId: window.USER.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,

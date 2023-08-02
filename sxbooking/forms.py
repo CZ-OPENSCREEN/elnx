@@ -8,73 +8,74 @@ from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 from django.db.models import Q
 
-from screenx.forms import ModelField  # , ModelMultipleField
-from sxassay.models import Device  # , DeviceGroup
+# from screenx.forms import ModelField  # , ModelMultipleField
+# from sxassay.models import Device  # , DeviceGroup
 
-from .models import DeviceBooking
-from .utils import permissions
+# from .models import DeviceBooking, BOOKING_TYPES
+from .models import BOOKING_TYPES
+# from .utils import permissions
 
 User = get_user_model()
 
 
-def check_device_available(
-    obj, tfrom, tto, exclude=None, user=None,
-    group_check=True, return_query=False, pass_all=False
-):
-    pclash = []
-    if group_check:  # booking group: check all devices in group
-        for d in Device.objects.filter(parent=obj):
-            for name, time, bt, mail in check_device_available(
-                d, tfrom, tto, exclude, user, False, True
-            ).values_list(
-                "device__name", "booked_from", "type", "user__email"
-            ):
-                notify = None
-                if pass_all:
-                    notify = {"email": mail}
-                pclash.append((name, time, bt, notify))
-    if group_check and obj.parent_id:  # booking device: check also its group if any
-        for name, time, bt, mail in check_device_available(
-            obj.parent, tfrom, tto, exclude, user, False, True
-        ).values_list("device__name", "booked_from", "type", "user__email"):
-            notify = None
-            if pass_all:
-                notify = {"email": mail}
-            pclash.append((name, time, bt, notify))
-    q = DeviceBooking.objects.filter(
-        booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, device=obj
-    )
-    if exclude:
-        q = q.exclude(**exclude)
-    if return_query:
-        return q
-    c = 0
-    npclash = []
-    for dn, bf, mail, bt in q.values_list(
-        "device__name", "booked_from", "user__email", "type"
-    ):
-        if pass_all or obj.sharable:
-            pclash.append(
-                (
-                    dn, bf, bt, {
-                        "email": mail,
-                        "cname": obj.name,
-                        "cfrom": tfrom,
-                        "cuser": {
-                            "name": " ".join([
-                                getattr(user, a) for a in ["first_name", "last_name"]
-                                if getattr(user, a)
-                            ]),
-                            "username": user.username,
-                            "email": user.email,
-                        }
-                    }
-                )
-            )
-        else:
-            npclash.append((dn, bf))
-            c += 1
-    return c == 0, pclash, npclash
+# def check_device_available(
+#     obj, tfrom, tto, exclude=None, user=None,
+#     group_check=True, return_query=False, pass_all=False
+# ):
+#     pclash = []
+#     if group_check:  # booking group: check all devices in group
+#         for d in Device.objects.filter(parent=obj):
+#             for name, time, bt, mail in check_device_available(
+#                 d, tfrom, tto, exclude, user, False, True
+#             ).values_list(
+#                 "device__name", "booked_from", "type", "user__email"
+#             ):
+#                 notify = None
+#                 if pass_all:
+#                     notify = {"email": mail}
+#                 pclash.append((name, time, bt, notify))
+#     if group_check and obj.parent_id:  # booking device: check also its group if any
+#         for name, time, bt, mail in check_device_available(
+#             obj.parent, tfrom, tto, exclude, user, False, True
+#         ).values_list("device__name", "booked_from", "type", "user__email"):
+#             notify = None
+#             if pass_all:
+#                 notify = {"email": mail}
+#             pclash.append((name, time, bt, notify))
+#     q = DeviceBooking.objects.filter(
+#         booked_from__lt=tto, booked_to__gt=tfrom, rejected=False, device=obj
+#     )
+#     if exclude:
+#         q = q.exclude(**exclude)
+#     if return_query:
+#         return q
+#     c = 0
+#     npclash = []
+#     for dn, bf, mail, bt in q.values_list(
+#         "device__name", "booked_from", "user__email", "type"
+#     ):
+#         if pass_all or obj.sharable:
+#             pclash.append(
+#                 (
+#                     dn, bf, bt, {
+#                         "email": mail,
+#                         "cname": obj.name,
+#                         "cfrom": tfrom,
+#                         "cuser": {
+#                             "name": " ".join([
+#                                 getattr(user, a) for a in ["first_name", "last_name"]
+#                                 if getattr(user, a)
+#                             ]),
+#                             "username": user.username,
+#                             "email": user.email,
+#                         }
+#                     }
+#                 )
+#             )
+#         else:
+#             npclash.append((dn, bf))
+#             c += 1
+#     return c == 0, pclash, npclash
 
 
 class BookingFormBase(forms.ModelForm):
@@ -111,7 +112,8 @@ class BookingFormBase(forms.ModelForm):
         repetitions.required = False
         if user:
             perms = self.get_permissions(user)
-            btype.choices = filter(lambda x: perms[btype2perm[x[0]]], btype.choices)
+
+            btype.choices = filter(lambda x: perms[btype2perm[x[0].type]], btype.choices)
 
     duration = forms.FloatField(
         label="Duration [hours]", initial=2, min_value=0.5, max_value=48, required=False
@@ -173,18 +175,34 @@ class BookingFormBase(forms.ModelForm):
     def get_permissions(cls, user):
         pass
 
-    def check_resource_available(self, tfrom, tto, exclude=None, user=None):
+    def check_resource_available(self, tfrom, tto, exclude=None, user=None, return_query=False):
         resource = self.cleaned_data.get("resource")
         if resource:
+            if tfrom.__class__ is datetime.date:
+                wd_tfrom = tfrom
+                wd_tto = tto
+
+                # transform date range to datetime range - mignight to mignight in current timezone
+                tfrom = datetime.datetime.combine(tfrom, datetime.time(0))
+                tfrom = self.timezone.localize(tfrom)
+                tto = datetime.datetime.combine(tto, datetime.time(0))
+                tto = self.timezone.localize(tto) + datetime.timedelta(days=1)
+            else:
+                # shift a microsecond so we can join time and whole-day events
+                wd_tfrom = tfrom.replace(tzinfo=None) + datetime.timedelta(microseconds=1)
+                wd_tto = tto.replace(tzinfo=None) - datetime.timedelta(microseconds=1)
+
             q = self._meta.model.objects.filter(
                 booked_from__lt=tto, booked_to__gt=tfrom, rejected=False,
                 resource=resource, whole_day=False
             ) | self._meta.model.objects.filter(
-                dbooked_from__lt=tto, dbooked_to__gt=tfrom, rejected=False,
-                resource=resource, whole_day=True
+                dbooked_from__lte=wd_tto, dbooked_to__gte=wd_tfrom,
+                rejected=False, resource=resource, whole_day=True
             )
             if exclude:
                 q = q.exclude(**exclude)
+            if return_query:
+                return q
             return not q.count()
         return True
 
@@ -233,6 +251,8 @@ class BookingFormBase(forms.ModelForm):
                 d["dbooked_from"] = booked_from
                 d["dbooked_to"] = booked_to
             else:
+                booked_from = booked_from.astimezone(self.timezone)
+                booked_to = booked_to.astimezone(self.timezone)
                 d["booked_from"] = booked_from
                 d["booked_to"] = booked_to
             self.duration_delta = booked_to - booked_from
@@ -240,14 +260,18 @@ class BookingFormBase(forms.ModelForm):
             pass
 
         DBT = self._meta.model.BookingTypes
-        booking_type = DBT.B
+        type_field = self._meta.model._meta.get_field("type")
+        booking_type = type_field.default
         bt = d["type"]
         if bt:
             bt = DBT(bt)
         else:
             bt = booking_type
 
-        if bt not in (DBT.B, DBT.R) and not perms["administrate"]:
+        if(
+            bt.type not in (BOOKING_TYPES['booking'], BOOKING_TYPES['request'])
+            and not perms["administrate"]
+        ):
             raise PermissionDenied()
 
         if self.instance and self.instance.pk:
@@ -268,7 +292,7 @@ class BookingFormBase(forms.ModelForm):
 
         if (self.instance.pk is None or self.repeat_time_changed):
             if(
-                bt is not DBT.F  # failure don't check for availabality
+                bt.type != BOOKING_TYPES["failure"]  # failure don't check for availabality
                 and not self.check_resource_available(
                     booked_from, booked_to, {"pk": self.instance.pk}, user
                 )
@@ -282,14 +306,14 @@ class BookingFormBase(forms.ModelForm):
             # no booking or request in clashes e.g. indirect failures or maintanance
             # just warn user and let him / her make the booking
             nbr = True
-            br_set = {DBT.R, DBT.B}
+            br_set = {BOOKING_TYPES["booking"], BOOKING_TYPES["request"]}
             for pc in self.passable_clash:
-                if DBT(pc[2]) in br_set:
+                if DBT(pc[2]).type in br_set:
                     nbr = False
                     break
-            if bt is DBT.R:  # requesting is OK
+            if bt.type == BOOKING_TYPES["request"]:  # requesting is OK
                 pass
-            elif bt is DBT.B:
+            elif bt.type == BOOKING_TYPES["booking"]:
                 # user can approve himself
                 if perms["approve"] or nbr:
                     # and already approved
@@ -421,80 +445,80 @@ class BookingFormBase(forms.ModelForm):
         return obj
 
 
-class DeviceBookingForm(BookingFormBase):
+# class DeviceBookingForm(BookingFormBase):
 
-    error_messages = {
-        "not_available": "Device is not available for this time"
-    }
+#     error_messages = {
+#         "not_available": "Device is not available for this time"
+#     }
 
-    class Meta:
-        model = DeviceBooking
-        # fields = [
-        #     "label", "duration", "device",  # "group",
-        #     "booked_from", "booked_to", "user",
-        #     "experiment", "project", "type", "period", "repetitions", "room_restriction",
-        #     "restriction_label",
-        # ]
-        exclude = ["parent"]
-        widgets = {
-            "device": forms.HiddenInput,
-            # "group": forms.HiddenInput,
-            # "user": forms.HiddenInput,
-        }
+#     class Meta:
+#         model = DeviceBooking
+#         # fields = [
+#         #     "label", "duration", "device",  # "group",
+#         #     "booked_from", "booked_to", "user",
+#         #     "experiment", "project", "type", "period", "repetitions", "room_restriction",
+#         #     "restriction_label",
+#         # ]
+#         exclude = ["parent"]
+#         widgets = {
+#             "device": forms.HiddenInput,
+#             # "group": forms.HiddenInput,
+#             # "user": forms.HiddenInput,
+#         }
 
-        field_classes = {
-            "device": ModelField,
-            # "group": ModelField,
-            "user": ModelField,
-            "experiment": ModelField,
-            "project": ModelField,
-        }
+#         field_classes = {
+#             "device": ModelField,
+#             # "group": ModelField,
+#             "user": ModelField,
+#             "experiment": ModelField,
+#             "project": ModelField,
+#         }
 
-    def check_resource_available(self, tfrom, tto, exclude=None, user=None):
-        avail, pclash, npclash = check_device_available(
-            self.device, tfrom, tto, exclude, user
-        )
-        self.passable_clash.extend(pclash)
-        self.not_passable_clash.extend(npclash)
-        return avail
+#     def check_resource_available(self, tfrom, tto, exclude=None, user=None):
+#         avail, pclash, npclash = check_device_available(
+#             self.device, tfrom, tto, exclude, user
+#         )
+#         self.passable_clash.extend(pclash)
+#         self.not_passable_clash.extend(npclash)
+#         return avail
 
-    @property
-    def device(self):
-        return self.cleaned_data.get("device")
+#     @property
+#     def device(self):
+#         return self.cleaned_data.get("device")
 
-    @classmethod
-    def get_permissions(self, user):
-        return permissions(user)
+#     @classmethod
+#     def get_permissions(self, user):
+#         return permissions(user)
 
-    def clean(self):
-        d = self.cleaned_data
-        if not self.device:
-            self.add_error(
-                "device", self.fields["device"].error_messages["required"]
-            )
-        super().clean()
+#     def clean(self):
+#         d = self.cleaned_data
+#         if not self.device:
+#             self.add_error(
+#                 "device", self.fields["device"].error_messages["required"]
+#             )
+#         super().clean()
 
-        proj = d.get("project")
-        exp = d.get("experiment")
-        label = d.get("label")
+#         proj = d.get("project")
+#         exp = d.get("experiment")
+#         label = d.get("label")
 
-        DBT = self._meta.model.BookingTypes
+#         DBT = self._meta.model.BookingTypes
 
-        booking_type = DBT.B
-        bt = d["type"]
+#         booking_type = DBT.B
+#         bt = d["type"]
 
-        if bt in (booking_type, DBT.R) and not proj and not label:
-            msg = "Project or Label fields is required"
-            self.add_error("project", msg)
-            self.add_error("label", msg)
+#         if bt in (booking_type, DBT.R) and not proj and not label:
+#             msg = "Project or Label fields is required"
+#             self.add_error("project", msg)
+#             self.add_error("label", msg)
 
-        if exp and proj:
-            if exp.project_id != proj.pk:
-                if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
-                    self.add_error("experiment", "Experiment doesn't belong to the project")
+#         if exp and proj:
+#             if exp.project_id != proj.pk:
+#                 if proj.project_parent_id is None or exp.project_id != proj.project_parent_id:
+#                     self.add_error("experiment", "Experiment doesn't belong to the project")
 
-        if d.get("room_restriction") and not d.get("restriction_label"):
-            self.add_error(
-                "restriction_label",
-                self.fields["restriction_label"].error_messages["required"]
-            )
+#         if d.get("room_restriction") and not d.get("restriction_label"):
+#             self.add_error(
+#                 "restriction_label",
+#                 self.fields["restriction_label"].error_messages["required"]
+#             )

@@ -93,8 +93,8 @@
                     <div v-if="!readonly">
                         <q-btn label="Delete booking" color="secondary" @click="deleteEvent(booking.id)" v-if="booking" class="q-mr-md" />
                         <q-btn
-                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${data.type}`"
-                            :color="eventColor({event: {type: data.type}})" :loading="submitLoading"
+                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingTypes[data.type].label}`"
+                            :color="bookingTypes[data.type].color" :loading="submitLoading"
                         />
                     </div>
                     <div v-else></div>
@@ -125,13 +125,14 @@
             timeToggle: {
                 type: Boolean,
                 defaultt: false,
-            }
+            },
+            bookingTypes: Object,
         },
         emits: ["refresh"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
-            const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle} = toRefs(props);
-            console.log(booking.value, initData.value);
+            const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle, bookingTypes} = toRefs(props);
+            // console.log(booking.value, initData.value);
             const duration = ref(true);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
@@ -140,12 +141,13 @@
             const readonly = computed(function(){
                 let res = false;
                 if(booking.value){
+                    const bt = bookingTypes.value[booking.value.type];
                     if(!permissions.value.administrate){
-                        const approve = booking.value.type == 'request' && permissions.value.approve;
-                        if(booking.value.type != 'booking' && !approve){
+                        const approve = bt.type == 'request' && permissions.value.approve;
+                        if(bt.type != 'booking' && !approve){
                             res = true;
                         }
-                        if(booking.value.userid != permissions.value.user_id && !permissions.value.modify_others){
+                        if(booking.value.user != permissions.value.user_id && !permissions.value.modify_others){
                             if(approve){
                                 res = true;
                             }

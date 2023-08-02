@@ -52,7 +52,7 @@ export function periodLabel(form){
     }
 }
 
-export default function(currentDay, bookings, resources, resourceMap, dragging, form){
+export default function(currentDay, bookings, resources, resourceMap, dragging, form, bookingTypes){
     const dayResources = computed(function(){
         const res = [];
         if(currentDay.value && bookings.value){
@@ -96,6 +96,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
             return res;
         }
         const evts = bookings.value[timestamp.date];
+        // console.log(timestamp, evts);
         if(evts){
             for(const did of Object.keys(evts)){
                 const resource = resourceMap.value[did];
@@ -111,7 +112,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
                         }
 
                         res.push({
-                            resource, booking, time, mine: booking.user == window.USER.pk,
+                            resource, booking, time, mine: booking.user == window.USER.pk, color: bookingTypes.value[booking.type].color,
                         });
                     }
                 }

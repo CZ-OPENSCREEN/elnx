@@ -362,7 +362,6 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
     }
 
     function updateEndTime(booked_to){
-        console.log(booked_to);
         if(qdate.extractDate(booked_to, "YYYY-MM-DD HH:mm").getTime() >= 0){
             syncDuration(booked_to);
         }

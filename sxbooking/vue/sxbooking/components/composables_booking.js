@@ -172,7 +172,7 @@ export function month(modelValue, initDay, urlName){
 }
 
 
-export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName){
+export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes){
     const events = ref([]);
     const moveMenu = ref(false);
     const moveMenuTarget = ref(null);
@@ -212,26 +212,39 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     function processEvent(evt, date, scope, stack){
         let duration = evt.duration;
         const attrs = {};
-        let startH, startM;
-        if(evt.date < date){ // if event start previous day
-            attrs.icon = "fa fa-angle-left";
-            startH = 0;
-            startM = 0;
-            duration = (evt.end.getTime() - date.getTime()) / (60 * 60 * 1000);
-        }
-        else if(evt.whole_day){
-            startH = 0;
-            startM = 0; 
+        let startH = 0, startM = 0;
+        let maxDuration;
+        if(evt.whole_day){
+            const sd = new Date(`$${evt.date} 00:00`);
+            const ed = new Date(`$${evt.end} 00:00`);
+            if(sd < date){
+                attrs.icon = "fa fa-angle-left";
+            }
+            if(ed > date){
+                attrs['icon-right'] = "fa fa-angle-right";   
+            }
         }
         else{
-            startH = evt.date.getHours();
-            startM = evt.date.getMinutes();
+            if(evt.date < date){ // if event start previous day
+                attrs.icon = "fa fa-angle-left";
+                // startH = 0;
+                // startM = 0;
+                duration = (evt.end.getTime() - date.getTime()) / (60 * 60 * 1000);
+            }
+            // else if(evt.whole_day){
+            //     startH = 0;
+            //     startM = 0;
+            // }
+            else{
+                startH = evt.date.getHours();
+                startM = evt.date.getMinutes();
+            }
+            maxDuration = 24 - (startH + startM / 60);
+            if(duration > maxDuration){
+                attrs["icon-right"] = "fa fa-angle-right";
+            }
         }
 
-        const maxDuration = 24 - (startH + startM / 60);
-        if(duration > maxDuration || (duration == maxDuration && evt.whole_day)){
-            attrs["icon-right"] = "fa fa-angle-right";
-        }
 
         return {
             left: scope.timeStartPosX(startH, startM),
@@ -256,6 +269,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                     event: {
                         type: "groupSpan",
                     },
+                    color: "secondary",
                     resource: resId,
                     // chipLabel: `(${parent.label})`,
                     ...processEvent(ge, date, scope, 0),
@@ -292,6 +306,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                 }
                 res.push({
                     event: evt,
+                    color: bookingTypes.value[evt.type].color,
                     resource: resId,
                     ...processEvent(evt, date, scope, stack)
                 });
@@ -465,7 +480,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             bd.booked_from = evt.whole_day ? evt.date : date.formatDate(evt.date, dfmt);
         }
         if(!bd.booked_to){
-            bd.booked_from = evt.whole_day ? evt.end : date.formatDate(evt.end, dfmt);
+            bd.booked_to = evt.whole_day ? evt.end : date.formatDate(evt.end, dfmt);
         }
         bookingData.value = bd;
     }

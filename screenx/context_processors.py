@@ -176,7 +176,7 @@ class Import(NavItem):
 
 
 class Booking(NavItem):
-    name = "booking:device-calendar"
+    name = "device-calendar"
     label = "Booking"
     icon = "fad fa-calendar-alt"
     omit = True

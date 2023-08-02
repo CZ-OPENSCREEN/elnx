@@ -1,61 +1,523 @@
-from collections import defaultdict
+import datetime
+import json
+import pytz
+from dateutil.relativedelta import relativedelta
+from dateutil.parser import isoparse
+import abc
 
-from django.http import JsonResponse
-from django.conf import settings
-from django.db.models import Q
-from django.core.mail import send_mail
-from django.utils.safestring import mark_safe
-from django.urls import reverse
-from django.contrib.auth.models import Permission
-from django.template.loader import render_to_string
-from django.contrib.auth import get_user_model
+from django.views.generic import View
+from django.http import (
+    JsonResponse, HttpResponseBadRequest, HttpResponseRedirect,
+    HttpResponseForbidden, HttpResponseNotFound
+)
+from django.utils import timezone, functional
 from django.utils.datastructures import MultiValueDict
 from django.core import signing
+from django.core.mail import send_mail
+from django.urls import reverse
+from django.contrib.auth import get_user_model
+from django.contrib.messages import success, info
+from django.conf import settings
+from django.template.loader import render_to_string
 
-from sxassay.models import Device
+from django_utils.urls import path
+from django.utils.safestring import mark_safe
+# from contrib.auth.decorators import user_passes_test
+
+from screenx.base import ScreenxView
+
 from screenx.forms import ScreenxSerializer
+from screenx.utils import parse_request_data
 
-from .models import DeviceBooking, BOOKING_TYPES
-from .forms import DeviceBookingForm, check_device_available
+# from .models import DeviceBooking, BOOKING_TYPES
+from .models import BOOKING_TYPES
 from . import utils
-from .base import BookingActionsBase, BookingViewBase, BookingSecurityBase
 
 User = get_user_model()
 
 
-class DeviceBookingSecurity(BookingSecurityBase):
+def get_url_name(name, namespace=None):
+    if namespace:
+        ns = namespace
+        if isinstance(ns, list):
+            ns = ":".join(ns)
+        return f"{ns}:{name}"
+    return name
 
-    model = DeviceBooking
 
-    @classmethod
-    def get_permissions(cls, user, booking):
-        return utils.permissions(user, booking)
+class BookingViewBase(ScreenxView):
 
+    app = "booking"
 
-@DeviceBookingSecurity.decorate_actions
-class DeviceBookingActions(BookingActionsBase):
-    model = DeviceBooking
-    form = DeviceBookingForm
-    url_name = "device"
+    @property
+    @abc.abstractmethod
+    def url_name(self):
+        return
 
-    resource_id_name = "device_id"
-    resource_name = "device"  # form field name
-    booking_extra_fields = [
-        "experiment_id", "experiment__name", "project_id", "project__name",
-        "project__short_name", "room_restriction", "restriction_label"
-    ]
+    # @property
+    # @abc.abstractmethod
+    # def url_namespace(self):
+    #     return
+
+    @property
+    @abc.abstractmethod
+    def form(self):
+        return
+
+    @property
+    @abc.abstractmethod
+    def actions(self):
+        return
 
     @staticmethod
-    def booking_extra(booking, values):
-        booking["device"] = booking["resource"]
-        eid, ename, pid, pname, psname, rres, rres_label = values
-        booking.update({
-            "project_name": psname or pname,
-            "experiment": eid,
-            "experiment_name": ename,
-            "project": pid,
-            "room_restriction": rres,
-            "restriction_label": rres_label,
+    @abc.abstractmethod
+    def get_resources():
+        return
+
+    url_namespace = None
+
+    @classmethod
+    def _get_resources(cls, req):
+        return JsonResponse({
+            "resources": cls.get_resources()
+        })
+
+    def init_data(self):
+        model = self.form._meta.model
+        booking_types = {}
+        for ch in model.BookingTypes:
+            booking_types[ch.value] = {
+                "name": ch.name,
+                "label": ch.label,
+                "type": ch.type,
+                "color": ch.color,
+            }
+        ret = {
+            **super().init_data(),
+            "bookingForm": ScreenxSerializer(
+                self.form(
+                    user=self.request.user,
+                    initial={
+                        "user": self.request.user.pk,
+                        "period": "weekly",
+                    }
+                )
+            ).get_result(),
+            "permissions": self.form.get_permissions(self.request.user),
+            # "urlName": f"{self.url_namespace}:{self.url_name}",
+            "urlName": get_url_name(self.url_name, self.url_namespace),
+            "bookingTypes": booking_types,
+        }
+
+        day = self.request.GET.get("day")
+        event = self.request.GET.get("event")
+        # month = self.request.GET.get("month")
+        if day:
+            ret["initDay"] = day
+        if event:
+            ret["initEvent"] = event
+        # elif month:
+        #     ret["initMonth"] = month
+        return ret
+
+    @classmethod
+    def user_bookings(cls, req, month):
+        res = []
+        fr = None
+        # m = req.GET.get("month")
+        if month:
+            try:
+                fr = datetime.datetime.fromisoformat(month)
+            except Exception:
+                pass
+        if fr is None:
+            fr = datetime.datetime.now()
+        fr = fr.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        to = fr + relativedelta(months=1)
+        tz = pytz.timezone(req.GET["timezone"])
+
+        model = cls.form._meta.model
+
+        for db in (
+            model.objects.filter(user=req.user)
+            & (
+                model.objects.filter(
+                    booked_from__lt=tz.localize(to),
+                    booked_to__gt=tz.localize(fr),
+                )
+                | model.object.filter(
+                    dbooked_from__lte=to,
+                    dbooked_to__gte=fr
+                )
+            )
+        ).select_related().order_by("-booked_from", "-dbooked_from"):
+            res.append(db.as_json(True, False))
+
+        #  DeviceBooking.objects.filter(
+        #     user=req.user,
+        #     booked_from__lt=tz.localize(to),
+        #     booked_to__gt=tz.localize(fr),
+        # ).select_related().order_by("-booked_from"):
+
+        return JsonResponse({"bookings": res})
+
+    @classmethod
+    def get_urls(cls):
+        return [
+            path(
+                "", cls.as_view(), perm="sxbooking.view_devicebooking",
+                name=f"{cls.url_name}-calendar"
+            ),
+            path("resources", cls._get_resources, name=f"{cls.url_name}-resources"),
+            path("actions", cls.actions.as_view(), name=f"{cls.url_name}-actions"),
+            path(
+                "actions/<int:booking_id>", cls.actions.as_view(),
+                name=f"{cls.url_name}-actions"
+            ),
+            path("actions/<str:key>", cls.actions.as_view(), name=f"{cls.url_name}-actions"),
+            path(
+                "user_bookings/<str:month>", cls.user_bookings,
+                name=f"{cls.url_name}-user-bookings"
+            ),
+        ]
+
+
+class BookingActionsBase(View):
+
+    # booking_admin_permission = "approve_booking"
+    # dfmt = "%Y-%m-%d %H:%M"
+
+    @property
+    @abc.abstractmethod
+    def form(self):
+        pass
+
+    @property
+    @abc.abstractmethod
+    def model(self):
+        pass
+
+    @property
+    @abc.abstractmethod
+    def url_name(self):
+        pass
+
+    email_from = None
+
+    #  list of extra fileds to pullfrom DB to bookings
+    booking_extra_fields = []
+
+    # may be function to process extra fields into booking item as follows:
+
+    # booking_extra_fields = ["extra_field_1", "extra_field_2"]
+    #
+    # @staticmethod
+    # def  booking_extra(item, values):
+    #     item["value 1"] values[0]
+    #     item["value 2"] values[1]
+    booking_extra = None
+
+    resource_id_name = "resource_id"  # DB id columns name
+    resource_name = "resource"  # form field name
+
+    url_namespace = None
+
+    @functional.cached_property
+    def _url_name(self):
+        return get_url_name(self.url_name, self.url_namespace)
+
+    def booking_approved(self, booking, objects):
+        pass
+
+    def booking_rejected(self, booking, objects, reason):
+        pass
+
+    def approve_type(self, booking):
+        return self.model.BookingTypes.B
+
+    def approve(self, booking, type, reason=None):
+        BTS = self.model.BookingTypes
+        objs = []
+        btype = BTS(booking.type)
+        if btype.type == BOOKING_TYPES["request"] and not booking.rejected:
+            parent = None
+            if booking.parent:
+                parent = booking.parent
+            else:
+                parent = booking
+            objs.append(parent)
+            objs.extend(self.model.objects.filter(parent=parent))
+
+            for obj in objs:
+                if type:
+                    obj.type = self.approve_type(obj)
+                else:
+                    obj.rejected = True
+                    if reason:
+                        obj.rejected_reason = reason
+                obj.save()
+            if type:
+                self.booking_approved(booking, objs)
+            else:
+                self.booking_rejected(booking, objs, reason)
+            return True
+        return False
+
+    def _resolve_link(self, booking, type):
+        key = signing.dumps({
+            "booking_id": booking.pk,
+            "type": type,
+        })
+        return self.request.build_absolute_uri(
+            reverse(f"{self.url_namespace}:{self.url_name}-actions", args=[key])
+        )
+
+    def quick_approve_link(self, booking):
+        return self._resolve_link(booking, True)
+
+    def quick_reject_link(self, booking):
+        return self._resolve_link(booking, False)
+
+    def booking_link(self, day, booking=None):
+        if isinstance(day, datetime.date):
+            day = day.strftime("%Y-%m-%d")
+        self.request.build_absolute_uri(
+            f'''{reverse(
+                f"{self.url_namespace}:{self.url_name}-calendar"
+            )}?day={day}'''
+        )
+
+    def quick_request_resolve(self, req, *, booking_id, type, booking):
+        res = self.approve(booking, type)
+        day = booking.booked_from.strftime("%Y-%m-%d")
+        if res:
+            success(req, f"Booking {'Approved' if type else 'Rejected'}")
+        else:
+            info(req, "Booking status was not changed. (already resolved?)")
+        return HttpResponseRedirect(
+            f'{reverse(f"{self.url_namespace}:{self.url_name}-calendar")}?day={day}'
+        )
+
+    def set_tz(self, tz):
+        self.timezone = pytz.timezone(tz)
+        loc_dt = self.timezone.localize(datetime.datetime.now())
+        timezone.activate(loc_dt.tzinfo)
+
+    def get(self, req, key=None, *args, **kwargs):
+        if key:
+            try:
+                val = signing.loads(key)
+                return self.quick_request_resolve(req, **val)
+
+            except Exception:
+                return HttpResponseBadRequest("Invalid key value")
+
+        # day = req.GET.get("day")
+        tz = req.GET.get("timezone")
+        if tz:
+            self.set_tz(tz)
+
+        res = []
+        # if day:
+        #     res = utils.day_bookings(day)
+        # else:
+        try:
+            month = req.GET.get("month")
+            ctz = timezone.get_current_timezone()
+            date = datetime.datetime.fromisoformat(month).replace(tzinfo=ctz, day=1)
+
+            last_update = req.GET.get("update")
+            if last_update:
+                last_update = isoparse(last_update)
+                if not utils.month_booking_update_check(self.model, date, last_update):
+                    return JsonResponse({"bookings": None})
+
+            res = utils.month_bookigs(
+                self.model, date, self.resource_id_name,
+                self.booking_extra_fields, self.booking_extra
+            )
+        except Exception as e:
+            return HttpResponseBadRequest(str(e))
+
+        return JsonResponse({
+            "bookings": res,
+            "date": timezone.now().isoformat(),
+        })
+
+    def booking_added(self, type, forms, objects):
+        pass
+
+    def post(self, req, *args, **kwargs):
+        forms = []
+        tz = req.POST.get("timezone")
+        if tz:
+            self.set_tz(tz)
+
+        clash_approve_needed = False
+        passable_clashes = []
+        for i in req.POST.get(self.resource_name, "").split(","):
+            fd = MultiValueDict({**req.POST, self.resource_name: [i]})
+
+            form = self.form(
+                fd, user=req.user, timezone=self.timezone,
+            )
+            if form.is_valid():
+                passable_clashes.extend(form.passable_clash)
+                forms.append(form)
+                clash_approve_needed = clash_approve_needed or form.clash_approval_needed
+                if not self.booking_security.check_create(req, form.instance):
+                    return HttpResponseForbidden()
+            else:
+                return JsonResponse({
+                    "form": ScreenxSerializer(form).get_result(),
+                    "clashes": getattr(form, "not_passable_clash", []),
+                    "status": False,
+                })
+        if clash_approve_needed:
+            return JsonResponse({
+                "form": ScreenxSerializer(form).get_result(),
+                "status": False,
+                "passable_clashes": passable_clashes,
+                "clash_approve_needed": clash_approve_needed,
+            })
+
+        if not forms:
+            form = self.form(req.POST, user=req.user, timezone=self.timezone)
+            form.is_valid()
+            return JsonResponse({
+                "form": ScreenxSerializer(form).get_result(),
+                "status": False,
+            })
+        # booking_admins = None
+        all_objs = []
+        bt = None
+        for form in forms:
+
+            obj = form.save()
+            bt = obj.BookingTypes(obj.type)
+            all_objs.append(obj)
+            all_objs.extend(form.repeat_objects)
+
+        self.booking_added(bt, forms, all_objs)
+
+        return JsonResponse({
+            "status": True,
+            "message": "Booking created",
+        })
+
+    # @utils.BookingSecurity(edit=True)
+    def put(self, req, booking_id, *args, **kwargs):
+        data = parse_request_data(req)
+        form = None
+        repeat = data.get("repeating", "this")
+        tz = data.get("timezone")
+        if tz:
+            self.set_tz(tz)
+        try:
+            instance = self.model.objects.get(pk=booking_id)
+            form = self.form(
+                data, user=req.user, repeat=repeat, instance=instance, timezone=self.timezone
+            )
+            if form.is_valid():
+                clash_approve_needed = form.clash_approval_needed
+                if clash_approve_needed:
+                    return JsonResponse({
+                        "form": ScreenxSerializer(form).get_result(),
+                        "status": False,
+                        "passable_clashes": form.passable_clash,
+                        "clash_approve_needed": clash_approve_needed,
+                    })
+                form.save()
+                return JsonResponse({
+                    "status": True,
+                    "message": "Booking modified",
+                })
+            else:
+                return JsonResponse({
+                    "status": False,
+                    "form": ScreenxSerializer(form).get_result()
+                })
+        except self.model.DoesNotExist:
+            return JsonResponse({
+                "status": False,
+                "message": f"Boking ID ${booking_id} does not exist"
+            })
+
+    # @utils.BookingSecurity(edit=True)
+    def delete(self, req, booking_id, booking, *args, **kwargs):
+        body = req.body
+        data = {}
+        if body:
+            data = json.loads(body)
+        repeat = data.get("repeating", "this")
+        # obj = DeviceBooking.objects.get(pk=booking_id)
+        created_field = self.model._meta.get_field("modified")
+        created_field.auto_now = False
+        now = timezone.now()
+        is_booking = self.model.BookingTypes(booking.type).type == BOOKING_TYPES["booking"]
+        if repeat == "this":
+            # if deleting parent event of repeating event
+            # we have to set new parent for rest of the events
+            if booking.parent and booking.parent == booking:
+                new_parent = self.model.objects.filter(parent=booking.parent).exclude(
+                    pk=booking.pk
+                ).order_by("booked_from")
+                if new_parent:
+                    new_parent = new_parent[0]
+                    self.model.objects.filter(parent=booking.parent).exclude(
+                        pk=booking.pk
+                    ).update(parent=new_parent, modified=now)
+            if is_booking:
+                booking.rejected = True
+                booking.modified = now
+                booking.save()
+            else:
+                booking.delete()
+        elif repeat == "follow":
+            if is_booking:
+                booking.rejected = True
+                booking.modified = now
+                booking.save()
+            else:
+                booking.delete()
+            if booking.parent_id:
+                if is_booking:
+                    self.model.objects.filter(
+                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                    ).update(rejected=True, modified=now)
+                else:
+                    self.model.objects.filter(
+                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                    ).delete()
+
+        elif repeat == "all":
+            if is_booking:
+                if booking.parent_id:
+                    self.model.objects.filter(parent_id=booking.parent_id).update(
+                        rejected=True, modified=now
+                    )
+                else:
+                    booking.rejected = True
+                    booking.modified = now
+                    booking.save()
+            else:
+                booking.parent.delete()
+        created_field.auto_now = True
+        return JsonResponse({
+            "status": True,
+            "message": "Booking deleted"
+        })
+
+    # @utils.BookingSecurity(approve=True)
+    def patch(self, req, booking_id, booking, *args, **kwargs):
+        # booking = DeviceBooking.objects.get(pk=booking_id)
+        data = json.loads(req.body)
+        at = data.get("type") == "approve"
+        self.approve(booking, at, data.get("reason"))
+
+        return JsonResponse({
+            "status": True,
+            "message": f"Booking {'approved' if at else 'rejected'}",
         })
 
     def get_email_context(self, booking):
@@ -76,9 +538,7 @@ class DeviceBookingActions(BookingActionsBase):
 
         return {
             "user": user,
-            "device": booking.device,
-            # "group": booking.group,
-            # "booking_name": (booking.device or booking.group).name,
+            # "device": booking.device,
             "date": {
                 "from": booking.booked_from,
                 "to": booking.booked_to,
@@ -91,172 +551,137 @@ class DeviceBookingActions(BookingActionsBase):
             "user_name": uname,
         }
 
-    def send_mail(self, to, booking, template_basename, extra_context=None):
+    @abc.abstractmethod
+    def get_email_template(self, name, type):
+        """
+        Get path to email template
+        @name: str - template name (parameter got from send_mail template_name argument)
+        @type: str - template type: subject|body
+
+        return str - template path
+        """
+        pass
+
+    def send_mail(self, to, booking, template_name, extra_context=None):
         context = self.get_email_context(booking) if booking else {}
         if extra_context:
             context.update(extra_context)
 
-        subject = message = render_to_string(
-            template_name=f"email/{template_basename}_subject.txt",
+        subject = render_to_string(
+            # template_name=f"email/{template_basename}_subject.txt",
+            template_name=self.get_email_template(template_name, "subject"),
             context=context,
             request=self.request,
         )
 
         message = render_to_string(
-            template_name=f"email/{template_basename}_body.txt",
+            # template_name=f"email/{template_basename}_body.txt",
+            template_name=self.get_email_template(template_name, "body"),
             context=context,
             request=self.request,
         )
 
         message_html = render_to_string(
-            template_name=f"email/{template_basename}_body.txt",
+            # template_name=f"email/{template_basename}_body.txt",
+            template_name=self.get_email_template(template_name, "body"),
             context={**context, "html": True},
             request=self.request,
         )
 
         send_mail(
             subject, message,
-            "booking@screenx.cz", to, html_message=message_html
+            self.email_from or settings.DEFAULT_FROM_EMAIL,
+            to, html_message=message_html
         )
 
-    def get_booking_admins(self, device):
-        eusers = [
-            u for u in device.users.all()
-            if u.has_perm("sxbooking.approve_booking_device")
-        ]
-        if not eusers and device.parent:
-            eusers = [
-                u for u in device.parent.users.all()
-                if u.has_perm("sxbooking.approve_booking_device")
-            ]
-        if eusers:
-            return eusers
-        perm = Permission.objects.get(codename=self.booking_admin_permission)
-        admins = set(User.objects.filter(
-            Q(groups__permissions=perm) | Q(user_permissions=perm)
-        ).distinct())
-        return admins
 
-    def mail_clash_report(self, bookings):
-        clash_report = defaultdict(list)
-        for obj in bookings:
-            avail, pclash, npclash = check_device_available(
-                obj.device, obj.booked_from, obj.booked_to,
-                {"pk": obj.pk}, user=obj.user
-            )
-            for name, bf, bt, notify in pclash:
-                if notify:
-                    day = bf.strftime("%Y-%m-%d")
-                    clash_report[notify["email"]].append({
-                        "name": name,
-                        "from": bf,
-                        "type": bt,
-                        "booking_url": self.request.build_absolute_uri(
-                            f'''{reverse(
-                                f"{self.url_namespace}:{self.url_name}-calendar"
-                            )}?day={day}'''
-                        ),
-                        **notify
-                    })
-        for mail, data in clash_report.items():
-            self.send_mail(
-                [mail], None, "booking_clash_report", {"details": data}
-            )
+class BookingSecurityBase(abc.ABC):
 
-    def post(self, req, *args, **kwargs):
-        dids = req.POST.get("device").split(",")
-        ids, parent_ids = set(), set()
-        for did, pdid in Device.objects.filter(pk__in=dids).values_list("pk", "parent_id"):
-            ids.add(did)
-            if pdid is not None:
-                parent_ids.add(pdid)
-        if ids & parent_ids:
-            data = MultiValueDict({**req.POST, "device": [list(ids)[0]]})
-            form = self.form(req.user, data=data)
-            form.is_valid()
-            form.add_error("device", "Device in group cannot be booked togehter with whole group")
-            return JsonResponse({
-                "status": False,
-                "form": ScreenxSerializer(form).get_result(),
-            })
-        return super().post(req, *args, **kwargs)
+    @abc.abstractmethod
+    def model(self):
+        pass
 
-    def booking_approved(self, booking, objects):
-        self.send_mail(
-            [booking.user.email], booking, "booking_request_resolved",
-            {"type": True}
-        )
-        self.mail_clash_report(objects)
+    @classmethod
+    @abc.abstractmethod
+    def get_permissions(cls):
+        pass
 
-    def booking_rejected(self, booking, objects, reason):
-        self.send_mail(
-            [booking.user.email], booking, "booking_request_resolved",
-            {"type": False, "reason": reason}
-        )
+    def __init__(self, permissions=None, edit=False, approve=False):
+        if isinstance(permissions, str):
+            permissions = (permissions, )
 
-    def booking_added(self, type, forms, objects):
-        BTS = DeviceBooking.BookingTypes
-        if type.type == BOOKING_TYPES["request"]:
-            for form in forms:
-                # if not booking_admins:
-                obj = form.instance
-                booking_admins = self.get_booking_admins(obj.device)
-                mails = [a.email for a in booking_admins if a.email]
-                if mails:
-                    def get_link(t):
-                        key = signing.dumps({
-                            "booking_id": obj.pk,
-                            "type": t,
-                        })
-                        return self.request.build_absolute_uri(
-                            reverse(f"{self.url_namespace}:{self.url_name}-actions", args=[key])
-                        )
-                    extra_context = {
-                        "link_approve": get_link(True),
-                        "link_reject": get_link(False),
-                        "clash": form.passable_clash,
-                    }
-                    self.send_mail(mails, obj, "booking_request", extra_context)
+        self.permissions = permissions
+        self.edit = edit
+        self.approve = approve
+        # self.fn = function
 
-        elif type.type == BOOKING_TYPES["booking"]:
-            self.mail_clash_report(objects)
-        elif type.type == BOOKING_TYPES["failure"]:
-            for obj in objects:
-                p, clashes, npclash = check_device_available(
-                    obj.device, obj.booked_from, obj.booked_to,
-                    exclude={"pk": obj.pk},
-                    user=obj.user, pass_all=True
-                )
-                res = defaultdict(list)
-                for name, fr, bt, notify in clashes:
-                    day = fr.strftime("%Y-%m-%d")
-                    res[notify["email"]].append({
-                        "name": name,
-                        "from": fr,
-                        "link": self.request.build_absolute_uri(
-                            f'''{reverse(
-                                f"{self.url_namespace}:{self.url_name}-calendar"
-                            )}?day={day}'''
-                        ),
-                    })
-                for mail, data in res.items():
-                    self.send_mail(
-                        [mail], None, "booking_failure_notice", {
-                            "failure": obj,
-                            "name": obj.device.name,
-                            "details": data
-                        }
-                    )
+    def __call__(self, fc):
+        def ret(actions, req, **kwargs):
+            # user = req.user
+            if self.permissions:
+                if not req.user.has_perms(self.permissions):
+                    return HttpResponseForbidden()
+            bid = kwargs.get("booking_id")
+            if bid:
+                try:
+                    booking = self.model.objects.select_related().get(pk=kwargs["booking_id"])
+                    kwargs["booking"] = booking
+                    if self.edit:
+                        if not self.check_edit(req, booking):
+                            return HttpResponseForbidden()
+                    elif self.approve:
+                        if not self.check_approve(req, booking):
+                            return HttpResponseForbidden()
+                except self.model.DoesNotExist:
+                    return HttpResponseNotFound()
+            return fc(actions, req, **kwargs)
+        return ret
 
+    def check_edit(self, req, booking):
+        user = req.user
+        BTS = self.model.BookingTypes
+        bt = BTS(booking.type)
+        perms = self.get_permissions(user, booking)
+        if bt.type in (BOOKING_TYPES["maintenance"], BOOKING_TYPES["failure"]):
+            return perms["administrate"]
+        if booking.user != user and not perms["change_user"]:
+            return False
+        if perms["modify_others"]:
+            return True
+        if bt.type == BOOKING_TYPES["booking"]:
+            if perms["book"]:
+                return booking.user == user
+        return False
 
-class DeviceBookingView(BookingViewBase):
+    def check_approve(self, req, booking):
+        user = req.user
+        perms = self.get_permissions(user, booking)
+        if perms["approve"]:
+            return True
 
-    title = "Device booking"
-    form = DeviceBookingForm
-    url_name = "device"
-    url_namespace = "booking"
-    actions = DeviceBookingActions
+    @classmethod
+    def check_create(cls, req, booking):
+        user = req.user
+        BTS = cls.model.BookingTypes
+        bt = BTS(booking.type)
+        perms = cls.get_permissions(user, booking)
+        if bt.type in (BOOKING_TYPES["maintenance"], BOOKING_TYPES["failure"]):
+            return perms["administrate"]
+        if booking.user != user and not perms["change_user"]:
+            return False
+        if bt.type == BOOKING_TYPES["booking"]:
+            return perms["book"]
+        elif bt.type == BOOKING_TYPES["request"]:
+            return perms["request"]
+        return False
 
-    @staticmethod
-    def get_resources():
-        return utils.get_devices()
+    @classmethod
+    def decorate_actions(cls, actions):
+        if not getattr(actions, "__decorated_security", False):
+            actions.quick_request_resolve = cls(approve=True)(actions.quick_request_resolve)
+            actions.put = cls(edit=True)(actions.put)
+            actions.delete = cls(edit=True)(actions.delete)
+            actions.patch = cls(approve=True)(actions.patch)
+            actions.booking_security = cls
+            actions.__decorated_security = True
+        return actions
