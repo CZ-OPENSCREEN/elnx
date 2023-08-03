@@ -132,12 +132,10 @@
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
             const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle, bookingTypes} = toRefs(props);
-            // console.log(booking.value, initData.value);
             const duration = ref(true);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
             });
-            // const readonly = ref(false);
             const readonly = computed(function(){
                 let res = false;
                 if(booking.value){
