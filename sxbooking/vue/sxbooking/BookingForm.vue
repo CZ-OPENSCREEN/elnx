@@ -1,6 +1,6 @@
 <template>
     <q-card class="booking-dialog">
-        <dialog-header>{{booking === null ? 'Create' : 'Modify'}} booking</dialog-header>
+        <dialog-header>{{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking</dialog-header>
         <q-card-section>
             <q-form ref="bookingFormEl" @submit.prevent="confirmBooking">
                 <input v-bind="fields.clash_approve">
@@ -12,7 +12,7 @@
                 </slot>
                 <div class="flex">
                     <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1" class="col-grow" ></q-select>
-                    <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null"></q-toggle>
+                    <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null" :disable="readonly"></q-toggle>
                     <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
                 </div>
                 <date-time-input
@@ -143,14 +143,11 @@
                 if(booking.value){
                     const bt = bookingTypes.value[booking.value.type];
                     if(!permissions.value.administrate){
-                        const approve = bt.type == 'request' && permissions.value.approve;
-                        if(bt.type != 'booking' && !approve){
-                            res = true;
+                        if(bt.type == 'request'){
+                            return permissions.value.approve;
                         }
-                        if(booking.value.user != permissions.value.user_id && !permissions.value.modify_others){
-                            if(approve){
-                                res = true;
-                            }
+                        if(bt.type == 'booking'){
+                            return !(booking.value.user == permissions.value.user_id || permissions.value.modify_others);
                         }
                     }
                 }

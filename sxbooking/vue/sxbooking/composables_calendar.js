@@ -125,6 +125,14 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
     const plabel = periodLabel(form);
 
     function durationTooltip(evt){
+        if(evt.whole_day){
+            if(evt.date == evt.end){
+                return evt.date;
+            }
+            else{
+                return `${evt.date} - ${evt.end}`;
+            }
+        }
         let sameDay = true;
         for(const m of ["Day", "Date", "FullYear"]){
             const methodName = `get${m}`;
