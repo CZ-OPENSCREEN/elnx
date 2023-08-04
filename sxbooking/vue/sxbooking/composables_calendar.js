@@ -52,7 +52,25 @@ export function periodLabel(form){
     }
 }
 
-export default function(currentDay, bookings, resources, resourceMap, dragging, form, bookingTypes){
+export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingTypes){
+    const multidayBookings = computed(function(){
+        const res = new Set();
+        for(const day of Object.keys(bookingsWeek.value)){
+            for(const {booking} of bookingsWeek.value[day]){
+                res.add(booking.id);
+            }
+        }
+        return res;
+    });
+
+    // const dayPadding = computed(function(){
+    //     const res = {};
+    //     for(const day of Object.keys(bookingsWeek.value)){
+    //         res[day] = bookingsWeek.value[day].length;
+    //     }
+    //     return res;
+    // });
+
     const dayResources = computed(function(){
         const res = [];
         if(currentDay.value && bookings.value){
@@ -90,7 +108,7 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         return date.replaceAll("/", "-") > bookingData.value.booked_from;
     }
 
-    function monthResources(timestamp){
+    function monthDayResources(timestamp){
         const res = [];
         if(!bookings.value){
             return res;
@@ -98,11 +116,14 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         const evts = bookings.value[timestamp.date];
         // console.log(timestamp, evts);
         if(evts){
-            for(const did of Object.keys(evts)){
-                const resource = resourceMap.value[did];
+            for(const rid of Object.keys(evts)){
+                const resource = resourceMap.value[rid];
                 if(resource){
-                    const bookings = evts[did];
+                    const bookings = evts[rid];
                     for(const booking of bookings){
+                        // if(multidayBookings.value.has(booking.id)){
+                        //     continue;
+                        // }
                         let time = null;
                         if(!booking.whole_day){
                             time = {
@@ -120,6 +141,10 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
         }
         res.sort(keySort(x=>x.booking.date));
         return res;
+    }
+
+    function monthWeekResources(week, weekdays){
+        // console.log(week, weekdays);
     }
 
     const plabel = periodLabel(form);
@@ -162,10 +187,12 @@ export default function(currentDay, bookings, resources, resourceMap, dragging, 
     return {
         dayResources,
         monthLabel,
-        monthResources,
+        monthDayResources,
         durationTooltip,
         repTooltip,
         getDayClass,
+        monthWeekResources,
+        // dayPadding,
     }
 
 }

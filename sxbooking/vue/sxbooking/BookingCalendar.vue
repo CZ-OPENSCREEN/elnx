@@ -41,8 +41,12 @@
                 :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
             >
                 <template #day="{scope: {timestamp}}">
+                    <!-- 
+                    <div :style="{'padding-top': `${(dayPadding[timestamp.date] || 0) * 1.5}rem`}">
+                    </div>
+                     -->
                     <q-chip
-                        v-for="{booking, resource, time, mine, color} in monthResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
+                        v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
                         dense class="month-chip text-white" :color="color"
                         @dragstart="onDragStart($event, booking, resource, timestamp)" @dragend="onDragEnd"
                     >
@@ -51,6 +55,10 @@
                             {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
                         </slot>
                     </q-chip>
+                </template>
+
+                <template #week="{scope: {week, weekdays}}">
+                    {{monthWeekResources(week, weekdays)}}
                 </template>
             </q-calendar-month>
         </div>
@@ -238,7 +246,7 @@
             } = common(calendar, urlName);
 
             const {
-                bookings, getBookings,
+                bookings, bookingsWeek, getBookings, dayPadding
             } = month(currentDay, initDay, urlName);
             const {
                 addBooking, clickTime, modifyEvent,
@@ -251,9 +259,9 @@
             // const fields = fieldsCfg();
 
             const {
-                dayResources, monthLabel, experimentPrefilter, dateLimit, monthResources,
+                dayResources, monthLabel, experimentPrefilter, dateLimit, monthDayResources, monthWeekResources,
                 projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
-            } = calendarUtils(currentDay, bookings, resources, resourceMap, dragging, bookingForm, bookingTypes);
+            } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes);
 
             if(initDay.value){
                 currentDay.value = initDay.value;
@@ -349,7 +357,7 @@
                 onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging,
                 moveMenu, moveMenuTarget, move, clone, canMove, canClone,
                 // month
-                monthResources, getDayClass, eventColor,
+                monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding
                 
             }
         },

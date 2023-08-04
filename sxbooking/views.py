@@ -269,7 +269,7 @@ class BookingActionsBase(View):
             "type": type,
         })
         return self.request.build_absolute_uri(
-            reverse(f"{self.url_namespace}:{self.url_name}-actions", args=[key])
+            reverse(f"{self._url_name}-actions", args=[key])
         )
 
     def quick_approve_link(self, booking):
@@ -283,7 +283,7 @@ class BookingActionsBase(View):
             day = day.strftime("%Y-%m-%d")
         self.request.build_absolute_uri(
             f'''{reverse(
-                f"{self.url_namespace}:{self.url_name}-calendar"
+                f"{self._url_name}-calendar"
             )}?day={day}'''
         )
 
@@ -295,7 +295,7 @@ class BookingActionsBase(View):
         else:
             info(req, "Booking status was not changed. (already resolved?)")
         return HttpResponseRedirect(
-            f'{reverse(f"{self.url_namespace}:{self.url_name}-calendar")}?day={day}'
+            f'{reverse(f"{self._url_name}-calendar")}?day={day}'
         )
 
     def set_tz(self, tz):
@@ -524,7 +524,7 @@ class BookingActionsBase(View):
         req = self.request
         day = booking.booked_from.strftime("%Y-%m-%d")
         link = req.build_absolute_uri(
-            reverse(f"{self.url_namespace}:{self.url_name}-calendar")
+            reverse(f"{self._url_name}-calendar")
         )
         link = mark_safe(f"{link}?day={day}")
         link_event = mark_safe(f"{link}&event={booking.pk}")

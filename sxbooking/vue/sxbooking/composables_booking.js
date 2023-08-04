@@ -57,9 +57,11 @@ export function eventColor(event){
     }
 }
 
-export function month(modelValue, initDay, urlName){
+export function month( modelValue, initDay, urlName){
     const bookings = ref({});
     const actionUrl = ref("");
+    const bookingsWeek = ref({});
+    const dayPadding = ref({});
 
     const urlPromise = urls(`${urlName.value}-actions`).then(url=>{
         actionUrl.value = url;
@@ -69,6 +71,7 @@ export function month(modelValue, initDay, urlName){
     let lastRefresh, lastBooking, lastUpdate;
     async function getBookings(month=null, forceCheck=false, forceUpdate=false){
         await urlPromise;
+        dayPadding.value = {};
         month = month === null ? today() : modelValue.value;
         const cdate = timestamp2date(month);
         let monthCahnged = true;
@@ -97,23 +100,114 @@ export function month(modelValue, initDay, urlName){
         }
         lastUpdate = new Date(resp.date);
         const res = resp.bookings;
+
+        const fdom = date.adjustDate(new Date(`${month} 00:00`), {day: 1});
+        const monthNum = fdom.getMonth();
+        const dow = date.getDayOfWeek(fdom);
+        const monday = date.subtractFromDate(fdom, {days: dow - 1});
+        const weeks = [monday];
+        while(true){
+            const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
+            weeks.push(nextMonday);
+            if(nextMonday.getMonth() > monthNum){
+                break;
+            }
+        }
+
+        const bid2days = {};
+        const days = Object.keys(res);
+        days.sort();
+        for(const day of days){
+            const resources = res[day];
+            for(const rid of Object.keys(resources)){
+                const rbookings = resources[rid];
+                for(const rb of rbookings){
+                    if(!hasKey(bid2days, rb.id)){
+                        bid2days[rb.id] = [];
+                    }
+                    bid2days[rb.id].push(day);
+                }
+            }
+        }
+
+        // console.log(bid2days);
+
+        const multidayProcessed = new Set();
         for(const day of Object.keys(res)){
             const resources = res[day];
+            // console.log(resources);
             for(const rid of Object.keys(resources)){
                 const rbookings = resources[rid];
                 for(const rb of rbookings){
                     if(!rb.whole_day){
                         const start = new Date(rb.date);
                         rb.date = start
-                        // rb.end = new Date(start.getTime() + rb.duration * 60 * 60 * 1000);
                         rb.end = new Date(rb.end);
-                        // if(rb.whole_day){
-                        //     rb.end = date.addToDate(rb.end, {days: -1});
-                        // }
                     }
+
+                    if(multidayProcessed.has(rb.id)){
+                        continue;
+                    }
+                    const days = bid2days[rb.id];
+                    if(days.length > 1){
+                        const start = new Date(`${days[0]} 00:00`);
+                        const end = new Date(`${days[days.length - 1]} 00:00`);
+                        for(const day of days){
+                            if(!hasKey(dayPadding.value, day)){
+                                dayPadding.value[day] = 0;
+                            }
+                            dayPadding.value[day]++;
+                        }
+
+                        for(let wi = 0; wi < weeks.length - 1; wi++){
+                            const week = weeks[wi];
+                            const weekEnd = weeks[wi + 1];
+                            if((start < weekEnd || date.isSameDate(start, weekEnd)) && end > week){
+                                const prev = start < week, next = end > weekEnd;
+                                let startDay = prev ? 1 : start.getDay(), endDay = next ? 7 : end.getDay();
+                                if(startDay == 0){
+                                    startDay = 7; // shift Sunday to the end
+                                }
+                                if(endDay == 0){
+                                    endDay = 7; // shift Sunday to the end
+                                }
+                                const res = {
+                                    prev, next,
+                                    booking: rb,
+                                    start: (startDay - 1) / 7,
+                                    duration: ((endDay - startDay) + 1) / 7,
+                                };
+                                multidayProcessed.add(rb.id);
+                                const dkey = date.formatDate(week, ddfmt);
+                                if(!hasKey(bookingsWeek.value, dkey)){
+                                    bookingsWeek.value[dkey] = [];
+                                }
+                                bookingsWeek.value[dkey].push(res);
+                            }
+                        }
+                    }
+
+
+
+
+                    // let isMultiday;
+                    // if(multidayProcessed.has(rb.id)){
+                    //     continue;
+                    // }
+                    // let start, end;
+                    // if(rb.whole_day){
+                    //     start = new Date(`${rb.booked_from} 00:00`);
+                    //     end = date.addToDate(new Date(`${rb.booked_to} 00:00`), {days: 1});
+                    // }
+                    // else{
+                    //     start = rb.date;
+                    //     end = rb.end;
+                    // }
+
                 }
             }
         }
+
         bookings.value = res;
 
     }
@@ -166,7 +260,7 @@ export function month(modelValue, initDay, urlName){
 
 
     return {
-        modelValue, bookings, getBookings
+        modelValue, bookings, bookingsWeek, getBookings, dayPadding,
     }
 
 }
