@@ -41,24 +41,28 @@
                 :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
             >
                 <template #day="{scope: {timestamp}}">
-                    <!-- 
-                    <div :style="{'padding-top': `${(dayPadding[timestamp.date] || 0) * 1.5}rem`}">
+                    
+                    <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 1.5}rem`}">
+                        <q-chip
+                            v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
+                            dense class="month-chip text-white" :color="color"
+                            @dragstart="onDragStart($event, booking, resource, timestamp)" @dragend="onDragEnd"
+                        >
+                            <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                            <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
+                                {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
+                            </slot>
+                        </q-chip>
                     </div>
-                     -->
-                    <q-chip
-                        v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
-                        dense class="month-chip text-white" :color="color"
-                        @dragstart="onDragStart($event, booking, resource, timestamp)" @dragend="onDragEnd"
-                    >
-                        <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                    
+                </template>
+
+                <template #week="{scope: {week, weekdays}}">
+                    <q-chip dense class="week-chip text-white" :style="style" v-bind="props" v-for="{style, props, booking, resource} in monthWeekResources(week, weekdays)">
                         <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                             {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
                         </slot>
                     </q-chip>
-                </template>
-
-                <template #week="{scope: {week, weekdays}}">
-                    {{monthWeekResources(week, weekdays)}}
                 </template>
             </q-calendar-month>
         </div>
@@ -147,6 +151,11 @@
     .month-chip{
         font-size: 0.7em;
         margin: 2px;
+    }
+
+    .week-chip{
+        font-size: 0.7em;
+        margin: 0px;
     }
 
     .resource-chip{
@@ -246,7 +255,7 @@
             } = common(calendar, urlName);
 
             const {
-                bookings, bookingsWeek, getBookings, dayPadding
+                bookings, bookingsWeek, getBookings, // dayPadding
             } = month(currentDay, initDay, urlName);
             const {
                 addBooking, clickTime, modifyEvent,
@@ -260,7 +269,7 @@
 
             const {
                 dayResources, monthLabel, experimentPrefilter, dateLimit, monthDayResources, monthWeekResources,
-                projectSort, durationTooltip, repTooltip, periodOptions, getDayClass
+                projectSort, durationTooltip, repTooltip, periodOptions, getDayClass, dayPadding
             } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes);
 
             if(initDay.value){

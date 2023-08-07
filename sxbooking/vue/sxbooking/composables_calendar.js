@@ -3,6 +3,8 @@ import {date} from "quasar";
 
 import {hasKey, keySort} from "/src/screenx/utils";
 
+import {getStackMap, ddfmt, getWeeks, getMonday} from "./composables_booking";
+
 
 export function dayOrd(date){
     return Math.floor((date.getDate() - 1) / 7) + 1;;
@@ -63,6 +65,93 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         return res;
     });
 
+    const id2booking = computed(function(){
+        const res = {};
+        for(const day of Object.keys(bookings.value)){
+            const resources = bookings.value[day];
+            for(const bkgs of Object.values(resources)){
+                for(const booking of bkgs){
+                    res[booking.id] = booking;
+                }
+            }
+        }
+        return res;
+    });
+
+    function roundedRange(evt, isoFormat=false){
+        let start, end;
+        if(evt.whole_day){
+            if(isoFormat){
+                return [evt.date, evt.end];
+            }
+            start = new Date(`${evt.date} 00:00`);
+            end = new Date(`${evt.end} 00:00`);
+        }
+        else{
+            start = date.startOfDate(evt.date, 'day');
+            end = date.startOfDate(evt.end, 'day');
+            if(date.formatDate(evt.end, "HH:mm") == "00:00"){
+                end = date.subtractFromDate(end, {days: 1});
+            }
+        }
+        if(isoFormat){
+            return [date.formatDate(start, ddfmt), date.formatDate(end, ddfmt)];
+        }
+        else{
+            return [start, end];
+        }
+    }
+
+    function getStackMapWeek(week){
+        const evts = [];
+        for(const {booking} of bookingsWeek.value[week] || []){
+            // const evt = id2booking.value[mdb];
+            const [date, end] = roundedRange(booking, true);
+            evts.push({
+                date, end, id: booking.id, whole_day: true,
+            });
+        }
+        evts.sort(keySort(x=>x.date));
+        console.log(evts);
+        return getStackMap(evts);
+    };
+
+    const stackMap = computed(function(){
+
+        const res = {};
+        const weeks = getWeeks(currentDay.value);
+        // console.log(weeks);
+        for(let i=0; i<weeks.length - 1; i++){
+            const week = date.formatDate(weeks[i], ddfmt);
+            const sm = getStackMapWeek(week);
+            res[week] = sm;
+            for(let j=1; j<7; j++){
+                const next = date.addToDate(new Date(`${week} 00:00`), {days: j});
+                res[date.formatDate(next, ddfmt)] = sm;
+            }
+        }
+        return res;
+    });
+
+    const day2bookingIds = computed(function(){
+        const res = {};
+        for(const mdb of multidayBookings.value){
+            const evt = id2booking.value[mdb];
+            const [start, end] = roundedRange(evt);
+            const diff = date.getDateDiff(end, start, "days");
+            let i = 0
+            for(let i=0; i<=diff; i++){
+                const d = date.addToDate(start, {days: i});
+                const key = date.formatDate(d, ddfmt);
+                if(!hasKey(res, key)){
+                    res[key] = [];
+                }
+                res[key].push(evt.id);
+            }
+        }
+        return res;
+    });
+
     // const dayPadding = computed(function(){
     //     const res = {};
     //     for(const day of Object.keys(bookingsWeek.value)){
@@ -70,6 +159,14 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     //     }
     //     return res;
     // });
+
+    function dayPadding(day){
+        const stacks = Object.values(stackMap.value[day]);
+        if(stacks.length){
+            return Math.max(...stacks);
+        }
+        return 0;
+    }
 
     const dayResources = computed(function(){
         const res = [];
@@ -114,16 +211,15 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
             return res;
         }
         const evts = bookings.value[timestamp.date];
-        // console.log(timestamp, evts);
         if(evts){
             for(const rid of Object.keys(evts)){
                 const resource = resourceMap.value[rid];
                 if(resource){
                     const bookings = evts[rid];
                     for(const booking of bookings){
-                        // if(multidayBookings.value.has(booking.id)){
-                        //     continue;
-                        // }
+                        if(multidayBookings.value.has(booking.id)){
+                            continue;
+                        }
                         let time = null;
                         if(!booking.whole_day){
                             time = {
@@ -144,6 +240,34 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     }
 
     function monthWeekResources(week, weekdays){
+        const w = week[0].date;
+        const bookings = bookingsWeek.value[w];
+        if(bookings){
+            const res = [];
+            for(const b of bookings){
+                const props = {
+                    color: bookingTypes.value[b.booking.type].color,
+                };
+                if(b.prev){
+                    props.icon = "fa fa-chevron-left";
+                }
+                if(b.next){
+                    props["icon-right"] = "fa fa-chevron-right";
+                }
+                res.push({
+                    style: {
+                        left: `${b.start * 100}%`,
+                        width: `${b.duration * 100}%`,
+                    },
+                    resource: resourceMap.value[b.booking.resource],
+                    props,
+                    booking: b.booking,
+                });
+            }
+            // console.log(bookings);
+            return res;
+        }
+        return [];
         // console.log(week, weekdays);
     }
 
@@ -192,7 +316,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         repTooltip,
         getDayClass,
         monthWeekResources,
-        // dayPadding,
+        dayPadding,
     }
 
 }

@@ -7,12 +7,82 @@ import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
 import {urls, hasKey} from "/src/screenx/utils";
 
-const dfmt = "YYYY-MM-DD HH:mm";
-const ddfmt = "YYYY-MM-DD";
+export const dfmt = "YYYY-MM-DD HH:mm";
+export const ddfmt = "YYYY-MM-DD";
 
 function timestamp2date(ts){
     const [year, month, day] = ts.split("-").map(x=>parseInt(x));
     return new Date(year, month - 1, day);
+}
+
+
+export function getStackMap(events){
+    const smap = new Map([[0, []]]);
+    const res = {};
+    function getStartEnd(evt){
+        let start, end;
+        if(evt.whole_day){
+            start = new Date(`${evt.date} 00:00`);
+            end = date.addToDate(new Date(`${evt.end} 00:00`), {days: 1});
+        }
+        else{
+            start = evt.date, end = evt.end;
+        }
+
+        return [start, end];
+    }
+
+    for(const evt of events){
+        let placed = false;
+        let stack;
+        for(const [st, evts] of smap){
+            let clash = false
+            for(const pevt of evts){
+                const [start, end] = getStartEnd(evt);
+                const [pstart, pend] = getStartEnd(pevt);
+                if(pend > start){
+                    clash = true;
+                    break;
+                }
+            }
+            if(!clash){
+                evts.push(evt);
+                stack = st;
+                placed = true;
+                res[evt.id] = stack;
+                break;
+            }
+        }
+        if(!placed){
+            stack = Math.max(...smap.keys()) + 1;
+            smap.set(stack, [evt]);
+            res[evt.id] = stack;
+        }
+    }
+    return res;
+
+}
+
+
+export function getMonday(d){
+    return date.subtractFromDate(d, {days: date.getDayOfWeek(d) - 1});
+}
+
+
+export function getWeeks(month){
+    const fdom = date.adjustDate(new Date(`${month} 00:00`), {day: 1});
+    const monthNum = fdom.getMonth();
+    // const dow = date.getDayOfWeek(fdom);
+    const monday = getMonday(fdom);
+    const weeks = [monday];
+    while(true){
+        const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
+        weeks.push(nextMonday);
+        if(nextMonday.getMonth() > monthNum){
+            break;
+        }
+    }
+    return weeks;
 }
 
 
@@ -61,7 +131,7 @@ export function month( modelValue, initDay, urlName){
     const bookings = ref({});
     const actionUrl = ref("");
     const bookingsWeek = ref({});
-    const dayPadding = ref({});
+    // const dayPadding = ref({});
 
     const urlPromise = urls(`${urlName.value}-actions`).then(url=>{
         actionUrl.value = url;
@@ -71,7 +141,7 @@ export function month( modelValue, initDay, urlName){
     let lastRefresh, lastBooking, lastUpdate;
     async function getBookings(month=null, forceCheck=false, forceUpdate=false){
         await urlPromise;
-        dayPadding.value = {};
+        // dayPadding.value = {};
         month = month === null ? today() : modelValue.value;
         const cdate = timestamp2date(month);
         let monthCahnged = true;
@@ -131,7 +201,7 @@ export function month( modelValue, initDay, urlName){
         }
 
         // console.log(bid2days);
-
+        bookingsWeek.value = {};
         const multidayProcessed = new Set();
         for(const day of Object.keys(res)){
             const resources = res[day];
@@ -153,10 +223,10 @@ export function month( modelValue, initDay, urlName){
                         const start = new Date(`${days[0]} 00:00`);
                         const end = new Date(`${days[days.length - 1]} 00:00`);
                         for(const day of days){
-                            if(!hasKey(dayPadding.value, day)){
-                                dayPadding.value[day] = 0;
-                            }
-                            dayPadding.value[day]++;
+                            // if(!hasKey(dayPadding.value, day)){
+                            //     dayPadding.value[day] = 0;
+                            // }
+                            // dayPadding.value[day]++;
                         }
 
                         for(let wi = 0; wi < weeks.length - 1; wi++){
@@ -186,24 +256,6 @@ export function month( modelValue, initDay, urlName){
                             }
                         }
                     }
-
-
-
-
-                    // let isMultiday;
-                    // if(multidayProcessed.has(rb.id)){
-                    //     continue;
-                    // }
-                    // let start, end;
-                    // if(rb.whole_day){
-                    //     start = new Date(`${rb.booked_from} 00:00`);
-                    //     end = date.addToDate(new Date(`${rb.booked_to} 00:00`), {days: 1});
-                    // }
-                    // else{
-                    //     start = rb.date;
-                    //     end = rb.end;
-                    // }
-
                 }
             }
         }
@@ -260,7 +312,7 @@ export function month( modelValue, initDay, urlName){
 
 
     return {
-        modelValue, bookings, bookingsWeek, getBookings, dayPadding,
+        modelValue, bookings, bookingsWeek, getBookings, // dayPadding,
     }
 
 }
@@ -321,14 +373,8 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         else{
             if(evt.date < date){ // if event start previous day
                 attrs.icon = "fa fa-angle-left";
-                // startH = 0;
-                // startM = 0;
                 duration = (evt.end.getTime() - date.getTime()) / (60 * 60 * 1000);
             }
-            // else if(evt.whole_day){
-            //     startH = 0;
-            //     startM = 0;
-            // }
             else{
                 startH = evt.date.getHours();
                 startM = evt.date.getMinutes();
@@ -370,44 +416,22 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
                 });
             }
         }
-        const stackMap = new Map([[0, []]]);
+
+        const stackMap = getStackMap(resourceEvents || []);
+
         if(resourceEvents && resourceEvents.length){
 
             for(const evt of resourceEvents){
-                let placed = false;
-                let stack;
-                for(const [st, evts] of stackMap){
-                    let clash = false
-                    for(const pevt of evts){
-                        if(pevt.whole_day || evt.whole_day){
-                            clash = true;
-                        }
-                        else if(pevt.end > evt.date){
-                            clash = true;
-                            break;
-                        }
-                    }
-                    if(!clash){
-                        evts.push(evt);
-                        stack = st;
-                        placed = true;
-                        break;
-                    }
-                }
-                if(!placed){
-                    stack = Math.max(...stackMap.keys()) + 1;
-                    stackMap.set(stack, [evt])
-                }
                 res.push({
                     event: evt,
                     color: bookingTypes.value[evt.type].color,
                     resource: resId,
-                    ...processEvent(evt, date, scope, stack)
+                    ...processEvent(evt, date, scope, stackMap[evt.id])
                 });
             }
         }
 
-        resMap.value[resId].height = `${1.9 + 1.7 * Math.max(...stackMap.keys())}rem`
+        resMap.value[resId].height = `${1.9 + 1.7 * Math.max(...Object.values(stackMap))}rem`
 
         return res
     }
