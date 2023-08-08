@@ -105,14 +105,12 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function getStackMapWeek(week){
         const evts = [];
         for(const {booking} of bookingsWeek.value[week] || []){
-            // const evt = id2booking.value[mdb];
             const [date, end] = roundedRange(booking, true);
             evts.push({
                 date, end, id: booking.id, whole_day: true,
             });
         }
         evts.sort(keySort(x=>x.date));
-        console.log(evts);
         return getStackMap(evts);
     };
 
@@ -152,18 +150,17 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         return res;
     });
 
-    // const dayPadding = computed(function(){
-    //     const res = {};
-    //     for(const day of Object.keys(bookingsWeek.value)){
-    //         res[day] = bookingsWeek.value[day].length;
-    //     }
-    //     return res;
-    // });
-
     function dayPadding(day){
-        const stacks = Object.values(stackMap.value[day]);
+        const stacks = [];
+        const bookingIds = new Set(day2bookingIds.value[day]);
+        const sm = stackMap.value[day];
+        for(const bid of Object.keys(sm)){
+            if(bookingIds.has(parseInt(bid))){
+                stacks.push(sm[bid]);
+            }
+        }
         if(stacks.length){
-            return Math.max(...stacks);
+            return Math.max(...stacks) + 1;
         }
         return 0;
     }
@@ -242,9 +239,13 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function monthWeekResources(week, weekdays){
         const w = week[0].date;
         const bookings = bookingsWeek.value[w];
+        if(Object.keys(resourceMap.value).length == 0){
+            return [];
+        }
         if(bookings){
             const res = [];
             for(const b of bookings){
+                const stack = stackMap.value[w][b.booking.id];
                 const props = {
                     color: bookingTypes.value[b.booking.type].color,
                 };
@@ -258,13 +259,13 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                     style: {
                         left: `${b.start * 100}%`,
                         width: `${b.duration * 100}%`,
+                        top: `${stack * 17}px`
                     },
                     resource: resourceMap.value[b.booking.resource],
                     props,
                     booking: b.booking,
                 });
             }
-            // console.log(bookings);
             return res;
         }
         return [];

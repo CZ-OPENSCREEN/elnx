@@ -232,7 +232,8 @@ export function month( modelValue, initDay, urlName){
                         for(let wi = 0; wi < weeks.length - 1; wi++){
                             const week = weeks[wi];
                             const weekEnd = weeks[wi + 1];
-                            if((start < weekEnd || date.isSameDate(start, weekEnd)) && end > week){
+                             // || date.isSameDate(start, weekEnd)
+                            if(start < weekEnd && end > week){
                                 const prev = start < week, next = end > weekEnd;
                                 let startDay = prev ? 1 : start.getDay(), endDay = next ? 7 : end.getDay();
                                 if(startDay == 0){

@@ -42,7 +42,7 @@
             >
                 <template #day="{scope: {timestamp}}">
                     
-                    <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 1.5}rem`}">
+                    <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 17 + 4}px`}">
                         <q-chip
                             v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
                             dense class="month-chip text-white" :color="color"
@@ -58,11 +58,13 @@
                 </template>
 
                 <template #week="{scope: {week, weekdays}}">
-                    <q-chip dense class="week-chip text-white" :style="style" v-bind="props" v-for="{style, props, booking, resource} in monthWeekResources(week, weekdays)">
-                        <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
-                            {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
-                        </slot>
-                    </q-chip>
+                    <div class="position-relative">
+                        <q-chip dense class="week-chip text-white absolute" :style="style" v-bind="props" v-for="{style, props, booking, resource} in monthWeekResources(week, weekdays)">
+                            <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
+                                {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
+                            </slot>
+                        </q-chip>
+                    </div>
                 </template>
             </q-calendar-month>
         </div>
@@ -187,6 +189,10 @@
 </style>
 
 <style>
+    .q-calendar-month__week--events{
+        overflow: visible !important;
+    }
+
     .q-active-date, .q-calendar-month__day:hover{
         background-color: rgb(199 241 112 / 30%);
     }
