@@ -105,9 +105,14 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function getStackMapWeek(week){
         const evts = [];
         for(const {booking} of bookingsWeek.value[week] || []){
-            const [date, end] = roundedRange(booking, true);
+
+            // WHOLE DAY 2 TIME CONVERSION
+            // const [date, end] = roundedRange(booking, true);
+            // evts.push({
+            //     date, end, id: booking.id, whole_day: true,
+            // });
             evts.push({
-                date, end, id: booking.id, whole_day: true,
+                date: booking.date, end: booking.end, id: booking.id, whole_day: booking.whole_day,
             });
         }
         evts.sort(keySort(x=>x.date));
@@ -118,7 +123,6 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
 
         const res = {};
         const weeks = getWeeks(currentDay.value);
-        // console.log(weeks);
         for(let i=0; i<weeks.length - 1; i++){
             const week = date.formatDate(weeks[i], ddfmt);
             const sm = getStackMapWeek(week);
@@ -295,7 +299,11 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
             return `${date.formatDate(evt.date, "HH:mm")} - ${date.formatDate(evt.end, "HH:mm")}`;
         }
         else{
-            return `${evt.date.toLocaleString()} - ${evt.end.toLocaleString()}`;
+            const res = [];
+            for(const d of [evt.date, evt.end]){
+                res.push(`${d.toLocaleDateString()} ${date.formatDate(d, "HH:mm")}`);
+            }
+            return res.join(" - ");
         }
     }
 

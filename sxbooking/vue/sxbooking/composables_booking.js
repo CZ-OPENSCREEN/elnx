@@ -200,7 +200,12 @@ export function month( modelValue, initDay, urlName){
             }
         }
 
-        // console.log(bid2days);
+        function getDayMs(d){
+            const ds = date.startOfDate(d, "days");
+            console.log(d, ds);
+            return d.getTime() - ds.getTime();
+        }
+
         bookingsWeek.value = {};
         const multidayProcessed = new Set();
         for(const day of Object.keys(res)){
@@ -242,12 +247,30 @@ export function month( modelValue, initDay, urlName){
                                 if(endDay == 0){
                                     endDay = 7; // shift Sunday to the end
                                 }
-                                const res = {
-                                    prev, next,
-                                    booking: rb,
-                                    start: (startDay - 1) / 7,
-                                    duration: ((endDay - startDay) + 1) / 7,
-                                };
+
+                                // WHOLE DAY 2 TIME CONVERSION
+                                let res;
+                                if(rb.whole_day){
+                                    res = {
+                                        prev, next,
+                                        booking: rb,
+                                        start: (startDay - 1) / 7,
+                                        duration: ((endDay - startDay) + 1) / 7,
+                                    };
+                                }
+                                else{
+                                    const dayPerc = 1/7;
+                                    const dayMs = 24 * 60 * 60 * 1000;
+                                    const startPerc = prev ? 0 : (startDay - 1) * dayPerc + (getDayMs(rb.date) / dayMs) * dayPerc;
+                                    res = {
+                                        prev, next,
+                                        booking: rb,
+                                        start: startPerc,
+                                        duration: (endDay - 1) * dayPerc - startPerc + (next ? dayPerc : (getDayMs(rb.end) / dayMs) * dayPerc),
+                                    };
+                                }
+
+
                                 multidayProcessed.add(rb.id);
                                 const dkey = date.formatDate(week, ddfmt);
                                 if(!hasKey(bookingsWeek.value, dkey)){

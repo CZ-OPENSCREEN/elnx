@@ -44,13 +44,12 @@
                     
                     <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 17 + 4}px`}">
                         <q-chip
-                            v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)" :draggable="booking.user == userId || permissions.modify_others ? 'true' : 'false'"
-                            dense class="month-chip text-white" :color="color"
-                            @dragstart="onDragStart($event, booking, resource, timestamp)" @dragend="onDragEnd"
+                            v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)"
+                            dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
-                                {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
+                                {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
                         </q-chip>
                     </div>
@@ -59,9 +58,13 @@
 
                 <template #week="{scope: {week, weekdays}}">
                     <div class="position-relative">
-                        <q-chip dense class="week-chip text-white absolute" :style="style" v-bind="props" v-for="{style, props, booking, resource} in monthWeekResources(week, weekdays)">
+                        <q-chip
+                            dense class="week-chip absolute" text-color="white" :style="style"
+                            v-bind="{...props, ...dragProps(booking, resource, week[0].date)}"
+                            v-for="{style, props, booking, resource} in monthWeekResources(week, weekdays)"
+                        >
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
-                                {{resource.label}} <span v-if="!booking.whole_day">{{time.start}}-{{time.end}}</span>
+                                {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
                         </q-chip>
                     </div>
@@ -333,6 +336,19 @@
                 }
             }
 
+            function dragProps(booking, resource, timestamp){
+                return {
+                    draggable: booking.user == window.USER.pk || permissions.value.modify_others ? 'true' : 'false',
+                    onDragstart(event){
+                        onDragStart(event, booking, resource, timestamp)
+                    },
+                    onDragend(event){
+                        onDragEnd(event);
+                    }
+
+                }
+            }
+
             function color2hsv(c){
                 return colors.rgbToHsv(colors.hexToRgb(colors.getPaletteColor(c)));
             }
@@ -369,7 +385,7 @@
                 goToday, goNext, goPrev, resources,
                 // day
                 currentDay, getDayEvents, bookingData, dayEventStyle,
-                onDrop, onDragStart, onDragEnter, onDragOver, onDragEnd, dragging,
+                onDrop, onDragEnter, onDragOver, dragging, dragProps, // onDragStart, onDragEnd,
                 moveMenu, moveMenuTarget, move, clone, canMove, canClone,
                 // month
                 monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding
