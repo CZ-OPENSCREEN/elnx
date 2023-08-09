@@ -435,6 +435,15 @@ class SettingsView(View):
         try:
             key = req.POST["key"]
             val = json.loads(req.POST["settings"])
+            if val is None:
+                try:
+                    screenx_models.UserSetting.objects.get(key=key, user=req.user).delete()
+                except screenx_models.UserSetting.DoesNotExist:
+                    pass
+                return JsonResponse({
+                    "status": True,
+                })
+
             settings, created = screenx_models.UserSetting.objects.get_or_create(
                 user=req.user, key=key, defaults={"settings": val}
             )
