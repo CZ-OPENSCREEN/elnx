@@ -13,14 +13,15 @@ from django.http import (
 from django.utils import timezone, functional
 from django.utils.datastructures import MultiValueDict
 from django.core import signing
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives  # send_mail, 
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.urls import path
 
-from django_utils.urls import path
+# from django_utils.urls import path
 from django.utils.safestring import mark_safe
 # from contrib.auth.decorators import user_passes_test
 
@@ -82,6 +83,9 @@ class BookingViewBase(ScreenxView):
             "resources": cls.get_resources()
         })
 
+    def form_initial(self):
+        return {}
+
     def init_data(self):
         model = self.form._meta.model
         booking_types = {}
@@ -100,6 +104,7 @@ class BookingViewBase(ScreenxView):
                     initial={
                         "user": self.request.user.pk,
                         "period": "weekly",
+                        **self.form_initial(),
                     }
                 )
             ).get_result(),
@@ -165,8 +170,7 @@ class BookingViewBase(ScreenxView):
     def get_urls(cls):
         return [
             path(
-                "", cls.as_view(), perm="sxbooking.view_devicebooking",
-                name=f"{cls.url_name}-calendar"
+                "", cls.as_view(), name=f"{cls.url_name}-calendar"
             ),
             path("resources", cls._get_resources, name=f"{cls.url_name}-resources"),
             path("actions", cls.actions.as_view(), name=f"{cls.url_name}-actions"),
@@ -289,7 +293,7 @@ class BookingActionsBase(View):
 
     def quick_request_resolve(self, req, *, booking_id, type, booking):
         res = self.approve(booking, type)
-        day = booking.booked_from.strftime("%Y-%m-%d")
+        day = (booking.booked_from or booking.dbooked_from).strftime("%Y-%m-%d")
         if res:
             success(req, f"Booking {'Approved' if type else 'Rejected'}")
         else:
@@ -308,9 +312,8 @@ class BookingActionsBase(View):
             try:
                 val = signing.loads(key)
                 return self.quick_request_resolve(req, **val)
-
-            except Exception:
-                return HttpResponseBadRequest("Invalid key value")
+            except Exception as e:
+                return HttpResponseBadRequest(f"Invalid key value: {str(e)}")
 
         # day = req.GET.get("day")
         tz = req.GET.get("timezone")
@@ -522,7 +525,7 @@ class BookingActionsBase(View):
 
     def get_email_context(self, booking):
         req = self.request
-        day = booking.booked_from.strftime("%Y-%m-%d")
+        day = (booking.booked_from or booking.dbooked_from).strftime("%Y-%m-%d")
         link = req.build_absolute_uri(
             reverse(f"{self._url_name}-calendar")
         )
@@ -540,8 +543,8 @@ class BookingActionsBase(View):
             "user": user,
             # "device": booking.device,
             "date": {
-                "from": booking.booked_from,
-                "to": booking.booked_to,
+                "from": booking.dbooked_from if booking.whole_day else booking.booked_from,
+                "to": booking.dbooked_to if booking.whole_day else booking.booked_to,
             },
             "booking": booking,
             "link": link,
@@ -562,7 +565,7 @@ class BookingActionsBase(View):
         """
         pass
 
-    def send_mail(self, to, booking, template_name, extra_context=None):
+    def send_mail(self, to, booking, template_name, extra_context=None, reply_to=None):
         context = self.get_email_context(booking) if booking else {}
         if extra_context:
             context.update(extra_context)
@@ -588,11 +591,18 @@ class BookingActionsBase(View):
             request=self.request,
         )
 
-        send_mail(
-            subject, message,
-            self.email_from or settings.DEFAULT_FROM_EMAIL,
-            to, html_message=message_html
+        mail = EmailMultiAlternatives(
+            subject, message, self.email_from or settings.DEFAULT_FROM_EMAIL, to,
+            reply_to=reply_to
         )
+        mail.attach_alternative(message_html, "text/html")
+        mail.send()
+
+        # send_mail(
+        #     subject, message,
+        #     self.email_from or settings.DEFAULT_FROM_EMAIL,
+        #     to, html_message=message_html, reply_to=reply_to,
+        # )
 
 
 class BookingSecurityBase(abc.ABC):

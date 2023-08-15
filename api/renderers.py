@@ -7,11 +7,14 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.utils.encoders import JSONEncoder
 from screenx.models import ScreenxModel
 
-from rdkit import Chem
+try:
+    from rdkit import Chem
+except ImportError:
+    Chem = None
 
 
 def encode(obj):
-    if isinstance(obj, Chem.Mol):
+    if Chem and isinstance(obj, Chem.Mol):
         return Chem.MolToSmiles(obj), True
     if isinstance(obj, datetime):
         return obj.isoformat(), True

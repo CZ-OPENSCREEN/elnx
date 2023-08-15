@@ -18,7 +18,7 @@ from django_registration.backends.activation.views import (
 )
 
 from . import forms, models as screenx_models
-from .views import ScreenxView
+from .base import ScreenxView
 
 
 User = get_user_model()
@@ -110,7 +110,7 @@ class ProfileUpdate(ScreenxView):
 
     def init_data(self):
         user = self.request.user
-        form = forms.UserForm(instance=user)
+        form = self.form_class(instance=user)
         form.fields["username"].disabled = True
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
@@ -123,7 +123,7 @@ class ProfileUpdate(ScreenxView):
         return ret
 
     def post(self, req):
-        form = forms.UserForm(req.POST, instance=self.request.user)
+        form = self.form_class(req.POST, instance=self.request.user)
         if form.is_valid():
             usr = form.save()
             sform = forms.ScreenxSerializer(form).get_result()

@@ -202,7 +202,6 @@ export function month( modelValue, initDay, urlName){
 
         function getDayMs(d){
             const ds = date.startOfDate(d, "days");
-            console.log(d, ds);
             return d.getTime() - ds.getTime();
         }
 
@@ -210,7 +209,6 @@ export function month( modelValue, initDay, urlName){
         const multidayProcessed = new Set();
         for(const day of Object.keys(res)){
             const resources = res[day];
-            // console.log(resources);
             for(const rid of Object.keys(resources)){
                 const rbookings = resources[rid];
                 for(const rb of rbookings){
@@ -224,7 +222,7 @@ export function month( modelValue, initDay, urlName){
                         continue;
                     }
                     const days = bid2days[rb.id];
-                    if(days.length > 1){
+                    if(days.length > 1 || rb.whole_day){
                         const start = new Date(`${days[0]} 00:00`);
                         const end = new Date(`${days[days.length - 1]} 00:00`);
                         for(const day of days){
@@ -238,7 +236,7 @@ export function month( modelValue, initDay, urlName){
                             const week = weeks[wi];
                             const weekEnd = weeks[wi + 1];
                              // || date.isSameDate(start, weekEnd)
-                            if(start < weekEnd && end > week){
+                            if(start < weekEnd && (end > week || date.isSameDate(end, week))){
                                 const prev = start < week, next = end > weekEnd;
                                 let startDay = prev ? 1 : start.getDay(), endDay = next ? 7 : end.getDay();
                                 if(startDay == 0){
@@ -269,7 +267,6 @@ export function month( modelValue, initDay, urlName){
                                         duration: (endDay - 1) * dayPerc - startPerc + (next ? dayPerc : (getDayMs(rb.end) / dayMs) * dayPerc),
                                     };
                                 }
-
 
                                 multidayProcessed.add(rb.id);
                                 const dkey = date.formatDate(week, ddfmt);
@@ -594,7 +591,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             }
             initEventResolved = true;
         }
-    });
+    }, {immediate: true});
 
     function addBooking(){
         const st = new Date(`${modelValue.value} 12:00`).getTime();

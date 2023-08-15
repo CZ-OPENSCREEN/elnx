@@ -4,7 +4,7 @@ from dateutil.relativedelta import relativedelta
 
 from django.utils import timezone
 
-from sxassay.models import Device  # , DeviceGroup
+# from sxassay.models import Device  # , DeviceGroup
 
 
 # def permissions(user, booking=None):
@@ -32,41 +32,41 @@ from sxassay.models import Device  # , DeviceGroup
 #     }
 
 
-def get_devices():
-    res = []
-    # groups = {
-    #     pk: {
-    #         "label": name, "children": [], "id": f"group-{pk}",
-    #         "pk": pk, "expanded": True, "type": "group"
-    #     } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
-    # }
-    device_map = {}
+# def get_devices():
+#     res = []
+#     # groups = {
+#     #     pk: {
+#     #         "label": name, "children": [], "id": f"group-{pk}",
+#     #         "pk": pk, "expanded": True, "type": "group"
+#     #     } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
+#     # }
+#     device_map = {}
 
-    for pk, name, label, location, parent_id in Device.objects.filter(
-        in_service=True
-    ).values_list("pk", "name", "label", "location__name", "parent_id").order_by(
-        "-parent_id"  # i.e. non-group members first
-    ):
-        device = {
-            "id": pk,
-            "pk": pk,
-            "label": f"{name} {label}",
-            "location": location,
-            "parent": parent_id if parent_id else None,
-        }
-        device_map[device["id"]] = device
-        if not parent_id:
-            res.append(device)
-        else:
-            pd = device_map[parent_id]
-            if "children" not in pd:
-                pd["children"] = []
-            pd["children"].append(device)
-            # device["group"] = f"group-{group_id}"
-            # groups[group_id]["children"].append(device)
+#     for pk, name, label, location, parent_id in Device.objects.filter(
+#         in_service=True
+#     ).values_list("pk", "name", "label", "location__name", "parent_id").order_by(
+#         "-parent_id"  # i.e. non-group members first
+#     ):
+#         device = {
+#             "id": pk,
+#             "pk": pk,
+#             "label": f"{name} {label}",
+#             "location": location,
+#             "parent": parent_id if parent_id else None,
+#         }
+#         device_map[device["id"]] = device
+#         if not parent_id:
+#             res.append(device)
+#         else:
+#             pd = device_map[parent_id]
+#             if "children" not in pd:
+#                 pd["children"] = []
+#             pd["children"].append(device)
+#             # device["group"] = f"group-{group_id}"
+#             # groups[group_id]["children"].append(device)
 
-    # res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
-    return res
+#     # res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
+#     return res
 
 
 def month_booking_update_check(model, date, last_update):

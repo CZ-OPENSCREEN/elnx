@@ -54,7 +54,7 @@ class BookingFormBase(forms.ModelForm):
             perms = self.get_permissions(user)
 
             btype.choices = filter(lambda x: perms[btype2perm[x[0].type]], btype.choices)
-
+            btype.initial = btype.choices[0][0]
     duration = forms.FloatField(
         label="Duration [hours]", initial=2, min_value=0.5, max_value=48, required=False
     )

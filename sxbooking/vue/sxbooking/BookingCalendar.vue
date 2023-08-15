@@ -61,8 +61,9 @@
                         <q-chip
                             dense class="week-chip absolute" text-color="white" :style="style"
                             v-bind="{...props, ...dragProps(booking, resource, week[0].date)}"
-                            v-for="{style, props, booking, resource} in monthWeekResources(week, weekdays)"
+                            v-for="{style, props, booking, resource, mine, color} in monthWeekResources(week, weekdays)"
                         >
+                            <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -257,7 +258,7 @@
             const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes} = toRefs(props);
             
             const calendar = ref(null);
-            const currentDay = ref(today());
+            const currentDay = ref(initDay.value || today());
 
             const {
                 resources, urlsPromise, goToday, goNext, goPrev
@@ -281,9 +282,9 @@
                 projectSort, durationTooltip, repTooltip, periodOptions, getDayClass, dayPadding
             } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes);
 
-            if(initDay.value){
-                currentDay.value = initDay.value;
-            }
+            // if(initDay.value){
+            //     currentDay.value = initDay.value;
+            // }
 
             function clickDay({scope}){
                 currentDay.value = scope.timestamp.date;
@@ -377,7 +378,7 @@
                 clickTime, calendar, clickDay, monthLabel, // monthOverview,
                 dayResources, resourceSlotScope, accentLike,
                 addBooking,// fields, 
-                userId: window.USER.pk, // onWheel: debounce(onWheel, 300, true),
+                userId: window.USER?.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,
                 dateSelect, showDragmove, dialog, dialogProps,
                 dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),

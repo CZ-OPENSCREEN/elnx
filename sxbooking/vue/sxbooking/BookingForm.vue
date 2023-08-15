@@ -49,7 +49,7 @@
                 <slot name="afterTime" v-bind="slotAttrs">
                     
                 </slot>
-                <div v-if="data.type != 'failure'">
+                <div v-if="data.type != 'failure' && !noRepeat">
                     <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                     <div v-if="data.repeat">
                         <q-select :readonly="readonly" v-bind="{...fields.period, options: periodOptions}"></q-select>
@@ -96,8 +96,11 @@
                             type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingTypes[data.type].label}`"
                             :color="bookingTypes[data.type].color" :loading="submitLoading"
                         />
+                        <slot name="actions" v-bind="slotAttrs"></slot>
                     </div>
-                    <div v-else></div>
+                    <div v-else>
+                        <slot name="actions" v-bind="slotAttrs"></slot>
+                    </div>
                 </div>
             </q-form>
         </q-card-section>
@@ -127,6 +130,10 @@
                 defaultt: false,
             },
             bookingTypes: Object,
+            noRepeat: {
+                type: Boolean,
+                default: false,
+            }
         },
         emits: ["refresh"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
@@ -145,7 +152,10 @@
                             return permissions.value.approve;
                         }
                         if(bt.type == 'booking'){
-                            return !(booking.value.user == permissions.value.user_id || permissions.value.modify_others);
+                            return !(
+                                (booking.value.user == permissions.value.user_id && permissions.value.book)
+                                || permissions.value.modify_others
+                            );
                         }
                     }
                 }
@@ -165,7 +175,7 @@
 
             // const fields = fieldsCfg();
             const slotAttrs = ref({
-                data, errors, fields, readonly
+                data, errors, fields, readonly, booking
             });
 
             async function BFChanged(){

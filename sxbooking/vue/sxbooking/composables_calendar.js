@@ -228,7 +228,6 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                                 end: booking.end.getMonth() > timestamp.month - 1 || booking.end.getDate() > timestamp.day ? "23:59" : date.formatDate(booking.end, "HH:mm"),
                             };
                         }
-
                         res.push({
                             resource, booking, time, mine: booking.user == window.USER.pk, color: bookingTypes.value[booking.type].color,
                         });
@@ -250,9 +249,8 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
             const res = [];
             for(const b of bookings){
                 const stack = stackMap.value[w][b.booking.id];
-                const props = {
-                    color: bookingTypes.value[b.booking.type].color,
-                };
+                const color = bookingTypes.value[b.booking.type].color
+                const props = {color};
                 if(b.prev){
                     props.icon = "fa fa-chevron-left";
                 }
@@ -266,8 +264,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                         top: `${stack * 17}px`
                     },
                     resource: resourceMap.value[b.booking.resource],
-                    props,
-                    booking: b.booking,
+                    props, color,
+                    booking: b.booking, mine: b.booking.user == window.USER.pk,
+                    
                 });
             }
             return res;
