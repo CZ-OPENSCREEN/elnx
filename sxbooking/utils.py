@@ -3,6 +3,7 @@ from collections import defaultdict
 from dateutil.relativedelta import relativedelta
 
 from django.utils import timezone
+from django.db.models import Q
 
 # from sxassay.models import Device  # , DeviceGroup
 
@@ -72,8 +73,13 @@ from django.utils import timezone
 def month_booking_update_check(model, date, last_update):
     date_end = date + relativedelta(months=1)
     return model.objects.filter(
-        booked_from__lt=date_end + datetime.timedelta(days=10),
-        booked_to__gt=date - datetime.timedelta(days=10),
+        Q(
+            booked_from__lt=date_end + datetime.timedelta(days=10),
+            booked_to__gt=date - datetime.timedelta(days=10),
+        ) | Q(
+            dbooked_from__lt=date_end + datetime.timedelta(days=10),
+            dbooked_to__gt=date - datetime.timedelta(days=10),
+        ),
         modified__gt=last_update
     ).count() > 0
 

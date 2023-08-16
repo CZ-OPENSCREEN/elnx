@@ -74,11 +74,11 @@ class Login(ScreenxView):
                     lv = screenx_models.LoginVerification(user=user)
                     lv.save()
                     resp["twofa_expires"] = lv.created + datetime.timedelta(minutes=2)
+                    otp_num = pyotp.HOTP(user.twofa).at(lv.count)
                     send_mail(
                         f"{settings.SITE_TITLE} login",
-                        f"""Your one time password for log into {settings.SITE_TITLE} is: {
-                            pyotp.HOTP(user.twofa).at(lv.count)
-                        }""",
+                        f"Your one time password for log into {settings.SITE_TITLE} is: "
+                        f"{otp_num[:3]}-{otp_num[3:]}",
                         settings.DEFAULT_FROM_EMAIL, [user.email]
                     )
                 return JsonResponse(resp)

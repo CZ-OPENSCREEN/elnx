@@ -33,9 +33,9 @@ import {Cookies} from "quasar";
 import qs from "qs";
 import {toRefs, ref, watch, computed, onMounted} from "vue";
 import BitSet from 'bitset';
-import StatPlot from "/src/screenx/components/browse/stats/StatPlot";
-import Histogram from "/src/screenx/components/browse/stats/Histogram";
-import ChemSpaceComponent from "/src/screenx/components/browse/stats/ChemSpaceComponent";
+import StatPlot from "@screenx/core/components/browse/stats/StatPlot";
+import Histogram from "@screenx/core/components/browse/stats/Histogram";
+import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent";
 
 
 export default {

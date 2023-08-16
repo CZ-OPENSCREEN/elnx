@@ -13,7 +13,7 @@
     import {Cookies, Notify} from "quasar";
     import axios from "axios";
 
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
 
     export default {
         setup(props){

@@ -92,8 +92,8 @@
     import {ref, toRefs} from "vue";
     import axios from "axios";
     
-    import DialogHeader from "/src/screenx/components/DialogHeader";
-    import {urls} from "/src/screenx/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {urls} from "@screenx/core/utils";
 
     import {onotlogySearch} from "./composables";
 

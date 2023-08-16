@@ -37,7 +37,7 @@
     import axios from "axios";
     import QRCode from "qrcode";
     
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
 
     const passwords = new Set(["passwd", "passwd_again"]);
     let initData;

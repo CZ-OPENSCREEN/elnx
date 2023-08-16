@@ -110,9 +110,9 @@
 <script>
     import {toRefs, ref, watch, computed, nextTick} from "vue";
 
-    import DialogHeader from "/src/screenx/components/DialogHeader";
-    import ModelAutocomplete from "/src/screenx/components/forms/ModelAutocomplete";
-    import DateTimeInput from "/src/screenx/components/forms/DateTimeInput";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
 
     import formHandle from "./composables_form";
     import {eventColor} from "./composables_booking";

@@ -3,7 +3,7 @@ import {computed, ref, watch, nextTick} from "vue";
 import {date as qdate, Cookies, Notify, Dialog} from "quasar";
 import {form} from "@maddogcz/djangoforms";
 
-import {hasKey, urls} from "/src/screenx/utils";
+import {hasKey, urls} from "@screenx/core/utils";
 
 import {periodLabel, parseMonthlyVals, dayOrd} from "./composables_calendar";
 

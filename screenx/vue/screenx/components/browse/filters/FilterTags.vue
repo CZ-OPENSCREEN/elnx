@@ -3,7 +3,7 @@
 </template>
 
 <script>
-import TagWidget from "/src/screenx/components/forms/TagWidget";
+import TagWidget from "@screenx/core/components/forms/TagWidget";
 
 export default {
     components: {

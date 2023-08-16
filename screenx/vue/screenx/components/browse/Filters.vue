@@ -70,7 +70,7 @@
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
-    import {hasKey} from "/src/screenx/utils";
+    import {hasKey} from "@screenx/core/utils";
 
     let filterCounter = 0;
 

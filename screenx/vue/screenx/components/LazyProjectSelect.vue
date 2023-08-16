@@ -25,7 +25,7 @@
 </template>
 
 <script type="text/javascript">
-    import useLazyLoading from '/src/screenx/composables/lazyLoading';
+    import useLazyLoading from '@screenx/core/composables/lazyLoading';
 
     export default {
         props: {

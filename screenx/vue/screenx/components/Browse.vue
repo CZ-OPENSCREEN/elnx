@@ -298,20 +298,20 @@
 
     import axios from "axios";
     import browseCfg from "/config/browse";
-    import BatchEditForm from "/src/screenx/components/forms/BatchEditForm";
-    import {decodeHash, encodeHash, browse, fp2idlist} from "/src/screenx/components/browse/composables/browse";
-    import {idFilterSortMap} from "/src/screenx/components/browse/utils";
+    import BatchEditForm from "@screenx/core/components/forms/BatchEditForm";
+    import {decodeHash, encodeHash, browse, fp2idlist} from "@screenx/core/components/browse/composables/browse";
+    import {idFilterSortMap} from "@screenx/core/components/browse/utils";
     // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import FilterComponent from "/src/screenx/components/browse/Filters"
-    import DialogHeader from "/src/screenx/components/DialogHeader"
-    // import EditObject from "/src/screenx/components/forms/EditObject";
-    import TagEditDialog from "/src/screenx/components/TagEditDialog";
-    import {browsePrefilters, removablePrefilters} from "/src/screenx/components/browse/composables/prefilters";
-    import HoverDropdown from "/src/screenx/components/HoverDropdown";
-    import initData from "/src/screenx/initData";
-    import {getSortmap} from "/src/screenx/components/browse/composables/browseComponent";
-    import {hasKey, urls} from "/src/screenx/utils";
-    import StatisticComponent from "/src/screenx/components/browse/StatisticComponent";
+    import FilterComponent from "@screenx/core/components/browse/Filters"
+    import DialogHeader from "@screenx/core/components/DialogHeader"
+    // import EditObject from "@screenx/core/components/forms/EditObject";
+    import TagEditDialog from "@screenx/core/components/TagEditDialog";
+    import {browsePrefilters, removablePrefilters} from "@screenx/core/components/browse/composables/prefilters";
+    import HoverDropdown from "@screenx/core/components/HoverDropdown";
+    import initData from "@screenx/core/initData";
+    import {getSortmap} from "@screenx/core/components/browse/composables/browseComponent";
+    import {hasKey, urls} from "@screenx/core/utils";
+    import StatisticComponent from "@screenx/core/components/browse/StatisticComponent";
 
     export default {
         components: {

@@ -63,7 +63,7 @@ import axios from "axios";
 import qs from "qs";
 import {Cookies} from "quasar";
 import BitSet from "bitset";
-import {urls} from "/src/screenx/utils";
+import {urls} from "@screenx/core/utils";
 
 export default {
     name: "StatPlot",

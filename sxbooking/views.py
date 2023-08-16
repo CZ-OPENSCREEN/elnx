@@ -13,7 +13,7 @@ from django.http import (
 from django.utils import timezone, functional
 from django.utils.datastructures import MultiValueDict
 from django.core import signing
-from django.core.mail import EmailMultiAlternatives  # send_mail, 
+from django.core.mail import EmailMultiAlternatives  # send_mail,
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
@@ -21,9 +21,7 @@ from django.conf import settings
 from django.template.loader import render_to_string
 from django.urls import path
 
-# from django_utils.urls import path
 from django.utils.safestring import mark_safe
-# from contrib.auth.decorators import user_passes_test
 
 from screenx.base import ScreenxView
 
@@ -217,8 +215,8 @@ class BookingActionsBase(View):
     #
     # @staticmethod
     # def  booking_extra(item, values):
-    #     item["value 1"] values[0]
-    #     item["value 2"] values[1]
+    #     item["value 1"] = values[0]
+    #     item["value 2"] = values[1]
     booking_extra = None
 
     resource_id_name = "resource_id"  # DB id columns name

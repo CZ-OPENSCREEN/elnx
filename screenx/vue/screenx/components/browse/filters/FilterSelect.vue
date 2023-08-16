@@ -47,7 +47,7 @@
 <script>
     import axios from "axios";
     import {ref, toRefs} from "vue";
-    import {modelAutocomplete} from "/src/screenx/composables/autocomplete";
+    import {modelAutocomplete} from "@screenx/core/composables/autocomplete";
 
     export default{
         props: {

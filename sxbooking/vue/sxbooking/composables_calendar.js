@@ -1,7 +1,7 @@
 import {computed, watch} from "vue";
 import {date} from "quasar";
 
-import {hasKey, keySort} from "/src/screenx/utils";
+import {hasKey, keySort} from "@screenx/core/utils";
 
 import {getStackMap, ddfmt, getWeeks, getMonday} from "./composables_booking";
 

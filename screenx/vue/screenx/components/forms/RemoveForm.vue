@@ -19,7 +19,7 @@
 </template>
 
 <script>
-    import {hasKey} from "/src/screenx/utils";
+    import {hasKey} from "@screenx/core/utils";
 
     export default{
         props: {

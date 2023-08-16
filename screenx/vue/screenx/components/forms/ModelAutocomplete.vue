@@ -13,7 +13,7 @@
 </template>
 
 <script>
-    import {modelAutocomplete} from "/src/screenx/composables/autocomplete";
+    import {modelAutocomplete} from "@screenx/core/composables/autocomplete";
     import {toRefs, watch, ref} from "vue";
     // import axios from "axios";
 

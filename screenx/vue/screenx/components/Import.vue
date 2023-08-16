@@ -111,7 +111,7 @@
     import {ref, toRefs} from "vue";
 
     import importCfg from "/config/import";
-    import {urls} from "/src/screenx/utils";
+    import {urls} from "@screenx/core/utils";
 
     export default {
         props: ["uploadFiles", "imports"],

@@ -3,7 +3,7 @@ import {ref, nextTick, computed} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
-import {highlight, urls} from "/src/screenx/utils";
+import {highlight, urls} from "@screenx/core/utils";
 
 
 function processNodes(nodes){

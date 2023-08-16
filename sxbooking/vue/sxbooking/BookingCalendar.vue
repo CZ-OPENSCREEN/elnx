@@ -140,7 +140,7 @@
         </div>
 
         <q-page-sticky position="bottom-right" :offset="[18, 18]">
-            <q-btn fab icon="fa fa-plus" color="accent" @click="addBooking">
+            <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
                 <q-tooltip>Add new booking</q-tooltip>
             </q-btn>
           </q-page-sticky>
@@ -164,6 +164,7 @@
     .week-chip{
         font-size: 0.7em;
         margin: 0px;
+        overflow: hidden;
     }
 
     .resource-chip{
@@ -189,6 +190,15 @@
         background-color: #FFFFFF99;
 /*        background-color: #FF0000;*/
         z-index: 100;
+    }
+
+    .addFloat{
+        opacity: 50%;
+        transition: opacity 0.5s;
+    }
+
+    .addFloat:hover{
+        opacity: 100%;   
     }
 
 
@@ -241,8 +251,8 @@
     import {debounce, date, colors} from "quasar";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
-    import draggableDialog from "/src/screenx/composables/draggableDialog";
-    import {RGBColor} from "/src/screenx/utils_colors";
+    import draggableDialog from "@screenx/core/composables/draggableDialog";
+    import {RGBColor} from "@screenx/core/utils_colors";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month, eventColor} from "./composables_booking";

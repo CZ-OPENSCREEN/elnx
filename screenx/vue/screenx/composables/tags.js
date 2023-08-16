@@ -1,7 +1,7 @@
 import axios from "axios";
 import {Cookies} from "quasar";
 
-import {urls} from "/src/screenx/utils";
+import {urls} from "@screenx/core/utils";
 
 export function tags(object, model){
     async function updateTags(tags){

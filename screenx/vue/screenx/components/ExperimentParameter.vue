@@ -15,7 +15,7 @@
 <script type="text/javascript">
     import { ref } from 'vue';
     import axios from "axios";
-    import OntologyNode from "/src/screenx/components/OntologyNode";
+    import OntologyNode from "@screenx/core/components/OntologyNode";
     
     export default {
 

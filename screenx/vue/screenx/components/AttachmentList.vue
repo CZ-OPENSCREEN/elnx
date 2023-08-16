@@ -11,7 +11,7 @@
 </template>
 
 <script>
-    import {hasKey} from "/src/screenx/utils";
+    import {hasKey} from "@screenx/core/utils";
 
     const ext2icon = {
         "jpg": "image",
