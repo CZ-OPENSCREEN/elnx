@@ -8,6 +8,12 @@ from django.apps import apps
 class Command(BaseCommand):
 
     def handle(self, *args, **options):
+        self.link_old()
+
+    def link_new(self, d):
+        pass
+
+    def link_old(self):
         fe_apps = {}
         for name, cfg in apps.app_configs.items():
             if os.path.exists(os.path.join(cfg.path, "vue", name)):

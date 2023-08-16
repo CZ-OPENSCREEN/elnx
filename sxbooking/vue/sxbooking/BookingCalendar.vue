@@ -46,6 +46,7 @@
                         <q-chip
                             v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)"
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
+                            @click="modifyEvent(booking)" clickable
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
@@ -62,6 +63,7 @@
                             dense class="week-chip absolute" text-color="white" :style="style"
                             v-bind="{...props, ...dragProps(booking, resource, week[0].date)}"
                             v-for="{style, props, booking, resource, mine, color} in monthWeekResources(week, weekdays)"
+                            @click="modifyEvent(booking)" clickable
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
