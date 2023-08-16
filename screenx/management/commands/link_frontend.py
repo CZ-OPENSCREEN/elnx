@@ -1,15 +1,15 @@
 import os
 
 from django.core.management.base import BaseCommand
-from django.conf import settings
+# from django.conf import settings
 from django.apps import apps
 
 
 def dir_type(d):
-    dpath = os.path.join(d, "node_modules")
-    if os.path.exists(d) and os.path.isdir(dpath):
-        return dpath
-    raise ValueError(f"{dpath} is not valid node_modules directory")
+    nm_path = os.path.join(d, "node_modules")
+    if os.path.exists(d) and os.path.isdir(nm_path):
+        return d, nm_path
+    raise ValueError(f"{nm_path} is not valid node_modules directory")
 
 
 class Command(BaseCommand):
@@ -20,7 +20,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        self.link_old()
+        self.link_old(options["directory"])
         self.link_new(options["directory"])
 
     def link_new(self, d):
@@ -30,8 +30,8 @@ class Command(BaseCommand):
                 if name == "screenx":
                     name = "core"
                 fe_apps[name] = cfg
-
-        sxpath = os.path.join(d, "@screenx")
+        dpath, nm_path = d
+        sxpath = os.path.join(nm_path, "@screenx")
         if not os.path.exists(sxpath):
             os.mkdir(sxpath)
 
@@ -50,12 +50,14 @@ class Command(BaseCommand):
             )
             print(f"{name} linked [NEW]")
 
-    def link_old(self):
+    def link_old(self, d):
         fe_apps = {}
         for name, cfg in apps.app_configs.items():
             if os.path.exists(os.path.join(cfg.path, "vue", name)):
                 fe_apps[name] = cfg
-        fedir = os.path.join(settings.BASE_DIR, "vue_frontend", "src")
+
+        dpath, nm_path = d
+        fedir = os.path.join(dpath, "src")
 
         for i in os.listdir(fedir):
             ip = os.path.join(fedir, i)
@@ -68,6 +70,6 @@ class Command(BaseCommand):
         for name, cfg in fe_apps.items():
             os.symlink(
                 os.path.join(cfg.path, "vue", name),
-                os.path.join(settings.BASE_DIR, "vue_frontend", "src", name)
+                os.path.join(dpath, "src", name)
             )
             print(f"{name} linked")
