@@ -109,7 +109,7 @@ export default {
                     }
                 },
                 filter(){
-                    return cfg.value.tags;
+                    return cfg.value.tags && cfg.value.permissions.change;
                 },
             },
             editBtn,
