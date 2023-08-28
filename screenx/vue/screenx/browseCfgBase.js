@@ -23,12 +23,12 @@ export default class BrowseBase{
     */
 
 
-    rowDefault = import("/src/screenx/components/browse/DefaultRow");
-    detailDefault = import("/src/screenx/components/browse/DetailComponent");
-    editDefault = import("/src/screenx/components/forms/EditObject");
-    exportDefault = import("/src/screenx/components/BrowseExport");
+    rowDefault = import("@screenx/core/components/browse/DefaultRow");
+    detailDefault = import("@screenx/core/components/browse/DetailComponent");
+    editDefault = import("@screenx/core/components/forms/EditObject");
+    exportDefault = import("@screenx/core/components/BrowseExport");
     actionsDefault = null;
-    objectActionsDefault = import("/src/screenx/components/browse/ObjectActions");
+    objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
 
     components = {}
     tableFields = {}

@@ -139,7 +139,7 @@
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
             const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle, bookingTypes} = toRefs(props);
-            const duration = ref(true);
+            const duration = ref(booking.value === null || booking.value.duration < 48 ? true : false);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
             });

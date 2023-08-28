@@ -18,8 +18,20 @@ class Command(BaseCommand):
         parser.add_argument(
             "-d", "--directory=", type=dir_type, dest="directory", default="vue_frontend"
         )
+        parser.add_argument(
+            "--unlink-old", dest="unlink_old", default=False, action="store_true"
+        )
 
     def handle(self, *args, **options):
+        if options["unlink_old"]:
+            dpath, nm_path = options["directory"]
+            fedir = os.path.join(dpath, "src")
+            for i in os.listdir(fedir):
+                ip = os.path.join(fedir, i)
+                if os.path.islink(ip):
+                    os.unlink(ip)
+                    print(f"{i} unlinked")
+            return
         self.link_old(options["directory"])
         self.link_new(options["directory"])
 
