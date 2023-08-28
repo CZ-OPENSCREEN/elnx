@@ -174,6 +174,13 @@ class Import(NavItem):
     icon = "fad fa-download fa-rotate-180"
     omit = True
 
+    @property
+    def perm(self):
+        for s in settings.SCREENX_IMPORT:
+            if not s.permissions or self.user.has_perms(s.permissions):
+                return True
+        return False
+
 
 class Booking(NavItem):
     name = "device-calendar"
