@@ -71,6 +71,7 @@
                         data,
                         (f)=>{
                             if(f.data && f.data.missing){
+                                console.log("yo");
                                 this.$q.notify({
                                     message: `Some ${this.filter.label}(s) were not found: ${f.data.missing.join(", ")}`,
                                     type: "warning",

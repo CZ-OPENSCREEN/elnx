@@ -1,4 +1,6 @@
 import os
+import json
+import subprocess
 
 from django.core.management.base import BaseCommand
 # from django.conf import settings
@@ -32,8 +34,50 @@ class Command(BaseCommand):
                     os.unlink(ip)
                     print(f"{i} unlinked")
             return
-        self.link_old(options["directory"])
-        self.link_new(options["directory"])
+        self.link_local(options["directory"])
+        # self.link_old(options["directory"])
+        # self.link_new(options["directory"])
+
+    def link_local(self, d):
+        fe_apps = {}
+        for name, cfg in apps.app_configs.items():
+            pkg_path = os.path.join(cfg.path, "vue", name, "package.json")
+            if os.path.exists(pkg_path):
+                with open(pkg_path) as of:
+                    try:
+                        pkg = json.load(of)
+                    except Exception:
+                        of.seek(0)
+                        print(of.read())
+                        raise
+                    fe_apps[pkg["name"]] = cfg
+            # if os.path.exists(os.path.join(cfg.path, "vue", name)):
+            #     if name == "screenx":
+            #         name = "core"
+            #     fe_apps[name] = cfg
+        fe_path = d[0]
+        with open(os.path.join(fe_path, "package.json")) as of:
+            pkg = json.load(of)
+            scr_apps = set()
+            for dep in (pkg.get("dependencies") or {}).keys():
+                if dep.startswith("@screenx"):
+                    scr_apps.add(dep)
+            fe_apps_keys = set(fe_apps.keys())
+            for rm_app in scr_apps - fe_apps_keys:
+                subprocess.run(
+                    ["npm", "uninstall", rm_app],
+                    capture_output=True, cwd=fe_path, check=True
+                )
+                print(f"{rm_app} unlinked")
+
+            for i_app in fe_apps_keys - scr_apps:
+                app = fe_apps[i_app]
+
+                subprocess.run(
+                    ["npm", "install", os.path.join(app.path, "vue", app.name)],
+                    capture_output=True, cwd=fe_path, check=True
+                )
+                print(f"{i_app} linked")
 
     def link_new(self, d):
         fe_apps = {}
