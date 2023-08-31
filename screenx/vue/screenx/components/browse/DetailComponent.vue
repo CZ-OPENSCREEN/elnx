@@ -39,7 +39,6 @@
 </style>
 
 <script type="text/javascript">
-import { ref, reactive } from 'vue';
 import AttachmentList from "@screenx/core/components/AttachmentList";
 
 export default {

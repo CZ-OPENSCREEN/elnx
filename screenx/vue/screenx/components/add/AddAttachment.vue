@@ -22,10 +22,6 @@
 </template>
 
 <script type="text/javascript">
-    import { ref } from 'vue';
-    import axios from "axios";
-
-
     export default {
 
         props: ["options"],
@@ -47,7 +43,7 @@
                 this.$emit("attached", formData);
             },
             cleanObject() {
-                this.type=null;
+                this.type = null;
                 this.file = null;
             },
         }

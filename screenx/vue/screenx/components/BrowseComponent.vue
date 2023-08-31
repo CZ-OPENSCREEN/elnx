@@ -57,7 +57,7 @@
 </template>
 
 <script>
-    import {toRefs, computed, ref, watch} from "vue";
+    import {toRefs, ref, watch} from "vue";
     import {browseComponent} from "./browse/composables/browseComponent";
     import FilterComponent from "./browse/Filters";
     import TableData from "./browse/TableData";
@@ -117,7 +117,7 @@
         setup(props){
             const {cfg, prefilters, init, defaultOrder} = toRefs(props);
 
-            let prefilterId = 1;
+            // let prefilterId = 1;
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
 

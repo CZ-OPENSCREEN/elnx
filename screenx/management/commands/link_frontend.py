@@ -21,6 +21,9 @@ class Command(BaseCommand):
             "-d", "--directory=", type=dir_type, dest="directory", default="vue_frontend"
         )
         parser.add_argument(
+            "--old", dest="old", default=False, action="store_true"
+        )
+        parser.add_argument(
             "--unlink-old", dest="unlink_old", default=False, action="store_true"
         )
 
@@ -34,8 +37,10 @@ class Command(BaseCommand):
                     os.unlink(ip)
                     print(f"{i} unlinked")
             return
-        self.link_local(options["directory"])
-        # self.link_old(options["directory"])
+        if options["old"]:
+            self.link_old(options["directory"])
+        else:
+            self.link_local(options["directory"])
         # self.link_new(options["directory"])
 
     def link_local(self, d):

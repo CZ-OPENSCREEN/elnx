@@ -46,10 +46,6 @@
 </style>
 
 <script>
-    import {debounce} from "quasar";
-
-    import {orderOfMagnitude, roundNumber} from "@screenx/core/utils";
-
     const expRe = /^(-?\d+)?(?:\.(\d+))?e((?:-|\+)?\d+)$/i;
 
     export default  {

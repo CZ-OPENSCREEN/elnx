@@ -3,7 +3,7 @@
         <q-btn  v-if="menuItems.length" icon="fa fa-ellipsis-v" flat dense size="xs">
             <q-menu>
                 <q-list>
-                    <q-item v-for="mi in menuItems" clickable v-bind="mi.cfg">
+                    <q-item :key="idx" v-for="(mi, idx) in menuItems" clickable v-bind="mi.cfg">
                         <q-item-section avatar>
                             <q-icon :name="mi.icon"></q-icon>
                         </q-item-section>
@@ -15,7 +15,7 @@
         </q-btn>
 
         <slot name="buttons" :btnCfg="{...btnCfg}"></slot>
-        <q-btn v-for="btn in buttons" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
+        <q-btn :key="idx" v-for="(btn, idx) in buttons" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
             <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
     </div>
@@ -43,7 +43,9 @@ export default {
         },
         menuExempt: {
             type: Array,
-            default: ["expand"],
+            default(){
+                return ["expand"];
+            },
         },
         forceRedirect: { // always redirect to edit page(s) e.g. in case of standalone detail page
             type: Boolean,
@@ -51,7 +53,7 @@ export default {
         }
     },
     emits: ["edit", "detail", "tagEdit"],
-    setup(props, {emit, attrs}){
+    setup(props, {emit}){
         const {cfg, object, type, noExpand, extraActions, menu, menuExempt, forceRedirect} = toRefs(props);
         const btnCfg = computed(function(){
             switch(type.value){

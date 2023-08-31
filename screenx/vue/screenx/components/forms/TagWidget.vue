@@ -67,14 +67,14 @@ export default {
 
         const options = ref([]);
 
-        async function getTags(){
-            const resp = await axios.get(url.value, {
-                params: {
-                    model: model.value,
-                    pk: pk.value,
-                }
-            });
-        }
+        // async function getTags(){
+        //     const resp = await axios.get(url.value, {
+        //         params: {
+        //             model: model.value,
+        //             pk: pk.value,
+        //         }
+        //     });
+        // }
 
         urls("tags").then(u=>{
             url.value = u;

@@ -16,7 +16,7 @@
     import {urls} from "@screenx/core/utils";
 
     export default {
-        setup(props){
+        setup(){
             const email = ref("");
             const error = ref(null);
             const formEl = ref(null);

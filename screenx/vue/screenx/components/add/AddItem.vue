@@ -28,7 +28,7 @@ export default {
     props: ['label', 'fields'],
 
     setup(props, context) {
-        const object = reactive(props.fields.reduce(function(acc, cur, i) {
+        const object = reactive(props.fields.reduce(function(acc, cur) {
           acc[cur.name] = "";
           return acc;
         }, {}));

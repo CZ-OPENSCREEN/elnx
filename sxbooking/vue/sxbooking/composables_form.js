@@ -61,23 +61,25 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         for(const opt of fields.period.options){
             const match = parseMonthlyVals(opt.value)
             if(match){
-                const [eo, mod] = match;
+                const [, mod] = match;
                 switch(mod){
                     case undefined:
                         res.push({...opt, label: plabel(opt.value, dayVal)});
                         break;
-                    case "ord":
+                    case "ord": {
                         const ord = dayOrd(dayVal);
                         if(ord < 5){
                             res.push({...opt, label: plabel(opt.value, dayVal)});
                         }
                         break;
-                    case "last":
+                    }
+                    case "last": {
                         const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
                         if(dayVal.getMonth() != dcheck.getMonth()){
                             res.push({...opt, label: plabel(opt.value, dayVal)});
                         }
                         break;
+                    }
                 }   
             }
             else{
@@ -134,7 +136,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                     cancel: true,
                     persistent: true,
                     html: true,
-                }).onOk(data=>{
+                }).onOk(()=>{
                     _confirmBooking(repeating_val, true);
                 });
             }
@@ -217,7 +219,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         handleResponse(resp, repeating);
     }
 
-    function confirmRepating(title, all=true, reason=false){
+    function confirmRepating(title, all=true){
         const items = [
             {label: "Only this booking", value: "this"},
             {label: "This and following bookings", value: "follow"},
@@ -227,7 +229,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                 {label: "All bookings", value: "all"},
             );
         }
-        let prompt = null;
+        // let prompt = null;
         // if(reason){
         //     prompt = {
         //         model: "",
@@ -260,7 +262,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         }
         if(booking.value && data.value.repeat){
             const {date: bf, end: bt, period: bp, repetitions: brep} = booking.value;
-            const {booked_from, booked_to, duration, period: dp, repetitions: drep} = data.value;
+            const {booked_from, duration, period: dp, repetitions: drep} = data.value;
             const df = new Date(booked_from);
             const dt = new Date(df.getTime() + duration * 60 * 60 * 1000);
             let timeChange = false;
@@ -352,7 +354,9 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             const fr = new Date(data.value.booked_from);
             const to = new Date(val);
             data.value.duration = (to.getTime() - fr.getTime()) / (60 * 60 * 1000);
-        }catch(e){}
+        }catch(e){
+            console.log(e);
+        }
     }
 
     function syncEndTime(val){

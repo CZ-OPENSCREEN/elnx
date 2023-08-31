@@ -28,11 +28,7 @@
 </style>
 
 <script>
-import axios from "axios";
-import {Cookies} from "quasar";
-import qs from "qs";
-import {toRefs, ref, watch, computed, onMounted} from "vue";
-import BitSet from 'bitset';
+import {toRefs, ref, computed} from "vue";
 import StatPlot from "@screenx/core/components/browse/stats/StatPlot";
 import Histogram from "@screenx/core/components/browse/stats/Histogram";
 import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent";
@@ -149,7 +145,7 @@ export default {
         //     return {choices};
         // }
 
-        const expanded = ref(statFields.value.map(f=>false));
+        const expanded = ref(statFields.value.map(()=>false));
 
         const fields = [];
         for(const sf of statFields.value){
@@ -182,7 +178,7 @@ export default {
         }
 
         return {
-            filters, /*updateFilters, getFilter, getQueryIds, intersection, */ sActiveIds, sIds, expanded,
+            /*updateFilters, getFilter, getQueryIds, intersection, */ sActiveIds, sIds, expanded,
             fields: ref(fields),
         };
     },

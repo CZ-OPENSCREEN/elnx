@@ -32,7 +32,7 @@
 </template>
 
 <script>
-	import {DjangoForm, form} from "@maddogcz/djangoforms";
+	import {form} from "@maddogcz/djangoforms";
     import {ref, toRefs, watch} from "vue";
     import axios from "axios";
     import QRCode from "qrcode";
@@ -42,9 +42,6 @@
     const passwords = new Set(["passwd", "passwd_again"]);
     let initData;
     export default {
-        components: {
-            DjangoForm,
-        },
         props: ["form", "twofa"],
         setup(props){
             const {form: userForm} = toRefs(props);

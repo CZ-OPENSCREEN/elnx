@@ -58,7 +58,7 @@ use([
 ])
 
 
-import {ref, toRefs, onMounted, computed} from "vue";
+import {ref, toRefs, computed} from "vue";
 import axios from "axios";
 
 export default {
@@ -67,7 +67,7 @@ export default {
     components: {ECharts},
     setup(props) {
 
-        const {stat, activeSet, cfg, allSet, ids} = toRefs(props);
+        const {stat, activeSet, ids} = toRefs(props);
         const expanded = ref(false);
         const loaded = ref(false);
         const data = ref([]);

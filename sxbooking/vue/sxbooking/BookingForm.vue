@@ -17,16 +17,16 @@
                 </div>
                 <date-time-input
                     :readonly="readonly" v-bind="fields.booked_from"
-                    @update:model-value="BFChanged" :time="!data.whole_day"
-                    :name="`${data.whole_day ? 'd' : ''}booked_from`"
+                    @update:model-value="BFChanged" :time="!formData.whole_day"
+                    :name="`${formData.whole_day ? 'd' : ''}booked_from`"
                 />
                 <date-time-input
                     @update:model-value="updateEndTime" :readonly="readonly" :date-props="{options: dateLimit}"
-                    v-if="useEndDate" v-bind="fields.booked_to" :time="!data.whole_day"
-                    :name="`${data.whole_day ? 'd' : ''}booked_to`"
+                    v-if="useEndDate" v-bind="fields.booked_to" :time="!formData.whole_day"
+                    :name="`${formData.whole_day ? 'd' : ''}booked_to`"
                 >
                     <template #after v-if="!readonly">
-                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!data.whole_day">
+                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!formData.whole_day">
                             <q-tooltip>Switch duration / end date</q-tooltip>
                         </q-btn>
                     </template>
@@ -49,21 +49,21 @@
                 <slot name="afterTime" v-bind="slotAttrs">
                     
                 </slot>
-                <div v-if="data.type != 'failure' && !noRepeat">
+                <div v-if="formData.type != 'failure' && !noRepeat">
                     <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
-                    <div v-if="data.repeat">
+                    <div v-if="formData.repeat">
                         <q-select :readonly="readonly" v-bind="{...fields.period, options: periodOptions}"></q-select>
                         <div class="flex">
                             <div class="q-mt-md"><b>End</b></div>
                             <q-toggle :disable="readonly" v-bind="fields.endless"></q-toggle>
                             <q-input :readonly="readonly" :disable="fields.endless.modelValue" type="number" v-bind="fields.repetitions" class="q-ml-md col-grow">
-                                <template #after v-if="data.clashes && data.clashes.length">
+                                <template #after v-if="formData.clashes && formData.clashes.length">
                                     <q-btn flat icon="fa fa-list-alt">
                                         <q-popup-proxy>
                                             <q-card>
                                                 <q-card-section>
                                                     <q-list dense>
-                                                        <q-item v-for="[d, date] in data.clashes">
+                                                        <q-item v-for="[d, date] in formData.clashes" :key="`${d}-${date}`">
                                                             <q-item-section>{{d}} on {{new Date(date).toLocaleString()}}</q-item-section>
                                                         </q-item>
                                                     </q-list>
@@ -81,7 +81,7 @@
                     
                 </slot>
                 <div class="flex justify-between q-mt-lg">
-                    <div v-if="data.type == 'request' && permissions.approve && booking">
+                    <div v-if="formData.type == 'request' && permissions.approve && booking">
                         <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
                             <q-tooltip>Approve</q-tooltip>
                         </q-btn>
@@ -93,8 +93,8 @@
                     <div v-if="!readonly">
                         <q-btn label="Delete booking" color="secondary" @click="deleteEvent(booking.id)" v-if="booking" class="q-mr-md" />
                         <q-btn
-                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingTypes[data.type].label}`"
-                            :color="bookingTypes[data.type].color" :loading="submitLoading"
+                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingTypes[formData.type].label}`"
+                            :color="bookingTypes[formData.type].color" :loading="submitLoading"
                         />
                         <slot name="actions" v-bind="slotAttrs"></slot>
                     </div>
@@ -108,7 +108,7 @@
 </template>
 
 <script>
-    import {toRefs, ref, watch, computed, nextTick} from "vue";
+    import {toRefs, ref, computed, nextTick} from "vue";
 
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -164,7 +164,7 @@
 
             const bookingFormEl = ref(null);
             const {
-                data, errors, fieldsCfg, confirmRepating, confirmBooking,
+                data, errors, confirmRepating, confirmBooking,
                 periodOptions, submitLoading, fields, dateLimit, deleteEvent,
                 syncDuration, syncEndTime, approve, updateEndTime
             } = formHandle(bookingForm, date, initData, booking, readonly, bookingFormEl, urlName, emit);
@@ -191,7 +191,7 @@
             }
 
             return {
-                data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
+                formData: data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
                 confirmRepating, confirmBooking, periodOptions, duration, useEndDate, dateLimit, deleteEvent,
                 syncDuration, syncEndTime, BFChanged, approve, updateEndTime,
             };

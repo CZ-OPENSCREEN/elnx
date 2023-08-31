@@ -23,7 +23,6 @@
 </template>
 
 <script type="text/javascript">
-import axios from "axios";
 import LazySelect from "@screenx/core/components/LazySelect";
 
 export default {

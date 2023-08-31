@@ -1,13 +1,13 @@
-import {computed, watch} from "vue";
+import {computed} from "vue";
 import {date} from "quasar";
 
 import {hasKey, keySort} from "@screenx/core/utils";
 
-import {getStackMap, ddfmt, getWeeks, getMonday} from "./composables_booking";
+import {getStackMap, ddfmt, getWeeks} from "./composables_booking";
 
 
 export function dayOrd(date){
-    return Math.floor((date.getDate() - 1) / 7) + 1;;
+    return Math.floor((date.getDate() - 1) / 7) + 1;
 }
 
 export function parseMonthlyVals(val){
@@ -117,7 +117,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         }
         evts.sort(keySort(x=>x.date));
         return getStackMap(evts);
-    };
+    }
 
     const stackMap = computed(function(){
 
@@ -141,7 +141,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
             const evt = id2booking.value[mdb];
             const [start, end] = roundedRange(evt);
             const diff = date.getDateDiff(end, start, "days");
-            let i = 0
+            // let i = 0
             for(let i=0; i<=diff; i++){
                 const d = date.addToDate(start, {days: i});
                 const key = date.formatDate(d, ddfmt);
@@ -202,9 +202,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         return date.formatDate(new Date(currentDay.value), "MMMM YYYY");
     });
 
-    function dateLimit(date){
-        return date.replaceAll("/", "-") > bookingData.value.booked_from;
-    }
+    // function dateLimit(date){
+    //     return date.replaceAll("/", "-") > bookingData.value.booked_from;
+    // }
 
     function monthDayResources(timestamp){
         const res = [];
@@ -239,7 +239,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         return res;
     }
 
-    function monthWeekResources(week, weekdays){
+    function monthWeekResources(week){
         const w = week[0].date;
         const bookings = bookingsWeek.value[w];
         if(Object.keys(resourceMap.value).length == 0){

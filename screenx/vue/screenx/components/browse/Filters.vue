@@ -64,7 +64,7 @@
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref, watch} from "vue";
+    import {ref} from "vue";
 
     import structureCfg from "/config/structure";
 
@@ -169,7 +169,6 @@
                 return res;
             },
             async filterFn(val, update){
-                let res;
                 if(this.filterSelect){
                     this.filterOptions = await this.filterSelect(val, this.filterList, this.filterDefault);
                 }

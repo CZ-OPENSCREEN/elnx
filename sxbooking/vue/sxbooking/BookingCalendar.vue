@@ -44,7 +44,7 @@
                     
                     <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 17 + 4}px`}">
                         <q-chip
-                            v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)"
+                            v-for="{booking, resource, mine, color} in monthDayResources(timestamp)" :key="booking.id"
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
                             @click="modifyEvent(booking)" clickable
                         >
@@ -63,6 +63,7 @@
                             dense class="week-chip absolute" text-color="white" :style="style"
                             v-bind="{...props, ...dragProps(booking, resource, week[0].date)}"
                             v-for="{style, props, booking, resource, mine, color} in monthWeekResources(week, weekdays)"
+                            :key="`${week[0].date}-${booking.id}`"
                             @click="modifyEvent(booking)" clickable
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
@@ -247,8 +248,8 @@
 
 
 <script>
-    import {ref, computed, toRefs, watch} from "vue";
-    import {debounce, date, colors} from "quasar";
+    import {ref, toRefs, watch} from "vue";
+    import {debounce, colors} from "quasar";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import draggableDialog from "@screenx/core/composables/draggableDialog";
@@ -273,7 +274,7 @@
             const currentDay = ref(initDay.value || today());
 
             const {
-                resources, urlsPromise, goToday, goNext, goPrev
+                resources, goToday, goNext, goPrev
             } = common(calendar, urlName);
 
             const {
@@ -290,8 +291,8 @@
             // const fields = fieldsCfg();
 
             const {
-                dayResources, monthLabel, experimentPrefilter, dateLimit, monthDayResources, monthWeekResources,
-                projectSort, durationTooltip, repTooltip, periodOptions, getDayClass, dayPadding
+                dayResources, monthLabel, monthDayResources, monthWeekResources,
+                durationTooltip, repTooltip, getDayClass, dayPadding
             } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes);
 
             // if(initDay.value){

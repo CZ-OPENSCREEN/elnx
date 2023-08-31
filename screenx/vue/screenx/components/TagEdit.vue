@@ -24,13 +24,10 @@
 
 
 <script>
-import TagWidget from "./forms/TagWidget";
-import TagEditDialog from "./TagEditDialog";
-import DialogHeader from "@screenx/core/components/DialogHeader";
-import {urls} from "@screenx/core/utils";
+import TagEditDialog from "@screenx/core/components/TagEditDialog";
 
 export default {
-    components: {TagWidget, DialogHeader, TagEditDialog},
+    components: {TagEditDialog},
     props: ["model", "pk"],
     emits: ["update:tags"],
     data(){

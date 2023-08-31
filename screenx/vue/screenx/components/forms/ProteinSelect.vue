@@ -86,7 +86,7 @@
             }
         },
         methods: {
-            async createValue(val, done){
+            async createValue(val){
                 const accessions = [];
                 const toSearch = [];
                 for(const acc of val.split(/[, ]+/)){

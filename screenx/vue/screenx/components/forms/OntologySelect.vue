@@ -147,7 +147,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, toRefs, computed, nextTick} from "vue";
+    import {ref, toRefs, computed} from "vue";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
     import {onotlogySearch} from "./composables";
@@ -315,7 +315,7 @@
             async updateTicked(target){
                 const tset = new Set(target);
                 const res = [];
-                const add = [];
+                // const add = [];
                 for(const v of this.modelValue){
                     if(tset.has(v.value) || v.custom){
                         res.push(v);

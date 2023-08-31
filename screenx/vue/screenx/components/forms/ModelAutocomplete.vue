@@ -1,11 +1,21 @@
 <template>
     <q-select
         @filter="filterFn"
-        :options="eoptions"
-        use-input
-        :placeholder="$attrs.modelValue ?  '' : `Search ${$attrs.label}`"
+        :options="eoptions" use-input :model-value="modelValue" @update:model-value="updateModelValue"
+
+        :placeholder="modelValue ?  '' : `Search ${$attrs.label}`"
         options-selected-class="text-accent"
+        v-observe-visibility="{
+            callback: visibilityChanged, once: true
+        }"
     >
+        <template #no-option v-if="typeHint">
+            <q-item>
+                <q-item-section>
+                    Start typing...
+                </q-item-section>
+            </q-item>
+        </template>
         <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
             <slot :name="slotName" v-bind="scope || {}"/>
         </template>
@@ -14,7 +24,7 @@
 
 <script>
     import {modelAutocomplete} from "@screenx/core/composables/autocomplete";
-    import {toRefs, watch, ref} from "vue";
+    import {toRefs, watch, ref, computed} from "vue";
     // import axios from "axios";
 
     export default {
@@ -40,117 +50,142 @@
             keepObject: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            modelValue:{},
+            "onUpdate:modelValue": Function,
         },
-        setup(props){
-            const {model, url, disableLocalOptions, prefilter, orderBy, processOptions, autocompleteExtra, keepObject} = toRefs(props);
+        setup(props, {attrs}){
             const {
-                options, filter, optionsLocal, refreshLocalOptions, filterServer
+                model, url, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend,
+                autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue,
+            } = toRefs(props);
+            const visible = ref(false);
+            const {
+                options, filter, optionsLocal, refreshLocalOptions, filterServer, init
             } = modelAutocomplete(
-                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra
+                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra, visible
             );
 
             watch(prefilter, function(){
                 refreshLocalOptions();
             }, {deep: true});
 
-            return {
-                options, filter, optionsLocal, refreshLocalOptions, filterServer
-            }
-        },
-        computed: {
-            eoptions(){
-                return this.processOptions([...(this.optionsExtend || []), ...this.options]);
-            }
-        },
-        methods: {
-            async filterFn(val, update, abort){
-                if(this.optionsLocal === false && val.length < 1){
-                    abort();
+
+            const typeHint = ref(false);
+            const eoptions = computed(function(){
+                const eo = typeHint.value ? [] : optionsExtend.value;
+                return processOptions.value([...(eo || []), ...options.value]);
+            });
+
+
+            async function filterFn(val, update){
+                if(!init.value){
+                    await refreshLocalOptions();
+                }
+                if(optionsLocal.value === false && val.length < 1){
+                    typeHint.value = true;
+                    options.value = [];
+                    update();
                     return;
                 }
-                await this.filter(val);
+                typeHint.value = false;
+                await filter(val);
                 update();
             }
-        },
-        async mounted(){
-            // if we got values set, map it to options
-            // handle both single a multi select
-            let val = this.$attrs.modelValue;
-            const update = this.$attrs["onUpdate:modelValue"];
-            if(update){
-                const multiple = this.$attrs.multiple || false;
-                
-                // to unify, we always work with list
-                if(val === undefined || val === null){
-                    val = [];
-                }
-                else if(val.constructor !== Array){
-                    val = [val];
-                }
 
-                val = val.map(v=>{
-                    if(v && v.constructor === Object){
-                        return v[this.$attrs.optionValue || 'value'];
+            async function mapValue(){
+                const update = updateModelValue.value;
+                let val = modelValue.value;
+                if(update){
+                    const multiple = attrs.multiple || false;
+                    
+                    // to unify, we always work with list
+                    if(val === undefined || val === null){
+                        val = [];
                     }
-                    return v;
-                });
+                    else if(val.constructor !== Array){
+                        val = [val];
+                    }
 
-                // make value mapping
-                const valMap = {};
-                for(const v of val){
-                    valMap[v] = null;
-                }
+                    val = val.map(v=>{
+                        if(v && v.constructor === Object){
+                            return v[attrs.optionValue || 'value'];
+                        }
+                        return v;
+                    });
 
-                // first try to map from local option (mostly because of empty values from extended options)
-                for(const vk of Object.keys(valMap)){
-                    for(const o of this.eoptions){
-                        if(o.value == vk){
-                            valMap[vk] = o;
+                    // make value mapping
+                    const valMap = {};
+                    for(const v of val){
+                        valMap[v] = null;
+                    }
+
+                    // first try to map from local option (mostly because of empty values from extended options)
+                    for(const vk of Object.keys(valMap)){
+                        for(const o of eoptions.value){
+                            if(o.value == vk){
+                                valMap[vk] = o;
+                            }
                         }
                     }
-                }
 
-                // query server for the rest
-                const unmapped = Object.keys(valMap).filter((k)=>(valMap[k]===null && k != "" &&!isNaN(Number(k))));
-                if(unmapped.length){
-                    // const res = (await axios.get(this.url, {
-                    //     params: {
-                    //         model: this.model,
-                    //         pk: unmapped,
-                    //     }
-                    // })).data.results;
-                    const res = (await this.filterServer(unmapped)).results;
-                    for(const r of res){
-                        const opt = {
-                            value: r.pk,
-                            label: r._label,
-                        };
-                        if(this.keepObject){
-                            opt.object = r
+                    // query server for the rest
+                    const unmapped = Object.keys(valMap).filter((k)=>(valMap[k]===null && k != "" &&!isNaN(Number(k))));
+                    if(unmapped.length){
+                        if(!init.value){
+                            await refreshLocalOptions();
                         }
-                        valMap[r.pk] = opt;
+                        // const res = (await axios.get(this.url, {
+                        //     params: {
+                        //         model: this.model,
+                        //         pk: unmapped,
+                        //     }
+                        // })).data.results;
+                        const res = (await filterServer(unmapped)).results;
+                        for(const r of res){
+                            const opt = {
+                                value: r.pk,
+                                label: r._label,
+                            };
+                            if(keepObject.value){
+                                opt.object = r
+                            }
+                            valMap[r.pk] = opt;
+                        }
                     }
-                }
-                const mapped = [];
-                for(const v of val){
-                    const mval = valMap[v];
-                    if(mval){
-                        mapped.push(mval);
+                    const mapped = [];
+                    for(const v of val){
+                        const mval = valMap[v];
+                        if(mval){
+                            mapped.push(mval);
+                        }
                     }
-                }
-                if(multiple){
-                    update(mapped);
-                }
-                else{
-                    if(mapped.length){
-                        update(mapped[0]);
+
+                    if(multiple){
+                        update(mapped);
                     }
                     else{
-                        update(null);
+                        if(mapped.length){
+                            update(mapped[0]);
+                        }
+                        else{
+                            update(null);
+                        }
                     }
                 }
             }
-        }
+
+            function visibilityChanged(val){
+                if(val){
+                    visible.value = true;
+                    mapValue();
+                }
+            }
+
+            return {
+                options, filter, optionsLocal, refreshLocalOptions, filterServer, visibilityChanged,
+                eoptions, filterFn, updateModelValue, typeHint
+            }
+        },
     }
 </script>

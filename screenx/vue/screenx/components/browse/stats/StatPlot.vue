@@ -58,11 +58,8 @@ use([
 ])
 
 
-import {ref, toRefs, onMounted, computed} from "vue";
+import {ref, toRefs, computed} from "vue";
 import axios from "axios";
-import qs from "qs";
-import {Cookies} from "quasar";
-import BitSet from "bitset";
 import {urls} from "@screenx/core/utils";
 
 export default {
@@ -71,7 +68,7 @@ export default {
     components: {ECharts},
     setup(props) {
 
-        const {stat, activeSet, cfg, allSet, ids} = toRefs(props);
+        const {stat, activeSet, cfg} = toRefs(props);
         const activeESet = computed(function(){
             return new ESet([...activeSet.value]);
         })

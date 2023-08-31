@@ -5,7 +5,7 @@
                 <q-icon name="fas fa-circle" color="accent" class="q-mr-sm"></q-icon> {{ date }}
             </div>
             <div class="event-list" v-if="!isNarrow">
-                <div v-for="i in 24" class="time-header fs-07">{{i - 1}}:00</div>
+                <div :key="i" v-for="i in 24" class="time-header fs-07">{{i - 1}}:00</div>
             </div>
         </div>
         <div
@@ -21,7 +21,7 @@
             <div class="event-list">
                 <template v-if="!isNarrow">
                     <div
-                        v-for="i in 24" class="time-placeholder"
+                        v-for="i in 24" class="time-placeholder" :key="i"
                         @click="$emit(
                             'clickTime',
                             {

@@ -1,5 +1,5 @@
-import {watch, ref, computed, nextTick, onMounted, onUnmounted} from "vue";
-import {Notify, Cookies, Dialog, date} from "quasar";
+import {watch, ref, computed, onMounted, onUnmounted} from "vue";
+import {Notify, date} from "quasar";
 import axios from "axios";
 // import DateFormat from "date-format";
 
@@ -38,8 +38,8 @@ export function getStackMap(events){
         for(const [st, evts] of smap){
             let clash = false
             for(const pevt of evts){
-                const [start, end] = getStartEnd(evt);
-                const [pstart, pend] = getStartEnd(pevt);
+                const [start,] = getStartEnd(evt);
+                const [,pend] = getStartEnd(pevt);
                 if(pend > start){
                     clash = true;
                     break;
@@ -75,7 +75,7 @@ export function getWeeks(month){
     // const dow = date.getDayOfWeek(fdom);
     const monday = getMonday(fdom);
     const weeks = [monday];
-    while(true){
+    for(;;){
         const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
         weeks.push(nextMonday);
         if(nextMonday.getMonth() > monthNum){
@@ -88,7 +88,7 @@ export function getWeeks(month){
 
 export function common(calendar, urlName){
     const resources = ref([]);
-    const dayEvents = ref([]);
+    // const dayEvents = ref([]);
 
     urls(`${urlName.value}-resources`).then(url=>{
         axios.get(url).then(({data})=>{
@@ -153,7 +153,7 @@ export function month( modelValue, initDay, urlName){
         if(!monthCahnged && !forceCheck){
             return;
         }
-        const _lastBooking = lastBooking;
+        // const _lastBooking = lastBooking;
         lastBooking = new Date(month);
         lastRefresh = new Date();
         const resp = (await axios.get(actionUrl.value, {
@@ -176,7 +176,7 @@ export function month( modelValue, initDay, urlName){
         const dow = date.getDayOfWeek(fdom);
         const monday = date.subtractFromDate(fdom, {days: dow - 1});
         const weeks = [monday];
-        while(true){
+        for(;;){
             const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
             weeks.push(nextMonday);
             if(nextMonday.getMonth() > monthNum){
@@ -225,12 +225,12 @@ export function month( modelValue, initDay, urlName){
                     if(days.length > 1 || rb.whole_day){
                         const start = new Date(`${days[0]} 00:00`);
                         const end = new Date(`${days[days.length - 1]} 00:00`);
-                        for(const day of days){
-                            // if(!hasKey(dayPadding.value, day)){
-                            //     dayPadding.value[day] = 0;
-                            // }
-                            // dayPadding.value[day]++;
-                        }
+                        // for(const day of days){
+                        //     // if(!hasKey(dayPadding.value, day)){
+                        //     //     dayPadding.value[day] = 0;
+                        //     // }
+                        //     // dayPadding.value[day]++;
+                        // }
 
                         for(let wi = 0; wi < weeks.length - 1; wi++){
                             const week = weeks[wi];
@@ -356,7 +356,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     const actionUrl = ref(""), actionIdUrl = ref("");
 
-    const urlsPromise = urls([`${urlName.value}-actions`, [`${urlName.value}-actions`, ["0000"]]]).then(([u, uid])=>{
+    urls([`${urlName.value}-actions`, [`${urlName.value}-actions`, ["0000"]]]).then(([u, uid])=>{
         actionUrl.value = u;
         actionIdUrl.value = uid;
     });
@@ -492,43 +492,43 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         evt.dataTransfer.effectAllowed = 'move';
     }
 
-    function onDragEnd(evt){
+    function onDragEnd(){
         dragging.value = false;
     }
 
-    function onDragEnter(e, i){
+    function onDragEnter(e){
         e.preventDefault();
         return true;
     }
 
-    function onDragOver(e, i){
+    function onDragOver(e){
         e.preventDefault();
         return true;
     }
 
-    function moveCopyEvent(){
-        const event = {...moveEvent.value.event};
-        const date = new Date(event.date.getTime());
-        const {year, day, month} = moveTimestamp.value;
-        date.setFullYear(year);
-        date.setMonth(month - 1);
-        date.setDate(day);
-        event.date = date;
+    // function moveCopyEvent(){
+    //     const event = {...moveEvent.value.event};
+    //     const date = new Date(event.date.getTime());
+    //     const {year, day, month} = moveTimestamp.value;
+    //     date.setFullYear(year);
+    //     date.setMonth(month - 1);
+    //     date.setDate(day);
+    //     event.date = date;
 
-        return {...moveEvent.value, event};
+    //     return {...moveEvent.value, event};
 
-    }
+    // }
 
     function timeShift(evt){
-        let bf, duration;
+        let bf;
         if(evt.whole_day){
             bf = new Date(`${evt.date} 00:00`);
-            const bt = new Date(`${evt.end} 00:00`);
-            duration = (bt - bf) / (1000 * 60 * 60);
+            // const bt = new Date(`${evt.end} 00:00`);
+            // duration = (bt - bf) / (1000 * 60 * 60);
         }
         else{
             bf = new Date(evt.date.getTime());
-            duration = evt.duration;
+            // duration = evt.duration;
         }
         const {year, day, month} = moveTimestamp.value;
         bf.setFullYear(year);

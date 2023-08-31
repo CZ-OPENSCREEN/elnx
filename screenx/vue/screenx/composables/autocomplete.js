@@ -8,11 +8,12 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
     const options = ref([]);
     const overflow = ref(false);
     const totalCount = ref(0);
+    const init = ref(false);
 
     async function refreshLocalOptions(force=true){
         if(force || optionsLocal.value === null){
             const resOpts = [];
-            axios.get(url.value || await urls("model-autocomplete"), {
+            const req = await axios.get(url.value || await urls("model-autocomplete"), {
                 params: {
                     model: model.value,
                     q: "__GET__",
@@ -20,31 +21,33 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
                     order_by: orderBy && orderBy.value ? orderBy.value : null,
                     ...(extraParams ? extraParams.value : {})
                 }
-            }).then((req)=>{
-                const res = req.data.results;
-
-                if(res){
-                    for(const obj of res){
-                        const opt = {
-                            label: obj._label,
-                            value: obj.pk,
-                        };
-                        if(keepObject.value){
-                            opt.object = obj;
-                        }
-                        resOpts.push(opt);
-                    }
-                    optionsLocal.value = resOpts;
-                    options.value = [...optionsLocal.value];
-                }
-                else{
-                    optionsLocal.value = false;
-                }
             });
+            
+            const res = req.data.results;
+
+            if(res){
+                for(const obj of res){
+                    const opt = {
+                        label: obj._label,
+                        value: obj.pk,
+                    };
+                    if(keepObject.value){
+                        opt.object = obj;
+                    }
+                    resOpts.push(opt);
+                }
+                optionsLocal.value = resOpts;
+                options.value = [...optionsLocal.value];
+            }
+            else{
+                optionsLocal.value = false;
+            }
+            init.value = true;
         }
+
     }
 
-    refreshLocalOptions(false);
+    // refreshLocalOptions(false);
 
     function filterLocal(query){
         if(query){
@@ -115,8 +118,14 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
         }
     }
 
+    // function focus(){
+    //     if(!init.value){
+    //         console.log("focus");
+    //     }
+    // }
+
     return {
-        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions, filterServer
+        options, filter, overflow, totalCount, optionsLocal, refreshLocalOptions, filterServer, init
     }
 
 }

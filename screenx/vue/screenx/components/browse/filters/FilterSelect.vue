@@ -65,12 +65,13 @@
                 choices = ref(ch);
             }
             const {
-                options, filter: filterOpts, overflow, totalCount, optionsLocal
+                options, filter: filterOpts, overflow, totalCount, optionsLocal, refreshLocalOptions
             } = modelAutocomplete(
                 ref(filter.value.model),
                 ref(filter.value.modelAutocomplete),
                 choices
             );
+            refreshLocalOptions();
             return {
                 select: ref(null),
                 options, filterOpts, overflow, totalCount, optionsLocal
