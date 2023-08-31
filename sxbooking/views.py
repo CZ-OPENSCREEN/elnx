@@ -148,19 +148,13 @@ class BookingViewBase(ScreenxView):
                     booked_from__lt=tz.localize(to),
                     booked_to__gt=tz.localize(fr),
                 )
-                | model.object.filter(
+                | model.objects.filter(
                     dbooked_from__lte=to,
                     dbooked_to__gte=fr
                 )
             )
         ).select_related().order_by("-booked_from", "-dbooked_from"):
             res.append(db.as_json(True, False))
-
-        #  DeviceBooking.objects.filter(
-        #     user=req.user,
-        #     booked_from__lt=tz.localize(to),
-        #     booked_to__gt=tz.localize(fr),
-        # ).select_related().order_by("-booked_from"):
 
         return JsonResponse({"bookings": res})
 
