@@ -42,12 +42,16 @@
                 label="Password"
             ></q-input>
         </div>
-        <div class="q-mt-md">
+        <div class="q-mt-md flex justify-between">
             <q-btn
                 v-bind="loginButton"
                 :loading="loading"
             >
             </q-btn>
+            <q-btn
+                color="secondary" label="Forgot password" icon-right="fa fa-question-circle" v-if="reset" :href="resetHref"
+                type="a"
+            />
         </div>
     </q-form>
 </template>
@@ -62,7 +66,13 @@
 
     export default {
         emits: ["persistence"],
-        props: ["defaultRedirect"],
+        props: {
+            defaultRedirect: String,
+            reset: {
+                type: Boolean,
+                default: true
+            },
+        },
         data(){
             return {
                 name: "",
@@ -81,8 +91,12 @@
             }
         },
         setup(){
+            const resetHref = ref("");
+            urls("reset-password").then(u=>{
+                resetHref.value = u;
+            });
             return {
-                otpField: ref(null),
+                otpField: ref(null), resetHref,
             }
         },
         methods: {

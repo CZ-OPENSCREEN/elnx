@@ -9,10 +9,14 @@ from django.http import JsonResponse, HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
 from django.conf import settings
-from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
-from django_registration.exceptions import ActivationError
-from django.contrib.auth.forms import UserCreationForm
+from django.core import signing
 from django.core.mail import send_mail
+from django.core.exceptions import ValidationError
+from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.forms import UserCreationForm
+
+from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
@@ -22,6 +26,7 @@ from .base import ScreenxView
 
 
 User = get_user_model()
+REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 
 class Login(ScreenxView):
@@ -278,6 +283,83 @@ class ScreenxInviteView(ScreenxView):
                 "status": True,
                 "count": len(mail_set),
             })
+
+
+class ScreenxPasswordResetView(ScreenxView):
+
+    app = "simpleForm"
+
+    def init_data(self):
+        ret = super().init_data()
+        ret["resetKey"] = self.key
+        ret["component"] = "passwordReset"
+        ret["label"] = "Reset password"
+        return ret
+
+    def get(self, req, key=None):
+        self.key = key
+        if req.user.is_authenticated:
+            return HttpResponseRedirect("/")
+        return super().get(req)
+
+    def post(self, req, key=None):
+        if key is None:
+            email = req.POST["email"]
+            try:
+                user = User.objects.get(email=email)
+                key = signing.dumps(obj=user.get_username(), salt=REGISTRATION_SALT)
+                lnk = req.build_absolute_uri(reverse('reset-password-key', args=[key]))
+                send_mail(
+                    f"{settings.SITE_TITLE} password reset",
+                    f"You can reset your password to {settings.SITE_TITLE} by clicking this link: "
+                    f"{lnk}\n\n"
+                    f"Link will be valid for 15 minutes",
+                    settings.DEFAULT_FROM_EMAIL, [email]
+                )
+                return JsonResponse({"status": True})
+
+            except User.DoesNotExist:
+                return JsonResponse({
+                    "status": False,
+                    "error": "User with this e-mail does not exist"
+                })
+        else:
+            error = None
+            password = req.POST.get("password")
+            password_again = req.POST.get("password_again")
+            try:
+                username = signing.loads(
+                    key,
+                    salt=REGISTRATION_SALT,
+                    max_age=15 * 60,
+                )
+                try:
+                    user = User.objects.get(username=username)
+                    if not user.is_active:
+                        error = "This user account is disabled"
+                    elif password != password_again:
+                        error = "Passwords must match"
+                    else:
+                        validate_password(password)
+                        user.set_password(password)
+                        user.save()
+
+                except User.DoesNotExist:
+                    error = "Ths user no longer exist"
+                except ValidationError as ve:
+                    error = "  ".join(ve.messages)
+            except signing.SignatureExpired:
+                error = "Reset key is expired"
+            except signing.BadSignature:
+                error = "Password reset key is not valid"
+            if error:
+                return JsonResponse({
+                    "status": False, "error": error
+                })
+            else:
+                return JsonResponse({
+                    "status": True, "redirect": reverse("login")
+                })
 
 
 def session_expiration(req):
