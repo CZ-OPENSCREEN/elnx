@@ -125,7 +125,10 @@ class ProfileUpdate(ScreenxView):
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(settings, "TWOFA_DISABLED", False),
-            "deviceBooking": user_view_permission(user, name="device-calendar"),
+            "deviceBooking": (
+                getattr(settings, "DEVICE_BOOKING", False)
+                and user_view_permission(user, name="device-calendar")
+            ),
         }
         return ret
 
