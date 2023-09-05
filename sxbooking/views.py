@@ -10,6 +10,7 @@ from django.http import (
     JsonResponse, HttpResponseBadRequest, HttpResponseRedirect,
     HttpResponseForbidden, HttpResponseNotFound
 )
+from django.apps import apps
 from django.utils import timezone, functional
 from django.utils.datastructures import MultiValueDict
 from django.core import signing
@@ -19,9 +20,11 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
 from django.conf import settings
 from django.template.loader import render_to_string
-from django.urls import path
+# from django.urls import path
 
 from django.utils.safestring import mark_safe
+
+from django_utils.urls import path
 
 from screenx.base import ScreenxView
 
@@ -160,9 +163,13 @@ class BookingViewBase(ScreenxView):
 
     @classmethod
     def get_urls(cls):
+        app_name = apps.get_containing_app_config(cls.__module__).name
+        model = cls.form._meta.model
+        # print(f"{app_name}.view_{model._meta.model_name}")
         return [
             path(
-                "", cls.as_view(), name=f"{cls.url_name}-calendar"
+                "", cls.as_view(), name=f"{cls.url_name}-calendar",
+                perm=f"{app_name}.view_{model._meta.model_name}"
             ),
             path("resources", cls._get_resources, name=f"{cls.url_name}-resources"),
             path("actions", cls.actions.as_view(), name=f"{cls.url_name}-actions"),

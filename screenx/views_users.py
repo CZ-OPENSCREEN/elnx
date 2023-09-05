@@ -20,6 +20,7 @@ from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
+from django_utils.urls import user_view_permission
 
 from . import forms, models as screenx_models
 from .base import ScreenxView
@@ -123,7 +124,8 @@ class ProfileUpdate(ScreenxView):
         ret = {
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
-            "twofa": not getattr(settings, "TWOFA_DISABLED", False)
+            "twofa": not getattr(settings, "TWOFA_DISABLED", False),
+            "deviceBooking": user_view_permission(user, name="device-calendar"),
         }
         return ret
 
