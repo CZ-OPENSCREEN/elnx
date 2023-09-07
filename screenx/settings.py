@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
+    'screenx.absence',
     'ontology',
     'rest_framework',
     'django_filters',

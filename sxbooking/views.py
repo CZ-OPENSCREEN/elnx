@@ -117,6 +117,8 @@ class BookingViewBase(ScreenxView):
 
         day = self.request.GET.get("day")
         event = self.request.GET.get("event")
+        ret["rejected"] = bool(self.request.GET.get("rejected"))
+
         # month = self.request.GET.get("month")
         if day:
             ret["initDay"] = day
@@ -407,6 +409,9 @@ class BookingActionsBase(View):
             "message": "Booking created",
         })
 
+    def booking_changed(self, type, forms, objs):
+        pass
+
     # @utils.BookingSecurity(edit=True)
     def put(self, req, booking_id, *args, **kwargs):
         data = parse_request_data(req)
@@ -429,7 +434,10 @@ class BookingActionsBase(View):
                         "passable_clashes": form.passable_clash,
                         "clash_approve_needed": clash_approve_needed,
                     })
-                form.save()
+                obj = form.save()
+                self.booking_changed(
+                    obj.BookingTypes(obj.type), [form], [obj, *form.repeat_objects]
+                )
                 return JsonResponse({
                     "status": True,
                     "message": "Booking modified",
@@ -444,6 +452,9 @@ class BookingActionsBase(View):
                 "status": False,
                 "message": f"Boking ID ${booking_id} does not exist"
             })
+
+    def booking_deleted(self, type, forms, objects):
+        pass
 
     # @utils.BookingSecurity(edit=True)
     def delete(self, req, booking_id, booking, *args, **kwargs):
@@ -504,6 +515,11 @@ class BookingActionsBase(View):
                     booking.save()
             else:
                 booking.parent.delete()
+
+        self.booking_deleted(
+            booking.BookingTypes(booking.type),
+            booking
+        )
         created_field.auto_now = True
         return JsonResponse({
             "status": True,
@@ -546,6 +562,7 @@ class BookingActionsBase(View):
                 "to": booking.dbooked_to if booking.whole_day else booking.booked_to,
             },
             "booking": booking,
+            "booking_type": booking.BookingTypes(booking.type),
             "link": link,
             "link_event": link_event,
             "html": False,

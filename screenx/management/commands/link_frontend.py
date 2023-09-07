@@ -46,16 +46,17 @@ class Command(BaseCommand):
     def link_local(self, d):
         fe_apps = {}
         for name, cfg in apps.app_configs.items():
-            pkg_path = os.path.join(cfg.path, "vue", name, "package.json")
-            if os.path.exists(pkg_path):
-                with open(pkg_path) as of:
+            pkg_path = os.path.join(cfg.path, "vue", name)
+            pkg_file = os.path.join(pkg_path, "package.json")
+            if os.path.exists(pkg_file):
+                with open(pkg_file) as of:
                     try:
                         pkg = json.load(of)
                     except Exception:
                         of.seek(0)
                         print(of.read())
                         raise
-                    fe_apps[pkg["name"]] = cfg
+                    fe_apps[pkg["name"]] = pkg_path
             # if os.path.exists(os.path.join(cfg.path, "vue", name)):
             #     if name == "screenx":
             #         name = "core"
@@ -76,10 +77,12 @@ class Command(BaseCommand):
                 print(f"{rm_app} unlinked")
 
             for i_app in fe_apps_keys - scr_apps:
-                app = fe_apps[i_app]
+                # app = fe_apps[i_app]
+                pkg_path = fe_apps[i_app]
 
                 subprocess.run(
-                    ["npm", "install", os.path.join(app.path, "vue", app.name)],
+                    ['npm', 'install', pkg_path],
+                    # ["npm", "install", os.path.join(app.path, "vue", app.name)],
                     capture_output=True, cwd=fe_path, check=True
                 )
                 print(f"{i_app} linked")

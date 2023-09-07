@@ -80,8 +80,11 @@
                 <slot name="afterRepeat" v-bind="slotAttrs">
                     
                 </slot>
-                <div class="flex justify-between q-mt-lg">
-                    <div v-if="formData.type == 'request' && permissions.approve && booking">
+                <div v-if="booking && booking.rejected">
+                    <b class="text-negative">REJECTED</b><template v-if="booking.rejected_reason">: {{booking.rejected_reason}}</template>
+                </div>
+                <div class="flex justify-between q-mt-lg" v-else>
+                    <div v-if="bookingType.type == 'request' && permissions.approve && booking">
                         <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
                             <q-tooltip>Approve</q-tooltip>
                         </q-btn>
@@ -93,8 +96,8 @@
                     <div v-if="!readonly">
                         <q-btn label="Delete booking" color="secondary" @click="deleteEvent(booking.id)" v-if="booking" class="q-mr-md" />
                         <q-btn
-                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingTypes[formData.type].label}`"
-                            :color="bookingTypes[formData.type].color" :loading="submitLoading"
+                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingType.label}`"
+                            :color="bookingType.color" :loading="submitLoading"
                         />
                         <slot name="actions" v-bind="slotAttrs"></slot>
                     </div>
@@ -143,10 +146,15 @@
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
             });
+
+            const bookingFormEl = ref(null);
             const readonly = computed(function(){
                 let res = false;
                 if(booking.value){
                     const bt = bookingTypes.value[booking.value.type];
+                    if(booking.rejected){
+                        return true;
+                    }
                     if(!permissions.value.administrate){
                         if(bt.type == 'request'){
                             return permissions.value.approve;
@@ -161,13 +169,16 @@
                 }
                 return res;
             });
-
-            const bookingFormEl = ref(null);
             const {
                 data, errors, confirmRepating, confirmBooking,
                 periodOptions, submitLoading, fields, dateLimit, deleteEvent,
                 syncDuration, syncEndTime, approve, updateEndTime
             } = formHandle(bookingForm, date, initData, booking, readonly, bookingFormEl, urlName, emit);
+
+            const bookingType = computed(function(){
+                return bookingTypes.value[data.value.type];
+            });
+
 
             if(timeToggle.value !== null){
                 data.value.whole_day = timeToggle.value;
@@ -193,7 +204,7 @@
             return {
                 formData: data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
                 confirmRepating, confirmBooking, periodOptions, duration, useEndDate, dateLimit, deleteEvent,
-                syncDuration, syncEndTime, BFChanged, approve, updateEndTime,
+                syncDuration, syncEndTime, BFChanged, approve, updateEndTime, bookingType
             };
 
         }

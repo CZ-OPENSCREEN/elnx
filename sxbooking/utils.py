@@ -91,19 +91,20 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
     bookings = (model.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
-        rejected=False
+        # rejected=False
     ) | model.objects.filter(
         dbooked_from__lt=date_end + datetime.timedelta(days=10),
         dbooked_to__gt=date - datetime.timedelta(days=10),
-        rejected=False
+        # rejected=False
     ))
     res = defaultdict(lambda: defaultdict(list))
     for (
-        uname, uid, bf, bt, dbf, dbt, label, rid,
+        uname, uid, bf, bt, rej, rr, dbf, dbt, label, rid,
         pk, btype, prd, rep, wd,
         ufname, usname, *extra_values
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to",
+        "rejected", "rejected_reason",
         "dbooked_from", "dbooked_to", "label", resource_id_name,
         "pk", "type", "period", "repetitions", "whole_day",
         "user__first_name", "user__last_name", *(extra_fields or [])
@@ -161,6 +162,8 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
                 "period": prd,
                 "repetitions": rep,
                 "whole_day": wd,
+                "rejected": rej,
+                "rejected_reason": rr,
             }
             if extra_fields:
                 if extra:

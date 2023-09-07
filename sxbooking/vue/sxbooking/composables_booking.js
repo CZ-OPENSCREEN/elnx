@@ -78,7 +78,7 @@ export function getWeeks(month){
     for(;;){
         const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
         weeks.push(nextMonday);
-        if(nextMonday.getMonth() > monthNum){
+        if(nextMonday.getMonth() != monthNum){
             break;
         }
     }
@@ -127,7 +127,7 @@ export function eventColor(event){
     }
 }
 
-export function month( modelValue, initDay, urlName){
+export function month(modelValue, initDay, urlName){
     const bookings = ref({});
     const actionUrl = ref("");
     const bookingsWeek = ref({});
@@ -170,19 +170,19 @@ export function month( modelValue, initDay, urlName){
         }
         lastUpdate = new Date(resp.date);
         const res = resp.bookings;
-
-        const fdom = date.adjustDate(new Date(`${month} 00:00`), {day: 1});
-        const monthNum = fdom.getMonth();
-        const dow = date.getDayOfWeek(fdom);
-        const monday = date.subtractFromDate(fdom, {days: dow - 1});
-        const weeks = [monday];
-        for(;;){
-            const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
-            weeks.push(nextMonday);
-            if(nextMonday.getMonth() > monthNum){
-                break;
-            }
-        }
+        const weeks = getWeeks(month);
+        // const fdom = date.adjustDate(new Date(`${month} 00:00`), {day: 1});
+        // const monthNum = fdom.getMonth();
+        // const dow = date.getDayOfWeek(fdom);
+        // const monday = date.subtractFromDate(fdom, {days: dow - 1});
+        // const weeks = [monday];
+        // for(;;){
+        //     const nextMonday = date.addToDate(weeks[weeks.length - 1], {days: 7});
+        //     weeks.push(nextMonday);
+        //     if(nextMonday.getMonth() > monthNum){
+        //         break;
+        //     }
+        // }
 
         const bid2days = {};
         const days = Object.keys(res);
@@ -225,6 +225,7 @@ export function month( modelValue, initDay, urlName){
                     if(days.length > 1 || rb.whole_day){
                         const start = new Date(`${days[0]} 00:00`);
                         const end = new Date(`${days[days.length - 1]} 00:00`);
+                        // console.log(start, end);
                         // for(const day of days){
                         //     // if(!hasKey(dayPadding.value, day)){
                         //     //     dayPadding.value[day] = 0;
@@ -235,10 +236,19 @@ export function month( modelValue, initDay, urlName){
                         for(let wi = 0; wi < weeks.length - 1; wi++){
                             const week = weeks[wi];
                             const weekEnd = weeks[wi + 1];
+                            // console.log(week, weekEnd, end);
                              // || date.isSameDate(start, weekEnd)
                             if(start < weekEnd && (end > week || date.isSameDate(end, week))){
-                                const prev = start < week, next = end > weekEnd;
+                                let next;
+                                if(rb.whole_day){
+                                    next = end >= weekEnd;
+                                }
+                                else{
+                                    next = rb.end > weekEnd;
+                                }
+                                const prev = start < week;  // , next = end >= weekEnd;
                                 let startDay = prev ? 1 : start.getDay(), endDay = next ? 7 : end.getDay();
+                                // console.log(rb, end, weekEnd);
                                 if(startDay == 0){
                                     startDay = 7; // shift Sunday to the end
                                 }
@@ -260,11 +270,14 @@ export function month( modelValue, initDay, urlName){
                                     const dayPerc = 1/7;
                                     const dayMs = 24 * 60 * 60 * 1000;
                                     const startPerc = prev ? 0 : (startDay - 1) * dayPerc + (getDayMs(rb.date) / dayMs) * dayPerc;
+
+                                    // handle edge case when event ends at midnight on week-break
+                                    const pseudoNext = date.isSameDate(rb.end, weekEnd)
                                     res = {
                                         prev, next,
                                         booking: rb,
                                         start: startPerc,
-                                        duration: (endDay - 1) * dayPerc - startPerc + (next ? dayPerc : (getDayMs(rb.end) / dayMs) * dayPerc),
+                                        duration: (endDay - 1) * dayPerc - startPerc + (next || pseudoNext ? dayPerc : (getDayMs(rb.end) / dayMs) * dayPerc),
                                     };
                                 }
 
@@ -339,7 +352,7 @@ export function month( modelValue, initDay, urlName){
 }
 
 
-export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes){
+export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes, showRejected){
     const events = ref([]);
     const moveMenu = ref(false);
     const moveMenuTarget = ref(null);
@@ -420,7 +433,9 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     function getEvents(scope){
         const res = [];
         const resId = scope.resource.id;
-        const resourceEvents = dayBookings.value[resId];
+        const resourceEvents = (dayBookings.value[resId] || []).filter(function(evt){
+            return !evt.rejected || showRejected.value;
+        });
         const date = timestamp2date(modelValue.value);
         if(scope.resource.parent){
             // const parent = resMap.value[scope.resource.parent];
@@ -438,7 +453,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             }
         }
 
-        const stackMap = getStackMap(resourceEvents || []);
+        const stackMap = getStackMap(resourceEvents);
 
         if(resourceEvents && resourceEvents.length){
 

@@ -1,0 +1,1 @@
+{{site_name}} - absence request from {{user_name}}

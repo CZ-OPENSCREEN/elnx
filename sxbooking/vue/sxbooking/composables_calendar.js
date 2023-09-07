@@ -54,7 +54,7 @@ export function periodLabel(form){
     }
 }
 
-export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingTypes){
+export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingTypes, showRejected){
     const multidayBookings = computed(function(){
         const res = new Set();
         for(const day of Object.keys(bookingsWeek.value)){
@@ -105,7 +105,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function getStackMapWeek(week){
         const evts = [];
         for(const {booking} of bookingsWeek.value[week] || []){
-
+            if(booking.rejected && !showRejected.value){
+                continue;
+            }
             // WHOLE DAY 2 TIME CONVERSION
             // const [date, end] = roundedRange(booking, true);
             // evts.push({
@@ -221,6 +223,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                         if(multidayBookings.value.has(booking.id)){
                             continue;
                         }
+                        if(booking.rejected && !showRejected.value){
+                            continue;
+                        }
                         let time = null;
                         if(!booking.whole_day){
                             time = {
@@ -248,6 +253,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         if(bookings){
             const res = [];
             for(const b of bookings){
+                if(b.booking.rejected && !showRejected.value){
+                    continue;
+                }
                 const stack = stackMap.value[w][b.booking.id];
                 const color = bookingTypes.value[b.booking.type].color
                 const props = {color};
