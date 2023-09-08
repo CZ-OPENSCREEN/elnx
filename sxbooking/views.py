@@ -463,7 +463,7 @@ class BookingActionsBase(View):
                 "message": f"Boking ID ${booking_id} does not exist"
             })
 
-    def booking_deleted(self, type, forms, objects):
+    def booking_deleted(self, type, booking):
         pass
 
     # @utils.BookingSecurity(edit=True)

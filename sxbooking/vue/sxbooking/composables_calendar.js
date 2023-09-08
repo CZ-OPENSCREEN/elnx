@@ -174,8 +174,17 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     const dayResources = computed(function(){
         const res = [];
         if(currentDay.value && bookings.value){
-            const dayBookings = bookings.value[currentDay.value];
-            if(dayBookings){
+            const dayBookings = {};
+            const dbs = bookings.value[currentDay.value];
+            if(dbs){
+                for(const rid of Object.keys(dbs)){
+                    const bs = dbs[rid].filter(b=>!b.rejected || showRejected.value);
+                    if(bs.length){
+                        dayBookings[rid] = bs;
+                    }
+                }
+            }
+            if(Object.keys(dayBookings).length){
                 for(const resource of resources.value){
                     if(resource.children){
                         const children = [];
@@ -190,6 +199,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                         }
                     }
                     else{
+
                         if(hasKey(dayBookings, resource.id)){
                             res.push(resource)
                         }

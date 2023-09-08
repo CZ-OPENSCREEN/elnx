@@ -1,5 +1,5 @@
 <template>
-    <q-btn-group spread v-if="cfgs.length > 1" class="q-mt-sm">
+    <q-btn-group spread v-if="cfgs.length > 1" class="q-pt-sm">
         <q-btn v-for="cfg in cfgs" v-bind="cfg"></q-btn>
     </q-btn-group>
 </template>

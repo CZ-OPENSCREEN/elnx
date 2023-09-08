@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
     'screenx.absence',
+    'sxassay.device_booking',
+    'sxassay.room_booking',
     'ontology',
     'rest_framework',
     'django_filters',
