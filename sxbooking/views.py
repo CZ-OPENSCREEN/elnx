@@ -24,7 +24,7 @@ from django.template.loader import render_to_string
 
 from django.utils.safestring import mark_safe
 
-from django_utils.urls import path
+from django_utils.urls import path, user_view_permission
 
 from screenx.base import ScreenxView
 
@@ -126,6 +126,16 @@ class BookingViewBase(ScreenxView):
             ret["initEvent"] = event
         # elif month:
         #     ret["initMonth"] = month
+        booking_switch = getattr(settings, "BOOKING_CALENDARS", None)
+        if booking_switch:
+            res = []
+            vn = self.request.resolver_match.view_name
+            for name, label in booking_switch:
+                fname = f"{name}-calendar"
+                if user_view_permission(self.request.user, name=fname):
+                    url = reverse(fname)
+                    res.append((url, label, vn == fname))
+            ret["calendars"] = res
         return ret
 
     @classmethod

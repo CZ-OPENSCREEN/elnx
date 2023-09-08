@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
                 ('dbooked_to', models.DateField(blank=True, null=True)),
                 ('whole_day', models.BooleanField(blank=True, default=False)),
                 ('label', models.CharField(blank=True, default='', max_length=128)),
-                ('type', models.CharField(choices=[('home-office-request', 'Home office request'), ('sick-leave', 'Sick leave'), ('sick-day', 'Sick day'), ('vacation', 'Vacation'), ('maternity-leave', 'Maternity leave'), ('home-office', 'Home office')], default='vacation', max_length=32, verbose_name='Booking type')),
+                ('type', models.CharField(choices=[('home-office-request', 'Home office request'), ('sick-leave', 'Sick leave'), ('sick-day', 'Sick day'), ('vacation', 'Vacation'), ('maternity-leave', 'Maternity leave'), ('nursing-care', 'Nursing care'), ('work-trip', 'Work trip'), ('home-office', 'Home office')], default='vacation', max_length=32, verbose_name='Booking type')),
                 ('period', models.CharField(blank=True, choices=[('daily', 'Daily'), ('weekly', 'Weekly'), ('eoweek', 'Every other week'), ('monthly', 'Monthly'), ('monthly_ord', 'Monthly'), ('monthly_last', 'Monthly'), ('eomonthly', 'Every other month'), ('eomonthly_ord', 'Every other month'), ('eomonthly_last', 'Every other month'), ('quarterly', 'Quarterly'), ('semianually', 'Semianually'), ('yearly', 'Yearly')], max_length=32, null=True)),
                 ('repetitions', models.IntegerField(blank=True, default=1)),
                 ('rejected', models.BooleanField(blank=True, default=False)),

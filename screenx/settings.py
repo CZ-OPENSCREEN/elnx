@@ -245,3 +245,11 @@ HTML_HEAD = [
 ACCOUNT_ACTIVATION_DAYS = 30
 
 SITE_TITLE = "ScreenX"
+
+BOOKING_CALENDARS = [
+    ('device', 'Devices'),
+    ('absence:absence', 'Absence'),
+    ('room-booking', 'Rooms'),
+]
+
+# ABSENCE_USER_GROUP = "img internal"

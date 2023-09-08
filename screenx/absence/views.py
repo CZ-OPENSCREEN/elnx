@@ -177,6 +177,15 @@ class AbsenceView(BookingViewBase):
     url_namespace = "absence"
     actions = AbsenceActions
 
+    # def init_data(self):
+    #     ret = super().init_data()
+    #     res = {"active": True}
+    #     grp = getattr(settings, "ABSENCE_USER_GROUP", None)
+    #     if grp:
+    #         res["groups__name__in"] = [grp]
+    #     ret["user_filter"] = res
+    #     return ret
+
     @staticmethod
     def get_resources():
         res = []

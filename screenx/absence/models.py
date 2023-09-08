@@ -26,6 +26,8 @@ class AbsenceChoices(BookingTypesBase):
     SD = "sick-day", BOOKING_TYPES["booking"], 'deep-orange-4', "Sick day",
     VA = "vacation", BOOKING_TYPES["booking"], "green-7", "Vacation"
     ML = "maternity-leave", BOOKING_TYPES["booking"], "pink", "Maternity leave"
+    NC = "nursing-care", BOOKING_TYPES["booking"], "purple-8", "Nursing care"
+    WT = "work-trip", BOOKING_TYPES["booking"], 'cyan-7', "Work trip"
     HO = "home-office", BOOKING_TYPES["booking"], 'blue-7', "Home office"
 
 
