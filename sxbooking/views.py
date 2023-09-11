@@ -176,8 +176,10 @@ class BookingViewBase(ScreenxView):
     @classmethod
     def get_urls(cls):
         app_name = apps.get_containing_app_config(cls.__module__).name
+        if "." in app_name:
+            app_name = app_name.split(".")[-1]
         model = cls.form._meta.model
-        # print(f"{app_name}.view_{model._meta.model_name}")
+        print(f"{app_name}.view_{model._meta.model_name}")
         return [
             path(
                 "", cls.as_view(), name=f"{cls.url_name}-calendar",

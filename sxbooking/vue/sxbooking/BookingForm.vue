@@ -15,6 +15,9 @@
                     <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null" :disable="readonly"></q-toggle>
                     <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
                 </div>
+                <slot name="afterType" v-bind="slotAttrs">
+                    
+                </slot>
                 <date-time-input
                     :readonly="readonly" v-bind="fields.booked_from"
                     @update:model-value="BFChanged" :time="!formData.whole_day"

@@ -37,7 +37,7 @@ class AbsenceActions(BookingActionsBase):
     url_name = "absence"
     url_namespace = "absence"
     resource_id_name = "user__pk"
-    booking_extra_fields = ["note"]
+    booking_extra_fields = ["note", "request_for"]
 
     @cached_property
     def slack_client(self):
@@ -78,7 +78,7 @@ class AbsenceActions(BookingActionsBase):
             return str(d)
 
     def approve_type(self, booking):
-        return self.model.BookingTypes.HO
+        return self.model.BookingTypes(booking.request_for)
 
     def date_range(self, booking):
         date_range = ""
@@ -128,6 +128,7 @@ class AbsenceActions(BookingActionsBase):
                         "link_approve": self.quick_approve_link(obj),
                         "link_reject": self.quick_reject_link(obj),
                         "period": obj.PeriodChoices(obj.period) if obj.period else None,
+                        "request_type": Absence.BookingTypes(obj.request_for),
                     }, reply_to=[obj.user.email]
                 )
 

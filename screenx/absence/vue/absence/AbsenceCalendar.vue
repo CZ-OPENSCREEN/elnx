@@ -1,9 +1,12 @@
 <template>
-    <booking-calendar v-bind="$attrs">
+    <booking-calendar v-bind="$attrs" :booking-types="bookingTypes">
         <template #bookingForm="props">
             <booking-form v-bind="props" :time-toggle="null">
                 <template #bookingObject="{fields}">
                     <input type="hidden" v-bind="fields.resource">
+                </template>
+                <template #afterType="{data, fields}">
+                    <q-select v-if="bookingTypes[data.type].type == 'request'" v-bind="fields.request_for"></q-select>
                 </template>
                 <template #afterTime="{fields}">
                     <q-input type="textarea" v-bind="fields.note" />
@@ -26,6 +29,7 @@
     import BookingForm from "@screenx/sxbooking/BookingForm";
 
     export default {
+        props: ["bookingTypes"],
         components: {BookingCalendar, BookingForm},
     }
 </script>

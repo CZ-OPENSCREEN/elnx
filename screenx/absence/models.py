@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth import get_user_model
-from sxbooking.models import BookingBase, set_type_choices, BookingTypesBase, BOOKING_TYPES
+from sxbooking.models import BookingBase, set_type_choices, BookingTypesBase, BOOKING_TYPES, BookingChoice
 # from sxassay.models import Location
 
 User = get_user_model()
@@ -19,16 +19,27 @@ User = get_user_model()
 #     description = models.TextField()
 
 
-class AbsenceChoices(BookingTypesBase):
+class AbsenceChoice(BookingChoice):
+    """Because of str being immutable, it must be subclassed like this"""
+    def __new__(cls, value, type=None, color=None, request_only=False):
+        """
+        @type is by default None only because otherwise there some problem with serialization
+        """
+        inst = super().__new__(cls, value, type, color)
+        inst.request_only = request_only
+        return inst
 
-    HOR = "home-office-request", BOOKING_TYPES["request"], 'blue-10', "Home office request"
+
+class AbsenceChoices(AbsenceChoice, models.Choices):
+
+    RQ = "request", BOOKING_TYPES["request"], 'blue-10', "Request"
     SL = "sick-leave", BOOKING_TYPES["booking"], "red-7", "Sick leave"
-    SD = "sick-day", BOOKING_TYPES["booking"], 'deep-orange-4', "Sick day",
+    SD = "sick-day", BOOKING_TYPES["booking"], 'deep-orange-4', True, "Sick day",
     VA = "vacation", BOOKING_TYPES["booking"], "green-7", "Vacation"
     ML = "maternity-leave", BOOKING_TYPES["booking"], "pink", "Maternity leave"
     NC = "nursing-care", BOOKING_TYPES["booking"], "purple-8", "Nursing care"
     WT = "work-trip", BOOKING_TYPES["booking"], 'cyan-7', "Work trip"
-    HO = "home-office", BOOKING_TYPES["booking"], 'blue-7', "Home office"
+    HO = "home-office", BOOKING_TYPES["booking"], 'blue-7', True, "Home office"
 
 
 @set_type_choices(AbsenceChoices, AbsenceChoices.VA)
@@ -40,5 +51,9 @@ class Absence(BookingBase):
 
     resource = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="absence_resource"
+    )
+    request_for = models.CharField(
+        max_length=32,
+        choices=AbsenceChoices.choices, blank=True, default=""
     )
     note = models.TextField(default="", blank=True)

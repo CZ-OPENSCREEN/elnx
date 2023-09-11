@@ -54,7 +54,7 @@ INSTALLED_APPS = [
     'sxactivity',
     'screenx.absence',
     'sxassay.device_booking',
-    'sxassay.room_booking',
+    'screenx.room_booking',
     'ontology',
     'rest_framework',
     'django_filters',
