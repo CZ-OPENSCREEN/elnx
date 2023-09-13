@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
+from django.apps import apps
 
 from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
@@ -126,7 +127,8 @@ class ProfileUpdate(ScreenxView):
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(settings, "TWOFA_DISABLED", False),
             "deviceBooking": (
-                getattr(settings, "DEVICE_BOOKING", False)
+                # getattr(settings, "DEVICE_BOOKING", False)
+                apps.is_installed("sxassay.device_booking")
                 and user_view_permission(user, name="device-calendar")
             ),
         }
