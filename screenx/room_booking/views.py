@@ -1,5 +1,5 @@
 from sxbooking.views import BookingActionsBase, BookingViewBase, BookingSecurityBase
-from sxassay.models import Location
+from screenx.models import Location
 
 from .models import RoomBooking
 from .forms import RoomBookingForm, room_permissions
