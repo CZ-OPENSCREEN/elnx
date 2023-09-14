@@ -4,6 +4,7 @@ import {date as qdate, Cookies, Notify, Dialog} from "quasar";
 import {form} from "@maddogcz/djangoforms";
 
 import {hasKey, urls} from "@screenx/core/utils";
+import MultiDialog from "@screenx/core/components/MultiDialog";
 
 import {periodLabel, parseMonthlyVals, dayOrd} from "./composables_calendar";
 
@@ -125,17 +126,22 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                     clashLi.push(`<li>${ct != 'booking' ? `(${ct})` : ''} ${d}: ${new Date(t).toLocaleString()}</li>`);
                 }
                 Dialog.create({
-                    title: 'Passable booking clash',
-                    message: `
-                        <p>Passable clashes detected. Do you really want to create this booking?<p>
-                        <p>Clashes:</p>
-                        <ul>
-                            ${clashLi.join('')}
-                        </ul>
-                    `,
-                    cancel: true,
-                    persistent: true,
-                    html: true,
+                    component: MultiDialog,
+                    componentProps: {
+                        title: 'Passable booking clash',
+                        content: {
+                            message: `
+                                <p>Passable clashes detected. Do you really want to create this booking?<p>
+                                <p>Clashes:</p>
+                                <ul>
+                                    ${clashLi.join('')}
+                                </ul>
+                            `,
+                            html: true,
+                        },
+                        cancel: true,
+                        persistent: true,
+                    }
                 }).onOk(()=>{
                     _confirmBooking(repeating_val, true);
                 });
@@ -219,7 +225,15 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         handleResponse(resp, repeating);
     }
 
-    function confirmRepating(title, all=true){
+    const rejectionReasonContent = {
+        type: "input",
+        props: {
+            label: "Deletion reason (optional)",
+            type: "textarea",
+        }
+    };
+
+    function confirmRepating(title, all=true, reason=false){
         const items = [
             {label: "Only this booking", value: "this"},
             {label: "This and following bookings", value: "follow"},
@@ -237,19 +251,36 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         //         label: "Deletion reason (optional)"
         //     };
         // }
+        const content = [
+            {
+                type: "options",
+                model: "this",
+                props: {
+                    options: items,
+                },
+            },
+        ];
+
+        if(reason){
+            content.push({...rejectionReasonContent});
+        }
+
         return new Promise((resolve)=>{
             Dialog.create({
-                title: `${title} repeating booking`,
-                options: {
-                    type: "radio",
-                    model: "this",
-                    items,
-                },
-                // prompt,
-                cancel: true,
-                persistent: true,
-            }).onOk(data=>{
-                resolve(data);
+                component: MultiDialog,
+                componentProps: {
+                    title: `${title} repeating booking`,
+                    content,
+                    cancel: true,
+                    persistent: true,
+                }
+            }).onOk(([repeat, reason])=>{
+                if(reason){
+                    resolve([repeat, reason]);
+                }
+                else{
+                    resolve(repeat);
+                }
             }).onCancel(()=>{
                 resolve(null);
             });
@@ -302,14 +333,15 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
 
         if(!type){
             Dialog.create({
-                title: `Confirm booking rejection`,
-                prompt: {
-                    model: "",
-                    type: "textarea",
-                    label: "Rejection reason (optional)"
-                },
-                cancel: true,
-                persistent: true,
+                component: MultiDialog,
+                componentProps: {
+                    title: `Confirm booking rejection`,
+                    content: {
+                        ...rejectionReasonContent
+                    },
+                    cancel: true,
+                    persistent: true,
+                }
             }).onOk(data=>{
                 proceed(data);
             });
@@ -319,13 +351,17 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         }
     }
 
-    function _deleteEvent(id, repeating=null){
+    function _deleteEvent(id, repeating=null, reason=null){
+        console.log(repeating, reason);
         const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
             headers: {
                 "X-CSRFToken": Cookies.get("csrftoken"),
             },
-            data: repeating === null ? null : {
-                repeating,
+            // data: repeating === null ? null : {
+            //     repeating,
+            // }
+            data: {
+                repeating, reason
             }
         });
         handleResponse(resp);
@@ -333,18 +369,26 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
 
     async function deleteEvent(id){
         if(data.value.repeat){
-            const cf = await confirmRepating("Delete", true, true);
-            if(cf){
-                _deleteEvent(id, cf);
+            const resp = await confirmRepating("Delete", true, true);
+            if(resp){
+                const [cf, reason] = resp;
+                _deleteEvent(id, cf, reason);
             }
         }
         else{
             Dialog.create({
-                title: "Confirm event deletion",
-                message: "Are you sure you want to delete this event?",
-                cancel: true,
-            }).onOk(()=>{
-                _deleteEvent(id);
+                component: MultiDialog,
+                componentProps: {
+                    title: "Confirm event deletion",
+                    content: {
+                        message: "Are you sure you want to delete this event?",
+                        ...rejectionReasonContent,
+                    },
+                    cancel: true,
+                }
+
+            }).onOk(reason=>{
+                _deleteEvent(id, null, reason);
             });
         }
     }

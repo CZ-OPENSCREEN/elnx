@@ -475,6 +475,7 @@ class BookingActionsBase(View):
         if body:
             data = json.loads(body)
         repeat = data.get("repeating", "this")
+        reason = data.get("reason", None)
         # obj = DeviceBooking.objects.get(pk=booking_id)
         created_field = self.model._meta.get_field("modified")
         created_field.auto_now = False
@@ -495,6 +496,7 @@ class BookingActionsBase(View):
             if is_booking:
                 booking.rejected = True
                 booking.modified = now
+                booking.rejected_reason = reason
                 booking.save()
             else:
                 booking.delete()
@@ -502,6 +504,7 @@ class BookingActionsBase(View):
             if is_booking:
                 booking.rejected = True
                 booking.modified = now
+                booking.rejected_reason = reason
                 booking.save()
             else:
                 booking.delete()
@@ -509,7 +512,7 @@ class BookingActionsBase(View):
                 if is_booking:
                     self.model.objects.filter(
                         parent_id=booking.parent_id, booked_from__gt=booking.booked_from
-                    ).update(rejected=True, modified=now)
+                    ).update(rejected=True, modified=now, rejected_reason=reason)
                 else:
                     self.model.objects.filter(
                         parent_id=booking.parent_id, booked_from__gt=booking.booked_from
@@ -519,11 +522,12 @@ class BookingActionsBase(View):
             if is_booking:
                 if booking.parent_id:
                     self.model.objects.filter(parent_id=booking.parent_id).update(
-                        rejected=True, modified=now
+                        rejected=True, modified=now, rejected_reason=reason,
                     )
                 else:
                     booking.rejected = True
                     booking.modified = now
+                    booking.rejected_reason = reason
                     booking.save()
             else:
                 booking.parent.delete()

@@ -1,5 +1,5 @@
 <template>
-    <booking-calendar v-bind="$attrs" :booking-types="bookingTypes">
+    <booking-calendar :booking-types="bookingTypes">
         <template #bookingForm="props">
             <booking-form v-bind="props" :time-toggle="null">
                 <template #bookingObject="{fields}">
