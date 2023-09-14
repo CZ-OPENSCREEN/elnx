@@ -1,22 +1,9 @@
 from django.db import models
 from django.contrib.auth import get_user_model
-from sxbooking.models import BookingBase, set_type_choices, BookingTypesBase, BOOKING_TYPES, BookingChoice
+from sxbooking.models import BookingBase, set_type_choices, BOOKING_TYPES, BookingChoice
 # from sxassay.models import Location
 
 User = get_user_model()
-
-
-# class RoomBookingChoices(BookingTypesBase):
-
-#     B = "booking", BOOKING_TYPES["booking"], "Booking"
-#     R = "request", BOOKING_TYPES["request"], "Request"
-
-
-# @set_type_choices(RoomBookingChoices, RoomBookingChoices.B)
-# class Room(BookingBase):
-
-#     resource = models.ForeignKey(Location, on_delete=models.CASCADE, verbose_name="Room")
-#     description = models.TextField()
 
 
 class AbsenceChoice(BookingChoice):
@@ -40,6 +27,7 @@ class AbsenceChoices(AbsenceChoice, models.Choices):
     NC = "nursing-care", BOOKING_TYPES["booking"], "purple-8", "Nursing care"
     WT = "work-trip", BOOKING_TYPES["booking"], 'cyan-7', "Work trip"
     HO = "home-office", BOOKING_TYPES["booking"], 'blue-7', True, "Home office"
+    DOC = "doctors-appointment", BOOKING_TYPES["booking"], 'deep-purple-7', "Doctor's appointment"
 
 
 @set_type_choices(AbsenceChoices, AbsenceChoices.VA)
