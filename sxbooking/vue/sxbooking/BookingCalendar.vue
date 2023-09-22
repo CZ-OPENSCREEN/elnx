@@ -258,7 +258,7 @@
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import draggableDialog from "@screenx/core/composables/draggableDialog";
-    import {RGBColor} from "@screenx/core/utils_colors";
+    import {contrast} from "@screenx/core/utils_colors";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month, eventColor} from "./composables_booking";
@@ -368,26 +368,10 @@
                 }
             }
 
-            function color2hsv(c){
-                return colors.rgbToHsv(colors.hexToRgb(colors.getPaletteColor(c)));
-            }
+            const accentColor = colors.getPaletteColor('accent');
 
-            const accentColor = color2hsv('accent');
             function accentLike(color){
-                const col = new RGBColor(color);
-                let val;
-                if(col.ok){
-                    const [h, s, v] = col.toHSVValues();
-                    val = {h, s: s * 100, v: v * 100};
-                }
-                else{
-                    val = color2hsv(color);
-                }
-                let diff = 0;
-                for(const c of ["h", "s", "v"]){
-                    diff += Math.sqrt((val[c] - accentColor[c])**2);
-                }
-                return diff < 100;
+                return contrast(accentColor, colors.getPaletteColor(color)) < 2.3;
             }
 
             return {
