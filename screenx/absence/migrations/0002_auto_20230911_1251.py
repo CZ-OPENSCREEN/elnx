@@ -13,11 +13,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='absence',
             name='request_for',
-            field=models.CharField(blank=True, choices=[('sick-leave', 'Sick leave'), ('sick-day', 'Sick day'), ('vacation', 'Vacation'), ('maternity-leave', 'Maternity leave'), ('nursing-care', 'Nursing care'), ('work-trip', 'Work trip'), ('home-office', 'Home office')], default='', max_length=32),
+            field=models.CharField(blank=True, choices=[('request', 'Request'), ('sick-leave', 'Sick leave'), ('sick-day', 'Sick day'), ('vacation', 'Vacation'), ('maternity-leave', 'Maternity leave'), ('nursing-care', 'Nursing care'), ('work-trip', 'Work trip'), ('home-office', 'Home office'), ('doctors-appointment', "Doctor's appointment")], default='', max_length=32),
         ),
         migrations.AlterField(
             model_name='absence',
             name='type',
-            field=models.CharField(choices=[('request', 'Home office request'), ('sick-leave', 'Sick leave'), ('sick-day', 'Sick day'), ('vacation', 'Vacation'), ('maternity-leave', 'Maternity leave'), ('nursing-care', 'Nursing care'), ('work-trip', 'Work trip'), ('home-office', 'Home office')], default='vacation', max_length=32, verbose_name='Booking type'),
+            field=models.CharField(choices=[('request', 'Request'), ('sick-leave', 'Sick leave'), ('sick-day', 'Sick day'), ('vacation', 'Vacation'), ('maternity-leave', 'Maternity leave'), ('nursing-care', 'Nursing care'), ('work-trip', 'Work trip'), ('home-office', 'Home office'), ('doctors-appointment', "Doctor's appointment")], default='vacation', max_length=32, verbose_name='Booking type'),
         ),
     ]
