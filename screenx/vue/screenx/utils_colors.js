@@ -28,7 +28,7 @@ export class RGBColor{
         // and overwrite the input
         
         if(hasKey(SIMPLE_COLORS, color_string)){
-            color_string = simple_colors[color_string];
+            color_string = SIMPLE_COLORS[color_string];
         }
 
         // end of simple type-in colors
