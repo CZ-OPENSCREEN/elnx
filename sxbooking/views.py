@@ -284,6 +284,7 @@ class BookingActionsBase(View):
         key = signing.dumps({
             "booking_id": booking.pk,
             "type": type,
+            "timezone": self.timezone.zone,
         })
         return self.request.build_absolute_uri(
             reverse(f"{self._url_name}-actions", args=[key])
@@ -324,6 +325,8 @@ class BookingActionsBase(View):
         if key:
             try:
                 val = signing.loads(key)
+                if "timezone" in val:
+                    self.set_tz(val.pop("timezone"))
                 return self.quick_request_resolve(req, **val)
             except Exception as e:
                 return HttpResponseBadRequest(f"Invalid key value: {str(e)}")
@@ -469,12 +472,15 @@ class BookingActionsBase(View):
         pass
 
     # @utils.BookingSecurity(edit=True)
-    def delete(self, req, booking_id, booking, *args, **kwargs):
-        body = req.body
-        data = {}
-        if body:
-            data = json.loads(body)
-        repeat = data.get("repeating", "this")
+    def delete(self, req, booking_id, booking, data, *args, **kwargs):
+        # body = req.body
+        # data = {}
+        # if body:
+        #     data = json.loads(body)
+        repeat = data.get("repeating") or "this"
+        tz = data.get("timezone")
+        if tz:
+            self.set_tz(tz)
         # obj = DeviceBooking.objects.get(pk=booking_id)
         created_field = self.model._meta.get_field("modified")
         created_field.auto_now = False
@@ -539,10 +545,13 @@ class BookingActionsBase(View):
         })
 
     # @utils.BookingSecurity(approve=True)
-    def patch(self, req, booking_id, booking, *args, **kwargs):
+    def patch(self, req, booking_id, booking, data, *args, **kwargs):
         # booking = DeviceBooking.objects.get(pk=booking_id)
-        data = json.loads(req.body)
+        # data = json.loads(req.body)
         at = data.get("type") == "approve"
+        tz = data.get("timezone")
+        if tz:
+            self.set_tz(tz)
         self.approve(booking, at, data.get("reason"))
 
         return JsonResponse({
@@ -644,13 +653,18 @@ class BookingSecurityBase(abc.ABC):
     def get_permissions(cls):
         pass
 
-    def __init__(self, permissions=None, edit=False, approve=False):
+    def __init__(
+            self, permissions=None, edit=False, delete=False,
+            approve=False, parse_body=False
+    ):
         if isinstance(permissions, str):
             permissions = (permissions, )
 
         self.permissions = permissions
         self.edit = edit
         self.approve = approve
+        self.parse_body = parse_body
+        self.delete = delete
         # self.fn = function
 
     def __call__(self, fc):
@@ -660,6 +674,13 @@ class BookingSecurityBase(abc.ABC):
                 if not req.user.has_perms(self.permissions):
                     return HttpResponseForbidden()
             bid = kwargs.get("booking_id")
+            data = {}
+            if self.parse_body:
+                body = req.body
+                if body:
+                    data = json.loads(body)
+                kwargs["data"] = data
+
             if bid:
                 try:
                     booking = self.model.objects.select_related().get(pk=kwargs["booking_id"])
@@ -669,6 +690,9 @@ class BookingSecurityBase(abc.ABC):
                             return HttpResponseForbidden()
                     elif self.approve:
                         if not self.check_approve(req, booking):
+                            return HttpResponseForbidden()
+                    elif self.delete:
+                        if not self.check_delete(req, booking, data):
                             return HttpResponseForbidden()
                 except self.model.DoesNotExist:
                     return HttpResponseNotFound()
@@ -697,6 +721,9 @@ class BookingSecurityBase(abc.ABC):
         if perms["approve"]:
             return True
 
+    def check_delete(self, req, booking, data):
+        return True
+
     @classmethod
     def check_create(cls, req, booking):
         user = req.user
@@ -718,8 +745,8 @@ class BookingSecurityBase(abc.ABC):
         if not getattr(actions, "__decorated_security", False):
             actions.quick_request_resolve = cls(approve=True)(actions.quick_request_resolve)
             actions.put = cls(edit=True)(actions.put)
-            actions.delete = cls(edit=True)(actions.delete)
-            actions.patch = cls(approve=True)(actions.patch)
+            actions.delete = cls(delete=True, parse_body=True)(actions.delete)
+            actions.patch = cls(approve=True, parse_body=True)(actions.patch)
             actions.booking_security = cls
             actions.__decorated_security = True
         return actions

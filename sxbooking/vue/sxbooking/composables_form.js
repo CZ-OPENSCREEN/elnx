@@ -288,8 +288,8 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             const resp = axios.patch(
                 actionIdUrl.value.replace("0000", booking.value.id),
                 {
-                    type: type ? 'approve' : 'reject',
-                    reason,
+                    type: type ? 'approve' : 'reject', reason,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 },
                 {
                     headers: {
@@ -324,8 +324,9 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             headers: {
                 "X-CSRFToken": Cookies.get("csrftoken"),
             },
-            data: repeating === null ? null : {
+            data: {
                 repeating,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
         });
         handleResponse(resp);
