@@ -275,12 +275,12 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                     persistent: true,
                 }
             }).onOk(([repeat, reason])=>{
-                if(reason){
-                    resolve([repeat, reason]);
-                }
-                else{
-                    resolve(repeat);
-                }
+                resolve([repeat, reason]);
+                // if(reason){
+                // }
+                // else{
+                //     resolve(repeat);
+                // }
             }).onCancel(()=>{
                 resolve(null);
             });
@@ -303,8 +303,9 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             else if(bf.getTime() != df.getTime() || bt.getTime() != dt.getTime() || bp != dp || brep != drep){
                 timeChange = true;
             }
-            const cf = await confirmRepating("Modify", !timeChange);
-            if(cf){
+            const resp = await confirmRepating("Modify", !timeChange);
+            if(resp){
+                const [cf] = resp;
                 _confirmBooking(cf);
             }
         }
@@ -351,8 +352,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         }
     }
 
-    function _deleteEvent(id, repeating=null, reason=null){
-        console.log(repeating, reason);
+    function _deleteEvent(id, repeating=null, soft=false, reason=null){
         const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
             headers: {
                 "X-CSRFToken": Cookies.get("csrftoken"),
@@ -361,18 +361,19 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             //     repeating,
             // }
             data: {
-                repeating, reason
+                repeating, reason, soft,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
         });
         handleResponse(resp);
     }
 
-    async function deleteEvent(id){
+    async function deleteEvent(id, soft=false){
         if(data.value.repeat){
-            const resp = await confirmRepating("Delete", true, true);
+            const resp = await confirmRepating("Delete", true, soft);
             if(resp){
                 const [cf, reason] = resp;
-                _deleteEvent(id, cf, reason);
+                _deleteEvent(id, cf, soft, reason);
             }
         }
         else{
@@ -382,15 +383,19 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                     title: "Confirm event deletion",
                     content: {
                         message: "Are you sure you want to delete this event?",
-                        ...rejectionReasonContent,
+                        ...(soft ? rejectionReasonContent : {}),
                     },
                     cancel: true,
                 }
 
             }).onOk(reason=>{
-                _deleteEvent(id, null, reason);
+                _deleteEvent(id, null, soft, reason);
             });
         }
+    }
+
+    async function cancelEvent(id){
+        deleteEvent(id, true);
     }
 
     function syncDuration(val){
@@ -416,8 +421,8 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
     }
 
     return {
-        data, errors, getData, getErrors, fieldsCfg, confirmRepating, confirmBooking,
-        periodOptions, submitLoading, fields, dateLimit, deleteEvent,
+        data, errors, getData, getErrors, fieldsCfg, confirmBooking,
+        periodOptions, submitLoading, fields, dateLimit, deleteEvent, cancelEvent,
         syncDuration, syncEndTime, approve, updateEndTime
     };
 }

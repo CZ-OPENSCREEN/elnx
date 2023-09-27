@@ -15,6 +15,7 @@ from django.utils import timezone, functional
 from django.utils.datastructures import MultiValueDict
 from django.core import signing
 from django.core.mail import EmailMultiAlternatives  # send_mail,
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
@@ -468,15 +469,13 @@ class BookingActionsBase(View):
     def booking_deleted(self, type, booking):
         pass
 
-    # @utils.BookingSecurity(edit=True)
-    def delete(self, req, booking_id, booking, *args, **kwargs):
-        body = req.body
-        data = {}
-        if body:
-            data = json.loads(body)
-        repeat = data.get("repeating", "this")
+    def delete(self, req, booking_id, booking, data, *args, **kwargs):
+        repeat = data.get("repeating") or "this"
+        user = req.user
         reason = data.get("reason", None)
-        # obj = DeviceBooking.objects.get(pk=booking_id)
+        tz = data.get("timezone")
+        if tz:
+            self.set_tz(tz)
         created_field = self.model._meta.get_field("modified")
         created_field.auto_now = False
         now = timezone.now()
@@ -497,6 +496,8 @@ class BookingActionsBase(View):
                 booking.rejected = True
                 booking.modified = now
                 booking.rejected_reason = reason
+                booking.rejected_by = user
+                booking.rejected_time = now
                 booking.save()
             else:
                 booking.delete()
@@ -505,6 +506,8 @@ class BookingActionsBase(View):
                 booking.rejected = True
                 booking.modified = now
                 booking.rejected_reason = reason
+                booking.rejected_by = user
+                booking.rejected_time = now
                 booking.save()
             else:
                 booking.delete()
@@ -512,7 +515,10 @@ class BookingActionsBase(View):
                 if is_booking:
                     self.model.objects.filter(
                         parent_id=booking.parent_id, booked_from__gt=booking.booked_from
-                    ).update(rejected=True, modified=now, rejected_reason=reason)
+                    ).update(
+                        rejected=True, modified=now, rejected_reason=reason,
+                        rejected_by=user, rejected_time=now,
+                    )
                 else:
                     self.model.objects.filter(
                         parent_id=booking.parent_id, booked_from__gt=booking.booked_from
@@ -523,11 +529,14 @@ class BookingActionsBase(View):
                 if booking.parent_id:
                     self.model.objects.filter(parent_id=booking.parent_id).update(
                         rejected=True, modified=now, rejected_reason=reason,
+                        rejected_by=user, rejected_time=now
                     )
                 else:
                     booking.rejected = True
                     booking.modified = now
                     booking.rejected_reason = reason
+                    booking.rejected_by = user
+                    booking.rejected_time = now
                     booking.save()
             else:
                 booking.parent.delete()
@@ -542,10 +551,8 @@ class BookingActionsBase(View):
             "message": "Booking deleted"
         })
 
-    # @utils.BookingSecurity(approve=True)
-    def patch(self, req, booking_id, booking, *args, **kwargs):
-        # booking = DeviceBooking.objects.get(pk=booking_id)
-        data = json.loads(req.body)
+    def patch(self, req, booking_id, booking, data, *args, **kwargs):
+        # data = json.loads(req.body)
         at = data.get("type") == "approve"
         self.approve(booking, at, data.get("reason"))
 
@@ -648,13 +655,18 @@ class BookingSecurityBase(abc.ABC):
     def get_permissions(cls):
         pass
 
-    def __init__(self, permissions=None, edit=False, approve=False):
+    def __init__(
+        self, permissions=None, edit=False, delete=False,
+        approve=False, parse_body=False
+    ):
         if isinstance(permissions, str):
             permissions = (permissions, )
 
         self.permissions = permissions
         self.edit = edit
         self.approve = approve
+        self.parse_body = parse_body
+        self.delete = delete
         # self.fn = function
 
     def __call__(self, fc):
@@ -664,6 +676,13 @@ class BookingSecurityBase(abc.ABC):
                 if not req.user.has_perms(self.permissions):
                     return HttpResponseForbidden()
             bid = kwargs.get("booking_id")
+            data = {}
+            if self.parse_body:
+                body = req.body
+                if body:
+                    data = json.loads(body)
+                kwargs["data"] = data
+
             if bid:
                 try:
                     booking = self.model.objects.select_related().get(pk=kwargs["booking_id"])
@@ -674,8 +693,17 @@ class BookingSecurityBase(abc.ABC):
                     elif self.approve:
                         if not self.check_approve(req, booking):
                             return HttpResponseForbidden()
+                    elif self.delete:
+                        if not self.check_delete(req, booking, data):
+                            return HttpResponseForbidden()
                 except self.model.DoesNotExist:
                     return HttpResponseNotFound()
+                except ValidationError as e:
+
+                    return JsonResponse({
+                        "status": False,
+                        "message": e.message,
+                    })
             return fc(actions, req, **kwargs)
         return ret
 
@@ -701,6 +729,21 @@ class BookingSecurityBase(abc.ABC):
         if perms["approve"]:
             return True
 
+    def check_delete(self, req, booking, data):
+        perms = self.get_permissions(req.user, booking)
+        if data.get("soft", False):
+            pass
+            # if req.user == booking.user:
+            #     if timezone.now() > (booking.booked_from or booking.dbooked_from):
+            #         raise ValidationError("Cannot cancel booking after it has started")
+            # else:
+            #     return perms["administrate"]
+
+        else:
+            return perms["administrate"]
+
+        return True
+
     @classmethod
     def check_create(cls, req, booking):
         user = req.user
@@ -722,8 +765,8 @@ class BookingSecurityBase(abc.ABC):
         if not getattr(actions, "__decorated_security", False):
             actions.quick_request_resolve = cls(approve=True)(actions.quick_request_resolve)
             actions.put = cls(edit=True)(actions.put)
-            actions.delete = cls(edit=True)(actions.delete)
-            actions.patch = cls(approve=True)(actions.patch)
+            actions.delete = cls(delete=True, parse_body=True)(actions.delete)
+            actions.patch = cls(approve=True, parse_body=True)(actions.patch)
             actions.booking_security = cls
             actions.__decorated_security = True
         return actions

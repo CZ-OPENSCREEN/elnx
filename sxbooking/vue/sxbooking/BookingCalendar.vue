@@ -335,7 +335,9 @@
             const {dialogProps} = draggableDialog(dialog);
 
             const formAttrs = ref({
-                form: bookingForm, resources, day: currentDay, permissions, data: bookingData,
+                resources,
+                form: bookingForm,
+                day: currentDay, permissions, data: bookingData,
                 booking: bookingObject, urlName,
                 onRefresh(){
                     getBookings(currentDay, true, true);

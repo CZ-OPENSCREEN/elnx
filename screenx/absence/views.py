@@ -73,9 +73,9 @@ class AbsenceActions(BookingActionsBase):
     def fd(self, d):
         if isinstance(d, datetime.datetime):
             d = d.astimezone(self.timezone)
-            return f"{d.date()} {d.time().strftime('%H:%M')}"
+            return f"{d.strftime('%a')} {d.date()} {d.time().strftime('%H:%M')}"
         else:
-            return str(d)
+            return f"{d.strftime('%a')} {str(d)}"
 
     def approve_type(self, booking):
         return self.model.BookingTypes(booking.request_for)
@@ -117,6 +117,13 @@ class AbsenceActions(BookingActionsBase):
 
         return ret
 
+    def booking_label(self, booking):
+        btype = booking.BookingTypes(booking.type)
+        ret = [btype.label]
+        if booking.label:
+            ret.append(booking.label)
+        return " ".join(ret)
+
     def booking_added(self, type, forms, objects):
         if type.type == BOOKING_TYPES["request"]:
             apps = self.approvers
@@ -137,15 +144,14 @@ class AbsenceActions(BookingActionsBase):
             self.post_slack(
                 f"{obj.user.fullname} will be {self.date_range(obj)} on "
                 f"{'periodic ' if obj.period is not None else ''}"
-                f"{obj.label or type.label}"
+                f"{self.booking_label(obj)}"
                 f"{f': {obj.note}' if obj.note else ''}"
             )
 
     def _booking_action(self, obj, name):
-        type = obj.BookingTypes(obj.type)
         self.post_slack(
             f"{obj.user.fullname} {name} his/hers {'periodic ' if obj.period is not None else ''}"
-            f"{obj.label or type.label}  on {self.date_range(obj)}"
+            f"{self.booking_label(obj)}  on {self.date_range(obj)}"
             f"{f': {obj.note}' if obj.note else ''}"
         )
 
