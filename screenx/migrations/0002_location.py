@@ -5,6 +5,8 @@ from django.core.management.color import no_style
 
 
 def copy_from_sxassay(apps, schema_editor):
+    if not apps.is_installed("sxassay"):
+        return
     OldLocation = apps.get_model("sxassay", "Location")
     NewLocation = apps.get_model("screenx", "Location")
     nloc = []
