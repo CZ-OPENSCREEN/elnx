@@ -58,7 +58,7 @@
 
 <script>
     import axios from "axios";
-    import {ref} from "vue";
+    import {ref, toRefs} from "vue";
 
     import {urls} from "@screenx/core/utils";
 
@@ -90,11 +90,14 @@
                 loginSuccess: false,
             }
         },
-        setup(){
+        setup(props){
+            const {reset} = toRefs(props);
             const resetHref = ref("");
-            urls("reset-password").then(u=>{
-                resetHref.value = u;
-            });
+            if(reset.value){
+                urls("reset-password").then(u=>{
+                    resetHref.value = u;
+                });
+            }
             return {
                 otpField: ref(null), resetHref,
             }
