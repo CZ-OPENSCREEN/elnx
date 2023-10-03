@@ -118,7 +118,8 @@ class BookingViewBase(ScreenxView):
 
         day = self.request.GET.get("day")
         event = self.request.GET.get("event")
-        ret["rejected"] = bool(self.request.GET.get("rejected"))
+        if "rejected" in self.request.GET:
+            ret["rejected"] = bool(self.request.GET["rejected"])
 
         # month = self.request.GET.get("month")
         if day:
