@@ -77,6 +77,7 @@ class BookingViewBase(ScreenxView):
     def get_resources():
         return
 
+    app_name = None  # may override default app name, used for default view permission
     url_namespace = None
 
     @classmethod
@@ -118,7 +119,8 @@ class BookingViewBase(ScreenxView):
 
         day = self.request.GET.get("day")
         event = self.request.GET.get("event")
-        ret["rejected"] = bool(self.request.GET.get("rejected"))
+        if "rejected" in self.request.GET:
+            ret["rejected"] = bool(self.request.GET["rejected"])
 
         # month = self.request.GET.get("month")
         if day:
@@ -176,11 +178,12 @@ class BookingViewBase(ScreenxView):
 
     @classmethod
     def get_urls(cls):
-        app_name = apps.get_containing_app_config(cls.__module__).name
+        app_name = cls.app_name
+        if not app_name:
+            app_name = apps.get_containing_app_config(cls.__module__).name
         if "." in app_name:
             app_name = app_name.split(".")[-1]
         model = cls.form._meta.model
-        print(f"{app_name}.view_{model._meta.model_name}")
         return [
             path(
                 "", cls.as_view(), name=f"{cls.url_name}-calendar",
@@ -285,6 +288,7 @@ class BookingActionsBase(View):
         key = signing.dumps({
             "booking_id": booking.pk,
             "type": type,
+            "timezone": self.timezone.zone,
         })
         return self.request.build_absolute_uri(
             reverse(f"{self._url_name}-actions", args=[key])
@@ -325,6 +329,8 @@ class BookingActionsBase(View):
         if key:
             try:
                 val = signing.loads(key)
+                if "timezone" in val:
+                    self.set_tz(val.pop("timezone"))
                 return self.quick_request_resolve(req, **val)
             except Exception as e:
                 return HttpResponseBadRequest(f"Invalid key value: {str(e)}")
@@ -476,6 +482,7 @@ class BookingActionsBase(View):
         tz = data.get("timezone")
         if tz:
             self.set_tz(tz)
+
         created_field = self.model._meta.get_field("modified")
         created_field.auto_now = False
         now = timezone.now()
@@ -552,8 +559,12 @@ class BookingActionsBase(View):
         })
 
     def patch(self, req, booking_id, booking, data, *args, **kwargs):
+        # booking = DeviceBooking.objects.get(pk=booking_id)
         # data = json.loads(req.body)
         at = data.get("type") == "approve"
+        tz = data.get("timezone")
+        if tz:
+            self.set_tz(tz)
         self.approve(booking, at, data.get("reason"))
 
         return JsonResponse({

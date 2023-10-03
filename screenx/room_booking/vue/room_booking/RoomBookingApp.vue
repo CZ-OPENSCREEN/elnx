@@ -1,7 +1,7 @@
 <template>
     <screenx-template>
         <template #page>
-            <booking-switch :calendars="calendars"></booking-switch>
+            <booking-switch :calendars="calendars" class="q-pt-sm"></booking-switch>
             <room-booking-calendar v-bind="$attrs"></room-booking-calendar>
         </template>
     </screenx-template>

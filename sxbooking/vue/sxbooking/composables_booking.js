@@ -127,7 +127,7 @@ export function eventColor(event){
     }
 }
 
-export function month(modelValue, initDay, urlName){
+export function month(modelValue, initDay, urlName, autoRefresh){
     const bookings = ref({});
     const actionUrl = ref("");
     const bookingsWeek = ref({});
@@ -338,7 +338,21 @@ export function month(modelValue, initDay, urlName){
             }
         }, refreshCheckEveryS * 1000);
     }
-    onMounted(startRefresh);
+    onMounted(function(){
+        if(autoRefresh.value){
+            startRefresh()
+        }
+    });
+
+    watch(autoRefresh, function(val){
+        if(val && !refreshInterval){
+            startRefresh();
+        }
+        else{
+            clearInterval(refreshInterval);
+            refreshInterval = null;
+        }
+    });
 
     onUnmounted(function(){
         clearInterval(refreshInterval);

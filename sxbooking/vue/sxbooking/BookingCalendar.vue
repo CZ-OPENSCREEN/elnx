@@ -22,8 +22,23 @@
                 </q-btn>
             </div>
             <div class="flex grid-gap-025">
-                <q-toggle v-model="showRejected" left-label label="Show rejected"></q-toggle>
                 <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
+                <q-btn icon="fa fa-bars" flat color="primary">
+                    <q-menu>
+                        <q-list>
+                            <q-item>
+                                <q-item-section>
+                                    <q-toggle v-model="showRejected" left-label label="Show rejected"></q-toggle>
+                                </q-item-section>
+                            </q-item>
+                            <q-item>
+                                <q-item-section>
+                                    <q-toggle v-model="autoRefresh" left-label label="Auto refresh"></q-toggle>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                    </q-menu>
+                </q-btn>
             </div>
         </div>
         <div class="relative-position q-pa-sm bg-sx-light-gray">
@@ -275,6 +290,7 @@
         setup(props){
             const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes, rejected} = toRefs(props);
             const showRejected = ref(Boolean(rejected.value));
+            const autoRefresh = ref(true);
             const calendar = ref(null);
             const currentDay = ref(initDay.value || today());
 
@@ -284,7 +300,7 @@
 
             const {
                 bookings, bookingsWeek, getBookings, // dayPadding
-            } = month(currentDay, initDay, urlName, showRejected);
+            } = month(currentDay, initDay, urlName, autoRefresh);
             const {
                 addBooking, clickTime, modifyEvent,
                 bookingData, bookingObject,
@@ -383,7 +399,7 @@
                 dayResources, resourceSlotScope, accentLike,
                 addBooking,// fields, 
                 userId: window.USER?.pk, // onWheel: debounce(onWheel, 300, true),
-                durationTooltip, repTooltip, showRejected,
+                durationTooltip, repTooltip, showRejected, autoRefresh,
                 dateSelect, showDragmove, dialog, dialogProps,
                 dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),
                 // common
