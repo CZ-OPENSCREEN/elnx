@@ -6,6 +6,15 @@ export function hasKey(obj, key){
     return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
+export function getDefault(obj, key, def){
+    if(hasKey(obj, key)){
+        return obj[key]
+    }
+    else{
+        return def;
+    }
+}
+
 export function median(arr, inPlace=false){
     const mid = Math.floor(arr.length / 2);
     let nums = arr;

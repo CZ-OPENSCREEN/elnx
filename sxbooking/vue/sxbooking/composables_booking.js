@@ -267,17 +267,18 @@ export function month(modelValue, initDay, urlName, autoRefresh){
                                     };
                                 }
                                 else{
-                                    const dayPerc = 1/7;
+                                    const dayPerc = 1 / 7;
                                     const dayMs = 24 * 60 * 60 * 1000;
                                     const startPerc = prev ? 0 : (startDay - 1) * dayPerc + (getDayMs(rb.date) / dayMs) * dayPerc;
 
                                     // handle edge case when event ends at midnight on week-break
                                     const pseudoNext = date.isSameDate(rb.end, weekEnd)
+                                    if(rb.id == 13){console.log() };
                                     res = {
                                         prev, next,
                                         booking: rb,
                                         start: startPerc,
-                                        duration: (endDay - 1) * dayPerc - startPerc + (next || pseudoNext ? dayPerc : (getDayMs(rb.end) / dayMs) * dayPerc),
+                                        duration: ((next  ? weekEnd : rb.end) - (prev ? week : rb.date)) / (weekEnd - week),
                                     };
                                 }
 

@@ -269,11 +269,13 @@
 
 <script>
     import {ref, toRefs, watch} from "vue";
-    import {debounce, colors} from "quasar";
+    import {debounce, colors, Cookies} from "quasar";
+    import axios from "axios";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import draggableDialog from "@screenx/core/composables/draggableDialog";
     import {contrast} from "@screenx/core/utils_colors";
+    import {urls, getDefault} from "@screenx/core/utils";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month, eventColor} from "./composables_booking";
@@ -286,11 +288,11 @@
         components: {
             QCalendarMonth, ResourcePlanner, // BookingForm
         },
-        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName", "bookingTypes", "rejected"],
+        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName", "bookingTypes", "rejected", "settingsKey", "settings"],
         setup(props){
-            const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes, rejected} = toRefs(props);
-            const showRejected = ref(Boolean(rejected.value));
-            const autoRefresh = ref(true);
+            const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes, rejected, settingsKey, settings} = toRefs(props);
+            const showRejected = ref(rejected.value !== undefined ? Boolean(rejected.value) : getDefault(settings.value, "showRejected", false));
+            const autoRefresh = ref(getDefault(settings.value, "autoRefresh", true));
             const calendar = ref(null);
             const currentDay = ref(initDay.value || today());
 
@@ -389,6 +391,21 @@
             function accentLike(color){
                 return contrast(accentColor, colors.getPaletteColor(color)) < 2.3;
             }
+
+            async function saveSettings(){
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("settings", JSON.stringify({
+                    showRejected: showRejected.value,
+                    autoRefresh: autoRefresh.value,
+                }));
+                fd.set("key", settingsKey.value);
+                axios.post(await urls("settings"), fd);
+            }
+
+            watch([showRejected, autoRefresh], function(){
+                saveSettings();
+            });
 
             return {
                 // local
