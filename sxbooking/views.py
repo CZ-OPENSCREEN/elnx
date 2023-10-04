@@ -28,7 +28,7 @@ from django.utils.safestring import mark_safe
 from django_utils.urls import path, user_view_permission
 
 from screenx.base import ScreenxView
-
+from screenx.models import UserSetting
 from screenx.forms import ScreenxSerializer
 from screenx.utils import parse_request_data
 
@@ -92,6 +92,13 @@ class BookingViewBase(ScreenxView):
     def init_data(self):
         model = self.form._meta.model
         booking_types = {}
+        settings_key = f"booking.{self.url_name}"
+        try:
+            booking_setings = UserSetting.objects.values_list("settings", flat=True).get(
+                key=settings_key, user=self.request.user,
+            )
+        except UserSetting.DoesNotExist:
+            booking_setings = {}
         for ch in model.BookingTypes:
             booking_types[ch.value] = {
                 "name": ch.name,
@@ -115,6 +122,8 @@ class BookingViewBase(ScreenxView):
             # "urlName": f"{self.url_namespace}:{self.url_name}",
             "urlName": get_url_name(self.url_name, self.url_namespace),
             "bookingTypes": booking_types,
+            "settings": booking_setings,
+            "settingsKey": settings_key,
         }
 
         day = self.request.GET.get("day")
