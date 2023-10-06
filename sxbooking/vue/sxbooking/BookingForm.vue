@@ -10,11 +10,13 @@
                 <slot name="bookingObject" v-bind="slotAttrs">
                     
                 </slot>
-                <div class="flex">
-                    <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1" class="col-grow" ></q-select>
-                    <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null" :disable="readonly"></q-toggle>
-                    <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
-                </div>
+                <slot name="type" v-bind="slotAttrs">
+                    <div class="flex">
+                        <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1" class="col-grow" ></q-select>
+                        <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null" :disable="readonly"></q-toggle>
+                        <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
+                    </div>
+                </slot>
                 <slot name="afterType" v-bind="slotAttrs">
                     
                 </slot>
@@ -84,10 +86,12 @@
                     
                 </slot>
                 <div v-if="booking && booking.rejected">
-                    <b class="text-negative">REJECTED</b><template v-if="booking.rejected_reason">: {{booking.rejected_reason}}</template>
+                    <b class="text-negative">REJECTED</b>
+                    <template v-if="booking.rejected_by"> ({{booking.rejected_by}})</template>
+                    <template v-if="booking.rejected_reason">: {{booking.rejected_reason}}</template>
                 </div>
                 <div class="q-mt-lg" v-else>
-                    <div v-if="bookingType.type == 'request' && permissions.approve && booking">
+                    <div v-if="approveButtons">
                         <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
                             <q-tooltip>Approve</q-tooltip>
                         </q-btn>
@@ -95,7 +99,7 @@
                             <q-tooltip>Reject</q-tooltip>
                         </q-btn>
                     </div>
-                    <div v-else></div>
+                    <!-- <div v-else></div> -->
                     <div v-if="!readonly" class="flex justify-between no-wrap items-center">
                         <div v-if="booking" class="q-gutter-sm">
                             <q-btn
@@ -104,7 +108,7 @@
                             >
                                 <q-tooltip>Delete booking</q-tooltip>
                             </q-btn>
-                            <q-btn :label="rmNoLabel ? null : 'Cancel booking'" color="secondary" @click="cancelEvent(booking.id)" icon="fa fa-times">
+                            <q-btn v-if="!approveButtons" :label="rmNoLabel ? null : 'Cancel booking'" color="secondary" @click="cancelEvent(booking.id)" icon="fa fa-times">
                                 <q-tooltip v-if="rmNoLabel">Cancel booking</q-tooltip>
                             </q-btn>
                         </div>
@@ -112,10 +116,10 @@
                             type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingType.label}`"
                             :color="bookingType.color" :loading="submitLoading" icon="fa fa-check"
                         />
-                        <slot name="actions" v-bind="slotAttrs"></slot>
+                        <slot name="actions" v-bind="slotAttrs" :cancelEvent="cancelEvent" :deleteEvent="deleteEvent"></slot>
                     </div>
                     <div v-else>
-                        <slot name="actions" v-bind="slotAttrs"></slot>
+                        <slot name="actions" v-bind="slotAttrs" :cancelEvent="cancelEvent" :deleteEvent="deleteEvent"></slot>
                     </div>
                 </div>
             </q-form>
@@ -171,13 +175,16 @@
                     }
                     if(!permissions.value.administrate){
                         if(bt.type == 'request'){
-                            return permissions.value.approve;
+                            return !permissions.value.modify_request;
                         }
                         if(bt.type == 'booking'){
                             return !(
                                 (booking.value.user == permissions.value.user_id && permissions.value.book)
                                 || permissions.value.modify_others
                             );
+                        }
+                        else{
+                            return true;
                         }
                     }
                 }
@@ -219,10 +226,15 @@
                 return permissions.value.administrate && !readonly.value;
             });
 
+            const approveButtons = computed(function(){
+                return bookingType.value.type == 'request' && permissions.value.approve && booking.value;
+            });
+
             return {
                 formData: data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
-                confirmBooking, periodOptions, duration, useEndDate, dateLimit, deleteEvent, cancelEvent,
-                syncDuration, syncEndTime, BFChanged, approve, updateEndTime, bookingType, rmNoLabel
+                confirmBooking, periodOptions, duration, useEndDate, dateLimit,
+                deleteEvent: function(){deleteEvent(booking.value.id)}, cancelEvent: function(){cancelEvent(booking.value.id)},
+                syncDuration, syncEndTime, BFChanged, approve, updateEndTime, bookingType, rmNoLabel, approveButtons
             };
 
         }

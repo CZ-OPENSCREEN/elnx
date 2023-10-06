@@ -12,10 +12,11 @@
             v-for="r in flatRes" :key="r.id" class="resource rp-row" :class="{narrow: isNarrow}"
             :style="{height: isNarrow ? null : r.height}"
         >
-            <div class="resource-label q-pl-md fs-08 q-py-xs fw-500 bg-sx-black text-sx-white" 
+            <div class="resource-label q-pl-sm fs-08 q-py-xs fw-500 bg-sx-black text-sx-white" 
                 :style="{'border-left': `solid ${r.level ? 'var(--sx-blue)' : 'var(--sx-dark-gray)'} 5px`}">
-                <span :style="{'padding-left': `${r.level}rem`}">
+                <span :style="{'padding-left': `${r.level * 0.7}rem`}" class="ellipsis">
                     {{r.label}}
+                    <q-tooltip>{{r.label}}</q-tooltip>
                 </span>
             </div>
             <div class="event-list">

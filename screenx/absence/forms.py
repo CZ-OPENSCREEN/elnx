@@ -29,7 +29,7 @@ class AbsenceForm(BookingFormBase):
         widgets = {
             "resource": forms.HiddenInput,
         }
-        exclude = ["parent"]
+        exclude = ["parent", "rejected_by"]
 
     def filter_choices(self, field, fltr):
         res = []

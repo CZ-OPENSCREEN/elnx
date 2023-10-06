@@ -160,7 +160,6 @@
                             mapped.push(mval);
                         }
                     }
-
                     if(multiple){
                         update(mapped);
                     }
@@ -184,7 +183,7 @@
 
             return {
                 options, filter, optionsLocal, refreshLocalOptions, filterServer, visibilityChanged,
-                eoptions, filterFn, updateModelValue, typeHint
+                eoptions, filterFn, updateModelValue, typeHint, mapValue
             }
         },
     }

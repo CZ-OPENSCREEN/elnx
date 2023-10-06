@@ -12,6 +12,10 @@ export function modelAutocomplete(model, url, opts=null, prefilter=null, orderBy
 
     async function refreshLocalOptions(force=true){
         if(force || optionsLocal.value === null){
+            if(!model.value){
+                init.value = true;
+                return;
+            }
             const resOpts = [];
             const req = await axios.get(url.value || await urls("model-autocomplete"), {
                 params: {

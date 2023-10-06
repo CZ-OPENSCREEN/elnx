@@ -232,7 +232,7 @@ def _model_autocomplete(
 
         if pk_obj:  # pk goes on first
             res.append(pk_obj)
-        query = model.objects.filter(q, **prefilter)
+        query = model.objects.filter(q, **prefilter).distinct()
         if pk_obj:  # if we already got object by pk, remove it from the rest of the query
             query = query.exclude(pk=pk_obj.pk)
         if order_by:

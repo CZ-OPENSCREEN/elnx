@@ -495,7 +495,8 @@ class BookingActionsBase(View):
         created_field = self.model._meta.get_field("modified")
         created_field.auto_now = False
         now = timezone.now()
-        is_booking = self.model.BookingTypes(booking.type).type == BOOKING_TYPES["booking"]
+        # is_booking = self.model.BookingTypes(booking.type).type == BOOKING_TYPES["booking"]
+        soft_delete = data.get("soft")
         if repeat == "this":
             # if deleting parent event of repeating event
             # we have to set new parent for rest of the events
@@ -508,32 +509,32 @@ class BookingActionsBase(View):
                     self.model.objects.filter(parent=booking.parent).exclude(
                         pk=booking.pk
                     ).update(parent=new_parent, modified=now)
-            if is_booking:
+            if soft_delete:
                 booking.rejected = True
                 booking.modified = now
                 booking.rejected_reason = reason
                 booking.rejected_by = user
-                booking.rejected_time = now
+                booking.rejected_date = now
                 booking.save()
             else:
                 booking.delete()
         elif repeat == "follow":
-            if is_booking:
+            if soft_delete:
                 booking.rejected = True
                 booking.modified = now
                 booking.rejected_reason = reason
                 booking.rejected_by = user
-                booking.rejected_time = now
+                booking.rejected_date = now
                 booking.save()
             else:
                 booking.delete()
             if booking.parent_id:
-                if is_booking:
+                if soft_delete:
                     self.model.objects.filter(
                         parent_id=booking.parent_id, booked_from__gt=booking.booked_from
                     ).update(
                         rejected=True, modified=now, rejected_reason=reason,
-                        rejected_by=user, rejected_time=now,
+                        rejected_by=user, rejected_date=now,
                     )
                 else:
                     self.model.objects.filter(
@@ -541,18 +542,18 @@ class BookingActionsBase(View):
                     ).delete()
 
         elif repeat == "all":
-            if is_booking:
+            if soft_delete:
                 if booking.parent_id:
                     self.model.objects.filter(parent_id=booking.parent_id).update(
                         rejected=True, modified=now, rejected_reason=reason,
-                        rejected_by=user, rejected_time=now
+                        rejected_by=user, rejected_date=now
                     )
                 else:
                     booking.rejected = True
                     booking.modified = now
                     booking.rejected_reason = reason
                     booking.rejected_by = user
-                    booking.rejected_time = now
+                    booking.rejected_date = now
                     booking.save()
             else:
                 booking.parent.delete()
@@ -752,12 +753,12 @@ class BookingSecurityBase(abc.ABC):
     def check_delete(self, req, booking, data):
         perms = self.get_permissions(req.user, booking)
         if data.get("soft", False):
-            pass
-            # if req.user == booking.user:
-            #     if timezone.now() > (booking.booked_from or booking.dbooked_from):
-            #         raise ValidationError("Cannot cancel booking after it has started")
-            # else:
-            #     return perms["administrate"]
+            if req.user == booking.user:
+                return True
+                # if timezone.now() > (booking.booked_from or booking.dbooked_from):
+                # raise ValidationError("Cannot cancel booking after it has started")
+            else:
+                return perms["administrate"]
 
         else:
             return perms["administrate"]

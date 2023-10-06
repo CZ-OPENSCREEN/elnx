@@ -121,6 +121,9 @@
                     // const vom = orderOfMagnitude(val);
                     const vexp = val.toExponential();
                     const vparsed = vexp.match(expRe);
+                    if(!vparsed){
+                        return;
+                    }
                     let [,i,f,e] = vparsed;
                     i = i ? parseInt(i) : 0;
                     if(ctrl){

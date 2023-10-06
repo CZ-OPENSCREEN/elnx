@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'screenx.absence',
     'sxassay.device_booking',
     'screenx.room_booking',
+    'screenx.people_booking',
     'ontology',
     'rest_framework',
     'django_filters',
@@ -252,6 +253,7 @@ BOOKING_CALENDARS = [
     ('device', 'Devices'),
     ('absence:absence', 'Absence'),
     ('room-booking', 'Rooms'),
+    ('people-booking', 'People'),
 ]
 
 # ABSENCE_USER_GROUP = "img internal"

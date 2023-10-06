@@ -25,7 +25,7 @@ class RoomBookingForm(BookingFormBase):
             "resource": ModelField,
             "user": ModelField,
         }
-        exclude = ["parent"]
+        exclude = ["parent", "rejected_by"]
 
     @classmethod
     def get_permissions(cls, user):

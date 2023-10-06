@@ -26,14 +26,14 @@
                 <q-btn icon="fa fa-bars" flat color="primary">
                     <q-menu>
                         <q-list>
-                            <q-item>
+                            <q-item tag="label" v-for="m in userMenu">
                                 <q-item-section>
-                                    <q-toggle v-model="showRejected" left-label label="Show rejected"></q-toggle>
+                                    <q-item-label>
+                                        {{m.label}}
+                                    </q-item-label>
                                 </q-item-section>
-                            </q-item>
-                            <q-item>
-                                <q-item-section>
-                                    <q-toggle v-model="autoRefresh" left-label label="Auto refresh"></q-toggle>
+                                <q-item-section side>
+                                    <q-toggle v-model="m.model"></q-toggle>
                                 </q-item-section>
                             </q-item>
                         </q-list>
@@ -66,7 +66,7 @@
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
-                                {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
+                                {{resource.label}}<span class="q-ml-xs" v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
                         </q-chip>
                     </div>
@@ -416,7 +416,11 @@
                 dayResources, resourceSlotScope, accentLike,
                 addBooking,// fields, 
                 userId: window.USER?.pk, // onWheel: debounce(onWheel, 300, true),
-                durationTooltip, repTooltip, showRejected, autoRefresh,
+                durationTooltip, repTooltip,
+                userMenu: ref([
+                    {label: "Show rejected", model: showRejected},
+                    {label: "Auto refresh", model: autoRefresh},
+                ]),
                 dateSelect, showDragmove, dialog, dialogProps,
                 dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),
                 // common

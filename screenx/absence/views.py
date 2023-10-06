@@ -54,10 +54,15 @@ class AbsenceActions(BookingActionsBase):
                     if settings.DEBUG:
                         raise
                     else:
-                        mail_admins("Slack client init failed", str(e))
+                        msg = [str(e)]
+                        sm = getattr(self, "slack_message", None)
+                        if sm:
+                            msg.insert(0, sm)
+                        mail_admins("Slack client init failed", "\n".join(msg))
         return None
 
     def post_slack(self, msg):
+        self.slack_message = msg
         if self.slack_client:
             try:
                 self.slack_client.chat_postMessage(
@@ -68,7 +73,7 @@ class AbsenceActions(BookingActionsBase):
                 if settings.DEBUG:
                     raise
                 else:
-                    mail_admins("Slack send message failed", str(e))
+                    mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
 
     def fd(self, d):
         if isinstance(d, datetime.datetime):
