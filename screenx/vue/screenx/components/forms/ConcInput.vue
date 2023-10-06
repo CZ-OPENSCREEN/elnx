@@ -100,6 +100,9 @@
                     this.changed = true;
                     this.$emit("update:modelValue", val);
                 }
+                else{
+                    this.$emit("update:modelValue", null);
+                }
             },
             step(event, increase=true){
                 if(this.disable || this.readonly){
@@ -168,7 +171,7 @@
         },
         watch: {
             modelValue(val){
-                if(!this.changed){
+                if(this.changed){
                     const numVal = Number(val);
                     if(!isNaN(numVal) && this.useExp(numVal)){
                         val = numVal.toExponential();
