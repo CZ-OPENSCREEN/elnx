@@ -24,6 +24,12 @@
                 </template>
             </booking-form>
         </template>
+        <template #resource="{event, durationLabel}">
+            {{event.project_name}} {{durationLabel(event)}}
+        </template>
+        <template #resourceNarrow="{event, durationLabel}">
+            {{event.project_name}} {{durationLabel(event)}}
+        </template>
 
 
         <!-- <template #day="{event, bookingTypes}">

@@ -47,14 +47,15 @@ class PeopleBookingActions(BookingActionsBase):
     form = PeopleBookingForm
     url_name = "people-booking"
     # resource_id_name = "user__pk"
-    booking_extra_fields = ["note", "project__name", "project__id"]
+    booking_extra_fields = ["note", "project__name", "project__short_name", "project__id"]
 
     @staticmethod
     def booking_extra(booking, values):
-        note, pname, pid = values
+        note, pname, psname, pid = values
         booking.update({
             "project": pid,
             "note": note,
+            "project_name": psname or pname,
         })
 
 
