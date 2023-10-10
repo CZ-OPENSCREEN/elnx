@@ -282,7 +282,7 @@ class ExportMixin(object):
         now = timezone.now().astimezone(tz)
         timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
         resp["Content-Disposition"] = (
-            f"attachment; filename=export_{name}_{timestamp}_{export_cls.extension}"
+            f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
         )
 
         return resp
