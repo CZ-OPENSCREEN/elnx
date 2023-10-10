@@ -171,7 +171,7 @@
         },
         watch: {
             modelValue(val){
-                if(this.changed){
+                if(!this.changed){
                     const numVal = Number(val);
                     if(!isNaN(numVal) && this.useExp(numVal)){
                         val = numVal.toExponential();
