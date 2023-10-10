@@ -280,7 +280,7 @@ class ExportMixin(object):
         name = cls.model._meta.model_name
         tz = pytz.timezone("Europe/Prague")
         now = timezone.now().astimezone(tz)
-        timestamp = now.strftime("%Y-%m-%d_%H-%M-%s")
+        timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
         resp["Content-Disposition"] = (
             f"attachment; filename=export_{name}_{timestamp}_{export_cls.extension}"
         )
