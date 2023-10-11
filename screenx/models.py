@@ -3,6 +3,10 @@ import os
 import json
 import abc
 from collections import defaultdict
+from ModelTracker.Tracker import ModelTracker
+from taggit.managers import TaggableManager
+
+from django_utils.middleware import get_current_user
 
 from django.db import models
 from django.contrib.auth import models as auth_models
@@ -127,36 +131,36 @@ class ScreenxModel(models.Model):
             res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
         return res
 
-    @classmethod
-    def from_json(cls, res, follow_fk=False):
-        if res.get("pk") or res.get("id"):
-            obj = cls.objects.get(pk=res.get("pk", res.get("id")))
-        else:
-            obj = cls()
+    # @classmethod
+    # def from_json(cls, res, follow_fk=False):
+    #     if res.get("pk") or res.get("id"):
+    #         obj = cls.objects.get(pk=res.get("pk", res.get("id")))
+    #     else:
+    #         obj = cls()
 
-        fields = {field.name: field for field in cls._meta.fields}
-        obj.set_fields_from_dict(fields, res)
-        return obj
+    #     fields = {field.name: field for field in cls._meta.fields}
+    #     obj.set_fields_from_dict(fields, res)
+    #     return obj
 
-    def set_fields_from_dict(self, fields, res, follow_fk=False):
+    # def set_fields_from_dict(self, fields, res, follow_fk=False):
 
-        for field, value in res.items():
-            if field in ("pk", "id", "_label", "_labels"):
-                continue
-            elif field not in self.editable_fields:
-                print(f"Not editable field {field}")
-                continue
-            elif field in fields and isinstance(fields[field], models.ForeignKey):
-                setattr(self, f"{field}_id", value.get("id"))
-            elif field in [
-                f.name for f in self._meta.get_fields()
-            ] and isinstance(self._meta.get_field(field), models.ManyToManyField):
-                if self.id:
-                    getattr(self, field).set({v.get("id") for v in value if v.get("id")})
-            elif field in self.editable_fields:
-                setattr(self, field, value)
-            else:
-                continue
+    #     for field, value in res.items():
+    #         if field in ("pk", "id", "_label", "_labels"):
+    #             continue
+    #         elif field not in self.editable_fields:
+    #             print(f"Not editable field {field}")
+    #             continue
+    #         elif field in fields and isinstance(fields[field], models.ForeignKey):
+    #             setattr(self, f"{field}_id", value.get("id"))
+    #         elif field in [
+    #             f.name for f in self._meta.get_fields()
+    #         ] and isinstance(self._meta.get_field(field), models.ManyToManyField):
+    #             if self.id:
+    #                 getattr(self, field).set({v.get("id") for v in value if v.get("id")})
+    #         elif field in self.editable_fields:
+    #             setattr(self, field, value)
+    #         else:
+    #             continue
 
 
 class Timestamps(ScreenxModel):
@@ -700,3 +704,221 @@ class Location(ScreenxModel):
 
     def __str__(self):
         return f"{self.name}{f' ({self.number})' if self.number else ''}"
+
+
+class ProjectRole(Role):
+
+    class Roles(models.TextChoices):
+        supervisor = "supervisor", "Supervisor"
+        screener = "screener", "Screener"
+        collaborator = "collaborator", "Collaborator"
+
+    role = models.CharField(max_length=255, choices=Roles.choices)
+
+    project = models.ForeignKey("Project", on_delete=models.CASCADE)
+
+
+class ProjectStatus(ScreenxModel):
+    class Meta(ScreenxModel.Meta):
+        verbose_name_plural = "Project statuses"
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class ProjectType(ScreenxModel):
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    prefix = models.CharField(max_length=10)
+
+    def __str__(self):
+        return self.name
+
+
+class FinancingModel(ScreenxModel):
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    prefix = models.CharField(max_length=10, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class ExternalID(ScreenxModel):
+    editable_fields = ScreenxModel.editable_fields + ["eid", "type", "url"]
+
+    project = models.ForeignKey(
+        'Project', on_delete=models.CASCADE,
+        null=True
+    )
+    eid = models.CharField(max_length=255)
+    type = models.CharField(max_length=255, blank=True)
+    url = models.URLField(blank=True)
+    note = models.CharField(max_length=255, blank=True)
+
+    def __str__(self):
+        return self.eid
+
+
+class Fund(ScreenxModel):
+    code = models.CharField(max_length=255)
+    provider = models.CharField(max_length=255, blank=True)
+    programme = models.CharField(max_length=255, blank=True)
+    description = models.TextField(blank=True)
+    start = models.DateField(blank=True, null=True)
+    end = models.DateField(blank=True, null=True)
+    url = models.URLField(blank=True)
+
+    def __str__(self):
+        return self.code
+
+
+class ProjectManager(models.Manager):
+
+    def with_user(self, user):
+        return self.filter(
+            projectrole__user_id__in=user,
+        )
+
+    def get_queryset(self):
+        user = get_current_user()
+        res = super().get_queryset()
+        if not user.is_anonymous and not user.has_perm("sxassay.view_all_projects"):
+            res = res.filter(projectrole__user_id__in=[user])
+        return res
+
+
+class Project(Timestamps, ModelTracker):
+
+    class Meta:
+        permissions = [
+            ("view_all_projects", "Can view all projects"),
+        ]
+
+    objects = ProjectManager()
+
+    editable_fields = Timestamps.editable_fields + [
+        "name", "description", "experiments",
+        "roles", "funding", "financing",
+        "status", "type", "financing_model",
+        "funds", "external_ids",
+        "attachments", "roles",
+    ]
+
+    tags = TaggableManager(help_text="", blank=True)
+
+    name = models.CharField(
+        verbose_name="Name",
+        help_text="Name of the project",
+        max_length=255,
+    )
+
+    short_name = models.CharField(
+        verbose_name="Short name",
+        help_text="Short name of the project",
+        max_length=50,
+        blank=True,
+        null=True,
+        unique=True
+    )
+
+    description = models.TextField(
+        verbose_name="Description",
+        help_text="Description of the project",
+        blank=True,
+    )
+
+    project_parent = models.ForeignKey("Project", on_delete=models.SET_NULL, blank=True, null=True)
+
+    status = models.ForeignKey(
+        ProjectStatus, on_delete=models.SET_NULL, blank=True, null=True, verbose_name="Status"
+    )
+
+    public = models.BooleanField(default=False, verbose_name="Public")
+
+    type = models.ForeignKey(
+        ProjectType, on_delete=models.SET_NULL, blank=True, null=True, verbose_name="Type"
+    )
+
+    funding = models.TextField(verbose_name="Funding", blank=True)
+
+    funds = models.ManyToManyField(Fund, verbose_name="Funds")
+
+    financing = models.TextField(verbose_name="Financing", blank=True)
+
+    financing_model = models.ForeignKey(
+        FinancingModel,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        verbose_name="Financing model"
+    )
+
+    # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
+
+    def __str__(self):
+        return self.short_name or self.name
+
+    @property
+    def detail_url(self):
+        return reverse(
+            "projects:detail", kwargs={"pk": self.id}
+        ) if self.id is not None else reverse("projects:add")
+
+    @property
+    def api_url(self):
+        return reverse(
+            "api:Experiment-detail", kwargs={"pk": self.id}
+        ) if self.id is not None else None
+
+    def as_json(self, follow_fk=True, attachments=True):
+        res = super().as_json(follow_fk)
+        res["experiments"] = []
+        res["external_ids"] = []
+        res["supervisors"] = []
+        res["screeners"] = []
+        res["funds"] = []
+        res["attachments"] = [
+            a.as_json() for a in Attachment.get_attachments(self)
+        ] if attachments else []
+        res["detail_url"] = self.detail_url
+
+        if self.id:
+            if follow_fk:
+                res["experiments"] = [
+                    e.as_json(follow_fk=False) for e in self.experiment_set.all()
+                ]
+                res["collaborations"] = [
+                    role.as_json(follow_fk=False) for role in self.projectrole_set.all()
+                ]
+                res["external_ids"] = [
+                    s.as_json(follow_fk=False) for s in self.externalid_set.all()
+                ]
+                # res["supervisors"] = [
+                #     s.as_json(follow_fk=False) for s in self.supervisors.all()
+                # ]
+                # res["screeners"] = [
+                #     s.as_json(follow_fk=False) for s in self.screeners.all()
+                # ]
+                res["funds"] = [
+                    s.as_json(follow_fk=False) for s in self.funds.all()
+                ]
+
+        return res
+
+
+class ProjectHierarchy(ScreenxModel):
+    parent = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="hierarchy_child_set"
+    )
+    child = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="hierarchy_parent_set"
+    )
+    name = models.CharField(max_length=255)

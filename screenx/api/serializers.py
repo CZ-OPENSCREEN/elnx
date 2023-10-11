@@ -1,10 +1,11 @@
 import os
 from collections import defaultdict
 
-from rest_framework import serializers
 from django.urls import reverse
+from rest_framework import serializers
 from taggit import models as tg_models
 from django.contrib.contenttypes.models import ContentType
+from django.apps import apps
 
 from .. import models
 from api.serializers import ScreenXSerializer
@@ -106,6 +107,209 @@ class TagsMixin(serializers.Serializer):
         self.object_tags = obj2tags
 
 
+class RoleMixin(serializers.Serializer):
+    """!!! Important: class inheriting this mixin must specify attributes:
+    @roles_model: Model class of Roles model
+    @roles_field: str - name of the filed in connector class that connects to your model
+    @roles_serialzier: Serializer for roles class
+
+    also add _prepare_roles() to __init__ if needed
+     """
+
+    roles = serializers.SerializerMethodField()
+
+    def _prepare_roles(self):
+        res = defaultdict(list)
+        if self.instance_ids:
+            for role in self.roles_model.objects.filter(
+                **{f"{self.roles_field}_id__in": self.instance_ids},
+            ).select_related("user", "organization"):
+                res[getattr(role, f"{self.roles_field}_id")].append(role)
+        self._roles_cache = res
+
+    def get_roles(self, obj):
+        return self.roles_serialzier(
+            self._roles_cache[obj.pk], many=True, exclude=[self.roles_field],
+            include=["user", "organization"]
+        ).data
+
+
 class ManufacturerSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Manufacturer
+
+
+class FinancingModelSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.FinancingModel
+        # default_fields = [*ScreenXSerializer.Meta.default_fields, "name", "description"]
+        # fields = [*ScreenXSerializer.Meta.fields, "name", "description"]
+
+
+class FundSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.Fund
+
+
+class ExternalIDSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ExternalID
+
+
+class ProjectRoleSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectRole
+
+    organization = OrganizationSerializer(foreign=True)
+    user = UserSerializer(foreign=True)
+
+
+class ProjectTypeSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectType
+
+
+class ProjectStatusSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectStatus
+
+
+class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleMixin):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.Project
+
+    roles_model = models.ProjectRole
+    roles_field = "project"
+    roles_serialzier = ProjectRoleSerializer
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "tags" in self.fields:
+            self._prepare_tags()
+        if "experiments" in self.fields:
+            self._prepare_experiments()
+        if "roles" in self.fields:
+            self._prepare_roles()
+
+    type = ProjectTypeSerializer(foreign=True)
+    status = ProjectStatusSerializer(foreign=True)
+    # experiments = ExperimentSerializerBase(
+    #     many=True, source="experiment_set", read_only=True,
+    #     include=(
+    #         "roles", "attachments",
+    #         # "summary",
+    #         "stage", "parameters", "type", "detail_url"
+    #     )
+    # )
+    experiments = serializers.SerializerMethodField()
+
+    experiments_summary = serializers.SerializerMethodField()
+
+    def get_experiments_summary(self, obj):
+        if apps.is_installed("sxassay"):
+            from sxassay.api.serializers import ExperimentSerializerBase
+            return ExperimentSerializerBase(
+                obj.experiment_set.all(),
+                many=True, read_only=True,
+                include=("summary", )
+            ).data
+        return []
+    financing_model = FinancingModelSerializer(foreign=True)
+    external_ids = ExternalIDSerializer(many=True, source="externalid_set")
+    funds = FundSerializer(many=True)
+    # roles = ProjectRoleSerializer(
+    #     many=True, source="projectrole_set", exclude=["project"],
+    #     include=["user", "organization"]
+    # )
+    detail_url = serializers.CharField(read_only=True)
+    api_url = serializers.CharField(read_only=True)
+    project_parent_id = serializers.CharField()
+
+    def _prepare_experiments(self):
+        res = defaultdict(list)
+        if apps.is_installed("sxassay"):
+            from sxassay.models import Experiment
+            for exp in Experiment.objects.filter(
+                project__in=self.instance_ids
+            ).exclude(hierarchy_parent_set__name="multiassay").select_related():
+                res[exp.project_id].append(exp)
+        self._experiments = res
+
+    def get_experiments(self, obj):
+        if apps.is_installed("sxassay"):
+            from sxassay.api.serializers import ExperimentSerializerBase
+            return ExperimentSerializerBase(
+                self._experiments[obj.pk], many=True,
+                include=("roles", "attachments", "stage", "parameters", "type", "detail_url")
+            ).data
+        else:
+            return []
+
+    # def save_related(self, instance, related_data):
+    #     if "external_ids" in related_data:
+    #         eids = related_data.pop("external_ids")
+    #         self.process_m2m(
+    #             eids,
+    #             models.ExternalID,
+    #             instance.external_ids,
+    #             ("eid", "type", "url"),
+    #             ("eid", "type", "url"),
+    #         )
+    #     if "funds" in related_data:
+    #         funds = related_data.pop("funds")
+    #         self.process_m2m(
+    #             funds,
+    #             models.Fund,
+    #             instance.funds,
+    #             ("code", "type", "url"),
+    #             ("code", "type", "url"),
+    #         )
+    #     if "projectrole_set" in related_data:
+    #         roles = related_data.pop("projectrole_set")
+    #         self.process_intermediate_model(
+    #             instance,
+    #             roles,
+    #             models.ProjectRole,
+    #             instance.projectrole_set,
+    #             ("role", "user_id", "organization_id"),
+    #             ("role", "user_id", "organization_id"),
+    #             "project_id"
+    #         )
+    #     return super().save_related(instance, related_data)
+
+
+class ProjectSerializer(ProjectSerializerBase):
+    class Meta(ProjectSerializerBase.Meta):
+        pass
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "children" in self.fields:
+            self._prepare_children()
+
+    def _prepare_children(self):
+        res = defaultdict(list)
+        for p in self.Meta.model.objects.filter(project_parent__in=self.instance_ids):
+            res[p.project_parent_id].append(p)
+        self._children_cache = res
+
+    # children = ProjectSerializerBase(many=True, source="project_set")
+    children = serializers.SerializerMethodField()
+
+    def get_children(self, obj):
+        return ProjectSerializerBase(self._children_cache[obj.pk], many=True).data
+
+    project_parent = ProjectSerializerBase(
+        allowed=("id", "name", "detail_url", "api_url"), allow_null=True, foreign=True
+    )
+    # samples = SampleToProjectSerializer(
+    #     source="sampletoproject_set", many=True, include=("sample",)
+    # )
+
+    # def save_related(self, instance, related_data):
+    #     # 'project_set', 'project_parent', 'sampletoproject_set'
+    #     if "project_set" in related_data:
+    #         print(related_data.pop("project_set"))
+    #     if "sampletoproject_set" in related_data:
+    #         print(related_data.pop("sampletoproject_set"))
+    #     return super().save_related(instance, related_data)

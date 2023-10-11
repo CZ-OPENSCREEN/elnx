@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from sxbooking.models import BookingBase, set_type_choices, BOOKING_TYPES, BookingChoice
-from sxassay.models import Project
+from screenx.models import Project
 # from sxassay.models import Location
 
 User = get_user_model()
