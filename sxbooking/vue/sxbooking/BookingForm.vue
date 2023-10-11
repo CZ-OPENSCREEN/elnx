@@ -10,23 +10,28 @@
                 <slot name="bookingObject" v-bind="slotAttrs">
                     
                 </slot>
-                <div class="flex">
-                    <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1" class="col-grow" ></q-select>
-                    <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null" :disable="readonly"></q-toggle>
-                    <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
-                </div>
+                <slot name="type" v-bind="slotAttrs">
+                    <div class="flex">
+                        <q-select :readonly="readonly" v-bind="fields.type" v-show="fields.type.options.length > 1" class="col-grow" ></q-select>
+                        <q-toggle v-bind="fields.whole_day" v-if="timeToggle===null" :disable="readonly"></q-toggle>
+                        <input v-else type="hidden" :name="fields.whole_day.name" :value="fields.whole_day.modelValue">
+                    </div>
+                </slot>
+                <slot name="afterType" v-bind="slotAttrs">
+                    
+                </slot>
                 <date-time-input
                     :readonly="readonly" v-bind="fields.booked_from"
-                    @update:model-value="BFChanged" :time="!data.whole_day"
-                    :name="`${data.whole_day ? 'd' : ''}booked_from`"
+                    @update:model-value="BFChanged" :time="!formData.whole_day"
+                    :name="`${formData.whole_day ? 'd' : ''}booked_from`"
                 />
                 <date-time-input
                     @update:model-value="updateEndTime" :readonly="readonly" :date-props="{options: dateLimit}"
-                    v-if="useEndDate" v-bind="fields.booked_to" :time="!data.whole_day"
-                    :name="`${data.whole_day ? 'd' : ''}booked_to`"
+                    v-if="useEndDate" v-bind="fields.booked_to" :time="!formData.whole_day"
+                    :name="`${formData.whole_day ? 'd' : ''}booked_to`"
                 >
                     <template #after v-if="!readonly">
-                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!data.whole_day">
+                        <q-btn flat dense icon="fa fa-sync" @click="duration=!duration" v-if="!formData.whole_day">
                             <q-tooltip>Switch duration / end date</q-tooltip>
                         </q-btn>
                     </template>
@@ -49,21 +54,21 @@
                 <slot name="afterTime" v-bind="slotAttrs">
                     
                 </slot>
-                <div v-if="data.type != 'failure' && !noRepeat">
+                <div v-if="formData.type != 'failure' && !noRepeat">
                     <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
-                    <div v-if="data.repeat">
+                    <div v-if="formData.repeat">
                         <q-select :readonly="readonly" v-bind="{...fields.period, options: periodOptions}"></q-select>
                         <div class="flex">
                             <div class="q-mt-md"><b>End</b></div>
                             <q-toggle :disable="readonly" v-bind="fields.endless"></q-toggle>
                             <q-input :readonly="readonly" :disable="fields.endless.modelValue" type="number" v-bind="fields.repetitions" class="q-ml-md col-grow">
-                                <template #after v-if="data.clashes && data.clashes.length">
+                                <template #after v-if="formData.clashes && formData.clashes.length">
                                     <q-btn flat icon="fa fa-list-alt">
                                         <q-popup-proxy>
                                             <q-card>
                                                 <q-card-section>
                                                     <q-list dense>
-                                                        <q-item v-for="[d, date] in data.clashes">
+                                                        <q-item v-for="[d, date] in formData.clashes" :key="`${d}-${date}`">
                                                             <q-item-section>{{d}} on {{new Date(date).toLocaleString()}}</q-item-section>
                                                         </q-item>
                                                     </q-list>
@@ -80,8 +85,13 @@
                 <slot name="afterRepeat" v-bind="slotAttrs">
                     
                 </slot>
-                <div class="flex justify-between q-mt-lg">
-                    <div v-if="data.type == 'request' && permissions.approve && booking">
+                <div v-if="booking && booking.rejected">
+                    <b class="text-negative">REJECTED</b>
+                    <template v-if="booking.rejected_by"> ({{booking.rejected_by}})</template>
+                    <template v-if="booking.rejected_reason">: {{booking.rejected_reason}}</template>
+                </div>
+                <div class="q-mt-lg" v-else>
+                    <div v-if="approveButtons">
                         <q-btn color="positive" icon="fa fa-check" round class="q-mr-md" @click="approve(true)">
                             <q-tooltip>Approve</q-tooltip>
                         </q-btn>
@@ -89,17 +99,27 @@
                             <q-tooltip>Reject</q-tooltip>
                         </q-btn>
                     </div>
-                    <div v-else></div>
-                    <div v-if="!readonly">
-                        <q-btn label="Delete booking" color="secondary" @click="deleteEvent(booking.id)" v-if="booking" class="q-mr-md" />
+                    <!-- <div v-else></div> -->
+                    <div v-if="!readonly" class="flex justify-between no-wrap items-center">
+                        <div v-if="booking" class="q-gutter-sm">
+                            <q-btn
+                                :label="rmNoLabel ? null : 'Delete booking'" color="secondary"
+                                @click="deleteEvent(booking.id)" icon="fa fa-trash" v-if="permissions.administrate"
+                            >
+                                <q-tooltip>Delete booking</q-tooltip>
+                            </q-btn>
+                            <q-btn v-if="!approveButtons" :label="rmNoLabel ? null : 'Cancel booking'" color="secondary" @click="cancelEvent(booking.id)" icon="fa fa-times">
+                                <q-tooltip v-if="rmNoLabel">Cancel booking</q-tooltip>
+                            </q-btn>
+                        </div>
                         <q-btn
-                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingTypes[data.type].label}`"
-                            :color="bookingTypes[data.type].color" :loading="submitLoading"
+                            type="submit" :label="`${booking ? 'Modify' : 'Create'} ${bookingType.label}`"
+                            :color="bookingType.color" :loading="submitLoading" icon="fa fa-check"
                         />
-                        <slot name="actions" v-bind="slotAttrs"></slot>
+                        <slot name="actions" v-bind="slotAttrs" :cancelEvent="cancelEvent" :deleteEvent="deleteEvent"></slot>
                     </div>
                     <div v-else>
-                        <slot name="actions" v-bind="slotAttrs"></slot>
+                        <slot name="actions" v-bind="slotAttrs" :cancelEvent="cancelEvent" :deleteEvent="deleteEvent"></slot>
                     </div>
                 </div>
             </q-form>
@@ -108,7 +128,7 @@
 </template>
 
 <script>
-    import {toRefs, ref, watch, computed, nextTick} from "vue";
+    import {toRefs, ref, computed, nextTick} from "vue";
 
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -133,7 +153,8 @@
             noRepeat: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            resources: Array,
         },
         emits: ["refresh"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
@@ -143,13 +164,18 @@
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
             });
+
+            const bookingFormEl = ref(null);
             const readonly = computed(function(){
                 let res = false;
                 if(booking.value){
                     const bt = bookingTypes.value[booking.value.type];
+                    if(booking.rejected){
+                        return true;
+                    }
                     if(!permissions.value.administrate){
                         if(bt.type == 'request'){
-                            return permissions.value.approve;
+                            return !permissions.value.modify_request;
                         }
                         if(bt.type == 'booking'){
                             return !(
@@ -157,17 +183,23 @@
                                 || permissions.value.modify_others
                             );
                         }
+                        else{
+                            return true;
+                        }
                     }
                 }
                 return res;
             });
-
-            const bookingFormEl = ref(null);
             const {
-                data, errors, fieldsCfg, confirmRepating, confirmBooking,
-                periodOptions, submitLoading, fields, dateLimit, deleteEvent,
+                data, errors, confirmBooking,
+                periodOptions, submitLoading, fields, dateLimit, deleteEvent, cancelEvent,
                 syncDuration, syncEndTime, approve, updateEndTime
             } = formHandle(bookingForm, date, initData, booking, readonly, bookingFormEl, urlName, emit);
+
+            const bookingType = computed(function(){
+                return bookingTypes.value[data.value.type];
+            });
+
 
             if(timeToggle.value !== null){
                 data.value.whole_day = timeToggle.value;
@@ -190,10 +222,19 @@
                 }
             }
 
+            const rmNoLabel = computed(function(){
+                return permissions.value.administrate && !readonly.value;
+            });
+
+            const approveButtons = computed(function(){
+                return bookingType.value.type == 'request' && permissions.value.approve && booking.value;
+            });
+
             return {
-                data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
-                confirmRepating, confirmBooking, periodOptions, duration, useEndDate, dateLimit, deleteEvent,
-                syncDuration, syncEndTime, BFChanged, approve, updateEndTime,
+                formData: data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
+                confirmBooking, periodOptions, duration, useEndDate, dateLimit,
+                deleteEvent: function(){deleteEvent(booking.value.id)}, cancelEvent: function(){cancelEvent(booking.value.id)},
+                syncDuration, syncEndTime, BFChanged, approve, updateEndTime, bookingType, rmNoLabel, approveButtons
             };
 
         }

@@ -4,6 +4,7 @@ import {date as qdate, Cookies, Notify, Dialog} from "quasar";
 import {form} from "@maddogcz/djangoforms";
 
 import {hasKey, urls} from "@screenx/core/utils";
+import MultiDialog from "@screenx/core/components/MultiDialog";
 
 import {periodLabel, parseMonthlyVals, dayOrd} from "./composables_calendar";
 
@@ -61,23 +62,25 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         for(const opt of fields.period.options){
             const match = parseMonthlyVals(opt.value)
             if(match){
-                const [eo, mod] = match;
+                const [, mod] = match;
                 switch(mod){
                     case undefined:
                         res.push({...opt, label: plabel(opt.value, dayVal)});
                         break;
-                    case "ord":
+                    case "ord": {
                         const ord = dayOrd(dayVal);
                         if(ord < 5){
                             res.push({...opt, label: plabel(opt.value, dayVal)});
                         }
                         break;
-                    case "last":
+                    }
+                    case "last": {
                         const dcheck = new Date(dayVal.getTime() + 7 * 24 * 60 * 60 * 1000);
                         if(dayVal.getMonth() != dcheck.getMonth()){
                             res.push({...opt, label: plabel(opt.value, dayVal)});
                         }
                         break;
+                    }
                 }   
             }
             else{
@@ -123,18 +126,23 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                     clashLi.push(`<li>${ct != 'booking' ? `(${ct})` : ''} ${d}: ${new Date(t).toLocaleString()}</li>`);
                 }
                 Dialog.create({
-                    title: 'Passable booking clash',
-                    message: `
-                        <p>Passable clashes detected. Do you really want to create this booking?<p>
-                        <p>Clashes:</p>
-                        <ul>
-                            ${clashLi.join('')}
-                        </ul>
-                    `,
-                    cancel: true,
-                    persistent: true,
-                    html: true,
-                }).onOk(data=>{
+                    component: MultiDialog,
+                    componentProps: {
+                        title: 'Passable booking clash',
+                        content: {
+                            message: `
+                                <p>Passable clashes detected. Do you really want to create this booking?<p>
+                                <p>Clashes:</p>
+                                <ul>
+                                    ${clashLi.join('')}
+                                </ul>
+                            `,
+                            html: true,
+                        },
+                        cancel: true,
+                        persistent: true,
+                    }
+                }).onOk(()=>{
                     _confirmBooking(repeating_val, true);
                 });
             }
@@ -217,6 +225,14 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         handleResponse(resp, repeating);
     }
 
+    const rejectionReasonContent = {
+        type: "input",
+        props: {
+            label: "Deletion reason (optional)",
+            type: "textarea",
+        }
+    };
+
     function confirmRepating(title, all=true, reason=false){
         const items = [
             {label: "Only this booking", value: "this"},
@@ -227,7 +243,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                 {label: "All bookings", value: "all"},
             );
         }
-        let prompt = null;
+        // let prompt = null;
         // if(reason){
         //     prompt = {
         //         model: "",
@@ -235,19 +251,36 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         //         label: "Deletion reason (optional)"
         //     };
         // }
+        const content = [
+            {
+                type: "options",
+                model: "this",
+                props: {
+                    options: items,
+                },
+            },
+        ];
+
+        if(reason){
+            content.push({...rejectionReasonContent});
+        }
+
         return new Promise((resolve)=>{
             Dialog.create({
-                title: `${title} repeating booking`,
-                options: {
-                    type: "radio",
-                    model: "this",
-                    items,
-                },
-                // prompt,
-                cancel: true,
-                persistent: true,
-            }).onOk(data=>{
-                resolve(data);
+                component: MultiDialog,
+                componentProps: {
+                    title: `${title} repeating booking`,
+                    content,
+                    cancel: true,
+                    persistent: true,
+                }
+            }).onOk(([repeat, reason])=>{
+                resolve([repeat, reason]);
+                // if(reason){
+                // }
+                // else{
+                //     resolve(repeat);
+                // }
             }).onCancel(()=>{
                 resolve(null);
             });
@@ -260,7 +293,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         }
         if(booking.value && data.value.repeat){
             const {date: bf, end: bt, period: bp, repetitions: brep} = booking.value;
-            const {booked_from, booked_to, duration, period: dp, repetitions: drep} = data.value;
+            const {booked_from, duration, period: dp, repetitions: drep} = data.value;
             const df = new Date(booked_from);
             const dt = new Date(df.getTime() + duration * 60 * 60 * 1000);
             let timeChange = false;
@@ -270,8 +303,9 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             else if(bf.getTime() != df.getTime() || bt.getTime() != dt.getTime() || bp != dp || brep != drep){
                 timeChange = true;
             }
-            const cf = await confirmRepating("Modify", !timeChange);
-            if(cf){
+            const resp = await confirmRepating("Modify", !timeChange);
+            if(resp){
+                const [cf] = resp;
                 _confirmBooking(cf);
             }
         }
@@ -286,8 +320,8 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             const resp = axios.patch(
                 actionIdUrl.value.replace("0000", booking.value.id),
                 {
-                    type: type ? 'approve' : 'reject',
-                    reason,
+                    type: type ? 'approve' : 'reject', reason,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 },
                 {
                     headers: {
@@ -300,14 +334,15 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
 
         if(!type){
             Dialog.create({
-                title: `Confirm booking rejection`,
-                prompt: {
-                    model: "",
-                    type: "textarea",
-                    label: "Rejection reason (optional)"
-                },
-                cancel: true,
-                persistent: true,
+                component: MultiDialog,
+                componentProps: {
+                    title: `Confirm booking rejection`,
+                    content: {
+                        ...rejectionReasonContent
+                    },
+                    cancel: true,
+                    persistent: true,
+                }
             }).onOk(data=>{
                 proceed(data);
             });
@@ -317,34 +352,47 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
         }
     }
 
-    function _deleteEvent(id, repeating=null){
+    function _deleteEvent(id, repeating=null, soft=false, reason=null){
         const resp = axios.delete(actionIdUrl.value.replace("0000", id), {
             headers: {
                 "X-CSRFToken": Cookies.get("csrftoken"),
             },
-            data: repeating === null ? null : {
-                repeating,
+            data: {
+                repeating, reason, soft,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
         });
         handleResponse(resp);
     }
 
-    async function deleteEvent(id){
+    async function deleteEvent(id, soft=false){
         if(data.value.repeat){
-            const cf = await confirmRepating("Delete", true, true);
-            if(cf){
-                _deleteEvent(id, cf);
+            const resp = await confirmRepating("Delete", true, soft);
+            if(resp){
+                const [cf, reason] = resp;
+                _deleteEvent(id, cf, soft, reason);
             }
         }
         else{
             Dialog.create({
-                title: "Confirm event deletion",
-                message: "Are you sure you want to delete this event?",
-                cancel: true,
-            }).onOk(()=>{
-                _deleteEvent(id);
+                component: MultiDialog,
+                componentProps: {
+                    title: "Confirm event deletion",
+                    content: {
+                        message: "Are you sure you want to delete this event?",
+                        ...(soft ? rejectionReasonContent : {}),
+                    },
+                    cancel: true,
+                }
+
+            }).onOk(reason=>{
+                _deleteEvent(id, null, soft, reason);
             });
         }
+    }
+
+    async function cancelEvent(id){
+        deleteEvent(id, true);
     }
 
     function syncDuration(val){
@@ -352,7 +400,9 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             const fr = new Date(data.value.booked_from);
             const to = new Date(val);
             data.value.duration = (to.getTime() - fr.getTime()) / (60 * 60 * 1000);
-        }catch(e){}
+        }catch(e){
+            console.log(e);
+        }
     }
 
     function syncEndTime(val){
@@ -368,8 +418,8 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
     }
 
     return {
-        data, errors, getData, getErrors, fieldsCfg, confirmRepating, confirmBooking,
-        periodOptions, submitLoading, fields, dateLimit, deleteEvent,
+        data, errors, getData, getErrors, fieldsCfg, confirmBooking,
+        periodOptions, submitLoading, fields, dateLimit, deleteEvent, cancelEvent,
         syncDuration, syncEndTime, approve, updateEndTime
     };
 }

@@ -1,9 +1,9 @@
 import axios from "axios";
-import {ref, nextTick, computed} from "vue";
+import {ref,computed} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
-import {highlight, urls} from "@screenx/core/utils";
+import {highlight} from "@screenx/core/utils";
 
 
 function processNodes(nodes){

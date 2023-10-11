@@ -1,0 +1,28 @@
+{% if html %}
+    <p>{{user_name}} requests {% if period %}{% if booking.repetitions == 0 %}regular {% else %}{{booking.repetitions}}x {% endif %}{{period.label}} {% endif %}{{request_type.label}} on {{date.from}}{% if date.to != date.from %} - {{date.to}}{% endif %}</p>
+    {% if booking.note %}
+    <p>
+        <b>Note :</b> {{booking.note}}
+    </p>
+    {% endif%}
+
+    <ul>
+        <li>
+            <a href="{{link_approve}}">Approve</a>
+        </li>
+        <li>
+            <a href="{{link_reject}}">Reject</a>
+        </li>
+        <li>
+            <a href="{{link_event}}">Go to request</a>
+        </li>
+    </ul>
+{% else %}
+{{user_name}} requests {% if period %}{% if booking.repetitions == 0 %}regular {% else %}{{booking.repetitions}}x {% endif %}{{period.label}} {% endif %}{{request_type.label}} on {{date.from}}{% if date.to != date.from %} - {{date.to}}{% endif %}
+{% if booking.note %}
+Note : {{booking.note}}
+{% endif%}
+    - Approve {{link_approve}}
+    - Reject {{link_reject}}
+    - Go to request {{link_event}}
+{% endif %}

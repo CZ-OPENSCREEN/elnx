@@ -47,7 +47,7 @@ export default function useLazyLoading(modelValue, url){
 
 
 
-    async function onScroll ({to, ref, from, index, direction}) {
+    async function onScroll ({ref, index}) {
         //console.log("onScroll");
         //console.log(from, to, index, direction);
         const lastIndex = options.value.length - 1

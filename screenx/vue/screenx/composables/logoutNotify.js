@@ -18,7 +18,7 @@ export default function(getExpiration){
     }
 
     async function checkExpiration(){
-    	expiration = await getExpiration();
+        expiration = await getExpiration();
         if(expiration){
             expiration = new Date(expiration);
             if(expiration - new Date() < 5 * 60 * 1000){

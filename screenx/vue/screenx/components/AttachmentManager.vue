@@ -73,7 +73,6 @@
     import DialogHeader from "./DialogHeader";
     import axios from "axios";
     import {ref} from "vue";
-    import {Dialog} from "quasar";
     import {urls} from "@screenx/core/utils";
 
     export default {

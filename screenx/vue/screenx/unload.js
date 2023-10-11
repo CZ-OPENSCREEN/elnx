@@ -58,11 +58,11 @@ export default function(){
         update();
         window.addEventListener("beforeunload", unloadCallback);
         return update;
-    };
+    }
 
     function unregister(){
         window.removeEventListener("beforeunload", unloadCallback);
-    };
+    }
 
     return {register, unregister}
 }

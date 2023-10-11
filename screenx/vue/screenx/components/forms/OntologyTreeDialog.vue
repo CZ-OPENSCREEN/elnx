@@ -54,7 +54,7 @@
                         <div class="text-bold" v-if="term.nodeid" v-html="term.nodeid"></div>
                         <div v-if="term.synonyms.length">Synonyms: {{term.synonyms.join(', ')}}</div>
                         <template v-if="term.special">
-                            <div v-for="(v, k) in term.special">{{k}}: {{v}}</div>
+                            <div :key="k" v-for="(v, k) in term.special">{{k}}: {{v}}</div>
                         </template>
                         <div v-if="term.definition" class="text-italic">{{term.definition}}</div>
                     </div>

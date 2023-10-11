@@ -46,10 +46,6 @@
 </style>
 
 <script>
-    import {debounce} from "quasar";
-
-    import {orderOfMagnitude, roundNumber} from "@screenx/core/utils";
-
     const expRe = /^(-?\d+)?(?:\.(\d+))?e((?:-|\+)?\d+)$/i;
 
     export default  {
@@ -104,6 +100,9 @@
                     this.changed = true;
                     this.$emit("update:modelValue", val);
                 }
+                else{
+                    this.$emit("update:modelValue", null);
+                }
             },
             step(event, increase=true){
                 if(this.disable || this.readonly){
@@ -125,6 +124,9 @@
                     // const vom = orderOfMagnitude(val);
                     const vexp = val.toExponential();
                     const vparsed = vexp.match(expRe);
+                    if(!vparsed){
+                        return;
+                    }
                     let [,i,f,e] = vparsed;
                     i = i ? parseInt(i) : 0;
                     if(ctrl){
@@ -169,7 +171,7 @@
         },
         watch: {
             modelValue(val){
-                if(!this.changed){
+                if(this.changed){
                     const numVal = Number(val);
                     if(!isNaN(numVal) && this.useExp(numVal)){
                         val = numVal.toExponential();

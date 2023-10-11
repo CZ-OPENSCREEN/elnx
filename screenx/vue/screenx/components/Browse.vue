@@ -307,7 +307,7 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs, computed} from "vue";
+    import {ref, watch, toRefs} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
@@ -340,7 +340,7 @@
         },
         props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate"],
         setup(props){
-            const {cfg, BaseTemplate} = toRefs(props);
+            const {cfg} = toRefs(props);
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
@@ -369,7 +369,7 @@
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
             const {filtersChanged: _filtersChanged} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
-            watch(activePrefilters, function(val){
+            watch(activePrefilters, function(){
                 const active = activePrefilters.value.map(x=>x.label);
                 browseSettings.value.prefilters = active;
             });
@@ -413,7 +413,7 @@
             const statsFields = ref(cfg.value.statFields);
             //const fs = new Set(cfg.value.statFields.map(obj => obj.filter));
 
-            async function onPageNV(val, done){
+            async function onPageNV(val){
                 val = parseInt(val);
                 if(val && val > 0){
                     onPage.value = val;

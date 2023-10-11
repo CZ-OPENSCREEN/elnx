@@ -1,0 +1,84 @@
+from django.http import HttpResponseRedirect
+from django.contrib.auth import authenticate, login
+from django.contrib import admin
+from django.contrib.messages import error, success
+from django.contrib.auth.admin import UserAdmin
+from django.urls import reverse
+from django.utils.html import format_html
+from django.urls import path
+
+from screenx.views_users import RegistrationView
+
+
+def re_invite_action(cls=RegistrationView):
+
+    @admin.action(description="Re-invite selected user")
+    def re_invite(modeladmin, request, queryset):
+        for obj in queryset:
+            if obj.is_active:
+                error(request, "Only inactive users can be re-invited")
+                return
+        rv = cls(request=request)
+        for obj in queryset:
+            rv.send_activation_email(obj)
+        success(request, f"{queryset.count()} user(s) re-invited")
+
+    return re_invite
+
+
+def become_user(req, username):
+    ausr = authenticate(req, username=username)
+    if ausr:
+        login(req, ausr)
+    return HttpResponseRedirect("/")
+
+
+class ScreenxUserActions(UserAdmin):
+
+    become_user = False
+    other_row_actions = None
+
+    reinvite = False
+    other_actions = None
+
+    @property
+    def _actions(self):
+        actions = []
+        if become_user:
+            actions.append(
+                (
+                    (
+                        "become_user/<str:username>", lambda obj: (obj.username, ),
+                        become_user, "become_user"
+                    ),
+                    "Become"
+                )
+            )
+        actions.extend(self.other_row_actions or [])
+        return actions
+
+    def user_actions(self, obj):
+        buttons = []
+        for (url, args, fc, name), label in self._actions:
+            buttons.append(f"""<a
+                    class='button'
+                    href='{reverse(f"admin:{name}", args=args(obj))}'
+                >
+                    {label}
+                </a>
+            """)
+        return format_html(" ".join(buttons))
+    user_actions.short_description = "Actions"
+
+    def get_urls(self):
+        ret = []
+        for (url, args, fc, name), label in self._actions:
+            ret.append(
+                path(url, fc, name=name)
+            )
+        return [*ret, *super().get_urls()]
+        # return [
+        #     path(
+        #         'become_user/<str:username>', become_user, name="become_user"
+        #     ), *super().get_urls()
+        # ]

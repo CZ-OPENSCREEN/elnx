@@ -23,7 +23,7 @@
         components: {OntologyNode},
         emits: ["deleteValue"],
 
-        setup(props, context) {
+        setup(props) {
 
                 const showOntology = ref(false);
 

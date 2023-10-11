@@ -3,11 +3,13 @@ import json
 import io
 import csv
 import math
+import pytz
 
 import pandas
 
 from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
 from django.db import models
+from django.utils import timezone
 
 from screenx import utils
 
@@ -274,5 +276,13 @@ class ExportMixin(object):
                     batches=None,
                 )
             )
-        resp["Content-Disposition"] = f"attachment; filename=export{export_cls.extension}"
+
+        name = cls.model._meta.model_name
+        tz = pytz.timezone("Europe/Prague")
+        now = timezone.now().astimezone(tz)
+        timestamp = now.strftime("%Y-%m-%d_%H-%M-%s")
+        resp["Content-Disposition"] = (
+            f"attachment; filename=export_{name}_{timestamp}_{export_cls.extension}"
+        )
+
         return resp

@@ -19,7 +19,7 @@ export default function(dialog, targetSelector=".q-card", handleSelector=".q-too
         document.addEventListener("mouseup", onLetGo);
     }
 
-    function onShow(evt){
+    function onShow(){
         const dialogElement = dialog.value.contentEl;
         target = dialogElement.querySelector(targetSelector);
         originalStyles = window.getComputedStyle(target);

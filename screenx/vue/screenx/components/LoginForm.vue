@@ -42,19 +42,23 @@
                 label="Password"
             ></q-input>
         </div>
-        <div class="q-mt-md">
+        <div class="q-mt-md flex justify-between">
             <q-btn
                 v-bind="loginButton"
                 :loading="loading"
             >
             </q-btn>
+            <q-btn
+                color="secondary" label="Forgot password" icon-right="fa fa-question-circle" v-if="reset" :href="resetHref"
+                type="a"
+            />
         </div>
     </q-form>
 </template>
 
 <script>
     import axios from "axios";
-    import {ref} from "vue";
+    import {ref, toRefs} from "vue";
 
     import {urls} from "@screenx/core/utils";
 
@@ -62,7 +66,13 @@
 
     export default {
         emits: ["persistence"],
-        props: ["defaultRedirect"],
+        props: {
+            defaultRedirect: String,
+            reset: {
+                type: Boolean,
+                default: true
+            },
+        },
         data(){
             return {
                 name: "",
@@ -80,9 +90,16 @@
                 loginSuccess: false,
             }
         },
-        setup(){
+        setup(props){
+            const {reset} = toRefs(props);
+            const resetHref = ref("");
+            if(reset.value){
+                urls("reset-password").then(u=>{
+                    resetHref.value = u;
+                });
+            }
             return {
-                otpField: ref(null),
+                otpField: ref(null), resetHref,
             }
         },
         methods: {

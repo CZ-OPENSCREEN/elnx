@@ -1,13 +1,13 @@
-import {computed, watch} from "vue";
+import {computed} from "vue";
 import {date} from "quasar";
 
 import {hasKey, keySort} from "@screenx/core/utils";
 
-import {getStackMap, ddfmt, getWeeks, getMonday} from "./composables_booking";
+import {getStackMap, ddfmt, getWeeks} from "./composables_booking";
 
 
 export function dayOrd(date){
-    return Math.floor((date.getDate() - 1) / 7) + 1;;
+    return Math.floor((date.getDate() - 1) / 7) + 1;
 }
 
 export function parseMonthlyVals(val){
@@ -54,7 +54,7 @@ export function periodLabel(form){
     }
 }
 
-export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingTypes){
+export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingTypes, showRejected){
     const multidayBookings = computed(function(){
         const res = new Set();
         for(const day of Object.keys(bookingsWeek.value)){
@@ -105,7 +105,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function getStackMapWeek(week){
         const evts = [];
         for(const {booking} of bookingsWeek.value[week] || []){
-
+            if(booking.rejected && !showRejected.value){
+                continue;
+            }
             // WHOLE DAY 2 TIME CONVERSION
             // const [date, end] = roundedRange(booking, true);
             // evts.push({
@@ -117,7 +119,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         }
         evts.sort(keySort(x=>x.date));
         return getStackMap(evts);
-    };
+    }
 
     const stackMap = computed(function(){
 
@@ -141,7 +143,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
             const evt = id2booking.value[mdb];
             const [start, end] = roundedRange(evt);
             const diff = date.getDateDiff(end, start, "days");
-            let i = 0
+            // let i = 0
             for(let i=0; i<=diff; i++){
                 const d = date.addToDate(start, {days: i});
                 const key = date.formatDate(d, ddfmt);
@@ -172,8 +174,17 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     const dayResources = computed(function(){
         const res = [];
         if(currentDay.value && bookings.value){
-            const dayBookings = bookings.value[currentDay.value];
-            if(dayBookings){
+            const dayBookings = {};
+            const dbs = bookings.value[currentDay.value];
+            if(dbs){
+                for(const rid of Object.keys(dbs)){
+                    const bs = dbs[rid].filter(b=>!b.rejected || showRejected.value);
+                    if(bs.length){
+                        dayBookings[rid] = bs;
+                    }
+                }
+            }
+            if(Object.keys(dayBookings).length){
                 for(const resource of resources.value){
                     if(resource.children){
                         const children = [];
@@ -188,6 +199,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                         }
                     }
                     else{
+
                         if(hasKey(dayBookings, resource.id)){
                             res.push(resource)
                         }
@@ -202,9 +214,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         return date.formatDate(new Date(currentDay.value), "MMMM YYYY");
     });
 
-    function dateLimit(date){
-        return date.replaceAll("/", "-") > bookingData.value.booked_from;
-    }
+    // function dateLimit(date){
+    //     return date.replaceAll("/", "-") > bookingData.value.booked_from;
+    // }
 
     function monthDayResources(timestamp){
         const res = [];
@@ -219,6 +231,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                     const bookings = evts[rid];
                     for(const booking of bookings){
                         if(multidayBookings.value.has(booking.id)){
+                            continue;
+                        }
+                        if(booking.rejected && !showRejected.value){
                             continue;
                         }
                         let time = null;
@@ -239,7 +254,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         return res;
     }
 
-    function monthWeekResources(week, weekdays){
+    function monthWeekResources(week){
         const w = week[0].date;
         const bookings = bookingsWeek.value[w];
         if(Object.keys(resourceMap.value).length == 0){
@@ -248,6 +263,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         if(bookings){
             const res = [];
             for(const b of bookings){
+                if(b.booking.rejected && !showRejected.value){
+                    continue;
+                }
                 const stack = stackMap.value[w][b.booking.id];
                 const color = bookingTypes.value[b.booking.type].color
                 const props = {color};

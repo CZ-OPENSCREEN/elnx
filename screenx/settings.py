@@ -52,6 +52,10 @@ INSTALLED_APPS = [
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
+    'screenx.absence',
+    'sxassay.device_booking',
+    'screenx.room_booking',
+    'screenx.people_booking',
     'ontology',
     'rest_framework',
     'django_filters',
@@ -244,3 +248,12 @@ HTML_HEAD = [
 ACCOUNT_ACTIVATION_DAYS = 30
 
 SITE_TITLE = "ScreenX"
+
+BOOKING_CALENDARS = [
+    ('device', 'Devices'),
+    ('absence:absence', 'Absence'),
+    ('room-booking', 'Rooms'),
+    ('people-booking', 'People'),
+]
+
+# ABSENCE_USER_GROUP = "img internal"

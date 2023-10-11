@@ -59,13 +59,12 @@ class NavItem(abc.ABC):
     def view_name(self):
         return self.resolver_match.view_name
 
-    @property
-    def active(self):
+    def _is_active(self, name):
         app = None
-        if ":" in self.name:
-            app, sname = self.name.split(":", 1)
+        if ":" in name:
+            app, sname = name.split(":", 1)
         else:
-            sname = self.name
+            sname = name
 
         active = False
         if app:
@@ -75,6 +74,10 @@ class NavItem(abc.ABC):
             active = True
 
         return active
+
+    @property
+    def active(self):
+        return self._is_active(self.name)
 
     def get_json(self):
         return {
@@ -174,9 +177,32 @@ class Import(NavItem):
     icon = "fad fa-download fa-rotate-180"
     omit = True
 
+    @property
+    def perm(self):
+        for s in settings.SCREENX_IMPORT:
+            if not s.permissions or self.user.has_perms(s.permissions):
+                return True
+        return False
+
 
 class Booking(NavItem):
-    name = "device-calendar"
+
+    @property
+    def name(self):
+        bcals = settings.BOOKING_CALENDARS
+        for name, label in bcals:
+            view_name = f"{name}-calendar"
+            if user_view_permission(self.user, name=view_name):
+                return view_name
+        return f"{bcals[0][0]}-calendar"
+
+    @property
+    def active(self):
+        for name, label in settings.BOOKING_CALENDARS:
+            if self._is_active(f"{name}-calendar"):
+                return True
+        return False
+
     label = "Booking"
     icon = "fad fa-calendar-alt"
     omit = True

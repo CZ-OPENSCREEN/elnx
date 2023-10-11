@@ -153,18 +153,18 @@ class BookingFormBase(forms.ModelForm):
         d = self.cleaned_data
         # self.booked_from_offest = bf.utcoffset() or datetime.timedelta()
         user = d["user"]
-        rtype = d["type"]
+        # rtype = d["type"]
 
         perms = self.get_permissions(self.user)
-        if rtype == 'book' and not perms["book"]:
-            raise PermissionDenied()
+        # if rtype == 'book' and not perms["book"]:
+        #     raise PermissionDenied()
 
-        if rtype == 'request' and not perms["request"]:
-            raise PermissionDenied()
+        # if rtype == 'request' and not perms["request"]:
+        #     raise PermissionDenied()
 
-        if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
+        # if self.instance.pk and self.instance.user != self.user and not perms["modify_others"]:
 
-            raise PermissionDenied()
+        #     raise PermissionDenied()
 
         self.orig_instance = self.instance
 

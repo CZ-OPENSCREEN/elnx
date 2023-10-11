@@ -688,3 +688,15 @@ class AddAttributes(abc.ABC):
                 }))
         if batch:
             LC.objects.bulk_create(batch)
+
+
+class Location(ScreenxModel):
+
+    name = models.CharField(max_length=255)
+
+    number = models.CharField(max_length=64, blank=True)
+
+    bookable = models.BooleanField(default=True, blank=True)
+
+    def __str__(self):
+        return f"{self.name}{f' ({self.number})' if self.number else ''}"

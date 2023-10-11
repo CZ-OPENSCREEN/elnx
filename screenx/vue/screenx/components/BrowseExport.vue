@@ -94,7 +94,7 @@
         },
         computed: {
             noIds(){
-                if(typeof(this.ids) == "Array" && this.ids.length == 0){
+                if(this.ids.constructor === Array && this.ids.length == 0){
                     return true;
                 }
                 return false;

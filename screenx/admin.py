@@ -1,13 +1,14 @@
-from django.contrib.auth import authenticate, login, models as auth_models, get_user_model
+from django.contrib.auth import models as auth_models, get_user_model
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin, GroupAdmin
-from . import models
-from . import forms
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.urls import path
 from django.urls import reverse
-from django.http import HttpResponseRedirect
+
+from . import models
+from . import forms
+from .admin_utils import ScreenxUserActions, re_invite_action
 
 User = get_user_model()
 
@@ -25,21 +26,23 @@ admin_site = ScreenxAdminSite()
 admin_site.register(models.Organization)
 admin_site.register(models.Event)
 admin_site.register(models.Manufacturer)
+admin_site.register(models.Location)
 
 admin_site.register(auth_models.Group, GroupAdmin)
 
 
-def become_user(req, username):
-    ausr = authenticate(req, username=username)
-    if ausr:
-        login(req, ausr)
-    return HttpResponseRedirect("/")
+# def become_user(req, username):
+#     ausr = authenticate(req, username=username)
+#     if ausr:
+#         login(req, ausr)
+#     return HttpResponseRedirect("/")
 
 
 @admin.register(models.User, site=admin_site)
-class ScreenxUserAdmin(UserAdmin):
+class ScreenxUserAdmin(ScreenxUserActions):
     # auth.forms.UserChangeForm uses auth.User so we should use our UserForm
     form = forms.UserChangeForm
+    become_user = True
 
     list_display = (
         'username', 'email', 'first_name', 'last_name', 'is_staff',
@@ -53,6 +56,8 @@ class ScreenxUserAdmin(UserAdmin):
     def get_organizations(self, obj):
         return ", ".join([str(o) for o in obj.organizations.all()])
 
+    actions = [re_invite_action()]
+
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
         (_('Personal info'), {'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')}),
@@ -63,17 +68,17 @@ class ScreenxUserAdmin(UserAdmin):
         (_('Important dates'), {'fields': ('last_login', 'date_joined')}),
     )
 
-    def user_actions(self, obj):
-        return format_html(
-            f"""<a class='button' href="{reverse("admin:become_user", args=(obj.username,))}">
-                Become
-            </a>""",
-        )
-    user_actions.short_description = "Actions"
+    # def user_actions(self, obj):
+    #     return format_html(
+    #         f"""<a class='button' href="{reverse("admin:become_user", args=(obj.username,))}">
+    #             Become
+    #         </a>""",
+    #     )
+    # user_actions.short_description = "Actions"
 
-    def get_urls(self):
-        return [
-            path(
-                'become_user/<str:username>', become_user, name="become_user"
-            ), *super().get_urls()
-        ]
+    # def get_urls(self):
+    #     return [
+    #         path(
+    #             'become_user/<str:username>', become_user, name="become_user"
+    #         ), *super().get_urls()
+    #     ]

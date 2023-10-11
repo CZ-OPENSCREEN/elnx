@@ -6,7 +6,7 @@
 </template>
 
 <script>
-    import {ref, computed, toRefs} from "vue";
+    import {computed, toRefs} from "vue";
     import {date} from "quasar";
     export default {
         props: ["props"],

@@ -23,6 +23,22 @@
             </div>
             <div class="flex grid-gap-025">
                 <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
+                <q-btn icon="fa fa-bars" flat color="primary">
+                    <q-menu>
+                        <q-list>
+                            <q-item tag="label" v-for="m in userMenu">
+                                <q-item-section>
+                                    <q-item-label>
+                                        {{m.label}}
+                                    </q-item-label>
+                                </q-item-section>
+                                <q-item-section side>
+                                    <q-toggle v-model="m.model"></q-toggle>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                    </q-menu>
+                </q-btn>
             </div>
         </div>
         <div class="relative-position q-pa-sm bg-sx-light-gray">
@@ -44,13 +60,13 @@
                     
                     <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 17 + 4}px`}">
                         <q-chip
-                            v-for="{booking, resource, time, mine, color} in monthDayResources(timestamp)"
+                            v-for="{booking, resource, mine, color} in monthDayResources(timestamp)" :key="booking.id"
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
-                            @click="modifyEvent(booking)" clickable
+                            @click="modifyEvent(booking)" clickable :class="{rejected: booking.rejected}"
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
-                                {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
+                                {{resource.label}}<span class="q-ml-xs" v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
                         </q-chip>
                     </div>
@@ -63,6 +79,7 @@
                             dense class="week-chip absolute" text-color="white" :style="style"
                             v-bind="{...props, ...dragProps(booking, resource, week[0].date)}"
                             v-for="{style, props, booking, resource, mine, color} in monthWeekResources(week, weekdays)"
+                            :key="`${week[0].date}-${booking.id}`" :class="{rejected: booking.rejected}"
                             @click="modifyEvent(booking)" clickable
                         >
                             <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
@@ -103,7 +120,7 @@
                                     :color="event.color" text-color="white" style="margin: 0;"
                                     class="resource-chip"
                                     :style="{...dayEventStyle(event), ...event.style}" @click="modifyEvent(event.event)"
-                                    v-bind="event.attrs"
+                                    v-bind="event.attrs" :class="{rejected: event.event.rejected}"
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
                                     <q-avatar
@@ -201,6 +218,10 @@
         opacity: 100%;   
     }
 
+    .rejected{
+        opacity: 0.5;
+    }
+
 
 </style>
 
@@ -247,12 +268,14 @@
 
 
 <script>
-    import {ref, computed, toRefs, watch} from "vue";
-    import {debounce, date, colors} from "quasar";
+    import {ref, toRefs, watch} from "vue";
+    import {debounce, colors, Cookies} from "quasar";
+    import axios from "axios";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 
     import draggableDialog from "@screenx/core/composables/draggableDialog";
-    import {RGBColor} from "@screenx/core/utils_colors";
+    import {contrast} from "@screenx/core/utils_colors";
+    import {urls, getDefault} from "@screenx/core/utils";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month, eventColor} from "./composables_booking";
@@ -265,34 +288,35 @@
         components: {
             QCalendarMonth, ResourcePlanner, // BookingForm
         },
-        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName", "bookingTypes"],
+        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName", "bookingTypes", "rejected", "settingsKey", "settings"],
         setup(props){
-            const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes} = toRefs(props);
-            
+            const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes, rejected, settingsKey, settings} = toRefs(props);
+            const showRejected = ref(rejected.value !== undefined ? Boolean(rejected.value) : getDefault(settings.value, "showRejected", false));
+            const autoRefresh = ref(getDefault(settings.value, "autoRefresh", true));
             const calendar = ref(null);
             const currentDay = ref(initDay.value || today());
 
             const {
-                resources, urlsPromise, goToday, goNext, goPrev
+                resources, goToday, goNext, goPrev
             } = common(calendar, urlName);
 
             const {
                 bookings, bookingsWeek, getBookings, // dayPadding
-            } = month(currentDay, initDay, urlName);
+            } = month(currentDay, initDay, urlName, autoRefresh);
             const {
                 addBooking, clickTime, modifyEvent,
                 bookingData, bookingObject,
                 getStyle: dayEventStyle, getEvents: getDayEvents,
                 resourceMap, onDrop, onDragStart,
                 onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone, canMove, canClone
-            } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes);
+            } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes, showRejected);
 
             // const fields = fieldsCfg();
 
             const {
-                dayResources, monthLabel, experimentPrefilter, dateLimit, monthDayResources, monthWeekResources,
-                projectSort, durationTooltip, repTooltip, periodOptions, getDayClass, dayPadding
-            } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes);
+                dayResources, monthLabel, monthDayResources, monthWeekResources,
+                durationTooltip, repTooltip, getDayClass, dayPadding,
+            } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes, showRejected);
 
             // if(initDay.value){
             //     currentDay.value = initDay.value;
@@ -329,7 +353,9 @@
             const {dialogProps} = draggableDialog(dialog);
 
             const formAttrs = ref({
-                form: bookingForm, resources, day: currentDay, permissions, data: bookingData,
+                resources,
+                form: bookingForm,
+                day: currentDay, permissions, data: bookingData,
                 booking: bookingObject, urlName,
                 onRefresh(){
                     getBookings(currentDay, true, true);
@@ -362,27 +388,26 @@
                 }
             }
 
-            function color2hsv(c){
-                return colors.rgbToHsv(colors.hexToRgb(colors.getPaletteColor(c)));
+            const accentColor = colors.getPaletteColor('accent');
+
+            function accentLike(color){
+                return contrast(accentColor, colors.getPaletteColor(color)) < 2.3;
             }
 
-            const accentColor = color2hsv('accent');
-            function accentLike(color){
-                const col = new RGBColor(color);
-                let val;
-                if(col.ok){
-                    const [h, s, v] = col.toHSVValues();
-                    val = {h, s: s * 100, v: v * 100};
-                }
-                else{
-                    val = color2hsv(color);
-                }
-                let diff = 0;
-                for(const c of ["h", "s", "v"]){
-                    diff += Math.sqrt((val[c] - accentColor[c])**2);
-                }
-                return diff < 100;
+            async function saveSettings(){
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("settings", JSON.stringify({
+                    showRejected: showRejected.value,
+                    autoRefresh: autoRefresh.value,
+                }));
+                fd.set("key", settingsKey.value);
+                axios.post(await urls("settings"), fd);
             }
+
+            watch([showRejected, autoRefresh], function(){
+                saveSettings();
+            });
 
             return {
                 // local
@@ -392,6 +417,10 @@
                 addBooking,// fields, 
                 userId: window.USER?.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,
+                userMenu: ref([
+                    {label: "Show rejected", model: showRejected},
+                    {label: "Auto refresh", model: autoRefresh},
+                ]),
                 dateSelect, showDragmove, dialog, dialogProps,
                 dbNext: debounce(goNext, 350, true), dbPrev: debounce(goPrev, 350, true),
                 // common

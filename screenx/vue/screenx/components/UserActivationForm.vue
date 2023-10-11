@@ -31,38 +31,33 @@
     export default {
         props: ["status", "message", "form"],
         setup(props){
-            const {status, form: activateForm} = toRefs(props);
-            if(status.value){
-                const {data, errors, fieldsCfg, getErrors} = form(activateForm);
-                const fields = fieldsCfg();
-                const p1hint = fields.password1.hint;
-                delete fields.password1.hint;
-
-                async function submit(){
-                    const fd = new FormData(formEl.value);
-                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                    const res = (await axios.post("", fd)).data;
-                    if(!res.status){
-                        if(res.form){
-                            errors.value = getErrors(res.form.errors);
-                        }
-                        if(res.message){
-                            Notify.create({
-                                message: res.message,
-                                type: "negative",
-                            })
-                        }
+            const {form: activateForm} = toRefs(props);
+            const formEl = ref(null);
+            const {errors, fieldsCfg, getErrors} = form(activateForm);
+            const fields = fieldsCfg();
+            const p1hint = fields.password1.hint;
+            delete fields.password1.hint;
+            async function submit(){
+                const fd = new FormData(formEl.value);
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                const res = (await axios.post("", fd)).data;
+                if(!res.status){
+                    if(res.form){
+                        errors.value = getErrors(res.form.errors);
                     }
-                    else{
-                        window.location = await urls("profile");
+                    if(res.message){
+                        Notify.create({
+                            message: res.message,
+                            type: "negative",
+                        })
                     }
                 }
-
-                const formEl = ref(null);
-
-                return {
-                    p1hint, formEl, submit, fields,
+                else{
+                    window.location = await urls("profile");
                 }
+            }
+            return {
+                p1hint, formEl, submit, fields,
             }
         }
     }

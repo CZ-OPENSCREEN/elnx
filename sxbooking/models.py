@@ -117,6 +117,13 @@ class BookingBase(ScreenxModel):
         default=False, blank=True
     )
 
+    rejected_by = models.ForeignKey(
+        User, blank=True, null=True, on_delete=models.SET_NULL,
+        related_name="+"
+    )
+
+    rejected_date = models.DateTimeField(blank=True, null=True)
+
     rejected_reason = models.TextField(default="", blank=True)
 
     modified = models.DateTimeField(auto_now=True)

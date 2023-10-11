@@ -1,0 +1,36 @@
+from django.urls import include, path
+
+from django_utils.urls import path as ppath
+
+from . import views
+from .views_users import ScreenxPasswordResetView
+from . import utils
+
+
+urlpatterns = [
+    ppath('get_attachment/<int:aid>', views.get_attachment, name="get-attachment"),
+    ppath("attachments", views.Attachment.as_view(), name="attachments"),
+    ppath("model_autocomplete", utils.model_autocomplete, name="model-autocomplete"),
+    ppath("bigrequest", views.BigRequest.as_view(), name="bigrequest"),
+    ppath("userdata", views.UserData.as_view(), name="userdata"),
+    ppath("usersettings", views.SettingsView.as_view(), name="settings"),
+    path('api/', include('api.urls')),
+    path("get_urls", views.get_urls, name="get-urls"),
+]
+
+
+def reset_password(cls=ScreenxPasswordResetView):
+    return [
+        path("reset_password", cls.as_view(), name="reset-password"),
+        path(
+            "reset_password/<str:key>", cls.as_view(),
+            name="reset-password-key"
+        ),
+    ]
+
+
+def invite(invite_cls=views.InviteView, activate_cls=views.ActivateView):
+    return [
+        ppath("invite", invite_cls.as_view(), name="invite"),
+        path("activate/<str:activation_key>", activate_cls.as_view(), name="activate"),
+    ]

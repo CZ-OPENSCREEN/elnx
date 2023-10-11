@@ -93,7 +93,7 @@
 </style>
 
 <script>
-    import {toRefs, ref, onMounted, onUnmounted, watch, nextTick} from "vue";
+    import {toRefs, ref, onMounted} from "vue";
     import {form} from "@maddogcz/djangoforms";
     import {QInput, QSelect, debounce, scroll, Notify, Cookies} from "quasar";
     const {getScrollTarget} = scroll;
@@ -107,7 +107,7 @@
         components: {
             QInput, QSelect,
         },
-        setup(props, attrs){
+        setup(props){
             const {searchForm, url} = toRefs(props);
             const {data, errors, getErrors, fieldType, fieldCfg} = form(searchForm);
             let initData;
@@ -143,7 +143,7 @@
 
             const extra = ref(false);
 
-            function handleScroll(info){
+            function handleScroll(){
                 const st = scrollTarget.value.getBoundingClientRect();
                 const ld = loader.value.getBoundingClientRect();
                 if(ld.top <= st.bottom){

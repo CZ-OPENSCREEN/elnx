@@ -5,70 +5,6 @@ from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from django.db.models import Q
 
-# from sxassay.models import Device  # , DeviceGroup
-
-
-# def permissions(user, booking=None):
-#     approve = False
-#     if user.has_perm("sxbooking.approve_booking"):
-#         approve = True
-#     else:
-#         if user.has_perm("sxbooking.approve_booking_device"):
-#             if booking:
-#                 device = booking.device
-#                 if device.users.filter(pk=user.pk):
-#                     approve = True
-#                 elif device.parent and device.parent.users.filter(pk=user.pk):
-#                     approve = True
-#             approve = True
-
-#     return {
-#         "book": user.has_perm("sxbooking.create_booking"),
-#         "request": user.has_perm("sxbooking.request_booking"),
-#         "approve": approve,
-#         "administrate": user.has_perm("sxbooking.administerate_booking"),
-#         "modify_others": user.has_perm("sxbooking.modify_others_booking"),
-#         "change_user": user.has_perm("sxbooking.change_booking_user"),
-#         "user_id": user.pk,
-#     }
-
-
-# def get_devices():
-#     res = []
-#     # groups = {
-#     #     pk: {
-#     #         "label": name, "children": [], "id": f"group-{pk}",
-#     #         "pk": pk, "expanded": True, "type": "group"
-#     #     } for pk, name in DeviceGroup.objects.all().values_list("pk", "name")
-#     # }
-#     device_map = {}
-
-#     for pk, name, label, location, parent_id in Device.objects.filter(
-#         in_service=True
-#     ).values_list("pk", "name", "label", "location__name", "parent_id").order_by(
-#         "-parent_id"  # i.e. non-group members first
-#     ):
-#         device = {
-#             "id": pk,
-#             "pk": pk,
-#             "label": f"{name} {label}",
-#             "location": location,
-#             "parent": parent_id if parent_id else None,
-#         }
-#         device_map[device["id"]] = device
-#         if not parent_id:
-#             res.append(device)
-#         else:
-#             pd = device_map[parent_id]
-#             if "children" not in pd:
-#                 pd["children"] = []
-#             pd["children"].append(device)
-#             # device["group"] = f"group-{group_id}"
-#             # groups[group_id]["children"].append(device)
-
-#     # res = [*filter(lambda g: len(g["children"]), groups.values()), *res]
-#     return res
-
 
 def month_booking_update_check(model, date, last_update):
     date_end = date + relativedelta(months=1)
@@ -91,19 +27,23 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
     bookings = (model.objects.filter(
         booked_from__lt=date_end + datetime.timedelta(days=10),
         booked_to__gt=date - datetime.timedelta(days=10),
-        rejected=False
+        # rejected=False
     ) | model.objects.filter(
         dbooked_from__lt=date_end + datetime.timedelta(days=10),
         dbooked_to__gt=date - datetime.timedelta(days=10),
-        rejected=False
+        # rejected=False
     ))
     res = defaultdict(lambda: defaultdict(list))
     for (
-        uname, uid, bf, bt, dbf, dbt, label, rid,
+        uname, uid, bf, bt,
+        rej, rr, rbu, rbn, rbs,
+        dbf, dbt, label, rid,
         pk, btype, prd, rep, wd,
         ufname, usname, *extra_values
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to",
+        "rejected", "rejected_reason",
+        "rejected_by__username", "rejected_by__first_name", "rejected_by__last_name",
         "dbooked_from", "dbooked_to", "label", resource_id_name,
         "pk", "type", "period", "repetitions", "whole_day",
         "user__first_name", "user__last_name", *(extra_fields or [])
@@ -145,6 +85,13 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
             if (span_base - dc).days < -10 or (span_base - dec).days > 10:
                 continue
             day = day_from + datetime.timedelta(days=dayspan)
+            rejected_by = []
+            if rbs:
+                rejected_by.append(rbs)
+                if rbn:
+                    rejected_by.insert(0, rbn)
+            else:
+                rejected_by.append(rbu or "")
             item = {
                 "username": uname,
                 "user": uid,
@@ -161,6 +108,9 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
                 "period": prd,
                 "repetitions": rep,
                 "whole_day": wd,
+                "rejected": rej,
+                "rejected_reason": rr,
+                "rejected_by": " ".join(rejected_by),
             }
             if extra_fields:
                 if extra:

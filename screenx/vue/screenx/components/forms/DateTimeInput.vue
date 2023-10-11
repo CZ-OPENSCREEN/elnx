@@ -11,7 +11,10 @@
             <q-btn round flat dense icon="fa fa-calendar" class="cursor-pointer">
                 <q-tooltip>Set date</q-tooltip>
                 <q-popup-proxy cover>
-                    <q-date :modelValue="modelValue" @update:modelValue="$emit('update:modelValue', $event)" :mask="mask" v-bind="dateProps || {}">
+                    <q-date
+                        :modelValue="modelValue" @update:modelValue="$emit('update:modelValue', $event)"
+                        :mask="mask" v-bind="dateProps || {}" :first-day-of-week="1"
+                    >
                         <div class="row items-center justify-end">
                             <q-btn v-close-popup label="Close" color="primary" flat />
                         </div>

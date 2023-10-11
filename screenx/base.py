@@ -492,7 +492,10 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("filter/<str:name>", cls.filter, name="filter"),
             upath("filters", cls.get_filters, name="get-filters"),
             upath("sort/<str:name>", cls.sort_records, name="sort"),
-            upath("<int:pk>", cls.method_view("detail", "detail_data"), name="detail"),
+            upath(
+                "<int:pk>", cls.method_view("detail", "detail_data"), name="detail",
+                **view_perm,
+            ),
             upath("export", cls.export, name="export"),
             upath("batch_edit", cls.batch_edit, name="batch-edit"),
             ppath("add", Edit.as_view(), perm=cls.perm_name("add"), name="add"),
@@ -700,8 +703,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         Return FK filter choices with result IDs
         """
         field = cls.model._meta.get_field(name)
+        res = []
         if isinstance(field, models.ForeignKey):
-            res = []
             rel_model = field.related_model
             opts, count = _model_autocomplete(rel_model, query="__GET__", max_length=False)
             # all_ids = cls.get_ids()
