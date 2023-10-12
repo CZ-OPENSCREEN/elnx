@@ -6,4 +6,16 @@ app_name = "notebook"
 
 urlpatterns = [
     path("", views.NotebookView.as_view(), name="notebook"),
+    path("<int:obj>", views.NotebookView.as_view(), name="project"),
+    path(
+        "<int:obj>/<int:collection>",
+        views.NotebookView.as_view(), name="collection"
+    ),
+    path(
+        "<int:obj>/<slug:collection_slug>",
+        views.NotebookView.as_view(), name="collection-slug"
+    ),
+    path(
+        "upload-file", views.NotebookView.upload_file, name="upload-file"
+    )
 ]
