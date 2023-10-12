@@ -1,49 +1,78 @@
 <template>
     <div class="sx-container q-pa-lg notebook">
         <div class="flex justify-between items-end">
-            <h2 class="q-mb-sm">66-1-3: GR-LBD agonist</h2>
-            <div><q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="lg" round>
-                <q-tooltip>Add record</q-tooltip>
-            </q-btn></div>
-        </div>
-        <h5 class="q-my-sm text-sx-dark-gray">Project: Nuclear receptors profiling (66-1)</h5>
-        <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
-        <div class="q-my-md fs-11 flex items-center grid-gap-05">
-            <div class="text-weight-bold">
-                <i class="far fa-users"></i>
-                People
+            <div>
+                <div class="flex justify-between items-end">
+                    <h3 class="q-mb-sm">collection.pk: collection.name</h3>
+                </div>
+                <h5 class="q-my-sm text-sx-dark-gray">Project: project.name</h5>
+                <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
+                
+                <div class="q-my-md fs-11 flex items-center grid-gap-05">
+                    <div class="text-weight-bold">
+                        <i class="far fa-users"></i>
+                        People
+                    </div>
+                    <div>
+                        <q-chip v-for="p in ['Bartůněk, Petr', 'Škuta, Ctibor', 'Müller, Tomáš']" class="bg-sx-black text-sx-white">
+                            <i class="far fa-user-crown q-mr-sm"></i>{{ p }}
+                        </q-chip>
+                    </div>
+                </div>
             </div>
             <div>
-                <q-chip class="bg-sx-black text-sx-white"><i class="far fa-user-crown q-mr-sm"></i>Bartůněk, Petr</q-chip>
-                <q-chip class="bg-sx-black text-sx-white">Škuta, Ctibor</q-chip>
-                <q-chip class="bg-sx-black text-sx-white">Müller, Tomáš</q-chip>
+                <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
+                    <span class="q-pl-sm fs-11">Add record</span>
+                    <q-tooltip>Add record</q-tooltip>
+                </q-btn>
             </div>
+
         </div>
 
         <template v-if="addRecord">
             <h4 class="q-mb-xs flex items-center">
-                <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
-                Add record
+                <q-icon name="fas fa-plus-circle q-mr-md" color="sx-green"></q-icon>
+                New record
             </h4>
             <q-card class="q-mb-lg q-pa-lg bg-sx-light-gray">
                 <q-input 
                     outlined dense 
                     v-model="editor.title" 
                     class="bg-sx-white q-mt-sm q-mb-md" label="Label" />
-                <div class="d-grid grid-md-col-3 grid-gap-15">
-                    <q-editor 
-                        v-model="editor.text" class="grid-md-col-span-2"></q-editor>
-                    <q-uploader 
-                        class="full-width"
-                        label="Drag & drop files here"
-                    >
-                    </q-uploader>
+                
+                <div class="sx-form d-grid grid-md-col-3 grid-gap-1">
+                    <q-editor v-model="editor.text" class="grid-md-col-span-2"></q-editor>
+                    <div class="d-grid grid-gap-05">
+                        <q-uploader 
+                            outlined
+                            flat
+                            class="full-width"
+                            label="Drag & drop files here"
+                            style="border: solid #d2d2d2 1px"
+                        >
+                        </q-uploader>
+                        
+                        <q-file v-model="editor.camera"
+                            bg-color="sx-dark-blue"
+                            label-color="white"
+                            label="Use camera"
+                            rounded
+                            :capture="'environment'"
+                            :accept="'image/*'"
+                        >
+                            <template v-slot:prepend>
+                              <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
+                            </template>
+                      </q-file>
+                    </div>
                 </div>
-                <div class="flex justify-end q-mt-md">
+
+                <div class="flex justify-end q-pt-sm q-mt-md" style="border-top: solid #d2d2d2 1px">
                     <div class="flex grid-gap-05">
-                    <q-btn color="sx-red">
-                            <q-icon name="fas fa-times-circle q-mr-sm"></q-icon>
-                        Cancel</q-btn>
+                        <q-btn color="sx-black">
+                                <q-icon name="fas fa-times-circle q-mr-sm"></q-icon>
+                                Cancel
+                        </q-btn>
                         <q-btn color="accent" @click="saveEntry">
                             <q-icon name="fas fa-check-circle q-mr-sm"></q-icon>
                             Save

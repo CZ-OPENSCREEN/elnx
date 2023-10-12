@@ -22,7 +22,7 @@ class RecordManager(models.Manager):
     def get_queryset(self):
         user = get_current_user()
         qs = super().get_queryset()
-        if user and not user.is_superuser:
+        if user and not user.is_superuser and not user.is_anonymous:
             roles = ProjectRole.Roles
             projs = Project.objects.filter(
                 projectrole__user=user,
