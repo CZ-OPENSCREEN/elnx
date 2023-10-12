@@ -12,7 +12,7 @@ from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
 
-from .api.serializers import RecordSerializer
+from .api.serializers import RecordSerializer, CollectionSerializer
 from . import models
 from .forms import RecordForm
 
@@ -37,24 +37,22 @@ class NotebookView(ScreenxView):
                     collection = models.Collection.objects.get(
                         slug=rma["collection-slug"], project=proj
                     )
+
+                ret["collection"] = CollectionSerializer(collection).data if collection else None
+
                 records = models.Record.objects.filter(
                     project=proj,
                     collection=collection,
-                )
-                ret["records"] = RecordSerializer(records, many=True).data
-                collections = []
-                for pk, name, slug in models.Collection.objects.filter(
-                    project=proj, parent=collection
-                ).values_list("pk", "name", "slug"):
-                    collections.append({
-                        "name": name,
-                        "url": reverse(
-                            f"notebook:collection{'-slug' if slug else ''}",
-                            args=[proj.pk, slug or pk]
-                        )
-                    })
-                ret["collections"] = collections
+                ).order_by("-created")
+                ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
+
+                ret["collections"] = CollectionSerializer(
+                    models.Collection.objects.filter(
+                        project=proj, parent=collection
+                    ), many=True
+                ).data
                 ret["project"] = ProjectSerializer(proj).data
+                ret["form"] = ScreenxSerializer(RecordForm()).get_result()
 
             except (Project.DoesNotExist, models.Collection.DoesNotExist):
                 raise Http404
@@ -90,7 +88,8 @@ class NotebookView(ScreenxView):
             obj.record = record
             obj.save()
             return JsonResponse({
-                "status": True
+                "status": True,
+                "object": RecordSerializer(record, include=["latest"]).data,
             })
         else:
             return JsonResponse({
@@ -121,17 +120,18 @@ class NotebookView(ScreenxView):
         if req.method == "POST" and req.FILES and "files" in req.FILES:
             res = []
             for f in req.FILES.getlist("files"):
-                fid = uuid.uuid4()
+                fid = str(uuid.uuid4())
                 while models.RecordFile.objects.filter(id=fid).count() > 0:
-                    fid = uuid.uuid4()
+                    fid = str(uuid.uuid4())
                 md5 = hashlib.md5(f.read()).hexdigest()
                 f.seek(0)
+                print(f.content_type)
                 f = models.RecordFile(
                     id=fid,
                     file=File(f),
                     name=os.path.basename(f.name),
                     type=f.content_type,
-                    md5=md5,
+                    md5hash=md5,
                 )
                 f.save()
                 res.append({

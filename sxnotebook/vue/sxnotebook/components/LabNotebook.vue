@@ -5,7 +5,7 @@
                 <div class="flex justify-between items-end">
                     <h3 class="q-mb-sm">collection.pk: collection.name</h3>
                 </div>
-                <h5 class="q-my-sm text-sx-dark-gray">Project: project.name</h5>
+                <h5 class="q-my-sm text-sx-dark-gray">Project: {{project.name}}</h5>
                 <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
                 
                 <div class="q-my-md fs-11 flex items-center grid-gap-05">
@@ -35,50 +35,10 @@
                 New record
             </h4>
             <q-card class="q-mb-lg q-pa-lg bg-sx-light-gray">
-                <q-input 
-                    outlined dense 
-                    v-model="editor.title" 
-                    class="bg-sx-white q-mt-sm q-mb-md" label="Label" />
-                
-                <div class="sx-form d-grid grid-md-col-3 grid-gap-1">
-                    <q-editor v-model="editor.text" class="grid-md-col-span-2"></q-editor>
-                    <div class="d-grid grid-gap-05">
-                        <q-uploader 
-                            outlined
-                            flat
-                            class="full-width"
-                            label="Drag & drop files here"
-                            style="border: solid #d2d2d2 1px"
-                        >
-                        </q-uploader>
-                        
-                        <q-file v-model="editor.camera"
-                            bg-color="sx-dark-blue"
-                            label-color="white"
-                            label="Use camera"
-                            rounded
-                            :capture="'environment'"
-                            :accept="'image/*'"
-                        >
-                            <template v-slot:prepend>
-                              <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
-                            </template>
-                      </q-file>
-                    </div>
-                </div>
-
-                <div class="flex justify-end q-pt-sm q-mt-md" style="border-top: solid #d2d2d2 1px">
-                    <div class="flex grid-gap-05">
-                        <q-btn color="sx-black">
-                                <q-icon name="fas fa-times-circle q-mr-sm"></q-icon>
-                                Cancel
-                        </q-btn>
-                        <q-btn color="accent" @click="saveEntry">
-                            <q-icon name="fas fa-check-circle q-mr-sm"></q-icon>
-                            Save
-                        </q-btn>
-                    </div>
-                </div>
+                <record-form
+                    @cancel="addRecord=false"
+                    @added="entries.unshift($event); addRecord=false;"
+                    :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
         </template>
         
@@ -86,15 +46,15 @@
 
           <q-timeline-entry
            v-for="e in entries"
-            :title="e.title"
-            :subtitle="e.date"
+            :title="e.latest.title"
+            :subtitle="new Date(e.latest.created).toLocaleString()"
             icon="far fa-text"
           >
-            <div class="d-grid grid-gap-15" v-html="e.text">
+            <div class="d-grid grid-gap-15" v-html="e.latest.text">
             </div>
           </q-timeline-entry>
 
-        <q-timeline-entry heading>
+        <!-- <q-timeline-entry heading>
             January, 2023
           </q-timeline-entry>
           <q-timeline-entry
@@ -194,7 +154,6 @@
           >
             <div>
                 <embed :src="pdfLink.default" width="100%" height="500" type="application/pdf">
-                <!-- <img src="../assets/img/notebook_pdf.png" alt=""> -->
 
             </div>
           </q-timeline-entry>
@@ -239,7 +198,7 @@
                     NRs compared to Gal4/UAS reporter system.
                 </div>
             </div>
-          </q-timeline-entry>
+          </q-timeline-entry> -->
         </q-timeline>
     </div>
 </template>
@@ -261,44 +220,48 @@
 
 <script>
     import {ref, computed, toRefs, watch} from "vue";
-    import {QTimeline, QBtn, QEditor, QUploader, date} from "quasar";
+    // import {QTimeline, QBtn, QEditor, QUploader, date} from "quasar";
     import {hasKey, keySort} from "@screenx/core/utils";
-    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
+    import RecordForm from "./RecordForm"
+    
+    // import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
 
     export default {
         components: {
-            QTimeline, QBtn, QEditor, QUploader, date
+            RecordForm,
         },
-        props: [],
-        data: function (){
-            return {
-                entries: [],
-                addRecord: false,
-                editor: {
-                    "title": "Test record",
-                    "text": `Test compounds were diluted in DMSO and were transferred to cells using contact-free
-                            acoustic transfer by ECHO 520 (Labcyte, Inc., USA) integrated in the fully automated robotic HTS
-                            station Cell∷Explorer (Perkin Elmer).`},
-                pdfLink : require('../assets/pdf/CZ-OPENSCREEN - NR profiling Report - Graphs.pdf')
-            }
-        },
+        props: ["initRecords", "project", "collection", "collections", "form"],
+        // data: function (){
+        //     return {
+        //         entries: [],
+        //         addRecord: false,
+        //         editor: {
+        //             "title": "Test record",
+        //             "text": `Test compounds were diluted in DMSO and were transferred to cells using contact-free
+        //                     acoustic transfer by ECHO 520 (Labcyte, Inc., USA) integrated in the fully automated robotic HTS
+        //                     station Cell∷Explorer (Perkin Elmer).`},
+        //         pdfLink : require('../assets/pdf/CZ-OPENSCREEN - NR profiling Report - Graphs.pdf')
+        //     }
+        // },
         setup(props){
+            const {initRecords} = toRefs(props);
+            
             return {
-                
+                entries: ref([...initRecords.value]), addRecord: ref(false),
             }
         },
-        methods: {
-            saveEntry(){
-                const timeStamp = Date.now()
-                const formattedString = date.formatDate(timeStamp, 'MMMM DD, YYYY, H:mm')
-                this.entries.unshift({'title': this.editor.title, 'text': this.editor.text, 'date': formattedString}); 
-                this.addRecord = false;
-                this.editor = {
-                    "title": "",
-                    "text": ""
-                }
+        // methods: {
+        //     saveEntry(){
+        //         const timeStamp = Date.now()
+        //         const formattedString = date.formatDate(timeStamp, 'MMMM DD, YYYY, H:mm')
+        //         this.entries.unshift({'title': this.editor.title, 'text': this.editor.text, 'date': formattedString}); 
+        //         this.addRecord = false;
+        //         this.editor = {
+        //             "title": "",
+        //             "text": ""
+        //         }
 
-            }
-        }
+        //     }
+        // }
     }
 </script>

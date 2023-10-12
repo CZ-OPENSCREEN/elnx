@@ -2,6 +2,9 @@ import os
 
 from django.db import models
 from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone
+
 from ModelTracker.Tracker import ModelTracker
 from django_utils.middleware import get_current_user
 
@@ -43,21 +46,28 @@ class Record(ScreenxModel):
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
 
+    @property
+    def url(self):
+        return reverse(
+            f"notebook:collection{'-slug' if self.slug else ''}",
+            args=[self.project_id, self.slug or self.pk]
+        )
+
 
 def content_file_path(instance, filename):
-    created = instance.created
+    now = timezone.now()
     return os.path.join(
-        'notebook', created.strftime("%Y"), created.strftime("%m"), instance.pk
+        'notebook', now.strftime("%Y"), now.strftime("%m"), instance.pk
     )
 
 
 class RecordFile(ScreenxModel):
 
     # content = models.ForeignKey(Content, on_delete=models.PROTECT)
-    id = models.CharField(max_length=32, primary_key=True)
+    id = models.CharField(max_length=40, primary_key=True)
     file = models.FileField(upload_to=content_file_path)
     name = models.CharField(max_length=255)
-    type = models.CharField(max_length=64)
+    type = models.CharField(max_length=128)
     created = models.DateTimeField(auto_now_add=True)
     md5hash = models.CharField(max_length=32)
 
@@ -78,9 +88,9 @@ class RecordVersion(ScreenxModel):
             self.latest = False
         super().save(*args, **kwargs)
         if self.latest and not self.concept:
-            Record.objects.filter(
-                post=self.post, latest=True
+            RecordVersion.objects.filter(
+                record=self.record, latest=True
             ).exclude(pk=self.pk).update(latest=False)
         if not self.concept:
-            self.post.versions = self.post.content_set.filter(concept=False).count()
-            self.post.save()
+            self.record.versions = self.record.recordversion_set.filter(concept=False).count()
+            self.record.save()

@@ -10,7 +10,7 @@
                     </q-item>
                 </q-list>
             </template>
-            <notebook v-bind="$attrs" v-else></notebook>
+            <lab-notebook v-bind="$attrs" v-else></lab-notebook>
         </template>
     </screenx-template>
 </template>
@@ -18,11 +18,11 @@
 <script>
     import ScreenxTemplate from "/src/ScreenxTemplate";
     
-    import Notebook from "./components/Notebook";
+    import LabNotebook from "./components/LabNotebook";
 
     export default {
         props: ["projects"],
-        components: {Notebook, ScreenxTemplate},
+        components: {LabNotebook, ScreenxTemplate},
         inheritAttrs: false,
     }
 </script>
