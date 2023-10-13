@@ -14,22 +14,20 @@
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div class="d-grid grid-gap-05">
                 <q-uploader 
-                    outlined
-                    flat
-                    class="full-width"
-                    label="Drag & drop files here"
+                    v-model="files" ref="uploader"
+                    outlined flat
+                    class="full-width" label="Drag & drop files here"
                     style="border: solid #d2d2d2 1px"
-                    auto-upload
-                    multiple
-                    batch
-                    max-files="5"
+                    auto-upload  multiple batch max-files="5"
                     :url="uploadUrl"
                     :form-fields="[{
                         name: 'csrfmiddlewaretoken',
                         value: csrf,
                     }]"
                     field-name="files"
-                    v-model="files"
+                    :max-file-size="25*1024*1024"
+                    @rejected="filesRejected"
+                    @uploaded="filesUploaded"
                 />
                 
                 <q-file v-model="camera"
@@ -39,6 +37,8 @@
                     rounded
                     :capture="'environment'"
                     :accept="'image/*'"
+                    :loading="cameraLoading"
+                    ref="cameraInput"
                 >
                     <template v-slot:prepend>
                       <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
@@ -47,7 +47,18 @@
             </div>
         </div>
 
-        <div class="flex justify-end q-pt-sm q-mt-md" style="border-top: solid #d2d2d2 1px">
+        <input type="hidden" name="file" :value="rf.id" :key="rf.id" v-for="rf in recFiles" />
+
+        <div class="flex justify-between items-start q-pt-sm q-mt-md" style="border-top: solid #d2d2d2 1px">
+            <div class="flex q-gutter-md">
+                <span :key="rf.id" v-for="(rf, idx) in recFiles" >
+                    <div class="relative-position">
+                        <q-btn icon="fa fa-times" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)"></q-btn>
+                        <q-icon size="90px" :name="fileIcon(rf)" />
+                    </div>
+                    <div style="font-size: 0.8em">{{rf.name}}</div>
+                </span>
+            </div>
             <div class="flex grid-gap-05">
                 <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="$emit('cancel')" />
                 <q-btn color="accent" @click="saveEntry" icon="fas fa-check-circle" label="Save" />
@@ -56,19 +67,35 @@
     </form>
 </template>
 
+<style scoped>
+    .rm-file-button{
+        position: absolute;
+        top: 0;
+        left: -10px;
+        z-index: 50;
+    }
+</style>
+
 <script>
-    import {ref, toRefs} from "vue";
-    import {Cookies} from "quasar";
+    import {ref, toRefs, watch} from "vue";
+    import {Cookies, Notify} from "quasar";
     import axios from "axios";
     import {form} from "@maddogcz/djangoforms";
     import {urls} from "@screenx/core/utils";
 
     export default {
-        props: ["form", "project", "collection"],
+        props: ["form", "project", "collection", "revision"],
         emits: ["cancel", "added"],
         setup(props, {emit}){
-            const {form: recForm, project, collection} = toRefs(props);
+            const {form: recForm, project, collection, revision} = toRefs(props);
             const {data, fieldsCfg, errors, getErrors} = form(recForm);
+            const recFiles = ref([]);
+            if(revision.value){
+                for(const a of ["label", "text"]){
+                    data.value[a] = revision.value.latest[a];
+                }
+                recFiles.value = revision.value.latest.files;
+            }
             const formEl = ref(null);
             const uploadUrl = ref("");
             urls("notebook:upload-file").then(u=>{
@@ -104,9 +131,71 @@
             }
 
             const files = ref([]);
+            const camera = ref(null);
+            const cameraLoading = ref(false);
+            const cameraInput = ref(null);
+            const uploader = ref(null);
+
+            watch(camera, async function(){
+                if(camera.value){
+                    cameraLoading.value = true;
+                    const fd = new FormData();
+                    fd.set("csrfmiddlewaretoken", csrf);
+                    fd.set("files", camera.value);
+                    const res = (await axios.post(
+                        uploadUrl.value,
+                        fd
+                    )).data;
+                    recFiles.value.push(...res.files);
+                    camera.value = null;
+                    cameraLoading.value = false;
+                    cameraInput.value.blur();
+                }
+            });
+
+            function filesRejected(files){
+                const msg = [];
+                for(const f of files){
+                    let m;
+                    switch(f.failedPropValidation){
+                        case "max-files":
+                            m = "Upload maximum 5 files at a time";
+                            break;
+                        case "max-file-size":
+                            m = "Maximum file size is 25 MB"
+                            break;
+                    }
+                    msg.push(`<li>${f.file.name}: ${m}</li>`);
+                }
+                Notify.create({
+                    message: `<div><b>Rejected files(s):</b><div><ul>${msg.join('')}</ul>`,
+                    html: true,
+                    type: "warning",
+                })
+            }
+
+            function filesUploaded({xhr}){
+                const data = JSON.parse(xhr.response);
+                recFiles.value.push(...data.files);
+                uploader.value.removeUploadedFiles();
+            }
+
+            const type2icon = {
+                "application/pdf": "far fa-file-pdf",
+                "text/csv": "far fa-file-excel",
+            }
+
+            function fileIcon(f){
+                return type2icon[f.type] || "far fa-file";
+            }
+
+            function removeFile(i){
+                recFiles.value.splice(i, 1);
+            }
 
             return {
-                fields: fieldsCfg(), camera: ref(null), saveEntry, formEl, uploadUrl, csrf, files,
+                fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
+                filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile
             }
         },
     }

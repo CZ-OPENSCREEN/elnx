@@ -17,5 +17,9 @@ urlpatterns = [
     ),
     path(
         "upload-file", views.NotebookView.upload_file, name="upload-file"
+    ),
+    path(
+        "add-collection", views.NotebookView.add_collection, name="add-collection"
     )
+
 ]

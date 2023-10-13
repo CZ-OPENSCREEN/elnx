@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from rest_framework import serializers
 
 from api.serializers import ScreenXSerializer
@@ -9,15 +11,64 @@ class RecordVersionSerialzier(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "files" in self.fields:
+            self._prepare_files()
+
+    def _prepare_files(self):
+        res = defaultdict(list)
+        v2fmodel = models.RecordVersion.files.through
+        for rvid, fid, fname, ftype in v2fmodel.objects.filter(
+            recordversion_id__in=self.instance_ids
+        ).values_list(
+            "recordversion_id", "recordfile__id", "recordfile__name",
+            "recordfile__type"
+        ).order_by("recordfile__created"):
+            res[rvid].append({
+                "id": fid,
+                "name": fname,
+                "type": ftype,
+            })
+        self._files = res
+
+    files = serializers.SerializerMethodField()
+
+    def get_files(self, obj):
+        return self._files[obj.pk]
+
 
 class RecordSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Record
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "latest" in self.fields:
+            self._prepare_latest()
+
+    def _prepare_latest(self):
+        res = {}
+        rec2version = dict(models.RecordVersion.objects.filter(
+            latest=True, record_id__in=self.instance_ids
+        ).values_list("record_id", "pk"))
+        version_map = {
+            v["id"]: v for v in
+            RecordVersionSerialzier(
+                models.RecordVersion.objects.filter(pk__in=rec2version.values()),
+                many=True, include=["files"]
+            ).data
+        }
+        for rid, vid in rec2version.items():
+            res[rid] = version_map[vid]
+
     latest = serializers.SerializerMethodField()
 
     def get_latest(self, obj):
-        return RecordVersionSerialzier(obj.recordversion_set.get(latest=True)).data
+        return RecordVersionSerialzier(
+            obj.recordversion_set.get(latest=True),
+            include=["files"]
+        ).data
 
 
 class CollectionSerializer(ScreenXSerializer):

@@ -89,6 +89,10 @@ class NotebookView(ScreenxView):
             record.save()
             obj.record = record
             obj.save()
+            files = req.POST.getlist("file")
+            if files:
+                fobjs = models.RecordFile.objects.filter(id__in=files)
+                obj.files.set(fobjs)
             return JsonResponse({
                 "status": True,
                 "object": RecordSerializer(record, include=["latest"]).data,
@@ -144,4 +148,28 @@ class NotebookView(ScreenxView):
             return JsonResponse({
                 "files": res
             })
+        return HttpResponseBadRequest()
+
+    @classmethod
+    def add_collection(cls, req):
+        if req.method == "POST":
+            try:
+                pid = req.POST.get("project")
+                cid = req.POST.get("parent")
+                name = req.POST.get("name")
+                project = Project.objects.get(pk=pid)
+                collection = None
+                if cid:
+                    collection = models.Collection.objects.get(pk=cid)
+                new_col = models.Collection(
+                    project=project, parent=collection, name=name
+                )
+                new_col.save()
+                return JsonResponse({
+                    "status": True,
+                    "object": CollectionSerializer(new_col).data,
+                })
+            except Exception as e:
+                print(e)
+
         return HttpResponseBadRequest()
