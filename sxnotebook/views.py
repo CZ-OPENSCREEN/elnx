@@ -67,8 +67,8 @@ class NotebookView(ScreenxView):
 
             ).distinct()
 
-            proj_ser = ProjectSerializer(projs, many=True, include=["roles"]).data
-
+            proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
+            
             for p in proj_ser:
                 p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
             ret["projects"] = proj_ser

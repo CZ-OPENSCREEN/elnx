@@ -25,6 +25,11 @@
                                             </a>
                                             <div class="flex items-center grid-gap-025 q-mt-xs">
                                                 <q-chip color="sx-green" class="q-ma-none text-sx-white" size="sm">Created: {{ new Date(p.created).toDateString() }}</q-chip>
+                                                <q-chip color="sx-blue" class="q-mx-none text-sx-white" size="sm">
+                                                    <q-tooltip>Last edit</q-tooltip>
+                                                    <i class="fas fa-edit q-mr-xs"></i>
+                                                    {{ new Date(p.created).toDateString() }}
+                                                </q-chip>
                                                 |
                                                 <q-chip class="q-ma-none text-sx-white" size="sm" color="primary" v-for="r in p.roles">
                                                     <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
@@ -33,10 +38,11 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <q-chip color="sx-blue" class="fs-08 q-mx-none text-sx-white" size="sm">
-                                        <q-tooltip>Last edit</q-tooltip>
-                                        <i class="fas fa-edit q-mr-xs"></i>
-                                        {{ new Date(p.created).toDateString() }}
+                                    <q-chip color="primary" class="q-mx-none q-pr-sm text-sx-white" size="md">
+                                        <q-tooltip>Show project collections</q-tooltip>
+                                        <i class="far fa-copy q-mr-sm"></i>
+                                        Collections
+                                        <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.collections.length }}</q-badge>
                                     </q-chip>
                                 </div>
                             </q-item>

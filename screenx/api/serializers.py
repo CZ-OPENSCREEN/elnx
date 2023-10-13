@@ -9,6 +9,7 @@ from django.apps import apps
 
 from .. import models
 from api.serializers import ScreenXSerializer
+from screenx import utils
 
 
 class UserSerializer(ScreenXSerializer):
@@ -190,6 +191,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             self._prepare_experiments()
         if "roles" in self.fields:
             self._prepare_roles()
+        if "collections" in self.fields:
+            self._prepare_collections()
 
     type = ProjectTypeSerializer(foreign=True)
     status = ProjectStatusSerializer(foreign=True)
@@ -202,6 +205,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     #     )
     # )
     experiments = serializers.SerializerMethodField()
+    collections = serializers.SerializerMethodField()
 
     experiments_summary = serializers.SerializerMethodField()
 
@@ -225,6 +229,18 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     api_url = serializers.CharField(read_only=True)
     project_parent_id = serializers.CharField()
 
+    def _prepare_collections(self):
+        if apps.is_installed("sxnotebook"):
+            from sxnotebook.api.serializers import CollectionSerializer
+            from sxnotebook.models import Collection
+            
+            collections = CollectionSerializer(
+                Collection.objects.filter(
+                    project_id__in=self.instance_ids, parent=None
+                ), many=True
+            ).data
+            self._project2collections = utils.group_by(collections, "project")
+
     def _prepare_experiments(self):
         res = defaultdict(list)
         if apps.is_installed("sxassay"):
@@ -234,6 +250,9 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             ).exclude(hierarchy_parent_set__name="multiassay").select_related():
                 res[exp.project_id].append(exp)
         self._experiments = res
+
+    def get_collections(self, obj):
+        return self._project2collections[obj.pk]
 
     def get_experiments(self, obj):
         if apps.is_installed("sxassay"):

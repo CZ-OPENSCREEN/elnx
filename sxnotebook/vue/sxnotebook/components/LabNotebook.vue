@@ -1,16 +1,15 @@
 <template>
-    <div class="sx-container notebook">
+    <div class="sx-container notebook q-my-lg">
         <div>
-            <h5 class="text-sx-dark-gray q-mb-sm">Project: {{project.name}}</h5>
-            <q-btn @click="addCollection" color="accent" icon="far fa-plus" size="md" rounded>
-                <span class="q-pl-sm fs-11">Add collection</span>
-                <q-tooltip>Add collection</q-tooltip>
-            </q-btn>
+            <h4 v-if="collection" class="q-my-sm">
+                <i class="far fa-copy q-mr-sm"></i>
+                {{ collection.name }}
+            </h4>
+            <h5 class="text-sx-dark-gray q-my-md">Project: {{project.name}}</h5>
 
-            <h4 v-if="collection" class="q-my-sm">{{ collection.name }}</h4>
-            <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
+            <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
-            <div class="q-my-md fs-11 flex items-center grid-gap-05">
+            <div class="q-my-md q-pa-sm fs-11 bg-sx-light-gray flex items-center grid-gap-05" style="border-top: solid #d2d2d2 1px; border-bottom: solid #d2d2d2 1px;">
                 <div class="text-weight-bold">
                     <i class="far fa-users"></i>
                     People
@@ -24,7 +23,30 @@
             </div>
         </div>
         
-        <div class="q-py-sm flex justify-between" style="border-top: solid #d2d2d2 1px;">
+        <div v-if="!collection" class="q-my-sm q-px-md q-py-sm">
+            <div class="sx-top">
+                <div class="sx-title fs-12">
+                    <i class="far fa-copy q-mr-sm"></i>
+                    Collections
+                    
+                    <q-btn @click="addCollection" color="sx-green" size="sm" class="q-ml-sm" icon="fas fa-plus" round>
+                        <q-tooltip>Add collection</q-tooltip>
+                    </q-btn>
+                </div>
+                
+            </div>
+            
+            <q-list>
+                <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
+                    <i class="far fa-copy"></i>
+                    <q-item-section>
+                        {{c.name}}
+                    </q-item-section>
+                </q-item>
+            </q-list>
+        </div>
+
+        <div class="q-py-sm flex justify-between">
             
             <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
                 <span class="q-pl-sm fs-11">Add record</span>
@@ -66,12 +88,6 @@
                 </q-btn>
             </div> -->
         </div>
-
-        <q-list>
-            <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url">
-                <q-item-section>{{c.name}}</q-item-section>
-            </q-item>
-        </q-list>
 
         <template v-if="addRecord">
             <h4 class="q-mb-xs flex items-center">
@@ -277,6 +293,10 @@
         position: absolute;
         top: 0px;
         right: 0px;
+    }
+
+    .collection + .collection {
+        border-top: solid var(--sx-light-black) 1px;
     }
 
 </style>
