@@ -3,10 +3,11 @@
         <div class="flex justify-between items-end">
             <div>
                 <div class="flex justify-between items-end">
-                    <h3 class="q-mb-sm">collection.pk: collection.name</h3>
+                    <h3 v-if="collection" class="q-mb-sm">collection.pk: collection.name</h3>
+                    <h3 v-else class="q-mb-sm">Project: {{project.name}}</h3>
                 </div>
-                <h5 class="q-my-sm text-sx-dark-gray">Project: {{project.name}}</h5>
-                <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
+                <h5 v-if="collection" class="q-my-sm text-sx-dark-gray">Project: {{project.name}}</h5>
+                <div v-if="project.funding" class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
                 
                 <div class="q-my-md fs-11 flex items-center grid-gap-05">
                     <div class="text-weight-bold">
@@ -51,6 +52,15 @@
             icon="far fa-text"
           >
             <div class="d-grid grid-gap-15" v-html="e.latest.text">
+            </div>
+            <div class="flex">
+                <div>
+                    <template  :key="f.id" v-for="f in e.latest.files">
+                        <q-icon name="far fa-file"></q-icon>
+                        <span>{{f.name}}</span>
+                    </template>
+                </div>
+
             </div>
           </q-timeline-entry>
 

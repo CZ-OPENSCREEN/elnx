@@ -87,6 +87,11 @@ class NotebookView(ScreenxView):
             record.save()
             obj.record = record
             obj.save()
+            files = req.POST.getlist("file")
+            if files:
+                fobjs = models.RecordFile.objects.filter(id__in=files)
+                import ipdb; ipdb.set_trace()  # breakpoint 8a7655e9 //
+                obj.files.set(fobjs)
             return JsonResponse({
                 "status": True,
                 "object": RecordSerializer(record, include=["latest"]).data,
