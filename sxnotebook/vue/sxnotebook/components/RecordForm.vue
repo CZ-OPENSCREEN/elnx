@@ -3,17 +3,18 @@
         <q-input 
             outlined dense
             v-bind="fields.label"
+            :onUpdate:modelValue="saveConcept"
             class="bg-sx-white q-mt-sm q-mb-md"/>
         
         <div class="sx-form d-grid grid-md-col-3 grid-gap-1">
             <q-editor
                 :model-value="fields.text.modelValue"
-                @update:modelValue="fields.text['onUpdate:modelValue']"
+                :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 class="grid-md-col-span-2"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div class="d-grid grid-gap-05">
-                <q-uploader 
+                <q-uploader
                     v-model="files" ref="uploader"
                     outlined flat
                     class="full-width" label="Drag & drop files here"
@@ -78,7 +79,7 @@
 
 <script>
     import {ref, toRefs, watch} from "vue";
-    import {Cookies, Notify} from "quasar";
+    import {Cookies, Notify, debounce} from "quasar";
     import axios from "axios";
     import {form} from "@maddogcz/djangoforms";
     import {urls} from "@screenx/core/utils";
@@ -104,8 +105,11 @@
 
             const csrf = Cookies.get("csrftoken");
 
-            async function saveEntry(){
+            async function saveEntry(concept=false){
                 const fd = new FormData(formEl.value);
+                if(concept){
+                    fd.set("concept", true);
+                }
                 let urlName = "project";
                 const params = [project.value.pk];
                 if(collection.value){
@@ -135,6 +139,9 @@
                         await urls(`notebook:${urlName}`, params), fd
                     )).data;
                 }
+                if(concept){
+                    return res;
+                }
                 if(res.status){
                     emit(revision.value ? "revised" : "added", res.object);
                 }
@@ -163,6 +170,7 @@
                     camera.value = null;
                     cameraLoading.value = false;
                     cameraInput.value.blur();
+                    _saveConcept();
                 }
             });
 
@@ -191,6 +199,7 @@
                 const data = JSON.parse(xhr.response);
                 recFiles.value.push(...data.files);
                 uploader.value.removeUploadedFiles();
+                _saveConcept();
             }
 
             const type2icon = {
@@ -206,9 +215,26 @@
                 recFiles.value.splice(i, 1);
             }
 
+            const conceptStatus = ref(null);
+
+            async function _saveConcept(){
+                // await saveEntry(true)
+                console.log("Save concept... one day");
+            }
+
+            const saveConcept = debounce(_saveConcept, 3000);
+            
+
+            function updateConcept(update){
+                return function(evt){
+                    update(evt);
+                    saveConcept();
+                }
+            }
+
             return {
                 fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
-                filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile
+                filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept
             }
         },
     }

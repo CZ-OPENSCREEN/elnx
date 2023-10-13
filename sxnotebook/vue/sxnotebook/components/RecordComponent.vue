@@ -64,7 +64,6 @@
         emits: ["addRecord"],
         setup(props){
             const {record} = toRefs(props);
-            console.log(record.value);
             const versions = ref([]);
             const oldVersion = ref(null);
             async function getVersions(){

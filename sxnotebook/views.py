@@ -68,18 +68,27 @@ class NotebookView(ScreenxView):
             ).distinct()
 
             proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
-            
+
             for p in proj_ser:
                 p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
             ret["projects"] = proj_ser
         return ret
 
     def post(self, req, obj, collection=None):
-        form = RecordForm(req.POST)
         proj = Project.objects.get(pk=obj)
         col = None
         if collection:
             col = models.Collection.objects.get(pk=collection)
+        concept_obj = None
+        # concept = req.POST.get("concept")
+        # if concept:
+        #     try:
+        #         concept_obj = models.RecordVersion(
+        #             record__project=proj, collection=col, user=req.user, concept=True
+        #         )
+        #     except models.RecordVersion.DoesNotExist:
+        #         pass
+        form = RecordForm(req.POST, instance=concept_obj)
         if form.is_valid():
             obj = form.instance
             obj.user = req.user
