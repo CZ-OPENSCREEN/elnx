@@ -52,7 +52,7 @@
         <div class="q-py-sm flex justify-between">
             <div></div>
             
-            <q-btn v-if="!addRecord" @click="addRecord = !addRecord" color="primary" size="md" class="q-px-sm fw-400">
+            <q-btn @click="addRecord=true" color="primary" size="md" class="q-px-sm fw-400">
                 <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
                 <span class="q-pl-sm fs-1">Add record</span>
                 <q-tooltip>Add record</q-tooltip>
@@ -60,19 +60,22 @@
             
         </div>
 
-        <template v-if="addRecord">
-            <div class="q-mb-xs flex items-center fs-15">
-                <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
-                <template v-if="addRecord===true">New record</template>
-                <template v-else>Revise record</template>
-            </div>
+        <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
+
             <q-card class="q-mb-lg q-pa-lg bg-sx-light-gray">
+                <dialog-header>
+                    <div class="q-mb-xs flex items-center fs-15">
+                        <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
+                        <template v-if="addRecord===true">New record</template>
+                        <template v-else>Revise record</template>
+                    </div>
+                </dialog-header>
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
-                    @added="entries.unshift($event); addRecord=false;"
+                    @added="recAdded" @revised="recRevised"
                     :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
-        </template>
+        </q-dialog>
         
         <q-timeline color="accent" class="q-mt-lg q-px-md">
 
@@ -82,7 +85,7 @@
             :subtitle="new Date(e.latest.created).toLocaleString()"
             icon="far fa-text"
             >
-                <record-component :record="e" @addRecord="addRecord=$event"></record-component>
+                <record-component :record="e" @addRecord="addRecord=$event" ></record-component>
             </q-timeline-entry>
         </q-timeline>
     </div>
@@ -109,9 +112,10 @@
 <script>
     import axios from "axios";
     import {ref, computed, toRefs, watch} from "vue";
-    import {Dialog, Cookies} from "quasar";
+    import {Dialog, Cookies, Notify} from "quasar";
     // import {QTimeline, QBtn, QEditor, QUploader, date} from "quasar";
     import {hasKey, keySort, urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordForm from "./RecordForm"
     import RecordComponent from "./RecordComponent"
     
@@ -119,7 +123,7 @@
 
     export default {
         components: {
-            RecordForm, RecordComponent
+            RecordForm, RecordComponent, DialogHeader
         },
         props: ["initRecords", "project", "collection", "collections", "form"],
         setup(props){
@@ -152,9 +156,38 @@
                     }
                 });
             }
+
+            const entries = ref([...initRecords.value]);
+
+            const addRecord = ref(false);
+
+            function recRevised(rec){
+                for(let i=0; i < entries.value.length; i++){
+                    const e = entries.value[i];
+                    console.log(e);
+                    if(e.pk == rec.pk){
+                        entries.value[i] = rec;
+                        break;
+                    }
+                }
+                addRecord.value = false;
+                Notify.create({
+                    message: "New revision of record added",
+                    type: "positive",
+                });
+            }
+
+            function recAdded(rec){
+                entries.value.unshift(rec);
+                addRecord.value = false;
+                Notify.create({
+                    message: "New record added",
+                    type: "positive",
+                });
+            }
             
             return {
-                entries: ref([...initRecords.value]), addRecord: ref(false), addCollection
+                entries, addRecord, addCollection, recRevised, recAdded
             }
         },
     }

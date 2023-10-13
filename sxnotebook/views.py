@@ -12,7 +12,7 @@ from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
 
-from .api.serializers import RecordSerializer, CollectionSerializer
+from .api.serializers import RecordSerializer, CollectionSerializer, RecordVersionSerialzier
 from . import models
 from .forms import RecordForm
 
@@ -113,7 +113,8 @@ class NotebookView(ScreenxView):
             obj.record = rec
             obj.save()
             return JsonResponse({
-                "status": True
+                "status": True,
+                "object": RecordSerializer(rec, include=["latest"]).data,
             })
         else:
             return JsonResponse({
@@ -173,3 +174,25 @@ class NotebookView(ScreenxView):
                 print(e)
 
         return HttpResponseBadRequest()
+
+    @classmethod
+    def record_versions(cls, req, record):
+        res = models.RecordVersion.objects.filter(
+            record_id=record, latest=False, concept=False
+        ).values_list("pk", "created").order_by("created")
+
+        return JsonResponse({
+            "results": [{"id": pk, "created": c.isoformat()} for pk, c in res],
+        })
+
+        # return JsonResponse({
+        #     "results": RecordVersionSerialzier(res, many=True, include=["files"])
+        # })
+
+    @classmethod
+    def get_version(cls, req, version):
+        return JsonResponse({
+            "object": RecordVersionSerialzier(
+                models.RecordVersion.objects.get(pk=version), include=["files"]
+            ).data
+        })

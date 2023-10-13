@@ -233,7 +233,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
         if apps.is_installed("sxnotebook"):
             from sxnotebook.api.serializers import CollectionSerializer
             from sxnotebook.models import Collection
-            
+
             collections = CollectionSerializer(
                 Collection.objects.filter(
                     project_id__in=self.instance_ids, parent=None
@@ -252,7 +252,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
         self._experiments = res
 
     def get_collections(self, obj):
-        return self._project2collections[obj.pk]
+        return self._project2collections.get(obj.pk) or []
 
     def get_experiments(self, obj):
         if apps.is_installed("sxassay"):

@@ -20,6 +20,12 @@ urlpatterns = [
     ),
     path(
         "add-collection", views.NotebookView.add_collection, name="add-collection"
+    ),
+    path(
+        "record-versions/<int:record>", views.NotebookView.record_versions, name="record-versions"
+    ),
+    path(
+        "get-version/<int:version>", views.NotebookView.get_version, name="get-version"
     )
 
 ]

@@ -85,7 +85,7 @@
 
     export default {
         props: ["form", "project", "collection", "revision"],
-        emits: ["cancel", "added"],
+        emits: ["cancel", "added", "revised"],
         setup(props, {emit}){
             const {form: recForm, project, collection, revision} = toRefs(props);
             const {data, fieldsCfg, errors, getErrors} = form(recForm);
@@ -106,7 +106,6 @@
 
             async function saveEntry(){
                 const fd = new FormData(formEl.value);
-                fd.set("csrfmiddlewaretoken", csrf);
                 let urlName = "project";
                 const params = [project.value.pk];
                 if(collection.value){
@@ -119,11 +118,25 @@
                         params.push(collection.value.pk);   
                     }
                 }
-                const res = (await axios.post(
-                    await urls(`notebook:${urlName}`, params), fd
-                )).data;
+                let res
+                if(revision.value){
+                    res = (await axios.put(
+                        await urls(`notebook:project`, [revision.value.pk]), fd,
+                        {
+                            headers: {
+                                "X-CSRFToken": csrf,
+                            }
+                        }
+                    )).data;
+                }
+                else{
+                    fd.set("csrfmiddlewaretoken", csrf);
+                    res = (await axios.post(
+                        await urls(`notebook:${urlName}`, params), fd
+                    )).data;
+                }
                 if(res.status){
-                    emit("added", res.object);
+                    emit(revision.value ? "revised" : "added", res.object);
                 }
                 else{
                     errors.value = getErrors(res.form.errors);

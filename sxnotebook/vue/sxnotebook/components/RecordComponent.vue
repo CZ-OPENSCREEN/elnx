@@ -1,9 +1,20 @@
 <template>
-    <div class="entry-buttons flex items-center grid-gap-025">
-        <!-- <q-btn color="sx-black" icon="far fa-history">
-            <div class="flex items-center sx-count bg-sx-white text-sx-black">3</div>
+    <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025">
+        <q-btn color="sx-black" icon="far fa-history" v-if="record.versions > 1">
+            <div class="flex items-center sx-count bg-sx-white text-sx-black">{{record.versions}}</div>
             <q-tooltip>Show history</q-tooltip>
-        </q-btn> -->
+            <q-menu @show="getVersions" @hide="versions=[]">
+                <q-list>
+                    <q-item>
+                        <q-item-section>Previous record versions</q-item-section>
+                    </q-item>
+                    <q-item v-for="(v, index) in versions" clickable @click="getVersion(v.id)">
+                        <q-item-section>#{{index + 1}}</q-item-section>
+                        <q-item-section side>{{new Date(v.created).toLocaleString()}}</q-item-section>
+                    </q-item>
+                </q-list>
+            </q-menu>
+        </q-btn>
         <q-btn color="warning" icon="far fa-edit" @click="$emit('addRecord', record)">
             <q-tooltip>Edit record</q-tooltip>
         </q-btn>
@@ -18,8 +29,14 @@
                 <span>{{f.name}}</span>
             </template>
         </div>
-
     </div>
+    <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
+        <q-card>
+            <q-card-section>
+                <record-component view-only :record="{latest: oldVersion}"></record-component>
+            </q-card-section>
+        </q-card>
+    </q-dialog>
 </template>
 
 <style scoped>
@@ -31,11 +48,40 @@
 </style>
 
 <script>
+    import axios from "axios";
+    import {ref, toRefs} from "vue";
+    import {urls} from "@screenx/core/utils";
+
     export default {
-        props: ["record"],
+        name: "RecordComponent",
+        props: {
+            record: Object,
+            viewOnly: {
+                type: Boolean,
+                default: false,
+            }
+        },
         emits: ["addRecord"],
         setup(props){
-            console.log(props);
+            const {record} = toRefs(props);
+            console.log(record.value);
+            const versions = ref([]);
+            const oldVersion = ref(null);
+            async function getVersions(){
+                versions.value = (await axios.get(
+                    await urls("notebook:record-versions", [record.value.pk]),
+                )).data.results
+            }
+
+            async function getVersion(id){
+                oldVersion.value = (await axios.get(
+                    await urls("notebook:get-version", [id]),
+                )).data.object;
+            }
+
+            return {
+                versions, getVersions, getVersion, oldVersion
+            }
         }
     }
 </script>
