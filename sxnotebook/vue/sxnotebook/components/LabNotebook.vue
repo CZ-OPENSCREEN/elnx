@@ -9,7 +9,9 @@
 
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
-            <div class="q-my-md q-pa-sm fs-11 bg-sx-light-gray flex items-center grid-gap-05" style="border-top: solid #d2d2d2 1px; border-bottom: solid #d2d2d2 1px;">
+            <div class="q-my-md q-py-sm q-px-md fs-11 bg-sx-light-gray flex items-center grid-gap-05" 
+                style="border-top: solid #d2d2d2 1px; border-bottom: solid #d2d2d2 1px;"
+            >
                 <div class="text-weight-bold">
                     <i class="far fa-users"></i>
                     People
@@ -23,22 +25,22 @@
             </div>
         </div>
         
-        <div v-if="!collection" class="q-my-sm">
+        <div v-if="!collection" class="q-my-lg">
             <div class="sx-top q-mb-xs">
-                <div class="sx-title fs-12 fw-500 q-pl-sm">
-                    <i class="far fa-copy q-mr-sm"></i>
+                <div class="sx-title fs-12 q-pl-sm grid-gap-05 fw-600">
+                    <i class="far fa-copy"></i>
                     Collections
+                    <div class="sx-count fs-1">{{ collections.length }}</div>
                 </div>
                 
-                <q-btn @click="addCollection" color="primary" size="sm" class="q-ml-sm q-px-sm">
-                    <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
+                <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
+                    <q-icon name="fas fa-plus-circle q-mr-sm fs-15" color="sx-green"></q-icon>
                     <span class="fs-08">Collection</span>
                     <q-tooltip>Add collection</q-tooltip>
-                </q-btn>
-                
+                </q-btn>                
             </div>
             
-            <q-list class="q-px-md q-py-sm" style="border: solid var(--sx-dark-gray) 2px">
+            <q-list class="fs-08" style="border: solid var(--sx-dark-gray) 2px;">
                 <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
                     <i class="far fa-copy"></i>
                     <q-item-section>
@@ -49,15 +51,16 @@
             </q-list>
         </div>
 
-        <div class="q-py-sm flex justify-between q-mt-md">
-            <div class="sx-title">
-                <i class="far fa-list-ul q-mr-sm"></i>
+        <div class="flex justify-between q-mt-lg q-pb-xs" style="border-bottom: solid var(--sx-light-black) 2px">
+            <div class="sx-title fs-12 grid-gap-05 fw-600">
+                <i class="fas fa-list-ul"></i>
                 Records
+                <div class="sx-count fs-1">{{ entries.length }}</div>
             </div>
             
-            <q-btn v-if="!addRecord" @click="addRecord = !addRecord" color="primary" size="sm" class="q-px-sm fw-500">
+            <q-btn v-if="!addRecord" @click="addRecord = !addRecord" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
                 <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
-                <span class="q-pl-sm fs-09">Add record</span>
+                <span class="q-pl-sm fs-08">Add record</span>
                 <q-tooltip>Add record</q-tooltip>
             </q-btn>
             
@@ -65,17 +68,23 @@
 
         <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
 
-            <q-card class="q-mb-lg q-pa-lg bg-sx-light-gray">
-                <dialog-header>
-                    <div class="q-mb-xs flex items-center fs-15">
-                        <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
-                        <template v-if="addRecord===true">New record</template>
-                        <template v-else>Revise record</template>
+            <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
+                <dialog-header class="bg-sx-black">
+                    <div class="flex items-center q-pl-sm">
+                        <div class="text-sx-white" v-if="addRecord===true">
+                            <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
+                            New record
+                        </div>
+                        <div class="text-sx-white" v-else>
+                            <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
+                            Revise record
+                        </div>
                     </div>
                 </dialog-header>
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                     @added="recAdded" @revised="recRevised"
+                    class="q-pa-md"
                     :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
         </q-dialog>
@@ -83,10 +92,10 @@
         <q-timeline color="accent" class="q-mt-lg q-px-md">
 
             <q-timeline-entry
-            v-for="e in entries"
-            :title="e.latest.title"
-            :subtitle="new Date(e.latest.created).toLocaleString()"
-            icon="far fa-text"
+                v-for="e in entries"
+                :title="e.latest.label"
+                :subtitle="new Date(e.latest.created).toLocaleString()"
+                icon="far fa-text"
             >
                 <record-component :record="e" @addRecord="addRecord=$event" ></record-component>
             </q-timeline-entry>

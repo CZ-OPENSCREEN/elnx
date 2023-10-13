@@ -1,7 +1,9 @@
 <template>
     <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025">
-        <q-btn color="sx-black" icon="far fa-history" v-if="record.versions > 1">
-            <div class="flex items-center sx-count bg-sx-white text-sx-black">{{record.versions}}</div>
+        <q-btn color="sx-black" icon="far fa-history" v-if="record.versions > 1" class="q-pl-sm q-pr-xs">
+            <div class="sx-count bg-sx-white text-sx-black q-ml-sm q-py-xs lh-15">
+                {{record.versions}}
+            </div>
             <q-tooltip>Show history</q-tooltip>
             <q-menu @show="getVersions" @hide="versions=[]">
                 <q-list>
@@ -15,6 +17,7 @@
                 </q-list>
             </q-menu>
         </q-btn>
+
         <q-btn color="warning" icon="far fa-edit" @click="$emit('addRecord', record)">
             <q-tooltip>Edit record</q-tooltip>
         </q-btn>
