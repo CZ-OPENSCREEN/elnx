@@ -5,7 +5,7 @@
                 <i class="far fa-copy q-mr-sm"></i>
                 {{ collection.name }}
             </h4>
-            <h5 class="text-sx-dark-gray q-my-md">Project: {{project.name}}</h5>
+            <h5 class="text-sx-black q-my-md">Project: {{project.name}}</h5>
 
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
@@ -23,45 +23,49 @@
             </div>
         </div>
         
-        <div v-if="!collection" class="q-my-sm q-px-md q-py-sm">
-            <div class="sx-top">
-                <div class="sx-title fs-12">
+        <div v-if="!collection" class="q-my-sm">
+            <div class="sx-top q-mb-xs">
+                <div class="sx-title fs-12 fw-500 q-pl-sm">
                     <i class="far fa-copy q-mr-sm"></i>
                     Collections
-                    
-                    <q-btn @click="addCollection" color="sx-green" size="sm" class="q-ml-sm" icon="fas fa-plus" round>
-                        <q-tooltip>Add collection</q-tooltip>
-                    </q-btn>
                 </div>
+                
+                <q-btn @click="addCollection" color="primary" size="sm" class="q-ml-sm q-px-sm fw-400">
+                    <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
+                    <span class="fs-08">Collection</span>
+                    <q-tooltip>Add collection</q-tooltip>
+                </q-btn>
                 
             </div>
             
-            <q-list>
+            <q-list class="q-px-md q-py-sm" style="border: solid var(--sx-dark-gray) 2px">
                 <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
                     <i class="far fa-copy"></i>
                     <q-item-section>
                         {{c.name}}
                     </q-item-section>
+                    <q-chip color="sx-green" class="q-ma-none text-sx-white fs-08" size="sm">Created: {{ new Date(c.created).toDateString() }}</q-chip>
                 </q-item>
             </q-list>
         </div>
 
         <div class="q-py-sm flex justify-between">
+            <div></div>
             
-            <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
-                <span class="q-pl-sm fs-11">Add record</span>
+            <q-btn v-if="!addRecord" @click="addRecord = !addRecord" color="primary" size="md" class="q-px-sm fw-400">
+                <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
+                <span class="q-pl-sm fs-1">Add record</span>
                 <q-tooltip>Add record</q-tooltip>
             </q-btn>
             
-            <div></div>
         </div>
 
         <template v-if="addRecord">
-            <h4 class="q-mb-xs flex items-center">
-                <q-icon name="fas fa-plus-circle q-mr-md" color="sx-green"></q-icon>
+            <div class="q-mb-xs flex items-center fs-15">
+                <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
                 <template v-if="addRecord===true">New record</template>
                 <template v-else>Revise record</template>
-            </h4>
+            </div>
             <q-card class="q-mb-lg q-pa-lg bg-sx-light-gray">
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
@@ -70,7 +74,7 @@
             </q-card>
         </template>
         
-        <q-timeline color="accent" class="q-mt-xl">
+        <q-timeline color="accent" class="q-mt-lg q-px-md">
 
             <q-timeline-entry
             v-for="e in entries"
@@ -97,7 +101,7 @@
     }*/
 
     .collection + .collection {
-        border-top: solid var(--sx-light-black) 1px;
+        border-top: solid #d2d2d2 1px;
     }
 
 </style>

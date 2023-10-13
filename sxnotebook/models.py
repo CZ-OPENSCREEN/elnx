@@ -19,6 +19,7 @@ class Collection(ScreenxModel, ModelTracker):
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
+    created = models.DateTimeField(auto_now_add=True, null=True)
 
     @property
     def url(self):
