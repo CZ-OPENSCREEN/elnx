@@ -6,7 +6,8 @@
                 <span class="q-pl-sm fs-11">Add collection</span>
                 <q-tooltip>Add collection</q-tooltip>
             </q-btn>
-            <h4 class="q-my-sm">collection.pk: collection.name</h4>
+
+            <h4 v-if="collection" class="q-my-sm">{{ collection.name }}</h4>
             <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
             
             <div class="q-my-md fs-11 flex items-center grid-gap-05">
@@ -24,10 +25,12 @@
         </div>
         
         <div class="q-py-sm flex justify-between" style="border-top: solid #d2d2d2 1px;">
+            
             <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
                 <span class="q-pl-sm fs-11">Add record</span>
                 <q-tooltip>Add record</q-tooltip>
             </q-btn>
+            
             <div></div>
 
 <!--     <div class="sx-container q-pa-lg notebook">
