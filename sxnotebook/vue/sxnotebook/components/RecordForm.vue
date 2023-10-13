@@ -62,7 +62,7 @@
             </div>
             <div class="flex grid-gap-05">
                 <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="$emit('cancel')" />
-                <q-btn color="accent" @click="saveEntry" icon="fas fa-check-circle" label="Save" />
+                <q-btn color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
             </div>
         </div>
     </form>
@@ -139,9 +139,11 @@
                         await urls(`notebook:${urlName}`, params), fd
                     )).data;
                 }
+                console.log(res);
                 if(concept){
                     return res;
                 }
+                console.log("nig");
                 if(res.status){
                     emit(revision.value ? "revised" : "added", res.object);
                 }
