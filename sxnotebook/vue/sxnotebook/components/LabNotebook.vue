@@ -1,5 +1,5 @@
 <template>
-    <div class="sx-container notebook q-my-lg">
+    <div class="notebook q-my-lg">
         <div>
             <h4 v-if="collection" class="q-my-sm">
                 <i class="far fa-copy q-mr-sm"></i>
@@ -30,7 +30,7 @@
                     Collections
                 </div>
                 
-                <q-btn @click="addCollection" color="primary" size="sm" class="q-ml-sm q-px-sm fw-400">
+                <q-btn @click="addCollection" color="primary" size="sm" class="q-ml-sm q-px-sm">
                     <q-icon name="fas fa-plus-circle q-mr-sm" color="sx-green"></q-icon>
                     <span class="fs-08">Collection</span>
                     <q-tooltip>Add collection</q-tooltip>
@@ -49,12 +49,15 @@
             </q-list>
         </div>
 
-        <div class="q-py-sm flex justify-between">
-            <div></div>
+        <div class="q-py-sm flex justify-between q-mt-md">
+            <div class="sx-title">
+                <i class="far fa-list-ul q-mr-sm"></i>
+                Records
+            </div>
             
-            <q-btn v-if="!addRecord" @click="addRecord = !addRecord" color="primary" size="md" class="q-px-sm fw-400">
+            <q-btn v-if="!addRecord" @click="addRecord = !addRecord" color="primary" size="sm" class="q-px-sm fw-500">
                 <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
-                <span class="q-pl-sm fs-1">Add record</span>
+                <span class="q-pl-sm fs-09">Add record</span>
                 <q-tooltip>Add record</q-tooltip>
             </q-btn>
             
