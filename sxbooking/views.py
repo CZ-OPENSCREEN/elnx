@@ -442,7 +442,7 @@ class BookingActionsBase(View):
 
     # @utils.BookingSecurity(edit=True)
     def put(self, req, booking_id, *args, **kwargs):
-        data = parse_request_data(req)
+        data, files = parse_request_data(req)
         form = None
         repeat = data.get("repeating", "this")
         tz = data.get("timezone")

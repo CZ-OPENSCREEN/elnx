@@ -299,7 +299,7 @@ def model_autocomplete(req):
 def parse_request_data(request):
     bio = io.BytesIO(request.body)
     data, files = MultiPartParser(request.META, bio, []).parse()
-    return data
+    return data, files
 
 
 class ImportFiles(object):

@@ -247,7 +247,7 @@ class UserData(View):
         return JsonResponse({"items": res})
 
     def put(self, req):
-        data = utils.parse_request_data(req)
+        data, files = utils.parse_request_data(req)
 
         return self.save_data(req, data, True)
 
