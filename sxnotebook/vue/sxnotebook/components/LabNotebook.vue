@@ -1,32 +1,30 @@
 <template>
-    <div class="sx-container q-pa-lg notebook">
-        <div class="flex justify-between items-end">
-            <div>
-                <div class="flex justify-between items-end">
-                    <h3 class="q-mb-sm">collection.pk: collection.name</h3>
+    <div class="sx-container notebook">
+        <div>
+            <h5 class="text-sx-dark-gray q-mb-sm">Project: {{project.name}}</h5>
+            <h4 class="q-my-sm">collection.pk: collection.name</h4>
+            <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
+            
+            <div class="q-my-md fs-11 flex items-center grid-gap-05">
+                <div class="text-weight-bold">
+                    <i class="far fa-users"></i>
+                    People
                 </div>
-                <h5 class="q-my-sm text-sx-dark-gray">Project: {{project.name}}</h5>
-                <div class="q-mt-lg text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
-                
-                <div class="q-my-md fs-11 flex items-center grid-gap-05">
-                    <div class="text-weight-bold">
-                        <i class="far fa-users"></i>
-                        People
-                    </div>
-                    <div>
-                        <q-chip v-for="p in ['Bartůněk, Petr', 'Škuta, Ctibor', 'Müller, Tomáš']" class="bg-sx-black text-sx-white">
-                            <i class="far fa-user-crown q-mr-sm"></i>{{ p }}
-                        </q-chip>
-                    </div>
+                <div class="flex grid-gap-025">
+                    <q-chip class="q-ma-none text-sx-white fs-08" size="sm" color="primary" v-for="r in project.roles">
+                        <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                        {{ r.user.fullname }}
+                    </q-chip>
                 </div>
             </div>
-            <div>
-                <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
-                    <span class="q-pl-sm fs-11">Add record</span>
-                    <q-tooltip>Add record</q-tooltip>
-                </q-btn>
-            </div>
-
+        </div>
+        
+        <div class="q-py-sm flex justify-between" style="border-top: solid #d2d2d2 1px;">
+            <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
+                <span class="q-pl-sm fs-11">Add record</span>
+                <q-tooltip>Add record</q-tooltip>
+            </q-btn>
+            <div></div>
         </div>
 
         <template v-if="addRecord">

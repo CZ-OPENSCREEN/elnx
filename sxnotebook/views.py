@@ -51,7 +51,7 @@ class NotebookView(ScreenxView):
                         project=proj, parent=collection
                     ), many=True
                 ).data
-                ret["project"] = ProjectSerializer(proj).data
+                ret["project"] = ProjectSerializer(proj, include=["roles"]).data
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
 
             except (Project.DoesNotExist, models.Collection.DoesNotExist):
@@ -66,7 +66,9 @@ class NotebookView(ScreenxView):
                 projectrole__role__in=[roles.supervisor, roles.screener],
 
             ).distinct()
-            proj_ser = ProjectSerializer(projs, many=True).data
+
+            proj_ser = ProjectSerializer(projs, many=True, include=["roles"]).data
+
             for p in proj_ser:
                 p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
             ret["projects"] = proj_ser
