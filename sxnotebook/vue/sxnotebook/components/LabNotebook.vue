@@ -1,11 +1,19 @@
 <template>
     <div class="notebook q-my-lg">
         <div>
-            <h4 v-if="collection" class="q-my-sm">
-                <i class="far fa-copy q-mr-sm"></i>
-                {{ collection.name }}
-            </h4>
-            <h5 class="text-sx-black q-my-md">Project: {{project.name}}</h5>
+            <template v-if="collection">
+                <h4 class="q-my-none fs-15 fw-500">
+                    <i class="far fa-copy q-mr-sm"></i>
+                    {{ collection.name }}
+                </h4>
+                <h5 class="text-sx-dark-gray q-my-sm fs-12">Project: {{project.name}}</h5>
+            </template>
+
+            <template v-else>
+                <h4 class="q-my-none fs-15 fw-500">
+                    Project: {{project.name}}
+                </h4>
+            </template>
 
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
