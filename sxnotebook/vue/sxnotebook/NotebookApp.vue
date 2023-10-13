@@ -15,7 +15,7 @@
                 <template  v-if="projects">
                     <q-card>
                         <q-list class="q-px-sm">
-                            <q-item v-for="p in [projects[0], projects[0]]" class="project-notebook">
+                            <q-item v-for="p in projects" class="project-notebook">
                                 <div class="q-py-xs flex items-center full-width justify-between">
                                     <div class="flex items-center">
                                         <div>
