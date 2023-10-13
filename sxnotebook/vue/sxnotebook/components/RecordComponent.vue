@@ -27,9 +27,11 @@
     </div>
     <div class="flex">
         <div>
+            {{ record.latest.files }}
             <template  :key="f.id" v-for="f in record.latest.files">
                 <q-icon name="far fa-file"></q-icon>
                 <span>{{f.name}}</span>
+                {{ f }}
             </template>
         </div>
     </div>
@@ -69,6 +71,7 @@
             const {record} = toRefs(props);
             const versions = ref([]);
             const oldVersion = ref(null);
+
             async function getVersions(){
                 versions.value = (await axios.get(
                     await urls("notebook:record-versions", [record.value.pk]),

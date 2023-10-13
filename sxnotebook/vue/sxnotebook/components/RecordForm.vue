@@ -49,17 +49,20 @@
         </div>
 
         <input type="hidden" name="file" :value="rf.id" :key="rf.id" v-for="rf in recFiles" />
-
-        <div class="flex justify-between items-start q-pt-sm q-mt-md" style="border-top: solid #d2d2d2 1px">
-            <div class="flex q-gutter-md">
-                <span :key="rf.id" v-for="(rf, idx) in recFiles" >
-                    <div class="relative-position">
-                        <q-btn icon="fa fa-times" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)"></q-btn>
-                        <q-icon size="90px" :name="fileIcon(rf)" />
-                    </div>
-                    <div style="font-size: 0.8em">{{rf.name}}</div>
-                </span>
+        
+        <div class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
+            <div :key="rf.id" v-for="(rf, idx) in recFiles" 
+                class="bg-sx-light-black text-sx-white flex column items-center relative-position record-file q-px-md q-py-sm rounded-borders">
+                <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
+                    <q-tooltip>Remove file</q-tooltip>
+                </q-btn>
+                <q-icon size="2rem" :name="fileIcon(rf)" />
+                <div class="ellipsis fs-08 q-mt-sm full-width">{{rf.name}}</div>
             </div>
+        </div>
+
+        <div class="flex justify-between items-start q-pt-sm q-mt-sm" style="border-top: solid #d2d2d2 1px">
+            <div></div>
             <div class="flex grid-gap-05">
                 <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="$emit('cancel')" />
                 <q-btn color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
@@ -71,9 +74,15 @@
 <style scoped>
     .rm-file-button{
         position: absolute;
-        top: 0;
-        left: -10px;
+        top: 0rem;
+        right: 0rem;
         z-index: 50;
+        color: var(--sx-red);
+    }
+
+    .record-file{
+        border: solid #D2D2D2 1px;
+        max-width: 120px;
     }
 </style>
 
