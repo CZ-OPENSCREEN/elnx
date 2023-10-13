@@ -84,18 +84,20 @@
     import {urls} from "@screenx/core/utils";
 
     export default {
-        props: ["form", "project", "collection"],
+        props: ["form", "project", "collection", "revision"],
         emits: ["cancel", "added"],
         setup(props, {emit}){
-            const {form: recForm, project, collection} = toRefs(props);
+            const {form: recForm, project, collection, revision} = toRefs(props);
             const {data, fieldsCfg, errors, getErrors} = form(recForm);
+            const recFiles = ref([]);
+            if(revision.value){
+                for(const a of ["label", "text"]){
+                    data.value[a] = revision.value.latest[a];
+                }
+                recFiles.value = revision.value.latest.files;
+            }
             const formEl = ref(null);
             const uploadUrl = ref("");
-            const recFiles = ref([
-                // {name: "test import rename.csv", id: "82269907-c9a3-4aa7-a0d2-eedbf79dbf97", type: "text/csv"},
-                // {name: "faktura_165618343.pdf", id: "2c689008-910b-45c0-9649-92e8da42e6d7", type: "application/pdf"},
-                // {name: "test_import2.csv", id: "48901ace-4fd2-41e6-8609-4bffe2e5ad48", type: "text/csv"},
-            ]);
             urls("notebook:upload-file").then(u=>{
                 uploadUrl.value = u;
             });

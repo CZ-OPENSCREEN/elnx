@@ -20,6 +20,13 @@ class Collection(ScreenxModel, ModelTracker):
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
 
+    @property
+    def url(self):
+        return reverse(
+            f"notebook:collection{'-slug' if self.slug else ''}",
+            args=[self.project_id, self.slug or self.pk]
+        )
+
 
 class RecordManager(models.Manager):
     def get_queryset(self):
@@ -45,13 +52,6 @@ class Record(ScreenxModel):
     created = models.DateTimeField(auto_now_add=True)
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
-
-    @property
-    def url(self):
-        return reverse(
-            f"notebook:collection{'-slug' if self.slug else ''}",
-            args=[self.project_id, self.slug or self.pk]
-        )
 
 
 def content_file_path(instance, filename):

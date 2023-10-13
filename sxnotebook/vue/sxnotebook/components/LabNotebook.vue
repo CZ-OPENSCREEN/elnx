@@ -2,8 +2,8 @@
     <div class="sx-container q-pa-lg notebook">
         <div class="flex justify-between items-end">
             <div>
-                <div class="flex justify-between items-end">
-                    <h3 v-if="collection" class="q-mb-sm">collection.pk: collection.name</h3>
+                <div class="flex justify-between items-center">
+                    <h3 v-if="collection" class="q-mb-sm">{{collection.pk}}: {{collection.name}}</h3>
                     <h3 v-else class="q-mb-sm">Project: {{project.name}}</h3>
                 </div>
                 <h5 v-if="collection" class="q-my-sm text-sx-dark-gray">Project: {{project.name}}</h5>
@@ -22,6 +22,10 @@
                 </div>
             </div>
             <div>
+                <q-btn @click="addCollection" color="accent" icon="far fa-plus" size="md" rounded>
+                    <span class="q-pl-sm fs-11">Add collection</span>
+                    <q-tooltip>Add collection</q-tooltip>
+                </q-btn>
                 <q-btn @click="addRecord = !addRecord" color="accent" icon="far fa-plus" size="md" rounded>
                     <span class="q-pl-sm fs-11">Add record</span>
                     <q-tooltip>Add record</q-tooltip>
@@ -30,14 +34,21 @@
 
         </div>
 
+        <q-list>
+            <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url">
+                <q-item-section>{{c.name}}</q-item-section>
+            </q-item>
+        </q-list>
+
         <template v-if="addRecord">
             <h4 class="q-mb-xs flex items-center">
                 <q-icon name="fas fa-plus-circle q-mr-md" color="sx-green"></q-icon>
-                New record
+                <template v-if="addRecord===true">New record</template>
+                <template v-else>Revise record</template>
             </h4>
             <q-card class="q-mb-lg q-pa-lg bg-sx-light-gray">
                 <record-form
-                    @cancel="addRecord=false"
+                    @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                     @added="entries.unshift($event); addRecord=false;"
                     :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
@@ -51,6 +62,16 @@
             :subtitle="new Date(e.latest.created).toLocaleString()"
             icon="far fa-text"
           >
+            <div class="entry-buttons flex items-center grid-gap-025">
+                <!-- <q-btn color="sx-black" icon="far fa-history">
+                    <div class="flex items-center sx-count bg-sx-white text-sx-black">3</div>
+                    <q-tooltip>Show history</q-tooltip>
+                </q-btn> -->
+                <q-btn color="warning" icon="far fa-edit" @click="addRecord=e">
+                    <q-tooltip>Edit record</q-tooltip>
+                </q-btn>
+                <!-- <q-btn color="sx-red"><q-icon name="far fa-trash-alt"></q-icon><q-tooltip>Delete record</q-tooltip></q-btn> -->
+            </div>
             <div class="d-grid grid-gap-15" v-html="e.latest.text">
             </div>
             <div class="flex">
@@ -229,9 +250,11 @@
 
 
 <script>
+    import axios from "axios";
     import {ref, computed, toRefs, watch} from "vue";
+    import {Dialog, Cookies} from "quasar";
     // import {QTimeline, QBtn, QEditor, QUploader, date} from "quasar";
-    import {hasKey, keySort} from "@screenx/core/utils";
+    import {hasKey, keySort, urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm"
     
     // import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
@@ -254,10 +277,38 @@
         //     }
         // },
         setup(props){
-            const {initRecords} = toRefs(props);
+            const {initRecords, project, collection} = toRefs(props);
+
+            function addCollection(){
+                Dialog.create({
+                    title: "Add new collection",
+                    prompt: {
+                        model: "",
+                        type: "text",
+                        label: "Collection name",
+                        isValid: val=>val.length > 2,
+                    },
+                    cancel: true,
+                }).onOk(async function(name){
+                    const fd = new FormData();
+                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                    fd.set("name", name);
+                    fd.set("project", project.value.pk);
+                    if(collection.value){
+                        fd.set("parent", collection.value.pk);
+                    }
+                    const res = (await axios.post(
+                        await urls("notebook:add-collection"),
+                        fd
+                    )).data;
+                    if(res.status){
+                        window.location = res.object.url;
+                    }
+                });
+            }
             
             return {
-                entries: ref([...initRecords.value]), addRecord: ref(false),
+                entries: ref([...initRecords.value]), addRecord: ref(false), addCollection
             }
         },
         // methods: {
