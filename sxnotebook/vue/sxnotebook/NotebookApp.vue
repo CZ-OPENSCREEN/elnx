@@ -5,7 +5,7 @@
                 <div class="sx-top q-py-sm">
                     <div class="sx-title fw-500">
                         <i class="fas fa-book q-mr-sm"></i>
-                        Lab notebook
+                        <a :href="notebookUrl">Lab notebook</a>
                     </div>
                     <div v-if="projects" class="fs-12 fw-500 text-sx-white bg-sx-black rounded-borders q-px-md">
                         <q-tooltip>Number of projects</q-tooltip>
@@ -28,7 +28,7 @@
                                                 <q-chip color="sx-blue" class="q-mx-none text-sx-white" size="sm">
                                                     <q-tooltip>Last edit</q-tooltip>
                                                     <i class="fas fa-edit q-mr-xs"></i>
-                                                    {{ new Date(p.created).toDateString() }}
+                                                    {{ new Date(p.edited).toDateString() }}
                                                 </q-chip>
                                                 |
                                                 <q-chip class="q-ma-none text-sx-white" size="sm" color="primary" v-for="r in p.roles">
@@ -38,12 +38,22 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <q-chip color="primary" class="q-mx-none q-pr-sm text-sx-white" size="md">
-                                        <q-tooltip>Show project collections</q-tooltip>
-                                        <i class="far fa-copy q-mr-sm"></i>
-                                        Collections
-                                        <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.collections.length }}</q-badge>
-                                    </q-chip>
+                                    <div class="d-grid grid-gap-025">
+                                        <q-chip color="primary" class="q-ma-none q-pr-sm text-sx-white" size="md">
+                                            <!-- <q-tooltip>Show project collections</q-tooltip> -->
+                                            <i class="far fa-copy q-mr-sm"></i>
+                                            Collections
+                                            <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.collections.length }}</q-badge>
+                                        </q-chip>
+                                        
+                                        <div class="flex justify-end">
+                                            <q-chip color="primary" class="q-ma-none q-pr-sm text-sx-white" size="md">
+                                                <i class="far fa-bars q-mr-sm"></i>
+                                                Records
+                                                <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.record_count }}</q-badge>
+                                            </q-chip>
+                                        </div>
+                                    </div>
                                 </div>
                             </q-item>
                         </q-list>
@@ -63,9 +73,10 @@
 
 <script>
     const icon = require("/src/assets/img/icons/project_icon.svg");
+    import { ref } from 'vue';
     import ScreenxTemplate from "/src/ScreenxTemplate";
-    
     import LabNotebook from "./components/LabNotebook";
+    import {urls} from "@screenx/core/utils";
 
     export default {
         props: ["projects"],
@@ -73,9 +84,13 @@
         inheritAttrs: false,
 
         setup(){
+            const notebookUrl = ref("");
+            urls("notebook:notebook").then((nurl)=>{
+                    notebookUrl.value = nurl;
+            });
             return {
-                icon
+                icon, notebookUrl
             }
-        }
+        },
     }
 </script>

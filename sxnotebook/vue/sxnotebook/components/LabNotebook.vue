@@ -6,7 +6,7 @@
                     <i class="far fa-copy q-mr-sm"></i>
                     {{ collection.name }}
                 </h4>
-                <h5 class="text-sx-dark-gray q-my-sm fs-12">Project: {{project.name}}</h5>
+                <a :href="projectUrl" class="q-my-sm fs-11 fw-400">Project: {{project.name}}</a>
             </template>
 
             <template v-else>
@@ -17,47 +17,72 @@
 
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
-            <div class="q-my-md q-py-sm q-px-md fs-11 bg-sx-light-gray flex items-center grid-gap-05" 
-                style="border-top: solid #d2d2d2 1px; border-bottom: solid #d2d2d2 1px;"
-            >
-                <div class="text-weight-bold">
-                    <i class="far fa-users"></i>
-                    People
+            <div class="grid-md-col-3 grid-gap-15 q-mt-sm" :class="{'d-grid': !collection}">
+                <div class="grid-md-col-span-2">
+                    <div class="q-py-sm q-px-md fs-11 bg-sx-light-gray flex items-center grid-gap-05 grid-md-col-span-2" 
+                        style="border-top: solid #d2d2d2 1px; border-bottom: solid #d2d2d2 1px;"
+                    >
+                        <div class="text-weight-bold">
+                            <i class="far fa-users"></i>
+                            People
+                        </div>
+                        <div class="flex grid-gap-025">
+                            <q-chip class="q-ma-none text-sx-white fs-08" size="sm" color="primary" v-for="r in project.roles">
+                                <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                                {{ r.user.fullname }}
+                            </q-chip>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex grid-gap-025">
-                    <q-chip class="q-ma-none text-sx-white fs-08" size="sm" color="primary" v-for="r in project.roles">
-                        <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
-                        {{ r.user.fullname }}
-                    </q-chip>
+                
+                <div v-if="!collection" style="border: solid var(--sx-dark-gray) 2px;">
+                    <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="padding-bottom: 0.5rem;">
+                        <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                            <i class="far fa-copy"></i>
+                            Collections
+                            <div class="sx-count fs-08">{{ collections.length }}</div>
+                        </div>
+                        
+                        <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
+                            <q-icon name="fas fa-plus-circle q-mr-sm fs-1" color="sx-green"></q-icon>
+                            <span class="fs-07">Collection</span>
+                            <q-tooltip>Add collection</q-tooltip>
+                        </q-btn>                
+                    </div>
+                    
+                    <q-list class="fs-08">
+                        <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
+                            <q-item-section>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <div class="flex q-mb-xs grid-gap-025 fw-600">
+                                            <i class="fal fa-copy"></i>
+                                            {{c.name}}
+                                        </div>
+                                        <div class="flex items-center grid-gap-025">
+                                            <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
+                                                Created: {{ new Date(c.created).toDateString() }}
+                                            </q-chip>
+                                            <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
+                                                <q-tooltip>Last edit</q-tooltip>
+                                                <i class="fas fa-edit q-mr-xs"></i>
+                                                {{ new Date(c.summary.edited).toDateString() }}
+                                            </q-chip>
+                                        </div>
+                                    </div>
+                                    <div class="sx-count">
+                                        <q-tooltip>Number of records</q-tooltip>
+                                        <i class="far fa-bars q-mr-xs"></i>
+                                        {{ c.summary ? c.summary.record_count : 0}}
+                                    </div>
+                                </div>
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
                 </div>
             </div>
         </div>
         
-        <div v-if="!collection" class="q-my-lg">
-            <div class="sx-top q-mb-xs">
-                <div class="sx-title fs-12 q-pl-sm grid-gap-05 fw-600">
-                    <i class="far fa-copy"></i>
-                    Collections
-                    <div class="sx-count fs-1">{{ collections.length }}</div>
-                </div>
-                
-                <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
-                    <q-icon name="fas fa-plus-circle q-mr-sm fs-15" color="sx-green"></q-icon>
-                    <span class="fs-08">Collection</span>
-                    <q-tooltip>Add collection</q-tooltip>
-                </q-btn>                
-            </div>
-            
-            <q-list class="fs-08" style="border: solid var(--sx-dark-gray) 2px;">
-                <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
-                    <i class="far fa-copy"></i>
-                    <q-item-section>
-                        {{c.name}}
-                    </q-item-section>
-                    <q-chip color="sx-green" class="q-ma-none text-sx-white fs-08" size="sm">Created: {{ new Date(c.created).toDateString() }}</q-chip>
-                </q-item>
-            </q-list>
-        </div>
 
         <div class="flex justify-between q-mt-lg q-pb-xs" style="border-bottom: solid var(--sx-light-black) 2px">
             <div class="sx-title fs-12 grid-gap-05 fw-600">
@@ -149,6 +174,12 @@
         setup(props){
             const {initRecords, project, collection} = toRefs(props);
 
+            console.log(project.value.pk)
+            const projectUrl = ref("");
+            urls("notebook:project", [project.value.pk]).then((purl)=>{
+                    projectUrl.value = purl;
+            });
+            
             function addCollection(){
                 Dialog.create({
                     title: "Add new collection",
@@ -164,9 +195,9 @@
                     fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                     fd.set("name", name);
                     fd.set("project", project.value.pk);
-                    if(collection.value){
+                    /*if(collection.value){
                         fd.set("parent", collection.value.pk);
-                    }
+                    }*/
                     const res = (await axios.post(
                         await urls("notebook:add-collection"),
                         fd
@@ -178,7 +209,6 @@
             }
 
             const entries = ref([...initRecords.value]);
-
             const addRecord = ref(false);
 
             function recRevised(rec){
@@ -207,7 +237,7 @@
             }
             
             return {
-                entries, addRecord, addCollection, recRevised, recAdded
+                entries, addRecord, addCollection, recRevised, recAdded, projectUrl
             }
         },
     }

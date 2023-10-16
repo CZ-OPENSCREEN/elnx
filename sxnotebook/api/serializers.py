@@ -76,3 +76,18 @@ class CollectionSerializer(ScreenXSerializer):
         model = models.Collection
 
     url = serializers.CharField()
+    summary = serializers.SerializerMethodField()
+
+    def get_summary(self, obj):
+        records = models.RecordVersion.objects.filter(
+            record__collection=obj,
+            latest=True,
+            concept=False
+        ).order_by("-created")
+        
+        return {
+            "edited": records[0].created, 
+            "record_count": len(records)
+        } if len(records) else None
+
+

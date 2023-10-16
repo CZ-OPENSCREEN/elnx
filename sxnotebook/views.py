@@ -12,6 +12,7 @@ from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
 
+from screenx import utils
 from .api.serializers import RecordSerializer, CollectionSerializer, RecordVersionSerialzier
 from . import models
 from .forms import RecordForm
@@ -44,13 +45,16 @@ class NotebookView(ScreenxView):
                     project=proj,
                     collection=collection,
                 ).order_by("-created")
+
                 ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
 
                 ret["collections"] = CollectionSerializer(
                     models.Collection.objects.filter(
-                        project=proj, parent=collection
-                    ), many=True
+                        project=proj,
+                        parent=collection
+                    ), many=True, include=["summary"]
                 ).data
+
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
 
@@ -69,9 +73,20 @@ class NotebookView(ScreenxView):
 
             proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
 
+            proj2records = utils.group_by(
+                models.RecordVersion.objects.filter(record__project__in=projs, concept=False, latest=True)
+                    .values("record__project_id", "created")
+                    .order_by("-created"),
+                "record__project_id"
+            )
+
             for p in proj_ser:
                 p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
+                p["record_count"] = len(proj2records[p["pk"]])
+                p["edited"] = proj2records[p["pk"]][0]["created"]
+
             ret["projects"] = proj_ser
+
         return ret
 
     def post(self, req, obj, collection=None):
