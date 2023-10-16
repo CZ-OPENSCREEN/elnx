@@ -56,18 +56,35 @@
                 <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
                     <q-tooltip>Remove file</q-tooltip>
                 </q-btn>
+                <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
+                    <q-tooltip>View file</q-tooltip>
+                </q-btn>
                 <q-icon size="2rem" :name="fileIcon(rf)" />
                 <div class="ellipsis fs-08 q-mt-sm full-width">{{rf.name}}</div>
             </div>
         </div>
 
         <div class="flex justify-between items-start q-pt-sm q-mt-sm" style="border-top: solid #d2d2d2 1px">
-            <div></div>
+            <div>
+                <q-badge v-if="lconcept">
+                    <q-icon name="fa fa-save"></q-icon>
+                    <span class="q-ml-sm">{{conceptSaveTime}}</span>
+                    <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
+                </q-badge>
+            </div>
             <div class="flex grid-gap-05">
-                <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="$emit('cancel')" />
+                <q-btn v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
+                <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="saveEntry(true);$emit('cancel')" />
                 <q-btn color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
             </div>
         </div>
+
+        <q-dialog :model-value="viewFile !== null" @hide="viewFile=null" full-height full-width >
+            <q-card>
+                <dialog-header>Preview of file {{viewFile.name}}</dialog-header>
+                <record-file no-opts full-size v-bind="viewFile"></record-file>
+            </q-card>
+        </q-dialog>
     </form>
 </template>
 
@@ -80,6 +97,14 @@
         color: var(--sx-red);
     }
 
+    .view-file-button{
+        position: absolute;
+        top: 1.5rem;
+        right: 0rem;
+        z-index: 50;
+        color: "white";
+    }
+
     .record-file{
         border: solid #D2D2D2 1px;
         max-width: 120px;
@@ -87,24 +112,30 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch} from "vue";
-    import {Cookies, Notify, debounce} from "quasar";
+    import {ref, toRefs, watch, computed, onUnmounted} from "vue";
+    import {Cookies, Notify, debounce, date} from "quasar";
     import axios from "axios";
+    import { EnhancedSet as ESet } from '@datastructures-js/set';
     import {form} from "@maddogcz/djangoforms";
     import {urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import RecordFile from "./RecordFile";
 
     export default {
-        props: ["form", "project", "collection", "revision"],
+        props: ["form", "project", "collection", "revision", "concept"],
         emits: ["cancel", "added", "revised"],
+        components: {RecordFile, DialogHeader},
         setup(props, {emit}){
-            const {form: recForm, project, collection, revision} = toRefs(props);
+            const {form: recForm, project, collection, revision, concept} = toRefs(props);
+            const lconcept = ref(concept.value);
             const {data, fieldsCfg, errors, getErrors} = form(recForm);
             const recFiles = ref([]);
-            if(revision.value){
+            const initObj = concept.value || revision.value?.latest || {};
+            if(Object.keys(initObj).length){
                 for(const a of ["label", "text"]){
-                    data.value[a] = revision.value.latest[a];
+                    data.value[a] = initObj[a];
                 }
-                recFiles.value = revision.value.latest.files;
+                recFiles.value = initObj.files;
             }
             const formEl = ref(null);
             const uploadUrl = ref("");
@@ -114,23 +145,44 @@
 
             const csrf = Cookies.get("csrftoken");
 
-            async function saveEntry(concept=false){
-                const fd = new FormData(formEl.value);
-                if(concept){
-                    fd.set("concept", true);
-                }
-                let urlName = "project";
+            const urlName = computed(function(){
+                let name = "project";
                 const params = [project.value.pk];
                 if(collection.value){
-                    urlName = "collection";
+                    name = "collection";
                     if(collection.value.slug){
-                        urlName = "collection-slug";
+                        name = "collection-slug";
                         params.push(collection.value.slug);
                     }
                     else{
                         params.push(collection.value.pk);   
                     }
                 }
+                return [name, params];
+            });
+
+            async function saveEntry(concept=false){
+                if(formEl.value === null){
+                    return;
+                }
+                const fd = new FormData(formEl.value);
+                if(concept){
+                    let change = false;
+                    for(const [k, v] of fd){
+                        if((initObj[k] || '') != v){
+                            change = true;
+                        }
+                    }
+                    if(!change){
+                        const initFiles = new ESet((initObj.files || []).map(f=>f.id));
+                        const currentFiels = new ESet(recFiles.value.map(f=>f.id));
+                        if(initFiles.equals(currentFiels)){
+                            return;
+                        }
+                    }
+                    fd.set("concept", true);
+                }
+                
                 let res
                 if(revision.value){
                     res = (await axios.put(
@@ -144,15 +196,14 @@
                 }
                 else{
                     fd.set("csrfmiddlewaretoken", csrf);
+                    const [name, params] = urlName.value;
                     res = (await axios.post(
-                        await urls(`notebook:${urlName}`, params), fd
+                        await urls(`notebook:${name}`, params), fd
                     )).data;
                 }
-                console.log(res);
                 if(concept){
                     return res;
                 }
-                console.log("nig");
                 if(res.status){
                     emit(revision.value ? "revised" : "added", res.object);
                 }
@@ -216,6 +267,8 @@
             const type2icon = {
                 "application/pdf": "far fa-file-pdf",
                 "text/csv": "far fa-file-excel",
+                "image/jpg": "far fa-file-image",
+                "image/png": "far fa-file-image",
             }
 
             function fileIcon(f){
@@ -229,8 +282,12 @@
             const conceptStatus = ref(null);
 
             async function _saveConcept(){
-                // await saveEntry(true)
-                console.log("Save concept... one day");
+                if(formEl.value === null){
+                    return;
+                }
+                lconcept.value = (await saveEntry(true)).concept;
+                conceptTime();
+                // console.log("Save concept... one day");
             }
 
             const saveConcept = debounce(_saveConcept, 3000);
@@ -243,9 +300,77 @@
                 }
             }
 
+            async function deleteConcept(){
+                let name, params;
+                if(revision.value){
+                    name = "project";
+                    params = [revision.value.pk];
+                }
+                else{
+                    [name, params] = urlName.value;
+                }
+                await axios.delete(
+                    await urls(`notebook:${name}`, params),
+                    {
+                        headers: {
+                            "X-CSRFToken": csrf,
+                        },
+                        data: revision.value ? {
+                            revision: true
+                        } : null,
+                    }
+                );
+                Notify.create({
+                    message: "Concept deleted",
+                    type: "positive",
+                });
+                emit('cancel');
+            }
+
+            const conceptSaveTime = ref("");
+
+            function conceptTime(){
+                if(lconcept.value){
+                    const now = new Date();
+                    const stime = new Date(lconcept.value.modified);
+                    const rdif = now - stime;
+                    let val;
+                    if(rdif < 15 * 1000){
+                        val = "now";
+                    }
+                    else if(rdif < 60 * 1000){
+                        val = "< 1 minute ago";
+                    }
+                    else if(rdif < 60 * 60 * 1000){
+                        const mval = date.getDateDiff(now, stime, "minutes");
+                        val = `${mval} minute(s) ago`
+                    }else{
+                        val = `${date.getDateDiff(now, stime, "days")} day(s) ago`
+                    }   
+                    conceptSaveTime.value = val;
+
+                }
+                else{
+                    conceptSaveTime.value = "";
+                }
+            }
+            conceptTime();
+
+            const interval = setInterval(conceptTime, 5000);
+            onUnmounted(function(){
+                clearInterval(interval);
+            });
+
+            function viewable(f){
+                return f.type == "application/pdf" || f.type.split("/")[0] == "image";
+            }
+
+            const viewFile = ref(null);
+
             return {
                 fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
-                filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept
+                filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
+                deleteConcept, lconcept, conceptSaveTime, viewable, viewFile,
             }
         },
     }

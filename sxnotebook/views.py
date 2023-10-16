@@ -1,10 +1,14 @@
 import uuid
 import hashlib
 import os
+import json
 
-from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.http import (
+    Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
+)
 from django.urls import reverse
 from django.core.files import File
+from django.utils import timezone
 
 from screenx.base import ScreenxView
 from screenx.models import Project, ProjectRole
@@ -23,27 +27,35 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
+    def get_objects(self, kwargs):
+        try:
+            proj = Project.objects.get(pk=kwargs["obj"])
+            collection = None
+            if "collection" in kwargs:
+                collection = models.Collection.objects.get(
+                    pk=kwargs["collection"], project=proj
+                )
+            elif "collection-slug" in kwargs:
+                collection = models.Collection.objects.get(
+                    slug=kwargs["collection-slug"], project=proj
+                )
+            return proj, collection
+        except (Project.DoesNotExist, models.Collection.DoesNotExist):
+            raise Http404
+
     def init_data(self):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
         if "obj" in rma:
             try:
-                proj = Project.objects.get(pk=rma["obj"])
-                collection = None
-                if "collection" in rma:
-                    collection = models.Collection.objects.get(
-                        pk=rma["collection"], project=proj
-                    )
-                elif "collection-slug" in rma:
-                    collection = models.Collection.objects.get(
-                        slug=rma["collection-slug"], project=proj
-                    )
+                proj, collection = self.get_objects(rma)
 
                 ret["collection"] = CollectionSerializer(collection).data if collection else None
 
                 records = models.Record.objects.filter(
                     project=proj,
                     collection=collection,
+                    concept=False,
                 ).order_by("-created")
 
                 ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
@@ -58,9 +70,9 @@ class NotebookView(ScreenxView):
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
 
-            except (Project.DoesNotExist, models.Collection.DoesNotExist):
-                raise Http404
             except Exception as e:
+                if isinstance(e, Http404):
+                    raise
                 ret["error"] = str(e)
 
         else:
@@ -74,16 +86,18 @@ class NotebookView(ScreenxView):
             proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
 
             proj2records = utils.group_by(
-                models.RecordVersion.objects.filter(record__project__in=projs, concept=False, latest=True)
-                    .values("record__project_id", "created")
-                    .order_by("-created"),
+                models.RecordVersion.objects.filter(
+                    record__project__in=projs, concept=False, latest=True
+                ).values("record__project_id", "created").order_by("-created"),
                 "record__project_id"
             )
 
             for p in proj_ser:
                 p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
-                p["record_count"] = len(proj2records[p["pk"]])
-                p["edited"] = proj2records[p["pk"]][0]["created"]
+                p["record_count"] = len(proj2records.get(p["pk"], []))
+                p["edited"] = (
+                    proj2records[p["pk"]][0]["created"] if p["record_count"] else None
+                )
 
             ret["projects"] = proj_ser
 
@@ -95,35 +109,79 @@ class NotebookView(ScreenxView):
             fobjs = models.RecordFile.objects.filter(id__in=files)
             rv.files.set(fobjs)
 
+    def get(self, req, **kwargs):
+        return super().get(req, **kwargs)
+
+    def delete(self, req, **kwargs):
+        try:
+            # print("yo")
+            # data, files = parse_request_data(req)
+            # print(data)
+            data = {}
+            if req.body:
+                data = json.loads(req.body)
+            if data.get("revision"):
+                models.RecordVersion.objects.get(
+                    record_id=kwargs["obj"], concept=True, user=req.user
+                ).delete()
+            else:
+                proj, col = self.get_objects(kwargs)
+                rv = models.RecordVersion.objects.select_related("record").get(
+                    record__project=proj, record__collection=col, record__concept=True,
+                    user=req.user
+                )
+                rec = rv.record
+                rv.delete()
+                rec.delete()
+        except models.RecordVersion.DoesNotExist:
+            pass
+        return JsonResponse({
+            "status": True,
+        })
+
     def post(self, req, obj, collection=None):
         proj = Project.objects.get(pk=obj)
         col = None
         if collection:
             col = models.Collection.objects.get(pk=collection)
-        concept_obj = None
-        # concept = req.POST.get("concept")
-        # if concept:
-        #     try:
-        #         concept_obj = models.RecordVersion(
-        #             record__project=proj, collection=col, user=req.user, concept=True
-        #         )
-        #     except models.RecordVersion.DoesNotExist:
-        #         pass
-        form = RecordForm(req.POST, instance=concept_obj)
+        c_rv = c_rec = None
+        try:
+            c_rv = models.RecordVersion.objects.select_related("record").get(
+                user=req.user, record__project=proj, record__collection=col,
+                concept=True
+            )
+            c_rec = c_rv.record
+        except models.RecordVersion.DoesNotExist:
+            pass
+        concept = bool(req.POST.get("concept"))
+        form = RecordForm(req.POST, concept=concept, instance=c_rv if concept else None)
         if form.is_valid():
             obj = form.instance
             obj.user = req.user
-            record = models.Record(
-                project=proj, collection=col, user=req.user
-            )
+            if concept:
+                obj.concept = True
+                obj.modified = timezone.now()
+
+            if concept and c_rec:
+                record = c_rec
+            else:
+                record = models.Record(
+                    project=proj, collection=col, user=req.user, concept=concept
+                )
             record.save()
             obj.record = record
             obj.save()
             self.set_files(obj, req.POST)
-            return JsonResponse({
-                "status": True,
-                "object": RecordSerializer(record, include=["latest"]).data,
-            })
+
+            ret = {"status": True}
+            if concept:
+                ret["concept"] = RecordVersionSerialzier(obj, include=["files"]).data
+            else:
+                ret["object"] = RecordSerializer(record, include=["latest"]).data
+            if not concept and c_rec:
+                c_rv.delete()
+                c_rec.delete()
+            return JsonResponse(ret)
         else:
             return JsonResponse({
                 "status": False,
@@ -133,17 +191,33 @@ class NotebookView(ScreenxView):
     def put(self, req, obj):
         data, files = parse_request_data(req)
         rec = models.Record.objects.get(pk=obj)
-        form = RecordForm(data)
+        concept = bool(data.get("concept"))
+        c_rv = None
+        try:
+            c_rv = models.RecordVersion.objects.get(
+                record=rec, user=req.user, concept=True
+            )
+        except models.RecordVersion.DoesNotExist:
+            pass
+        form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
         if form.is_valid():
             obj = form.instance
             obj.user = req.user
             obj.record = rec
+            if concept:
+                obj.concept = True
+                obj.modified = timezone.now()
             obj.save()
             self.set_files(obj, data)
-            return JsonResponse({
-                "status": True,
-                "object": RecordSerializer(rec, include=["latest"]).data,
-            })
+            if not concept and c_rv:
+                c_rv.delete()
+
+            ret = {"status": True}
+            if concept:
+                ret["concept"] = RecordVersionSerialzier(obj, include=["files"]).data
+            else:
+                ret["object"] = RecordSerializer(rec, include=["latest"]).data
+            return JsonResponse(ret)
         else:
             return JsonResponse({
                 "status": False,
@@ -152,7 +226,9 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def upload_file(cls, req):
-        if req.method == "POST" and req.FILES and "files" in req.FILES:
+        if req.method != "POST":
+            return HttpResponseNotAllowed()
+        if req.FILES and "files" in req.FILES:
             res = []
             for f in req.FILES.getlist("files"):
                 fid = str(uuid.uuid4())
@@ -172,7 +248,8 @@ class NotebookView(ScreenxView):
                 res.append({
                     "name": f.name,
                     "id": f.pk,
-                    "type": f.type
+                    "type": f.type,
+                    "url": reverse("notebook:get-file", args=[f.pk]),
                 })
             return JsonResponse({
                 "files": res
@@ -200,8 +277,9 @@ class NotebookView(ScreenxView):
                 })
             except Exception as e:
                 print(e)
+                return HttpResponseBadRequest()
 
-        return HttpResponseBadRequest()
+        return HttpResponseNotAllowed()
 
     @classmethod
     def record_versions(cls, req, record):
@@ -224,3 +302,39 @@ class NotebookView(ScreenxView):
                 models.RecordVersion.objects.get(pk=version), include=["files"]
             ).data
         })
+
+    @classmethod
+    def get_concept(cls, req):
+        data = req.GET
+        recid = data.get("record")
+        lookup = {}
+        if recid:
+            lookup["record__id"] = recid
+        else:
+            proj_id = data.get("project")
+            coll_id = data.get("collection")
+            lookup["record__project_id"] = proj_id
+            lookup["record__collection_id"] = coll_id
+
+        ret = None
+        try:
+            ret = RecordVersionSerialzier(
+                models.RecordVersion.objects.get(
+                    concept=True, user=req.user, **lookup
+                ), include=["files"]
+            ).data
+        except Exception as e:
+            print(e)
+            pass
+
+        return JsonResponse({
+            "result": ret,
+        })
+
+    @classmethod
+    def get_file(self, req, fid):
+        obj = models.RecordFile.objects.get(id=fid)
+        resp = HttpResponse(obj.file.read())
+        resp["Content-Type"] = obj.type
+        resp["Content-Disposition"] = f"inline; filename={obj.name}"
+        return resp

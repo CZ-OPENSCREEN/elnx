@@ -208,8 +208,15 @@ class Booking(NavItem):
     omit = True
 
 
+class Notebook(NavItem):
+    label = "Notebook"
+    name = "notebook:notebook"
+    icon = "fad fa-book"
+    omit = True
+
+
 NAVIGATION = [
-    Projects, Experiments, Plates, Samples, Structures, Booking, Import, Admin
+    Projects, Experiments, Plates, Samples, Structures, Booking, Notebook, Import, Admin
 ]
 
 

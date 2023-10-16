@@ -77,9 +77,10 @@ class RecordVersion(ScreenxModel):
 
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
     label = models.CharField(max_length=255)
-    text = models.TextField()
+    text = models.TextField(default="", blank=True)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(null=True)
     latest = models.BooleanField(default=True)
     files = models.ManyToManyField(RecordFile)
     concept = models.BooleanField(default=False)
@@ -95,3 +96,7 @@ class RecordVersion(ScreenxModel):
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
+
+    @property
+    def url(self):
+        return reverse("notebook:get-file", args=[self.id])
