@@ -89,6 +89,12 @@ class NotebookView(ScreenxView):
 
         return ret
 
+    def set_files(self, rv, data):
+        files = data.getlist("file")
+        if files:
+            fobjs = models.RecordFile.objects.filter(id__in=files)
+            rv.files.set(fobjs)
+
     def post(self, req, obj, collection=None):
         proj = Project.objects.get(pk=obj)
         col = None
@@ -113,10 +119,7 @@ class NotebookView(ScreenxView):
             record.save()
             obj.record = record
             obj.save()
-            files = req.POST.getlist("file")
-            if files:
-                fobjs = models.RecordFile.objects.filter(id__in=files)
-                obj.files.set(fobjs)
+            self.set_files(obj, req.POST)
             return JsonResponse({
                 "status": True,
                 "object": RecordSerializer(record, include=["latest"]).data,
@@ -128,7 +131,7 @@ class NotebookView(ScreenxView):
             })
 
     def put(self, req, obj):
-        data = parse_request_data(req)
+        data, files = parse_request_data(req)
         rec = models.Record.objects.get(pk=obj)
         form = RecordForm(data)
         if form.is_valid():
@@ -136,6 +139,7 @@ class NotebookView(ScreenxView):
             obj.user = req.user
             obj.record = rec
             obj.save()
+            self.set_files(obj, data)
             return JsonResponse({
                 "status": True,
                 "object": RecordSerializer(rec, include=["latest"]).data,
