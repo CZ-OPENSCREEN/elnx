@@ -18,23 +18,24 @@
             </q-menu>
         </q-btn>
 
-        <q-btn color="warning" icon="far fa-edit" @click="$emit('addRecord', record)">
+        <q-btn color="warning" icon="far fa-edit" @click="$emit('reviseRecord', record)">
             <q-tooltip>Edit record</q-tooltip>
         </q-btn>
         <!-- <q-btn color="sx-red"><q-icon name="far fa-trash-alt"></q-icon><q-tooltip>Delete record</q-tooltip></q-btn> -->
     </div>
     <div class="d-grid grid-gap-15" v-html="record.latest.text">
     </div>
-    <div class="flex">
-        <div>
-            {{ record.latest.files }}
-            <template  :key="f.id" v-for="f in record.latest.files">
-                <q-icon name="far fa-file"></q-icon>
-                <span>{{f.name}}</span>
-                {{ f }}
-            </template>
-        </div>
+    <div>
+        <record-file v-bind="f" :key="f.id" v-for="f in record.latest.files"></record-file>
+        <!-- {{ record.latest.files }} -->
+        <!-- <template  :key="f.id" v-for="f in record.latest.files">
+            <q-icon name="far fa-file"></q-icon>
+            <span>{{f.name}}</span>
+            {{ f }}
+        </template> -->
     </div>
+    <!-- <div class="flex">
+    </div> -->
     <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
         <q-card>
             <q-card-section>
@@ -56,6 +57,7 @@
     import axios from "axios";
     import {ref, toRefs} from "vue";
     import {urls} from "@screenx/core/utils";
+    import RecordFile from "./RecordFile";
 
     export default {
         name: "RecordComponent",
@@ -66,7 +68,8 @@
                 default: false,
             }
         },
-        emits: ["addRecord"],
+        components: {RecordFile},
+        emits: ["reviseRecord"],
         setup(props){
             const {record} = toRefs(props);
             const versions = ref([]);

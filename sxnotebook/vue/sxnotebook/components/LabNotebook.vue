@@ -90,7 +90,7 @@
                 <div class="sx-count fs-1">{{ entries.length }}</div>
             </div>
             
-            <q-btn @click="addRecord=true" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
+            <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
                 <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
                 <span class="q-pl-sm fs-08">Add record</span>
                 <q-tooltip>Add record</q-tooltip>
@@ -101,7 +101,7 @@
         <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
 
             <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
-                <dialog-header class="bg-sx-black" :close-button="false">
+                <dialog-header no-bg-class class="bg-sx-black" :close-button="false">
                     <div class="flex items-center q-pl-sm">
                         <div class="text-sx-white" v-if="addRecord===true">
                             <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
@@ -116,7 +116,7 @@
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                     @added="recAdded" @revised="recRevised"
-                    class="q-pa-md"
+                    class="q-pa-md" :concept="concept"
                     :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
         </q-dialog>
@@ -129,7 +129,7 @@
                 :subtitle="new Date(e.latest.created).toLocaleString()"
                 icon="far fa-text"
             >
-                <record-component :record="e" @addRecord="addRecord=$event" ></record-component>
+                <record-component :record="e" @reviseRecord="checkConcept($event)" ></record-component>
             </q-timeline-entry>
         </q-timeline>
     </div>
@@ -185,7 +185,6 @@
         setup(props){
             const {initRecords, project, collection} = toRefs(props);
 
-            console.log(project.value.pk)
             const projectUrl = ref("");
             urls("notebook:project", [project.value.pk]).then((purl)=>{
                     projectUrl.value = purl;
@@ -239,6 +238,7 @@
             }
 
             function recAdded(rec){
+                console.log(rec);
                 entries.value.unshift(rec);
                 addRecord.value = false;
                 Notify.create({
@@ -246,9 +246,26 @@
                     type: "positive",
                 });
             }
+
+            const concept = ref(null);
+
+            async function checkConcept(rec=null){
+                const params = {};
+                if(rec){
+                    params["record"] = rec.pk;
+                }
+                else{
+                    params.project = project.value.pk;
+                    params.collection = collection.value?.pk;
+                }
+                const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+                concept.value = res.result;
+                addRecord.value = rec || true;
+
+            }
             
             return {
-                entries, addRecord, addCollection, recRevised, recAdded, projectUrl
+                entries, addRecord, addCollection, recRevised, recAdded, projectUrl, checkConcept, concept
             }
         },
     }

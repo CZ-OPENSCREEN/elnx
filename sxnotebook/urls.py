@@ -26,6 +26,12 @@ urlpatterns = [
     ),
     path(
         "get-version/<int:version>", views.NotebookView.get_version, name="get-version"
-    )
+    ),
+    path(
+        "get-concept", views.NotebookView.get_concept, name="get-concept",
+    ),
+    path(
+        "get_file/<str:fid>", views.NotebookView.get_file, name="get-file",
+    ),
 
 ]

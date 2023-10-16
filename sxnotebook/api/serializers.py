@@ -1,3 +1,5 @@
+from django.urls import reverse
+
 from collections import defaultdict
 
 from rest_framework import serializers
@@ -29,6 +31,7 @@ class RecordVersionSerialzier(ScreenXSerializer):
                 "id": fid,
                 "name": fname,
                 "type": ftype,
+                "url": reverse("notebook:get-file", args=[fid])
             })
         self._files = res
 
@@ -84,10 +87,7 @@ class CollectionSerializer(ScreenXSerializer):
             latest=True,
             concept=False
         ).order_by("-created")
-        
         return {
-            "edited": records[0].created, 
+            "edited": records[0].created,
             "record_count": len(records)
         } if len(records) else None
-
-

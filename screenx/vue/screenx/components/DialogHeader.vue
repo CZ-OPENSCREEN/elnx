@@ -1,5 +1,5 @@
 <template>
-    <q-toolbar :style="style" class="bg-grey-3">
+    <q-toolbar :style="style" :class="{'bg-grey-3': !noBgClass}">
         <q-toolbar-title><slot></slot></q-toolbar-title>
         <div class="flex">
             <slot name="right"></slot>
@@ -18,6 +18,10 @@
             sticky: {
                 type: Boolean,
                 default: true,
+            },
+            noBgClass: {
+                type: Boolean,
+                default: false,
             }
         },
         computed: {
