@@ -218,7 +218,10 @@ def _model_autocomplete(
             for qp in re.split(r"\s+", query):
                 oq = models.Q()
                 for field in fields:
-                    oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
+                    if getattr(settings, "UNACCENT", None) is False:
+                        oq |= models.Q(**{f"{field}__icontains": qp})
+                    else:
+                        oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
                 # intval = None
                 # try:
                 #     intval = int(qp)
