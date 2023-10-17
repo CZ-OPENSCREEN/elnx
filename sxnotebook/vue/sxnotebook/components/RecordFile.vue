@@ -16,7 +16,6 @@
 <style scoped>
     .wrapper{
         position: relative;
-        display: inline-block;
     }
 
     .opts{

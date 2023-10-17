@@ -34,39 +34,41 @@
                 class="grid-md-col-span-2"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
-            <div class="d-grid grid-gap-05">
-                <q-uploader
-                    v-model="files" ref="uploader"
-                    outlined flat
-                    class="full-width" label="Drag & drop files here"
-                    style="border: solid #d2d2d2 1px"
-                    auto-upload  multiple batch max-files="5"
-                    :url="uploadUrl"
-                    :form-fields="[{
-                        name: 'csrfmiddlewaretoken',
-                        value: csrf,
-                    }]"
-                    field-name="files"
-                    :max-file-size="25*1024*1024"
-                    @rejected="filesRejected"
-                    @uploaded="filesUploaded"
-                />
-                
-                <q-file v-model="camera"
-                    bg-color="sx-dark-blue"
-                    label-color="white"
-                    label="Use camera"
-                    rounded
-                    :disable="!cameraCheck"
-                    :capture="'environment'"
-                    :accept="'image/*'"
-                    :loading="cameraLoading"
-                    ref="cameraInput"
-                >
-                    <template v-slot:prepend>
-                      <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
-                    </template>
-              </q-file>
+            <div>
+                <div class="d-grid grid-gap-05">
+                    <q-uploader
+                        v-model="files" ref="uploader"
+                        outlined flat
+                        class="full-width" label="Drag & drop files here"
+                        style="border: solid #d2d2d2 1px"
+                        auto-upload  multiple batch max-files="5"
+                        :url="uploadUrl"
+                        :form-fields="[{
+                            name: 'csrfmiddlewaretoken',
+                            value: csrf,
+                        }]"
+                        field-name="files"
+                        :max-file-size="25*1024*1024"
+                        @rejected="filesRejected"
+                        @uploaded="filesUploaded"
+                    />
+                    
+                    <q-file v-model="camera"
+                        bg-color="sx-dark-blue"
+                        label-color="white"
+                        label="Use camera"
+                        rounded
+                        :disable="!cameraCheck"
+                        :capture="'environment'"
+                        :accept="'image/*'"
+                        :loading="cameraLoading"
+                        ref="cameraInput"
+                    >
+                        <template v-slot:prepend>
+                          <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
+                        </template>
+                                  </q-file>
+                </div>
             </div>
         </div>
 
@@ -74,16 +76,19 @@
         
         <div v-if="recFiles.length" class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
             <div :key="rf.id" v-for="(rf, idx) in recFiles" 
-                class="bg-sx-light-black text-sx-white flex column items-center relative-position record-file q-px-md q-py-sm rounded-borders">
+                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
+                
                 <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
                     <q-tooltip>Remove file</q-tooltip>
                 </q-btn>
+                
                 <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                     <q-tooltip>View file</q-tooltip>
                 </q-btn>
-                <img :src="rf.thumbnails.small" :alt="rf.name" v-if="rf.thumbnails?.small">
+                
+                <img :src="rf.thumbnails.small" :alt="rf.name" v-if="rf.thumbnails?.small" style="width: 90%">
                 <q-icon size="2rem" :name="fileIcon(rf)" v-else />
-                <div class="ellipsis fs-08 q-mt-sm full-width">{{rf.name}}</div>
+                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
             </div>
         </div>
 
@@ -145,11 +150,11 @@
     import RecordFile from "./RecordFile";
 
     export default {
-        props: ["form", "project", "collection", "revision", "concept"],
+        props: ["form", "project", "collection", "revision", "concept", "addRecord"],
         emits: ["cancel", "added", "revised"],
         components: {RecordFile, DialogHeader},
         setup(props, {emit}){
-            const {form: recForm, project, collection, revision, concept} = toRefs(props);
+            const {form: recForm, project, collection, revision, concept, addRecord} = toRefs(props);
             const lconcept = ref(concept.value);
             const {data, fieldsCfg, errors, getErrors} = form(recForm);
             const recFiles = ref([]);
@@ -397,7 +402,7 @@
             return {
                 fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
                 filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile
+                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord
             }
         },
     }

@@ -21,21 +21,13 @@
         <q-btn color="warning" icon="far fa-edit" @click="$emit('reviseRecord', record)">
             <q-tooltip>Edit record</q-tooltip>
         </q-btn>
-        <!-- <q-btn color="sx-red"><q-icon name="far fa-trash-alt"></q-icon><q-tooltip>Delete record</q-tooltip></q-btn> -->
+
     </div>
     <div class="timeline-record" v-html="record.latest.text">
     </div>
-    <div>
+    <div class="timeline-record">
         <record-file v-bind="f" :key="f.id" v-for="f in record.latest.files"></record-file>
-        <!-- {{ record.latest.files }} -->
-        <!-- <template  :key="f.id" v-for="f in record.latest.files">
-            <q-icon name="far fa-file"></q-icon>
-            <span>{{f.name}}</span>
-            {{ f }}
-        </template> -->
     </div>
-    <!-- <div class="flex">
-    </div> -->
     <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
         <q-card>
             <q-card-section>
@@ -85,7 +77,7 @@
             async function getVersions(){
                 versions.value = (await axios.get(
                     await urls("notebook:record-versions", [record.value.pk]),
-                )).data.results
+                )).data.results;
             }
 
             async function getVersion(id){

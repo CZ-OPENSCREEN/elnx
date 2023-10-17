@@ -18,80 +18,93 @@
             
             <div class="grid-md-col-3 grid-gap-15 q-mt-sm" :class="{'d-grid': !collection}">
                 <div class="grid-md-col-span-2">
-                    <div class="q-py-sm q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
-                        <div class="fw-400 text-sx-white q-pr-sm">
+                    <div class="q-py-xs q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
+                        <div class="fw-400 text-sx-white fs-12 q-pr-sm">
                             <i class="far fa-users"></i>
-                            PEOPLE
                         </div>
                         <q-chip class="q-ma-none fs-08" size="sm" color="white" v-for="r in project.roles">
                             <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
                             {{ r.user.fullname }}
                         </q-chip>
                     </div>
-
+                    
                     <div class="q-py-md q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
                         {{ project.description }}
                     </div>
 
-                    <div>
-                        <q-chip color="sx-green" class="text-sx-white">Created: {{ new Date(project.created).toLocaleString() }}</q-chip>
-                        <q-chip v-if="project.edited" color="sx-blue" class="text-sx-white">
-                            <i class="far fa-edit q-mr-sm"></i>
+                    <div class="flex items-center bg-sx-light-gray q-px-sm q-mt-xs">
+                        <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-light-black"></i>
+                        <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
+                            <i class="far fa-file-plus q-mr-xs"></i>
+                            Created: {{ new Date(project.created).toLocaleString() }}
+                        </q-chip>
+                        
+                        <q-chip v-if="project.edited" size="sm" color="sx-blue" class="text-sx-white fs-07">
+                            <i class="far fa-edit q-mr-xs"></i>
+                            Edited
                             {{ new Date(project.edited).toLocaleString() }}
                         </q-chip>
-                        <!-- <q-chip color="sx-green" class="text-sx-white">Created: {{ new Date(project.created).toLocaleString() }}</q-chip> -->
+                        
+                        <q-chip size="sm" color="sx-black" class="text-sx-white fs-07">
+                            <i class="far fa-file-signature q-mr-xs"></i>
+                            Signed
+                            {{ new Date(project.created).toLocaleString() }}
+                        </q-chip>
                     </div>
+
+
                 </div>
                 
-                <div v-if="!collection" style="border: solid var(--sx-dark-gray) 2px;">
-                    <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
-                        <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                            <i class="far fa-copy"></i>
-                            Collections
-                            <div class="sx-count fs-08">{{ collections.length }}</div>
+                <div v-if="!collection">
+                    <div style="border: solid var(--sx-dark-gray) 2px;">
+                        <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
+                            <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                                <i class="far fa-copy"></i>
+                                Collections
+                                <div class="sx-count fs-08">{{ collections.length }}</div>
+                            </div>
+                            
+                            <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
+                                <q-icon name="fas fa-plus-circle q-mr-sm fs-1" color="sx-green"></q-icon>
+                                <span class="fs-07">Collection</span>
+                                <q-tooltip>Add collection</q-tooltip>
+                            </q-btn>                
                         </div>
                         
-                        <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
-                            <q-icon name="fas fa-plus-circle q-mr-sm fs-1" color="sx-green"></q-icon>
-                            <span class="fs-07">Collection</span>
-                            <q-tooltip>Add collection</q-tooltip>
-                        </q-btn>                
+                        <q-list class="fs-08">
+                            <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
+                                <q-item-section>
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <div class="flex q-mb-xs grid-gap-025 fw-600">
+                                                <i class="fal fa-copy"></i>
+                                                {{c.name}}
+                                            </div>
+                                            <div class="flex items-center grid-gap-025">
+                                                <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
+                                                    Created: {{ new Date(c.created).toDateString() }}
+                                                </q-chip>
+                                                <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
+                                                    <q-tooltip>Last edit</q-tooltip>
+                                                    <i class="fas fa-edit q-mr-xs"></i>
+                                                    {{ new Date(c.summary.edited).toDateString() }}
+                                                </q-chip>
+                                            </div>
+                                        </div>
+                                        <div class="sx-count">
+                                            <q-tooltip>Number of records</q-tooltip>
+                                            <i class="far fa-bars q-mr-xs"></i>
+                                            {{ c.summary ? c.summary.record_count : 0}}
+                                        </div>
+                                    </div>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
                     </div>
-                    
-                    <q-list class="fs-08">
-                        <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
-                            <q-item-section>
-                                <div class="flex justify-between items-center">
-                                    <div>
-                                        <div class="flex q-mb-xs grid-gap-025 fw-600">
-                                            <i class="fal fa-copy"></i>
-                                            {{c.name}}
-                                        </div>
-                                        <div class="flex items-center grid-gap-025">
-                                            <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
-                                                Created: {{ new Date(c.created).toDateString() }}
-                                            </q-chip>
-                                            <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
-                                                <q-tooltip>Last edit</q-tooltip>
-                                                <i class="fas fa-edit q-mr-xs"></i>
-                                                {{ new Date(c.summary.edited).toDateString() }}
-                                            </q-chip>
-                                        </div>
-                                    </div>
-                                    <div class="sx-count">
-                                        <q-tooltip>Number of records</q-tooltip>
-                                        <i class="far fa-bars q-mr-xs"></i>
-                                        {{ c.summary ? c.summary.record_count : 0}}
-                                    </div>
-                                </div>
-                            </q-item-section>
-                        </q-item>
-                    </q-list>
                 </div>
             </div>
         </div>
         
-
         <div class="flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
             <div class="sx-title fs-1 grid-gap-05 fw-600">
                 <i class="fas fa-list-ul"></i>
@@ -110,21 +123,9 @@
         <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
 
             <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
-                <!-- <dialog-header no-bg-class class="bg-sx-black" :close-button="false">
-                    <div class="flex items-center q-pl-sm">
-                        <div class="text-sx-white" v-if="addRecord===true">
-                            <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
-                            New record
-                        </div>
-                        <div class="text-sx-white" v-else>
-                            <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
-                            Revise record
-                        </div>
-                    </div>
-                </dialog-header> -->
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
-                    @added="recAdded" @revised="recRevised"
+                    @added="recAdded" @revised="recRevised" :addRecord="addRecord"
                     class="q-pa-md" :concept="concept"
                     :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
@@ -172,8 +173,6 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordForm from "./RecordForm"
     import RecordComponent from "./RecordComponent"
-    
-    // import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
 
     export default {
         components: {
@@ -259,7 +258,6 @@
                 const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
                 concept.value = res.result;
                 addRecord.value = rec || true;
-
             }
             
             return {
