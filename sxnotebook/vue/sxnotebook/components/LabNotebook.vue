@@ -45,10 +45,10 @@
                             {{ new Date(project.edited).toLocaleString() }}
                         </q-chip>
                         
-                        <q-chip size="sm" color="sx-black" class="text-sx-white fs-07">
+                        <q-chip v-if="project.signed" size="sm" color="sx-black" class="text-sx-white fs-07">
                             <i class="far fa-file-signature q-mr-xs"></i>
                             Signed
-                            {{ new Date(project.created).toLocaleString() }}
+                            {{ new Date(project.signed).toLocaleString() }}
                         </q-chip>
                     </div>
 
@@ -112,14 +112,20 @@
                     Records
                     <div class="sx-count fs-1">{{ entries.length }}</div>
                 </div>
-                <q-btn @click="recSign(true)" v-if="supervisor" icon="fa fa-file-signature" label="Sign all" color="accent" class="q-ml-md"></q-btn>
             </div>
 
-            <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
-                <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
-                <span class="q-pl-sm fs-08">Add record</span>
-                <q-tooltip>Add record</q-tooltip>
-            </q-btn>
+            <div class="flex items-center grid-gap-05">
+                <q-btn @click="recSign(true)" v-if="supervisor" color="sx-blue" class="fs-08" size="sm" rounded>
+                    <i class="far fa-file-signature fs-12"></i>
+                    <span class="q-pl-sm fs-08">Sign all</span>
+                    <q-tooltip>Sign all unsigned records record</q-tooltip>
+                </q-btn>
+                <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
+                    <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
+                    <span class="q-pl-sm fs-08">Add record</span>
+                    <q-tooltip>Add record</q-tooltip>
+                </q-btn>
+            </div>
             
         </div>
 
@@ -139,19 +145,21 @@
             <q-timeline-entry
                 v-for="e in entries"
                 :title="e.latest.label"
+                :subtitle="new Date(e.latest.created).toLocaleString()"
                 icon="far fa-text"
             >
-                <template #subtitle>
-                    {{new Date(e.latest.created).toLocaleString()}}
-                    <span v-if="e.latest.signed_time">
-                        <q-icon name="fa fa-check-circle" color="accent" size="sm"></q-icon>
-                        <q-tooltip>Signed by {{e.latest.signed_by.fullname}} on {{new Date(e.latest.signed_time).toLocaleString()}}</q-tooltip>
-                    </span>
-                    <q-btn icon="fa fa-file-signature" flat color="accent" v-else-if="supervisor" @click="recSign(e)">
-                        <q-tooltip>Sign record</q-tooltip>
-                    </q-btn>
-                </template>
-                <record-component :record="e" @reviseRecord="checkConcept($event)" ></record-component>
+
+                <record-component :record="e" @reviseRecord="checkConcept($event)">
+                    <template #buttons-left>
+                        <q-btn v-if="e.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
+                            <q-tooltip>Signed by {{e.latest.signed_by.fullname}} on {{new Date(e.latest.signed_time).toLocaleString()}}</q-tooltip>
+                        </q-btn>
+                        <q-btn icon="fa fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(e)" class="q-px-sm">
+                            <q-tooltip>Sign record</q-tooltip>
+                        </q-btn>
+                    </template>
+                    
+                </record-component>
             </q-timeline-entry>
         </q-timeline>
     </div>

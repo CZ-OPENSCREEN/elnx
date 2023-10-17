@@ -73,6 +73,9 @@ class NotebookView(ScreenxView):
                     records = records.filter(collection=collection)
 
                 ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
+
+                signed = models.RecordVersion.objects.filter(record__in=records, signed_time__isnull=False).order_by("-signed_time")[:1]
+
                 ret["collections"] = CollectionSerializer(
                     models.Collection.objects.filter(
                         project=proj,
@@ -81,7 +84,8 @@ class NotebookView(ScreenxView):
                 ).data
 
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
-                ret["project"]["edited"] = ret["initRecords"][0]["created"]
+                ret["project"]["signed"] = signed[0].signed_time if len(signed) else None
+                ret["project"]["edited"] = ret["initRecords"][0]["created"] if len(ret["initRecords"]) else None
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
                 ret["supervisor"] = self.is_project_supervisor(self.request.user, proj)
 
