@@ -31,7 +31,10 @@ urlpatterns = [
         "get-concept", views.NotebookView.get_concept, name="get-concept",
     ),
     path(
-        "get_file/<str:fid>", views.NotebookView.get_file, name="get-file",
+        "get-file/<str:fid>", views.NotebookView.get_file, name="get-file",
+    ),
+    path(
+        "get-thumbnail/<str:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),
 
 ]

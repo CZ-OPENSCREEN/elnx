@@ -2,6 +2,7 @@ import uuid
 import hashlib
 import os
 import json
+from PIL import Image, ImageOps
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
@@ -17,7 +18,9 @@ from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
 
 from screenx import utils
-from .api.serializers import RecordSerializer, CollectionSerializer, RecordVersionSerialzier
+from .api.serializers import (
+    RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
+)
 from . import models
 from .forms import RecordForm
 
@@ -236,21 +239,32 @@ class NotebookView(ScreenxView):
                     fid = str(uuid.uuid4())
                 md5 = hashlib.md5(f.read()).hexdigest()
                 f.seek(0)
-                print(f.content_type)
-                f = models.RecordFile(
+                rf = models.RecordFile(
                     id=fid,
                     file=File(f),
                     name=os.path.basename(f.name),
                     type=f.content_type,
                     md5hash=md5,
                 )
-                f.save()
-                res.append({
-                    "name": f.name,
-                    "id": f.pk,
-                    "type": f.type,
-                    "url": reverse("notebook:get-file", args=[f.pk]),
-                })
+                rf.save()
+                if f.content_type.split("/")[0] == "image":
+                    f.seek(0)
+                    img = Image.open(f)
+                    fmt = img.format
+                    img = ImageOps.exif_transpose(img)
+
+                    for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                        if img.width > w:
+                            tn_img = img.resize(
+                                (
+                                    w,
+                                    int(img.height * (w / img.width))
+                                ),
+                                Image.ANTIALIAS
+                            )
+                            tn_img.save(f"{rf.file.path}_{n}", fmt)
+
+                res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
             return JsonResponse({
                 "files": res
             })
@@ -332,9 +346,13 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
-    def get_file(self, req, fid):
+    def get_file(self, req, fid, type=None):
         obj = models.RecordFile.objects.get(id=fid)
-        resp = HttpResponse(obj.file.read())
+        if type:
+            f = open(f"{obj.file.path}_tn_{type}", "rb")
+        else:
+            f = obj.file
+        resp = HttpResponse(f.read())
         resp["Content-Type"] = obj.type
         resp["Content-Disposition"] = f"inline; filename={obj.name}"
         return resp

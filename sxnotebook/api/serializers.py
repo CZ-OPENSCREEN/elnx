@@ -1,5 +1,3 @@
-from django.urls import reverse
-
 from collections import defaultdict
 
 from rest_framework import serializers
@@ -21,18 +19,12 @@ class RecordVersionSerialzier(ScreenXSerializer):
     def _prepare_files(self):
         res = defaultdict(list)
         v2fmodel = models.RecordVersion.files.through
-        for rvid, fid, fname, ftype in v2fmodel.objects.filter(
+        for c in v2fmodel.objects.filter(
             recordversion_id__in=self.instance_ids
-        ).values_list(
-            "recordversion_id", "recordfile__id", "recordfile__name",
-            "recordfile__type"
-        ).order_by("recordfile__created"):
-            res[rvid].append({
-                "id": fid,
-                "name": fname,
-                "type": ftype,
-                "url": reverse("notebook:get-file", args=[fid])
-            })
+        ).select_related("recordfile"):
+            res[c.recordversion_id].append(
+                RecordFileSerializer(c.recordfile, include=["thumbnails"]).data
+            )
         self._files = res
 
     files = serializers.SerializerMethodField()
@@ -91,3 +83,23 @@ class CollectionSerializer(ScreenXSerializer):
             "edited": records[0].created,
             "record_count": len(records)
         } if len(records) else None
+
+
+class RecordFileSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.RecordFile
+
+    pk = serializers.CharField()
+    url = serializers.CharField()
+    thumbnails = serializers.SerializerMethodField()
+
+    def get_thumbnails(self, obj):
+        sm = obj.url_thumbnail_small
+        lg = obj.url_thumbnail_large
+        if sm or lg:
+            return {
+                "small": sm or lg,
+                "large": lg or sm,
+            }
+    # url_thumbnail_small = serializers.CharField()
+    # url_thumbnail_large = serializers.CharField()
