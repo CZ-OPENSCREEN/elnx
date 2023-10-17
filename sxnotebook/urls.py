@@ -36,5 +36,8 @@ urlpatterns = [
     path(
         "get-thumbnail/<str:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),
+    path(
+        "sign", views.NotebookView.sign, name="sign"
+    )
 
 ]

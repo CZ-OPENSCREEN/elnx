@@ -3,6 +3,7 @@ from collections import defaultdict
 from rest_framework import serializers
 
 from api.serializers import ScreenXSerializer
+from screenx.api.serializers import UserSerializer
 
 from sxnotebook import models
 
@@ -28,6 +29,7 @@ class RecordVersionSerialzier(ScreenXSerializer):
         self._files = res
 
     files = serializers.SerializerMethodField()
+    signed_by = UserSerializer()
 
     def get_files(self, obj):
         return self._files[obj.pk]
@@ -51,7 +53,7 @@ class RecordSerializer(ScreenXSerializer):
             v["id"]: v for v in
             RecordVersionSerialzier(
                 models.RecordVersion.objects.filter(pk__in=rec2version.values()),
-                many=True, include=["files"]
+                many=True, include=["files", "signed_by"]
             ).data
         }
         for rid, vid in rec2version.items():
@@ -62,7 +64,7 @@ class RecordSerializer(ScreenXSerializer):
     def get_latest(self, obj):
         return RecordVersionSerialzier(
             obj.recordversion_set.get(latest=True),
-            include=["files"]
+            include=["files", "signed_by"]
         ).data
 
 
