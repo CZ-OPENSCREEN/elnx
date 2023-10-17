@@ -36,6 +36,7 @@
                     label-color="white"
                     label="Use camera"
                     rounded
+                    :disable="!cameraCheck"
                     :capture="'environment'"
                     :accept="'image/*'"
                     :loading="cameraLoading"
@@ -211,7 +212,11 @@
                 else{
                     errors.value = getErrors(res.form.errors);
                 }
-            }
+            }   
+
+            let el = document.createElement('input');
+            const cameraCheck = el.capture != undefined;
+            el.remove();
 
             const files = ref([]);
             const camera = ref(null);
@@ -371,7 +376,7 @@
             return {
                 fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
                 filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-                deleteConcept, lconcept, conceptSaveTime, viewable, viewFile,
+                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile
             }
         },
     }

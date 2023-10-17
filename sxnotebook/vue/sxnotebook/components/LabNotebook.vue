@@ -1,5 +1,5 @@
 <template>
-    <div class="notebook q-my-lg">
+    <div class="notebook q-my-md">
         <div>
             <template v-if="collection">
                 <h4 class="q-my-none fs-15 fw-500">
@@ -14,24 +14,23 @@
                     Project: {{project.name}}
                 </h4>
             </template>
-
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
             <div class="grid-md-col-3 grid-gap-15 q-mt-sm" :class="{'d-grid': !collection}">
                 <div class="grid-md-col-span-2">
-                    <div class="q-py-sm q-px-md fs-11 bg-sx-light-gray flex items-center grid-gap-05 grid-md-col-span-2" 
-                        style="border-top: solid #d2d2d2 1px; border-bottom: solid #d2d2d2 1px;"
-                    >
-                        <div class="text-weight-bold">
+                    <div class="q-py-sm q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
+                        <div class="fw-400 text-sx-white q-pr-sm">
                             <i class="far fa-users"></i>
-                            People
+                            PEOPLE
                         </div>
-                        <div class="flex grid-gap-025">
-                            <q-chip class="q-ma-none text-sx-white fs-08" size="sm" color="primary" v-for="r in project.roles">
-                                <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
-                                {{ r.user.fullname }}
-                            </q-chip>
-                        </div>
+                        <q-chip class="q-ma-none fs-08" size="sm" color="white" v-for="r in project.roles">
+                            <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                            {{ r.user.fullname }}
+                        </q-chip>
+                    </div>
+
+                    <div class="q-py-md q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
+                        {{ project.description }}
                     </div>
                 </div>
                 
@@ -84,8 +83,8 @@
         </div>
         
 
-        <div class="flex justify-between q-mt-lg q-pb-xs" style="border-bottom: solid var(--sx-light-black) 2px">
-            <div class="sx-title fs-12 grid-gap-05 fw-600">
+        <div class="flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
+            <div class="sx-title fs-1 grid-gap-05 fw-600">
                 <i class="fas fa-list-ul"></i>
                 Records
                 <div class="sx-count fs-1">{{ entries.length }}</div>
@@ -122,7 +121,7 @@
             </q-card>
         </q-dialog>
         
-        <q-timeline color="accent" class="q-mt-lg q-px-md">
+        <q-timeline id="timeline" color="accent" class="q-mt-lg q-px-md">
 
             <q-timeline-entry
                 v-for="e in entries"
@@ -135,6 +134,18 @@
         </q-timeline>
     </div>
 </template>
+
+<style>
+    #timeline .q-timeline__content{
+        border: solid var(--sx-gray) 1px;
+        margin: 1rem 0rem 1rem 0rem;
+        padding: 1.5rem;
+        -webkit-box-shadow: 0 5px 6px -6px #777;
+        -moz-box-shadow: 0 5px 6px -6px #777;
+        box-shadow: 0 5px 6px -6px #777;
+        /*border-radius: 2px;*/
+    }
+</style>
 
 <style scoped>
 
