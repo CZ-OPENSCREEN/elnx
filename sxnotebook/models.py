@@ -104,6 +104,11 @@ class RecordVersion(ScreenxModel):
     latest = models.BooleanField(default=True)
     files = models.ManyToManyField(RecordFile)
     concept = models.BooleanField(default=False)
+    signed_time = models.DateTimeField(default=None, null=True, blank=True)
+    signed_by = models.ForeignKey(
+        User, default=None, null=True,
+        on_delete=models.PROTECT, related_name="signed_records"
+    )
 
     def save(self, *args, **kwargs):
         if self.concept:

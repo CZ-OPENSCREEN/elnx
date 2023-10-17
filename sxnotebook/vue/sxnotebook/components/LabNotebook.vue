@@ -106,10 +106,13 @@
         </div>
         
         <div class="flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
-            <div class="sx-title fs-1 grid-gap-05 fw-600">
-                <i class="fas fa-list-ul"></i>
-                Records
-                <div class="sx-count fs-1">{{ entries.length }}</div>
+            <div class="flex">
+                <div class="sx-title fs-1 grid-gap-05 fw-600">
+                    <i class="fas fa-list-ul"></i>
+                    Records
+                    <div class="sx-count fs-1">{{ entries.length }}</div>
+                </div>
+                <q-btn @click="recSign(true)" v-if="supervisor" icon="fa fa-file-signature" label="Sign all" color="accent" class="q-ml-md"></q-btn>
             </div>
 
             <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
@@ -136,9 +139,18 @@
             <q-timeline-entry
                 v-for="e in entries"
                 :title="e.latest.label"
-                :subtitle="new Date(e.latest.created).toLocaleString()"
                 icon="far fa-text"
             >
+                <template #subtitle>
+                    {{new Date(e.latest.created).toLocaleString()}}
+                    <span v-if="e.latest.signed_time">
+                        <q-icon name="fa fa-check-circle" color="accent" size="sm"></q-icon>
+                        <q-tooltip>Signed by {{e.latest.signed_by.fullname}} on {{new Date(e.latest.signed_time).toLocaleString()}}</q-tooltip>
+                    </span>
+                    <q-btn icon="fa fa-file-signature" flat color="accent" v-else-if="supervisor" @click="recSign(e)">
+                        <q-tooltip>Sign record</q-tooltip>
+                    </q-btn>
+                </template>
                 <record-component :record="e" @reviseRecord="checkConcept($event)" ></record-component>
             </q-timeline-entry>
         </q-timeline>
@@ -178,7 +190,7 @@
         components: {
             RecordForm, RecordComponent, DialogHeader
         },
-        props: ["initRecords", "project", "collection", "collections", "form"],
+        props: ["initRecords", "project", "collection", "collections", "form", "supervisor"],
         setup(props){
             const {initRecords, project, collection} = toRefs(props);
 
@@ -259,9 +271,56 @@
                 concept.value = res.result;
                 addRecord.value = rec || true;
             }
+
+            async function _recSign(rec){
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("obj", project.value.pk);
+                fd.set("record", rec === true ? -1 : rec.pk);
+                if(collection.value){
+                    fd.set("collection", collection.value.pk);
+                }
+                const res = (await axios.post(await urls("notebook:sign"), fd)).data;
+                if(res.reload){
+                    window.location.reload();
+                }
+                else{
+                    rec.latest = res.object;
+                }
+
+            }
+
+            async function recSign(rec){
+                if(rec === true){
+                    const res = (await axios.get(await urls("notebook:sign"), {
+                        params: {
+                            obj: project.value.pk,
+                            collection: collection.value?.pk,
+                        }
+                    })).data;
+                    if(res.count > 0){
+                        Dialog.create({
+                            title: "Signiture confirmation",
+                            message: `You are about to sign ${res.count} record(s). Do you wish to proceed?`,
+                            cancel: true,
+                        }).onOk(function(){
+                            _recSign(rec);
+                        });
+                    }
+                    else{
+                        Notify.create({
+                            message: "Nothing to sign",
+                            type: "warning",
+                        });
+                    }
+                }
+                else{
+                    _recSign(rec);
+                }
+            }
             
             return {
-                entries, addRecord, addCollection, recRevised, recAdded, projectUrl, checkConcept, concept
+                entries, addRecord, addCollection, recRevised, recAdded, projectUrl, checkConcept, concept, recSign
             }
         },
     }

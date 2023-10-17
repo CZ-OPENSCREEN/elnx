@@ -9,7 +9,9 @@ from django.http import (
 )
 from django.urls import reverse
 from django.core.files import File
+from django.core.exceptions import PermissionDenied
 from django.utils import timezone
+from django.contrib.messages import success, warning
 
 from screenx.base import ScreenxView
 from screenx.models import Project, ProjectRole
@@ -30,7 +32,8 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
-    def get_objects(self, kwargs):
+    @classmethod
+    def get_objects(cls, kwargs):
         try:
             proj = Project.objects.get(pk=kwargs["obj"])
             collection = None
@@ -45,6 +48,12 @@ class NotebookView(ScreenxView):
             return proj, collection
         except (Project.DoesNotExist, models.Collection.DoesNotExist):
             raise Http404
+
+    @classmethod
+    def is_project_supervisor(self, user, project):
+        return ProjectRole.objects.filter(
+            project=project, role=ProjectRole.Roles.supervisor, user=user
+        ).count() > 0
 
     def init_data(self):
         ret = super().init_data()
@@ -74,6 +83,7 @@ class NotebookView(ScreenxView):
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
                 ret["project"]["edited"] = ret["initRecords"][0]["created"]
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
+                ret["supervisor"] = self.is_project_supervisor(self.request.user, proj)
 
             except Exception as e:
                 if isinstance(e, Http404):
@@ -180,7 +190,7 @@ class NotebookView(ScreenxView):
 
             ret = {"status": True}
             if concept:
-                ret["concept"] = RecordVersionSerialzier(obj, include=["files"]).data
+                ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
             else:
                 ret["object"] = RecordSerializer(record, include=["latest"]).data
             if not concept and c_rec:
@@ -219,7 +229,7 @@ class NotebookView(ScreenxView):
 
             ret = {"status": True}
             if concept:
-                ret["concept"] = RecordVersionSerialzier(obj, include=["files"]).data
+                ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
             else:
                 ret["object"] = RecordSerializer(rec, include=["latest"]).data
             return JsonResponse(ret)
@@ -315,7 +325,7 @@ class NotebookView(ScreenxView):
     def get_version(cls, req, version):
         return JsonResponse({
             "object": RecordVersionSerialzier(
-                models.RecordVersion.objects.get(pk=version), include=["files"]
+                models.RecordVersion.objects.get(pk=version), include=["files", "signed_by"]
             ).data
         })
 
@@ -337,7 +347,7 @@ class NotebookView(ScreenxView):
             ret = RecordVersionSerialzier(
                 models.RecordVersion.objects.get(
                     concept=True, user=req.user, **lookup
-                ), include=["files"]
+                ), include=["files", "signed_by"]
             ).data
         except Exception as e:
             print(e)
@@ -358,3 +368,59 @@ class NotebookView(ScreenxView):
         resp["Content-Type"] = obj.type
         resp["Content-Disposition"] = f"inline; filename={obj.name}"
         return resp
+
+    @classmethod
+    def sign(cls, req):
+        user = req.user
+        if req.method == "GET":
+            proj, coll = cls.get_objects(req.GET)
+            cls.sign_check(user, proj)
+            return JsonResponse({
+                "count": cls.get_unsigned(proj, coll).count()
+            })
+        elif req.method == "POST":
+            proj, coll = cls.get_objects(req.POST)
+            cls.sign_check(user, proj)
+            try:
+                recid = int(req.POST.get("record"))
+                if recid < 0:
+                    recs = cls.get_unsigned(proj, coll)
+                    count = recs.count()
+                    if count > 0:
+                        recs.update(signed_time=timezone.now(), signed_by=req.user)
+                        success(req, f"Signed {count} record(s)")
+                    else:
+                        warning(req, "Nothing to sign")
+                    return JsonResponse({"status": True, "reload": True})
+
+                else:
+                    try:
+                        rec = models.RecordVersion.objects.get(latest=True, record_id=recid)
+                        rec.signed_time = timezone.now()
+                        rec.signed_by = req.user
+                        rec.save()
+                        return JsonResponse({
+                            "status": True,
+                            "object": RecordVersionSerialzier(
+                                rec, include=["files", "signed_by"]
+                            ).data
+                        })
+
+                    except models.RecordVersion.DoesNotExist:
+                        return HttpResponseBadRequest()
+            except ValueError:
+                return HttpResponseBadRequest()
+        else:
+            return HttpResponseNotAllowed()
+
+    @classmethod
+    def sign_check(cls, user, project):
+        if not cls.is_project_supervisor(user, project):
+            raise PermissionDenied()
+
+    @classmethod
+    def get_unsigned(cls, project, collection):
+        return models.RecordVersion.objects.filter(
+            latest=True, concept=False, record__project=project, record__collection=collection,
+            signed_time__isnull=True
+        )
