@@ -1,19 +1,22 @@
 <template>
-    <img v-if="ftype=='img'" :src="url" :alt="name" class="img" :style="style" />
-    <embed v-else-if="ftype=='pdf'" :src="url" type="application/pdf" class="pdf" :style="style" />
-    <div v-else>
-        <a :href="url">{{name}}</a>
-    </div>
-    <div class="opts" v-if="!noOpts">
-        <q-btn flat color="white" icon="fa fa-download" type="a" :href="url">
-            <q-tooltip>Download file</q-tooltip>
-        </q-btn>
+    <div class="wrapper">
+        <img v-if="ftype=='img'" :src="url" :alt="name" class="img" :style="style" />
+        <embed v-else-if="ftype=='pdf'" :src="url" type="application/pdf" class="pdf" :style="style" />
+        <div v-else>
+            <a :href="url">{{name}}</a>
+        </div>
+        <div class="opts" v-if="!noOpts">
+            <q-btn flat color="white" icon="fa fa-download" type="a" :href="url">
+                <q-tooltip>Download file</q-tooltip>
+            </q-btn>
+        </div>
     </div>
 </template>
 
 <style scoped>
-    .file_wrapper{
+    .wrapper{
         position: relative;
+        display: inline-block;
     }
 
     .opts{
@@ -23,9 +26,10 @@
         visibility: hidden;
     }
 
-    .file_wrapper:hover .opts{
+    .wrapper:hover .opts{
         visibility: visible;
     }
+
 </style>
 
 <script>
@@ -45,9 +49,12 @@
                 type: Boolean,
                 default: false
             },
+            thumbnail: String,
+            thumbnails: Object,
         },
+        inheritAttrs: false,
         setup(props){
-            const {type, fullSize} = toRefs(props);
+            const {type, fullSize, thumbnail, thumbnails, url} = toRefs(props);
             const ftype = ref("other");
             if(type.value == "application/pdf"){
                 ftype.value = "pdf";
@@ -70,11 +77,21 @@
                         height: "500px",
                     }
                 }
-                else if(ftype.value == "img"){
-                    return {
-                        width: "50%",
+                // else if(ftype.value == "img"){
+                //     return {
+                //         width: "50%",
+                //     }
+                // }
+            });
+
+            const tnUrl = computed(function(){
+                if(thumbnail.value){
+                    const res = thumbnails.value[thumbnail.value];
+                    if(res){
+                        return res;
                     }
                 }
+                return url.value;
             });
 
             return {

@@ -39,7 +39,7 @@ class RecordManager(models.Manager):
                 projectrole__user=user,
                 projectrole__role__in=[roles.supervisor, roles.screener]
             ).values_list("pk", flat=True)
-            qs = self.filter(project_id__in=projs)
+            qs = qs.filter(project_id__in=projs)
         return qs
 
 
@@ -72,6 +72,26 @@ class RecordFile(ScreenxModel):
     created = models.DateTimeField(auto_now_add=True)
     md5hash = models.CharField(max_length=32)
 
+    @property
+    def url(self):
+        return reverse("notebook:get-file", args=[self.id])
+
+    @property
+    def url_thumbnail_small(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_small"):
+                return reverse("notebook:get-thumbnail", args=[self.id, "small"])
+            else:
+                return self.url
+
+    @property
+    def url_thumbnail_large(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_large"):
+                return reverse("notebook:get-thumbnail", args=[self.id, "large"])
+            else:
+                return self.url
+
 
 class RecordVersion(ScreenxModel):
 
@@ -96,7 +116,3 @@ class RecordVersion(ScreenxModel):
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
-
-    @property
-    def url(self):
-        return reverse("notebook:get-file", args=[self.id])

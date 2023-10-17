@@ -81,7 +81,8 @@
                 <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                     <q-tooltip>View file</q-tooltip>
                 </q-btn>
-                <q-icon size="2rem" :name="fileIcon(rf)" />
+                <img :src="rf.thumbnails.small" :alt="rf.name" v-if="rf.thumbnails?.small">
+                <q-icon size="2rem" :name="fileIcon(rf)" v-else />
                 <div class="ellipsis fs-08 q-mt-sm full-width">{{rf.name}}</div>
             </div>
         </div>
