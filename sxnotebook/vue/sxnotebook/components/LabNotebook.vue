@@ -32,10 +32,19 @@
                     <div class="q-py-md q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
                         {{ project.description }}
                     </div>
+
+                    <div>
+                        <q-chip color="sx-green" class="text-sx-white">Created: {{ new Date(project.created).toLocaleString() }}</q-chip>
+                        <q-chip v-if="project.edited" color="sx-blue" class="text-sx-white">
+                            <i class="far fa-edit q-mr-sm"></i>
+                            {{ new Date(project.edited).toLocaleString() }}
+                        </q-chip>
+                        <!-- <q-chip color="sx-green" class="text-sx-white">Created: {{ new Date(project.created).toLocaleString() }}</q-chip> -->
+                    </div>
                 </div>
                 
                 <div v-if="!collection" style="border: solid var(--sx-dark-gray) 2px;">
-                    <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="padding-bottom: 0.5rem;">
+                    <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                             <i class="far fa-copy"></i>
                             Collections
@@ -89,7 +98,7 @@
                 Records
                 <div class="sx-count fs-1">{{ entries.length }}</div>
             </div>
-            
+
             <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
                 <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
                 <span class="q-pl-sm fs-08">Add record</span>
@@ -101,7 +110,7 @@
         <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
 
             <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
-                <dialog-header no-bg-class class="bg-sx-black" :close-button="false">
+                <!-- <dialog-header no-bg-class class="bg-sx-black" :close-button="false">
                     <div class="flex items-center q-pl-sm">
                         <div class="text-sx-white" v-if="addRecord===true">
                             <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
@@ -112,7 +121,7 @@
                             Revise record
                         </div>
                     </div>
-                </dialog-header>
+                </dialog-header> -->
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                     @added="recAdded" @revised="recRevised"
@@ -149,16 +158,6 @@
 
 <style scoped>
 
-    /*img{
-        max-width: 100%;
-    }
-
-    .entry-buttons{
-        position: absolute;
-        top: 0px;
-        right: 0px;
-    }*/
-
     .collection + .collection {
         border-top: solid #d2d2d2 1px;
     }
@@ -169,7 +168,6 @@
     import axios from "axios";
     import {ref, computed, toRefs, watch} from "vue";
     import {Dialog, Cookies, Notify} from "quasar";
-    // import {QTimeline, QBtn, QEditor, QUploader, date} from "quasar";
     import {hasKey, keySort, urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordForm from "./RecordForm"

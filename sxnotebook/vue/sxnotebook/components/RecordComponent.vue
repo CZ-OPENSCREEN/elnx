@@ -23,7 +23,7 @@
         </q-btn>
         <!-- <q-btn color="sx-red"><q-icon name="far fa-trash-alt"></q-icon><q-tooltip>Delete record</q-tooltip></q-btn> -->
     </div>
-    <div class="d-grid grid-gap-15" v-html="record.latest.text">
+    <div class="timeline-record" v-html="record.latest.text">
     </div>
     <div>
         <record-file v-bind="f" :key="f.id" v-for="f in record.latest.files"></record-file>
@@ -44,6 +44,13 @@
         </q-card>
     </q-dialog>
 </template>
+
+<style>
+    .timeline-record img{
+        max-width: 100% !important;
+        height: auto !important;
+    }
+</style>
 
 <style scoped>
     .entry-buttons{

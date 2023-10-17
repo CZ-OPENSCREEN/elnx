@@ -36,7 +36,7 @@
                                             </a>
                                             <div class="flex items-center grid-gap-025 q-mt-xs">
                                                 <q-chip color="sx-green" class="q-ma-none text-sx-white" size="sm">Created: {{ new Date(p.created).toDateString() }}</q-chip>
-                                                <q-chip color="sx-blue" class="q-mx-none text-sx-white" size="sm">
+                                                <q-chip v-if="p.edited" color="sx-blue" class="q-mx-none text-sx-white" size="sm">
                                                     <q-tooltip>Last edit</q-tooltip>
                                                     <i class="fas fa-edit q-mr-xs"></i>
                                                     {{ new Date(p.edited).toDateString() }}

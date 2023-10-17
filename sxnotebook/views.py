@@ -54,12 +54,13 @@ class NotebookView(ScreenxView):
 
                 records = models.Record.objects.filter(
                     project=proj,
-                    collection=collection,
                     concept=False,
                 ).order_by("-created")
 
-                ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
+                if collection is not None:
+                    records = records.filter(collection=collection)
 
+                ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
                 ret["collections"] = CollectionSerializer(
                     models.Collection.objects.filter(
                         project=proj,
@@ -68,6 +69,7 @@ class NotebookView(ScreenxView):
                 ).data
 
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
+                ret["project"]["edited"] = ret["initRecords"][0]["created"]
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
 
             except Exception as e:

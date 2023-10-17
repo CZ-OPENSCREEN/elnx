@@ -1,5 +1,26 @@
 <template>
-    <form ref="formEl">
+    <dialog-header no-bg-class class="bg-sx-black q-pr-none" :close-button="false">
+        <div class="flex justify-between">
+            <div class="flex items-center q-pl-sm">
+                <div class="text-sx-white" v-if="addRecord===true">
+                    <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
+                    New record
+                </div>
+                <div class="text-sx-white" v-else>
+                    <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
+                    Revise record
+                </div>
+            </div>
+            
+            <div class="flex grid-gap-05">
+                <q-btn size="sm" class="fs-08 q-pl-sm" v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
+                <q-btn size="sm" class="fs-08 q-pl-sm" color="sx-dark-gray" icon="fas fa-times-circle" label="Close" @click="saveEntry(true);$emit('cancel')" />
+                <q-btn size="sm" class="fs-08 q-pl-sm" color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
+            </div>
+        </div>
+    </dialog-header>
+
+    <form ref="formEl" class="q-pa-md">
         <q-input 
             outlined dense
             v-bind="fields.label"
@@ -51,7 +72,7 @@
 
         <input type="hidden" name="file" :value="rf.id" :key="rf.id" v-for="rf in recFiles" />
         
-        <div class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
+        <div v-if="recFiles.length" class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
             <div :key="rf.id" v-for="(rf, idx) in recFiles" 
                 class="bg-sx-light-black text-sx-white flex column items-center relative-position record-file q-px-md q-py-sm rounded-borders">
                 <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
@@ -65,19 +86,19 @@
             </div>
         </div>
 
-        <div class="flex justify-between items-start q-pt-sm q-mt-sm" style="border-top: solid #d2d2d2 1px">
+        <div v-if="lconcept" class="flex justify-between items-start q-pt-sm q-mt-sm" style="border-top: solid #d2d2d2 1px">
             <div>
-                <q-badge v-if="lconcept">
+                <q-badge>
                     <q-icon name="fa fa-save"></q-icon>
                     <span class="q-ml-sm">{{conceptSaveTime}}</span>
                     <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
                 </q-badge>
             </div>
-            <div class="flex grid-gap-05">
+            <!-- <div class="flex grid-gap-05">
                 <q-btn v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
                 <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="saveEntry(true);$emit('cancel')" />
                 <q-btn color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
-            </div>
+            </div> -->
         </div>
 
         <q-dialog :model-value="viewFile !== null" @hide="viewFile=null" full-height full-width >
