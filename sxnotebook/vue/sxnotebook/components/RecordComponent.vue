@@ -13,7 +13,12 @@
                     </q-item>
                     <q-item v-for="(v, index) in versions" clickable @click="getVersion(v.id)">
                         <q-item-section>#{{index + 1}}</q-item-section>
-                        <q-item-section side>{{new Date(v.created).toLocaleString()}}</q-item-section>
+                        <q-item-section side>
+                            <q-item-label>
+                                {{new Date(v.created).toLocaleString()}}
+                            </q-item-label>
+                            <q-item-label caption>{{v.user}}</q-item-label>
+                        </q-item-section>
                     </q-item>
                 </q-list>
             </q-menu>
@@ -33,6 +38,7 @@
     <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
         <q-card>
             <q-card-section>
+                <div><h6 class="q-my-md">{{oldVersion.label}}</h6></div>
                 <record-component view-only :record="{latest: oldVersion}"></record-component>
             </q-card-section>
         </q-card>

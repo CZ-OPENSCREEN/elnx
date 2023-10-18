@@ -85,7 +85,7 @@
                         <template v-slot:prepend>
                           <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
                         </template>
-                                  </q-file>
+                    </q-file>
                 </div>
             </div>
         </div>

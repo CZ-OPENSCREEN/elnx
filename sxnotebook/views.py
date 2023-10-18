@@ -139,9 +139,6 @@ class NotebookView(ScreenxView):
             fobjs = models.RecordFile.objects.filter(id__in=files)
             rv.files.set(fobjs)
 
-    # def get(self, req, **kwargs):
-    #     return super().get(req, **kwargs)
-
     def _get_concept(self, project, collection):
         return models.RecordVersion.objects.select_related("record").get(
             record__project=project, record__collection=collection, record__concept=True,
@@ -150,12 +147,6 @@ class NotebookView(ScreenxView):
 
     def delete(self, req, **kwargs):
         try:
-            # print("yo")
-            # data, files = parse_request_data(req)
-            # print(data)
-            # data = {}
-            # if req.body:
-            #     data = json.loads(req.body)
             if "record" in kwargs:
                 models.RecordVersion.objects.get(
                     record_id=kwargs["record"], concept=True, user=req.user
@@ -326,15 +317,24 @@ class NotebookView(ScreenxView):
     def record_versions(cls, req, record):
         res = models.RecordVersion.objects.filter(
             record_id=record, latest=False, concept=False
-        ).values_list("pk", "created").order_by("created")
+        ).values_list(
+            "pk", "created", "user__first_name", "user__last_name", "user__username"
+        ).order_by("created")
+
+        def user_name(fn, ln, un):
+            if ln:
+                n = [ln]
+                if fn:
+                    n.insert(0, fn)
+            else:
+                n = [un]
+            return " ".join(n)
 
         return JsonResponse({
-            "results": [{"id": pk, "created": c.isoformat()} for pk, c in res],
+            "results": [{
+                "id": pk, "created": c.isoformat(), "user": user_name(ufn, uln, uun)
+            } for pk, c, ufn, uln, uun in res],
         })
-
-        # return JsonResponse({
-        #     "results": RecordVersionSerialzier(res, many=True, include=["files"])
-        # })
 
     @classmethod
     def get_version(cls, req, version):
