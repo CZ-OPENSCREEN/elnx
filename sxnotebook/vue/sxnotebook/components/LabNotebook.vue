@@ -175,12 +175,6 @@
         box-shadow: 0 5px 6px -6px #777;
         /*border-radius: 2px;*/
     }
-
-    #timeline .q-timeline__content *{
-        max-width: 100% !important;
-        overflow-x: auto;
-
-    }
 </style>
 
 <style scoped>
