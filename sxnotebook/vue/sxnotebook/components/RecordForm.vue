@@ -1,21 +1,30 @@
 <template>
     <dialog-header no-bg-class class="bg-sx-black q-pr-none" :close-button="false">
         <div class="flex justify-between">
-            <div class="flex items-center q-pl-sm">
-                <div class="text-sx-white" v-if="addRecord===true">
-                    <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
+            <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
+                <template v-if="addRecord===true">
+                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-green"></q-icon>
                     New record
-                </div>
-                <div class="text-sx-white" v-else>
+                </template>
+                <template v-else>
                     <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
                     Revise record
-                </div>
+                </template>
             </div>
             
-            <div class="flex grid-gap-05">
-                <q-btn size="sm" class="fs-08 q-pl-sm" v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
-                <q-btn size="sm" class="fs-08 q-pl-sm" color="sx-dark-gray" icon="fas fa-times-circle" label="Close" @click="saveEntry(true);$emit('cancel')" />
-                <q-btn size="sm" class="fs-08 q-pl-sm" color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
+            <div class="flex grid-gap-05 q-py-xs">
+                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()">
+                    <i class="fa fa-trash fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Delete</span>
+                </q-btn>
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="saveEntry(true);$emit('cancel')">
+                    <i class="fas fa-times-circle fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Close</span>
+                </q-btn>
+                <q-btn size="sm" class="q-px-sm" color="accent" @click="saveEntry()">
+                    <i class="fas fa-check-circle fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Save</span>
+                </q-btn>
             </div>
         </div>
     </dialog-header>

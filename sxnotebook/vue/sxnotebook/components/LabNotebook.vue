@@ -108,7 +108,7 @@
         <div class="flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
             <div class="flex">
                 <div class="sx-title fs-1 grid-gap-05 fw-600">
-                    <i class="fas fa-list-ul"></i>
+                    <i class="fas fa-bars"></i>
                     Records
                     <div class="sx-count fs-1">{{ entries.length }}</div>
                 </div>
@@ -122,7 +122,7 @@
                 </q-btn>
                 <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
                     <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
-                    <span class="q-pl-sm fs-08">Add record</span>
+                    <span class="q-pl-sm fs-08">Record</span>
                     <q-tooltip>Add record</q-tooltip>
                 </q-btn>
             </div>
@@ -174,6 +174,12 @@
         -moz-box-shadow: 0 5px 6px -6px #777;
         box-shadow: 0 5px 6px -6px #777;
         /*border-radius: 2px;*/
+    }
+
+    #timeline .q-timeline__content *{
+        max-width: 100% !important;
+        overflow-x: auto;
+
     }
 </style>
 
