@@ -14,14 +14,17 @@
             
             <div class="flex grid-gap-05 q-py-xs">
                 <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()">
-                    <i class="fa fa-trash fs-15"></i>
+                    <q-tooltip>Delete concept</q-tooltip>
+                    <i class="fas fa-trash-alt fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
                 </q-btn>
                 <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="saveEntry(true);$emit('cancel')">
+                    <q-tooltip>Close</q-tooltip>
                     <i class="fas fa-times-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
                 <q-btn size="sm" class="q-px-sm" color="accent" @click="saveEntry()">
+                    <q-tooltip>Save record</q-tooltip>
                     <i class="fas fa-check-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Save</span>
                 </q-btn>
@@ -41,6 +44,12 @@
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 class="grid-md-col-span-2"
+                :toolbar="[
+                    ['left', 'right', 'center', 'justify'],
+                    ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
+                    ['undo', 'redo'],
+                    ['viewsource']
+                ]"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>
