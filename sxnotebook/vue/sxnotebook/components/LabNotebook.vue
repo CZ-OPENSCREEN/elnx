@@ -64,8 +64,8 @@
                                 <div class="sx-count fs-08">{{ collections.length }}</div>
                             </div>
                             
-                            <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
-                                <q-icon name="fas fa-plus-circle q-mr-sm fs-1" color="sx-green"></q-icon>
+                            <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-sm fw-600">
+                                <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
                                 <span class="fs-07">Collection</span>
                                 <q-tooltip>Add collection</q-tooltip>
                             </q-btn>                
@@ -114,14 +114,14 @@
                 </div>
             </div>
 
-            <div class="flex items-center grid-gap-05">
-                <q-btn @click="recSign(true)" v-if="supervisor" color="sx-blue" class="fs-08" size="sm" rounded>
+            <div class="flex items-center grid-gap-025">
+                <q-btn @click="recSign(true)" v-if="supervisor" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
                     <i class="far fa-file-signature fs-12"></i>
                     <span class="q-pl-sm fs-08">Sign all</span>
                     <q-tooltip>Sign all unsigned records record</q-tooltip>
                 </q-btn>
-                <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
-                    <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
+                <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-sm fw-600">
+                    <i class="fas fa-plus-square fs-15 text-sx-green"></i>
                     <span class="q-pl-sm fs-08">Record</span>
                     <q-tooltip>Add record</q-tooltip>
                 </q-btn>
