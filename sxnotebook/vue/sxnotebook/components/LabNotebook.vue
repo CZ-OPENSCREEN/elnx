@@ -115,7 +115,7 @@
             </div>
 
             <div class="flex items-center grid-gap-025">
-                <q-btn @click="recSign(true)" v-if="supervisor" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
+                <q-btn @click="recSign(true)" v-if="supervisor && entries.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
                     <i class="far fa-file-signature fs-12"></i>
                     <span class="q-pl-sm fs-08">Sign all</span>
                     <q-tooltip>Sign all unsigned records record</q-tooltip>

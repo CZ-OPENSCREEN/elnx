@@ -118,15 +118,10 @@
                     <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
                 </q-badge>
             </div>
-            <!-- <div class="flex grid-gap-05">
-                <q-btn v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
-                <q-btn color="sx-black" icon="fas fa-times-circle" label="Cancel" @click="saveEntry(true);$emit('cancel')" />
-                <q-btn color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
-            </div> -->
         </div>
 
         <q-dialog :model-value="viewFile !== null" @hide="viewFile=null" full-height full-width >
-            <q-card>
+            <q-card class="overflow-hidden">
                 <dialog-header>Preview of file {{viewFile.name}}</dialog-header>
                 <record-file no-opts full-size v-bind="viewFile"></record-file>
             </q-card>

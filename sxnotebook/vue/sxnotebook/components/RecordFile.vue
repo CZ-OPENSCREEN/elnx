@@ -1,5 +1,5 @@
 <template>
-    <div class="wrapper">
+    <div class="wrapper full-height">
         <img v-if="ftype=='img'" :src="url" :alt="name" class="img" :style="style" />
         <embed v-else-if="ftype=='pdf'" :src="url" type="application/pdf" class="pdf" :style="style" />
         <div v-else>
@@ -17,7 +17,7 @@
     .wrapper{
         position: relative;
     }
-    
+
     .opts{
         position: absolute;
         top: 0.5rem;
