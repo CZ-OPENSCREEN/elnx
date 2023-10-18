@@ -121,9 +121,10 @@
                     <q-tooltip>Sign all unsigned records record</q-tooltip>
                 </q-btn>
                 <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-xs fw-600" rounded>
+                    <q-badge color="red" rounded floating v-if="lhasConcept"></q-badge>
                     <i class="fas fa-plus-circle fs-15 text-sx-green"></i>
                     <span class="q-pl-sm fs-08">Add record</span>
-                    <q-tooltip>Add record</q-tooltip>
+                    <q-tooltip>Add record<template v-if="lhasConcept"> (has concept)</template></q-tooltip>
                 </q-btn>
             </div>
             
@@ -135,7 +136,7 @@
                 <record-form
                     @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                     @added="recAdded" @revised="recRevised" :addRecord="addRecord"
-                    class="q-pa-md" :concept="concept"
+                    class="q-pa-md" :concept="concept" @concept="handleConcept"
                     :form="form" :project="project" :collection="collection"></record-form>
             </q-card>
         </q-dialog>
@@ -198,12 +199,16 @@
         components: {
             RecordForm, RecordComponent, DialogHeader
         },
-        props: ["initRecords", "project", "collection", "collections", "form", "supervisor"],
+        props: [
+            "initRecords", "project", "collection", "collections",
+            "form", "supervisor", "hasConcept"
+        ],
         setup(props){
-            const {initRecords, project, collection} = toRefs(props);
+            const {initRecords, project, collection, hasConcept} = toRefs(props);
+            const lhasConcept = ref(hasConcept.value);
 
             const projectUrl = ref("");
-            urls("notebook:project", [project.value.pk]).then((purl)=>{
+            urls("notebook:project", [project.value.pk]).then(purl=>{
                     projectUrl.value = purl;
             });
             
@@ -255,9 +260,9 @@
             }
 
             function recAdded(rec){
-                console.log(rec);
                 entries.value.unshift(rec);
                 addRecord.value = false;
+                lhasConcept.value = false;
                 Notify.create({
                     message: "New record added",
                     type: "positive",
@@ -283,7 +288,7 @@
             async function _recSign(rec){
                 const fd = new FormData();
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("obj", project.value.pk);
+                fd.set("project", project.value.pk);
                 fd.set("record", rec === true ? -1 : rec.pk);
                 if(collection.value){
                     fd.set("collection", collection.value.pk);
@@ -302,7 +307,7 @@
                 if(rec === true){
                     const res = (await axios.get(await urls("notebook:sign"), {
                         params: {
-                            obj: project.value.pk,
+                            project: project.value.pk,
                             collection: collection.value?.pk,
                         }
                     })).data;
@@ -326,9 +331,19 @@
                     _recSign(rec);
                 }
             }
+
+            function handleConcept(added, revision){
+                if(revision){
+                    revision.has_concept = added;
+                }
+                else{
+                    lhasConcept.value = added;
+                }
+            }
             
             return {
-                entries, addRecord, addCollection, recRevised, recAdded, projectUrl, checkConcept, concept, recSign
+                entries, addRecord, addCollection, recRevised, recAdded, projectUrl,
+                checkConcept, concept, recSign, lhasConcept, handleConcept
             }
         },
     }

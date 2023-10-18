@@ -20,7 +20,8 @@
         </q-btn>
 
         <q-btn color="warning" icon="far fa-edit" @click="$emit('reviseRecord', record)">
-            <q-tooltip>Edit record</q-tooltip>
+            <q-badge color="red" floating rounded v-if="record.has_concept"></q-badge>
+            <q-tooltip>Edit record <template v-if="record.has_concept">(has concept)</template></q-tooltip>
         </q-btn>
 
     </div>

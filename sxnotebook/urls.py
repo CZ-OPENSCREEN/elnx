@@ -6,13 +6,14 @@ app_name = "notebook"
 
 urlpatterns = [
     path("", views.NotebookView.as_view(), name="notebook"),
-    path("<int:obj>", views.NotebookView.as_view(), name="project"),
+    path("<int:project>", views.NotebookView.as_view(), name="project"),
+    path("revision/<int:record>", views.NotebookView.as_view(), name="revision"),
     path(
-        "<int:obj>/<int:collection>",
+        "<int:project>/<int:collection>",
         views.NotebookView.as_view(), name="collection"
     ),
     path(
-        "<int:obj>/<slug:collection_slug>",
+        "<int:project>/<slug:collection_slug>",
         views.NotebookView.as_view(), name="collection-slug"
     ),
     path(

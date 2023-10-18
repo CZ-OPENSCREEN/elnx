@@ -14,7 +14,7 @@
             
             <div class="flex grid-gap-05">
                 <q-btn size="sm" class="fs-08 q-pl-sm" v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
-                <q-btn size="sm" class="fs-08 q-pl-sm" color="sx-dark-gray" icon="fas fa-times-circle" label="Close" @click="saveEntry(true);$emit('cancel')" />
+                <q-btn size="sm" class="fs-08 q-pl-sm" color="sx-dark-gray" icon="fas fa-times-circle" label="Close" @click="handleClose" />
                 <q-btn size="sm" class="fs-08 q-pl-sm" color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
             </div>
         </div>
@@ -151,8 +151,9 @@
 
     export default {
         props: ["form", "project", "collection", "revision", "concept", "addRecord"],
-        emits: ["cancel", "added", "revised"],
+        emits: ["cancel", "added", "revised", "concept"],
         components: {RecordFile, DialogHeader},
+        inheritAttrs: false,
         setup(props, {emit}){
             const {form: recForm, project, collection, revision, concept, addRecord} = toRefs(props);
             const lconcept = ref(concept.value);
@@ -163,7 +164,7 @@
                 for(const a of ["label", "text"]){
                     data.value[a] = initObj[a];
                 }
-                recFiles.value = initObj.files;
+                recFiles.value = [...initObj.files];
             }
             const formEl = ref(null);
             const uploadUrl = ref("");
@@ -198,6 +199,9 @@
                     let change = false;
                     for(const [k, v] of fd){
                         if((initObj[k] || '') != v){
+                            if(k == "file"){
+                                continue;
+                            }
                             change = true;
                         }
                     }
@@ -214,7 +218,7 @@
                 let res
                 if(revision.value){
                     res = (await axios.put(
-                        await urls(`notebook:project`, [revision.value.pk]), fd,
+                        await urls(`notebook:revision`, [revision.value.pk]), fd,
                         {
                             headers: {
                                 "X-CSRFToken": csrf,
@@ -230,6 +234,7 @@
                     )).data;
                 }
                 if(concept){
+                    emit("concept", true, revision.value || false);
                     return res;
                 }
                 if(res.status){
@@ -335,7 +340,7 @@
             async function deleteConcept(){
                 let name, params;
                 if(revision.value){
-                    name = "project";
+                    name = "revision";
                     params = [revision.value.pk];
                 }
                 else{
@@ -356,6 +361,7 @@
                     message: "Concept deleted",
                     type: "positive",
                 });
+                emit("concept", false, revision.value || false);
                 emit('cancel');
             }
 
@@ -399,10 +405,15 @@
 
             const viewFile = ref(null);
 
+            async function handleClose(){
+                await saveEntry(true);
+                emit('cancel');
+            }
+
             return {
                 fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
                 filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord
+                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord, handleClose
             }
         },
     }

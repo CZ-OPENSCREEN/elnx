@@ -1,7 +1,7 @@
 import uuid
 import hashlib
 import os
-import json
+# import json
 from PIL import Image, ImageOps
 
 from django.http import (
@@ -35,7 +35,7 @@ class NotebookView(ScreenxView):
     @classmethod
     def get_objects(cls, kwargs):
         try:
-            proj = Project.objects.get(pk=kwargs["obj"])
+            proj = Project.objects.get(pk=kwargs["project"])
             collection = None
             if "collection" in kwargs:
                 collection = models.Collection.objects.get(
@@ -58,7 +58,7 @@ class NotebookView(ScreenxView):
     def init_data(self):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
-        if "obj" in rma:
+        if "project" in rma:
             try:
                 proj, collection = self.get_objects(rma)
 
@@ -72,9 +72,13 @@ class NotebookView(ScreenxView):
                 if collection is not None:
                     records = records.filter(collection=collection)
 
-                ret["initRecords"] = RecordSerializer(records, include=["latest"], many=True).data
+                ret["initRecords"] = RecordSerializer(
+                    records, include=["latest", "has_concept"], many=True
+                ).data
 
-                signed = models.RecordVersion.objects.filter(record__in=records, signed_time__isnull=False).order_by("-signed_time")[:1]
+                signed = models.RecordVersion.objects.filter(
+                    record__in=records, signed_time__isnull=False
+                ).order_by("-signed_time")[:1]
 
                 ret["collections"] = CollectionSerializer(
                     models.Collection.objects.filter(
@@ -85,10 +89,17 @@ class NotebookView(ScreenxView):
 
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
                 ret["project"]["signed"] = signed[0].signed_time if len(signed) else None
-                ret["project"]["edited"] = ret["initRecords"][0]["created"] if len(ret["initRecords"]) else None
+                ret["project"]["edited"] = (
+                    ret["initRecords"][0]["created"]
+                    if len(ret["initRecords"]) else None
+                )
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
                 ret["supervisor"] = self.is_project_supervisor(self.request.user, proj)
-
+                try:
+                    self._get_concept(proj, collection)
+                    ret["hasConcept"] = True
+                except models.RecordVersion.DoesNotExist:
+                    ret["hasConcept"] = False
             except Exception as e:
                 if isinstance(e, Http404):
                     raise
@@ -128,27 +139,30 @@ class NotebookView(ScreenxView):
             fobjs = models.RecordFile.objects.filter(id__in=files)
             rv.files.set(fobjs)
 
-    def get(self, req, **kwargs):
-        return super().get(req, **kwargs)
+    # def get(self, req, **kwargs):
+    #     return super().get(req, **kwargs)
+
+    def _get_concept(self, project, collection):
+        return models.RecordVersion.objects.select_related("record").get(
+            record__project=project, record__collection=collection, record__concept=True,
+            user=self.request.user, concept=True
+        )
 
     def delete(self, req, **kwargs):
         try:
             # print("yo")
             # data, files = parse_request_data(req)
             # print(data)
-            data = {}
-            if req.body:
-                data = json.loads(req.body)
-            if data.get("revision"):
+            # data = {}
+            # if req.body:
+            #     data = json.loads(req.body)
+            if "record" in kwargs:
                 models.RecordVersion.objects.get(
-                    record_id=kwargs["obj"], concept=True, user=req.user
+                    record_id=kwargs["record"], concept=True, user=req.user
                 ).delete()
             else:
                 proj, col = self.get_objects(kwargs)
-                rv = models.RecordVersion.objects.select_related("record").get(
-                    record__project=proj, record__collection=col, record__concept=True,
-                    user=req.user
-                )
+                rv = self._get_concept(proj, col)
                 rec = rv.record
                 rv.delete()
                 rec.delete()
@@ -158,17 +172,14 @@ class NotebookView(ScreenxView):
             "status": True,
         })
 
-    def post(self, req, obj, collection=None):
-        proj = Project.objects.get(pk=obj)
+    def post(self, req, project, collection=None):
+        proj = Project.objects.get(pk=project)
         col = None
         if collection:
             col = models.Collection.objects.get(pk=collection)
         c_rv = c_rec = None
         try:
-            c_rv = models.RecordVersion.objects.select_related("record").get(
-                user=req.user, record__project=proj, record__collection=col,
-                concept=True
-            )
+            c_rv = self._get_concept(proj, col)
             c_rec = c_rv.record
         except models.RecordVersion.DoesNotExist:
             pass
@@ -196,7 +207,7 @@ class NotebookView(ScreenxView):
             if concept:
                 ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
             else:
-                ret["object"] = RecordSerializer(record, include=["latest"]).data
+                ret["object"] = RecordSerializer(record, include=["latest", "has_concept"]).data
             if not concept and c_rec:
                 c_rv.delete()
                 c_rec.delete()
@@ -207,9 +218,9 @@ class NotebookView(ScreenxView):
                 "form": ScreenxSerializer(form).get_result()
             })
 
-    def put(self, req, obj):
+    def put(self, req, record):
         data, files = parse_request_data(req)
-        rec = models.Record.objects.get(pk=obj)
+        rec = models.Record.objects.get(pk=record)
         concept = bool(data.get("concept"))
         c_rv = None
         try:
@@ -235,7 +246,7 @@ class NotebookView(ScreenxView):
             if concept:
                 ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
             else:
-                ret["object"] = RecordSerializer(rec, include=["latest"]).data
+                ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
             return JsonResponse(ret)
         else:
             return JsonResponse({
@@ -345,6 +356,7 @@ class NotebookView(ScreenxView):
             coll_id = data.get("collection")
             lookup["record__project_id"] = proj_id
             lookup["record__collection_id"] = coll_id
+            lookup["record__concept"] = True
 
         ret = None
         try:

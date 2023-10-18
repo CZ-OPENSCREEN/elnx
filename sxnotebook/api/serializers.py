@@ -1,6 +1,6 @@
 from collections import defaultdict
-
 from rest_framework import serializers
+from django_utils.middleware import get_current_user
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
@@ -44,6 +44,12 @@ class RecordSerializer(ScreenXSerializer):
         if "latest" in self.fields:
             self._prepare_latest()
 
+        if "has_concept" in self.fields:
+            self._prepare_has_concept()
+
+    latest = serializers.SerializerMethodField()
+    has_concept = serializers.SerializerMethodField()
+
     def _prepare_latest(self):
         res = {}
         rec2version = dict(models.RecordVersion.objects.filter(
@@ -59,13 +65,23 @@ class RecordSerializer(ScreenXSerializer):
         for rid, vid in rec2version.items():
             res[rid] = version_map[vid]
 
-    latest = serializers.SerializerMethodField()
-
     def get_latest(self, obj):
         return RecordVersionSerialzier(
             obj.recordversion_set.get(latest=True),
             include=["files", "signed_by"]
         ).data
+
+    def _prepare_has_concept(self):
+        res = defaultdict(lambda: False)
+        user = get_current_user()
+        for recid in models.RecordVersion.objects.filter(
+            concept=True, user=user
+        ).values_list("record_id", flat=True):
+            res[recid] = True
+        self._has_concet = res
+
+    def get_has_concept(self, obj):
+        return self._has_concet[obj.pk]
 
 
 class CollectionSerializer(ScreenXSerializer):
@@ -103,5 +119,3 @@ class RecordFileSerializer(ScreenXSerializer):
                 "small": sm or lg,
                 "large": lg or sm,
             }
-    # url_thumbnail_small = serializers.CharField()
-    # url_thumbnail_large = serializers.CharField()
