@@ -1,21 +1,33 @@
 <template>
     <dialog-header no-bg-class class="bg-sx-black q-pr-none" :close-button="false">
         <div class="flex justify-between">
-            <div class="flex items-center q-pl-sm">
-                <div class="text-sx-white" v-if="addRecord===true">
-                    <q-icon class="q-mr-sm" name="far fa-plus-circle" color="sx-green"></q-icon>
+            <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
+                <template v-if="addRecord===true">
+                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-green"></q-icon>
                     New record
-                </div>
-                <div class="text-sx-white" v-else>
+                </template>
+                <template v-else>
                     <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
                     Revise record
-                </div>
+                </template>
             </div>
             
-            <div class="flex grid-gap-05">
-                <q-btn size="sm" class="fs-08 q-pl-sm" v-if="lconcept" icon="fa fa-trash" label="Delete concept" color="negative" @click="deleteConcept()" />
-                <q-btn size="sm" class="fs-08 q-pl-sm" color="sx-dark-gray" icon="fas fa-times-circle" label="Close" @click="handleClose" />
-                <q-btn size="sm" class="fs-08 q-pl-sm" color="accent" @click="saveEntry()" icon="fas fa-check-circle" label="Save" />
+            <div class="flex grid-gap-05 q-py-xs">
+                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()">
+                    <q-tooltip>Delete concept</q-tooltip>
+                    <i class="fas fa-trash-alt fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Delete</span>
+                </q-btn>
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose">
+                    <q-tooltip>Close</q-tooltip>
+                    <i class="fas fa-times-circle fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Close</span>
+                </q-btn>
+                <q-btn size="sm" class="q-px-sm" color="accent" @click="saveEntry()">
+                    <q-tooltip>Save record</q-tooltip>
+                    <i class="fas fa-check-circle fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Save</span>
+                </q-btn>
             </div>
         </div>
     </dialog-header>
@@ -32,6 +44,12 @@
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 class="grid-md-col-span-2"
+                :toolbar="[
+                    ['left', 'right', 'center', 'justify'],
+                    ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
+                    ['undo', 'redo'],
+                    ['viewsource']
+                ]"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>

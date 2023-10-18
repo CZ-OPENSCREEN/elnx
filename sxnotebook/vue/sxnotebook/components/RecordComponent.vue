@@ -44,6 +44,11 @@
         max-width: 100% !important;
         height: auto !important;
     }
+
+    #timeline .timeline-record *{
+        max-width: 100% !important;
+        overflow-x: auto;
+    }
 </style>
 
 <style scoped>
