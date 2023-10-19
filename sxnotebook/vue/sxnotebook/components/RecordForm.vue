@@ -41,15 +41,12 @@
         
         <div class="sx-form d-grid grid-md-col-3 grid-gap-1">
             <q-editor
-                :model-value="fields.text.modelValue"
+                :model-value="fields.text.modelValue" ref="editor"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 class="grid-md-col-span-2"
-                :toolbar="[
-                    ['left', 'right', 'center', 'justify'],
-                    ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
-                    ['undo', 'redo'],
-                    ['viewsource']
-                ]"
+                :toolbar="editorToolbar" :definitions="editorDefinitions"
+                toolbar-toggle-color="accent"
+                @drop.native="evt => dropCapture(evt)"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>
@@ -93,7 +90,7 @@
         <input type="hidden" name="file" :value="rf.id" :key="rf.id" v-for="rf in recFiles" />
         
         <div v-if="recFiles.length" class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
-            <div :key="rf.id" v-for="(rf, idx) in recFiles" 
+            <div :key="rf.id" v-for="(rf, idx) in recFiles"
                 class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
                 
                 <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
@@ -104,9 +101,10 @@
                     <q-tooltip>View file</q-tooltip>
                 </q-btn>
                 
-                <img :src="rf.thumbnails.small" :alt="rf.name" v-if="rf.thumbnails?.small" style="width: 90%">
+                <img :onDragstart="thumbnailDragStart(rf)" :src="rf.thumbnails.small" :alt="rf.name" v-if="rf.thumbnails?.small" style="width: 90%">
                 <q-icon size="2rem" :name="fileIcon(rf)" v-else />
                 <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
+                <q-tooltip>{{rf.name}}</q-tooltip>
             </div>
         </div>
 
@@ -154,7 +152,7 @@
 
 <script>
     import {ref, toRefs, watch, computed, onUnmounted} from "vue";
-    import {Cookies, Notify, debounce, date} from "quasar";
+    import {Cookies, Notify, Dialog, debounce, date} from "quasar";
     import axios from "axios";
     import { EnhancedSet as ESet } from '@datastructures-js/set';
     import {form} from "@maddogcz/djangoforms";
@@ -423,10 +421,46 @@
                 emit('cancel');
             }
 
+            const editorToolbar = [
+                ['left', 'right', 'center', 'justify'],
+                ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
+                ['undo', 'redo'],
+                ['viewsource', 'fullscreen', 'resize', 'removeFormat'],
+            ]
+
+            const editor = ref(null);
+
+            const editorDefinitions = {
+                'fullscreen': {icon: "fa fa-expand"},
+            }
+
+            function thumbnailDragStart(rf){
+                return function(evt){
+                    evt.dataTransfer.setData("img", JSON.stringify(rf));
+                }
+            }
+
+            function dropCapture(evt){
+                const img = evt.dataTransfer.getData("img");
+                if(img){
+                    const data = JSON.parse(img);
+                    evt.preventDefault();
+                    evt.stopImmediatePropagation();
+                    const res = editor.value.runCmd(
+                        "insertHTML",
+                        `<img
+                            src='${evt.ctrlKey ? data.url : data.thumbnails.large}'
+                            style='max-width: 100%;' alt='${data.name}'
+                        />`
+                    );
+                }
+            }
+
             return {
                 fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
                 filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord, handleClose
+                cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord, handleClose,
+                editorToolbar, editorDefinitions, editor, thumbnailDragStart, dropCapture
             }
         },
     }

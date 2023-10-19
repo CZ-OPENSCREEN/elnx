@@ -33,7 +33,7 @@
     <div class="timeline-record" v-html="record.latest.text">
     </div>
     <div class="timeline-record">
-        <record-file v-bind="f" :key="f.id" v-for="f in record.latest.files"></record-file>
+        <record-file v-bind="f" :key="f.id" v-for="f in filesFiltered"></record-file>
     </div>
     <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
         <q-card>
@@ -67,9 +67,11 @@
 
 <script>
     import axios from "axios";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, computed} from "vue";
     import {urls} from "@screenx/core/utils";
     import RecordFile from "./RecordFile";
+
+    const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;
 
     export default {
         name: "RecordComponent",
@@ -99,8 +101,22 @@
                 )).data.object;
             }
 
+            const inText = ref(new Set());
+            for(const [uuid] of record.value.latest.text.matchAll(uuid_re)){
+                inText.value.add(uuid);
+            }
+
+            const filesFiltered = computed(function(){
+                const res = [];
+                for(const f of record.value.latest.files){
+                    if(!inText.value.has(f.id)){
+                        res.push(f);
+                    }
+                }
+            });
+
             return {
-                versions, getVersions, getVersion, oldVersion
+                versions, getVersions, getVersion, oldVersion, filesFiltered
             }
         }
     }

@@ -256,31 +256,34 @@ class NotebookView(ScreenxView):
                 while models.RecordFile.objects.filter(id=fid).count() > 0:
                     fid = str(uuid.uuid4())
                 md5 = hashlib.md5(f.read()).hexdigest()
-                f.seek(0)
-                rf = models.RecordFile(
-                    id=fid,
-                    file=File(f),
-                    name=os.path.basename(f.name),
-                    type=f.content_type,
-                    md5hash=md5,
-                )
-                rf.save()
-                if f.content_type.split("/")[0] == "image":
+                try:
+                    rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
+                except models.RecordFile.DoesNotExist:
                     f.seek(0)
-                    img = Image.open(f)
-                    fmt = img.format
-                    img = ImageOps.exif_transpose(img)
+                    rf = models.RecordFile(
+                        id=fid,
+                        file=File(f),
+                        name=os.path.basename(f.name),
+                        type=f.content_type,
+                        md5hash=md5,
+                    )
+                    rf.save()
+                    if f.content_type.split("/")[0] == "image":
+                        f.seek(0)
+                        img = Image.open(f)
+                        fmt = img.format
+                        img = ImageOps.exif_transpose(img)
 
-                    for w, n in [(600, "tn_large"), (120, "tn_small")]:
-                        if img.width > w:
-                            tn_img = img.resize(
-                                (
-                                    w,
-                                    int(img.height * (w / img.width))
-                                ),
-                                Image.ANTIALIAS
-                            )
-                            tn_img.save(f"{rf.file.path}_{n}", fmt)
+                        for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                            if img.width > w:
+                                tn_img = img.resize(
+                                    (
+                                        w,
+                                        int(img.height * (w / img.width))
+                                    ),
+                                    Image.ANTIALIAS
+                                )
+                                tn_img.save(f"{rf.file.path}_{n}", fmt)
 
                 res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
             return JsonResponse({
