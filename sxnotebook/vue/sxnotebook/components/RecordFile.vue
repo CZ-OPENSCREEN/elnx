@@ -1,15 +1,26 @@
 <template>
     <div class="wrapper full-height">
-        <img v-if="ftype=='img'" :src="url" :alt="name" class="img" :style="style" />
+        <img v-if="ftype=='img'" :src="url" :alt="name" class="img" :style="style" @click="imgw=!imgw" />
         <embed v-else-if="ftype=='pdf'" :src="url" type="application/pdf" class="pdf" :style="style" />
         <div v-else>
             <a :href="url">{{name}}</a>
         </div>
-        <div class="opts" v-if="!noOpts">
-            <q-btn color="primary" icon="fa fa-download" type="a" :href="url">
+        <div class="opts q-gutter-sm" v-if="!noOpts">
+            <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url">
                 <q-tooltip>Download file</q-tooltip>
             </q-btn>
+            <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true">
+                <q-tooltip>Full screen</q-tooltip>
+            </q-btn>
         </div>
+        <q-dialog v-model="fs" full-width full-height>
+            <q-card>
+                <dialog-header>View file {{name}}</dialog-header>
+                <q-card-section class="wrapper-card-section">
+                    <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
+                </q-card-section>
+            </q-card>
+        </q-dialog>
     </div>
 </template>
 
@@ -29,10 +40,15 @@
         visibility: visible;
     }
 
+    .wrapper-card-section{
+        height: calc(100% - 50px);
+    }
+
 </style>
 
 <script>
     import {ref, toRefs, computed} from "vue";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
 
     export default {
         props: {
@@ -51,7 +67,9 @@
             thumbnail: String,
             thumbnails: Object,
         },
+        name: "RecordFile",
         inheritAttrs: false,
+        components: {DialogHeader},
         setup(props){
             const {type, fullSize, thumbnail, thumbnails, url} = toRefs(props);
             const ftype = ref("other");
@@ -62,11 +80,16 @@
                 ftype.value = "img"
             }
 
+            const imgw = ref(true);
+
             const style = computed(function(){
                 if(fullSize.value){
-                    const ret = {width: "100%"};
+                    const ret = {};
+                    if(imgw.value){
+                        ret.width = "100%";
+                    }
                     if(ftype.value == "pdf"){
-                        ret.height = "99%";
+                        ret.height = "100%";
                     }
                     return ret;
                 }
@@ -93,8 +116,10 @@
                 return url.value;
             });
 
+            const fs = ref(false);
+
             return {
-                ftype, style
+                ftype, style, fs, imgw
             }
         }
     }

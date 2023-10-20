@@ -101,18 +101,19 @@
                 )).data.object;
             }
 
-            const inText = ref(new Set());
-            for(const [uuid] of record.value.latest.text.matchAll(uuid_re)){
-                inText.value.add(uuid);
-            }
 
             const filesFiltered = computed(function(){
+                const inText = new Set();
+                for(const [uuid] of record.value.latest.text.matchAll(uuid_re)){
+                    inText.add(uuid);
+                }
                 const res = [];
                 for(const f of record.value.latest.files){
-                    if(!inText.value.has(f.id)){
+                    if(!inText.has(f.id)){
                         res.push(f);
                     }
                 }
+                return res;
             });
 
             return {
