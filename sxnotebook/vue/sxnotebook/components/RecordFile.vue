@@ -1,9 +1,9 @@
 <template>
-    <div class="wrapper full-height">
-        <img v-if="ftype=='img'" :src="url" :alt="name" class="img" :style="style" @click="imgw=!imgw" />
-        <embed v-else-if="ftype=='pdf'" :src="url" type="application/pdf" class="pdf" :style="style" />
+    <div class="wrapper full-height" :class="cursorClass">
+        <img v-if="ftype=='img'" :src="tnUrl" :alt="name" class="img" :style="style" @click="imgw=!imgw" />
+        <embed v-else-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
         <div v-else>
-            <a :href="url">{{name}}</a>
+            <a :href="tnUrl">{{name}}</a>
         </div>
         <div class="opts q-gutter-sm" v-if="!noOpts">
             <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url">
@@ -42,6 +42,14 @@
 
     .wrapper-card-section{
         height: calc(100% - 50px);
+    }
+
+    .cursor-zoom-in{
+        cursor: zoom-in;
+    }
+
+    .cursor-zoom-out{
+        cursor: zoom-out;
     }
 
 </style>
@@ -107,7 +115,7 @@
             });
 
             const tnUrl = computed(function(){
-                if(thumbnail.value){
+                if(thumbnail.value && thumbnails.value){
                     const res = thumbnails.value[thumbnail.value];
                     if(res){
                         return res;
@@ -118,8 +126,15 @@
 
             const fs = ref(false);
 
+            const cursorClass = computed(function(){
+                if(fullSize.value && ftype.value == "img"){
+                    return `cursor-zoom-${imgw.value ? 'in' : 'out'}`;
+                }
+                return "";
+            });
+
             return {
-                ftype, style, fs, imgw
+                ftype, style, fs, imgw, tnUrl, cursorClass
             }
         }
     }

@@ -22,7 +22,7 @@ class RecordVersionSerialzier(ScreenXSerializer):
         v2fmodel = models.RecordVersion.files.through
         for c in v2fmodel.objects.filter(
             recordversion_id__in=self.instance_ids
-        ).select_related("recordfile"):
+        ).select_related("recordfile").order_by("recordfile__created"):
             res[c.recordversion_id].append(
                 RecordFileSerializer(c.recordfile, include=["thumbnails"]).data
             )

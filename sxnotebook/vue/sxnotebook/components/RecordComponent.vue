@@ -33,7 +33,7 @@
     <div class="timeline-record" v-html="record.latest.text">
     </div>
     <div class="timeline-record">
-        <record-file v-bind="f" :key="f.id" v-for="f in filesFiltered"></record-file>
+        <record-file thumbnail="large" v-bind="f" :key="f.id" v-for="f in filesFiltered"></record-file>
     </div>
     <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
         <q-card>
