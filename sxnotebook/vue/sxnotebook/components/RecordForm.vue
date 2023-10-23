@@ -118,6 +118,8 @@
             </div>
         </div>
 
+        <q-btn label="Draw" @click="draw=true"></q-btn>
+
         <q-dialog :model-value="viewFile !== null" @hide="viewFile=null" full-height full-width >
             <q-card class="full-height">
                 <dialog-header>Preview of file {{viewFile.name}}</dialog-header>
@@ -156,9 +158,29 @@
                 <q-card-actions align="right">
                     <q-btn color="primary" v-close-popup label="Close" />
                     <q-btn
+                        color="primary" label="Annotate" @click="annotateImage(
+                        imgFileValue, imgSize=='thumbnail')" v-close-popup
+                    />
+                    <q-btn
                         color="primary" label="Insert" @click="insertImage(
                         imgFileValue, imgSize=='thumbnail')" v-close-popup
                     />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+
+        <q-dialog v-model="draw" full-width full-height>
+            <q-card>
+                <dialog-header>Create drawing</dialog-header>
+                <q-card-section style="height: calc(100% - 102px);">
+                    <iframe
+                        class="full-height full-width" src="/static/sxnotebook/svgedit/index.html" frameborder="0"
+                        ref="svgEditor"
+                    ></iframe>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="primary" label="Cancel" @click="draw=false"></q-btn>
+                    <q-btn color="primary" label="Save" @click="saveDrawing"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -211,10 +233,11 @@
                 ['left', 'right', 'center', 'justify'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
-                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],
+                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage', 'editDrawing'],
             ]
 
             const editor = ref(null);
+            const svgEditor = ref(null);
 
             const imgSize = ref("thumbnail");
             const imgSizes = ref([
@@ -225,9 +248,9 @@
             return {
                 ...recForm(
                     emit, form, project, collection,
-                    revision, concept, addRecord, editor
+                    revision, concept, addRecord, editor, svgEditor
                 ),
-                imgFileValue, editorToolbar, editor, imgSizes, imgSize,
+                imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor
             }
             
         },

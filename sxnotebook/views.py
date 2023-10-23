@@ -1,8 +1,11 @@
 import uuid
 import hashlib
 import os
+import io
+import re
 # import json
 from PIL import Image, ImageOps
+import cairosvg
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
@@ -247,28 +250,48 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def upload_file(cls, req):
+        res = []
         if req.method != "POST":
             return HttpResponseNotAllowed()
+
+        files = []
         if req.FILES and "files" in req.FILES:
-            res = []
-            for f in req.FILES.getlist("files"):
+            files = req.FILES.getlist("files")
+        elif "drawing" in req.POST:
+            bio = io.BytesIO(req.POST["drawing"].encode('utf-8'))
+            bio.name = req.POST.get("name") or "drawing.svg"
+            bio.content_type = "image/svg+xml"
+            files.append(bio)
+
+        # if req.FILES and "files" in req.FILES:
+        for f in files:
+            fid = str(uuid.uuid4())
+            while models.RecordFile.objects.filter(id=fid).count() > 0:
                 fid = str(uuid.uuid4())
-                while models.RecordFile.objects.filter(id=fid).count() > 0:
-                    fid = str(uuid.uuid4())
-                md5 = hashlib.md5(f.read()).hexdigest()
-                try:
-                    rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
-                except models.RecordFile.DoesNotExist:
-                    f.seek(0)
-                    rf = models.RecordFile(
-                        id=fid,
-                        file=File(f),
-                        name=os.path.basename(f.name),
-                        type=f.content_type,
-                        md5hash=md5,
-                    )
-                    rf.save()
-                    if f.content_type.split("/")[0] == "image":
+            md5 = hashlib.md5(f.read()).hexdigest()
+            try:
+                rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
+            except models.RecordFile.DoesNotExist:
+                f.seek(0)
+                rf = models.RecordFile(
+                    id=fid,
+                    file=File(f),
+                    name=os.path.basename(f.name),
+                    type=f.content_type,
+                    md5hash=md5,
+                )
+                rf.save()
+                ftype, fsubtype = f.content_type.split("/")
+                if ftype == "image":
+                    if fsubtype == "svg+xml":
+                        f.seek(0)
+                        bs = f.read()
+                        # re.findall("""href=(["']).*$1""")
+                        for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                            tn = cairosvg.svg2png(bytestring=bs, output_width=w)
+                            with open(f"{rf.file.path}_{n}", "wb") as w:
+                                w.write(tn)
+                    else:
                         f.seek(0)
                         img = Image.open(f)
                         fmt = img.format
@@ -285,7 +308,9 @@ class NotebookView(ScreenxView):
                                 )
                                 tn_img.save(f"{rf.file.path}_{n}", fmt)
 
-                res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
+            res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
+
+        if res:
             return JsonResponse({
                 "files": res
             })
@@ -379,14 +404,30 @@ class NotebookView(ScreenxView):
     @classmethod
     def get_file(self, req, fid, type=None):
         obj = models.RecordFile.objects.get(id=fid)
+        content_type = obj.type
         if type:
             f = open(f"{obj.file.path}_tn_{type}", "rb")
+            if obj.type == "image/svg+xml":
+                content_type = "image/png"
         else:
             f = obj.file
         resp = HttpResponse(f.read())
-        resp["Content-Type"] = obj.type
+        resp["Content-Type"] = content_type
         resp["Content-Disposition"] = f"inline; filename={obj.name}"
         return resp
+
+    @classmethod
+    def image_info(self, req, fid, type="full"):
+        obj = models.RecordFile.objects.get(id=fid)
+        if type and type != 'full':
+            f = open(f"{obj.file.path}_tn_{type}", "rb")
+        else:
+            f = obj.file
+        img = Image.open(f)
+        return JsonResponse({
+            "width": img.width,
+            "height": img.height,
+        })
 
     @classmethod
     def sign(cls, req):

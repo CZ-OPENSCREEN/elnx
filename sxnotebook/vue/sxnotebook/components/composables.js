@@ -8,7 +8,7 @@ import {urls} from "@screenx/core/utils";
 
 export function recForm(
     emit, frm, project, collection, revision,
-    concept, addRecord, editor
+    concept, addRecord, editor, svgEditor
 ){
     const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
@@ -283,6 +283,16 @@ export function recForm(
             disable(){
                 return imgFiles.value.length == 0;
             }
+        },
+        'editDrawing': {
+            icon: "fa fa-file-edit",
+            tip: "Edit drawing",
+            disable({caret}){
+                // if(caret.range){
+                //     window.__start = caret.range.startContainer;
+                // }
+                // console.log(caret.range);
+            }
         }
     }
 
@@ -316,10 +326,86 @@ export function recForm(
         }
     }
 
+    function svgTemplate(width, height, url){
+        return `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+         <g class="layer">
+          <title>Layer 1</title>
+          <image height="${height}" id="svg_1" width="${width}" x="0" xlink:href="${url}" y="0"/>
+         </g>
+        </svg>`
+    }
+
+    const draw = ref(false);
+    let _svgEditor = null;
+    watch(draw, function(val){
+        if(!val){
+            _svgEditor = null;
+        }
+    });
+
+    function getSvgEditor(){
+        return new Promise((resolve, reject)=>{
+            if(_svgEditor){
+                resolve(_svgEditor);
+            }
+            let c = 0;
+            const i = setInterval(function(){
+                if(svgEditor.value){
+                    const w = svgEditor.value.contentWindow;
+                    if(w.svgEditor && w.svgEditor.isReady){
+                        _svgEditor = w.svgEditor;
+                        clearInterval(i);
+                        setTimeout(function(){
+                            resolve(_svgEditor);
+                        }, 200);
+                        
+                    }
+                }
+                c++
+                if(c >= 20){
+                    reject();
+                }
+            }, 200);
+        });
+    }
+    
+    async function saveDrawing(f){
+        const fd = new FormData();
+        const svgEdit = await getSvgEditor();
+        fd.set("csrfmiddlewaretoken", csrf);
+        fd.set("drawing", svgEdit.svgCanvas.getSvgString())
+        if(f){
+            fd.set("name", `annotation_${f.id}.svg`);
+        }
+        const res = (await axios.post(uploadUrl.value, fd)).data;
+        recFiles.value.push(...res.files);
+        draw.value = false;
+        return res.files;
+    }
+
+    async function annotateImage(img, thumbnail){
+        const res = (
+            await axios.get(
+                await urls("notebook:image-info", [img.pk, thumbnail ? 'large' : 'full'])
+            )
+        ).data;
+        draw.value = true;
+        const svgEditor = await getSvgEditor();
+        svgEditor.loadFromString(
+            svgTemplate(
+                res.width, res.height,
+                thumbnail ? img.thumbnails.large : img.url,
+            )
+        )
+        
+
+    }
+
     return {
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord, handleClose,
-        editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage
+        editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
+        draw, annotateImage, saveDrawing,
     }
 }
