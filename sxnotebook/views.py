@@ -423,7 +423,7 @@ class NotebookView(ScreenxView):
             f = open(f"{obj.file.path}_tn_{type}", "rb")
         else:
             f = obj.file
-        img = Image.open(f)
+        img = ImageOps.exif_transpose(Image.open(f))
         return JsonResponse({
             "width": img.width,
             "height": img.height,

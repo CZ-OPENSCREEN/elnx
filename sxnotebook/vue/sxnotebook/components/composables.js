@@ -307,10 +307,17 @@ export function recForm(
     }
 
     function insertImage(file, thumbnail=true){
+        let tag, src;
+        if(file.type == "image/svg+xml"){
+            tag = "embed", src = file.url;
+        }
+        else{
+            tag = "img", src = thumbnail ? file.thumbnails.large : file.url;
+        }
         editor.value.runCmd(
             "insertHTML",
-            `<img
-                src='${thumbnail ? file.thumbnails.large : file.url}'
+            `<${tag}
+                src='${src}'
                 style='max-width: 100%;' alt='${file.name}'
             />`
         );
@@ -369,17 +376,18 @@ export function recForm(
         });
     }
     
-    async function saveDrawing(f){
+    async function saveDrawing(){
         const fd = new FormData();
         const svgEdit = await getSvgEditor();
         fd.set("csrfmiddlewaretoken", csrf);
         fd.set("drawing", svgEdit.svgCanvas.getSvgString())
-        if(f){
-            fd.set("name", `annotation_${f.id}.svg`);
-        }
+        // if(f){
+        //     fd.set("name", `annotation_${f.id}.svg`);
+        // }
         const res = (await axios.post(uploadUrl.value, fd)).data;
         recFiles.value.push(...res.files);
         draw.value = false;
+        insertImage(res.files[0]);
         return res.files;
     }
 
@@ -397,8 +405,6 @@ export function recForm(
                 thumbnail ? img.thumbnails.large : img.url,
             )
         )
-        
-
     }
 
     return {

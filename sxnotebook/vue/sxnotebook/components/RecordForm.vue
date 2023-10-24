@@ -118,7 +118,7 @@
             </div>
         </div>
 
-        <q-btn label="Draw" @click="draw=true"></q-btn>
+        <!-- <q-btn label="Draw" @click="draw=true"></q-btn> -->
 
         <q-dialog :model-value="viewFile !== null" @hide="viewFile=null" full-height full-width >
             <q-card class="full-height">
