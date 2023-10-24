@@ -2,10 +2,8 @@ import uuid
 import hashlib
 import os
 import io
-import re
 # import json
 from PIL import Image, ImageOps
-import cairosvg
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
@@ -27,6 +25,7 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
+from .utils import create_thumbnails, preview_xlsx
 from .forms import RecordForm
 
 
@@ -281,33 +280,7 @@ class NotebookView(ScreenxView):
                     md5hash=md5,
                 )
                 rf.save()
-                ftype, fsubtype = f.content_type.split("/")
-                if ftype == "image":
-                    if fsubtype == "svg+xml":
-                        f.seek(0)
-                        bs = f.read()
-                        # re.findall("""href=(["']).*$1""")
-                        for w, n in [(600, "tn_large"), (120, "tn_small")]:
-                            tn = cairosvg.svg2png(bytestring=bs, output_width=w)
-                            with open(f"{rf.file.path}_{n}", "wb") as w:
-                                w.write(tn)
-                    else:
-                        f.seek(0)
-                        img = Image.open(f)
-                        fmt = img.format
-                        img = ImageOps.exif_transpose(img)
-
-                        for w, n in [(600, "tn_large"), (120, "tn_small")]:
-                            if img.width > w:
-                                tn_img = img.resize(
-                                    (
-                                        w,
-                                        int(img.height * (w / img.width))
-                                    ),
-                                    Image.ANTIALIAS
-                                )
-                                tn_img.save(f"{rf.file.path}_{n}", fmt)
-
+                create_thumbnails(rf)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
         if res:
@@ -406,9 +379,9 @@ class NotebookView(ScreenxView):
         obj = models.RecordFile.objects.get(id=fid)
         content_type = obj.type
         if type:
+            content_type = "image/png"
             f = open(f"{obj.file.path}_tn_{type}", "rb")
-            if obj.type == "image/svg+xml":
-                content_type = "image/png"
+            # if obj.type == "image/svg+xml":
         else:
             f = obj.file
         resp = HttpResponse(f.read())
@@ -484,3 +457,7 @@ class NotebookView(ScreenxView):
             latest=True, concept=False, record__project=project, record__collection=collection,
             signed_time__isnull=True
         )
+
+    def preview_xlsx(req, file, sheet=None):
+        fobj = models.RecordFile.objects.get(pk=file)
+        return JsonResponse(preview_xlsx(fobj, sheet))

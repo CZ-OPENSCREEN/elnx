@@ -66,6 +66,7 @@
                         :max-file-size="25*1024*1024"
                         @rejected="filesRejected"
                         @uploaded="filesUploaded"
+                        :disable="uploaderDisabled"
                     />
                     
                     <q-file v-model="camera"
@@ -73,7 +74,7 @@
                         label-color="white"
                         label="Use camera"
                         rounded
-                        :disable="!cameraCheck"
+                        :disable="!cameraCheck || uploaderDisabled"
                         :capture="'environment'"
                         :accept="'image/*'"
                         :loading="cameraLoading"
@@ -92,16 +93,35 @@
         <div v-if="recFiles.length" class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
             <div :key="rf.id" v-for="(rf, idx) in recFiles"
                 class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
+                <div class="file-buttons">
+                    <template v-if="rf.type.split('/')[0] == 'image'">
+                        <q-btn
+                            v-if="rf.type.split('/')[1] == 'svg+xml'"
+                            icon="fa fa-file-edit" size="sm" flat dense class="view-file-button">
+                            <q-tooltip>Edit drawing</q-tooltip>
+                        </q-btn>
+                        <q-btn
+                            v-else icon="fa fa-file-edit" size="sm" flat dense
+                            class="view-file-button" @click="annotateImage(rf, true)"
+                        >
+                            <q-tooltip>Annotate image</q-tooltip>
+                        </q-btn> 
+                    </template>
+                    <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
+                        <q-tooltip>View file</q-tooltip>
+                    </q-btn>
+
+                    <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
+                        <q-tooltip>Remove file</q-tooltip>
+                    </q-btn>
+                </div>
                 
-                <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
-                    <q-tooltip>Remove file</q-tooltip>
-                </q-btn>
-                
-                <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
-                    <q-tooltip>View file</q-tooltip>
-                </q-btn>
-                
-                <img :onDragstart="thumbnailDragStart(rf)" :src="rf.thumbnails.small" :alt="rf.name" v-if="rf.thumbnails?.small" style="width: 90%">
+                <img
+                    v-if="rf.thumbnails?.small" style="width: 90%"
+                    :onDragstart="thumbnailDragStart(rf)"
+                    @dragend="uploaderDisabled=false"
+                    :src="rf.thumbnails.small" :alt="rf.name"
+                >
                 <q-icon size="2rem" :name="fileIcon(rf)" v-else />
                 <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
                 <q-tooltip>{{rf.name}}</q-tooltip>
@@ -180,7 +200,8 @@
                 </q-card-section>
                 <q-card-actions align="right">
                     <q-btn color="primary" label="Cancel" @click="draw=false"></q-btn>
-                    <q-btn color="primary" label="Save" @click="saveDrawing"></q-btn>
+                    <q-btn color="primary" label="Save and insert" @click="saveDrawing(true)"></q-btn>
+                    <q-btn color="primary" label="Save" @click="saveDrawing()"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -189,17 +210,17 @@
 
 <style scoped>
     .rm-file-button{
-        position: absolute;
+        /*position: absolute;
         top: 0rem;
-        right: 0rem;
-        z-index: 50;
+        right: 0rem;*/
+/*        z-index: 50;*/
         color: var(--sx-red);
     }
 
     .view-file-button{
-        position: absolute;
-        top: 1.5rem;
-        right: 0rem;
+/*        position: absolute;*/
+        /*top: 1.5rem;
+        right: 0rem;*/
         z-index: 50;
         color: "white";
     }
@@ -207,6 +228,22 @@
     .record-file{
         border: solid #D2D2D2 1px;
         max-width: 120px;
+    }
+
+    .record-file:hover .file-buttons{
+        visibility: visible;
+    }
+
+    .file-buttons{
+        position: absolute;
+        top: 0;
+        right: 0;
+        background-color: rgba(0, 0, 0, 0.6);
+        visibility: hidden;
+    }
+
+    .file-buttons>*{
+        z-index: 50;
     }
 </style>
 
@@ -233,7 +270,7 @@
                 ['left', 'right', 'center', 'justify'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
-                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage', 'editDrawing'],
+                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],
             ]
 
             const editor = ref(null);

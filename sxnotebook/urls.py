@@ -42,6 +42,13 @@ urlpatterns = [
     ),
     path(
         "sign", views.NotebookView.sign, name="sign"
+    ),
+    path(
+        "preview-xls/<str:file>", views.NotebookView.preview_xlsx, name="preview-xls"
+    ),
+    path(
+        "preview-xls/<str:file>/<str:sheet>", views.NotebookView.preview_xlsx,
+        name="preview-xls-sheet"
     )
 
 ]

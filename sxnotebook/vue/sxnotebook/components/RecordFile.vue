@@ -1,9 +1,9 @@
 <template>
     <div class="wrapper full-height" :class="cursorClass">
-        <img v-if="ftype=='img'" :src="tnUrl" :alt="name" class="img" :style="style" @click="imgw=!imgw" />
+        <img v-if="ftype=='img'" loading="lazy" :src="tnUrl" :alt="name" class="img" :style="style" @click="imgw=!imgw" />
         <embed v-else-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
         <div v-else>
-            <a :href="tnUrl">{{name}}</a>
+            <a :href="tnUrl">{{name}}</a> <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true"></q-btn>
         </div>
         <div class="opts q-gutter-sm" v-if="!noOpts">
             <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url">
@@ -18,6 +18,15 @@
                 <dialog-header>View file {{name}}</dialog-header>
                 <q-card-section class="wrapper-card-section">
                     <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
+                </q-card-section>
+            </q-card>
+        </q-dialog>
+
+        <q-dialog v-model="excelView" full-width full-height>
+            <q-card>
+                <dialog-header>View file {{name}}</dialog-header>
+                <q-card-section>
+                    <excel-view :fileId="id"></excel-view>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -57,6 +66,7 @@
 <script>
     import {ref, toRefs, computed} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
+    import ExcelView from "./ExcelView";
 
     export default {
         props: {
@@ -77,7 +87,7 @@
         },
         name: "RecordFile",
         inheritAttrs: false,
-        components: {DialogHeader},
+        components: {DialogHeader, ExcelView},
         setup(props){
             const {type, fullSize, thumbnail, thumbnails, url} = toRefs(props);
             const ftype = ref("other");
@@ -133,8 +143,13 @@
                 return "";
             });
 
+            const excelView = ref(false);
+            const isExcel = computed(function(){
+                return type.value == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            });
+
             return {
-                ftype, style, fs, imgw, tnUrl, cursorClass
+                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel
             }
         }
     }

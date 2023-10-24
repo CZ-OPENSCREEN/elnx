@@ -4,6 +4,7 @@ import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls} from "@screenx/core/utils";
+import { Buffer } from 'buffer';
 
 
 export function recForm(
@@ -299,25 +300,27 @@ export function recForm(
     const fileInsertDialog = ref(false);
 
     
-
+    const uploaderDisabled = ref(false);
     function thumbnailDragStart(rf){
         return function(evt){
             evt.dataTransfer.setData("img", JSON.stringify(rf));
+            uploaderDisabled.value = true;
         }
     }
 
     function insertImage(file, thumbnail=true){
-        let tag, src;
-        if(file.type == "image/svg+xml"){
-            tag = "embed", src = file.url;
-        }
-        else{
-            tag = "img", src = thumbnail ? file.thumbnails.large : file.url;
-        }
+        // let tag, src;
+        // if(file.type == "image/svg+xml"){
+        //     tag = "embed", src = file.url;
+        // }
+        // else{
+        //     tag = "img", 
+        // }
+        const src = thumbnail ? file.thumbnails.large : file.url;
         editor.value.runCmd(
             "insertHTML",
-            `<${tag}
-                src='${src}'
+            `<img
+                src='${src}' loading="lazy"
                 style='max-width: 100%;' alt='${file.name}'
             />`
         );
@@ -376,7 +379,7 @@ export function recForm(
         });
     }
     
-    async function saveDrawing(){
+    async function saveDrawing(insert=false){
         const fd = new FormData();
         const svgEdit = await getSvgEditor();
         fd.set("csrfmiddlewaretoken", csrf);
@@ -387,7 +390,9 @@ export function recForm(
         const res = (await axios.post(uploadUrl.value, fd)).data;
         recFiles.value.push(...res.files);
         draw.value = false;
-        insertImage(res.files[0]);
+        if(insert){
+            insertImage(res.files.thumbnails.large);
+        }
         return res.files;
     }
 
@@ -397,12 +402,20 @@ export function recForm(
                 await urls("notebook:image-info", [img.pk, thumbnail ? 'large' : 'full'])
             )
         ).data;
+        const imgData = (await axios.get(
+            thumbnail ? img.thumbnails.large : img.url,
+            {
+                responseType: 'arraybuffer'
+            }
+        )).data
+
+        const imgHref = `data:image/png;base64, ${new Buffer(imgData, 'binary').toString('base64')}`;
         draw.value = true;
         const svgEditor = await getSvgEditor();
         svgEditor.loadFromString(
             svgTemplate(
                 res.width, res.height,
-                thumbnail ? img.thumbnails.large : img.url,
+                imgHref,
             )
         )
     }
@@ -412,6 +425,6 @@ export function recForm(
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord, handleClose,
         editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
-        draw, annotateImage, saveDrawing,
+        draw, annotateImage, saveDrawing, uploaderDisabled
     }
 }
