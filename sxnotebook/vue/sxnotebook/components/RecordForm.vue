@@ -94,19 +94,20 @@
             <div :key="rf.id" v-for="(rf, idx) in recFiles"
                 class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
                 <div class="file-buttons">
-                    <template v-if="rf.type.split('/')[0] == 'image'">
+                    <!-- <template v-if="rf.type.split('/')[0] == 'image'">
                         <q-btn
                             v-if="rf.type.split('/')[1] == 'svg+xml'"
                             icon="fa fa-file-edit" size="sm" flat dense class="view-file-button">
                             <q-tooltip>Edit drawing</q-tooltip>
                         </q-btn>
-                        <q-btn
-                            v-else icon="fa fa-file-edit" size="sm" flat dense
-                            class="view-file-button" @click="annotateImage(rf, true)"
-                        >
-                            <q-tooltip>Annotate image</q-tooltip>
-                        </q-btn> 
-                    </template>
+                    </template> -->
+                    <q-btn
+                        v-if="rf.type.split('/')[0] == 'image'"
+                        icon="fa fa-file-edit" size="sm" flat dense
+                        class="view-file-button" @click="annotateImage(rf, true)"
+                    >
+                        <q-tooltip>Annotate image</q-tooltip>
+                    </q-btn> 
                     <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                         <q-tooltip>View file</q-tooltip>
                     </q-btn>
@@ -144,7 +145,8 @@
             <q-card class="full-height">
                 <dialog-header>Preview of file {{viewFile.name}}</dialog-header>
                 <q-card-section style="height: calc(100% - 50px)">
-                    <record-file no-opts full-size v-bind="viewFile"></record-file>
+                    <excel-view v-if="viewFile.type == excelType" :fileId="viewFile.id"></excel-view>
+                    <record-file v-else no-opts full-size v-bind="viewFile"></record-file>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -252,11 +254,12 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordFile from "./RecordFile";
     import {recForm} from "./composables";
+    import ExcelView from "./ExcelView";
 
     export default {
         props: ["form", "project", "collection", "revision", "concept", "addRecord"],
         emits: ["cancel", "added", "revised", "concept"],
-        components: {RecordFile, DialogHeader},
+        components: {RecordFile, DialogHeader, ExcelView},
         inheritAttrs: false,
         setup(props, {emit}){
             const {
@@ -281,13 +284,15 @@
                 {label: "Thumbnail", value: "thumbnail"},
                 {label: "Full size", value: "full"},
             ]);
+            const excelType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
             return {
                 ...recForm(
                     emit, form, project, collection,
                     revision, concept, addRecord, editor, svgEditor
                 ),
-                imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor
+                imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
+                excelType
             }
             
         },

@@ -254,7 +254,19 @@ export function recForm(
         clearInterval(interval);
     });
 
+    const viewabeSubtypes = new Set([
+        "pdf", "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ]);
+
     function viewable(f){
+        const [type, subtype] = f.type.split("/");
+        if(type == 'image'){
+            return true;
+        }
+        if(type == "application"){
+            return viewabeSubtypes.has(subtype);
+        }
+        return false;
         return f.type == "application/pdf" || f.type.split("/")[0] == "image";
     }
 
@@ -397,27 +409,33 @@ export function recForm(
     }
 
     async function annotateImage(img, thumbnail){
-        const res = (
-            await axios.get(
-                await urls("notebook:image-info", [img.pk, thumbnail ? 'large' : 'full'])
-            )
-        ).data;
-        const imgData = (await axios.get(
-            thumbnail ? img.thumbnails.large : img.url,
-            {
-                responseType: 'arraybuffer'
-            }
-        )).data
+        let svg;
+        if(img.type.split("/")[1] == "svg+xml"){
+            svg = (await axios.get(img.url)).data;
+        }
+        else{
 
-        const imgHref = `data:image/png;base64, ${new Buffer(imgData, 'binary').toString('base64')}`;
-        draw.value = true;
-        const svgEditor = await getSvgEditor();
-        svgEditor.loadFromString(
-            svgTemplate(
+            const res = (
+                await axios.get(
+                    await urls("notebook:image-info", [img.pk, thumbnail ? 'large' : 'full'])
+                )
+            ).data;
+            const imgData = (await axios.get(
+                thumbnail ? img.thumbnails.large : img.url,
+                {
+                    responseType: 'arraybuffer'
+                }
+            )).data
+
+            const imgHref = `data:image/png;base64, ${new Buffer(imgData, 'binary').toString('base64')}`;
+            svg = svgTemplate(
                 res.width, res.height,
                 imgHref,
             )
-        )
+        }
+        draw.value = true;
+        const svgEditor = await getSvgEditor();
+        svgEditor.loadFromString(svg);
     }
 
     return {
