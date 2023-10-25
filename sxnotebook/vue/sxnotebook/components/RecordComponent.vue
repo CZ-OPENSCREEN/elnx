@@ -70,8 +70,7 @@
     import {ref, toRefs, computed} from "vue";
     import {urls} from "@screenx/core/utils";
     import RecordFile from "./RecordFile";
-
-    const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;
+    import {extractUUIDs} from "./utils";
 
     export default {
         name: "RecordComponent",
@@ -103,11 +102,8 @@
 
 
             const filesFiltered = computed(function(){
-                const inText = new Set();
-                for(const [uuid] of record.value.latest.text.matchAll(uuid_re)){
-                    inText.add(uuid);
-                }
                 const res = [];
+                const inText = extractUUIDs(record.value.latest.text);
                 for(const f of record.value.latest.files){
                     if(!inText.has(f.id)){
                         res.push(f);

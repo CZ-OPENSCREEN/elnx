@@ -1,11 +1,11 @@
-import {ref, watch, computed, onUnmounted} from "vue";
+import {ref, watch, computed, onUnmounted, nextTick} from "vue";
 import {Cookies, Notify, Dialog, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls} from "@screenx/core/utils";
 import { Buffer } from 'buffer';
-
+import {extractUUIDs} from "./utils";
 
 export function recForm(
     emit, frm, project, collection, revision,
@@ -49,6 +49,7 @@ export function recForm(
         if(formEl.value === null){
             return;
         }
+        await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value);
         if(concept){
             let change = false;
@@ -96,7 +97,15 @@ export function recForm(
             emit(revision.value ? "revised" : "added", res.object);
         }
         else{
-            errors.value = getErrors(res.form.errors);
+            if(res.form){
+                errors.value = getErrors(res.form.errors);
+            }
+            else if(res.message){
+                Notify.create({
+                    message: res.message,
+                    type: res.type || "negative",
+                });
+            }
         }
     }   
 
@@ -168,7 +177,18 @@ export function recForm(
     }
 
     function removeFile(i){
-        recFiles.value.splice(i, 1);
+        const uuids = extractUUIDs(data.value.text);
+        const f = recFiles.value[i];
+        if(uuids.has(f.id)){
+            Notify.create({
+                message: "This file is apparently a part of the record body. Please don't remove it!",
+                type: "warning",
+            });
+        }
+        else{
+            recFiles.value.splice(i, 1);
+            _saveConcept();
+        }
     }
 
     const conceptStatus = ref(null);
@@ -179,7 +199,6 @@ export function recForm(
         }
         lconcept.value = (await saveEntry(true)).concept;
         conceptTime();
-        // console.log("Save concept... one day");
     }
 
     const saveConcept = debounce(_saveConcept, 3000);
@@ -403,7 +422,7 @@ export function recForm(
         recFiles.value.push(...res.files);
         draw.value = false;
         if(insert){
-            insertImage(res.files.thumbnails.large);
+            insertImage(res.files[0]);
         }
         return res.files;
     }

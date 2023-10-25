@@ -25,8 +25,11 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import create_thumbnails, preview_xlsx
-from .forms import RecordForm
+from .utils import (
+    create_thumbnails, preview_xlsx, get_project_collection, is_project_supervisor,
+    clean_files
+)
+from .forms import RecordForm, MissingFile, NoChange
 
 
 class NotebookView(ScreenxView):
@@ -34,35 +37,12 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
-    @classmethod
-    def get_objects(cls, kwargs):
-        try:
-            proj = Project.objects.get(pk=kwargs["project"])
-            collection = None
-            if "collection" in kwargs:
-                collection = models.Collection.objects.get(
-                    pk=kwargs["collection"], project=proj
-                )
-            elif "collection-slug" in kwargs:
-                collection = models.Collection.objects.get(
-                    slug=kwargs["collection-slug"], project=proj
-                )
-            return proj, collection
-        except (Project.DoesNotExist, models.Collection.DoesNotExist):
-            raise Http404
-
-    @classmethod
-    def is_project_supervisor(self, user, project):
-        return ProjectRole.objects.filter(
-            project=project, role=ProjectRole.Roles.supervisor, user=user
-        ).count() > 0
-
     def init_data(self):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
         if "project" in rma:
             try:
-                proj, collection = self.get_objects(rma)
+                proj, collection = get_project_collection(rma)
 
                 ret["collection"] = CollectionSerializer(collection).data if collection else None
 
@@ -96,7 +76,7 @@ class NotebookView(ScreenxView):
                     if len(ret["initRecords"]) else None
                 )
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
-                ret["supervisor"] = self.is_project_supervisor(self.request.user, proj)
+                ret["supervisor"] = is_project_supervisor(self.request.user, proj)
                 try:
                     self._get_concept(proj, collection)
                     ret["hasConcept"] = True
@@ -137,9 +117,15 @@ class NotebookView(ScreenxView):
 
     def set_files(self, rv, data):
         files = data.getlist("file")
+        rv2f = models.RecordVersion.files.through
+        old_files = set(rv2f.objects.filter(
+            recordversion=rv
+        ).values_list("recordfile__pk", flat=True))
         if files:
             fobjs = models.RecordFile.objects.filter(id__in=files)
             rv.files.set(fobjs)
+        deleted = old_files - set(files)
+        clean_files(deleted)
 
     def _get_concept(self, project, collection):
         return models.RecordVersion.objects.select_related("record").get(
@@ -149,16 +135,21 @@ class NotebookView(ScreenxView):
 
     def delete(self, req, **kwargs):
         try:
+            rec = None
             if "record" in kwargs:
-                models.RecordVersion.objects.get(
+                rv = models.RecordVersion.objects.get(
                     record_id=kwargs["record"], concept=True, user=req.user
-                ).delete()
+                )
+                # rv.delete()
             else:
-                proj, col = self.get_objects(kwargs)
+                proj, col = get_project_collection(kwargs)
                 rv = self._get_concept(proj, col)
                 rec = rv.record
-                rv.delete()
+            files = set(rv.files.all().values_list("pk", flat=True))
+            rv.delete()
+            if rec:
                 rec.delete()
+            clean_files(files)
         except models.RecordVersion.DoesNotExist:
             pass
         return JsonResponse({
@@ -179,31 +170,26 @@ class NotebookView(ScreenxView):
         concept = bool(req.POST.get("concept"))
         form = RecordForm(req.POST, concept=concept, instance=c_rv if concept else None)
         if form.is_valid():
-            obj = form.instance
-            obj.user = req.user
-            if concept:
-                obj.concept = True
-                obj.modified = timezone.now()
-
-            if concept and c_rec:
-                record = c_rec
-            else:
-                record = models.Record(
-                    project=proj, collection=col, user=req.user, concept=concept
-                )
-            record.save()
-            obj.record = record
-            obj.save()
+            files = set(req.POST.getlist("file"))
+            try:
+                obj = form.save(proj, col, files, req.user, c_rec)
+            except MissingFile:
+                return JsonResponse({
+                    "status": False,
+                    "message": (
+                        "It appears that there is some image in text that "
+                        "is not in attachments, that should not happen!"
+                    ),
+                })
             self.set_files(obj, req.POST)
 
             ret = {"status": True}
             if concept:
                 ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
             else:
-                ret["object"] = RecordSerializer(record, include=["latest", "has_concept"]).data
-            if not concept and c_rec:
-                c_rv.delete()
-                c_rec.delete()
+                ret["object"] = RecordSerializer(
+                    obj.record, include=["latest", "has_concept"]
+                ).data
             return JsonResponse(ret)
         else:
             return JsonResponse({
@@ -224,16 +210,25 @@ class NotebookView(ScreenxView):
             pass
         form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
         if form.is_valid():
-            obj = form.instance
-            obj.user = req.user
-            obj.record = rec
-            if concept:
-                obj.concept = True
-                obj.modified = timezone.now()
-            obj.save()
+            files = set(data.getlist("file"))
+            try:
+                obj = form.update(rec, files, req.user, c_rv)
+            except MissingFile:
+                return JsonResponse({
+                    "status": False,
+                    "message": (
+                        "It appears that there is some image in text that "
+                        "is not in attachments, that should not happen!"
+                    ),
+                })
+            except NoChange:
+                return JsonResponse({
+                    "status": False,
+                    "message": "No change detected",
+                    "type": "info",
+                })
+
             self.set_files(obj, data)
-            if not concept and c_rv:
-                c_rv.delete()
 
             ret = {"status": True}
             if concept:
@@ -308,8 +303,7 @@ class NotebookView(ScreenxView):
                     "status": True,
                     "object": CollectionSerializer(new_col).data,
                 })
-            except Exception as e:
-                print(e)
+            except Exception:
                 return HttpResponseBadRequest()
 
         return HttpResponseNotAllowed()
@@ -448,7 +442,7 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def sign_check(cls, user, project):
-        if not cls.is_project_supervisor(user, project):
+        if not is_project_supervisor(user, project):
             raise PermissionDenied()
 
     @classmethod

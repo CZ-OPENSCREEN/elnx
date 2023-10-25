@@ -32,22 +32,22 @@ urlpatterns = [
         "get-concept", views.NotebookView.get_concept, name="get-concept",
     ),
     path(
-        "get-file/<str:fid>", views.NotebookView.get_file, name="get-file",
+        "get-file/<uuid:fid>", views.NotebookView.get_file, name="get-file",
     ),
     path(
-        "image-info/<str:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
+        "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
     ),
     path(
-        "get-thumbnail/<str:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
+        "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),
     path(
         "sign", views.NotebookView.sign, name="sign"
     ),
     path(
-        "preview-xls/<str:file>", views.NotebookView.preview_xlsx, name="preview-xls"
+        "preview-xls/<uuid:file>", views.NotebookView.preview_xlsx, name="preview-xls"
     ),
     path(
-        "preview-xls/<str:file>/<str:sheet>", views.NotebookView.preview_xlsx,
+        "preview-xls/<uuid:file>/<str:sheet>", views.NotebookView.preview_xlsx,
         name="preview-xls-sheet"
     )
 
