@@ -285,15 +285,18 @@ class BookingFormBase(forms.ModelForm):
         if self.instance.pk:
             #  no change in times or periodicity, we dont have to check
             if self.repeat_time_changed:
-                to_del = self._meta.model.objects.filter(
-                    Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
-                    parent=self.orig_instance.parent,
-                )
-                check_exclude["pk__in"] = [o.pk for o in to_del]
-                self.edit_repeat = {
-                    "type": "replace",
-                    "delete": to_del
-                }
+                if self.orig_instance.parent:
+                    to_del = self._meta.model.objects.filter(
+                        Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
+                        parent=self.orig_instance.parent,
+                    )
+                # else:
+                #     to_del = self._meta.model.objects.filter(pk=self.orig_instance.pk)
+                    check_exclude["pk__in"] = [o.pk for o in to_del]
+                    self.edit_repeat = {
+                        "type": "replace",
+                        "delete": to_del
+                    }
             else:
                 changed_fields = {}
                 for f in ["user", "label"]:
