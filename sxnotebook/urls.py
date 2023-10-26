@@ -49,6 +49,9 @@ urlpatterns = [
     path(
         "preview-xls/<uuid:file>/<str:sheet>", views.NotebookView.preview_xlsx,
         name="preview-xls-sheet"
+    ),
+    path(
+        "search", views.NotebookView.search,
+        name="search"
     )
-
 ]

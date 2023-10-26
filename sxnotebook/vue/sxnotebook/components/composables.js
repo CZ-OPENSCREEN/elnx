@@ -14,12 +14,14 @@ export function recForm(
     const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
-    const initObj = concept.value || revision.value?.latest || {};
-    if(Object.keys(initObj).length){
+    const initObj = computed(function(){
+        return lconcept.value || revision.value?.latest || {};
+    });
+    if(Object.keys(initObj.value).length){
         for(const a of ["label", "text"]){
-            data.value[a] = initObj[a];
+            data.value[a] = initObj.value[a];
         }
-        recFiles.value = [...initObj.files];
+        recFiles.value = [...initObj.value.files];
     }
     const formEl = ref(null);
     const uploadUrl = ref("");
@@ -54,7 +56,7 @@ export function recForm(
         if(concept){
             let change = false;
             for(const [k, v] of fd){
-                if((initObj[k] || '') != v){
+                if((initObj.value[k] || '') != v){
                     if(k == "file"){
                         continue;
                     }
@@ -62,7 +64,7 @@ export function recForm(
                 }
             }
             if(!change){
-                const initFiles = new ESet((initObj.files || []).map(f=>f.id));
+                const initFiles = new ESet((initObj.value.files || []).map(f=>f.id));
                 const currentFiels = new ESet(recFiles.value.map(f=>f.id));
                 if(initFiles.equals(currentFiels)){
                     return;
@@ -424,7 +426,8 @@ export function recForm(
         if(insert){
             insertImage(res.files[0]);
         }
-        return res.files;
+        await nextTick();
+        _saveConcept();
     }
 
     async function annotateImage(img, thumbnail){

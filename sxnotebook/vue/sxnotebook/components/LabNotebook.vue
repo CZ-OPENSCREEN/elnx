@@ -1,19 +1,20 @@
 <template>
     <div class="notebook q-my-md">
         <div>
-            <template v-if="collection">
-                <h4 class="q-my-none fs-15 fw-500">
-                    <i class="far fa-copy q-mr-sm"></i>
-                    {{ collection.name }}
-                </h4>
-                <a :href="projectUrl" class="q-my-sm fs-11 fw-400">Project: {{project.name}}</a>
-            </template>
+            <div class="flex justify-between">
+                <div v-if="collection">
+                    <h4 class="q-my-none fs-15 fw-500">
+                        <i class="far fa-copy q-mr-sm"></i>
+                        {{ collection.name }}
+                    </h4>
+                    <a :href="projectUrl" class="q-my-sm fs-11 fw-400">Project: {{project.name}}</a>
+                </div>
 
-            <template v-else>
-                <h4 class="q-my-none fs-15 fw-500">
+                <h4 v-else class="q-my-none fs-15 fw-500">
                     Project: {{project.name}}
                 </h4>
-            </template>
+                <notebook-search :project="project" :collection="collection"></notebook-search>
+            </div>
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
             <div class="grid-md-col-3 grid-gap-15 q-mt-sm" :class="{'d-grid': !collection}">
@@ -192,12 +193,13 @@
     import {Dialog, Cookies, Notify} from "quasar";
     import {hasKey, keySort, urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordForm from "./RecordForm"
-    import RecordComponent from "./RecordComponent"
+    import RecordForm from "./RecordForm";
+    import RecordComponent from "./RecordComponent";
+    import NotebookSearch from "./NotebookSearch";
 
     export default {
         components: {
-            RecordForm, RecordComponent, DialogHeader
+            RecordForm, RecordComponent, DialogHeader, NotebookSearch
         },
         props: [
             "initRecords", "project", "collection", "collections",

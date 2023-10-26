@@ -25,10 +25,8 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import (
-    create_thumbnails, preview_xlsx, get_project_collection, is_project_supervisor,
-    clean_files
-)
+from .utils import create_thumbnails, preview_xlsx
+from .utils_db import clean_files, is_project_supervisor, get_project_collection, search
 from .forms import RecordForm, MissingFile, NoChange
 
 
@@ -121,9 +119,10 @@ class NotebookView(ScreenxView):
         old_files = set(rv2f.objects.filter(
             recordversion=rv
         ).values_list("recordfile__pk", flat=True))
+        fobjs = []
         if files:
             fobjs = models.RecordFile.objects.filter(id__in=files)
-            rv.files.set(fobjs)
+        rv.files.set(fobjs)
         deleted = old_files - set(files)
         clean_files(deleted)
 
@@ -401,13 +400,13 @@ class NotebookView(ScreenxView):
     def sign(cls, req):
         user = req.user
         if req.method == "GET":
-            proj, coll = cls.get_objects(req.GET)
+            proj, coll = get_project_collection(req.GET)
             cls.sign_check(user, proj)
             return JsonResponse({
                 "count": cls.get_unsigned(proj, coll).count()
             })
         elif req.method == "POST":
-            proj, coll = cls.get_objects(req.POST)
+            proj, coll = get_project_collection(req.POST)
             cls.sign_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
@@ -456,3 +455,9 @@ class NotebookView(ScreenxView):
     def preview_xlsx(req, file, sheet=None):
         fobj = models.RecordFile.objects.get(pk=file)
         return JsonResponse(preview_xlsx(fobj, sheet))
+
+    def search(req):
+        proj, col = get_project_collection(req.GET)
+        return JsonResponse({
+            "result": search(proj, req.GET.get("q"), col)
+        })

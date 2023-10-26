@@ -10,6 +10,8 @@ from django_utils.middleware import get_current_user
 
 from screenx.models import ScreenxModel, Project, ProjectRole
 
+from .utils import html_text
+
 
 User = get_user_model()
 
@@ -98,6 +100,7 @@ class RecordVersion(ScreenxModel):
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
     label = models.CharField(max_length=255)
     text = models.TextField(default="", blank=True)
+    plaintext = models.TextField(default="", blank=True)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(null=True)
@@ -113,6 +116,8 @@ class RecordVersion(ScreenxModel):
     def save(self, *args, **kwargs):
         if self.concept:
             self.latest = False
+        else:
+            self.plaintext = f"{self.label} {html_text(self.text)}"
         super().save(*args, **kwargs)
         if self.latest and not self.concept:
             RecordVersion.objects.filter(
