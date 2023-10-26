@@ -22,9 +22,9 @@
                 </div>
             </div>
 
-            <div class="sx-container">
+            <div>
                 <template  v-if="projects">
-                    <q-card class="q-mt-lg">
+                    <q-card class="sx-container q-mt-lg">
                         <q-list class="q-px-sm">
                             <q-item v-for="p in projects" class="project-notebook">
                                 <div class="q-py-xs flex items-center full-width justify-between grid-gap-05">
@@ -70,6 +70,7 @@
                         </q-list>
                     </q-card>
                 </template>
+                
                 <lab-notebook v-bind="$attrs" v-else></lab-notebook>
             </div>
         </template>

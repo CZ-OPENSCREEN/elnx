@@ -1,6 +1,52 @@
 <template>
-    <div class="notebook q-my-md">
-        <div>
+    <div class="q-pa-md grid-gap-15 d-grid grid-md-col-5">
+        <div style="border: solid var(--sx-dark-gray) 2px; min-width: 350px">
+            <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
+                <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                    <i class="far fa-copy"></i>
+                    Collections
+                    <div class="sx-count fs-08">{{ collections.length }}</div>
+                </div>
+                
+                <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-sm fw-600">
+                    <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
+                    <span class="fs-07">Collection</span>
+                    <q-tooltip>Add collection</q-tooltip>
+                </q-btn>                
+            </div>
+            
+            <q-list class="fs-08">
+                <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
+                    <q-item-section>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="flex q-mb-xs grid-gap-025 fw-600">
+                                    <i class="fal fa-copy"></i>
+                                    {{c.name}}
+                                </div>
+                                <div class="flex items-center grid-gap-025">
+                                    <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
+                                        Created: {{ new Date(c.created).toDateString() }}
+                                    </q-chip>
+                                    <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
+                                        <q-tooltip>Last edit</q-tooltip>
+                                        <i class="fas fa-edit q-mr-xs"></i>
+                                        {{ new Date(c.summary.edited).toDateString() }}
+                                    </q-chip>
+                                </div>
+                            </div>
+                            <div class="sx-count">
+                                <q-tooltip>Number of records</q-tooltip>
+                                <i class="far fa-bars q-mr-xs"></i>
+                                {{ c.summary ? c.summary.record_count : 0}}
+                            </div>
+                        </div>
+                    </q-item-section>
+                </q-item>
+            </q-list>
+        </div>
+
+        <div class="grid-md-col-span-4">
             <template v-if="collection">
                 <h4 class="q-my-none fs-15 fw-500">
                     <i class="far fa-copy q-mr-sm"></i>
@@ -16,7 +62,7 @@
             </template>
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
-            <div class="grid-md-col-3 grid-gap-15 q-mt-sm" :class="{'d-grid': !collection}">
+            <div class="grid-gap-15 q-mt-sm">
                 <div class="grid-md-col-span-2">
                     <div class="q-py-xs q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
                         <div class="fw-400 text-sx-white fs-12 q-pr-sm">
@@ -55,57 +101,10 @@
 
                 </div>
                 
-                <div v-if="!collection">
-                    <div style="border: solid var(--sx-dark-gray) 2px;">
-                        <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
-                            <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                                <i class="far fa-copy"></i>
-                                Collections
-                                <div class="sx-count fs-08">{{ collections.length }}</div>
-                            </div>
-                            
-                            <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-sm fw-600">
-                                <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
-                                <span class="fs-07">Collection</span>
-                                <q-tooltip>Add collection</q-tooltip>
-                            </q-btn>                
-                        </div>
-                        
-                        <q-list class="fs-08">
-                            <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
-                                <q-item-section>
-                                    <div class="flex justify-between items-center">
-                                        <div>
-                                            <div class="flex q-mb-xs grid-gap-025 fw-600">
-                                                <i class="fal fa-copy"></i>
-                                                {{c.name}}
-                                            </div>
-                                            <div class="flex items-center grid-gap-025">
-                                                <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
-                                                    Created: {{ new Date(c.created).toDateString() }}
-                                                </q-chip>
-                                                <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
-                                                    <q-tooltip>Last edit</q-tooltip>
-                                                    <i class="fas fa-edit q-mr-xs"></i>
-                                                    {{ new Date(c.summary.edited).toDateString() }}
-                                                </q-chip>
-                                            </div>
-                                        </div>
-                                        <div class="sx-count">
-                                            <q-tooltip>Number of records</q-tooltip>
-                                            <i class="far fa-bars q-mr-xs"></i>
-                                            {{ c.summary ? c.summary.record_count : 0}}
-                                        </div>
-                                    </div>
-                                </q-item-section>
-                            </q-item>
-                        </q-list>
-                    </div>
+                <div>
                 </div>
             </div>
-        </div>
-        
-        <div class="flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
+        <div class="full-width flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
             <div class="flex">
                 <div class="sx-title fs-1 grid-gap-05 fw-600">
                     <i class="fas fa-bars"></i>
@@ -141,7 +140,7 @@
             </q-card>
         </q-dialog>
         
-        <q-timeline id="timeline" color="accent" class="q-mt-lg q-px-md">
+        <q-timeline id="timeline" color="accent" class="q-mt-lg q-px-md full-width">
 
             <q-timeline-entry
                 v-for="e in entries"
@@ -163,6 +162,8 @@
                 </record-component>
             </q-timeline-entry>
         </q-timeline>
+    </div>
+        
     </div>
 </template>
 
@@ -227,9 +228,9 @@
                     fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                     fd.set("name", name);
                     fd.set("project", project.value.pk);
-                    /*if(collection.value){
+                    if(collection.value){
                         fd.set("parent", collection.value.pk);
-                    }*/
+                    }
                     const res = (await axios.post(
                         await urls("notebook:add-collection"),
                         fd
