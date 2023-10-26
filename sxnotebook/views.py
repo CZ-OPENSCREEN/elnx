@@ -161,10 +161,11 @@ class NotebookView(ScreenxView):
         col = None
         if collection:
             col = models.Collection.objects.get(pk=collection)
-        c_rv = c_rec = None
+        # c_rv = c_rec = None
+        c_rv = None
         try:
             c_rv = self._get_concept(proj, col)
-            c_rec = c_rv.record
+            # c_rec = c_rv.record
         except models.RecordVersion.DoesNotExist:
             pass
         concept = bool(req.POST.get("concept"))
@@ -172,7 +173,7 @@ class NotebookView(ScreenxView):
         if form.is_valid():
             files = set(req.POST.getlist("file"))
             try:
-                obj = form.save(proj, col, files, req.user, c_rec)
+                obj = form.save(proj, col, files, req.user, c_rv)
             except MissingFile:
                 return JsonResponse({
                     "status": False,

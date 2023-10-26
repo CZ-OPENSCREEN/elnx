@@ -246,7 +246,6 @@
             function recRevised(rec){
                 for(let i=0; i < entries.value.length; i++){
                     const e = entries.value[i];
-                    console.log(e);
                     if(e.pk == rec.pk){
                         entries.value[i] = rec;
                         break;
