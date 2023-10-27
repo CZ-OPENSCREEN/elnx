@@ -1,29 +1,29 @@
 <template>
     <screenx-template>
         <template #page>
-            <div class="bg-sx-light-gray" style="border-bottom: solid var(--sx-light-black) 2px;">
-                <div class="sx-container q-py-sm">
-                    <div class="sx-top q-py-sm">
-                        <div v-if="projects" class="sx-title fw-500 fs-12">
-                            <i class="fas fa-book q-mr-sm"></i>
-                            <div>Lab notebook</div>
-                        </div>
-                        
-                        <div class="flex grid-gap-01 sx-title fw-500 fs-12" v-else>
-                            <i class="fas fa-book q-mr-sm"></i>
-                            <a :href="notebookUrl">Lab notebook</a>
-                        </div>
+            <template  v-if="projects">
+                <div class="bg-sx-light-gray" style="border-bottom: solid var(--sx-light-black) 2px;">
+                    <div class="sx-container q-py-sm">
+                        <div class="sx-top q-py-sm">
+                            <div v-if="projects" class="sx-title fw-500 fs-12">
+                                <i class="fas fa-book q-mr-sm"></i>
+                                <div>Lab notebook</div>
+                            </div>
+                            
+                            <div class="flex grid-gap-01 sx-title fw-500 fs-12" v-else>
+                                <i class="fas fa-book q-mr-sm"></i>
+                                <a :href="notebookUrl">Lab notebook</a>
+                            </div>
 
-                        <div v-if="projects" class="fs-12 fw-500 text-sx-white bg-sx-black rounded-borders q-px-md">
-                            <q-tooltip>Number of projects</q-tooltip>
-                            {{ projects.length }}
+                            <div v-if="projects" class="fs-12 fw-500 text-sx-white bg-sx-black rounded-borders q-px-md">
+                                <q-tooltip>Number of projects</q-tooltip>
+                                {{ projects.length }}
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div>
-                <template  v-if="projects">
+                <div>
                     <q-card class="sx-container q-mt-lg">
                         <q-list class="q-px-sm">
                             <q-item v-for="p in projects" class="project-notebook">
@@ -69,10 +69,10 @@
                             </q-item>
                         </q-list>
                     </q-card>
-                </template>
-                
-                <lab-notebook v-bind="$attrs" v-else></lab-notebook>
-            </div>
+                </div>
+            </template>
+
+            <lab-notebook v-bind="$attrs" v-else></lab-notebook>
         </template>
     </screenx-template>
 </template>

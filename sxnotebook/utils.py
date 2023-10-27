@@ -2,11 +2,11 @@ from PIL import Image, ImageOps
 import cairosvg
 import openpyxl
 import re
+import io
+import html2text
+
 # import io
 # from collections import defaultdict
-# import base64
-
-from django.http import Http404
 
 from xlsx2html.core import (
     render_table, get_cell_id, get_styles_from_cell, images_to_data
@@ -18,21 +18,21 @@ from xlsx2html.format import format_cell
 # from spire.xls import Workbook
 # from spire.xls.common import Stream
 
-from . import models
-
 
 def create_thumbnails(file):
     ftype, fsubtype = file.type.split("/")
     f = file.file
     if ftype == "image":
+        print("nig")
         if fsubtype == "svg+xml":
             f.seek(0)
             bs = f.read()
-            # re.findall("""href=(["']).*$1""")
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
                 tn = cairosvg.svg2png(bytestring=bs, output_width=w)
-                with open(f"{f.path}_{n}", "wb") as w:
-                    w.write(tn)
+                img = Image.open(io.BytesIO(tn))
+                img.save(f"{f.path}_{n}", "PNG", optimize=True)
+                # with open(f"{f.path}_{n}", "wb") as w:
+                #     w.write(tn)
         else:
             f.seek(0)
             img = Image.open(f)
@@ -48,7 +48,7 @@ def create_thumbnails(file):
                         ),
                         Image.ANTIALIAS
                     )
-                    tn_img.save(f"{f.path}_{n}", "PNG")
+                    tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
 
 
 def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", charts=None):
@@ -196,39 +196,17 @@ def extract_uuids(text):
     return res
 
 
-def get_project_collection(kwargs):
-    try:
-        proj = models.Project.objects.get(pk=kwargs["project"])
-        collection = None
-        if "collection" in kwargs:
-            collection = models.Collection.objects.get(
-                pk=kwargs["collection"], project=proj
-            )
-        elif "collection-slug" in kwargs:
-            collection = models.Collection.objects.get(
-                slug=kwargs["collection-slug"], project=proj
-            )
-        return proj, collection
-    except (models.Project.DoesNotExist, models.Collection.DoesNotExist):
-        raise Http404
-
-
-def is_project_supervisor(user, project):
-    return models.ProjectRole.objects.filter(
-        project=project, role=models.ProjectRole.Roles.supervisor, user=user
-    ).count() > 0
-
-
-def clean_files(ids):
-    """Check files from list, if they have no reference, delete them"""
-    to_del = set()
-    rv2f = models.RecordVersion.files.through
-    for d in ids:
-        if rv2f.objects.filter(recordfile__pk=d).count() == 0:
-            to_del.add(d)
-    if to_del:
-        print(f"DELETED {to_del}")
-        models.RecordFile.objects.filter(pk__in=to_del).delete()
+def html_text(html):
+    h2t = html2text.HTML2Text()
+    ignore = [
+        "links", "mailto_links", "anchors", "images", "emphasis", "tables"
+    ]
+    for i in ignore:
+        setattr(h2t, f"ignore_{i}", True)
+    h2t.body_width = 0
+    h2t.mark_code = False
+    h2t.single_line_break = True
+    return h2t.handle(html)
 
 
 #  FAILED attempt to render charts
@@ -244,7 +222,6 @@ def clean_files(ids):
 #     chart_image = ch.SaveToImage()
 #     image_stream = Stream()
 #     chart_image.Save(image_stream, chart_image.RawFormat.get_Png())
-#     # res = base64.b64encode(image_stream.ToArray()).decode("utf-8")
 #     charts[(ch.LeftColumn, ch.TopRow)].append({
 #         "col": ch.LeftColumn,
 #         "row": ch.TopRow,

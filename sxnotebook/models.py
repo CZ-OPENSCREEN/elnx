@@ -7,18 +7,22 @@ from django.utils import timezone
 
 from ModelTracker.Tracker import ModelTracker
 from django_utils.middleware import get_current_user
+from mptt.models import MPTTModel, TreeForeignKey
 
 from screenx.models import ScreenxModel, Project, ProjectRole
+
+from .utils import html_text
 
 
 User = get_user_model()
 
 
-class Collection(ScreenxModel, ModelTracker):
+class Collection(ScreenxModel, MPTTModel):
     name = models.CharField(max_length=255)
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
-    parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
+    # parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
+    parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True, null=True)
 
     @property
@@ -98,6 +102,7 @@ class RecordVersion(ScreenxModel):
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
     label = models.CharField(max_length=255)
     text = models.TextField(default="", blank=True)
+    plaintext = models.TextField(default="", blank=True)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(null=True)
@@ -113,6 +118,8 @@ class RecordVersion(ScreenxModel):
     def save(self, *args, **kwargs):
         if self.concept:
             self.latest = False
+        else:
+            self.plaintext = f"{self.label} {html_text(self.text)}"
         super().save(*args, **kwargs)
         if self.latest and not self.concept:
             RecordVersion.objects.filter(

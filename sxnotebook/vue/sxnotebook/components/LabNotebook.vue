@@ -1,4 +1,26 @@
 <template>
+    <div class="bg-sx-light-gray " style="border-bottom: solid var(--sx-light-black) 2px;">
+        <div class="flex q-py-sm q-px-lg justify-between items-center">
+            <div class="flex items-center fw-500 fs-1 grid-gap-05">
+                <div class="flex grid-gap-01">
+                    <i class="fas fa-book q-mr-sm"></i>
+                    <a :href="notebookUrl">Lab notebook</a>
+                </div>
+                <i class="text-sx-dark-green fas fa-chevron-right"></i>
+                <div>
+                    <a :href="projectUrl">{{ project.name }}</a>
+                </div>
+
+                <template v-if="collection">
+                    <i class="text-sx-dark-green fas fa-chevron-right"></i>
+                    <div>
+                        {{ collection.name }}
+                    </div>
+                </template>
+            </div>
+            <notebook-search :project="project" :collection="collection"></notebook-search>
+        </div>
+    </div>
     <div class="q-pa-md grid-gap-15 d-grid grid-md-col-5">
         <div style="border: solid var(--sx-dark-gray) 2px; min-width: 350px">
             <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
@@ -52,14 +74,13 @@
                     <i class="far fa-copy q-mr-sm"></i>
                     {{ collection.name }}
                 </h4>
-                <a :href="projectUrl" class="q-my-sm fs-11 fw-400">Project: {{project.name}}</a>
+                <a :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{project.name}}</a>
             </template>
 
-            <template v-else>
-                <h4 class="q-my-none fs-15 fw-500">
+                <h4 v-else class="q-my-none fs-15 fw-500">
                     Project: {{project.name}}
                 </h4>
-            </template>
+            
             <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
             
             <div class="grid-gap-15 q-mt-sm">
@@ -193,12 +214,13 @@
     import {Dialog, Cookies, Notify} from "quasar";
     import {hasKey, keySort, urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordForm from "./RecordForm"
-    import RecordComponent from "./RecordComponent"
+    import RecordForm from "./RecordForm";
+    import RecordComponent from "./RecordComponent";
+    import NotebookSearch from "./NotebookSearch";
 
     export default {
         components: {
-            RecordForm, RecordComponent, DialogHeader
+            RecordForm, RecordComponent, DialogHeader, NotebookSearch
         },
         props: [
             "initRecords", "project", "collection", "collections",
@@ -211,6 +233,11 @@
             const projectUrl = ref("");
             urls("notebook:project", [project.value.pk]).then(purl=>{
                     projectUrl.value = purl;
+            });
+
+            const notebookUrl = ref("");
+            urls("notebook:notebook").then((nurl)=>{
+                    notebookUrl.value = nurl;
             });
             
             function addCollection(){
@@ -342,7 +369,7 @@
             }
             
             return {
-                entries, addRecord, addCollection, recRevised, recAdded, projectUrl,
+                entries, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept
             }
         },
