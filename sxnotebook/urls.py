@@ -1,4 +1,4 @@
-from django_utils.urls import path
+from django_utils.urls import path, re_path
 
 from . import views
 
@@ -53,5 +53,13 @@ urlpatterns = [
     path(
         "search", views.NotebookView.search,
         name="search"
+    ),
+    path(
+        "get-child-collections/<int:collection>", views.NotebookView.get_child_collections,
+        name="get-child-collections"
+    ),
+    re_path(
+        r"get-records/(?P<project>\d+)(?:/(?P<collection>\d+))?", views.NotebookView.get_records,
+        name="get-records"
     )
 ]

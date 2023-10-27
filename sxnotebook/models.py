@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 
-from ModelTracker.Tracker import ModelTracker
+# from ModelTracker.Tracker import ModelTracker
 from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 
@@ -31,6 +31,9 @@ class Collection(ScreenxModel, MPTTModel):
             f"notebook:collection{'-slug' if self.slug else ''}",
             args=[self.project_id, self.slug or self.pk]
         )
+
+    def __str__(self):
+        return f"Collection: {self.name}"
 
 
 class RecordManager(models.Manager):

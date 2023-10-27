@@ -90,6 +90,9 @@ class CollectionSerializer(ScreenXSerializer):
 
     url = serializers.CharField()
     summary = serializers.SerializerMethodField()
+    is_root_node = serializers.BooleanField()
+    is_leaf_node = serializers.BooleanField()
+    parent_id = serializers.IntegerField()
 
     def get_summary(self, obj):
         records = models.RecordVersion.objects.filter(
