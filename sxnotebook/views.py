@@ -48,7 +48,7 @@ class NotebookView(ScreenxView):
                 ret["collectionNodes"] = collections
 
                 # ret["collection"] = CollectionSerializer(collection).data if collection else None
-                ret["collection"] = collection.pk if collection else None
+                ret["collectionId"] = collection.pk if collection else None
 
                 records = models.Record.objects.filter(
                     project=proj,
@@ -58,9 +58,9 @@ class NotebookView(ScreenxView):
                 if collection is not None:
                     records = records.filter(collection=collection)
 
-                ret["initRecords"] = RecordSerializer(
-                    records, include=["latest", "has_concept"], many=True
-                ).data
+                # ret["initRecords"] = RecordSerializer(
+                #     records, include=["latest", "has_concept"], many=True
+                # ).data
 
                 signed = models.RecordVersion.objects.filter(
                     record__in=records, signed_time__isnull=False

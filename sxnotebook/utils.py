@@ -21,7 +21,7 @@ from xlsx2html.format import format_cell
 
 COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node",
-    "parent_id", "name", "slug", "created" "summary"
+    "parent_id", "name", "slug", "created", "summary"
 ]
 
 

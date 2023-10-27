@@ -24,54 +24,83 @@
             </div>
         </div>
         <div class="q-pa-md grid-gap-15 d-grid grid-md-col-5">
-            <div style="border: solid var(--sx-dark-gray) 2px; min-width: 350px">
-                <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
-                    <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                        <i class="far fa-copy"></i>
-                        Collections
-                        <div class="sx-count fs-08">{{ collections.length }}</div>
+            <div>
+                
+                <div style="border: solid var(--sx-dark-gray) 2px; min-width: 350px">
+                    <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
+                        <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                            <i class="far fa-copy"></i>
+                            Collections
+                            <div class="sx-count fs-08">{{ collections.length }}</div>
+                        </div>
+                        
+                        <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-sm fw-600">
+                            <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
+                            <span class="fs-07">Collection</span>
+                            <q-tooltip>Add collection</q-tooltip>
+                        </q-btn>                
                     </div>
                     
-                    <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-sm fw-600">
-                        <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
-                        <span class="fs-07">Collection</span>
-                        <q-tooltip>Add collection</q-tooltip>
-                    </q-btn>                
-                </div>
-                
-                <!-- <q-list class="fs-08">
-                    <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
-                        <q-item-section>
-                            <div class="flex justify-between items-center">
+                    <!-- <q-list class="fs-08">
+                        <q-item :key="c.pk" v-for="c in collections" tag="a" :href="c.url" class="flex items-center grid-gap-05 fw-500 collection">
+                            <q-item-section>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <div class="flex q-mb-xs grid-gap-025 fw-600">
+                                            <i class="fal fa-copy"></i>
+                                            {{c.name}}
+                                        </div>
+                                        <div class="flex items-center grid-gap-025">
+                                            <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
+                                                Created: {{ new Date(c.created).toDateString() }}
+                                            </q-chip>
+                                            <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
+                                                <q-tooltip>Last edit</q-tooltip>
+                                                <i class="fas fa-edit q-mr-xs"></i>
+                                                {{ new Date(c.summary.edited).toDateString() }}
+                                            </q-chip>
+                                        </div>
+                                    </div>
+                                    <div class="sx-count">
+                                        <q-tooltip>Number of records</q-tooltip>
+                                        <i class="far fa-bars q-mr-xs"></i>
+                                        {{ c.summary ? c.summary.record_count : 0}}
+                                    </div>
+                                </div>
+                            </q-item-section>
+                        </q-item>
+                    </q-list> -->
+                    <q-tree
+                        :nodes="collectionTree" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
+                        @lazy-load="getChildren" v-model:selected="selected" ref="treeRef"
+                    >
+                        <template #default-header="{node}">
+                            <div class="flex justify-between items-center full-width">
                                 <div>
                                     <div class="flex q-mb-xs grid-gap-025 fw-600">
                                         <i class="fal fa-copy"></i>
-                                        {{c.name}}
+                                        {{node.name}}
                                     </div>
                                     <div class="flex items-center grid-gap-025">
                                         <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
-                                            Created: {{ new Date(c.created).toDateString() }}
+                                            Created: {{ new Date(node.created).toDateString() }}
                                         </q-chip>
-                                        <q-chip v-if="c.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
+                                        <q-chip v-if="node.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
                                             <q-tooltip>Last edit</q-tooltip>
                                             <i class="fas fa-edit q-mr-xs"></i>
-                                            {{ new Date(c.summary.edited).toDateString() }}
+                                            {{ new Date(node.summary.edited).toDateString() }}
                                         </q-chip>
                                     </div>
                                 </div>
-                                <div class="sx-count">
+                                <div class="sx-count q-ml-lg">
                                     <q-tooltip>Number of records</q-tooltip>
                                     <i class="far fa-bars q-mr-xs"></i>
-                                    {{ c.summary ? c.summary.record_count : 0}}
+                                    {{ node.summary ? node.summary.record_count : 0}}
                                 </div>
                             </div>
-                        </q-item-section>
-                    </q-item>
-                </q-list> -->
-                <q-tree
-                    :nodes="collectionTree" node-key="id" label-key="name"
-                    @lazy-load="getChildren" v-model:selected="selected" ref="treeRef"
-                ></q-tree>
+                        </template>
+                    </q-tree>
+                </div>
             </div>
 
             <div class="grid-md-col-span-4">
@@ -229,11 +258,11 @@
             RecordForm, RecordComponent, DialogHeader, NotebookSearch
         },
         props: [
-            "initRecords", "project", "collectionId", "collections",
+            "project", "collectionId", "collections",
             "form", "supervisor", "hasConcept", "collectionNodes"
         ],
         setup(props){
-            const {initRecords, project, collectionId, hasConcept, collectionNodes} = toRefs(props);
+            const {project, collectionId, hasConcept, collectionNodes} = toRefs(props);
             const lhasConcept = ref(hasConcept.value);
 
             const projectUrl = ref("");
@@ -262,7 +291,7 @@
                     fd.set("name", name);
                     fd.set("project", project.value.pk);
                     if(collection.value){
-                        fd.set("parent", collection.value.pk);
+                        fd.set("parent", collection.value.id);
                     }
                     const res = (await axios.post(
                         await urls("notebook:add-collection"),
@@ -274,7 +303,8 @@
                 });
             }
 
-            const entries = ref([...initRecords.value]);
+            // const entries = ref([...initRecords.value]);
+            const entries = ref([]);
             const addRecord = ref(false);
 
             function recRevised(rec){
@@ -379,6 +409,7 @@
             const tree = [];
             const collectionMap = {};
             const coll2children = new DefaultDict(Array);
+            const nodesExpanded = ref([]);
             for(const c of collectionNodes.value){
                 collectionMap[c.id] = c;
                 if(c.is_root_node){
@@ -392,6 +423,7 @@
 
             function addChildren(n){
                 if(hasKey(coll2children, n.id)){
+                    nodesExpanded.value.push(n.id);
                     n.children = [];
                     for(const child_id of coll2children[n.id]){
                         const child = collectionMap[child_id];
@@ -412,6 +444,9 @@
 
             async function getChildren({done, key}){
                 const res = (await axios.get(await urls("notebook:get-child-collections", [key]))).data;
+                for(const c of res.collections){
+                    collectionMap[c.id] = c;
+                }
                 return done(res.collections);
             }
 
@@ -422,29 +457,29 @@
             }
 
             async function getRecords(){
-                const args = [project.value.id];
+                const args = {project: project.value.id};
                 if(collection.value){
-                    args.push(collection.value.id)
+                    args.collection = collection.value.id;
                 }
-                const res = await axios.get(await urls("notebook:get-records", [], {project: 1}));
-                console.log(res.data.results);
+                const res = await axios.get(await urls("notebook:get-records", [], args));
+                return res.data.results;
             }
 
-            getRecords();
+            getRecords().then(recs=>{
+                entries.value = recs;
+            });
             const selected = ref(null);
             const treeRef = ref(null);
-            watch(selected, function(){
-                if(selected.value){
-                    const node = treeRef.value.getNodeByKey(selected.value);
-                    console.log(node);
-                    window.location = node.url;
-                }
+            watch(selected, async function(){
+                collection.value = selected.value ? treeRef.value.getNodeByKey(selected.value) : null;
+                entries.value = await getRecords();
+                window.history.pushState({}, null, collection.value ? collection.value.url : await urls("notebook:project", [project.value.id]));
             });
 
             return {
                 entries, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, collectionTree, getChildren,
-                collection, selected, treeRef
+                collection, selected, treeRef, nodesExpanded
             }
         },
     }
