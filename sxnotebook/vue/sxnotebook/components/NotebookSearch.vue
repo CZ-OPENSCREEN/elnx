@@ -1,11 +1,30 @@
 <template>
     <div>
-        <q-input label="ELN search" dense rounded outlined @keydown.enter="search" v-model="model">
+        <q-input
+            v-model="model" class="search" dense @focus="focus"
+            label="ELN search" rounded outlined @update:model-value="autocomplete"
+            :loading="loading" @keydown.enter="enter" @keydown.up="move($event, -1)" @keydown.down="move($event, 1)"
+        >
             <template #append>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
+            <q-menu no-focus no-parent-event v-model="autocompleteMenu" fit id="results-menu">
+                <q-list>
+                    <q-item
+                        v-for="r in results" clickable
+                        manual-focus 
+                        @mouseenter="focusedMouse.add(r)" @mouseleave="focusedMouse.delete(r)"
+                        :focused="focusedAll.has(r)"
+                    >
+                        <q-item-section>
+                            <q-item-label overline>{{r.label}}</q-item-label>
+                            <q-item-label v-html="hl(r.matches[0], r.query)"></q-item-label>
+                        </q-item-section>
+                    </q-item>
+                </q-list>
+            </q-menu>
         </q-input>
-        <q-dialog :model-value="results!==null" @hide="results=null" full-height full-width>
+        <q-dialog no-refocus v-model="dialog" @hide="results=null" full-height full-width>
             <q-card>
                 <dialog-header>Search results</dialog-header>
                 <q-card-section>
@@ -33,14 +52,20 @@
 </template>
 
 <style>
-    #search-results-timeline .highlight{
+    #search-results-timeline .highlight, #results-menu .highlight{
         background-color: yellow;
     }
 </style>
 
+<style scoped>
+    .search{
+        min-width: 300px;
+    }
+</style>
+
 <script>
-    import {ref, toRefs} from "vue";
-    import {Notify} from "quasar";
+    import {ref, toRefs, nextTick, computed} from "vue";
+    import {Notify, debounce} from "quasar";
     import axios from "axios";
     import {urls, highlight} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
@@ -51,10 +76,15 @@
         setup(props){
             const {project, collection} = toRefs(props);
             const model = ref("");
-            const results = ref(null);
+            const results = ref([]);
+            const loading = ref(false);
+            const dialog = ref(false);
+            const select = ref(null);
+            const searchVal = ref('');
+            const autocompleteMenu = ref(false);
 
-            async function search(){
-                const val = model.value;
+            async function search(val){
+                loading.value = true;
                 if(val && val.length > 1){
                     const res = (await axios(
                         await urls("notebook:search"), {
@@ -65,8 +95,38 @@
                             }
                         }
                     )).data.result;
-                    if(res.length){
-                        results.value = res;
+                    results.value = res;
+                }
+                loading.value = false;
+            }
+
+            async function autocomplete(val){
+                if(val.length > 1){
+                    await search(val);
+                    if(results.value.length > 0){
+                        autocompleteMenu.value = true;
+                    }
+                }
+                else{
+                    results.value = [];
+                }
+            }
+
+            function hl(m, query){
+                return highlight(m, query);
+            }
+
+            async function enter(){
+                if(focusedIdx.value != null){
+                    Notify.create({
+                        message: "Go to record or whatever",
+                        type: "info",
+                    });
+                }
+                else{
+                    await search(model.value);
+                    if(results.value.length){
+                        dialog.value = true;
                     }
                     else{
                         Notify.create({
@@ -77,12 +137,40 @@
                 }
             }
 
-            function hl(m, query){
-                return highlight(m, query);
+            function focus(){
+                autocomplete(model.value);
+            }
+
+            const focusedIdx = ref(null);
+            const focusedMouse = ref(new Set());
+            const focusedAll = computed(function(){
+                const res = new Set([...focusedMouse.value, ]);
+                if(focusedIdx.value !== null && focusedIdx.value < results.value.length){
+                    res.add(results.value[focusedIdx.value]);
+                }
+                return res;
+            });
+
+
+            function move(evt, d){
+                if(results.value.length){
+                    evt.preventDefault();
+                    if(focusedIdx.value === null){
+                        focusedIdx.value = d == 1 ? 0 : results.value.length - 1;
+                    }
+                    else{
+                        let nv = focusedIdx.value + d;
+                        if(nv < 0 || nv >= results.value.length){
+                            nv = null
+                        }
+                        focusedIdx.value = nv;
+                    }
+                }
             }
 
             return {
-                model, search, results, hl
+                model, search, results, hl, loading, dialog, enter, select, focus,  // blur, // , autocomplete
+                autocomplete: debounce(autocomplete), autocompleteMenu, focusedMouse, focusedAll, move
             }
         }
     }

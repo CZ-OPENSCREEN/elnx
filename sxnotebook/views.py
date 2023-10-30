@@ -11,8 +11,6 @@ from django.http import (
 from django.urls import reverse
 from django.core.files import File
 from django.core.exceptions import PermissionDenied
-from django.utils import timezone
-from django.contrib.messages import success, warning
 
 from screenx.base import ScreenxView
 from screenx.models import Project, ProjectRole
@@ -25,8 +23,8 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import create_thumbnails, preview_xlsx
-from .utils_db import clean_files, is_project_supervisor, get_project_collection, search
+from .utils import create_thumbnails, preview_xlsx, COLLECTION_FILEDS
+from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
 
@@ -40,9 +38,17 @@ class NotebookView(ScreenxView):
         rma = self.request.resolver_match.kwargs
         if "project" in rma:
             try:
-                proj, collection = get_project_collection(rma)
+                proj, collection = dbutils.get_project_collection(rma)
 
-                ret["collection"] = CollectionSerializer(collection).data if collection else None
+                collections = CollectionSerializer(
+                    dbutils.get_collections(proj, collection), many=True,
+                    allowed=COLLECTION_FILEDS
+                ).data
+
+                ret["collectionNodes"] = collections
+
+                # ret["collection"] = CollectionSerializer(collection).data if collection else None
+                ret["collectionId"] = collection.pk if collection else None
 
                 records = models.Record.objects.filter(
                     project=proj,
@@ -52,9 +58,9 @@ class NotebookView(ScreenxView):
                 if collection is not None:
                     records = records.filter(collection=collection)
 
-                ret["initRecords"] = RecordSerializer(
-                    records, include=["latest", "has_concept"], many=True
-                ).data
+                # ret["initRecords"] = RecordSerializer(
+                #     records, include=["latest", "has_concept"], many=True
+                # ).data
 
                 signed = models.RecordVersion.objects.filter(
                     record__in=records, signed_time__isnull=False
@@ -74,7 +80,7 @@ class NotebookView(ScreenxView):
                     if len(ret["initRecords"]) else None
                 )
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
-                ret["supervisor"] = is_project_supervisor(self.request.user, proj)
+                ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
                 try:
                     self._get_concept(proj, collection)
                     ret["hasConcept"] = True
@@ -124,7 +130,7 @@ class NotebookView(ScreenxView):
             fobjs = models.RecordFile.objects.filter(id__in=files)
         rv.files.set(fobjs)
         deleted = old_files - set(files)
-        clean_files(deleted)
+        dbutils.clean_files(deleted)
 
     def _get_concept(self, project, collection):
         return models.RecordVersion.objects.select_related("record").get(
@@ -141,14 +147,14 @@ class NotebookView(ScreenxView):
                 )
                 # rv.delete()
             else:
-                proj, col = get_project_collection(kwargs)
+                proj, col = dbutils.get_project_collection(kwargs)
                 rv = self._get_concept(proj, col)
                 rec = rv.record
             files = set(rv.files.all().values_list("pk", flat=True))
             rv.delete()
             if rec:
                 rec.delete()
-            clean_files(files)
+            dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
             pass
         return JsonResponse({
@@ -400,49 +406,32 @@ class NotebookView(ScreenxView):
     def sign(cls, req):
         user = req.user
         if req.method == "GET":
-            proj, coll = get_project_collection(req.GET)
+            proj, coll = dbutils.get_project_collection(req.GET)
             cls.sign_check(user, proj)
             return JsonResponse({
                 "count": cls.get_unsigned(proj, coll).count()
             })
         elif req.method == "POST":
-            proj, coll = get_project_collection(req.POST)
+            proj, coll = dbutils.get_project_collection(req.POST)
             cls.sign_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
-                if recid < 0:
-                    recs = cls.get_unsigned(proj, coll)
-                    count = recs.count()
-                    if count > 0:
-                        recs.update(signed_time=timezone.now(), signed_by=req.user)
-                        success(req, f"Signed {count} record(s)")
-                    else:
-                        warning(req, "Nothing to sign")
-                    return JsonResponse({"status": True, "reload": True})
-
-                else:
-                    try:
-                        rec = models.RecordVersion.objects.get(latest=True, record_id=recid)
-                        rec.signed_time = timezone.now()
-                        rec.signed_by = req.user
-                        rec.save()
-                        return JsonResponse({
-                            "status": True,
-                            "object": RecordVersionSerialzier(
-                                rec, include=["files", "signed_by"]
-                            ).data
-                        })
-
-                    except models.RecordVersion.DoesNotExist:
-                        return HttpResponseBadRequest()
-            except ValueError:
+                res = dbutils.sign_records(proj, coll, req, recid)
+                return JsonResponse({
+                    "status": True,
+                    "reload": res is True,
+                    "object": RecordVersionSerialzier(
+                        res, include=["files", "signed_by"]
+                    ).data if isinstance(res, models.RecordVersion) else None
+                })
+            except Exception:
                 return HttpResponseBadRequest()
         else:
             return HttpResponseNotAllowed()
 
     @classmethod
     def sign_check(cls, user, project):
-        if not is_project_supervisor(user, project):
+        if not dbutils.is_project_supervisor(user, project):
             raise PermissionDenied()
 
     @classmethod
@@ -457,7 +446,38 @@ class NotebookView(ScreenxView):
         return JsonResponse(preview_xlsx(fobj, sheet))
 
     def search(req):
-        proj, col = get_project_collection(req.GET)
+        proj, col = dbutils.get_project_collection(req.GET)
         return JsonResponse({
-            "result": search(proj, req.GET.get("q"), col)
+            "result": dbutils.search(proj, req.GET.get("q"), col)
+        })
+
+    def get_child_collections(req, collection):
+        try:
+            return JsonResponse({
+                "collections": CollectionSerializer(
+                    models.Collection.objects.filter(parent_id=collection),
+                    many=True, allowed=COLLECTION_FILEDS
+                ).data
+            })
+        except Exception:
+            return HttpResponseBadRequest()
+
+    def get_records(self, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs)
+        fltr = {
+            "project": proj,
+            "concept": False
+        }
+        if col:
+            fltr["collection"] = col
+
+        records = models.Record.objects.filter(**fltr).order_by("-created")
+
+        # if collection is not None:
+        #     records = records.filter(collection=collection)
+
+        return JsonResponse({
+            "results": RecordSerializer(
+                records, include=["latest", "has_concept"], many=True
+            ).data
         })

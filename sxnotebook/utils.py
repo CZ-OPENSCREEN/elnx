@@ -19,11 +19,16 @@ from xlsx2html.format import format_cell
 # from spire.xls.common import Stream
 
 
+COLLECTION_FILEDS = [
+    "id", "url", "is_root_node", "is_leaf_node",
+    "parent_id", "name", "slug", "created", "summary"
+]
+
+
 def create_thumbnails(file):
     ftype, fsubtype = file.type.split("/")
     f = file.file
     if ftype == "image":
-        print("nig")
         if fsubtype == "svg+xml":
             f.seek(0)
             bs = f.read()

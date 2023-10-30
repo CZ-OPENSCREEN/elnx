@@ -3,6 +3,10 @@ import re
 
 from django.http import Http404
 from django.db.models import Q
+from django.utils import timezone
+from django.contrib.messages import success, warning
+
+# from mptt.utils import drilldown_tree_for_node
 
 from . import models
 
@@ -104,7 +108,7 @@ def search(project, query, collection=None):
     res = {}
 
     qobjs = []
-    qps = re.split(r"\s+", query)
+    qps = [q for q in re.split(r"\s+", query) if q]
     for qp in qps:
         qobjs.append(Q(plaintext__icontains=qp))
     for pk, rec, text, latest, lbl, cr, rcr in models.RecordVersion.objects.filter(
@@ -128,3 +132,47 @@ def search(project, query, collection=None):
     res_list.sort(key=lambda x: x["record_created"], reverse=True)
 
     return res_list
+
+
+def get_unsigned(project, collection):
+    return models.RecordVersion.objects.filter(
+        latest=True, concept=False, record__project=project, record__collection=collection,
+        signed_time__isnull=True
+    )
+
+
+def sign_records(project, collection, request, recid=None):
+    if recid < 0:
+        recs = get_unsigned(project, collection)
+        count = recs.count()
+        if count > 0:
+            recs.update(signed_time=timezone.now(), signed_by=request.user)
+            success(request, f"Signed {count} record(s)")
+        else:
+            warning(request, "Nothing to sign")
+        # return JsonResponse({"status": True, "reload": True})
+        return True
+
+    else:
+        rec = models.RecordVersion.objects.get(latest=True, record_id=recid)
+        rec.signed_time = timezone.now()
+        rec.signed_by = request.user
+        rec.save()
+        return rec
+
+
+def get_collections(project, collection=None):
+    res = []
+    if collection:
+        res.append(collection)
+        res.extend(collection.get_siblings())
+        current = collection
+        while not current.is_root_node():
+            parent = current.parent
+            res.append(parent)
+            res.extend(parent.get_siblings())
+            current = parent
+    else:
+        res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
+    res.sort(key=lambda r: r.name.lower())
+    return res
