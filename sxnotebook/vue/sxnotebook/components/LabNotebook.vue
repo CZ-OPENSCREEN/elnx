@@ -281,7 +281,7 @@
             
             function addCollection(){
                 Dialog.create({
-                    title: "Add new collection",
+                    title: `Add new collection to ${collection.value ? collection.value.name : project.value.name}`,
                     prompt: {
                         model: "",
                         type: "text",
