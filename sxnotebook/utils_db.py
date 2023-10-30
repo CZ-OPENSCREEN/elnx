@@ -162,17 +162,21 @@ def sign_records(project, collection, request, recid=None):
 
 
 def get_collections(project, collection=None):
-    res = []
-    if collection:
-        res.append(collection)
-        res.extend(collection.get_siblings())
-        current = collection
-        while not current.is_root_node():
-            parent = current.parent
-            res.append(parent)
-            res.extend(parent.get_siblings())
-            current = parent
+    colls = models.Collection.objects.filter(project=project)
+    if colls.count() >= 30:
+        res = list(colls)
     else:
-        res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
+        res = []
+        if collection:
+            res.append(collection)
+            res.extend(collection.get_siblings())
+            current = collection
+            while not current.is_root_node():
+                parent = current.parent
+                res.append(parent)
+                res.extend(parent.get_siblings())
+                current = parent
+        else:
+            res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
     res.sort(key=lambda r: r.name.lower())
     return res
