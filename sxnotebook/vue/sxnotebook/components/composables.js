@@ -485,10 +485,12 @@ export function collectionTree(collections, collectionId){
             coll2children[c.parent_id].push(c.id);
             child2parent[c.id] = c.parent_id || null;
         }
-
     }
+    
+    const id2node = {};
 
     function addChildren(n){
+        id2node[n.id] = n;
         if(hasKey(coll2children, n.id)){
             // nodesExpanded.value.push(n.id);
             n.children = [];
@@ -534,7 +536,7 @@ export function collectionTree(collections, collectionId){
     const treeRef = ref(null);
 
     return {
-        treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode
+        treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode, id2node
     }
 
 }

@@ -46,8 +46,12 @@ class NotebookView(ScreenxView):
                 ).data
 
                 ret["collections"] = collections
-
                 ret["collectionId"] = collection.pk if collection else None
+                collection.get_ancestors() if collection else None
+                ret["collectionParents"] = CollectionSerializer(
+                    collection.get_ancestors(), many=True,
+                    allowed=COLLECTION_FILEDS
+                ).data if collection else None
 
                 # records = models.Record.objects.filter(
                 #     project=proj,

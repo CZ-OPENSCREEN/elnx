@@ -4,6 +4,7 @@
             v-model="model" class="search" dense @focus="focus"
             label="ELN search" rounded outlined @update:model-value="autocomplete"
             :loading="loading" @keydown.enter="enter" @keydown.up="move($event, -1)" @keydown.down="move($event, 1)"
+            bg-color="white"
         >
             <template #append>
                 <q-icon name="fa fa-search"></q-icon>

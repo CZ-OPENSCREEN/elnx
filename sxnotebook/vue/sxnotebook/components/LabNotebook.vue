@@ -1,19 +1,25 @@
 <template>
     <div>
         <div class="bg-sx-light-gray " style="border-bottom: solid var(--sx-light-black) 2px;">
-            <div class="flex q-py-sm q-px-lg justify-between items-center">
-                <div class="flex items-center fw-500 fs-1 grid-gap-05">
+            <div class="flex q-py-sm q-px-lg justify-between items-baseline grid-gap-1">
+                <div class="flex items-center fw-500 fs-08 grid-gap-05">
                     <div class="flex grid-gap-01">
                         <i class="fas fa-book q-mr-sm"></i>
                         <a :href="notebookUrl">Lab notebook</a>
                     </div>
-                    <i class="text-sx-dark-green fas fa-chevron-right"></i>
+                    <i class="text-sx-dark-gray fas fa-chevron-right"></i>
                     <div>
                         <a :href="projectUrl">{{ project.name }}</a>
                     </div>
 
                     <template v-if="collection">
-                        <i class="text-sx-dark-green fas fa-chevron-right"></i>
+                        <template v-for="parent in getParents()">
+                            <i class="text-sx-dark-gray fas fa-chevron-right"></i>
+                            <div>
+                                <a :href="parent.url">{{ parent.name }}</a>
+                            </div>    
+                        </template>
+                        <i class="text-sx-dark-gray fas fa-chevron-right"></i>
                         <div>
                             {{ collection.name }}
                         </div>
@@ -22,9 +28,9 @@
                 <notebook-search :project="project" :collection="collection"></notebook-search>
             </div>
         </div>
-        <div class="q-pa-md grid-gap-15 d-grid grid-md-col-5">
+        
+        <div class="q-pa-md d-grid grid-md-col-5" style="row-gap: 1rem">
             <div>
-                
                 <div style="border: solid var(--sx-dark-gray) 2px; min-width: 350px">
                     <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
@@ -41,31 +47,27 @@
                     </div>
                     
                     <q-tree
+                        id="collections-tree"
                         :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
                         @lazy-load="getChildren" v-model:selected="selectedNode" ref="treeRef"
-                        :icon="`img:${caret}`"
+                        icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
+                        default-expand-all
                     >
                         <template #default-header="{node}">
-                            <div class="flex justify-between items-center full-width">
+                            <div class="flex justify-between items-center full-width q-pl-xs no-wrap">
                                 <div>
-                                    <div class="flex q-mb-xs grid-gap-025 fw-600">
-                                        <i class="fal fa-copy"></i>
+                                    <div class="fw-600">
                                         {{node.name}}
-                                    </div>
-                                    <div class="flex items-center grid-gap-025">
-                                        <q-chip color="sx-green" class="q-ma-none text-sx-white" size="xs" style="width: fit-content">
-                                            Created: {{ new Date(node.created).toDateString() }}
-                                        </q-chip>
-                                        <q-chip v-if="node.summary" color="sx-blue" class="q-ma-none text-sx-white" size="xs">
+                                        <i v-if="node.summary" class="fs-06 fw-400 q-ml-xs edited">
                                             <q-tooltip>Last edit</q-tooltip>
-                                            <i class="fas fa-edit q-mr-xs"></i>
+                                            <i class="far fa-edit"></i>
                                             {{ new Date(node.summary.edited).toDateString() }}
-                                        </q-chip>
+                                        </i>
                                     </div>
                                 </div>
-                                <div class="sx-count q-ml-lg">
+                                <div class="sx-count flex no-wrap items-center">
                                     <q-tooltip>Number of records</q-tooltip>
-                                    <i class="far fa-bars q-mr-xs"></i>
+                                    <i class="fas fa-bars q-mr-xs"></i>
                                     {{ node.summary ? node.summary.record_count : 0}}
                                 </div>
                             </div>
@@ -74,40 +76,41 @@
                 </div>
             </div>
 
-            <div class="grid-md-col-span-4">
-                <template v-if="collection">
-                    <h4 class="q-my-none fs-15 fw-500">
-                        <i class="far fa-copy q-mr-sm"></i>
-                        {{ collection.name }}
-                    </h4>
-                    <a :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{project.name}}</a>
-                </template>
-
+            <div class="grid-md-col-span-4 q-px-md">
+                <div class="q-pl-sm">
+                    <template v-if="collection">
+                        <h4 class="q-my-none fs-15 fw-500">
+                            <i class="far fa-copy q-mr-sm"></i>
+                            {{ collection.name }}
+                        </h4>
+                        <a :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{project.name}}</a>
+                    </template>
+                    
                     <h4 v-else class="q-my-none fs-15 fw-500">
                         Project: {{project.name}}
                     </h4>
+                </div>
                 
                 <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
                 
-                <div class="grid-gap-15 q-mt-sm">
-                    <div class="grid-md-col-span-2">
-                        <div class="q-py-xs q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
-                            <div class="fw-400 text-sx-white fs-12 q-pr-sm">
-                                <i class="far fa-users"></i>
-                            </div>
-                            <q-chip class="q-ma-none fs-08" size="sm" color="white" v-for="r in project.roles">
-                                <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
-                                {{ r.user.fullname }}
-                            </q-chip>
+                <div class="q-mt-sm">
+                    
+                    <div class="q-py-xs q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
+                        <div class="fw-400 text-sx-white fs-12 q-pr-sm">
+                            <i class="far fa-users"></i>
                         </div>
+                        <q-chip class="q-ma-none fs-08" size="sm" color="white" v-for="r in project.roles">
+                            <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                            {{ r.user.fullname }}
+                        </q-chip>
+                    </div>
+                    
+                    <div class="q-pt-md q-pb-sm q-px-lg fs-08 text-italic fw-400 bg-sx-light-gray" style="border: solid #d2d2d2 1px">
+                        {{ project.description }}
                         
-                        <div class="q-py-md q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
-                            {{ project.description }}
-                        </div>
-
-                        <div class="flex items-center bg-sx-light-gray q-px-sm q-mt-xs">
-                            <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-light-black"></i>
-                            <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
+                        <div class="flex items-center bg-sx-light-gray q-mt-xs">
+                            <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-black"></i>
+                            <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-07">
                                 <i class="far fa-file-plus q-mr-xs"></i>
                                 Created: {{ new Date(project.created).toLocaleString() }}
                             </q-chip>
@@ -124,14 +127,10 @@
                                 {{ new Date(project.signed).toLocaleString() }}
                             </q-chip>
                         </div>
-
-
-                    </div>
-                    
-                    <div>
                     </div>
                 </div>
-                <div class="full-width flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
+
+                <div class="full-width flex justify-between q-mt-md q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
                     <div class="flex">
                         <div class="sx-title fs-1 grid-gap-05 fw-600">
                             <i class="fas fa-bars"></i>
@@ -203,6 +202,36 @@
         -moz-box-shadow: 0 5px 6px -6px #777;
         box-shadow: 0 5px 6px -6px #777;
         /*border-radius: 2px;*/
+    }
+
+    #collections-tree .q-tree__node--selected{
+        background-color: var(--sx-light-black) !important;
+    }
+
+    #collections-tree .q-tree__node--selected .sx-count{
+        background-color: var(--sx-dark-green);
+    }
+
+    #collections-tree .q-tree__node .q-icon{
+        color: var(--sx-dark-green);
+    }
+
+    #collections-tree .q-tree__node--selected .q-icon{
+        color: white;
+    }
+
+    #collections-tree .q-tree__node--selected .edited{
+        color: var(--sx-light-gray);
+    }
+
+    #collections-tree .q-tree__node-header{
+        padding: 0.25rem;
+        padding-left: 0.5rem;
+        background-color: var(--sx-light-gray);
+    }
+
+    #collections-tree .q-tree__node{
+        padding-bottom: 0px;
     }
 </style>
 
@@ -376,8 +405,19 @@
                 }
             }
 
-            const {treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode} = collectionTree(collections, collectionId);
+            const {treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode, id2node} = collectionTree(collections, collectionId);
 
+            function getParents(){
+                let cc = collection.value;
+                let res = [];
+
+                while(cc.parent_id){
+                    cc = id2node[cc.parent_id];
+                    res.unshift(cc);
+                }
+                return res;
+            }
+            
             async function getRecords(){
                 const args = {project: project.value.id};
                 if(collection.value){
@@ -393,6 +433,7 @@
 
             watch(selectedNode, async function(){
                 collection.value = selectedNode.value ? treeRef.value.getNodeByKey(selectedNode.value) : null;
+                /*console.log(selectedNode)*/
                 records.value = await getRecords();
                 window.history.pushState(
                     {}, null,
@@ -403,8 +444,7 @@
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren,
-                collection, selectedNode, treeRef, nodesExpanded, nodes,
-                caret: require("../assets/img/caret-right.svg"),
+                collection, selectedNode, treeRef, nodesExpanded, nodes, getParents
             }
         },
     }
