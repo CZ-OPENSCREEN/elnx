@@ -18,6 +18,123 @@
                         <div>
                             {{ collection.name }}
                         </div>
+            <!--         </q-item-section>
+                </q-item>
+            </q-list>
+        </div>
+
+        <div class="grid-md-col-span-4">
+            <template v-if="collection">
+                <h4 class="q-my-none fs-15 fw-500">
+                    <i class="far fa-copy q-mr-sm"></i>
+                    {{ collection.name }}
+                </h4>
+                <a :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{project.name}}</a>
+            </template>
+
+                <h4 v-else class="q-my-none fs-15 fw-500">
+                    Project: {{project.name}}
+                </h4>
+            
+            <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div>
+            
+            <div class="grid-gap-15 q-mt-sm">
+                <div class="grid-md-col-span-2">
+                    <div class="q-py-xs q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
+                        <div class="fw-400 text-sx-white fs-12 q-pr-sm">
+                            <i class="far fa-users"></i>
+                        </div>
+                        <q-chip class="q-ma-none fs-08" size="sm" color="white" v-for="r in project.roles">
+                            <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                            {{ r.user.fullname }}
+                        </q-chip>
+                    </div>
+                    
+                    <div class="q-pt-md q-pb-sm q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
+                        {{ project.description }}
+
+                        <div class="flex items-center bg-sx-light-gray q-mt-xs">
+                            <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-light-black"></i>
+                            <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
+                                <i class="far fa-file-plus q-mr-xs"></i>
+                                Created: {{ new Date(project.created).toLocaleString() }}
+                            </q-chip>
+                            
+                            <q-chip v-if="project.edited" size="sm" color="sx-blue" class="text-sx-white fs-07">
+                                <i class="far fa-edit q-mr-xs"></i>
+                                Edited
+                                {{ new Date(project.edited).toLocaleString() }}
+                            </q-chip>
+                            
+                            <q-chip v-if="project.signed" size="sm" color="sx-black" class="text-sx-white fs-07">
+                                <i class="far fa-file-signature q-mr-xs"></i>
+                                Signed
+                                {{ new Date(project.signed).toLocaleString() }}
+                            </q-chip>
+                        </div>
+                    </div>
+
+
+
+                </div>
+                
+                <div>
+                </div>
+            </div>
+        <div class="full-width flex justify-between q-mt-md q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
+            <div class="flex">
+                <div class="sx-title fs-1 grid-gap-05 fw-600">
+                    <i class="fas fa-bars"></i>
+                    Records
+                    <div class="sx-count fs-1">{{ entries.length }}</div>
+                </div>
+            </div>
+
+            <div class="flex items-center grid-gap-025">
+                <q-btn @click="recSign(true)" v-if="supervisor && entries.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
+                    <i class="far fa-file-signature fs-12"></i>
+                    <span class="q-pl-sm fs-08">Sign all</span>
+                    <q-tooltip>Sign all unsigned records record</q-tooltip>
+                </q-btn>
+                <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-sm fw-600">
+                    <q-badge color="red" rounded floating v-if="lhasConcept"></q-badge>
+                    <i class="fas fa-plus-square fs-15 text-sx-green"></i>
+                    <span class="q-pl-sm fs-08">Record</span>
+                    <q-tooltip>Add record<template v-if="lhasConcept"> (has concept)</template></q-tooltip>
+                </q-btn>
+            </div>
+            
+        </div>
+
+        <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
+
+            <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
+                <record-form
+                    @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
+                    @added="recAdded" @revised="recRevised" :addRecord="addRecord"
+                    class="q-pa-md" :concept="concept" @concept="handleConcept"
+                    :form="form" :project="project" :collection="collection"></record-form>
+            </q-card>
+        </q-dialog>
+        
+        <q-timeline id="timeline" color="accent" class="q-mt-lg q-px-md full-width">
+
+            <q-timeline-entry
+                v-for="e in entries"
+                :title="e.latest.label"
+                :subtitle="new Date(e.latest.created).toLocaleString()"
+                icon="far fa-text"
+            >
+
+                <record-component :record="e" @reviseRecord="checkConcept($event)">
+                    <template #buttons-left>
+                        <q-btn v-if="e.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
+                            <q-tooltip>Signed by {{e.latest.signed_by.fullname}} on {{new Date(e.latest.signed_time).toLocaleString()}}</q-tooltip>
+                        </q-btn>
+                        <q-btn icon="fa fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(e)" class="q-px-sm">
+                            <q-tooltip>Sign record</q-tooltip>
+                        </q-btn> -->
+
                     </template>
                 </div>
                 <notebook-search :project="project" :collection="collection"></notebook-search>
