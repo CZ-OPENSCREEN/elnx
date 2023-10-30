@@ -309,7 +309,7 @@ export function recForm(
     });
     
     const editorDefinitions = {
-        'fullscreen': {icon: "fa fa-expand"},
+        // 'fullscreen': {icon: "fa fa-expand"},
         'insertImage': {
             icon: 'fa fa-file-image',
             tip: 'Insert image',
