@@ -45,40 +45,41 @@ class NotebookView(ScreenxView):
                     allowed=COLLECTION_FILEDS
                 ).data
 
-                ret["collectionNodes"] = collections
+                ret["collections"] = collections
 
-                # ret["collection"] = CollectionSerializer(collection).data if collection else None
                 ret["collectionId"] = collection.pk if collection else None
 
-                records = models.Record.objects.filter(
-                    project=proj,
-                    concept=False,
-                ).order_by("-created")
+                # records = models.Record.objects.filter(
+                #     project=proj,
+                #     concept=False,
+                # ).order_by("-created")
 
-                if collection is not None:
-                    records = records.filter(collection=collection)
-
-                # ret["initRecords"] = RecordSerializer(
-                #     records, include=["latest", "has_concept"], many=True
-                # ).data
+                # if collection is not None:
+                #     records = records.filter(collection=collection)
 
                 signed = models.RecordVersion.objects.filter(
-                    record__in=records, signed_time__isnull=False
-                ).order_by("-signed_time")[:1]
+                    record__project=proj, signed_time__isnull=False
+                ).order_by("-signed_time").values_list("signed_time", flat=True)[:1]
 
-                ret["collections"] = CollectionSerializer(
-                    models.Collection.objects.filter(
-                        project=proj,
-                        parent=collection
-                    ), many=True, include=["summary"]
-                ).data
+                latest_rec_date = models.RecordVersion.objects.filter(
+                    record__project=proj, latest=True
+                ).order_by("-created").values_list("created", flat=True)[:1]
+
+                # ret["collections"] = CollectionSerializer(
+                #     models.Collection.objects.filter(
+                #         project=proj,
+                #         parent=collection
+                #     ), many=True, include=["summary"]
+                # ).data
 
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
-                ret["project"]["signed"] = signed[0].signed_time if len(signed) else None
-                ret["project"]["edited"] = (
-                    ret["initRecords"][0]["created"]
-                    if len(ret["initRecords"]) else None
-                )
+                ret["project"]["signed"] = signed[0] if len(signed) else None
+                # ret["project"]["edited"] = (
+                #     ret["initRecords"][0]["created"]
+                #     if len(ret["initRecords"]) else None
+                # )
+                ret["project"]["edited"] = latest_rec_date[0] if len(latest_rec_date) else None
+
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
                 ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
                 try:
@@ -472,9 +473,6 @@ class NotebookView(ScreenxView):
             fltr["collection"] = col
 
         records = models.Record.objects.filter(**fltr).order_by("-created")
-
-        # if collection is not None:
-        #     records = records.filter(collection=collection)
 
         return JsonResponse({
             "results": RecordSerializer(

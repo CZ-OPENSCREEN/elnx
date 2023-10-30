@@ -41,8 +41,9 @@
                     </div>
                     
                     <q-tree
-                        :nodes="collectionTree" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
-                        @lazy-load="getChildren" v-model:selected="selected" ref="treeRef"
+                        :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
+                        @lazy-load="getChildren" v-model:selected="selectedNode" ref="treeRef"
+                        :icon="`img:${caret}`"
                     >
                         <template #default-header="{node}">
                             <div class="flex justify-between items-center full-width">
@@ -135,12 +136,12 @@
                         <div class="sx-title fs-1 grid-gap-05 fw-600">
                             <i class="fas fa-bars"></i>
                             Records
-                            <div class="sx-count fs-1">{{ entries.length }}</div>
+                            <div class="sx-count fs-1">{{ records.length }}</div>
                         </div>
                     </div>
 
                     <div class="flex items-center grid-gap-025">
-                        <q-btn @click="recSign(true)" v-if="supervisor && entries.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
+                        <q-btn @click="recSign(true)" v-if="supervisor && records.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
                             <i class="far fa-file-signature fs-12"></i>
                             <span class="q-pl-sm fs-08">Sign all</span>
                             <q-tooltip>Sign all unsigned records record</q-tooltip>
@@ -169,18 +170,18 @@
                 <q-timeline id="timeline" color="accent" class="q-mt-lg q-px-md full-width">
 
                     <q-timeline-entry
-                        v-for="e in entries"
-                        :title="e.latest.label"
-                        :subtitle="new Date(e.latest.created).toLocaleString()"
+                        v-for="rec in records"
+                        :title="rec.latest.label"
+                        :subtitle="new Date(rec.latest.created).toLocaleString()"
                         icon="far fa-text"
                     >
 
-                        <record-component :record="e" @reviseRecord="checkConcept($event)">
+                        <record-component :record="rec" @reviseRecord="checkConcept($event)">
                             <template #buttons-left>
-                                <q-btn v-if="e.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
-                                    <q-tooltip>Signed by {{e.latest.signed_by.fullname}} on {{new Date(e.latest.signed_time).toLocaleString()}}</q-tooltip>
+                                <q-btn v-if="rec.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
+                                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
                                 </q-btn>
-                                <q-btn icon="fa fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(e)" class="q-px-sm">
+                                <q-btn icon="fa fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
                                     <q-tooltip>Sign record</q-tooltip>
                                 </q-btn>
                             </template>
@@ -217,11 +218,12 @@
     import axios from "axios";
     import {ref, computed, toRefs, watch} from "vue";
     import {Dialog, Cookies, Notify} from "quasar";
-    import {hasKey, keySort, urls, DefaultDict} from "@screenx/core/utils";
+    import {hasKey, keySort, urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordForm from "./RecordForm";
     import RecordComponent from "./RecordComponent";
     import NotebookSearch from "./NotebookSearch";
+    import {collectionTree} from "./composables";
 
     export default {
         components: {
@@ -229,14 +231,14 @@
         },
         props: [
             "project", "collectionId", "collections",
-            "form", "supervisor", "hasConcept", "collectionNodes"
+            "form", "supervisor", "hasConcept"
         ],
         setup(props){
-            const {project, collectionId, hasConcept, collectionNodes} = toRefs(props);
+            const {project, collectionId, hasConcept, collections} = toRefs(props);
             const lhasConcept = ref(hasConcept.value);
 
             const projectUrl = ref("");
-            urls("notebook:project", [project.value.pk]).then(purl=>{
+            urls("notebook:project", [project.value.id]).then(purl=>{
                     projectUrl.value = purl;
             });
 
@@ -259,7 +261,7 @@
                     const fd = new FormData();
                     fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                     fd.set("name", name);
-                    fd.set("project", project.value.pk);
+                    fd.set("project", project.value.id);
                     if(collection.value){
                         fd.set("parent", collection.value.id);
                     }
@@ -274,14 +276,14 @@
             }
 
             // const entries = ref([...initRecords.value]);
-            const entries = ref([]);
+            const records = ref([]);
             const addRecord = ref(false);
 
             function recRevised(rec){
-                for(let i=0; i < entries.value.length; i++){
-                    const e = entries.value[i];
-                    if(e.pk == rec.pk){
-                        entries.value[i] = rec;
+                for(let i=0; i < records.value.length; i++){
+                    const e = records.value[i];
+                    if(e.id == rec.id){
+                        records.value[i] = rec;
                         break;
                     }
                 }
@@ -293,7 +295,7 @@
             }
 
             function recAdded(rec){
-                entries.value.unshift(rec);
+                records.value.unshift(rec);
                 addRecord.value = false;
                 lhasConcept.value = false;
                 Notify.create({
@@ -307,11 +309,11 @@
             async function checkConcept(rec=null){
                 const params = {};
                 if(rec){
-                    params["record"] = rec.pk;
+                    params["record"] = rec.id;
                 }
                 else{
-                    params.project = project.value.pk;
-                    params.collection = collection.value?.pk;
+                    params.project = project.value.id;
+                    params.collection = collection.value?.id;
                 }
                 const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
                 concept.value = res.result;
@@ -321,10 +323,10 @@
             async function _recSign(rec){
                 const fd = new FormData();
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("project", project.value.pk);
-                fd.set("record", rec === true ? -1 : rec.pk);
+                fd.set("project", project.value.id);
+                fd.set("record", rec === true ? -1 : rec.id);
                 if(collection.value){
-                    fd.set("collection", collection.value.pk);
+                    fd.set("collection", collection.value.id);
                 }
                 const res = (await axios.post(await urls("notebook:sign"), fd)).data;
                 if(res.reload){
@@ -340,8 +342,8 @@
                 if(rec === true){
                     const res = (await axios.get(await urls("notebook:sign"), {
                         params: {
-                            project: project.value.pk,
-                            collection: collection.value?.pk,
+                            project: project.value.id,
+                            collection: collection.value?.id,
                         }
                     })).data;
                     if(res.count > 0){
@@ -373,58 +375,8 @@
                     lhasConcept.value = added;
                 }
             }
-            
 
-            
-            const tree = [];
-            const collectionMap = {};
-            const coll2children = new DefaultDict(Array);
-            const nodesExpanded = ref([]);
-            for(const c of collectionNodes.value){
-                collectionMap[c.id] = c;
-                if(c.is_root_node){
-                    tree.push(c);
-                }
-                if(c.parent_id){
-                    coll2children[c.parent_id].push(c.id);
-                }
-
-            }
-
-            function addChildren(n){
-                if(hasKey(coll2children, n.id)){
-                    nodesExpanded.value.push(n.id);
-                    n.children = [];
-                    for(const child_id of coll2children[n.id]){
-                        const child = collectionMap[child_id];
-                        addChildren(child);
-                        n.children.push(child);
-                    }
-                }
-                else if(!n.is_leaf_node){
-                    n.lazy = true;
-                }
-            }
-
-            for(const r of tree){
-                addChildren(r);
-            }
-
-            const collectionTree = ref(tree);
-
-            async function getChildren({done, key}){
-                const res = (await axios.get(await urls("notebook:get-child-collections", [key]))).data;
-                for(const c of res.collections){
-                    collectionMap[c.id] = c;
-                }
-                return done(res.collections);
-            }
-
-
-            const collection = ref(null);
-            if(collectionId.value){
-                collection.value = collectionMap[collectionId.value];
-            }
+            const {treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode} = collectionTree(collections, collectionId);
 
             async function getRecords(){
                 const args = {project: project.value.id};
@@ -436,20 +388,23 @@
             }
 
             getRecords().then(recs=>{
-                entries.value = recs;
+                records.value = recs;
             });
-            const selected = ref(null);
-            const treeRef = ref(null);
-            watch(selected, async function(){
-                collection.value = selected.value ? treeRef.value.getNodeByKey(selected.value) : null;
-                entries.value = await getRecords();
-                window.history.pushState({}, null, collection.value ? collection.value.url : await urls("notebook:project", [project.value.id]));
+
+            watch(selectedNode, async function(){
+                collection.value = selectedNode.value ? treeRef.value.getNodeByKey(selectedNode.value) : null;
+                records.value = await getRecords();
+                window.history.pushState(
+                    {}, null,
+                    collection.value ? collection.value.url : await urls("notebook:project", [project.value.id])
+                );
             });
 
             return {
-                entries, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
-                checkConcept, concept, recSign, lhasConcept, handleConcept, collectionTree, getChildren,
-                collection, selected, treeRef, nodesExpanded
+                records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
+                checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren,
+                collection, selectedNode, treeRef, nodesExpanded, nodes,
+                caret: require("../assets/img/caret-right.svg"),
             }
         },
     }

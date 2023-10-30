@@ -3,7 +3,7 @@ import {Cookies, Notify, Dialog, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls} from "@screenx/core/utils";
+import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
 import { Buffer } from 'buffer';
 import {extractUUIDs} from "./utils";
 
@@ -33,7 +33,7 @@ export function recForm(
 
     const urlName = computed(function(){
         let name = "project";
-        const params = [project.value.pk];
+        const params = [project.value.id];
         if(collection.value){
             name = "collection";
             if(collection.value.slug){
@@ -41,7 +41,7 @@ export function recForm(
                 params.push(collection.value.slug);
             }
             else{
-                params.push(collection.value.pk);   
+                params.push(collection.value.id);   
             }
         }
         return [name, params];
@@ -76,7 +76,7 @@ export function recForm(
         let res
         if(revision.value){
             res = (await axios.put(
-                await urls(`notebook:revision`, [revision.value.pk]), fd,
+                await urls(`notebook:revision`, [revision.value.id]), fd,
                 {
                     headers: {
                         "X-CSRFToken": csrf,
@@ -217,7 +217,7 @@ export function recForm(
         let name, params;
         if(revision.value){
             name = "revision";
-            params = [revision.value.pk];
+            params = [revision.value.id];
         }
         else{
             [name, params] = urlName.value;
@@ -439,7 +439,7 @@ export function recForm(
 
             const res = (
                 await axios.get(
-                    await urls("notebook:image-info", [img.pk, thumbnail ? 'large' : 'full'])
+                    await urls("notebook:image-info", [img.id, thumbnail ? 'large' : 'full'])
                 )
             ).data;
             const imgData = (await axios.get(
@@ -467,4 +467,66 @@ export function recForm(
         editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
         draw, annotateImage, saveDrawing, uploaderDisabled
     }
+}
+
+
+export function collectionTree(collections, collectionId){
+    const tree = [];
+    const collectionMap = {};
+    const coll2children = new DefaultDict(Array);
+    const nodesExpanded = ref([]);
+    for(const c of collections.value){
+        collectionMap[c.id] = c;
+        if(c.is_root_node){
+            tree.push(c);
+        }
+        if(c.parent_id){
+            coll2children[c.parent_id].push(c.id);
+        }
+
+    }
+
+    function addChildren(n){
+        if(hasKey(coll2children, n.id)){
+            nodesExpanded.value.push(n.id);
+            n.children = [];
+            for(const child_id of coll2children[n.id]){
+                const child = collectionMap[child_id];
+                addChildren(child);
+                n.children.push(child);
+            }
+        }
+        else if(!n.is_leaf_node){
+            n.lazy = true;
+        }
+    }
+
+    for(const r of tree){
+        addChildren(r);
+    }
+
+    const nodes = ref(tree);
+
+    async function getChildren({done, key}){
+        const res = (await axios.get(await urls("notebook:get-child-collections", [key]))).data;
+        for(const c of res.collections){
+            collectionMap[c.id] = c;
+        }
+        return done(res.collections);
+    }
+
+
+    const collection = ref(null);
+    if(collectionId.value){
+        collection.value = collectionMap[collectionId.value];
+    }
+
+    
+    const selectedNode = ref(collectionId.value || null);
+    const treeRef = ref(null);
+
+    return {
+        treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode
+    }
+
 }
