@@ -475,6 +475,7 @@ export function collectionTree(collections, collectionId){
     const collectionMap = {};
     const coll2children = new DefaultDict(Array);
     const nodesExpanded = ref([]);
+    const child2parent = {};
     for(const c of collections.value){
         collectionMap[c.id] = c;
         if(c.is_root_node){
@@ -482,13 +483,14 @@ export function collectionTree(collections, collectionId){
         }
         if(c.parent_id){
             coll2children[c.parent_id].push(c.id);
+            child2parent[c.id] = c.parent_id || null;
         }
 
     }
 
     function addChildren(n){
         if(hasKey(coll2children, n.id)){
-            nodesExpanded.value.push(n.id);
+            // nodesExpanded.value.push(n.id);
             n.children = [];
             for(const child_id of coll2children[n.id]){
                 const child = collectionMap[child_id];
@@ -510,6 +512,7 @@ export function collectionTree(collections, collectionId){
     async function getChildren({done, key}){
         const res = (await axios.get(await urls("notebook:get-child-collections", [key]))).data;
         for(const c of res.collections){
+            addChildren(c);
             collectionMap[c.id] = c;
         }
         return done(res.collections);
@@ -519,6 +522,11 @@ export function collectionTree(collections, collectionId){
     const collection = ref(null);
     if(collectionId.value){
         collection.value = collectionMap[collectionId.value];
+        let parent = child2parent[collection.value.id];
+        while(parent){
+            nodesExpanded.value.push(parent);
+            parent = child2parent[parent];
+        }
     }
 
     
