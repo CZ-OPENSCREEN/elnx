@@ -303,14 +303,17 @@
                     
                 </div>
 
-                <q-dialog persistent :model-value="addRecord!==false" full-width @hide="addRecord=false">
+                <q-dialog persistent :model-value="addRecord!==false" full-width @hide="recFormHide" :seamless="editorFullscreen">
 
                     <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
-                            @added="recAdded" @revised="recRevised" :addRecord="addRecord"
+                            @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
+                            :addRecord="addRecord"
                             class="q-pa-md" :concept="concept" @concept="handleConcept"
-                            :form="form" :project="project" :collection="collection"></record-form>
+                            :form="form" :project="project" :collection="collection"
+
+                        ></record-form>
                     </q-card>
                 </q-dialog>
             
@@ -547,11 +550,17 @@
                 );
             });
 
+            const editorFullscreen = ref(false);
+            function recFormHide(){
+                addRecord.value = false;
+                editorFullscreen.value = false;
+            }
+
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren,
                 collection, selectedNode, treeRef, nodesExpanded, nodes,
-                caret: require("../assets/img/caret-right.svg"),
+                caret: require("../assets/img/caret-right.svg"), editorFullscreen, recFormHide,
             }
         },
     }

@@ -47,6 +47,7 @@
                 :toolbar="editorToolbar" :definitions="editorDefinitions"
                 toolbar-toggle-color="accent"
                 @drop.native="evt => dropCapture(evt)"
+                @fullscreen="$emit('editorFullscreen', $event)"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>
@@ -258,7 +259,7 @@
 
     export default {
         props: ["form", "project", "collection", "revision", "concept", "addRecord"],
-        emits: ["cancel", "added", "revised", "concept"],
+        emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
         components: {RecordFile, DialogHeader, ExcelView},
         inheritAttrs: false,
         setup(props, {emit}){
