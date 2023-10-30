@@ -163,7 +163,7 @@ def sign_records(project, collection, request, recid=None):
 
 def get_collections(project, collection=None):
     colls = models.Collection.objects.filter(project=project)
-    if colls.count() >= 30:
+    if colls.count() <= 30:
         res = list(colls)
     else:
         res = []
