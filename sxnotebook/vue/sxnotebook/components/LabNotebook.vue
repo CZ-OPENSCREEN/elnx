@@ -1,18 +1,18 @@
 <template>
     <div class="bg-sx-light-gray " style="border-bottom: solid var(--sx-light-black) 2px;">
         <div class="flex q-py-sm q-px-lg justify-between items-center">
-            <div class="flex items-center fw-500 fs-1 grid-gap-05">
+            <div class="flex items-center fw-500 fs-09 grid-gap-05">
                 <div class="flex grid-gap-01">
                     <i class="fas fa-book q-mr-sm"></i>
                     <a :href="notebookUrl">Lab notebook</a>
                 </div>
-                <i class="text-sx-dark-green fas fa-chevron-right"></i>
+                <span class="text-sx-dark-green fw-600">/</span>
                 <div>
                     <a :href="projectUrl">{{ project.name }}</a>
                 </div>
 
                 <template v-if="collection">
-                    <i class="text-sx-dark-green fas fa-chevron-right"></i>
+                    <span class="text-sx-dark-green fw-600">/</span>
                     <div>
                         {{ collection.name }}
                     </div>
@@ -95,29 +95,30 @@
                         </q-chip>
                     </div>
                     
-                    <div class="q-py-md q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
+                    <div class="q-pt-md q-pb-sm q-px-lg fs-08 q-mt-xs text-italic fw-400 bg-sx-light-gray">
                         {{ project.description }}
+
+                        <div class="flex items-center bg-sx-light-gray q-mt-xs">
+                            <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-light-black"></i>
+                            <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
+                                <i class="far fa-file-plus q-mr-xs"></i>
+                                Created: {{ new Date(project.created).toLocaleString() }}
+                            </q-chip>
+                            
+                            <q-chip v-if="project.edited" size="sm" color="sx-blue" class="text-sx-white fs-07">
+                                <i class="far fa-edit q-mr-xs"></i>
+                                Edited
+                                {{ new Date(project.edited).toLocaleString() }}
+                            </q-chip>
+                            
+                            <q-chip v-if="project.signed" size="sm" color="sx-black" class="text-sx-white fs-07">
+                                <i class="far fa-file-signature q-mr-xs"></i>
+                                Signed
+                                {{ new Date(project.signed).toLocaleString() }}
+                            </q-chip>
+                        </div>
                     </div>
 
-                    <div class="flex items-center bg-sx-light-gray q-px-sm q-mt-xs">
-                        <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-light-black"></i>
-                        <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
-                            <i class="far fa-file-plus q-mr-xs"></i>
-                            Created: {{ new Date(project.created).toLocaleString() }}
-                        </q-chip>
-                        
-                        <q-chip v-if="project.edited" size="sm" color="sx-blue" class="text-sx-white fs-07">
-                            <i class="far fa-edit q-mr-xs"></i>
-                            Edited
-                            {{ new Date(project.edited).toLocaleString() }}
-                        </q-chip>
-                        
-                        <q-chip v-if="project.signed" size="sm" color="sx-black" class="text-sx-white fs-07">
-                            <i class="far fa-file-signature q-mr-xs"></i>
-                            Signed
-                            {{ new Date(project.signed).toLocaleString() }}
-                        </q-chip>
-                    </div>
 
 
                 </div>
@@ -125,7 +126,7 @@
                 <div>
                 </div>
             </div>
-        <div class="full-width flex justify-between q-mt-lg q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
+        <div class="full-width flex justify-between q-mt-md q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
             <div class="flex">
                 <div class="sx-title fs-1 grid-gap-05 fw-600">
                     <i class="fas fa-bars"></i>
