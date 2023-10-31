@@ -1,17 +1,31 @@
 <template>
-    <div class="wrapper full-height" :class="cursorClass">
-        <img v-if="ftype=='img'" loading="lazy" :src="tnUrl" :alt="name" class="img" :style="style" @click="imgw=!imgw" />
-        <embed v-else-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
-        <div v-else>
-            <a :href="tnUrl">{{name}}</a> <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true"></q-btn>
-        </div>
-        <div class="opts q-gutter-sm" v-if="!noOpts">
-            <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url">
+    <div class="wrapper full-height sx-shadow flex justify-center" :class="cursorClass">
+        <template v-if="ftype=='img'">
+            <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw" style="height: fit-content; width: fit-content; max-width: 100%"/>
+            <div class="filename ellipsis q-px-sm">
+                <q-tooltip>{{ name }}</q-tooltip>
+                {{ name }}
+            </div>
+        </template>
+        
+        
+        <a :href="tnUrl" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
+            <q-tooltip>{{ name }}</q-tooltip>
+            <embed v-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
+            <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
+            <div class="filename ellipsis q-px-sm text-center">
+                {{name}}
+            </div>
+        </a>
+
+        <div class="opts flex grid-gap-025" v-if="!noOpts">
+            <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url" class="q-px-sm" size="sm">
                 <q-tooltip>Download file</q-tooltip>
             </q-btn>
-            <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true">
+            <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm">
                 <q-tooltip>Full screen</q-tooltip>
             </q-btn>
+            <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true" color="primary" class="q-px-sm" size="sm"></q-btn>
         </div>
         <q-dialog v-model="fs" full-width full-height>
             <q-card>
@@ -34,14 +48,34 @@
 </template>
 
 <style scoped>
+    .filename{
+        position: absolute;
+        bottom: 0px;
+        left: 0px;
+        width: 100%;
+        font-size: 0.6rem;
+        font-style: italic;
+        font-weight: 500;
+        color: white;
+        background-color: #444444cc;
+    }
+
+    .filename a{
+        color: white;
+    }
+
+    .file-icon{
+        font-size: 3rem;
+    }
+
     .wrapper{
         position: relative;
     }
 
     .opts{
         position: absolute;
-        top: 0.5rem;
-        right: 0.5rem;
+        top: 0.25rem;
+        right: 0.25rem;
         visibility: hidden;
     }
 
@@ -90,6 +124,14 @@
         components: {DialogHeader, ExcelView},
         setup(props){
             const {type, fullSize, thumbnail, thumbnails, url} = toRefs(props);
+            const type2icon = {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
+                "text/csv": "fa-file-csv",
+                "application/pdf": "fa-file-pdf"
+            };
+
+            const icon = type2icon[type.value] || "fa-file";
             const ftype = ref("other");
             if(type.value == "application/pdf"){
                 ftype.value = "pdf";
@@ -99,7 +141,7 @@
             }
 
             const imgw = ref(true);
-
+            console.log(type.value)
             const style = computed(function(){
                 if(fullSize.value){
                     const ret = {};
@@ -114,7 +156,7 @@
                 if(ftype.value == "pdf"){
                     return {
                         width: "100%",
-                        height: "500px",
+                        /*height: "500px",*/
                     }
                 }
                 // else if(ftype.value == "img"){
@@ -149,7 +191,7 @@
             });
 
             return {
-                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel
+                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel, icon
             }
         }
     }

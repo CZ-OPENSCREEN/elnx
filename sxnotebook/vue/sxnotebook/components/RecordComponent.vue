@@ -32,9 +32,44 @@
     </div>
     <div class="timeline-record" v-html="record.latest.text">
     </div>
-    <div class="timeline-record">
-        <record-file thumbnail="large" v-bind="f" :key="f.id" v-for="f in filesFiltered"></record-file>
+    
+    <div v-if="record.latest.files.length" class="q-mt-md" style="border-top: solid var(--sx-gray) 1px">
+        <div v-if="imgFiles().length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
+            <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
+                <div class="flex">
+                    <i class="far fa-images q-mr-sm"></i>
+                    Images
+                </div>
+                <div class="flex grid-gap-025">
+                    <q-btn v-for="it in imageThumbnails" 
+                        size="sm"
+                        color="primary"
+                        :icon="'fas ' + it.icon"
+                        :class="{'gt-sm': it.val == 'large'}"
+                        @click="imageThumbnail=it.val" 
+                        :disable="imageThumbnail==it.val">
+                        <q-tooltip>{{ it.label }}</q-tooltip>
+                    </q-btn>
+                </div>
+            </div>
+        
+            <div class="gallery-images d-grid items-center grid-gap-1 q-pa-md" :class="imageThumbnail" style="border-top: solid var(--sx-gray) 1px">
+                <record-file :thumbnail="imageThumbnail" v-bind="f" :key="f.id" v-for="f in imgFiles()"></record-file>
+            </div>
+        </div>
+        
+        <div v-if="otherFiles().length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
+            <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray">
+                <i class="far fa-file-alt q-mr-xs"></i>
+                Attachments
+            </div>
+        
+            <div class="other-attachments d-grid items-center grid-gap-1 q-pa-md" style="border-top: solid var(--sx-gray) 1px">
+                <record-file thumbnail="small" v-bind="f" :key="f.id" v-for="f in otherFiles()"></record-file>
+            </div>
+        </div>
     </div>
+    
     <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null">
         <q-card>
             <q-card-section>
@@ -54,6 +89,15 @@
     #timeline .timeline-record *{
         max-width: 100% !important;
         overflow-x: auto;
+    }
+
+    #timeline .gallery-images.small, #timeline .other-attachments{
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    #timeline .gallery-images.large{
+        grid-template-columns: repeat(2, 1fr);
+        grid-gap: 1.5rem;    
     }
 </style>
 
@@ -87,6 +131,13 @@
             const {record} = toRefs(props);
             const versions = ref([]);
             const oldVersion = ref(null);
+            const imageThumbnails = [
+                {"val": "small", "label": "Small", "icon": "fa-th"},
+                {"val": "large", "label": "Larger", "icon": "fa-th-large"},
+                {"val": null, "label": "Full", "icon": "fa-square"},
+            ];
+
+            let imageThumbnail = ref("small");
 
             async function getVersions(){
                 versions.value = (await axios.get(
@@ -101,7 +152,7 @@
             }
 
 
-            const filesFiltered = computed(function(){
+            /*const filesFiltered = function(){
                 const res = [];
                 const inText = extractUUIDs(record.value.latest.text);
                 for(const f of record.value.latest.files){
@@ -110,10 +161,31 @@
                     }
                 }
                 return res;
-            });
+            };*/
+            
+            const imgFiles = function(){
+                let res = [];
+                for(const f of record.value.latest.files){
+                    if(f.type.startsWith("image")){
+                        res.push(f);
+                    }
+                }
+                return res;
+            }
+
+            const otherFiles = function(){
+                let res = [];
+                for(const f of record.value.latest.files){
+                    if(!f.type.startsWith("image")){
+                        res.push(f);
+                    }
+                }
+                return res;
+            }
 
             return {
-                versions, getVersions, getVersion, oldVersion, filesFiltered
+                versions, getVersions, getVersion, oldVersion, imgFiles, otherFiles, record, imageThumbnail, imageThumbnails
+                /*filesFiltered*/
             }
         }
     }

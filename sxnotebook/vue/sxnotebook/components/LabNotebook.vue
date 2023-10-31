@@ -1,37 +1,37 @@
 <template>
     <div>
         <div class="bg-sx-light-gray " style="border-bottom: solid var(--sx-light-black) 2px;">
-            <div class="flex q-py-sm q-px-lg justify-between items-baseline grid-gap-1">
-                <div class="flex items-center fw-500 fs-08 grid-gap-05">
+            <div class="flex q-px-lg justify-between items-baseline">
+                <div class="flex items-center fw-500 fs-08 grid-gap-05 q-pt-md">
                     <div class="flex grid-gap-01">
                         <i class="fas fa-book q-mr-sm"></i>
                         <a :href="notebookUrl">Lab notebook</a>
                     </div>
-                    <i class="text-sx-dark-gray fas fa-chevron-right"></i>
+                    <i class="text-sx-dark-gray far fa-chevron-right"></i>
                     <div>
                         <a :href="projectUrl">{{ project.name }}</a>
                     </div>
 
                     <template v-if="collection">
                         <template v-for="parent in getParents()">
-                            <i class="text-sx-dark-gray fas fa-chevron-right"></i>
+                            <i class="text-sx-dark-gray far fa-chevron-right"></i>
                             <div>
                                 <a :href="parent.url">{{ parent.name }}</a>
                             </div>    
                         </template>
-                        <i class="text-sx-dark-gray fas fa-chevron-right"></i>
+                        <i class="text-sx-dark-gray far fa-chevron-right"></i>
                         <div>
                             {{ collection.name }}
                         </div>
                     </template>
                 </div>
-                <notebook-search :project="project" :collection="collection"></notebook-search>
+                <notebook-search :project="project" :collection="collection" class="q-py-sm"></notebook-search>
             </div>
         </div>
         
         <div class="q-pa-md d-grid grid-md-col-5" style="row-gap: 1rem">
             <div>
-                <div style="border: solid var(--sx-dark-gray) 2px; min-width: 350px">
+                <div style="border: solid var(--sx-dark-gray) 2px; min-width: 300px">
                     <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                             <i class="far fa-copy"></i>
@@ -54,7 +54,7 @@
                         default-expand-all
                     >
                         <template #default-header="{node}">
-                            <div class="flex justify-between items-center full-width q-pl-xs no-wrap">
+                            <div class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05">
                                 <div>
                                     <div class="fw-600">
                                         {{node.name}}
@@ -79,7 +79,7 @@
             <div class="grid-md-col-span-4 q-px-md">
                 <div class="q-pl-sm">
                     <template v-if="collection">
-                        <h4 class="q-my-none fs-15 fw-500">
+                        <h4 class="q-my-none fs-12 fw-500">
                             <i class="far fa-copy q-mr-sm"></i>
                             {{ collection.name }}
                         </h4>
@@ -169,7 +169,7 @@
                     </q-card>
                 </q-dialog>
             
-                <q-timeline id="timeline" color="accent" class="q-mt-lg q-px-md full-width">
+                <q-timeline id="timeline" color="accent" class="q-mt-lg q-pl-md full-width">
 
                     <q-timeline-entry
                         v-for="rec in records"
