@@ -1,6 +1,7 @@
 from collections import defaultdict
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
+from django_utils.db import query_to_dicts
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
@@ -75,7 +76,7 @@ class RecordSerializer(ScreenXSerializer):
         res = defaultdict(lambda: False)
         user = get_current_user()
         for recid in models.RecordVersion.objects.filter(
-            concept=True, user=user
+            concept=True, user=user, record_id__in=self.instance_ids
         ).values_list("record_id", flat=True):
             res[recid] = True
         self._has_concet = res
@@ -88,22 +89,60 @@ class CollectionSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Collection
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "summary" in self.fields:
+            self._prepare_summary()
+        if "has_concept" in self.fields:
+            self._prepare_has_concept()
+
     url = serializers.CharField()
     summary = serializers.SerializerMethodField()
     is_root_node = serializers.BooleanField()
     is_leaf_node = serializers.BooleanField()
     parent_id = serializers.IntegerField()
+    has_concept = serializers.SerializerMethodField()
+
+    def _prepare_summary(self):
+        res = {}
+        self._summary = res
+        if len(self.instance_ids) == 0:
+            return
+        query_models = [models.RecordVersion, models.Record]
+
+        query = """
+            SELECT rec.collection_id AS cid, COUNT(rec.collection_id) AS rec_count,
+                MAX(rv.created) AS edited
+            FROM {0} AS rv
+            LEFT JOIN {1} AS rec ON rv.record_id = rec.id
+            WHERE rec.collection_id IN ({2})
+            GROUP BY rec.collection_id
+        """.format(
+            *[m._meta.db_table for m in query_models],
+            ", ".join(str(i) for i in self.instance_ids)
+        )
+        for line in query_to_dicts(query):
+            res[line["cid"]] = {
+                "edited": line["edited"],
+                "record_count": line["rec_count"]
+            }
 
     def get_summary(self, obj):
-        records = models.RecordVersion.objects.filter(
-            record__collection=obj,
-            latest=True,
-            concept=False
-        ).order_by("-created")
-        return {
-            "edited": records[0].created,
-            "record_count": len(records)
-        } if len(records) else None
+        return self._summary.get(obj.pk) or None
+
+    def _prepare_has_concept(self):
+        # 0: new record concept, 1: revision concept
+        res = defaultdict(lambda: [False, False])
+        user = get_current_user()
+        for coll_id, rec_c in models.RecordVersion.objects.filter(
+            concept=True, user=user,
+            record__collection__in=self.instance_ids
+        ).values_list("record__collection_id", "record__concept",):
+            res[coll_id][0 if rec_c else 1] = True
+        self._has_concet = res
+
+    def get_has_concept(self, obj):
+        return self._has_concet[obj.pk]
 
 
 class RecordFileSerializer(ScreenXSerializer):

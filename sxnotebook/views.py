@@ -53,41 +53,14 @@ class NotebookView(ScreenxView):
                     allowed=COLLECTION_FILEDS
                 ).data if collection else None
 
-                # records = models.Record.objects.filter(
-                #     project=proj,
-                #     concept=False,
-                # ).order_by("-created")
-
-                # if collection is not None:
-                #     records = records.filter(collection=collection)
-
-                signed = models.RecordVersion.objects.filter(
-                    record__project=proj, signed_time__isnull=False
-                ).order_by("-signed_time").values_list("signed_time", flat=True)[:1]
-
-                latest_rec_date = models.RecordVersion.objects.filter(
-                    record__project=proj, latest=True
-                ).order_by("-created").values_list("created", flat=True)[:1]
-
-                # ret["collections"] = CollectionSerializer(
-                #     models.Collection.objects.filter(
-                #         project=proj,
-                #         parent=collection
-                #     ), many=True, include=["summary"]
-                # ).data
-
                 ret["project"] = ProjectSerializer(proj, include=["roles"]).data
-                ret["project"]["signed"] = signed[0] if len(signed) else None
-                # ret["project"]["edited"] = (
-                #     ret["initRecords"][0]["created"]
-                #     if len(ret["initRecords"]) else None
-                # )
-                ret["project"]["edited"] = latest_rec_date[0] if len(latest_rec_date) else None
+                ret["project"]["signed"] = dbutils.project_signed(proj)
+                ret["project"]["edited"] = dbutils.project_last_rec(proj)
 
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
                 ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
                 try:
-                    self._get_concept(proj, collection)
+                    self._get_concept(proj, None)
                     ret["hasConcept"] = True
                 except models.RecordVersion.DoesNotExist:
                     ret["hasConcept"] = False
@@ -144,12 +117,14 @@ class NotebookView(ScreenxView):
         )
 
     def delete(self, req, **kwargs):
+        col = None
         try:
             rec = None
             if "record" in kwargs:
-                rv = models.RecordVersion.objects.get(
+                rv = models.RecordVersion.objects.select_related("record__collection").get(
                     record_id=kwargs["record"], concept=True, user=req.user
                 )
+                col = rv.record.collection
                 # rv.delete()
             else:
                 proj, col = dbutils.get_project_collection(kwargs)
@@ -162,9 +137,13 @@ class NotebookView(ScreenxView):
             dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
             pass
-        return JsonResponse({
+        ret = {
             "status": True,
-        })
+        }
+        print(col)
+        if col:
+            ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
+        return JsonResponse(ret)
 
     def post(self, req, project, collection=None):
         proj = Project.objects.get(pk=project)
@@ -201,6 +180,9 @@ class NotebookView(ScreenxView):
                 ret["object"] = RecordSerializer(
                     obj.record, include=["latest", "has_concept"]
                 ).data
+                ret["edited"] = dbutils.project_last_rec(proj)
+                if col:
+                    ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
             return JsonResponse(ret)
         else:
             return JsonResponse({
@@ -246,6 +228,12 @@ class NotebookView(ScreenxView):
                 ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
             else:
                 ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
+                ret["edited"] = dbutils.project_last_rec(rec.project)
+            if rec.collection:
+                ret["collection"] = CollectionSerializer(
+                    rec.collection, allowed=COLLECTION_FILEDS
+                ).data
+
             return JsonResponse(ret)
         else:
             return JsonResponse({
@@ -414,7 +402,7 @@ class NotebookView(ScreenxView):
             proj, coll = dbutils.get_project_collection(req.GET)
             cls.sign_check(user, proj)
             return JsonResponse({
-                "count": cls.get_unsigned(proj, coll).count()
+                "count": cls.get_unsigned(proj, coll).count(),
             })
         elif req.method == "POST":
             proj, coll = dbutils.get_project_collection(req.POST)
@@ -425,9 +413,14 @@ class NotebookView(ScreenxView):
                 return JsonResponse({
                     "status": True,
                     "reload": res is True,
-                    "object": RecordVersionSerialzier(
-                        res, include=["files", "signed_by"]
-                    ).data if isinstance(res, models.RecordVersion) else None
+                    **(
+                        {} if res is True else {
+                            "signed": dbutils.project_signed(proj),
+                            "object": RecordVersionSerialzier(
+                                res, include=["files", "signed_by"]
+                            ).data if isinstance(res, models.RecordVersion) else None
+                        }
+                    )
                 })
             except Exception:
                 return HttpResponseBadRequest()

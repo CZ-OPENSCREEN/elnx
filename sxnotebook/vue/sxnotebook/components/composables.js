@@ -1,4 +1,4 @@
-import {ref, watch, computed, onUnmounted, nextTick} from "vue";
+import {ref, watch, computed, onUnmounted, nextTick, reactive} from "vue";
 import {Cookies, Notify, Dialog, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
@@ -92,11 +92,11 @@ export function recForm(
             )).data;
         }
         if(concept){
-            emit("concept", true, revision.value || false);
+            emit("concept", true, revision.value || false, res.collection || null);
             return res;
         }
         if(res.status){
-            emit(revision.value ? "revised" : "added", res.object);
+            emit(revision.value ? "revised" : "added", res.object, res.collection, res.edited);
         }
         else{
             if(res.form){
@@ -222,7 +222,7 @@ export function recForm(
         else{
             [name, params] = urlName.value;
         }
-        await axios.delete(
+        const res = (await axios.delete(
             await urls(`notebook:${name}`, params),
             {
                 headers: {
@@ -232,12 +232,12 @@ export function recForm(
                     revision: true
                 } : null,
             }
-        );
+        )).data;
         Notify.create({
             message: "Concept deleted",
             type: "positive",
         });
-        emit("concept", false, revision.value || false);
+        emit("concept", false, revision.value || false, res.collection || null);
         emit('cancel');
     }
 
@@ -472,7 +472,7 @@ export function recForm(
 
 export function collectionTree(collections, collectionId){
     const tree = [];
-    const collectionMap = {};
+    const collectionMap = reactive({});
     const coll2children = new DefaultDict(Array);
     const nodesExpanded = ref([]);
     const child2parent = {};
@@ -503,6 +503,7 @@ export function collectionTree(collections, collectionId){
         else if(!n.is_leaf_node){
             n.lazy = true;
         }
+        return n;
     }
 
     for(const r of tree){
@@ -531,12 +532,64 @@ export function collectionTree(collections, collectionId){
         }
     }
 
-    
+    function replaceCollection(array, col, root=true){
+        for(let i=0; i<(root ? array.value : array).length; i++){
+            const c = (root ? array.value : array)[i];
+            if(c.id == col.id){
+                (root ? array.value : array)[i] = col;
+            }
+        }
+    }
+
+    function updateCollectionTree(coll){
+        collectionMap[coll.id] = addChildren(coll);
+        if(coll.parent_id){
+            const parent = collectionMap[coll.parent_id];
+            replaceCollection(parent.children, coll, false);
+        }
+        else{
+            replaceCollection(nodes, coll);
+        }
+        if(collection.value && collection.value.id == coll.id){
+            collection.value = collectionMap[coll.id];
+        }
+    }
+
+    function addCollectionTree(coll){
+        collectionMap[coll.id] = coll;
+        if(coll.parent_id){
+            parent = collectionMap[coll.parent_id];
+            if(!parent.children){
+                parent.children = [];
+            }
+            parent.children.push(coll);
+            if(nodesExpanded.value.indexOf(parent.id) < 0){
+                nodesExpanded.value.push(parent.id);
+            }
+        }
+        else{
+            nodes.value.push(coll);
+        }
+    }
+
     const selectedNode = ref(collectionId.value || null);
-    const treeRef = ref(null);
+    // const treeRef = ref(null);
+
+    function getCollectionParents(){
+        let cc = collection.value;
+        let res = [];
+        if(cc){
+            while(cc.parent_id){
+                cc = id2node[cc.parent_id];
+                res.unshift(cc);
+            }
+        }
+        return res;
+    }
 
     return {
-        treeRef, collection, nodes, nodesExpanded, getChildren, selectedNode, id2node
+        collection, nodes, nodesExpanded, getChildren, selectedNode, id2node, collectionMap,
+        updateCollectionTree, getCollectionParents, addCollectionTree // treeRef, 
     }
 
 }
