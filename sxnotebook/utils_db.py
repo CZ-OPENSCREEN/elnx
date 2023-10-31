@@ -54,7 +54,6 @@ def clean_files(ids):
 
 
 def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
-    print(qs)
     text_lower = text.lower()
     tl = len(text_lower)
     from_start = to_end = False
@@ -77,7 +76,6 @@ def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
             except ValueError:
                 break
     chunks.sort(key=lambda ch: ch[0])
-    print(chunks)
     jchunks = []
     while chunks:
         start, end = chunks.pop(0)
@@ -169,7 +167,15 @@ def get_collections(project, collection=None):
         res = []
         if collection:
             res.append(collection)
-            res.extend(collection.get_siblings())
+            if collection.parent_id:
+                res.extend(collection.get_siblings())
+            else:
+                res.extend(
+                    models.Collection.objects.filter(
+                        project=project, parent_id__isnull=True
+                    ).exclude(pk=collection.pk)
+                )
+
             current = collection
             while not current.is_root_node():
                 parent = current.parent
@@ -180,3 +186,17 @@ def get_collections(project, collection=None):
             res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
     res.sort(key=lambda r: r.name.lower())
     return res
+
+
+def project_signed(project):
+    signed = models.RecordVersion.objects.filter(
+        record__project=project, signed_time__isnull=False
+    ).order_by("-signed_time").values_list("signed_time", flat=True)[:1]
+    return signed[0] if len(signed) else None
+
+
+def project_last_rec(project):
+    latest_rec_date = models.RecordVersion.objects.filter(
+        record__project=project, latest=True
+    ).order_by("-created").values_list("created", flat=True)[:1]
+    return latest_rec_date[0] if len(latest_rec_date) else None
