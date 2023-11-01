@@ -48,6 +48,7 @@
                 toolbar-toggle-color="accent"
                 @drop.native="evt => dropCapture(evt)"
                 @fullscreen="$emit('editorFullscreen', $event)"
+                style="min-height: 300px; max-height: 100%"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>

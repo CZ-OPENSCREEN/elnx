@@ -1,51 +1,53 @@
 <template>
     <div>
-        <div class="bg-sx-light-gray " style="border-bottom: solid var(--sx-light-black) 2px;">
-            <div class="flex q-px-lg justify-between items-baseline">
-                <div class="flex items-center fw-500 fs-08 grid-gap-05 q-pt-md">
+        <div class="bg-sx-light-gray q-py-sm" style="border-bottom: solid var(--sx-light-black) 2px;">
+            <div class="flex q-px-lg justify-between items-center grid-gap-05">
+                <div class="flex items-center fw-500 fs-08 grid-gap-05 q-pt-sm">
                     <div class="flex items-center grid-gap-01">
                         <i class="fas fa-book q-mr-sm"></i>
                         <a :href="notebookUrl">Lab notebook</a>
                     </div>
-                    <i class="text-sx-dark-gray far fa-chevron-right"></i>
+                    <span class="text-sx-dark-gray fw-600">/</span>
                     <div>
                         <a @click.prevent="collection=null" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
 
                     <template v-if="collection">
                         <template v-for="parent in getCollectionParents()">
-                            <i class="text-sx-dark-gray far fa-chevron-right"></i>
+                            <span class="text-sx-dark-gray fw-600">/</span>
                             <div>
                                 <a @click.prevent="collection=parent.id" :href="parent.url">{{ parent.name }}</a>
                             </div>    
                         </template>
-                        <i class="text-sx-dark-gray far fa-chevron-right"></i>
+                        <span class="text-sx-dark-gray fw-600">/</span>
                         <div>
                             {{ collection.name }}
                         </div>
                     </template>
                 </div>
                 <notebook-search
-                    :project="lproject" :collection="collection" class="q-py-sm"
+                    :project="lproject" :collection="collection"
                     @search-select="search"
                 ></notebook-search>
             </div>
         </div>
         
-        <div class="q-pa-md d-grid grid-md-col-5" style="row-gap: 1rem">
+        <div class="q-pa-md d-grid grid-md-col-5 grid-gap-15" style="row-gap: 1rem">
             <div>
-                <div style="border: solid var(--sx-dark-gray) 2px; min-width: 300px">
-                    <div class="sx-top q-pa-xs bg-sx-light-gray items-center" style="border-bottom: solid #d2d2d2 1px;">
+                <div style="border: solid var(--sx-black) 2px; min-width: 300px">
+                    <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                             <i class="far fa-copy"></i>
                             Collections
-                            <div class="sx-count fs-08">{{ collections.length }}</div>
+                            <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collections.length }}</div>
                         </div>
                         
-                        <q-btn @click="addCollection" color="primary" size="sm" class="q-pl-sm fw-600">
-                            <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
-                            <span class="fs-07">Collection</span>
-                            <q-tooltip>Add collection</q-tooltip>
+                        <q-btn @click="addCollection" color="sx-green" circle size="sm" icon="fas fa-plus" class="q-px-sm">
+                            <!-- <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
+                            <span class="fs-07">Collection</span> -->
+                            <q-tooltip>
+                                Add collection
+                            </q-tooltip>
                         </q-btn>                
                     </div>
                     
@@ -76,7 +78,7 @@
                                         <template v-if="node.has_concept[0]"> (has concept)</template>
                                         <template v-if="node.has_concept[1]"> (has revision concept)</template>
                                     </q-tooltip>
-                                    <i class="fas fa-bars q-mr-xs"></i>
+                                    <i class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
                                     {{ node.summary ? node.summary.record_count : 0}}
                                 </div>
                             </div>
@@ -85,7 +87,7 @@
                 </div>
             </div>
 
-            <div class="grid-md-col-span-4 q-px-md">
+            <div class="grid-md-col-span-4">
                 <div class="q-pl-sm">
                     <template v-if="collection">
                         <h4 class="q-my-none fs-12 fw-500">
@@ -95,7 +97,7 @@
                         <a @click.prevent="collection=null" :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{lproject.name}}</a>
                     </template>
                     
-                    <h4 v-else class="q-my-none fs-15 fw-500">
+                    <h4 v-else class="q-my-none fs-12 fw-500">
                         Project: {{lproject.name}}
                     </h4>
                 </div>
@@ -119,9 +121,9 @@
                         
                         <div class="flex items-center bg-sx-light-gray q-mt-xs">
                             <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-black"></i>
-                            <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-07">
+                            <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
                                 <i class="far fa-file-plus q-mr-xs"></i>
-                                Created: {{ new Date(lproject.created).toLocaleString() }}
+                                Created {{ new Date(lproject.created).toLocaleString() }}
                             </q-chip>
                             
                             <q-chip v-if="lproject.edited" size="sm" color="sx-blue" class="text-sx-white fs-07">
@@ -139,12 +141,13 @@
                     </div>
                 </div>
 
-                <div class="full-width flex justify-between q-mt-md q-pa-sm q-pl-md bg-sx-light-gray" style="border: solid var(--sx-gray) 1px;">
+                <div class="full-width flex justify-between q-mt-md q-pa-sm q-pl-md bg-sx-black text-sx-white" 
+                    style="position: sticky; top: 3rem; z-index: 10; border-top: solid white 1px;">
                     <div class="flex">
-                        <div class="sx-title fs-1 grid-gap-05 fw-600">
-                            <i class="fas fa-bars"></i>
+                        <div class="sx-title fs-1 grid-gap-05 fw-400">
+                            <i class="fal fa-list-alt fs-15"></i>
                             Records
-                            <div class="sx-count fs-1">{{ records.length }}</div>
+                            <div class="sx-count bg-sx-light-gray text-sx-black fs-08" style="line-height: 1">{{ records.length }}</div>
                         </div>
                     </div>
 
@@ -154,9 +157,9 @@
                             <span class="q-pl-sm fs-08">Sign all</span>
                             <q-tooltip>Sign all unsigned records record</q-tooltip>
                         </q-btn>
-                        <q-btn @click="checkConcept()" color="primary" size="sm" class="q-pl-sm fw-600">
+                        <q-btn @click="checkConcept()" color="sx-green" size="sm" class="q-pl-sm fw-600">
                             <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                            <i class="fas fa-plus-square fs-15 text-sx-green"></i>
+                            <i class="fas fa-plus-square fs-15"></i>
                             <span class="q-pl-sm fs-08">Record</span>
                             <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                         </q-btn>
@@ -221,7 +224,7 @@
     }
 
     #collections-tree .q-tree__node--selected .sx-count{
-        background-color: var(--sx-dark-green);
+        background-color: var(--sx-green);
     }
 
     #collections-tree .q-tree__node .q-icon{
