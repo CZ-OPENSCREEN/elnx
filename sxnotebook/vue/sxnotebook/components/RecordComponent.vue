@@ -36,7 +36,7 @@
     <div v-if="record.latest.files.length" class="q-mt-md" style="border-top: solid var(--sx-gray) 1px">
         <div v-if="imgFiles().length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
             <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
-                <div class="flex">
+                <div class="flex items-center">
                     <i class="far fa-images q-mr-sm"></i>
                     Images
                 </div>
@@ -93,6 +93,12 @@
 
     #timeline .gallery-images.small, #timeline .other-attachments{
         grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    #timeline .gallery-images.small > *{
+        display: grid;
+        grid-template-rows: 150px auto;
+        overflow: hidden;
     }
 
     #timeline .gallery-images.large{
