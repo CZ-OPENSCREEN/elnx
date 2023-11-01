@@ -141,7 +141,6 @@
             }
 
             const imgw = ref(true);
-            console.log(type.value)
             const style = computed(function(){
                 if(fullSize.value){
                     const ret = {};

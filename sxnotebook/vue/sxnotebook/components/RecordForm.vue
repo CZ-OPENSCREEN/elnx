@@ -254,7 +254,7 @@
     import {ref, toRefs} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordFile from "./RecordFile";
-    import {recForm} from "./composables";
+    import recForm from "./composablesForm";
     import ExcelView from "./ExcelView";
 
     export default {

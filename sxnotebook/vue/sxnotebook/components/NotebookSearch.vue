@@ -4,7 +4,7 @@
             v-model="model" class="search" dense @focus="focus"
             label="ELN search" rounded outlined @update:model-value="autocomplete"
             :loading="loading" @keydown.enter="enter" @keydown.up="move($event, -1)" @keydown.down="move($event, 1)"
-            bg-color="white"
+            bg-color="white" ref="input"
         >
             <template #append>
                 <q-icon name="fa fa-search"></q-icon>
@@ -13,12 +13,15 @@
                 <q-list>
                     <q-item
                         v-for="r in results" clickable
-                        manual-focus 
+                        manual-focus @click="confirmSearch(r)" v-close-popup
                         @mouseenter="focusedMouse.add(r)" @mouseleave="focusedMouse.delete(r)"
                         :focused="focusedAll.has(r)"
                     >
                         <q-item-section>
-                            <q-item-label overline>{{r.label}}</q-item-label>
+                            <q-item-label overline>
+                                {{r.label}}
+                                <b v-if="r.collection_name">({{r.collection_name}})</b>
+                            </q-item-label>
                             <q-item-label v-html="hl(r.matches[0], r.query)"></q-item-label>
                         </q-item-section>
                     </q-item>
@@ -32,9 +35,11 @@
                     <q-timeline id="search-results-timeline" color="accent" class="q-mt-lg q-px-md">
                         <q-timeline-entry
                             v-for="r in results"
-                            :title="r.label"
                             icon="far fa-text"
                         >  
+                            <template #title>
+                                <a href="#" @click.prevent="confirmSearch(r)">{{r.label}}</a>
+                            </template>
                             <template #subtitle>
                                 {{new Date(r.record_created).toLocaleString()}}
                                 <template v-if="!r.latest">
@@ -73,8 +78,9 @@
 
     export default {
         props: ["project", "collection"],
+        emits: ["searchSelect"],
         components: {DialogHeader},
-        setup(props){
+        setup(props, {emit}){
             const {project, collection} = toRefs(props);
             const model = ref("");
             const results = ref([]);
@@ -119,10 +125,11 @@
 
             async function enter(){
                 if(focusedIdx.value != null){
-                    Notify.create({
-                        message: "Go to record or whatever",
-                        type: "info",
-                    });
+                    confirmSearch(results.value[focusedIdx.value])
+                    // Notify.create({
+                    //     message: "Go to record or whatever",
+                    //     type: "info",
+                    // });
                 }
                 else{
                     await search(model.value);
@@ -169,9 +176,20 @@
                 }
             }
 
+            const input = ref(null);
+
+            function confirmSearch(r){
+                input.value.blur();
+                model.value = "";
+                emit("searchSelect", r);
+                autocompleteMenu.value = false;
+                dialog.value = false;
+            }
+
             return {
                 model, search, results, hl, loading, dialog, enter, select, focus,  // blur, // , autocomplete
-                autocomplete: debounce(autocomplete), autocompleteMenu, focusedMouse, focusedAll, move
+                autocomplete: debounce(autocomplete), autocompleteMenu, focusedMouse, focusedAll, move, confirmSearch,
+                input,
             }
         }
     }

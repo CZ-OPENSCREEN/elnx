@@ -98,7 +98,6 @@ def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
         if i == len(jchunks) - 1 and to_end:
             ee = ""
         res.append(f"{se}{text[start:end]}{ee}")
-    print(res)
     return res
 
 
@@ -109,16 +108,21 @@ def search(project, query, collection=None):
     qps = [q for q in re.split(r"\s+", query) if q]
     for qp in qps:
         qobjs.append(Q(plaintext__icontains=qp))
-    for pk, rec, text, latest, lbl, cr, rcr in models.RecordVersion.objects.filter(
+    for (
+        pk, rec, text, latest, lbl, cr, rcr, col, col_name
+    ) in models.RecordVersion.objects.filter(
         *qobjs, concept=False
     ).order_by("-created").values_list(
         "pk", "record_id", "plaintext", "latest", "label", "created",
-        "record__created",
+        "record__created", "record__collection_id", "record__collection__name"
     ):
         if rec not in res:
             res[rec] = {
                 "label": lbl,
-                "pk": pk,
+                "rec_id": rec,
+                "collection_id": col,
+                "collection_name": col_name,
+                "version_id": pk,
                 "matches": process_search_text(text, qps),
                 "latest": latest,
                 "created": cr.isoformat(),

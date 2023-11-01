@@ -9,14 +9,14 @@
                     </div>
                     <i class="text-sx-dark-gray far fa-chevron-right"></i>
                     <div>
-                        <a @click.prevent="setCollection(null)" :href="projectUrl">{{ lproject.name }}</a>
+                        <a @click.prevent="collection=null" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
 
                     <template v-if="collection">
                         <template v-for="parent in getCollectionParents()">
                             <i class="text-sx-dark-gray far fa-chevron-right"></i>
                             <div>
-                                <a @click.prevent="setCollection(parent.id)" :href="parent.url">{{ parent.name }}</a>
+                                <a @click.prevent="collection=parent.id" :href="parent.url">{{ parent.name }}</a>
                             </div>    
                         </template>
                         <i class="text-sx-dark-gray far fa-chevron-right"></i>
@@ -25,7 +25,10 @@
                         </div>
                     </template>
                 </div>
-                <notebook-search :project="lproject" :collection="collection" class="q-py-sm"></notebook-search>
+                <notebook-search
+                    :project="lproject" :collection="collection" class="q-py-sm"
+                    @search-select="search"
+                ></notebook-search>
             </div>
         </div>
         
@@ -89,7 +92,7 @@
                             <i class="far fa-copy q-mr-sm"></i>
                             {{ collection.name }}
                         </h4>
-                        <a @click.prevent="setCollection(null)" :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{lproject.name}}</a>
+                        <a @click.prevent="collection=null" :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{lproject.name}}</a>
                     </template>
                     
                     <h4 v-else class="q-my-none fs-15 fw-500">
@@ -175,16 +178,16 @@
                     </q-card>
                 </q-dialog>
             
-                <q-timeline id="timeline" color="accent" class="q-mt-lg q-pl-md full-width">
+                <q-timeline id="timeline" color="accent" class="q-mt-lg q-pl-md full-width" ref="timeline">
 
                     <q-timeline-entry
-                        v-for="rec in records"
+                        v-for="(rec, idx) in records"
                         :title="rec.latest.label"
                         :subtitle="new Date(rec.latest.created).toLocaleString()"
-                        icon="far fa-text"
+                        icon="far fa-text" ref="tleRef"
                     >
 
-                        <record-component :record="rec" @reviseRecord="checkConcept($event)">
+                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recRef">
                             <template #buttons-left>
                                 <q-btn v-if="rec.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
                                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
@@ -254,18 +257,20 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs, watch} from "vue";
-    import {Dialog, Cookies, Notify} from "quasar";
-    import {hasKey, keySort, urls} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {ref, computed, toRefs, watch, nextTick} from "vue";
+    import {Notify, scroll} from "quasar";
+    import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
     import RecordComponent from "./RecordComponent";
     import NotebookSearch from "./NotebookSearch";
-    import {collectionTree} from "./composables";
+    import collectionTree from "./composablesTree";
+    import ntb from "./composablesNotebook";
+
+    const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
     export default {
         components: {
-            RecordForm, RecordComponent, DialogHeader, NotebookSearch
+            RecordForm, RecordComponent, NotebookSearch
         },
         props: [
             "project", "collectionId", "collections",
@@ -273,6 +278,7 @@
         ],
         setup(props){
             const {project, collectionId, hasConcept, collections} = toRefs(props);
+            // const colId = ref(collectionId.value);
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
 
@@ -286,163 +292,47 @@
                     notebookUrl.value = nurl;
             });
             
-            // const entries = ref([...initRecords.value]);
             const records = ref([]);
             const addRecord = ref(false);
             const concept = ref(null);
-
-            async function checkConcept(rec=null){
-                const params = {};
-                if(rec){
-                    params["record"] = rec.id;
-                }
-                else{
-                    params.project = lproject.value.id;
-                    params.collection = collection.value?.id;
-                }
-                const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
-                concept.value = res.result;
-                addRecord.value = rec || true;
-            }
-
-            async function _recSign(rec){
-                const fd = new FormData();
-                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("project", lproject.value.id);
-                fd.set("record", rec === true ? -1 : rec.id);
-                if(collection.value){
-                    fd.set("collection", collection.value.id);
-                }
-                const res = (await axios.post(await urls("notebook:sign"), fd)).data;
-                if(res.reload){
-                    window.location.reload();
-                }
-                else{
-                    rec.latest = res.object;
-                    if(res.signed){
-                        lproject.value.signed = res.signed;
-                    }
-                }
-
-            }
-
-            async function recSign(rec){
-                if(rec === true){
-                    const res = (await axios.get(await urls("notebook:sign"), {
-                        params: {
-                            project: lproject.value.id,
-                            collection: collection.value?.id,
-                        }
-                    })).data;
-                    if(res.count > 0){
-                        Dialog.create({
-                            title: "Signiture confirmation",
-                            message: `You are about to sign ${res.count} record(s). Do you wish to proceed?`,
-                            cancel: true,
-                        }).onOk(function(){
-                            _recSign(rec);
-                        });
-                    }
-                    else{
-                        Notify.create({
-                            message: "Nothing to sign",
-                            type: "warning",
-                        });
-                    }
-                }
-                else{
-                    _recSign(rec);
-                }
-            }
-
-            function handleConcept(added, revision, coll=null){
-                if(coll){
-                    updateCollectionTree(coll);
-                }
-                if(revision){
-                    revision.has_concept = added;
-                }
-                else{
-                    if(collection.value){
-                        collection.value.has_concept[0] = added;
-                    }
-                    else{
-                        lhasConcept.value = added;
-                    }
-                }
-            }
+            const postGetRecords = [];
 
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
                 addCollectionTree // treeRef, 
             } = collectionTree(collections, collectionId);
 
-            function addCollection(){
-                Dialog.create({
-                    title: `Add new collection to ${collection.value ? collection.value.name : lproject.value.name}`,
-                    prompt: {
-                        model: "",
-                        type: "text",
-                        label: "Collection name",
-                        isValid: val=>val.length > 2,
-                    },
-                    cancel: true,
-                }).onOk(async function(name){
-                    const fd = new FormData();
-                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                    fd.set("name", name);
-                    fd.set("project", lproject.value.id);
-                    if(collection.value){
-                        fd.set("parent", collection.value.id);
-                    }
-                    const res = (await axios.post(
-                        await urls("notebook:add-collection"),
-                        fd
-                    )).data;
-                    if(res.status){
-                        addCollectionTree(res.object);
-                        setCollection(res.object.id);
-                        // window.location = res.object.url;
-                    }
-                });
-            }
-
-            async function getRecords(){
-                const args = {project: lproject.value.id};
-                if(collection.value){
-                    args.collection = collection.value.id;
-                }
-                const res = await axios.get(await urls("notebook:get-records", [], args));
-                return res.data.results;
-            }
+            const {
+                checkConcept, recSign, addCollection, handleConcept, getRecords
+            } = ntb(lproject, collection, concept, lhasConcept, addRecord, addCollectionTree, updateCollectionTree)
 
             getRecords().then(recs=>{
                 records.value = recs;
             });
 
-            async function setCollection(id){
-                let coll = null;
-                if(id){
-                    coll = collectionMap[id];
-                    if(collection.value?.id == coll.id){
-                        return
+            addEventListener("popstate", event=>{
+                collection.value = event?.state?.collection || null;
+            });
+
+            watch(collection, async function(val, old){
+                if(val?.id != old?.id){
+                    selectedNode.value = val?.id || null;
+                    records.value = await getRecords();
+                    window.history.pushState(
+                        {collection: collection.value?.id || null}, null,
+                        collection.value ? collection.value.url : await urls("notebook:project", [lproject.value.id])
+                    );
+                    await nextTick();
+                    while(postGetRecords.length){
+                        postGetRecords.shift()();
                     }
                 }
-                else if(collection.value === null){
-                    return;
-                }
-                collection.value = coll;
-                selectedNode.value = id;
-                records.value = await getRecords();
-                window.history.pushState(
-                    {}, null,
-                    collection.value ? collection.value.url : await urls("notebook:project", [lproject.value.id])
-                );
-            }
+            });
 
             function nodeSelected(n){
+                // disallow just unselection node
                 if(n){
-                    setCollection(n);
+                    collection.value = n;
                 }
                 else{
                     selectedNode.value = collection.value.id
@@ -504,11 +394,41 @@
                 }
             });
 
+            const tleRef = ref(null);
+            const recRef = ref(null);
+            async function search(r){
+                function handle(){
+                    let rec_idx;
+                    for(let i=0; i<records.value.length; i++){
+                        if(r.rec_id == records.value[i].id){
+                            rec_idx = i;
+                            break;
+                        }
+                    }
+                    const el = tleRef.value[rec_idx].$el;
+                    const sc = getScrollTarget(el);
+                    const offset = el.offsetTop;
+                    setVerticalScrollPosition(sc, offset);
+                    if(!r.latest){
+                        const recInst = recRef.value[rec_idx].getVersion(r.version_id);
+                    }
+                }
+
+                if(r.collection_id == collection.value?.id){
+                    await nextTick();
+                    handle();
+                }
+                else{
+                    postGetRecords.push(handle);
+                    collection.value = r.collection_id;
+                }
+            }
+
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
-                checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, setCollection, nodeSelected,
+                checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, nodeSelected,
                 collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide,  // treeRef
-                lproject, newRecConcept
+                lproject, newRecConcept, search, tleRef, recRef
             }
         },
     }

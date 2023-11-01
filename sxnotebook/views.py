@@ -140,7 +140,6 @@ class NotebookView(ScreenxView):
         ret = {
             "status": True,
         }
-        print(col)
         if col:
             ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
         return JsonResponse(ret)
@@ -300,7 +299,7 @@ class NotebookView(ScreenxView):
                 new_col.save()
                 return JsonResponse({
                     "status": True,
-                    "object": CollectionSerializer(new_col).data,
+                    "object": CollectionSerializer(new_col, allowed=COLLECTION_FILEDS).data,
                 })
             except Exception:
                 return HttpResponseBadRequest()

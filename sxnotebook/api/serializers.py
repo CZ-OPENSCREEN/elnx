@@ -115,7 +115,7 @@ class CollectionSerializer(ScreenXSerializer):
                 MAX(rv.created) AS edited
             FROM {0} AS rv
             LEFT JOIN {1} AS rec ON rv.record_id = rec.id
-            WHERE rec.collection_id IN ({2})
+            WHERE rv.latest IS TRUE AND rec.collection_id IN ({2})
             GROUP BY rec.collection_id
         """.format(
             *[m._meta.db_table for m in query_models],
