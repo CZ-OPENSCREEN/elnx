@@ -85,7 +85,7 @@ export default function(project, collection, concept, hasConcept, addRecord, add
             fd.set("name", name);
             fd.set("project", project.value.id);
             if(collection.value){
-                fd.set("parent", collection.value.id);
+                fd.set("collection", collection.value.id);
             }
             const res = (await axios.post(
                 await urls("notebook:add-collection"),
@@ -96,6 +96,12 @@ export default function(project, collection, concept, hasConcept, addRecord, add
 
                 // setCollection(res.object.id);
                 // window.location = res.object.url;
+            }
+            else if(res.message){
+                Notify.create({
+                    message: res.message,
+                    type: "negative",
+                });
             }
         });
     }

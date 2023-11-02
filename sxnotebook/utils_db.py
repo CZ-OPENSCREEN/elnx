@@ -15,7 +15,7 @@ def get_project_collection(kwargs):
     try:
         proj = models.Project.objects.get(pk=kwargs["project"])
         collection = None
-        if "collection" in kwargs:
+        if "collection" in kwargs and kwargs["collection"]:
             collection = models.Collection.objects.get(
                 pk=kwargs["collection"], project=proj
             )
@@ -163,9 +163,9 @@ def sign_records(project, collection, request, recid=None):
         return rec
 
 
-def get_collections(project, collection=None):
+def get_collections(project, collection=None, all_collections=None):
     colls = models.Collection.objects.filter(project=project)
-    if colls.count() <= 30:
+    if all_collections or (colls.count() <= 30 and all_collections is not False):
         res = list(colls)
     else:
         res = []

@@ -40,12 +40,13 @@ class NotebookView(ScreenxView):
             try:
                 proj, collection = dbutils.get_project_collection(rma)
 
-                collections = CollectionSerializer(
-                    dbutils.get_collections(proj, collection), many=True,
-                    allowed=COLLECTION_FILEDS
-                ).data
+                # collections = CollectionSerializer(
+                #     dbutils.get_collections(proj, collection), many=True,
+                #     allowed=COLLECTION_FILEDS
+                # ).data
 
-                ret["collections"] = collections
+                # ret["collections"] = collections
+                ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
                 ret["collectionId"] = collection.pk if collection else None
                 collection.get_ancestors() if collection else None
                 ret["collectionParents"] = CollectionSerializer(
@@ -286,15 +287,23 @@ class NotebookView(ScreenxView):
     def add_collection(cls, req):
         if req.method == "POST":
             try:
-                pid = req.POST.get("project")
-                cid = req.POST.get("parent")
+                proj, coll = dbutils.get_project_collection(req.POST)
                 name = req.POST.get("name")
-                project = Project.objects.get(pk=pid)
-                collection = None
-                if cid:
-                    collection = models.Collection.objects.get(pk=cid)
+                if models.Collection.objects.filter(
+                    project=proj, parent=coll, name__iexact=name
+                ).count() > 0:
+                    return JsonResponse({
+                        "status": False,
+                        "message": f"Collection named {name} already exists in this branch"
+                    })
+                # pid = req.POST.get("project")
+                # cid = req.POST.get("parent")
+                # project = Project.objects.get(pk=pid)
+                # collection = None
+                # if cid:
+                #     collection = models.Collection.objects.get(pk=cid)
                 new_col = models.Collection(
-                    project=project, parent=collection, name=name
+                    project=proj, parent=coll, name=name
                 )
                 new_col.save()
                 return JsonResponse({
@@ -474,4 +483,21 @@ class NotebookView(ScreenxView):
             "results": RecordSerializer(
                 records, include=["latest", "has_concept"], many=True
             ).data
+        })
+
+    @classmethod
+    def get_collection_tree(cls, req, **kwargs):
+        all_collections = None
+        try:
+            all_collections = bool(int(req.GET.get("all")))
+        except (ValueError, TypeError):
+            pass
+        proj, collection = dbutils.get_project_collection(kwargs)
+        collections = CollectionSerializer(
+            dbutils.get_collections(proj, collection, all_collections), many=True,
+            allowed=COLLECTION_FILEDS
+        ).data
+
+        return JsonResponse({
+            "collections": collections,
         })

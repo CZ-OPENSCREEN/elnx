@@ -39,7 +39,7 @@
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                             <i class="far fa-copy"></i>
                             Collections
-                            <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collections.length }}</div>
+                            <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collectionCount }}</div>
                         </div>
                         
                         <q-btn @click="addCollection" color="sx-green" circle size="sm" icon="fas fa-plus" class="q-px-sm">
@@ -52,7 +52,7 @@
                     </div>
                     
                     <q-tree
-                        id="collections-tree"
+                        id="collections-tree" v-if="nodes"
                         :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
                         @lazy-load="getChildren" v-model:selected="selectedNode"
                         icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
@@ -262,7 +262,7 @@
     import axios from "axios";
     import {ref, computed, toRefs, watch, nextTick} from "vue";
     import {Notify, scroll} from "quasar";
-    import {urls} from "@screenx/core/utils";
+    import {urls, hasKey} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
     import RecordComponent from "./RecordComponent";
     import NotebookSearch from "./NotebookSearch";
@@ -276,11 +276,11 @@
             RecordForm, RecordComponent, NotebookSearch
         },
         props: [
-            "project", "collectionId", "collections",
+            "project", "collectionId", "collectionCount", // "collections",
             "form", "supervisor", "hasConcept"
         ],
         setup(props){
-            const {project, collectionId, hasConcept, collections} = toRefs(props);
+            const {project, collectionId, hasConcept} = toRefs(props);
             // const colId = ref(collectionId.value);
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
@@ -302,18 +302,23 @@
 
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
-                addCollectionTree // treeRef, 
-            } = collectionTree(collections, collectionId);
+                addCollectionTree, fetchCollectionTree // treeRef, 
+            } = collectionTree(project, collectionId);
 
             const {
                 checkConcept, recSign, addCollection, handleConcept, getRecords
             } = ntb(lproject, collection, concept, lhasConcept, addRecord, addCollectionTree, updateCollectionTree)
 
-            getRecords().then(recs=>{
-                records.value = recs;
-            });
+            const initWatcher = watch(nodes, async function(val){
+                if(val){
+                    records.value = await getRecords();
+                    initWatcher();
+                }
+            }, {immediate: true})
+
 
             addEventListener("popstate", event=>{
+                // console.log(event?.state?.collection || null);
                 collection.value = event?.state?.collection || null;
             });
 
@@ -417,6 +422,24 @@
                     }
                 }
 
+                if(!hasKey(collectionMap, r.collection_id)){
+                    await fetchCollectionTree(r.collection_id);
+                }
+                let c = collectionMap[r.collection_id];
+                const toExpand = [];
+                const expanded = new Set([...nodesExpanded.value]);
+                while(c){
+                    const pid = c.parent_id;
+                    if(pid && !expanded.has(pid)){
+                        toExpand.push(pid);
+                        c = collectionMap[pid];
+                    }
+                    else{
+                        break;
+                    }
+                }
+                nodesExpanded.value.push(...toExpand);
+
                 if(r.collection_id == collection.value?.id){
                     await nextTick();
                     handle();
@@ -430,7 +453,7 @@
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, nodeSelected,
-                collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide,  // treeRef
+                collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide, // treeRef,
                 lproject, newRecConcept, search, tleRef, recRef
             }
         },
