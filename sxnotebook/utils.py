@@ -3,7 +3,10 @@ import cairosvg
 import openpyxl
 import re
 import io
+import quopri
+import base64
 import html2text
+from bs4 import BeautifulSoup
 
 # import io
 # from collections import defaultdict
@@ -212,6 +215,99 @@ def html_text(html):
     h2t.mark_code = False
     h2t.single_line_break = True
     return h2t.handle(html)
+
+
+class MHTMLParser(object):
+    def __init__(self, of):
+        self.file = of
+        self.boundary = None
+        self.headers = {}
+        self.parts = []
+        self.headers.update(self.parse_header())
+        self.body = self.parse_body()
+        self.eof = False
+        while not self.eof:
+            headers = self.parse_header()
+            body = self.parse_body()
+            part = {
+                "headers": headers,
+                "body": self.decode_body(body, headers.get(b"Content-Transfer-Encoding")),
+            }
+            self.parts.append(part)
+
+    @property
+    def boundary_re(self):
+        if getattr(self, "_boundary_re", False):
+            return self._boundary_re
+        if not self.boundary:
+            raise ValueError("Boudary not set")
+        self._boundary_re = re.compile(
+            b"".join([b"^--", self.boundary, b"(--)?$"])
+        )
+        return self._boundary_re
+
+    def parse_header(self):
+        res = {}
+        while True:
+            line = self.file.readline()
+            if re.match(rb"^[\s]*$", line):
+                break
+            k, v = line.split(b": ")
+            v = v.strip()
+            res[k] = v
+            if not self.boundary and k.lower() == b"content-type":
+                for val in v.split(b";"):
+                    val = val.strip()
+                    match = re.match(rb"boundary=[\"'](.*)[\"']", val)
+                    if match:
+                        self.boundary = match.group(1)
+        return res
+
+    def parse_body(self):
+        lines = []
+        while True:
+            line = self.file.readline()
+            if not line:
+                self.eof = True
+                return
+            line = line.strip()
+            bmatch = self.boundary_re.match(line)
+            if bmatch:
+                if bmatch.group(1):
+                    self.eof = True
+                break
+            # elif not line:
+            #     break
+            else:
+                lines.append(line)
+        return b"\n".join(lines)
+
+    def decode_body(self, body, encoding):
+        print(encoding)
+        if encoding == b"base64":
+            body = re.sub(b"\n", b"", body)
+            return base64.b64decode(body)
+        elif encoding == b"quoted-printable":
+            return quopri.decodestring(body)
+        return body
+
+
+def parseMHTML(of):
+    parser = MHTMLParser(of)
+    # print(len(parser.parts))
+    html = parser.parts[0]["body"].decode('utf-8')
+    soup = BeautifulSoup(html)
+    srcs = set()
+    body = soup.find("body")
+    for img in body.find_all("img"):
+        src = img.get("src")
+        if src:
+            srcs.add(src)
+    # for f in :
+    print(srcs)
+
+
+
 
 
 #  FAILED attempt to render charts

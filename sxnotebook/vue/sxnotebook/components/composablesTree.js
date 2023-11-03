@@ -3,27 +3,81 @@ import axios from "axios";
 import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
 
 
-export default function(collections, collectionId){
-    const tree = [];
+export default function(project, collectionId){
     const collectionMap = reactive({});
     const coll2children = new DefaultDict(Array);
     const nodesExpanded = ref([]);
-    const child2parent = {};
-    for(const c of collections.value){
-        collectionMap[c.id] = c;
-        if(c.is_root_node){
-            tree.push(c);
+    // const child2parent = {};
+    const nodes = ref(null);
+
+    const colId = ref(collectionId.value);
+    const collection = computed({
+        get(){
+            return collectionMap[colId.value] || null;
+        },
+        set(val){
+            colId.value = val;
         }
-        if(c.parent_id){
-            coll2children[c.parent_id].push(c.id);
-            child2parent[c.id] = c.parent_id || null;
+    });
+    // const id2node = reactive({});
+
+    async function getCollections(id, all=null){
+        let params;
+        if(all !== null){
+            params = {
+                params: {
+                    all: all ? 1 : 0,
+                }
+            }
         }
+        return (await axios.get(
+            await urls(
+                "notebook:collection-tree",
+                [project.value.id, id]
+            ), params
+        )).data.collections;
+
     }
-    
-    const id2node = {};
+
+    (async function(){
+        const tree = [];
+        const collections = await getCollections(collectionId.value || 0);
+
+        for(const c of collections){
+            collectionMap[c.id] = c;
+            if(c.is_root_node){
+                tree.push(c);
+            }
+            if(c.parent_id){
+                coll2children[c.parent_id].push(c.id);
+                // child2parent[c.id] = c.parent_id || null;
+            }
+        }
+        
+
+        for(const r of tree){
+            addChildren(r);
+        }
+
+        nodes.value = tree;
+
+        if(collection.value){
+            // collection.value = collectionMap[colId.value];
+            // let parent = child2parent[collection.value.id];
+            let parent = collectionMap[collection.value.id];
+            while(parent){
+                nodesExpanded.value.push(parent);
+                // parent = child2parent[parent];
+                parent = collectionMap[parent.parent_id];
+            }
+        }
+    }());
+
+
 
     function addChildren(n){
-        id2node[n.id] = n;
+        // console.log(n);
+        // id2node[n.id] = n;
         if(hasKey(coll2children, n.id)){
             // nodesExpanded.value.push(n.id);
             n.children = [];
@@ -32,18 +86,13 @@ export default function(collections, collectionId){
                 addChildren(child);
                 n.children.push(child);
             }
+            delete n.lazy;
         }
         else if(!n.is_leaf_node){
             n.lazy = true;
         }
         return n;
     }
-
-    for(const r of tree){
-        addChildren(r);
-    }
-
-    const nodes = ref(tree);
 
     async function getChildren({done, key}){
         const res = (await axios.get(await urls("notebook:get-child-collections", [key]))).data;
@@ -54,26 +103,7 @@ export default function(collections, collectionId){
         return done(res.collections);
     }
 
-
     // const collection = ref(null);
-    const colId = ref(collectionId.value);
-    const collection = computed({
-        get(){
-            return collectionMap[colId.value] || null;
-        },
-        set(val){
-            colId.value = val;
-        }
-    });
-
-    if(collection.value){
-        // collection.value = collectionMap[colId.value];
-        let parent = child2parent[collection.value.id];
-        while(parent){
-            nodesExpanded.value.push(parent);
-            parent = child2parent[parent];
-        }
-    }
 
     function replaceCollection(array, col, root=true){
         for(let i=0; i<(root ? array.value : array).length; i++){
@@ -82,6 +112,42 @@ export default function(collections, collectionId){
                 (root ? array.value : array)[i] = col;
             }
         }
+    }
+
+    async function fetchCollectionTree(colId){
+        /*
+            fetch collection sub-tree up to the node with ID: colId
+            and merge it with current tree
+        */
+        const colls = await getCollections(colId, false);
+        const cm = {};
+        for(const c of colls){
+            cm[c.id] = c;
+        }
+        let appendTo;
+        let current = cm[colId];
+        while(!appendTo){
+            if(!current.parent_id){
+                break
+            }
+            if(hasKey(collectionMap, current.parent_id)){
+                appendTo = collectionMap[current.parent_id];
+            }
+            else{
+                current = cm[current.parent_id];
+            }
+        }
+        if(!appendTo){
+            return;
+        }
+        for(const c of colls){
+            if(!hasKey(collectionMap, c.id)){
+                collectionMap[c.id] = c;
+                coll2children[c.parent_id].push(c.id);
+            }
+        }
+        addChildren(appendTo);
+
     }
 
     function updateCollectionTree(coll){
@@ -93,9 +159,6 @@ export default function(collections, collectionId){
         else{
             replaceCollection(nodes, coll);
         }
-        // if(collection.value && collection.value.id == coll.id){
-        //     collection.value = collectionMap[coll.id];
-        // }
     }
 
     function addCollectionTree(coll){
@@ -123,7 +186,8 @@ export default function(collections, collectionId){
         let res = [];
         if(cc){
             while(cc.parent_id){
-                cc = id2node[cc.parent_id];
+                // cc = id2node[cc.parent_id];
+                cc = collectionMap[cc.parent_id];
                 res.unshift(cc);
             }
         }
@@ -131,8 +195,8 @@ export default function(collections, collectionId){
     }
 
     return {
-        collection, nodes, nodesExpanded, getChildren, selectedNode, id2node, collectionMap,
-        updateCollectionTree, getCollectionParents, addCollectionTree // treeRef, 
+        collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
+        updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, // treeRef, 
     }
 
 }

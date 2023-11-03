@@ -61,5 +61,9 @@ urlpatterns = [
     re_path(
         r"get-records/(?P<project>\d+)(?:/(?P<collection>\d+))?", views.NotebookView.get_records,
         name="get-records"
+    ),
+    path(
+        "collection-tree/<int:project>/<int:collection>", views.NotebookView.get_collection_tree,
+        name="collection-tree"
     )
 ]
