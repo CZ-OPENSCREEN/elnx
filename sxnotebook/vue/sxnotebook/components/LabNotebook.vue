@@ -205,6 +205,13 @@
                 </q-timeline>
             </div>
         </div>
+        
+        <q-page-sticky position="bottom-right" :offset="[18, 18]" style="z-index: 20">
+            <q-btn @click="checkConcept()" color="sx-green" fab icon="fas fa-plus" size="xl">
+                <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
+                <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
+            </q-btn>
+        </q-page-sticky>
     </div>
 </template>
 

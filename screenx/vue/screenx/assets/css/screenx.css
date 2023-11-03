@@ -231,11 +231,26 @@ body{
     font-weight: 600 !important;
 }
 
+.overflow-400{
+    max-height: 400px;
+    overflow: auto;
+}
+
+.overflow-500{
+    max-height: 500px;
+    overflow: auto;
+}
+
+.overflow-600{
+    max-height: 600px;
+    overflow: auto;
+}
+
 .sx-shadow{
     box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
 }
 
-a, .sx-link, .sx-underline{
+a, .sx-link, .sx-underline, .clickable{
     color: #333;
     text-decoration: underline;
     text-decoration-color: var(--q-accent);
@@ -352,6 +367,10 @@ a, .sx-link, .sx-underline{
     display: block;
 }
 
+.sx-object .sx-id{
+    padding: 0.2rem 0.5rem;
+}
+
 .sx-id{
     font-size: 0.8rem;
     font-weight: 500;
@@ -359,7 +378,7 @@ a, .sx-link, .sx-underline{
     border-radius: 2px;
     text-decoration: none;
     width: max-content;
-    padding: 0.1rem 0.5rem;
+    padding: 0rem 0.5rem;
     color: white;
     display: flex;
     align-items: center;
@@ -416,9 +435,9 @@ a:hover .sx-title{
 .sx-title{
     display: flex;
     align-items: center;
-    font-size: 1.5rem;
+    font-size: 1.2rem;
     word-break: break-all;
-    font-weight: 400;
+    font-weight: 600;
     text-transform: uppercase;
     line-height: 1.1;
 }
@@ -435,8 +454,8 @@ a:hover .sx-title{
 }
 
 .sx-title .icon{
-    height: 2rem;
-    font-size: 2rem;
+    height: 1.5rem;
+    font-size: 1.5rem;
     margin-right: 0.5rem;
 }
 
@@ -458,6 +477,7 @@ a:hover .sx-title{
     padding: 0.2rem 0.4rem;
     top: 0.25rem;
     left: 0.25rem;
+    line-height: 1;
 }
 
 .sx-badge-label{
@@ -495,41 +515,49 @@ a:hover .sx-title{
     padding: 0.5rem;
 }
 
-.sx-row:nth-child(odd){
-    background-color: #f5f5f5;
-}
-
 .sx-row + .sx-row{
     border-top: solid #d2d2d2 1px;
 }
 
 .sx-label, .sx-value{
-    padding: 0.75rem 1.25rem 0.5rem 0.75rem;
+    padding: 0.25rem 0.5rem;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
 }
 
-.sx-table .sx-label:not(:first-of-type), .sx-table .sx-value:not(:first-of-type){
-    border-top: solid var(--sx-gray) 1px;
-}
-
-.sx-table .sx-label:first-of-type + .sx-value{
-    border-top: none !important;
-}
-
 .sx-table{
+    width: 100%;
+    margin: 0px auto;
+    padding-top: 0.5rem;
+}
+
+.sx-table .sx-row{
+    padding: 0px;
     display: grid;
-    row-gap: 1px;
-    grid-template-columns: max-content auto;
-    grid-auto-rows: min-content;
-    /*background-color: var(--sx-gray) !important;*/
-    border: solid var(--sx-gray) 1px;
+    grid-template-columns: 100px auto;
+}
+
+.sx-row .sx-value{
+    justify-content: right;
+    font-weight: 500;
+    padding: 0.25rem 0.75rem;
+    word-break: break-all;
+    text-align: right;
+}
+
+.sx-row .sx-label{
+    text-align: right;
+    background-color: white;
+    font-size: 0.6rem;
+    font-weight: 600;
+    color: var(--sx-light-black);
+    justify-content: right;
 }
 
 .q-card{
     border-radius: 0px !important;
-    border-top: solid var(--sx-dark-gray) 5px;
+    border-top: solid var(--sx-dark-gray) 3px;
 }
 
 .sx-filter .q-card__section--vert{
@@ -544,6 +572,11 @@ a:hover .sx-title{
     border-top: solid var(--sx-dark-gray) 5px;
 }
 
+.q-card .sx-table{
+    width: calc(100% - 24px);
+    margin: 0rem auto;
+}
+
 .q-card-border > .sx-table{
     border-top: none;    
 }
@@ -553,13 +586,35 @@ a:hover .sx-title{
     font-size: 0.65rem;
     color: var(--sx-black);
     text-transform: uppercase;
-    background-color: var(--sx-light-gray);
+    /*background-color: var(--sx-light-gray);*/
 }
 
 .sx-value{
     font-size: 0.8rem;
 /*    word-break: break-all;*/
-    background-color: white;
+    /*background-color: white;*/
+}
+
+.sx-object{
+    border: solid var(--sx-gray) 1px;
+    padding-bottom: 0.5rem;
+    border-radius: 0px;
+}
+
+.sx-object-spacer{
+    width: 90%;
+    height: 3px;
+    background-color: #b2b2b2;
+    border-radius: 1rem !important;
+    margin: 0rem auto;
+}
+
+.sx-object-header{
+    padding: 0.25rem;
+    display: flex;
+    justify-content: space-between;
+    background-color: var(--sx-light-gray);
+    border-bottom: solid var(--sx-gray) 1px;    
 }
 
 .sx-object-title{
