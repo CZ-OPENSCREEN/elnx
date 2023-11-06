@@ -155,12 +155,28 @@
                             <span class="q-pl-sm fs-08">Sign all</span>
                             <q-tooltip>Sign all unsigned records record</q-tooltip>
                         </q-btn>
-                        <q-btn @click="checkConcept()" color="sx-dark-green" size="sm" class="q-pl-sm fw-600">
+                        <q-btn-dropdown
+                            @click="checkConcept()" split
+                            color="sx-dark-green" size="sm" class="q-pl-sm fw-600"
+                        >  
                             <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                            <i class="fas fa-plus-square fs-15"></i>
-                            <span class="q-pl-sm fs-08">Record</span>
-                            <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
-                        </q-btn>
+                            <q-list>
+                                <q-item clickable class="relative-position">
+                                    <q-item-section>
+                                        Import .mht file
+                                    </q-item-section>
+                                    <input
+                                        type="file" @change="importChanged" ref="importRef"
+                                        class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
+                                    >
+                                </q-item>
+                            </q-list>
+                            <template #label>
+                                <i class="fas fa-plus-square fs-15"></i>
+                                <span class="q-pl-sm fs-08">Record</span>
+                                <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
+                            </template>
+                        </q-btn-dropdown>
                     </div>
                     
                 </div>
@@ -269,7 +285,7 @@
 <script>
     import axios from "axios";
     import {ref, computed, toRefs, watch, nextTick} from "vue";
-    import {Notify, scroll} from "quasar";
+    import {Notify, scroll, Cookies} from "quasar";
     import {urls, hasKey} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
     import RecordComponent from "./RecordComponent";
@@ -458,11 +474,26 @@
                 }
             }
 
+
+            const importRef = ref(null);
+            async function importChanged(val){
+                const files = importRef.value.files;
+                if(files.length){
+                    const fd = new FormData();
+                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                    fd.set("file", files[0]);
+                    const res = (await axios.post(await urls("notebook:import"), fd)).data;
+                    console.log(res);
+                }
+            }
+
+            const importModel = ref(null);
+
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, nodeSelected,
                 collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide, // treeRef,
-                lproject, newRecConcept, search, tleRef, recRef
+                lproject, newRecConcept, search, tleRef, recRef, importChanged, importModel, importRef
             }
         },
     }

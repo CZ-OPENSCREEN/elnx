@@ -1,6 +1,3 @@
-import uuid
-import hashlib
-import os
 import io
 # import json
 from PIL import Image, ImageOps
@@ -9,7 +6,6 @@ from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
 )
 from django.urls import reverse
-from django.core.files import File
 from django.core.exceptions import PermissionDenied
 
 from screenx.base import ScreenxView
@@ -23,7 +19,7 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import create_thumbnails, preview_xlsx, COLLECTION_FILEDS
+from .utils import preview_xlsx, COLLECTION_FILEDS
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
@@ -245,7 +241,7 @@ class NotebookView(ScreenxView):
     def upload_file(cls, req):
         res = []
         if req.method != "POST":
-            return HttpResponseNotAllowed()
+            return HttpResponseNotAllowed(["POST"])
 
         files = []
         if req.FILES and "files" in req.FILES:
@@ -258,23 +254,7 @@ class NotebookView(ScreenxView):
 
         # if req.FILES and "files" in req.FILES:
         for f in files:
-            fid = str(uuid.uuid4())
-            while models.RecordFile.objects.filter(id=fid).count() > 0:
-                fid = str(uuid.uuid4())
-            md5 = hashlib.md5(f.read()).hexdigest()
-            try:
-                rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
-            except models.RecordFile.DoesNotExist:
-                f.seek(0)
-                rf = models.RecordFile(
-                    id=fid,
-                    file=File(f),
-                    name=os.path.basename(f.name),
-                    type=f.content_type,
-                    md5hash=md5,
-                )
-                rf.save()
-                create_thumbnails(rf)
+            rf = dbutils.save_file(f)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
         if res:
@@ -313,7 +293,7 @@ class NotebookView(ScreenxView):
             except Exception:
                 return HttpResponseBadRequest()
 
-        return HttpResponseNotAllowed()
+        return HttpResponseNotAllowed(["POST"])
 
     @classmethod
     def record_versions(cls, req, record):
@@ -433,7 +413,7 @@ class NotebookView(ScreenxView):
             except Exception:
                 return HttpResponseBadRequest()
         else:
-            return HttpResponseNotAllowed()
+            return HttpResponseNotAllowed(["POST", "GET"])
 
     @classmethod
     def sign_check(cls, user, project):
@@ -455,6 +435,15 @@ class NotebookView(ScreenxView):
         proj, col = dbutils.get_project_collection(req.GET)
         return JsonResponse({
             "result": dbutils.search(proj, req.GET.get("q"), col)
+        })
+
+    def import_file(req):
+        if req.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        content, files = dbutils.importMHTML(req.FILES["file"])
+        return JsonResponse({
+            "content": content,
+            "files": RecordFileSerializer(files, many=True, include=["thumbnails"]).data,
         })
 
     def get_child_collections(req, collection):
