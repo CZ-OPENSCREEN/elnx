@@ -3,7 +3,7 @@
         <div class="flex justify-between">
             <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
                 <template v-if="addRecord===true">
-                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-green"></q-icon>
+                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
                     New record
                 </template>
                 <template v-else>
@@ -23,7 +23,7 @@
                     <i class="fas fa-times-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
-                <q-btn size="sm" class="q-px-sm" color="accent" @click="saveEntry()">
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-green" @click="saveEntry()">
                     <q-tooltip>Save record</q-tooltip>
                     <i class="fas fa-check-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Save</span>

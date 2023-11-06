@@ -16,6 +16,20 @@
     --sx-dark-red: #D91D28;
 }
 
+::-webkit-scrollbar {
+    width: 8px;
+}
+ 
+::-webkit-scrollbar-track {
+    background-color: #D2D2D2;
+    margin: 1px 0px;
+}
+ 
+::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background-color: var(--sx-light-black);
+}
+
 .text-sx-green{color: var(--sx-green) !important;}
 .text-sx-white{color: white !important;}
 .text-sx-light-green{color: var(--sx-light-green) !important;}

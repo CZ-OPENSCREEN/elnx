@@ -1,11 +1,11 @@
 <template>
     <div>
         <div class="bg-sx-light-gray q-py-sm" style="border-bottom: solid var(--sx-light-black) 2px;">
-            <div class="flex q-px-lg justify-between items-center grid-gap-05">
-                <div class="flex items-center fw-500 fs-08 grid-gap-05 q-pt-sm">
+            <div class="d-grid grid-md-col-4 q-px-lg justify-between items-center grid-gap-05">
+                <div class="flex items-center fw-500 fs-08 grid-gap-05 q-pt-sm grid-md-col-span-3">
                     <div class="flex items-center grid-gap-01">
                         <i class="fas fa-book q-mr-sm"></i>
-                        <a :href="notebookUrl">Lab notebook</a>
+                        <a :href="notebookUrl">ELN</a>
                     </div>
                     <span class="text-sx-dark-gray fw-600">/</span>
                     <div>
@@ -32,9 +32,51 @@
             </div>
         </div>
         
-        <div class="q-pa-md d-grid grid-md-col-5 grid-gap-15" style="row-gap: 1rem">
+        <div class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             <div>
-                <div style="border: solid var(--sx-black) 2px; min-width: 300px">
+                <div class="bg-sx-black text-sx-white fs-07 q-pa-md">
+                    <a @click.prevent="collection=null" :href="projectUrl" class="text-sx-white q-my-sm fs-07 fw-500 text-italic">Project: {{lproject.name}}</a>
+                    <!-- <div class="q-mt-sm ellipsis-2-lines" style="max-width: 300px">{{ lproject.description }}</div> -->
+                    
+                    <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
+                        <!-- <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-black"></i> -->
+                        <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-06 q-ma-none">
+                            <q-tooltip>Created</q-tooltip>
+                            <i class="far fa-file-plus q-mr-xs"></i>
+                            {{ new Date(lproject.created).toLocaleString() }}
+                        </q-chip>
+                        
+                        <q-chip v-if="lproject.edited" size="sm" color="sx-dark-gray" class="text-sx-white fs-06 q-ma-none">
+                            <q-tooltip>Last edited</q-tooltip>
+                            <i class="far fa-edit q-mr-xs"></i>
+                            {{ new Date(lproject.edited).toLocaleString() }}
+                        </q-chip>
+                        
+                        <q-chip v-if="lproject.signed" size="sm" color="sx-blue" class="text-sx-white fs-06 q-ma-none">
+                            <q-tooltip>Signed</q-tooltip>
+                            <i class="far fa-file-signature q-mr-xs"></i>
+                            {{ new Date(lproject.signed).toLocaleString() }}
+                        </q-chip>
+                    </div>
+                </div>
+
+                <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm">
+                    <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                        <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                            <i class="far fa-users"></i>
+                            People
+                        </div>
+                    </div>
+
+                    <div class="q-pa-xs flex grid-gap-025">
+                        <q-chip class="text-sx-white q-ma-none fs-07" size="sm" color="sx-light-black" v-for="r in lproject.roles">
+                            <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                            {{ r.user.fullname }}
+                        </q-chip>
+                    </div>
+                </div>
+
+                <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm">
                     <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                             <i class="far fa-copy"></i>
@@ -42,9 +84,7 @@
                             <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collectionCount }}</div>
                         </div>
                         
-                        <q-btn @click="addCollection" color="sx-green" circle size="sm" icon="fas fa-plus" class="q-px-sm">
-                            <!-- <q-icon name="fas fa-plus-square q-mr-sm fs-1" color="sx-green"></q-icon>
-                            <span class="fs-07">Collection</span> -->
+                        <q-btn @click="addCollection" color="sx-dark-green" circle size="sm" icon="fas fa-plus" class="q-px-sm">
                             <q-tooltip>
                                 Add collection
                             </q-tooltip>
@@ -88,76 +128,34 @@
             </div>
 
             <div class="grid-md-col-span-4">
-                <div class="q-pl-sm">
-                    <template v-if="collection">
-                        <h4 class="q-my-none fs-12 fw-500">
-                            <i class="far fa-copy q-mr-sm"></i>
-                            {{ collection.name }}
-                        </h4>
-                        <a @click.prevent="collection=null" :href="projectUrl" class="q-my-sm fs-08 fw-500 text-italic">Project: {{lproject.name}}</a>
-                    </template>
-                    
-                    <h4 v-else class="q-my-none fs-12 fw-500">
-                        Project: {{lproject.name}}
-                    </h4>
-                </div>
-                
-                <!-- <div class="q-mt-md text-weight-bold">Funding: <a href="https://opvvv.msmt.cz/default.aspx">CZ.02.1.01/0.0/0.0/18_046/0016118</a></div> -->
-                
-                <div class="q-mt-sm">
-                    
-                    <div class="q-py-xs q-px-md fs-1 bg-sx-black flex items-center grid-gap-05 grid-md-col-span-2">
-                        <div class="fw-400 text-sx-white fs-12 q-pr-sm">
-                            <i class="far fa-users"></i>
-                        </div>
-                        <q-chip class="q-ma-none fs-08" size="sm" color="white" v-for="r in lproject.roles">
-                            <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
-                            {{ r.user.fullname }}
-                        </q-chip>
-                    </div>
-                    
-                    <div class="q-pt-md q-pb-sm q-px-lg fs-08 text-italic fw-400 bg-sx-light-gray" style="border: solid #d2d2d2 1px">
-                        {{ lproject.description }}
-                        
-                        <div class="flex items-center bg-sx-light-gray q-mt-xs">
-                            <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-black"></i>
-                            <q-chip size="sm" color="sx-green" class="text-sx-white fs-07">
-                                <i class="far fa-file-plus q-mr-xs"></i>
-                                Created {{ new Date(lproject.created).toLocaleString() }}
-                            </q-chip>
-                            
-                            <q-chip v-if="lproject.edited" size="sm" color="sx-blue" class="text-sx-white fs-07">
-                                <i class="far fa-edit q-mr-xs"></i>
-                                Edited
-                                {{ new Date(lproject.edited).toLocaleString() }}
-                            </q-chip>
-                            
-                            <q-chip v-if="lproject.signed" size="sm" color="sx-black" class="text-sx-white fs-07">
-                                <i class="far fa-file-signature q-mr-xs"></i>
-                                Signed
-                                {{ new Date(lproject.signed).toLocaleString() }}
-                            </q-chip>
-                        </div>
-                    </div>
-                </div>
 
-                <div class="full-width flex justify-between q-mt-md q-pa-sm q-pl-md bg-sx-black text-sx-white" 
+                <div class="full-width flex items-center justify-between q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05" 
                     style="position: sticky; top: 3rem; z-index: 10; border-top: solid white 1px;">
-                    <div class="flex">
-                        <div class="sx-title fs-1 grid-gap-05 fw-400">
-                            <i class="fal fa-list-alt fs-15"></i>
-                            Records
-                            <div class="sx-count bg-sx-light-gray text-sx-black fs-08" style="line-height: 1">{{ records.length }}</div>
-                        </div>
+                    <div class="flex q-py-sm">
+                        <template v-if="collection">
+                            <i class="far fa-copy q-mr-sm"></i>
+                            <h4 class="q-my-none fs-1 fw-500">
+                                {{ collection.name }}
+                            </h4>
+                        </template>
+                        
+                        <h4 v-else class="q-my-none fs-1 fw-500">
+                            Project: {{lproject.name}}
+                        </h4>
                     </div>
 
                     <div class="flex items-center grid-gap-025">
+                        <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
+                            <i class="far fa-list-alt fs-12"></i>
+                            <span class="q-pl-sm fs-12">{{ records.length }}</span>
+                            <q-tooltip>Number of records</q-tooltip>
+                        </q-btn>
                         <q-btn @click="recSign(true)" v-if="supervisor && records.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
                             <i class="far fa-file-signature fs-12"></i>
                             <span class="q-pl-sm fs-08">Sign all</span>
                             <q-tooltip>Sign all unsigned records record</q-tooltip>
                         </q-btn>
-                        <q-btn @click="checkConcept()" color="sx-green" size="sm" class="q-pl-sm fw-600">
+                        <q-btn @click="checkConcept()" color="sx-dark-green" size="sm" class="q-pl-sm fw-600">
                             <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                             <i class="fas fa-plus-square fs-15"></i>
                             <span class="q-pl-sm fs-08">Record</span>
@@ -181,7 +179,7 @@
                     </q-card>
                 </q-dialog>
             
-                <q-timeline id="timeline" color="accent" class="q-mt-lg q-pl-md full-width" ref="timeline">
+                <q-timeline id="timeline" color="sx-dark-green" class="q-mt-md q-pl-md full-width" ref="timeline">
 
                     <q-timeline-entry
                         v-for="(rec, idx) in records"
@@ -207,7 +205,7 @@
         </div>
         
         <q-page-sticky position="bottom-right" :offset="[18, 18]" style="z-index: 20">
-            <q-btn @click="checkConcept()" color="sx-green" fab icon="fas fa-plus" size="xl">
+            <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="fas fa-plus" size="xl">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
             </q-btn>
@@ -231,7 +229,7 @@
     }
 
     #collections-tree .q-tree__node--selected .sx-count{
-        background-color: var(--sx-green);
+        background-color: var(--sx-dark-green);
     }
 
     #collections-tree .q-tree__node .q-icon{
@@ -258,6 +256,9 @@
 </style>
 
 <style scoped>
+    h4{
+        line-height: 1;
+    }
 
     .collection + .collection {
         border-top: solid #d2d2d2 1px;
