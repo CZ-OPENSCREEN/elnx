@@ -157,7 +157,7 @@
                         </q-btn>
                         <q-btn-dropdown
                             @click="checkConcept()" split :disable-dropdown="newRecConcept"
-                            color="sx-dark-green" size="sm" class="q-pl-sm fw-600"
+                            color="sx-dark-green" size="sm" class="fw-600"
                         >  
                             <q-list>
                                 <q-item clickable class="relative-position">
