@@ -1,14 +1,22 @@
-import os
 import re
+import uuid
+import hashlib
+import os
+from bs4 import BeautifulSoup
+from collections import defaultdict
+import io
 
 from django.http import Http404
 from django.db.models import Q
 from django.utils import timezone
 from django.contrib.messages import success, warning
+from django.core.files import File
+from django.urls import reverse
 
 # from mptt.utils import drilldown_tree_for_node
 
 from . import models
+from .utils import create_thumbnails, MHTMLParser
 
 
 def get_project_collection(kwargs):
@@ -204,3 +212,75 @@ def project_last_rec(project):
         record__project=project, latest=True
     ).order_by("-created").values_list("created", flat=True)[:1]
     return latest_rec_date[0] if len(latest_rec_date) else None
+
+
+def save_file(f):
+    fid = str(uuid.uuid4())
+    while models.RecordFile.objects.filter(id=fid).count() > 0:
+        fid = str(uuid.uuid4())
+    md5 = hashlib.md5(f.read()).hexdigest()
+    try:
+        rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
+    except models.RecordFile.DoesNotExist:
+        f.seek(0)
+        rf = models.RecordFile(
+            id=fid,
+            file=File(f),
+            name=os.path.basename(f.name),
+            type=f.content_type,
+            md5hash=md5,
+        )
+        rf.save()
+        create_thumbnails(rf)
+    return rf
+
+
+def importMHTML(of):
+    parser = MHTMLParser(of)
+    html = parser.parts[0]["body"].decode('utf-8')
+    soup = BeautifulSoup(html, features="lxml")
+    srcs = set()
+    body = soup.find("body")
+    for img in body.find_all("img"):
+        src = img.get("src")
+        if src:
+            srcs.add(src)
+    files = defaultdict(list)
+    for f in parser.parts[1:]:
+        loc = f["headers"][b"Content-Location"]
+        fn = os.path.split(loc)[1].decode("utf-8")
+        files[fn].append(f)
+    src2file = {}
+    path2file = {}
+    files_list = {}  # 'ordered set'
+
+    # print(srcs, list(files.keys()))
+    for src in srcs:
+        fname = os.path.split(src)[1]
+        if fname in files:
+            fls = files[fname]
+            if len(fls) == 1:
+                f = fls[0]
+            else:
+                raise Exception("oh")
+            loc = f["headers"][b"Content-Location"]
+            rf = path2file.get(loc)
+            if rf is None:
+                fio = io.BytesIO(f["body"])
+                fio.name = loc.decode("utf-8")
+                fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
+                rf = save_file(fio)
+                path2file[loc] = rf
+
+            src2file[src] = rf
+            if rf.pk not in files_list:
+                files_list[rf.pk] = rf
+
+    for img in body.find_all("img"):
+        src = img.get("src")
+        if src in src2file:
+            rf = src2file[src]
+            img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+            img.attrs["loading"] = "lazy"
+            # srcs.add(src)
+    return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())

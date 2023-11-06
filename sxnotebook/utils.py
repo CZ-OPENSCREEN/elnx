@@ -6,7 +6,7 @@ import io
 import quopri
 import base64
 import html2text
-from bs4 import BeautifulSoup
+
 
 # import io
 # from collections import defaultdict
@@ -20,6 +20,8 @@ from openpyxl.utils import rows_from_range, column_index_from_string
 from xlsx2html.format import format_cell
 # from spire.xls import Workbook
 # from spire.xls.common import Stream
+
+from django.utils.functional import cached_property
 
 
 COLLECTION_FILEDS = [
@@ -235,16 +237,15 @@ class MHTMLParser(object):
             }
             self.parts.append(part)
 
-    @property
+    @cached_property
     def boundary_re(self):
-        if getattr(self, "_boundary_re", False):
-            return self._boundary_re
+        # if getattr(self, "_boundary_re", False):
+        #     return self._boundary_re
         if not self.boundary:
             raise ValueError("Boudary not set")
-        self._boundary_re = re.compile(
+        return re.compile(
             b"".join([b"^--", self.boundary, b"(--)?$"])
         )
-        return self._boundary_re
 
     def parse_header(self):
         res = {}
@@ -283,31 +284,13 @@ class MHTMLParser(object):
         return b"\n".join(lines)
 
     def decode_body(self, body, encoding):
-        print(encoding)
         if encoding == b"base64":
             body = re.sub(b"\n", b"", body)
             return base64.b64decode(body)
         elif encoding == b"quoted-printable":
             return quopri.decodestring(body)
+        print(f"Unsupported encoding '{encoding}'")
         return body
-
-
-def parseMHTML(of):
-    parser = MHTMLParser(of)
-    # print(len(parser.parts))
-    html = parser.parts[0]["body"].decode('utf-8')
-    soup = BeautifulSoup(html)
-    srcs = set()
-    body = soup.find("body")
-    for img in body.find_all("img"):
-        src = img.get("src")
-        if src:
-            srcs.add(src)
-    # for f in :
-    print(srcs)
-
-
-
 
 
 #  FAILED attempt to render charts
