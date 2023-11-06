@@ -2,13 +2,13 @@
     <dialog-header no-bg-class class="bg-sx-black q-pr-none" :close-button="false">
         <div class="flex justify-between">
             <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
-                <template v-if="addRecord===true">
-                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
-                    New record
-                </template>
-                <template v-else>
+                <template v-if="revision">
                     <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
                     Revise record
+                </template>
+                <template v-else>
+                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
+                    New record
                 </template>
             </div>
             
@@ -259,14 +259,14 @@
     import ExcelView from "./ExcelView";
 
     export default {
-        props: ["form", "project", "collection", "revision", "concept", "addRecord"],
+        props: ["form", "project", "collection", "revision", "concept", "defaults"],
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
         components: {RecordFile, DialogHeader, ExcelView},
         inheritAttrs: false,
         setup(props, {emit}){
             const {
                 form, project, collection, revision,
-                concept, addRecord
+                concept, defaults
             } = toRefs(props);
 
             const imgFileValue = ref(null);
@@ -291,7 +291,7 @@
             return {
                 ...recForm(
                     emit, form, project, collection,
-                    revision, concept, addRecord, editor, svgEditor
+                    revision, concept, defaults, editor, svgEditor
                 ),
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
                 excelType

@@ -1,4 +1,4 @@
-import {ref, watch, computed, onUnmounted, nextTick, reactive} from "vue";
+import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive} from "vue";
 import {Cookies, Notify, Dialog, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
@@ -9,7 +9,7 @@ import {extractUUIDs} from "./utils";
 
 export default function(
     emit, frm, project, collection, revision,
-    concept, addRecord, editor, svgEditor
+    concept, defaults, editor, svgEditor
 ){
     const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
@@ -17,11 +17,18 @@ export default function(
     const initObj = computed(function(){
         return lconcept.value || revision.value?.latest || {};
     });
-    if(Object.keys(initObj.value).length){
-        for(const a of ["label", "text"]){
-            data.value[a] = initObj.value[a];
+    for(const a of ["label", "text"]){
+        for(const o of [initObj, defaults]){
+            if(o.value && o.value[a]){
+                data.value[a] = o.value[a];
+            }
         }
-        recFiles.value = [...initObj.value.files];
+    }
+    if(initObj.value?.files){
+        recFiles.value = [...initObj.value?.files];
+    }
+    else if(defaults.value?.files){
+        recFiles.value = [...defaults.value?.files];
     }
     const formEl = ref(null);
     const uploadUrl = ref("");
@@ -199,8 +206,11 @@ export default function(
         if(formEl.value === null){
             return;
         }
-        lconcept.value = (await saveEntry(true)).concept;
-        conceptTime();
+        const se = (await saveEntry(true));
+        if(se && se.concept){
+            lconcept.value = se.concept;
+            conceptTime();
+        }
     }
 
     const saveConcept = debounce(_saveConcept, 3000);
@@ -271,6 +281,11 @@ export default function(
     conceptTime();
 
     const interval = setInterval(conceptTime, 5000);
+
+    onMounted(function(){
+        _saveConcept();
+    });
+
     onUnmounted(function(){
         clearInterval(interval);
     });
@@ -463,7 +478,7 @@ export default function(
     return {
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-        cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, addRecord, handleClose,
+        cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
         draw, annotateImage, saveDrawing, uploaderDisabled
     }

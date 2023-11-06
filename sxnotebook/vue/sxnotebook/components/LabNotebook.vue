@@ -156,22 +156,22 @@
                             <q-tooltip>Sign all unsigned records record</q-tooltip>
                         </q-btn>
                         <q-btn-dropdown
-                            @click="checkConcept()" split
+                            @click="checkConcept()" split :disable-dropdown="newRecConcept"
                             color="sx-dark-green" size="sm" class="q-pl-sm fw-600"
                         >  
-                            <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                             <q-list>
                                 <q-item clickable class="relative-position">
                                     <q-item-section>
                                         Import .mht file
                                     </q-item-section>
                                     <input
-                                        type="file" @change="importChanged" ref="importRef"
+                                        type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
                                         class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
                                     >
                                 </q-item>
                             </q-list>
                             <template #label>
+                                <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                                 <i class="fas fa-plus-square fs-15"></i>
                                 <span class="q-pl-sm fs-08">Record</span>
                                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
@@ -187,8 +187,7 @@
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
-                            :addRecord="addRecord"
-                            class="q-pa-md" :concept="concept" @concept="handleConcept"
+                            class="q-pa-md" :concept="concept" @concept="handleConcept" :defaults="recDefaults"
                             :form="form" :project="lproject" :collection="collection"
 
                         ></record-form>
@@ -201,10 +200,10 @@
                         v-for="(rec, idx) in records"
                         :title="rec.latest.label"
                         :subtitle="new Date(rec.latest.created).toLocaleString()"
-                        icon="far fa-text" ref="tleRef"
+                        icon="far fa-text" ref="timelineEntryRefs"
                     >
 
-                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recRef">
+                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs">
                             <template #buttons-left>
                                 <q-btn v-if="rec.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
                                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
@@ -285,15 +284,13 @@
 <script>
     import axios from "axios";
     import {ref, computed, toRefs, watch, nextTick} from "vue";
-    import {Notify, scroll, Cookies} from "quasar";
-    import {urls, hasKey} from "@screenx/core/utils";
+    import {Notify} from "quasar";
+    import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
     import RecordComponent from "./RecordComponent";
     import NotebookSearch from "./NotebookSearch";
     import collectionTree from "./composablesTree";
     import ntb from "./composablesNotebook";
-
-    const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
     export default {
         components: {
@@ -308,16 +305,18 @@
             // const colId = ref(collectionId.value);
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
+            const recDefaults = ref(null);
 
             const projectUrl = ref("");
-            urls("notebook:project", [lproject.value.id]).then(purl=>{
-                    projectUrl.value = purl;
+            const notebookUrl = ref("");
+            urls([
+                ["notebook:project", [lproject.value.id]],
+                ["notebook:notebook"]
+            ]).then(([purl, nurl])=>{
+                projectUrl.value = purl;
+                notebookUrl.value = nurl;
             });
 
-            const notebookUrl = ref("");
-            urls("notebook:notebook").then((nurl)=>{
-                    notebookUrl.value = nurl;
-            });
             
             const records = ref([]);
             const addRecord = ref(false);
@@ -330,8 +329,12 @@
             } = collectionTree(project, collectionId);
 
             const {
-                checkConcept, recSign, addCollection, handleConcept, getRecords
-            } = ntb(lproject, collection, concept, lhasConcept, addRecord, addCollectionTree, updateCollectionTree)
+                checkConcept, recSign, addCollection, handleConcept, getRecords, search, importChanged,
+                importRef, timelineEntryRefs, recordRefs
+            } = ntb(
+                lproject, collection, records, concept, lhasConcept, addRecord, collectionMap, recDefaults,
+                addCollectionTree, updateCollectionTree, postGetRecords
+            )
 
             const initWatcher = watch(nodes, async function(val){
                 if(val){
@@ -415,6 +418,8 @@
             function recFormHide(){
                 addRecord.value = false;
                 editorFullscreen.value = false;
+                recDefaults.value = null;
+                concept.value = null;
             }
 
             const newRecConcept = computed(function(){
@@ -426,74 +431,11 @@
                 }
             });
 
-            const tleRef = ref(null);
-            const recRef = ref(null);
-            async function search(r){
-                function handle(){
-                    let rec_idx;
-                    for(let i=0; i<records.value.length; i++){
-                        if(r.rec_id == records.value[i].id){
-                            rec_idx = i;
-                            break;
-                        }
-                    }
-                    const el = tleRef.value[rec_idx].$el;
-                    const sc = getScrollTarget(el);
-                    const offset = el.offsetTop;
-                    setVerticalScrollPosition(sc, offset);
-                    if(!r.latest){
-                        const recInst = recRef.value[rec_idx].getVersion(r.version_id);
-                    }
-                }
-
-                if(!hasKey(collectionMap, r.collection_id)){
-                    await fetchCollectionTree(r.collection_id);
-                }
-                let c = collectionMap[r.collection_id];
-                const toExpand = [];
-                const expanded = new Set([...nodesExpanded.value]);
-                while(c){
-                    const pid = c.parent_id;
-                    if(pid && !expanded.has(pid)){
-                        toExpand.push(pid);
-                        c = collectionMap[pid];
-                    }
-                    else{
-                        break;
-                    }
-                }
-                nodesExpanded.value.push(...toExpand);
-
-                if(r.collection_id == collection.value?.id){
-                    await nextTick();
-                    handle();
-                }
-                else{
-                    postGetRecords.push(handle);
-                    collection.value = r.collection_id;
-                }
-            }
-
-
-            const importRef = ref(null);
-            async function importChanged(val){
-                const files = importRef.value.files;
-                if(files.length){
-                    const fd = new FormData();
-                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                    fd.set("file", files[0]);
-                    const res = (await axios.post(await urls("notebook:import"), fd)).data;
-                    console.log(res);
-                }
-            }
-
-            const importModel = ref(null);
-
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, nodeSelected,
                 collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide, // treeRef,
-                lproject, newRecConcept, search, tleRef, recRef, importChanged, importModel, importRef
+                lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults
             }
         },
     }

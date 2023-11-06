@@ -440,11 +440,27 @@ class NotebookView(ScreenxView):
     def import_file(req):
         if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
-        content, files = dbutils.importMHTML(req.FILES["file"])
-        return JsonResponse({
-            "content": content,
-            "files": RecordFileSerializer(files, many=True, include=["thumbnails"]).data,
-        })
+        try:
+            if "file" not in req.FILES:
+                return JsonResponse({
+                    "status": False,
+                    "message": f"File not given",
+                })
+            f = req.FILES["file"]
+            content, files = dbutils.importMHTML(f)
+
+            return JsonResponse({
+                "status": True,
+                "values": {
+                    "text": content,
+                    "files": RecordFileSerializer(files, many=True, include=["thumbnails"]).data,
+                }
+            })
+        except Exception as e:
+            return JsonResponse({
+                "status": False,
+                "message": f"Error in parsing file {f.name}: {str(e)}",
+            })
 
     def get_child_collections(req, collection):
         try:
