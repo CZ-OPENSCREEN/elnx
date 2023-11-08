@@ -7,6 +7,13 @@ import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
 import { Buffer } from 'buffer';
 import {extractUUIDs} from "./utils";
 
+
+const FILE_VALIDATION_ERRORS = {
+    "max-files": "Upload maximum 5 files at a time",
+    "max-file-size": "Maximum file size is 25 MB",
+}
+
+
 export default function(
     emit, frm, project, collection, revision,
     concept, defaults, editor, svgEditor
@@ -35,6 +42,21 @@ export default function(
     urls("notebook:upload-file").then(u=>{
         uploadUrl.value = u;
     });
+
+    async function uploadFiles(files){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", csrf);
+        for(const f of files){
+            fd.append("files", f);
+        }
+        const res = (await axios.post(
+            uploadUrl.value,
+            fd
+        )).data.files;
+        recFiles.value.push(...res);
+        _saveConcept();
+        return res;
+    }
 
     const csrf = Cookies.get("csrftoken");
 
@@ -131,34 +153,28 @@ export default function(
     watch(camera, async function(){
         if(camera.value){
             cameraLoading.value = true;
-            const fd = new FormData();
-            fd.set("csrfmiddlewaretoken", csrf);
-            fd.set("files", camera.value);
-            const res = (await axios.post(
-                uploadUrl.value,
-                fd
-            )).data;
-            recFiles.value.push(...res.files);
+            // const fd = new FormData();
+            // fd.set("csrfmiddlewaretoken", csrf);
+            // fd.set("files", camera.value);
+            // const res = (await axios.post(
+            //     uploadUrl.value,
+            //     fd
+            // )).data;
+            // recFiles.value.push(...res.files);
+            await uploadFiles([camera.value]);
+            // recFiles.value.push(...await uploadFiles([camera.value]));
             camera.value = null;
             cameraLoading.value = false;
             cameraInput.value.blur();
-            _saveConcept();
+            // _saveConcept();
         }
     });
 
     function filesRejected(files){
         const msg = [];
         for(const f of files){
-            let m;
-            switch(f.failedPropValidation){
-                case "max-files":
-                    m = "Upload maximum 5 files at a time";
-                    break;
-                case "max-file-size":
-                    m = "Maximum file size is 25 MB"
-                    break;
-            }
-            msg.push(`<li>${f.file.name}: ${m}</li>`);
+            const m = FILE_VALIDATION_ERRORS[f.failedPropValidation];
+              msg.push(`<li>${f.file.name}: ${m}</li>`);
         }
         Notify.create({
             message: `<div><b>Rejected files(s):</b><div><ul>${msg.join('')}</ul>`,
@@ -357,13 +373,6 @@ export default function(
     }
 
     function insertImage(file, thumbnail=true){
-        // let tag, src;
-        // if(file.type == "image/svg+xml"){
-        //     tag = "embed", src = file.url;
-        // }
-        // else{
-        //     tag = "img", 
-        // }
         const src = thumbnail ? file.thumbnails.large : file.url;
         editor.value.runCmd(
             "insertHTML",
@@ -381,6 +390,12 @@ export default function(
             evt.preventDefault();
             evt.stopImmediatePropagation();
             insertImage(data, !evt.ctrlKey);
+        }
+        else{
+            // handlePaste(evt.dataTransfer);
+            handleFilesInput(evt.dataTransfer);
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
         }
     }
 
@@ -475,11 +490,45 @@ export default function(
         svgEditor.loadFromString(svg);
     }
 
+    async function handleFilesInput(dt, evt){
+        if(dt.files.length > 5){
+            Notify.create({
+                message: FILE_VALIDATION_ERRORS["max-files"],
+                type: "negative",
+            });
+        }
+        for(const f of dt.files){
+            if(f.size > 25 * (1024**2)){
+                Notify.create({
+                    message: FILE_VALIDATION_ERRORS["max-file-size"],
+                    type: "negative",
+                });
+            }
+        }
+        const files = await uploadFiles(dt.files);
+        for(const f of files){
+            if(f.type.split("/")[0] == "image"){
+                insertImage(f);
+            }
+        }
+        // recFiles.value.push(...await uploadFiles(dt.files));
+    }
+
+    function handlePaste(evt){
+        const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
+        if(cd && cd.files.length){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            handleFilesInput(cd);
+        }
+        return false;
+    }
+
     return {
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
-        draw, annotateImage, saveDrawing, uploaderDisabled
+        draw, annotateImage, saveDrawing, uploaderDisabled, handlePaste
     }
 }

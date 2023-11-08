@@ -48,6 +48,7 @@
                 toolbar-toggle-color="accent"
                 @drop.native="evt => dropCapture(evt)"
                 @fullscreen="$emit('editorFullscreen', $event)"
+                @paste="handlePaste"
                 style="min-height: 300px; max-height: 100%"
             />
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
@@ -65,7 +66,7 @@
                             value: csrf,
                         }]"
                         field-name="files"
-                        :max-file-size="25*1024*1024"
+                        :max-file-size="25 * (1024**2)"
                         @rejected="filesRejected"
                         @uploaded="filesUploaded"
                         :disable="uploaderDisabled"
