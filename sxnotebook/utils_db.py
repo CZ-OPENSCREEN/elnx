@@ -235,52 +235,110 @@ def save_file(f):
     return rf
 
 
-def importMHTML(of):
-    parser = MHTMLParser(of)
-    html = parser.parts[0]["body"].decode('utf-8')
-    soup = BeautifulSoup(html, features="lxml")
-    srcs = set()
-    body = soup.find("body")
-    for img in body.find_all("img"):
-        src = img.get("src")
-        if src:
-            srcs.add(src)
-    files = defaultdict(list)
-    for f in parser.parts[1:]:
-        loc = f["headers"][b"Content-Location"]
-        fn = os.path.split(loc)[1].decode("utf-8")
-        files[fn].append(f)
-    src2file = {}
-    path2file = {}
-    files_list = {}  # 'ordered set'
+class ImportMHTML(object):
 
-    # print(srcs, list(files.keys()))
-    for src in srcs:
-        fname = os.path.split(src)[1]
-        if fname in files:
-            fls = files[fname]
-            if len(fls) == 1:
-                f = fls[0]
-            else:
-                raise Exception("oh")
+    def __init__(self, of):
+        parser = MHTMLParser(of)
+        self.soup = BeautifulSoup(
+            parser.parts[0]["body"].decode('utf-8'),
+            features="lxml"
+        )
+        # self.html = parser.parts[0]["body"].decode('utf-8')
+        files = defaultdict(list)
+        for f in parser.parts[1:]:
             loc = f["headers"][b"Content-Location"]
-            rf = path2file.get(loc)
-            if rf is None:
-                fio = io.BytesIO(f["body"])
-                fio.name = loc.decode("utf-8")
-                fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
-                rf = save_file(fio)
-                path2file[loc] = rf
+            fn = os.path.split(loc)[1].decode("utf-8")
+            files[fn].append(f)
+        self.files = files
+        self.path2file = {}
+        self.src2file = {}
 
-            src2file[src] = rf
-            if rf.pk not in files_list:
-                files_list[rf.pk] = rf
+    def sub_srcs(self, soup):
+        files_list = {}  # 'ordered set'
+        srcs = set()
+        for img in soup.find_all("img"):
+            src = img.get("src")
+            if src:
+                srcs.add(src)
+        for src in srcs:
+            fname = os.path.split(src)[1]
+            if fname in self.files:
+                fls = self.files[fname]
+                if len(fls) == 1:
+                    f = fls[0]
+                else:
+                    raise Exception("oh")
+                loc = f["headers"][b"Content-Location"]
+                rf = self.path2file.get(loc)
+                if rf is None:
+                    fio = io.BytesIO(f["body"])
+                    fio.name = loc.decode("utf-8")
+                    fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
+                    rf = save_file(fio)
+                    self.path2file[loc] = rf
 
-    for img in body.find_all("img"):
-        src = img.get("src")
-        if src in src2file:
-            rf = src2file[src]
-            img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
-            img.attrs["loading"] = "lazy"
-            # srcs.add(src)
-    return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())
+                self.src2file[src] = rf
+                if rf.pk not in files_list:
+                    files_list[rf.pk] = rf
+        for img in soup.find_all("img"):
+            src = img.get("src")
+            if src in self.src2file:
+                rf = self.src2file[src]
+                img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+                img.attrs["loading"] = "lazy"
+                # srcs.add(src)
+        return soup, list(files_list.values())
+        # return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())
+
+    def import_all(self):
+        # soup = BeautifulSoup(self.html, features="lxml")
+        body = self.soup.find("body")
+        res, files = self.sub_srcs(body)
+        res = "".join(str(t) for t in self.soup.find("body").contents)
+        return res, files
+
+# def importMHTML(of):
+#     parser = MHTMLParser(of)
+#     html = parser.parts[0]["body"].decode('utf-8')
+#     soup = BeautifulSoup(html, features="lxml")
+#     body = soup.find("body")
+#     srcs = set()
+#     for img in body.find_all("img"):
+#         src = img.get("src")
+#         if src:
+#             srcs.add(src)
+    
+#     src2file = {}
+#     path2file = {}
+#     files_list = {}  # 'ordered set'
+
+#     # print(srcs, list(files.keys()))
+#     for src in srcs:
+#         fname = os.path.split(src)[1]
+#         if fname in files:
+#             fls = files[fname]
+#             if len(fls) == 1:
+#                 f = fls[0]
+#             else:
+#                 raise Exception("oh")
+#             loc = f["headers"][b"Content-Location"]
+#             rf = path2file.get(loc)
+#             if rf is None:
+#                 fio = io.BytesIO(f["body"])
+#                 fio.name = loc.decode("utf-8")
+#                 fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
+#                 rf = save_file(fio)
+#                 path2file[loc] = rf
+
+#             src2file[src] = rf
+#             if rf.pk not in files_list:
+#                 files_list[rf.pk] = rf
+
+#     for img in body.find_all("img"):
+#         src = img.get("src")
+#         if src in src2file:
+#             rf = src2file[src]
+#             img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+#             img.attrs["loading"] = "lazy"
+#             # srcs.add(src)
+#     return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())

@@ -1,5 +1,5 @@
 import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive} from "vue";
-import {Cookies, Notify, Dialog, debounce, date} from "quasar";
+import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
@@ -21,6 +21,8 @@ export default function(
     const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
+    const savingConcept = ref(false);
+    const saving = ref(false);
     const initObj = computed(function(){
         return lconcept.value || revision.value?.latest || {};
     });
@@ -103,6 +105,9 @@ export default function(
         }
         
         let res
+        if(!concept){
+            saving.value = true;
+        }
         if(revision.value){
             res = (await axios.put(
                 await urls(`notebook:revision`, [revision.value.id]), fd,
@@ -128,6 +133,7 @@ export default function(
             emit(revision.value ? "revised" : "added", res.object, res.collection, res.edited);
         }
         else{
+            saving.value = false;
             if(res.form){
                 errors.value = getErrors(res.form.errors);
             }
@@ -153,20 +159,10 @@ export default function(
     watch(camera, async function(){
         if(camera.value){
             cameraLoading.value = true;
-            // const fd = new FormData();
-            // fd.set("csrfmiddlewaretoken", csrf);
-            // fd.set("files", camera.value);
-            // const res = (await axios.post(
-            //     uploadUrl.value,
-            //     fd
-            // )).data;
-            // recFiles.value.push(...res.files);
             await uploadFiles([camera.value]);
-            // recFiles.value.push(...await uploadFiles([camera.value]));
             camera.value = null;
             cameraLoading.value = false;
             cameraInput.value.blur();
-            // _saveConcept();
         }
     });
 
@@ -219,10 +215,12 @@ export default function(
     const conceptStatus = ref(null);
 
     async function _saveConcept(){
-        if(formEl.value === null){
+        if(formEl.value === null || saving.value){
             return;
         }
+        savingConcept.value = true;
         const se = (await saveEntry(true));
+        savingConcept.value = false;
         if(se && se.concept){
             lconcept.value = se.concept;
             conceptTime();
@@ -496,6 +494,7 @@ export default function(
                 message: FILE_VALIDATION_ERRORS["max-files"],
                 type: "negative",
             });
+            return;
         }
         for(const f of dt.files){
             if(f.size > 25 * (1024**2)){
@@ -503,14 +502,20 @@ export default function(
                     message: FILE_VALIDATION_ERRORS["max-file-size"],
                     type: "negative",
                 });
+                return;
             }
         }
+        Loading.show({
+            delay: 200,
+            message: "Uploading files...",
+        })
         const files = await uploadFiles(dt.files);
         for(const f of files){
             if(f.type.split("/")[0] == "image"){
                 insertImage(f);
             }
         }
+        Loading.hide();
         // recFiles.value.push(...await uploadFiles(dt.files));
     }
 
@@ -529,6 +534,6 @@ export default function(
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
-        draw, annotateImage, saveDrawing, uploaderDisabled, handlePaste
+        draw, annotateImage, saveDrawing, uploaderDisabled, handlePaste, savingConcept, saving
     }
 }

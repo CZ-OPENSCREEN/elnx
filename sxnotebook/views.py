@@ -1,6 +1,7 @@
 import io
 # import json
 from PIL import Image, ImageOps
+from diff_match_patch import diff_match_patch
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
@@ -320,10 +321,23 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def get_version(cls, req, version):
+        rv = models.RecordVersion.objects.get(pk=version)
+        if rv.text.startswith("@@"):  # is diff, we gotta recreate the record
+            try:
+                rvs = models.RecordVersion.objects.filter(
+                    record_id=rv.record_id, created__gt=rv.created, concept=False
+                ).order_by("-created")
+                if not rvs[0].latest:
+                    raise Exception("Whoops")
+                text = rvs[0].text
+                dmp = diff_match_patch()
+                for r in [*rvs[1:], rv]:
+                    text, _ = dmp.patch_apply(dmp.patch_fromText(r.text), text)
+                rv.text = text
+            except ValueError:
+                print("ERROR in parsing diff")
         return JsonResponse({
-            "object": RecordVersionSerialzier(
-                models.RecordVersion.objects.get(pk=version), include=["files", "signed_by"]
-            ).data
+            "object": RecordVersionSerialzier(rv, include=["files", "signed_by"]).data
         })
 
     @classmethod
@@ -447,7 +461,9 @@ class NotebookView(ScreenxView):
                     "message": f"File not given",
                 })
             f = req.FILES["file"]
-            content, files = dbutils.importMHTML(f)
+            im = dbutils.ImportMHTML(f)
+            content, files = im.import_all()
+            # content, files = dbutils.importMHTML(f)
 
             return JsonResponse({
                 "status": True,
@@ -473,7 +489,8 @@ class NotebookView(ScreenxView):
         except Exception:
             return HttpResponseBadRequest()
 
-    def get_records(self, **kwargs):
+    @classmethod
+    def get_record_ids(cls, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         fltr = {
             "project": proj,
@@ -481,6 +498,25 @@ class NotebookView(ScreenxView):
         }
         if col:
             fltr["collection"] = col
+        ids = models.Record.objects.filter(**fltr).order_by(
+            "-created"
+        ).values_list("pk", flat=True)
+        return JsonResponse({
+            "ids": list(ids),
+        })
+
+    @classmethod
+    def get_records(cls, req, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs)
+        fltr = {
+            "project": proj,
+            "concept": False
+        }
+        if col:
+            fltr["collection"] = col
+
+        ids = req.GET.getlist("ids[]")
+        fltr["pk__in"] = ids
 
         records = models.Record.objects.filter(**fltr).order_by("-created")
 

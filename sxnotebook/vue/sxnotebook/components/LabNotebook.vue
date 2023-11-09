@@ -144,6 +144,11 @@
                         </h4>
                     </div>
 
+                    <q-pagination
+                        v-if="pages && pages > 1"
+                        v-model="page" :max="pages" :max-pages="6" boundary-numbers color="grey-2" active-color="accent"
+                    />
+
                     <div class="flex items-center grid-gap-025">
                         <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                             <i class="far fa-list-alt fs-12"></i>
@@ -285,6 +290,7 @@
     import axios from "axios";
     import {ref, computed, toRefs, watch, nextTick} from "vue";
     import {Notify} from "quasar";
+    import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
     import RecordComponent from "./RecordComponent";
@@ -306,6 +312,7 @@
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
             const recDefaults = ref(null);
+            const jumpToRec = ref(null);  // after next ID fetch, jump o rec ID
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
@@ -319,6 +326,10 @@
 
             
             const records = ref([]);
+            const recIds = ref([]);
+            const {page, pages, onPage, objectsPage} = pagination(recIds);
+            onPage.value = 15;
+
             const addRecord = ref(false);
             const concept = ref(null);
             const postGetRecords = [];
@@ -328,17 +339,45 @@
                 addCollectionTree, fetchCollectionTree // treeRef, 
             } = collectionTree(project, collectionId);
 
+            function recPage(id){
+                // on which page the record if `id` is
+                const idx = recIds.value.indexOf(id);
+                return Math.floor(idx / onPage.value + 1);
+            }
+
             const {
                 checkConcept, recSign, addCollection, handleConcept, getRecords, search, importChanged,
-                importRef, timelineEntryRefs, recordRefs
+                importRef, timelineEntryRefs, recordRefs, getRecIds
             } = ntb(
                 lproject, collection, records, concept, lhasConcept, addRecord, collectionMap, recDefaults,
-                addCollectionTree, updateCollectionTree, postGetRecords
+                addCollectionTree, updateCollectionTree, postGetRecords, jumpToRec, recPage, page
             )
+
+            watch(objectsPage, async function(val, oldVal){
+                let same = true;
+                if(val.length == oldVal.length){
+                    for(let i=0; i<val.length; i++){
+                        if(val[i] != oldVal[i]){
+                            same = false;
+                            break;
+                        }
+                    }
+                }
+                else{
+                    same = false;
+                }
+                if(!same){
+                    records.value = await getRecords(val);
+                    await nextTick();
+                    while(postGetRecords.length){
+                        postGetRecords.shift()();
+                    }
+                }
+            });
 
             const initWatcher = watch(nodes, async function(val){
                 if(val){
-                    records.value = await getRecords();
+                    recIds.value = await getRecIds();
                     initWatcher();
                 }
             }, {immediate: true})
@@ -352,15 +391,19 @@
             watch(collection, async function(val, old){
                 if(val?.id != old?.id){
                     selectedNode.value = val?.id || null;
-                    records.value = await getRecords();
+                    // records.value = await getRecords(objectsPage.value);
+                    page.value = 1;
+                    recIds.value = await getRecIds();
+                    if(jumpToRec.value){
+                        // setPageRec(jumpToRec.value);
+                        page.value = recPage(jumpToRec.value);
+                        jumpToRec.value = null;
+                    }
+                    // recIds.value = ids;
                     window.history.pushState(
                         {collection: collection.value?.id || null}, null,
                         collection.value ? collection.value.url : await urls("notebook:project", [lproject.value.id])
                     );
-                    await nextTick();
-                    while(postGetRecords.length){
-                        postGetRecords.shift()();
-                    }
                 }
             });
 
@@ -402,7 +445,8 @@
             }
 
             function recAdded(rec, ...args){
-                records.value.unshift(rec);
+                // records.value.unshift(rec);
+                recIds.value.unshift(rec.id);
                 addRecord.value = false;
                 lhasConcept.value = false;
 
@@ -434,8 +478,9 @@
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, nodeSelected,
-                collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide, // treeRef,
-                lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults
+                collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide,
+                lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults,
+                page, pages
             }
         },
     }
