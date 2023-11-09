@@ -1,6 +1,6 @@
 <template>
     <div>
-        <q-btn @click="get" icon="fa fa-save" color="primary" v-bind="$attrs"></q-btn>
+        <q-btn @click="get" icon="fa fa-save" v-bind="$attrs"></q-btn>
         <slot></slot>
         <q-dialog :model-value="items !== null" @hide="items=null" position="top">
             <q-card style="min-width: 500px;">
