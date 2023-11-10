@@ -1,6 +1,6 @@
 <template>
-    <div>
-        <q-btn  v-if="menuItems.length" icon="fa fa-ellipsis-v" flat dense size="xs">
+    <div class="flex no-wrap grid-gap-025">
+        <q-btn v-if="menuItems.length" icon="fa fa-bars" dense size="sm" color="primary">
             <q-menu>
                 <q-list>
                     <q-item :key="idx" v-for="(mi, idx) in menuItems" clickable v-bind="mi.cfg">
@@ -62,12 +62,12 @@ export default {
                         size: "sm",
                         color: "primary",
                         dense: true,
-                        flat: true,
+                        flat: false,
                     };
                 case "tile":
                     return {
                         class: "sx-object-button",
-                        flat: true,
+                        flat: false,
                         dense: true,
                     }
                 case "detail":

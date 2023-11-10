@@ -686,9 +686,9 @@ a:hover .sx-title{
     height: fit-content !important;
 }
 
-.sx-object-button + .sx-object-button{
+/*.sx-object-button + .sx-object-button{
     margin-left: 0.25rem;
-}
+}*/
 
 .sx-desc{
     white-space: pre-wrap;

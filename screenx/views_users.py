@@ -38,7 +38,7 @@ class Login(ScreenxView):
     def init_data(self):
         ret = super().init_data()
         ret["component"] = "login"
-        ret["label"] = "ScreenX login"
+        ret["label"] = "Login"
         # ret["defaultRedirect"] = "/"
         return ret
 
