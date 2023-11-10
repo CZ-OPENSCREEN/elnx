@@ -13,7 +13,7 @@
             </div>
             
             <div class="flex grid-gap-05 q-py-xs">
-                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()">
+                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()" :disable="savingConcept">
                     <q-tooltip>Delete concept</q-tooltip>
                     <i class="fas fa-trash-alt fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
@@ -23,7 +23,7 @@
                     <i class="fas fa-times-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
-                <q-btn size="sm" class="q-px-sm" color="sx-dark-green" @click="saveEntry()">
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-green" @click="saveEntry()" :loading="savingConcept || saving">
                     <q-tooltip>Save record</q-tooltip>
                     <i class="fas fa-check-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Save</span>
@@ -40,17 +40,30 @@
             class="bg-sx-white q-mt-sm q-mb-md"/>
         
         <div class="sx-form d-grid grid-md-col-3 grid-gap-1">
-            <q-editor
-                :model-value="fields.text.modelValue" ref="editor"
-                :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
-                class="grid-md-col-span-2"
-                :toolbar="editorToolbar" :definitions="editorDefinitions"
-                toolbar-toggle-color="accent"
-                @drop.native="evt => dropCapture(evt)"
-                @fullscreen="$emit('editorFullscreen', $event)"
-                @paste="handlePaste"
-                style="min-height: 300px; max-height: 100%"
-            />
+            <div  style="min-height: 300px; max-height: 100%" class="grid-md-col-span-2">
+                <q-editor
+                    :model-value="fields.text.modelValue" ref="editor"
+                    :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
+                    class="full-width full-height"
+                    :toolbar="editorToolbar" :definitions="editorDefinitions"
+                    toolbar-toggle-color="accent"
+                    @drop.native="evt => dropCapture(evt)"
+                    @fullscreen="$emit('editorFullscreen', $event)"
+                    @paste="handlePaste" @dblclick="resizeCheck"
+                />
+                <q-menu no-parent-event :model-value="resizeImg!==null" @hide="resizeImg=null" style="z-index: 6001;">
+                    <q-card style="min-width: 400px; overflow: hidden;" >
+                        <dialog-header>Resize image</dialog-header>
+                        <q-card-section style="z-index: 102; flex-wrap: nowrap;" class="flex">
+                            <q-slider
+                                label :min="20" :max="200" v-model="imgWidth" :label-value="`${imgWidth} %`"
+                                @update:model-value="imgResize"
+                            />
+                            <q-btn icon="fa fa-undo" flat v-close-popup @click="resizeRevert"></q-btn>
+                        </q-card-section>
+                    </q-card>
+                </q-menu>
+            </div>
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>
                 <div class="d-grid grid-gap-05">
@@ -253,7 +266,7 @@
 </style>
 
 <script>
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, nextTick} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordFile from "./RecordFile";
     import recForm from "./composablesForm";
@@ -289,13 +302,35 @@
             ]);
             const excelType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+            const resizeImg = ref(null);
+            const imgWidth = ref(100);
+            const resizetarget = ref(null);
+            async function resizeCheck(event){
+                if(event.target.tagName == "IMG"){
+                    resizetarget.value = event.target;
+                    await nextTick();
+                    resizeImg.value = event.target;
+                    const i = resizeImg.value;
+                    imgWidth.value = parseInt((i.width / i.naturalWidth) * 100)
+                }
+            }
+
+            function imgResize(val){
+                const i = resizeImg.value;
+                i.style.width = `${(val / 100) * i.naturalWidth}px`;
+            }
+
+            function resizeRevert(){
+                resizeImg.value.style.width = null;
+            }
+
             return {
                 ...recForm(
                     emit, form, project, collection,
                     revision, concept, defaults, editor, svgEditor
                 ),
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
-                excelType
+                excelType, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert
             }
             
         },

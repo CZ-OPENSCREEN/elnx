@@ -1,5 +1,5 @@
 import axios from "axios";
-import {ref, nextTick} from "vue";
+import {ref, nextTick, computed} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
 import {urls, hasKey} from "@screenx/core/utils";
 
@@ -8,7 +8,8 @@ const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
 export default function(
     project, collection, records, concept, hasConcept, addRecord, collectionMap,
-    recDefaults, addCollectionTree, updateCollectionTree, postGetRecords
+    recDefaults, addCollectionTree, updateCollectionTree, postGetRecords, jumpToRec,
+    recPage, page
 ){
     async function checkConcept(rec=null, openRec=true){
         const params = {};
@@ -132,13 +133,31 @@ export default function(
         }
     }
 
-    async function getRecords(){
+
+    const grParams = computed(function(){
         const args = {project: project.value.id};
         if(collection.value){
             args.collection = collection.value.id;
         }
-        const res = await axios.get(await urls("notebook:get-records", [], args));
+        return args;
+    });
+
+    async function getRecords(ids){
+        const res = await axios.get(
+            await urls("notebook:get-records", [], grParams.value),
+            {
+                params: {
+                    ids
+                }
+            }
+        );
         return res.data.results;
+    }
+
+    async function getRecIds(){
+        return (await axios.get(
+            await urls("notebook:get-record-ids", [], grParams.value)
+        )).data.ids;
     }
 
     const timelineEntryRefs = ref(null);
@@ -180,11 +199,19 @@ export default function(
         }
 
         if(r.collection_id == collection.value?.id){
-            await nextTick();
-            handle();
+            const pr = recPage(r.rec_id);
+            if(pr == page.value){
+                await nextTick();
+                handle();
+            }
+            else{
+                page.value = pr;
+                postGetRecords.push(handle);    
+            }
         }
         else{
             postGetRecords.push(handle);
+            jumpToRec.value =  r.rec_id;
             collection.value = r.collection_id || null;
         }
     }
@@ -227,6 +254,6 @@ export default function(
 
     return {
         checkConcept, recSign, addCollection, handleConcept, getRecords, search, importChanged,
-        importRef, timelineEntryRefs, recordRefs
+        importRef, timelineEntryRefs, recordRefs, getRecIds
     }
 }

@@ -1,5 +1,7 @@
 import os
 
+from diff_match_patch import diff_match_patch
+
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -121,13 +123,23 @@ class RecordVersion(ScreenxModel):
     def save(self, *args, **kwargs):
         if self.concept:
             self.latest = False
-        else:
+        elif not self.pk:
             self.plaintext = f"{self.label} {html_text(self.text)}"
         super().save(*args, **kwargs)
         if self.latest and not self.concept:
-            RecordVersion.objects.filter(
+            pv = RecordVersion.objects.filter(
                 record=self.record, latest=True
-            ).exclude(pk=self.pk).update(latest=False)
+            ).exclude(pk=self.pk)
+            pvc = pv.count()
+            if pvc > 1:
+                raise Exception("Whoops")
+            elif pvc == 1:
+                pv = pv[0]
+                pv.latest = False
+                dmp = diff_match_patch()
+                pv.text = dmp.patch_toText(dmp.patch_make(self.text, pv.text))
+                pv.save()
+            # .update(latest=False)
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
