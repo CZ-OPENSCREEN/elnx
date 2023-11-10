@@ -300,6 +300,14 @@ a, .sx-link, .sx-underline, .clickable{
     padding: 0.5rem;
 }
 
+.q-btn:has(.q-toggle){
+    opacity: 0.7;
+}
+
+.q-btn:has(.q-toggle[aria-checked='true']){
+    opacity: 1;
+}
+
 .nav-buttons .q-btn.active, .nav-buttons .q-btn-group.active{
     background-color: var(--sx-dark-black);
 }
