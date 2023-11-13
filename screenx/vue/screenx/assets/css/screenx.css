@@ -229,6 +229,14 @@ body{
     font-size: 1.5rem !important;
 }
 
+.fs-2{
+    font-size: 2rem !important;
+}
+
+.fs-3{
+    font-size: 3rem !important;
+}
+
 .fw-300{
     font-weight: 300 !important;
 }

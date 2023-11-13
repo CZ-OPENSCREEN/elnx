@@ -196,7 +196,7 @@
                                         <component
                                             :is="ObjectActions" @tag-edit="tagEdit=detailCfg.object.pk" @edit="edit"
                                             :cfg="cfg" :object="detailCfg.object" no-expand type="detail"
-                                            class="q-gutter-xs q-mr-xs"
+                                            class="q-mr-xs"
                                         />
                                         <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" :object="detailCfg.object" />
                                     </div>

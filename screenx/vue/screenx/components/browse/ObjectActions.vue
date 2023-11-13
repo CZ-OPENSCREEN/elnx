@@ -15,7 +15,7 @@
         </q-btn>
 
         <slot name="buttons" :btnCfg="{...btnCfg}"></slot>
-        <q-btn :key="idx" v-for="(btn, idx) in buttons" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
+        <q-btn :key="idx" v-for="(btn, idx) in buttons" class="q-px-sm" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
             <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
     </div>
