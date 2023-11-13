@@ -1,6 +1,6 @@
 import os
 import re
-from bs4 import BeautifulSoup, element
+from bs4 import element
 import locale
 import datetime
 import pytz
@@ -23,22 +23,43 @@ def file_type(f):
         raise ValueError("Not a file")
 
 
+date_formats = {
+    "en-AU": {
+        "locale": "en_GB.utf8",
+        "date": "%A, %d %B %Y",
+        "time": True
+    },
+    "cs-CZ": {
+        "locale": "cs_CZ.utf8",
+        "date": "%A %d. %B %Y",
+        "time": False,
+    },
+    "en-US": {
+        "locale": "en_GB.utf8",
+        "date": "%A, %B %d, %Y",
+        "time": True
+    }
+
+}
+
+
 class Command(BaseCommand):
 
     def add_arguments(eslf, parser):
         parser.add_argument("file", type=file_type, help="File to process")
-        parser.add_argument(
-            "-l", "--locale", dest="locale", default=None,
-            help="Which locale to use (mainly for parsing dates"
-        )
-        parser.add_argument(
-            "-d", "--date-format", dest="df", help="Python date formating",
-            required=True
-        )
-        parser.add_argument(
-            "-h12", action="store_true", default=False, help="User 12h time format",
-            dest="h12"
-        )
+        # parser.add_argument(
+        #     "-l", "--locale", dest="locale", default=None, nargs="+",
+        #     help="Which locale to use (mainly for parsing dates"
+        # )
+        # parser.add_argument(
+        #     "-d", "--date-format", dest="df", help="Python date formating",
+        #     required=True, nargs="+"
+        # )
+        # parser.add_argument(
+        #     "-tf", "--time-format", default=24, nargs="+",
+        #     help="User 12h time format", dest="tf", choices=[12, 24],
+        #     type=int
+        # )
 
         parser.add_argument(
             "-t", "--timezone", default=None, help="Which timezone to use to parse dates",
@@ -59,15 +80,59 @@ class Command(BaseCommand):
             "-u", "--username", help="User to create record with", dest="user", default=None
         )
 
+    def parse_time(self, t, loc):
+        try:
+            return datetime.datetime.strptime(
+                t, f"%H:%M{' %p' if loc['time'] else ''}"
+            )
+        except ValueError:
+            return datetime.datetime.strptime(
+                t, f"%H:%M{' %p' if not loc['time'] else ''}"
+            )
+
+    def parse_date(self, d, t, loc=None):
+        res = None
+        langs = [
+            date_formats[loc]
+        ] if loc and loc in date_formats else list(date_formats.values())
+
+        for lang in langs:
+            try:
+                locale.setlocale(locale.LC_ALL, lang["locale"])
+                date = datetime.datetime.strptime(d, lang["date"])
+                # time = datetime.datetime.strptime(
+                #     t, f"%H:%M{' %p' if lang['time'] else ''}"
+                # )
+                time = self.parse_time(t, lang)
+                if date and time:
+                    res = datetime.datetime.combine(date.date(), time.time())
+                    if self.tz:
+                        res = self.tz.localize(res)
+                    return res
+            except ValueError:
+                pass
+        # raise Exception(f"Date not parsed: {d} {t} {loc}")
+        if res is None and loc is not None:
+            return self.parse_date(d, t)
+        return res
+
     @transaction.atomic
     def handle(self, *args, **options):
+        # if options["locale"]:
+        #     locale.setlocale(locale.LC_ALL, options["locale"])
+        # if not (len(options["locale"]) == len(options["tf"]) == len(options["df"])):
+        #     raise Exception(
+        #         "Argument count if 'locale', 'date-format' and 'time format' should match"
+        #     )
+        #     return
 
-        if options["locale"]:
-            locale.setlocale(locale.LC_ALL, options["locale"])
+        # self.date_parse = []
+        # for loc, d, t in zip(*[options[o] for o in ["locale", "df", "tf"]]):
+        #     self.date_parse.append((loc, d, t))
 
-        tz = None
+        self.tz = None
         if options["tz"]:
-            tz = pytz.timezone(options["tz"])
+            self.tz = pytz.timezone(options["tz"])
 
         def is_tag(name=None):
             return lambda e: (
@@ -77,19 +142,9 @@ class Command(BaseCommand):
         def sub(s):
             return re.sub(r"\s+", " ", s)
 
-        def parse_date(d, t):
-            date = datetime.datetime.strptime(d, options["df"])
-            time = datetime.datetime.strptime(t, f"%H:%M{' %p' if options['h12'] else ''}")
-            if not (date and time):
-                return None
-            res = datetime.datetime.combine(date.date(), time.time())
-            if tz:
-                res = tz.localize(res)
-            return res
-
         def process_table(t):
-            title = date = time = None
-            pd = None
+            title = pd = None
+            # pd = None
             for tr in t.find_all("tr"):
                 for td in tr.find_all("td"):
                     ps = td.find_all("p")
@@ -98,11 +153,13 @@ class Command(BaseCommand):
                         if t:
                             title = t
                         td.contents = ""
-                    elif len(ps) == 2 and not date:
-                        date = sub(ps[0].text)
-                        time = sub(ps[1].text)
-                        pd = parse_date(date, time)
-                        td.contents = ""
+                    elif len(ps) == 2 and not pd:
+                        lang = ps[0].attrs.get("lang")
+                        d = sub(ps[0].text)
+                        t = sub(ps[1].text)
+                        pd = self.parse_date(d, t, lang)
+                        if pd:
+                            td.contents = ""
             return title, pd
 
         project = collection = user = None
@@ -154,11 +211,17 @@ class Command(BaseCommand):
                                 else:
                                     ps = list(filter(is_tag("p"), t.children))
                                     d = sub(ps[0].text)
-                                    tm = ps[1].text
-                                    date = parse_date(d, tm)
+                                    if len(ps) == 2:
+                                        tm = ps[1].text
+                                    else:
+                                        print("WARNING!! - time missing")
+                                        tm = "12:00"
+                                    lang = ps[0].attrs.get("lang")
+                                    date = self.parse_date(d, tm, lang)
                                     t.extract()
-
                             print(f"rec #{i}: {title} {date}")
+                            if not date:
+                                raise Exception("Date not parsed")
                             # print(str(ch))
                             if project:
                                 res_html, files = im.sub_srcs(ch)

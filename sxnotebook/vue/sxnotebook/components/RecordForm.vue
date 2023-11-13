@@ -50,8 +50,29 @@
                     @drop.native="evt => dropCapture(evt)"
                     @fullscreen="$emit('editorFullscreen', $event)"
                     @paste="handlePaste" @dblclick="resizeCheck"
-                />
-                <q-menu no-parent-event :model-value="resizeImg!==null" @hide="resizeImg=null" style="z-index: 6001;">
+                >
+                    <template #textColor>
+                        <q-btn-dropdown flat dense split icon="fad fa-font" @click="setColor()"
+                            :style="{
+                                '--fa-primary-color': textColor,
+                                '--fa-secondary-opacity': 1
+                            }"
+                        >
+                            <q-color default-view="palette" v-model="textColor"></q-color>
+                        </q-btn-dropdown>
+                    </template>
+                    <template #highlightColor>
+                        <q-btn-dropdown flat dense split icon="fad fa-highlighter" @click="setHighlight()"
+                            :style="{
+                                '--fa-secondary-color': hColor,
+                                '--fa-secondary-opacity': 1
+                            }"
+                        >
+                            <q-color default-view="palette" v-model="hColor"></q-color>
+                        </q-btn-dropdown>
+                    </template>
+                </q-editor>
+                <q-menu no-parent-event :model-value="resizeImg!==null" @hide="resizeHide" style="z-index: 6001;">
                     <q-card style="min-width: 400px; overflow: hidden;" >
                         <dialog-header>Resize image</dialog-header>
                         <q-card-section style="z-index: 102; flex-wrap: nowrap;" class="flex">
@@ -271,6 +292,9 @@
     import RecordFile from "./RecordFile";
     import recForm from "./composablesForm";
     import ExcelView from "./ExcelView";
+    import svgEdit from "./composablesSVGEdit";
+    import {formatting, fontSize} from "./composablesEditor";
+    import editorUtils from "./composablesEditor";
 
     export default {
         props: ["form", "project", "collection", "revision", "concept", "defaults"],
@@ -285,15 +309,17 @@
 
             const imgFileValue = ref(null);
 
+            const editor = ref(null);
+            const svgEditor = ref(null);
+
             const editorToolbar = [
                 ['left', 'right', 'center', 'justify'],
+                [formatting, fontSize, 'textColor', 'highlightColor'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
                 ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],
             ]
 
-            const editor = ref(null);
-            const svgEditor = ref(null);
 
             const imgSize = ref("thumbnail");
             const imgSizes = ref([
@@ -315,22 +341,34 @@
                 }
             }
 
+            const rf = recForm(
+                emit, form, project, collection,
+                revision, concept, defaults, editor, svgEditor
+            )
+
             function imgResize(val){
                 const i = resizeImg.value;
+
                 i.style.width = `${(val / 100) * i.naturalWidth}px`;
+                i.style.height = `${(val / 100) * i.naturalHeight}px`;
             }
 
             function resizeRevert(){
                 resizeImg.value.style.width = null;
+                resizeImg.value.style.height = null;
+            }
+
+            function resizeHide(){
+                rf.fields.text["onUpdate:modelValue"](editor.value.getContentEl().getInnerHTML());
+                resizeImg.value = null;
+                rf.saveConcept();
             }
 
             return {
-                ...recForm(
-                    emit, form, project, collection,
-                    revision, concept, defaults, editor, svgEditor
-                ),
+                ...rf, ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
+                ...editorUtils(rf.recFiles, editor),
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
-                excelType, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert
+                excelType, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert, resizeHide
             }
             
         },
