@@ -189,8 +189,12 @@
                 return type.value == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             });
 
+            function fullScreen(){
+                fs.value = true;
+            }
+
             return {
-                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel, icon
+                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel, icon, fullScreen
             }
         }
     }

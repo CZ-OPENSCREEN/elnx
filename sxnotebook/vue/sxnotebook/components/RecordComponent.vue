@@ -30,11 +30,19 @@
         </q-btn>
 
     </div>
-    <div class="timeline-record" v-html="record.latest.text">
+    <div class="timeline-record-wrapper">
+        <div class="timeline-record" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
+        </div>
+        <q-menu
+            anchor="top right" self="top right" :offset="[-10, -10]"
+            :model-value="true" v-if="imgView!==null" :target="imgView" no-parent-event
+            >
+                <q-btn ref="imgViewButton" icon="fa fa-expand-alt" color="primary" size="sm" @click="enlargeImg" />
+        </q-menu>
     </div>
     
     <div v-if="record.latest.files.length" class="q-mt-md" style="border-top: solid var(--sx-gray) 1px">
-        <div v-if="imgFiles().length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
+        <div v-if="imgFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
             <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
                 <div class="flex items-center">
                     <i class="far fa-images q-mr-sm"></i>
@@ -54,18 +62,18 @@
             </div>
         
             <div class="gallery-images d-grid items-center grid-gap-1 q-pa-md" :class="imageThumbnail" style="border-top: solid var(--sx-gray) 1px">
-                <record-file :thumbnail="imageThumbnail" v-bind="f" :key="f.id" v-for="f in imgFiles()"></record-file>
+                <record-file :ref="f=>fileMap[f?.id]=f" :thumbnail="imageThumbnail" v-bind="f" :key="f.id" v-for="f in imgFiles"></record-file>
             </div>
         </div>
         
-        <div v-if="otherFiles().length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
+        <div v-if="otherFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
             <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray">
                 <i class="far fa-file-alt q-mr-xs"></i>
                 Attachments
             </div>
         
             <div class="other-attachments d-grid items-center grid-gap-1 q-pa-md" style="border-top: solid var(--sx-gray) 1px">
-                <record-file thumbnail="small" v-bind="f" :key="f.id" v-for="f in otherFiles()"></record-file>
+                <record-file thumbnail="small" v-bind="f" :key="f.id" v-for="f in otherFiles"></record-file>
             </div>
         </div>
     </div>
@@ -81,7 +89,11 @@
 </template>
 
 <style>
-    .timeline-record img{
+    #timeline .timeline-record-wrapper{
+        position: relative;
+    }
+
+    #timeline .timeline-record img{
         max-width: 100% !important;
         height: auto !important;
     }
@@ -169,28 +181,64 @@
                 return res;
             };*/
             
-            const imgFiles = function(){
-                let res = [];
+            const imgFiles = computed(function(){
+                const res = [];
                 for(const f of record.value.latest.files){
                     if(f.type.startsWith("image")){
                         res.push(f);
                     }
                 }
                 return res;
-            }
+            });
 
-            const otherFiles = function(){
-                let res = [];
+            const otherFiles = computed(function(){
+                const res = [];
                 for(const f of record.value.latest.files){
                     if(!f.type.startsWith("image")){
                         res.push(f);
                     }
                 }
                 return res;
+            })
+
+            const imgView = ref(null);
+            const imgViewButton = ref(null);
+
+            function me(evt){
+                const t = evt.target;
+                if(t.tagName == "IMG"){
+                    imgView.value = t;
+                }
+            }
+
+            function ml(evt){
+                if(imgViewButton.value && evt.relatedTarget === imgViewButton.value.$el){
+                }
+                else{
+                    imgView.value = null;
+                }
+            }
+
+            const fileMap = ref({});
+
+            function enlargeImg(){
+                const uuids = extractUUIDs(imgView.value.src);
+                if(uuids.size){
+                    const uuid = [...uuids][0];
+                    fileMap.value[uuid].fullScreen();
+                    imgView.value = null;
+                    // for(const i of imgFiles.value){
+                    //     if(i.id == uuid){
+                    //         // imageThumbnail.value = i;
+                    //     }
+                    // }
+
+                }
             }
 
             return {
-                versions, getVersions, getVersion, oldVersion, imgFiles, otherFiles, record, imageThumbnail, imageThumbnails
+                versions, getVersions, getVersion, oldVersion, imgFiles, otherFiles, record, imageThumbnail, imageThumbnails,
+                imgView, me, ml, imgViewButton, enlargeImg, fileMap
                 /*filesFiltered*/
             }
         }

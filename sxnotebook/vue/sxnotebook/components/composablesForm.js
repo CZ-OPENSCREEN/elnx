@@ -4,9 +4,7 @@ import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
-import { Buffer } from 'buffer';
 import {extractUUIDs} from "./utils";
-
 
 const FILE_VALIDATION_ERRORS = {
     "max-files": "Upload maximum 5 files at a time",
@@ -16,7 +14,7 @@ const FILE_VALIDATION_ERRORS = {
 
 export default function(
     emit, frm, project, collection, revision,
-    concept, defaults, editor, svgEditor
+    concept, defaults, editor
 ){
     const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
@@ -56,7 +54,7 @@ export default function(
             fd
         )).data.files;
         recFiles.value.push(...res);
-        _saveConcept();
+        saveConceptNow();
         return res;
     }
 
@@ -183,7 +181,7 @@ export default function(
         const data = JSON.parse(xhr.response);
         recFiles.value.push(...data.files);
         uploader.value.removeUploadedFiles();
-        _saveConcept();
+        saveConceptNow();
     }
 
     const type2icon = {
@@ -208,13 +206,13 @@ export default function(
         }
         else{
             recFiles.value.splice(i, 1);
-            _saveConcept();
+            saveConceptNow();
         }
     }
 
     const conceptStatus = ref(null);
 
-    async function _saveConcept(){
+    async function saveConceptNow(){
         if(formEl.value === null || saving.value){
             return;
         }
@@ -227,7 +225,7 @@ export default function(
         }
     }
 
-    const saveConcept = debounce(_saveConcept, 3000);
+    const saveConcept = debounce(saveConceptNow, 3000);
     
 
     function updateConcept(update){
@@ -297,7 +295,7 @@ export default function(
     const interval = setInterval(conceptTime, 5000);
 
     onMounted(function(){
-        _saveConcept();
+        saveConceptNow();
     });
 
     onUnmounted(function(){
@@ -327,41 +325,6 @@ export default function(
         emit('cancel');
     }
 
-    const imgFiles = computed(function(){
-        const res = [];
-        for(const f of recFiles.value){
-            if(f.type.split("/")[0] == "image"){
-                res.push(f)
-            }
-        }
-        return res;
-    });
-    
-    const editorDefinitions = {
-        // 'fullscreen': {icon: "fa fa-expand"},
-        'insertImage': {
-            icon: 'fa fa-file-image',
-            tip: 'Insert image',
-            handler(){fileInsertDialog.value = true},
-            disable(){
-                return imgFiles.value.length == 0;
-            }
-        },
-        'editDrawing': {
-            icon: "fa fa-file-edit",
-            tip: "Edit drawing",
-            disable({caret}){
-                // if(caret.range){
-                //     window.__start = caret.range.startContainer;
-                // }
-                // console.log(caret.range);
-            }
-        }
-    }
-
-    const fileInsertDialog = ref(false);
-
-    
     const uploaderDisabled = ref(false);
     function thumbnailDragStart(rf){
         return function(evt){
@@ -397,96 +360,7 @@ export default function(
         }
     }
 
-    function svgTemplate(width, height, url){
-        return `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-         <g class="layer">
-          <title>Layer 1</title>
-          <image height="${height}" id="svg_1" width="${width}" x="0" xlink:href="${url}" y="0"/>
-         </g>
-        </svg>`
-    }
-
-    const draw = ref(false);
-    let _svgEditor = null;
-    watch(draw, function(val){
-        if(!val){
-            _svgEditor = null;
-        }
-    });
-
-    function getSvgEditor(){
-        return new Promise((resolve, reject)=>{
-            if(_svgEditor){
-                resolve(_svgEditor);
-            }
-            let c = 0;
-            const i = setInterval(function(){
-                if(svgEditor.value){
-                    const w = svgEditor.value.contentWindow;
-                    if(w.svgEditor && w.svgEditor.isReady){
-                        _svgEditor = w.svgEditor;
-                        clearInterval(i);
-                        setTimeout(function(){
-                            resolve(_svgEditor);
-                        }, 200);
-                        
-                    }
-                }
-                c++
-                if(c >= 20){
-                    reject();
-                }
-            }, 200);
-        });
-    }
     
-    async function saveDrawing(insert=false){
-        const fd = new FormData();
-        const svgEdit = await getSvgEditor();
-        fd.set("csrfmiddlewaretoken", csrf);
-        fd.set("drawing", svgEdit.svgCanvas.getSvgString())
-        // if(f){
-        //     fd.set("name", `annotation_${f.id}.svg`);
-        // }
-        const res = (await axios.post(uploadUrl.value, fd)).data;
-        recFiles.value.push(...res.files);
-        draw.value = false;
-        if(insert){
-            insertImage(res.files[0]);
-        }
-        await nextTick();
-        _saveConcept();
-    }
-
-    async function annotateImage(img, thumbnail){
-        let svg;
-        if(img.type.split("/")[1] == "svg+xml"){
-            svg = (await axios.get(img.url)).data;
-        }
-        else{
-
-            const res = (
-                await axios.get(
-                    await urls("notebook:image-info", [img.id, thumbnail ? 'large' : 'full'])
-                )
-            ).data;
-            const imgData = (await axios.get(
-                thumbnail ? img.thumbnails.large : img.url,
-                {
-                    responseType: 'arraybuffer'
-                }
-            )).data
-
-            const imgHref = `data:image/png;base64, ${new Buffer(imgData, 'binary').toString('base64')}`;
-            svg = svgTemplate(
-                res.width, res.height,
-                imgHref,
-            )
-        }
-        draw.value = true;
-        const svgEditor = await getSvgEditor();
-        svgEditor.loadFromString(svg);
-    }
 
     async function handleFilesInput(dt, evt){
         if(dt.files.length > 5){
@@ -522,6 +396,10 @@ export default function(
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
         if(cd && cd.files.length){
+            if(cd.files.length == 1 && cd.getData("text/html")){
+                // let it through, probably copy & paste from Excel
+                return;
+            }
             evt.preventDefault();
             evt.stopImmediatePropagation();
             handleFilesInput(cd);
@@ -533,7 +411,7 @@ export default function(
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
-        editorDefinitions, thumbnailDragStart, dropCapture, imgFiles, fileInsertDialog, insertImage,
-        draw, annotateImage, saveDrawing, uploaderDisabled, handlePaste, savingConcept, saving
+        thumbnailDragStart, dropCapture, insertImage,
+        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow
     }
 }

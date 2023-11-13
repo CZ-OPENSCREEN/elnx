@@ -90,13 +90,17 @@
                             </q-tooltip>
                         </q-btn>                
                     </div>
-                    
+                    <q-input placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm">
+                        <template #append>
+                            <q-icon name="fa fa-filter"></q-icon>
+                        </template>
+                    </q-input>
                     <q-tree
                         id="collections-tree" v-if="nodes"
                         :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
                         @lazy-load="getChildren" v-model:selected="selectedNode"
                         icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
-                        default-expand-all @update:selected="nodeSelected"
+                        default-expand-all @update:selected="nodeSelected" :filter="collFilter"
                     >
                         <template #default-header="{node}">
                             <div class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05">
@@ -152,7 +156,7 @@
                     <div class="flex items-center grid-gap-025">
                         <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                             <i class="far fa-list-alt fs-12"></i>
-                            <span class="q-pl-sm fs-12">{{ records.length }}</span>
+                            <span class="q-pl-sm fs-12">{{ recIds.length }}</span>
                             <q-tooltip>Number of records</q-tooltip>
                         </q-btn>
                         <q-btn @click="recSign(true)" v-if="supervisor && records.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
@@ -475,12 +479,14 @@
                 }
             });
 
+            const collFilter = ref("");
+
             return {
                 records, addRecord, addCollection, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, getChildren, nodeSelected,
                 collection, selectedNode, nodesExpanded, nodes, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults,
-                page, pages
+                page, pages, recIds, collFilter
             }
         },
     }
