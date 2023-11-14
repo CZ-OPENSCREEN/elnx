@@ -7,10 +7,17 @@ const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
 
 export default function(
-    project, collection, records, concept, hasConcept, addRecord, collectionMap,
-    recDefaults, addCollectionTree, updateCollectionTree, postGetRecords, jumpToRec,
+    project, collections, records, concept, hasConcept, addRecord, /*collectionMap,*/
+    recDefaults, /*addCollectionTree, updateCollectionTree,*/ postGetRecords, jumpToRec,
     recPage, page
 ){
+    const collection = computed(function(){
+        if(collections.value){
+            return collections.value.collection;
+        }
+        return false;
+    });
+
     async function checkConcept(rec=null, openRec=true){
         const params = {};
         if(rec){
@@ -78,52 +85,15 @@ export default function(
         }
     }
 
-    function addCollection(){
-        Dialog.create({
-            title: `Add new collection to ${collection.value ? collection.value.name : project.value.name}`,
-            prompt: {
-                model: "",
-                type: "text",
-                label: "Collection name",
-                isValid: val=>val.length > 2,
-            },
-            cancel: true,
-        }).onOk(async function(name){
-            const fd = new FormData();
-            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-            fd.set("name", name);
-            fd.set("project", project.value.id);
-            if(collection.value){
-                fd.set("collection", collection.value.id);
-            }
-            const res = (await axios.post(
-                await urls("notebook:add-collection"),
-                fd
-            )).data;
-            if(res.status){
-                addCollectionTree(res.object);
-                collection.value = res.object.id;
-
-                // setCollection(res.object.id);
-                // window.location = res.object.url;
-            }
-            else if(res.message){
-                Notify.create({
-                    message: res.message,
-                    type: "negative",
-                });
-            }
-        });
-    }
-
     function handleConcept(added, revision, coll=null){
         if(coll){
-            updateCollectionTree(coll);
+            collections.value.updateCollectionTree(coll);
         }
         if(revision){
             revision.has_concept = added;
         }
         else{
+            const collection = collections.values.collection;
             if(collection.value){
                 collection.value.has_concept[0] = added;
             }
@@ -136,8 +106,10 @@ export default function(
 
     const grParams = computed(function(){
         const args = {project: project.value.id};
-        if(collection.value){
-            args.collection = collection.value.id;
+        const collection = collections.value.collection;
+        // console.log(collections.value.collection);
+        if(collection){
+            args.collection = collection.id;
         }
         return args;
     });
@@ -179,7 +151,7 @@ export default function(
                 const recInst = recordRefs.value[rec_idx].getVersion(r.version_id);
             }
         }
-
+        const collectionMap = collections.value.collectionMap;
         if(r.collection_id && !hasKey(collectionMap, r.collection_id)){
             await fetchCollectionTree(r.collection_id);
             let c = collectionMap[r.collection_id];
@@ -197,6 +169,7 @@ export default function(
             }
             nodesExpanded.value.push(...toExpand);
         }
+        const collection = collections.value.collection;
 
         if(r.collection_id == collection.value?.id){
             const pr = recPage(r.rec_id);
@@ -253,7 +226,7 @@ export default function(
     }
 
     return {
-        checkConcept, recSign, addCollection, handleConcept, getRecords, search, importChanged,
-        importRef, timelineEntryRefs, recordRefs, getRecIds
+        checkConcept, recSign, /*addCollection, */handleConcept, getRecords, search, importChanged,
+        importRef, timelineEntryRefs, recordRefs, getRecIds, collection
     }
 }

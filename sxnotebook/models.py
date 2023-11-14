@@ -24,7 +24,7 @@ class Collection(ScreenxModel, MPTTModel):
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     # parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
-    parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.PROTECT)
+    parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
 
     @property

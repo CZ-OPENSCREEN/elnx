@@ -266,35 +266,32 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def add_collection(cls, req):
-        if req.method == "POST":
-            try:
-                proj, coll = dbutils.get_project_collection(req.POST)
-                name = req.POST.get("name")
-                if models.Collection.objects.filter(
-                    project=proj, parent=coll, name__iexact=name
-                ).count() > 0:
-                    return JsonResponse({
-                        "status": False,
-                        "message": f"Collection named {name} already exists in this branch"
-                    })
-                # pid = req.POST.get("project")
-                # cid = req.POST.get("parent")
-                # project = Project.objects.get(pk=pid)
-                # collection = None
-                # if cid:
-                #     collection = models.Collection.objects.get(pk=cid)
-                new_col = models.Collection(
-                    project=proj, parent=coll, name=name
-                )
-                new_col.save()
-                return JsonResponse({
-                    "status": True,
-                    "object": CollectionSerializer(new_col, allowed=COLLECTION_FILEDS).data,
-                })
-            except Exception:
-                return HttpResponseBadRequest()
+        return dbutils.CollctionsView.as_view()(req)
+        # allowed_methods = ["POST", "DELETE", "PUT", "PATCH"]
 
-        return HttpResponseNotAllowed(["POST"])
+        # if req.method in allowed_methods:
+        #     try:
+        #         proj, coll = dbutils.get_project_collection(req.POST)
+        #         name = req.POST.get("name")
+        #         if models.Collection.objects.filter(
+        #             project=proj, parent=coll, name__iexact=name
+        #         ).count() > 0:
+        #             return JsonResponse({
+        #                 "status": False,
+        #                 "message": f"Collection named {name} already exists in this branch"
+        #             })
+        #         new_col = models.Collection(
+        #             project=proj, parent=coll, name=name
+        #         )
+        #         new_col.save()
+        #         return JsonResponse({
+        #             "status": True,
+        #             "object": CollectionSerializer(new_col, allowed=COLLECTION_FILEDS).data,
+        #         })
+        #     except Exception:
+        #         return HttpResponseBadRequest()
+
+        # return HttpResponseNotAllowed(allowed_methods)
 
     @classmethod
     def record_versions(cls, req, record):
@@ -441,17 +438,20 @@ class NotebookView(ScreenxView):
             signed_time__isnull=True
         )
 
-    def preview_xlsx(req, file, sheet=None):
+    @classmethod
+    def preview_xlsx(cls, req, file, sheet=None):
         fobj = models.RecordFile.objects.get(pk=file)
         return JsonResponse(preview_xlsx(fobj, sheet))
 
-    def search(req):
+    @classmethod
+    def search(cls, req):
         proj, col = dbutils.get_project_collection(req.GET)
         return JsonResponse({
             "result": dbutils.search(proj, req.GET.get("q"), col)
         })
 
-    def import_file(req):
+    @classmethod
+    def import_file(cls, req):
         if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         try:
@@ -477,17 +477,6 @@ class NotebookView(ScreenxView):
                 "status": False,
                 "message": f"Error in parsing file {f.name}: {str(e)}",
             })
-
-    def get_child_collections(req, collection):
-        try:
-            return JsonResponse({
-                "collections": CollectionSerializer(
-                    models.Collection.objects.filter(parent_id=collection),
-                    many=True, allowed=COLLECTION_FILEDS
-                ).data
-            })
-        except Exception:
-            return HttpResponseBadRequest()
 
     @classmethod
     def get_record_ids(cls, req, **kwargs):
@@ -524,21 +513,4 @@ class NotebookView(ScreenxView):
             "results": RecordSerializer(
                 records, include=["latest", "has_concept"], many=True
             ).data
-        })
-
-    @classmethod
-    def get_collection_tree(cls, req, **kwargs):
-        all_collections = None
-        try:
-            all_collections = bool(int(req.GET.get("all")))
-        except (ValueError, TypeError):
-            pass
-        proj, collection = dbutils.get_project_collection(kwargs)
-        collections = CollectionSerializer(
-            dbutils.get_collections(proj, collection, all_collections), many=True,
-            allowed=COLLECTION_FILEDS
-        ).data
-
-        return JsonResponse({
-            "collections": collections,
         })

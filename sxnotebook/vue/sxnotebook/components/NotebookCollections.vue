@@ -1,0 +1,231 @@
+<template>
+    <div @mouseleave="dropzone=false">
+        <div
+            class="bg-sx-black text-sx-white fs-07 q-pa-md" :class="{'drop-target': dropzone === null}"
+            @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
+        >
+            <a @click.prevent="collection=null" :href="projectUrl" class="text-sx-white q-my-sm fs-07 fw-500 text-italic">Project: {{project.name}}</a>
+            <!-- <div class="q-mt-sm ellipsis-2-lines" style="max-width: 300px">{{ lproject.description }}</div> -->
+            
+            <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
+                <!-- <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-black"></i> -->
+                <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-06 q-ma-none">
+                    <q-tooltip>Created</q-tooltip>
+                    <i class="far fa-file-plus q-mr-xs"></i>
+                    {{ new Date(project.created).toLocaleString() }}
+                </q-chip>
+                
+                <q-chip v-if="project.edited" size="sm" color="sx-dark-gray" class="text-sx-white fs-06 q-ma-none">
+                    <q-tooltip>Last edited</q-tooltip>
+                    <i class="far fa-edit q-mr-xs"></i>
+                    {{ new Date(project.edited).toLocaleString() }}
+                </q-chip>
+                
+                <q-chip v-if="project.signed" size="sm" color="sx-blue" class="text-sx-white fs-06 q-ma-none">
+                    <q-tooltip>Signed</q-tooltip>
+                    <i class="far fa-file-signature q-mr-xs"></i>
+                    {{ new Date(project.signed).toLocaleString() }}
+                </q-chip>
+            </div>
+        </div>
+
+        <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm">
+            <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                    <i class="far fa-users"></i>
+                    People
+                </div>
+            </div>
+
+            <div class="q-pa-xs flex grid-gap-025">
+                <q-chip class="text-sx-white q-ma-none fs-07" size="sm" color="sx-light-black" v-for="r in project.roles">
+                    <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                    {{ r.user.fullname }}
+                </q-chip>
+            </div>
+        </div>
+
+        <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm">
+            <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                    <i class="far fa-copy"></i>
+                    Collections
+                    <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collectionCount }}</div>
+                </div>
+                
+                <q-btn @click="addCollection" color="sx-dark-green" circle size="sm" icon="fas fa-plus" class="q-px-sm">
+                    <q-tooltip>
+                        Add collection
+                    </q-tooltip>
+                </q-btn>                
+            </div>
+            <q-input placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm">
+                <template #append>
+                    <q-icon name="fa fa-filter"></q-icon>
+                </template>
+            </q-input>
+            <q-tree
+                id="collections-tree" v-if="nodes"
+                :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
+                @lazy-load="getChildren" v-model:selected="selectedNode"
+                icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
+                default-expand-all @update:selected="nodeSelected" :filter="collFilter"
+            >
+                <template #default-header="{node}">
+                    <div
+                        draggable="true" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
+                        @drop="drop($event, node)" @dragover="dragOver"
+                        class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05"
+                        :class="{'drop-target': dropzone?.id === node.id}"
+                    >   
+                        <q-menu touch-position context-menu>
+                            <q-list>
+                                <q-item clickable @click="rename(node)" v-close-popup>
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-edit"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Rename</q-item-section>
+                                </q-item>
+                                <q-item clickable @click="del(node)" v-close-popup>
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-trash"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Delete</q-item-section>
+                                </q-item>
+                            </q-list>
+                        </q-menu>
+                        <div>
+                            <div class="fw-600">
+                                {{node.name}}
+                                <i v-if="node.summary" class="fs-06 fw-400 q-ml-xs edited">
+                                    <q-tooltip>Last edit: {{new Date(node.summary.edited).toLocaleString()}}</q-tooltip>
+                                    <i class="far fa-edit"></i>
+                                    {{ new Date(node.summary.edited).toDateString() }}
+                                </i>
+                            </div>
+                        </div>
+                        <div class="sx-count flex no-wrap items-center">
+                            <q-badge color="negative" rounded floating v-if="node.has_concept[0]"></q-badge>
+                            <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]"></q-badge>
+                            <q-tooltip>
+                                Number of records
+                                <template v-if="node.has_concept[0]"> (has concept)</template>
+                                <template v-if="node.has_concept[1]"> (has revision concept)</template>
+                            </q-tooltip>
+                            <i class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
+                            {{ node.summary ? node.summary.record_count : 0}}
+                        </div>
+                    </div>
+                </template>
+            </q-tree>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+    .drop-target{
+        outline: dotted var(--q-accent) 3px;
+    }
+</style>
+
+<script>
+    import {ref, toRefs} from "vue";
+    import {Dialog} from "quasar";
+    import axios from "axios";
+    import collectionTree from "./composablesTree";
+
+    export default {
+        props: ["projectUrl", "project", "collectionId", "collectionCount"],
+        // emits: ["update:collection"],
+        setup(props, {emit}){
+            const {project, collectionId} = toRefs(props);
+            const {
+                collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
+                addCollectionTree, fetchCollectionTree, addCollection, moveColection, renameColection, deleteCollection // treeRef, 
+            } = collectionTree(project, collectionId);
+
+            function nodeSelected(n){
+                // disallow just unselection node
+                if(n){
+                    collection.value = n;
+                }
+                else{
+                    selectedNode.value = collection.value.id
+                }
+            }
+
+            const collFilter = ref("");
+
+            const dropzone = ref(false);
+            const dragItem = ref(null);
+
+            function droppable(node){
+                if(dragItem.value){
+                    if(dragItem.value.id !== node?.id && dragItem.value.parent_id != (node?.id || null)){
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function dragStart(evt, node){
+                dragItem.value = node;
+            }
+
+            function dragEnter(evt, node){
+                evt.preventDefault();
+                dropzone.value = droppable(node) ? node : false;
+            }
+
+            function drop(evt, node){
+                evt.preventDefault();
+                // const coll = droppable(node);
+                if(droppable(node)){
+                    Dialog.create({
+                        message: `Do you rally want to move collection <b>${dragItem.value.name}</b> to <b>${(node || project.value).name}</b>`,
+                        html: true,
+                        cancel: true,
+                    }).onOk(function(){
+                        moveColection(dragItem.value, node);
+                    })
+                }
+            }
+
+            function dragOver(evt){
+                evt.preventDefault();
+                // evt.dataTransfer.getData("text/plain");
+                evt.dataTransfer.dropEffect = "move";
+            }
+
+            function rename(coll){
+                Dialog.create({
+                    message: `Rename collection <b>${coll.name}</b>`,
+                    html: true,
+                    prompt: {
+                        model: coll.name,
+                        type: "text"
+                    },
+                    cancel: true,
+                }).onOk(val=>{
+                    renameColection(coll, val);
+                });
+            }
+
+            function del(coll){
+                Dialog.create({
+                    message: `Are you sure you want to <b>DELETE</b> collection <b>${coll.name}</b> and all its sub-collections`,
+                    html: true,
+                    cancel: true,
+                }).onOk(val=>{
+                    deleteCollection(coll, val);
+                });
+            }
+
+            return {
+                collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
+                addCollectionTree, fetchCollectionTree, addCollection, nodeSelected, collFilter,
+                dragStart, dragEnter, /*dragLeave, */drop, dragOver, dropzone, rename, del
+            }
+        }
+    }
+</script>

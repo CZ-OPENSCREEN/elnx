@@ -1,6 +1,7 @@
 from django_utils.urls import path, re_path
 
 from . import views
+from . import views_collections
 
 app_name = "notebook"
 
@@ -19,9 +20,9 @@ urlpatterns = [
     path(
         "upload-file", views.NotebookView.upload_file, name="upload-file"
     ),
-    path(
-        "add-collection", views.NotebookView.add_collection, name="add-collection"
-    ),
+    # path(
+    #     "add-collection", views.NotebookView.add_collection, name="add-collection"
+    # ),
     path(
         "record-versions/<int:record>", views.NotebookView.record_versions, name="record-versions"
     ),
@@ -55,10 +56,6 @@ urlpatterns = [
         "search", views.NotebookView.search,
         name="search"
     ),
-    path(
-        "get-child-collections/<int:collection>", views.NotebookView.get_child_collections,
-        name="get-child-collections"
-    ),
     re_path(
         r"get-records/(?P<project>\d+)(?:/(?P<collection>\d+))?", views.NotebookView.get_records,
         name="get-records"
@@ -68,7 +65,14 @@ urlpatterns = [
         views.NotebookView.get_record_ids, name="get-record-ids"
     ),
     path(
-        "collection-tree/<int:project>/<int:collection>", views.NotebookView.get_collection_tree,
-        name="collection-tree"
+        "get-child-collections/<int:collection>",
+        views_collections.CollectionsView.get_child_collections, name="get-child-collections"
+    ),
+    path(
+        "collection-tree/<int:project>/<int:collection>",
+        views_collections.CollectionsView.get_collection_tree, name="collection-tree"
+    ),
+    path(
+        "collection", views_collections.CollectionsView.as_view(), name="collection",
     )
 ]

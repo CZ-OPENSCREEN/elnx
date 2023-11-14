@@ -314,7 +314,7 @@
 
             const editorToolbar = [
                 ['left', 'right', 'center', 'justify'],
-                [formatting, fontSize, 'textColor', 'highlightColor'],
+                [formatting, fontSize, 'unordered', 'ordered', 'textColor', 'highlightColor'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
                 ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],

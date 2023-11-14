@@ -141,7 +141,8 @@
             viewOnly: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            
         },
         components: {RecordFile},
         emits: ["reviseRecord"],

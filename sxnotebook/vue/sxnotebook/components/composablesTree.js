@@ -1,4 +1,5 @@
 import {ref, computed, reactive} from "vue";
+import {Dialog, Cookies, Notify} from "quasar";
 import axios from "axios";
 import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
 
@@ -13,6 +14,9 @@ export default function(project, collectionId){
     const colId = ref(collectionId.value);
     const collection = computed({
         get(){
+            if(nodes.value == null){
+                return false;
+            }
             return collectionMap[colId.value] || null;
         },
         set(val){
@@ -53,7 +57,6 @@ export default function(project, collectionId){
                 // child2parent[c.id] = c.parent_id || null;
             }
         }
-        
 
         for(const r of tree){
             addChildren(r);
@@ -194,9 +197,134 @@ export default function(project, collectionId){
         return res;
     }
 
+    function addCollection(){
+        Dialog.create({
+            title: `Add new collection to ${collection.value ? collection.value.name : project.value.name}`,
+            prompt: {
+                model: "",
+                type: "text",
+                label: "Collection name",
+                isValid: val=>val.length > 2,
+            },
+            cancel: true,
+        }).onOk(async function(name){
+            const fd = new FormData();
+            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+            fd.set("name", name);
+            fd.set("project", project.value.id);
+            if(collection.value){
+                fd.set("collection", collection.value.id);
+            }
+            const res = (await axios.post(
+                await urls("notebook:collection"),
+                fd
+            )).data;
+            if(res.status){
+                addCollectionTree(res.object);
+                collection.value = res.object.id;
+
+                // setCollection(res.object.id);
+                // window.location = res.object.url;
+            }
+            else if(res.message){
+                Notify.create({
+                    message: res.message,
+                    type: "negative",
+                });
+            }
+        });
+    }
+
+    async function moveColection(coll, target){
+        const res = await axios.patch(
+            await urls("notebook:collection"), 
+            {
+                project: project.value.id,
+                collection: coll.id,
+                target: target?.id,
+            },
+            {
+                headers: {
+                    "X-CSRFToken": Cookies.get("csrftoken"),
+                }
+            }
+        );
+        const rd = res.data;
+        if(rd.status){
+            window.location.reload();
+        }
+        else{
+            Notify.create({
+                message: rd.message,
+                type: "negative",
+            })
+        }
+    }
+
+    async function renameColection(coll, name){
+        const res = await axios.put(
+            await urls("notebook:collection"), 
+            {
+                project: project.value.id,
+                collection: coll.id,
+                name,
+            },
+            {
+                headers: {
+                    "X-CSRFToken": Cookies.get("csrftoken"),
+                }
+            }
+        );
+        const rd = res.data;
+        if(rd.status){
+            updateCollectionTree(rd.object);
+            Notify.create({
+                message: `Collection <b>${coll.name}</b> renamed to <b>${rd.object.name}</b>`,
+                type: "positive",
+            })
+        }
+        else{
+            Notify.create({
+                message: rd.message,
+                type: "negative",
+            })
+        }
+    }
+
+    async function deleteCollection(coll){
+        const res = await axios.delete(
+            await urls("notebook:collection"),
+            {
+                headers: {
+                    "X-CSRFToken": Cookies.get("csrftoken"),
+                },
+                data: {
+                    project: project.value.id,
+                    collection: coll.id,
+                },
+            },
+        )
+        const rd = res.data;
+        if(rd.status){
+            if(rd.deleted.indexOf(collection.value?.id) > -1){
+                window.location = await urls("notebook:project", [project.value.id])
+            }
+            else{
+                window.location.reload();
+            }
+        }
+        else{
+            Notify.create({
+                message: rd.message,
+                type: "negative",
+            });
+        }
+    }
+
     return {
-        collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
-        updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, // treeRef, 
+        collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
+        updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
+        renameColection, deleteCollection, // treeRef, 
     }
 
 }
