@@ -170,8 +170,7 @@ export default function(
             nodesExpanded.value.push(...toExpand);
         }
         const collection = collections.value.collection;
-
-        if(r.collection_id == collection.value?.id){
+        if(r.collection_id == collection?.id){
             const pr = recPage(r.rec_id);
             if(pr == page.value){
                 await nextTick();
@@ -179,13 +178,14 @@ export default function(
             }
             else{
                 page.value = pr;
-                postGetRecords.push(handle);    
+                postGetRecords.push(handle);
             }
         }
         else{
             postGetRecords.push(handle);
             jumpToRec.value =  r.rec_id;
-            collection.value = r.collection_id || null;
+            // collection = r.collection_id || null;
+            collections.value.collection = r.collection_id || null;
         }
     }
 
