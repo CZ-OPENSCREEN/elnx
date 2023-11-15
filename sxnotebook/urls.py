@@ -65,6 +65,9 @@ urlpatterns = [
         views.NotebookView.get_record_ids, name="get-record-ids"
     ),
     path(
+        "move-records", views.NotebookView.move_records, name="move-records",
+    ),
+    path(
         "get-child-collections/<int:collection>",
         views_collections.CollectionsView.get_child_collections, name="get-child-collections"
     ),

@@ -36,7 +36,7 @@
             
             <notebook-collections
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
-                :collectionCount="collectionCount" ref="collections"
+                :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
             />
             <div class="grid-md-col-span-4">
 
@@ -61,13 +61,25 @@
                     />
 
                     <div class="flex items-center grid-gap-025">
+                        <q-btn icon="fa fa-list" @click="hideBody=!hideBody" :color="hideBody ? 'white' : 'accent'" flat>
+                            <q-tooltip>Toggle between see full record and label only</q-tooltip>
+                        </q-btn>
                         <template v-if="recMove">
+                            <span>
+                                <q-icon size="md" name="fa fa-question-circle"></q-icon>
+                                <q-tooltip>Select records to move and then click on destination collection in a tree</q-tooltip>
+                            </span>
                             <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                                 <i class="far fa-list-alt fs-12"></i>
                                 <span class="q-pl-sm fs-12">{{ recSelected.length }}</span>
                                 <q-tooltip>Selected records</q-tooltip>
                             </q-btn>
-                            <q-btn label="Select all" color="positive" icon="fa fa-check" @click="recSelected=[...recIds]"></q-btn>
+                            <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
+                                <q-tooltip>Select none</q-tooltip>
+                            </q-btn>
+                            <q-btn color="positive" icon="fa fa-check-square" @click="recSelected=[...recIds]">
+                                <q-tooltip>Select all</q-tooltip>
+                            </q-btn>
                             <q-btn label="Cancel" color="negative" icon="fa fa-times" @click="recMove=false;recSelected=[]"></q-btn>
                         </template>
                         <template v-else>
@@ -168,16 +180,29 @@
 
                     <q-timeline-entry
                         v-for="(rec, idx) in records"
-                        :title="rec.latest.label"
                         icon="far fa-text" ref="timelineEntryRefs"
                     >
 
-                        <template #subtitle>
-                            <q-checkbox v-if="recMove" :model-value="recSelected.indexOf(rec.id) > -1" @update:model-value="selectRecord(rec.id)"></q-checkbox>
-                            {{new Date(rec.latest.created).toLocaleString()}}
+                        <template #title>
+                            {{rec.latest.label}}
+                            <q-btn
+                                v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
+                                :class='{"see-body": seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
+                            />
                         </template>
 
-                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs">
+                        <template #subtitle>
+                            <q-checkbox v-if="recMove" :model-value="recSelected.includes(rec.id)" @update:model-value="selectRecord(rec.id)"></q-checkbox>
+                            {{new Date(rec.latest.created).toLocaleString()}}
+                            <span v-if="collection === null && rec.collection">
+                                Collection: <a
+                                    @click.prevent="collection=rec.collection"
+                                    :href="collections.collectionMap[rec.collection].url"
+                                >{{collections.collectionMap[rec.collection].name}}</a>
+                            </span>
+                        </template>
+
+                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs" v-if="!hideBody || seeBody.includes(rec.id)">
                             <template #buttons-left>
                                 <q-btn v-if="rec.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
                                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
@@ -254,6 +279,14 @@
         border-top: solid #d2d2d2 1px;
     }
 
+    .see-body{
+        transform: rotate(90deg);
+    }
+
+    .see-body-toggle{
+        transition: transform .3s;
+    }
+
 </style>
 
 <script>
@@ -283,7 +316,6 @@
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
             const recDefaults = ref(null);
-            const jumpToRec = ref(null);  // after next ID fetch, jump o rec ID
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
@@ -298,14 +330,9 @@
             });
 
             
-            const records = ref([]);
             const recIds = ref([]);
             const {page, pages, onPage, objectsPage} = pagination(recIds);
             onPage.value = 15;
-
-            const addRecord = ref(false);
-            const concept = ref(null);
-            const postGetRecords = [];
 
             function getCollectionParents(){
                 if(collections.value){
@@ -314,23 +341,15 @@
                 return [];
             }
 
-            // const {
-            //     collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
-            //     addCollectionTree, fetchCollectionTree // treeRef, 
-            // } = collectionTree(project, collectionId);
-
-            function recPage(id){
-                // on which page the record if `id` is
-                const idx = recIds.value.indexOf(id);
-                return Math.floor(idx / onPage.value + 1);
-            }
-
             const {
-                checkConcept, recSign, /*addCollection,*/ handleConcept, getRecords, search, importChanged,
-                importRef, timelineEntryRefs, recordRefs, getRecIds, collection
+                checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+                importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords,
+                records, jumpToRec, addRecord, concept, recPage, editorFullscreen,
+                recRevised, recAdded, recFormHide, newRecConcept, recMove, postGetRecords,
+                recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle
             } = ntb(
-                lproject, collections, /*collection,*/ records, concept, lhasConcept, addRecord, /*collectionMap,*/ recDefaults,
-                /*addCollectionTree, updateCollectionTree, */ postGetRecords, jumpToRec, recPage, page
+                lproject, collections, recIds, lhasConcept, recDefaults,
+                page
             )
 
             watch(objectsPage, async function(val, oldVal){
@@ -363,6 +382,8 @@
                         if(val === false){
                             return;
                         }
+                        recMove.value = false;
+                        recSelected.value = [];
                         if(val?.id != old?.id){
                             collections.value.selectedNode = val?.id || null;
                             // records.value = await getRecords(objectsPage.value);
@@ -382,111 +403,19 @@
                     });
                 }
             }, {immediate: true});
-            // watch(collections, function(){
-
-
-            // });
-
-
 
             addEventListener("popstate", event=>{
-                // console.log(event?.state?.collection || null);
-                collections.value.collection.value = event?.state?.collection || null;
+                collection.value = event?.state?.collection || null;
             });
 
-
-            // function nodeSelected(n){
-            //     // disallow just unselection node
-            //     if(n){
-            //         collection.value = n;
-            //     }
-            //     else{
-            //         selectedNode.value = collection.value.id
-            //     }
-            // }
-
-            function postSave(collection=null, edited=null){
-                if(collection){
-                    collections.value.updateCollectionTree(collection);
-                }
-                if(edited){
-                    lproject.value.edited = edited;
-                }
-            }
-
-
-            function recRevised(rec, ...args){
-                for(let i=0; i < records.value.length; i++){
-                    const e = records.value[i];
-                    if(e.id == rec.id){
-                        records.value[i] = rec;
-                        break;
-                    }
-                }
-                postSave(...args);
-
-                addRecord.value = false;
-                Notify.create({
-                    message: "New revision of record added",
-                    type: "positive",
-                });
-            }
-
-            function recAdded(rec, ...args){
-                // records.value.unshift(rec);
-                recIds.value.unshift(rec.id);
-                addRecord.value = false;
-                lhasConcept.value = false;
-
-                postSave(...args);
-                
-                Notify.create({
-                    message: "New record added",
-                    type: "positive",
-                });
-            }
-
-            const editorFullscreen = ref(false);
-            function recFormHide(){
-                addRecord.value = false;
-                editorFullscreen.value = false;
-                recDefaults.value = null;
-                concept.value = null;
-            }
-
-            const newRecConcept = computed(function(){
-                if(collection.value){
-                    return collection.value.has_concept[0];
-                }
-                else{
-                    return lhasConcept.value;
-                }
-            });
-
-            const recMove = ref(false);
-            const recSelected = ref([]);
-
-            // const selSet = computed(function(){
-            //     return new Set([...recSelected.value]);
-            // });
-
-            function selectRecord(id){
-                // console.log(selSet.value);
-                const idx = recSelected.value.indexOf(id);
-                if(idx < 0){
-                    recSelected.value.push(id)
-                }
-                else{
-                    recSelected.value.splice(idx, 1);
-                }
-            }
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults,
-                page, pages, recIds, collections, recMove, recSelected, selectRecord
+                page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
+                hideBody, seeBody, seeBodyToggle
             }
         },
     }

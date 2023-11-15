@@ -8,7 +8,6 @@ export default function(project, collectionId){
     const collectionMap = reactive({});
     const coll2children = new DefaultDict(Array);
     const nodesExpanded = ref([]);
-    // const child2parent = {};
     const nodes = ref(null);
 
     const colId = ref(collectionId.value);
@@ -23,7 +22,6 @@ export default function(project, collectionId){
             colId.value = val;
         }
     });
-    // const id2node = reactive({});
 
     async function getCollections(id, all=null){
         let params;
@@ -65,12 +63,9 @@ export default function(project, collectionId){
         nodes.value = tree;
 
         if(collection.value){
-            // collection.value = collectionMap[colId.value];
-            // let parent = child2parent[collection.value.id];
             let parent = collectionMap[collection.value.id];
             while(parent){
                 nodesExpanded.value.push(parent);
-                // parent = child2parent[parent];
                 parent = collectionMap[parent.parent_id];
             }
         }
@@ -79,10 +74,7 @@ export default function(project, collectionId){
 
 
     function addChildren(n){
-        // console.log(n);
-        // id2node[n.id] = n;
         if(hasKey(coll2children, n.id)){
-            // nodesExpanded.value.push(n.id);
             n.children = [];
             for(const child_id of coll2children[n.id]){
                 const child = collectionMap[child_id];
@@ -105,8 +97,6 @@ export default function(project, collectionId){
         }
         return done(res.collections);
     }
-
-    // const collection = ref(null);
 
     function replaceCollection(array, col, root=true){
         for(let i=0; i<(root ? array.value : array).length; i++){
@@ -182,7 +172,6 @@ export default function(project, collectionId){
     }
 
     const selectedNode = ref(colId.value || null);
-    // const treeRef = ref(null);
 
     function getCollectionParents(){
         let cc = collection.value;
@@ -280,6 +269,7 @@ export default function(project, collectionId){
             updateCollectionTree(rd.object);
             Notify.create({
                 message: `Collection <b>${coll.name}</b> renamed to <b>${rd.object.name}</b>`,
+                html: true,
                 type: "positive",
             })
         }
@@ -324,7 +314,7 @@ export default function(project, collectionId){
     return {
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
-        renameColection, deleteCollection, // treeRef, 
+        renameColection, deleteCollection,
     }
 
 }
