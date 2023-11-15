@@ -105,10 +105,14 @@
                             </div>
                         </div>
                         <div class="sx-count flex no-wrap items-center">
-                            <q-badge color="negative" rounded floating v-if="node.has_concept[0]"></q-badge>
-                            <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]"></q-badge>
+                            <q-badge color="blue" rounded floating v-if="supervisor && node.summary?.to_sign > 0">
+                                {{node.summary.to_sign < 9 ? node.summary.to_sign : '9+'}}
+                            </q-badge>
+                            <q-badge color="negative" rounded floating v-else-if="node.has_concept[0]" />
+                            <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
                             <q-tooltip>
                                 Number of records
+                                <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
                                 <template v-if="node.has_concept[0]"> (has concept)</template>
                                 <template v-if="node.has_concept[1]"> (has revision concept)</template>
                             </q-tooltip>
@@ -135,7 +139,7 @@
     import collectionTree from "./composablesTree";
 
     export default {
-        props: ["projectUrl", "project", "collectionId", "collectionCount"],
+        props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor"],
         emits: ["selectNode"],
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);

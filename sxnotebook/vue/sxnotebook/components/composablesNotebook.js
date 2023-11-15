@@ -70,6 +70,12 @@ export default function(
             if(res.signed){
                 project.value.signed = res.signed;
             }
+            if(rec.collection){
+                const coll = collections.value.collectionMap[rec.collection];
+                if(coll && coll.summary && coll.summary.to_sign > 0){
+                    coll.summary.to_sign--;
+                }
+            }
         }
 
     }
@@ -111,7 +117,7 @@ export default function(
             revision.has_concept = added;
         }
         else{
-            const collection = collections.values.collection;
+            // const collection = collections.values.collection;
             if(collection.value){
                 collection.value.has_concept[0] = added;
             }

@@ -64,8 +64,11 @@ class CollectionsView(View):
     def patch(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
-        col.parent_id = data.get("target") or None
-        col.save()
+        pid = data.get("target")
+        new_parent = models.Collection.objects.get(pk=pid) if pid else None
+        # col.parent_id = data.get("target") or None
+        col.move_to(new_parent)
+        # col.save()
         success(req, f"Collection {col.name} moved")
         return JsonResponse({
             "status": True,
