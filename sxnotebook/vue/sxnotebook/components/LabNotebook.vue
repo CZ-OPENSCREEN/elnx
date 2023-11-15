@@ -135,7 +135,7 @@
                     <div
                         v-for="(rec, idx) in records"
                         ref="timelineEntryRefs"
-                        class="sx-shadow relative-position q-pa-lg"
+                        class="relative-position q-pa-lg timeline-record"
                         style="border: solid #e2e2e2 1px; border-top: solid gray 3px; max-width: 100%"
 
                     >
@@ -203,15 +203,6 @@
 </template>
 
 <style>
-    #timeline .q-timeline__content{
-        border: solid var(--sx-gray) 1px;
-        margin: 1rem 0rem 1rem 0rem;
-        padding: 1.5rem;
-        -webkit-box-shadow: 0 5px 6px -6px #777;
-        -moz-box-shadow: 0 5px 6px -6px #777;
-        box-shadow: 0 5px 6px -6px #777;
-        /*border-radius: 2px;*/
-    }
 
     #collections-tree .q-tree__node--selected{
         background-color: var(--sx-light-black) !important;
@@ -245,6 +236,16 @@
 </style>
 
 <style scoped>
+    #timeline .timeline-record{
+        /*border: solid var(--sx-gray) 1px;
+        margin: 1rem 0rem 1rem 0rem;
+        padding: 1.5rem;*/
+        -webkit-box-shadow: 0 5px 6px -6px #777;
+        -moz-box-shadow: 0 5px 6px -6px #777;
+        box-shadow: 0 5px 6px -6px #777;
+        /*border-radius: 2px;*/
+    }
+    
     h4{
         line-height: 1;
     }
