@@ -7,15 +7,33 @@ const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
 
 export default function(
-    project, collections, records, concept, hasConcept, addRecord, /*collectionMap,*/
-    recDefaults, /*addCollectionTree, updateCollectionTree,*/ postGetRecords, jumpToRec,
-    recPage, page
+    project, collections, recIds, hasConcept,
+    recDefaults, recPage, page
 ){
-    const collection = computed(function(){
-        if(collections.value){
-            return collections.value.collection;
+
+    const records = ref([]);
+    const jumpToRec = ref(null);  // after next ID fetch, jump o rec ID
+    const addRecord = ref(false);
+    const concept = ref(null);
+    const postGetRecords = [];
+    function recPage(id){
+        // on which page the record if `id` is
+        const idx = recIds.value.indexOf(id);
+        return Math.floor(idx / onPage.value + 1);
+    }
+
+    const collection = computed({
+        get(){
+            if(collections.value){
+                return collections.value.collection;
+            }
+            return false;
+        },
+        set(val){
+            if(collections.value){
+                return collections.value.collection = val;
+            }
         }
-        return false;
     });
 
     async function checkConcept(rec=null, openRec=true){
@@ -225,8 +243,143 @@ export default function(
         Loading.hide();
     }
 
+    function moveRecords(ids, collection){
+        if(ids.length){
+            Dialog.create({
+                message: `Do you really wish to move ${ids.length} selected record(s)
+                to collection <b>${collection?.name || project.value.name}</b>`,
+                html: true,
+                cancel: true,
+            }).onOk(async function(){
+                const fd = new FormData();
+                fd.set("project", project.value.id);
+                if(collection){
+                    fd.set("collection", collection.id);
+                }
+                fd.set("ids", JSON.stringify(ids));
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+
+                const res = (await axios.post(await urls("notebook:move-records"), fd)).data;
+                if(res.status){
+                    window.location.reload();
+                }
+                else{
+                    Notify.create({
+                        message: res.message,
+                        status: "negative",
+                    });
+                }
+            });
+        }
+        else{
+            Notify.create({
+                message: "No records selected",
+                type: "warning",
+            });
+        }
+    }
+
+    function postSave(collection=null, edited=null){
+        if(collection){
+            collections.value.updateCollectionTree(collection);
+        }
+        if(edited){
+            project.value.edited = edited;
+        }
+    }
+
+
+    function recRevised(rec, ...args){
+        for(let i=0; i < records.value.length; i++){
+            const e = records.value[i];
+            if(e.id == rec.id){
+                records.value[i] = rec;
+                break;
+            }
+        }
+        postSave(...args);
+
+        addRecord.value = false;
+        Notify.create({
+            message: "New revision of record added",
+            type: "positive",
+        });
+    }
+
+    function recAdded(rec, ...args){
+        // records.value.unshift(rec);
+        recIds.value.unshift(rec.id);
+        addRecord.value = false;
+        hasConcept.value = false;
+
+        postSave(...args);
+        
+        Notify.create({
+            message: "New record added",
+            type: "positive",
+        });
+    }
+
+    const editorFullscreen = ref(false);
+    function recFormHide(){
+        addRecord.value = false;
+        editorFullscreen.value = false;
+        recDefaults.value = null;
+        concept.value = null;
+    }
+
+    const newRecConcept = computed(function(){
+        if(collection.value){
+            return collection.value.has_concept[0];
+        }
+        else{
+            return hasConcept.value;
+        }
+    });
+
+    const recMove = ref(false);
+    const recSelected = ref([]);
+
+    function selectRecord(id){
+        // console.log(selSet.value);
+        const idx = recSelected.value.indexOf(id);
+        if(idx < 0){
+            recSelected.value.push(id)
+        }
+        else{
+            recSelected.value.splice(idx, 1);
+        }
+    }
+
+    function handleSelectNode(n){
+        if(recMove.value){
+            if(n !== null){
+                moveRecords(recSelected.value, n == -1 ? null : collections.value.collectionMap[n]);
+            }
+        }
+        else if(n){
+            collection.value = n;
+        }
+    }
+
+    const hideBody = ref(false);
+    const seeBody = ref([]);
+
+    function seeBodyToggle(id){
+        const idx = seeBody.value.indexOf(id);
+        if(idx < 0){
+            seeBody.value.push(id);
+        }
+        else{
+            seeBody.value.splice(idx, 1);
+        }
+    }
+
     return {
-        checkConcept, recSign, /*addCollection, */handleConcept, getRecords, search, importChanged,
-        importRef, timelineEntryRefs, recordRefs, getRecIds, collection
+        checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+        importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords,
+        records, jumpToRec, addRecord, concept, postGetRecords, editorFullscreen,
+        recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
+        recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle
     }
 }

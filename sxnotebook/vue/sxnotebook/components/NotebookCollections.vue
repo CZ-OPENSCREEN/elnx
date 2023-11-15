@@ -4,7 +4,7 @@
             class="bg-sx-black text-sx-white fs-07 q-pa-md" :class="{'drop-target': dropzone === null}"
             @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
         >
-            <a @click.prevent="collection=null" :href="projectUrl" class="text-sx-white q-my-sm fs-07 fw-500 text-italic">Project: {{project.name}}</a>
+            <a @click.prevent="$emit('selectNode', -1)" :href="projectUrl" class="text-sx-white q-my-sm fs-07 fw-500 text-italic">Project: {{project.name}}</a>
             <!-- <div class="q-mt-sm ellipsis-2-lines" style="max-width: 300px">{{ lproject.description }}</div> -->
             
             <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
@@ -67,9 +67,9 @@
             <q-tree
                 id="collections-tree" v-if="nodes"
                 :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
-                @lazy-load="getChildren" v-model:selected="selectedNode"
+                @lazy-load="getChildren" :selected="collection?.id || null"
                 icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
-                default-expand-all @update:selected="nodeSelected" :filter="collFilter"
+                default-expand-all @update:selected="$.emit('selectNode', $event)" :filter="collFilter"
             >
                 <template #default-header="{node}">
                     <div
@@ -136,7 +136,7 @@
 
     export default {
         props: ["projectUrl", "project", "collectionId", "collectionCount"],
-        // emits: ["update:collection"],
+        emits: ["selectNode"],
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
@@ -144,15 +144,15 @@
                 addCollectionTree, fetchCollectionTree, addCollection, moveColection, renameColection, deleteCollection // treeRef, 
             } = collectionTree(project, collectionId);
 
-            function nodeSelected(n){
-                // disallow just unselection node
-                if(n){
-                    collection.value = n;
-                }
-                else{
-                    selectedNode.value = collection.value.id
-                }
-            }
+            // function nodeSelected(n){
+            //     // disallow just unselection node
+            //     if(n){
+            //         collection.value = n;
+            //     }
+            //     else{
+            //         selectedNode.value = collection.value.id
+            //     }
+            // }
 
             const collFilter = ref("");
 
@@ -223,7 +223,7 @@
 
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
-                addCollectionTree, fetchCollectionTree, addCollection, nodeSelected, collFilter,
+                addCollectionTree, fetchCollectionTree, addCollection, /*nodeSelected,*/ collFilter,
                 dragStart, dragEnter, /*dragLeave, */drop, dragOver, dropzone, rename, del
             }
         }

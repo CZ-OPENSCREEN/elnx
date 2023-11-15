@@ -1,5 +1,5 @@
 import io
-# import json
+import json
 from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 
@@ -37,12 +37,6 @@ class NotebookView(ScreenxView):
             try:
                 proj, collection = dbutils.get_project_collection(rma)
 
-                # collections = CollectionSerializer(
-                #     dbutils.get_collections(proj, collection), many=True,
-                #     allowed=COLLECTION_FILEDS
-                # ).data
-
-                # ret["collections"] = collections
                 ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
                 ret["collectionId"] = collection.pk if collection else None
                 collection.get_ancestors() if collection else None
@@ -265,35 +259,6 @@ class NotebookView(ScreenxView):
         return HttpResponseBadRequest()
 
     @classmethod
-    def add_collection(cls, req):
-        return dbutils.CollctionsView.as_view()(req)
-        # allowed_methods = ["POST", "DELETE", "PUT", "PATCH"]
-
-        # if req.method in allowed_methods:
-        #     try:
-        #         proj, coll = dbutils.get_project_collection(req.POST)
-        #         name = req.POST.get("name")
-        #         if models.Collection.objects.filter(
-        #             project=proj, parent=coll, name__iexact=name
-        #         ).count() > 0:
-        #             return JsonResponse({
-        #                 "status": False,
-        #                 "message": f"Collection named {name} already exists in this branch"
-        #             })
-        #         new_col = models.Collection(
-        #             project=proj, parent=coll, name=name
-        #         )
-        #         new_col.save()
-        #         return JsonResponse({
-        #             "status": True,
-        #             "object": CollectionSerializer(new_col, allowed=COLLECTION_FILEDS).data,
-        #         })
-        #     except Exception:
-        #         return HttpResponseBadRequest()
-
-        # return HttpResponseNotAllowed(allowed_methods)
-
-    @classmethod
     def record_versions(cls, req, record):
         res = models.RecordVersion.objects.filter(
             record_id=record, latest=False, concept=False
@@ -513,4 +478,21 @@ class NotebookView(ScreenxView):
             "results": RecordSerializer(
                 records, include=["latest", "has_concept"], many=True
             ).data
+        })
+
+    @classmethod
+    def move_records(cls, req):
+        if not req.method == "POST":
+            return HttpResponseNotAllowed(["POST"])
+        proj, collection = dbutils.get_project_collection(req.POST)
+        ids = json.loads(req.POST.get("ids") or "[]")
+        recs = models.Record.objects.filter(pk__in=ids)
+        if recs.count() != len(ids):
+            return JsonResponse({
+                "status": False,
+                "message": "Some records were not found"
+            })
+        recs.update(collection=collection)
+        return JsonResponse({
+            "status": True,
         })
