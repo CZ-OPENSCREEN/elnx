@@ -37,7 +37,7 @@
             <notebook-collections
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                 :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
-                id="left-wrapper"
+                id="left-wrapper" :supervisor="supervisor"
             />
             <div class="grid-md-col-span-4">
 

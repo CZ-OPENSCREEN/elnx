@@ -102,6 +102,7 @@ class CollectionSerializer(ScreenXSerializer):
     is_leaf_node = serializers.BooleanField()
     parent_id = serializers.IntegerField()
     has_concept = serializers.SerializerMethodField()
+    to_sign = serializers.SerializerMethodField()
 
     def _prepare_summary(self):
         res = {}
@@ -112,7 +113,8 @@ class CollectionSerializer(ScreenXSerializer):
 
         query = """
             SELECT rec.collection_id AS cid, COUNT(rec.collection_id) AS rec_count,
-                MAX(rv.created) AS edited
+                MAX(rv.created) AS edited,
+                SUM(CASE WHEN rv.signed_time IS NULL THEN 1 ELSE 0 END) as to_sign
             FROM {0} AS rv
             LEFT JOIN {1} AS rec ON rv.record_id = rec.id
             WHERE rv.latest IS TRUE AND rec.collection_id IN ({2})
@@ -124,7 +126,8 @@ class CollectionSerializer(ScreenXSerializer):
         for line in query_to_dicts(query):
             res[line["cid"]] = {
                 "edited": line["edited"],
-                "record_count": line["rec_count"]
+                "record_count": line["rec_count"],
+                "to_sign": line["to_sign"]
             }
 
     def get_summary(self, obj):
