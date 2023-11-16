@@ -1,5 +1,5 @@
 <template>
-    <div @mouseleave="dropzone=false">
+    <div>
         <div
             class="bg-sx-black text-sx-white fs-07 q-pa-md" :class="{'drop-target': dropzone === null}"
             @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
@@ -157,6 +157,13 @@
             function droppable(node){
                 if(dragItem.value){
                     if(dragItem.value.id !== node?.id && dragItem.value.parent_id != (node?.id || null)){
+                        if(node){
+                            for(const p of getCollectionParents(node)){
+                                if(p.id == dragItem.value.id){
+                                    return false;
+                                }
+                            }
+                        }
                         return true;
                     }
                 }
@@ -165,6 +172,7 @@
 
             function dragStart(evt, node){
                 dragItem.value = node;
+                evt.dataTransfer.effectAllowed = "move";
             }
 
             function dragEnd(evt, node){
@@ -197,7 +205,6 @@
             function dragOver(evt){
                 evt.preventDefault();
                 // evt.dataTransfer.getData("text/plain");
-                evt.dataTransfer.dropEffect = "move";
             }
 
             function rename(coll){
@@ -224,11 +231,18 @@
                 });
             }
 
+            // function mouseLeaveDraggable(evt, node){
+            //     console.log("leave");
+            //     if(dropzone.value?.id == node.id){
+            //         dropzone.value = false;
+            //     }
+            // }
+
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 addCollection, collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
-                dragOver, dropzone, rename, del
+                dragOver, dropzone, rename, del, // mouseLeaveDraggable
             }
         }
     }

@@ -180,8 +180,8 @@ export default function(project, collectionId){
 
     const selectedNode = ref(colId.value || null);
 
-    function getCollectionParents(){
-        let cc = collection.value;
+    function getCollectionParents(coll=null){
+        let cc = coll === null ? collection.value : coll;
         let res = [];
         if(cc){
             while(cc.parent_id){
@@ -247,7 +247,10 @@ export default function(project, collectionId){
         );
         const rd = res.data;
         if(rd.status){
-            initCollections();
+            await initCollections();
+            if(target && !nodesExpanded.value.includes(target.id)){
+                nodesExpanded.value.push(target.id);
+            }
             Notify.create({
                 message: `Collection <b>${coll.name}</b> moved`,
                 html: true,
