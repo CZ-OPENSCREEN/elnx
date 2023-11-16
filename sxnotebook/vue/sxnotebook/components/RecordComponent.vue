@@ -1,5 +1,5 @@
 <template>
-    <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-05">
+    <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025">
         <slot name="buttons-left"></slot>
         <q-btn dense flat color="sx-black" icon="far fa-history" v-if="record.versions > 1">
             <div class="fs-07 fw-600">
@@ -30,8 +30,8 @@
         </q-btn>
 
     </div>
-    <div class="timeline-record-wrapper q-pa-sm">
-        <div class="timeline-record" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
+    <div class="timeline-record-content-wrapper q-pa-sm">
+        <div class="timeline-record-content" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
         </div>
         <q-menu
             anchor="top right" self="top right" :offset="[-10, -10]"
@@ -109,7 +109,7 @@
         </q-btn>
 
     </div>
-    <div class="timeline-record-wrapper">
+    <div class="timeline-record-content">
         <div class="timeline-record" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
         </div>
         <q-menu
@@ -168,31 +168,31 @@
 </template>
 
 <style>
-    #timeline .timeline-record-wrapper{
-        position: relative;
+    #timeline .timeline-record-content{
+        overflow-x: auto;
     }
 
-    #timeline .timeline-record img{
+    #timeline .timeline-record-content img{
         max-width: 100% !important;
         height: auto !important;
     }
 
-    #timeline .timeline-record *{
+    #timeline .timeline-record-content *{
         max-width: 100% !important;
-        overflow-x: auto;
+        /*overflow-x: auto !important;*/
     }
 
-    #timeline .gallery-images.small, #timeline .other-attachments{
+    .gallery-images.small, .other-attachments{
         grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     }
 
-    #timeline .gallery-images.small > *{
+    .gallery-images.small > *{
         display: grid;
         grid-template-rows: 150px auto;
         overflow: hidden;
     }
 
-    #timeline .gallery-images.large{
+    .gallery-images.large{
         grid-template-columns: repeat(2, 1fr);
         grid-gap: 1.5rem;    
     }
@@ -203,6 +203,11 @@
         position: absolute;
         top: 1rem;
         right: 1rem;
+        opacity: 0.7;
+    }
+
+    .entry-buttons:hover{
+        opacity: 1;
     }
 </style>
 
