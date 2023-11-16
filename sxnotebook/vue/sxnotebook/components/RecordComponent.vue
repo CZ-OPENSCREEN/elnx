@@ -1,10 +1,13 @@
 <template>
     <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025">
         <slot name="buttons-left"></slot>
-        <q-btn dense flat color="sx-black" icon="far fa-history" v-if="record.versions > 1">
-            <div class="fs-07 fw-600">
+        <q-btn dense flat color="sx-black" icon="far fa-history" v-if="record.versions > 1" class="relative-position">
+            <!-- <div class="fs-08 fw-600 absolute" style="top: -4px; right: -2px">
                 {{record.versions}}
-            </div>
+            </div> -->
+            <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
+                {{record.versions}}
+            </q-badge>
             <q-tooltip>Show history</q-tooltip>
             <q-menu @show="getVersions" @hide="versions=[]">
                 <q-list>

@@ -62,6 +62,9 @@
                     />
 
                     <div class="flex items-center grid-gap-025">
+                        <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false">
+                            <q-tooltip>Turn off record body toggle</q-tooltip>
+                        </q-btn>
                         <template v-if="recMove">
                             <span>
                                 <q-icon size="md" name="fa fa-question-circle"></q-icon>
@@ -126,8 +129,8 @@
                                             <q-tooltip>Sign all unsigned records record</q-tooltip>
                                         </q-item>
                                         <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
-                                            <i class="text-sx-dark-blue fs-12 far fa-eye q-mr-sm"></i>
-                                            Toggle full record X label only
+                                            <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
+                                            Toggle record content
                                             <q-tooltip>Toggle full record X label only</q-tooltip>
                                         </q-item>
                                     </q-list>
@@ -151,87 +154,75 @@
                     </q-card>
                 </q-dialog>
             
-                <div id="timeline" color="sx-dark-green" class="d-grid grid-gap-1 q-mt-md full-width" ref="timeline" style="max-width: 100%">
+                <div id="timeline" color="sx-dark-green" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
 
-                    <div
+                    <div class="d-grid grid-gap-05 timeline-record-wrapper"
                         v-for="(rec, idx) in records"
                         ref="timelineEntryRefs"
-                        class="relative-position q-px-lg q-py-md timeline-record"
                     >
-                        <div class="fs-07 fw-600 text-sx-light-black">
-                            <q-checkbox size="lg" v-if="recMove" :model-value="recSelected.indexOf(rec.id) > -1" @update:model-value="selectRecord(rec.id)"></q-checkbox>
-                            <i class="far fa-calendar-alt q-mr-xs"></i>
-                            {{new Date(rec.latest.created).toLocaleString()}}
-                            
-                            <a :href="collections.collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="collection=rec.collection">
-                                <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
-                                    <i class="far fa-copy q-mr-xs"></i>
-                                    {{collections.collectionMap[rec.collection].name}}
-                                </q-chip>
-                                <q-tooltip>Collection</q-tooltip>
-                            </a>
+                        <div class="flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -1rem">
+                            <q-checkbox size="xl" 
+                                dense
+                                checked-icon="fas fa-check-square"
+                                unchecked-icon="far fa-square"
+                                color="sx-dark-green"
+                                v-if="recMove" 
+                                :model-value="recSelected.indexOf(rec.id) > -1" 
+                                @update:model-value="selectRecord(rec.id)">
+                            </q-checkbox>
+
+                            <div v-else-if="hideBody">
+                                <q-btn
+                                    flat dense round icon="far fa-chevron-circle-down" class="see-body-toggle" color="sx-dark-blue"
+                                    :class='{"see-body": !seeBody.includes(rec.id) && hideBody}' @click="seeBodyToggle(rec.id)"
+                                />
+
+                                <q-tooltip>
+                                    Toggle record content
+                                </q-tooltip>
+                            </div>
+
+                            <i class="far fa-dot-circle fs-15 q-pa-xs text-sx-dark-green" v-else></i>
+                            <div class="full-height q-mb-lg timeline-record-border"></div>
                         </div>
                         
-                        <div class="fw-600 fs-12 q-mt-sm">{{ rec.latest.label }}
-                            <q-btn
-                                v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
-                                :class='{"see-body": seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
-                            />
-                        </div>
-
-                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs" v-if="!hideBody || seeBody.includes(rec.id)">
-                            <template #buttons-left>
-                                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
-                                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
-                                </q-btn>
-                                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
-                                    <q-tooltip>Sign record</q-tooltip>
-                                </q-btn>
-                            </template>
+                        <div
+                            class="relative-position q-px-lg timeline-record q-py-md q-mb-md"
+                        >
+                            <div class="fs-07 fw-600 text-sx-light-black">
+                                <i class="far fa-calendar-alt q-mr-xs"></i>
+                                {{new Date(rec.latest.created).toLocaleString()}}
+                                
+                                <a :href="collections.collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="collection=rec.collection">
+                                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
+                                        <i class="far fa-copy q-mr-xs"></i>
+                                        {{collections.collectionMap[rec.collection].name}}
+                                    </q-chip>
+                                    <q-tooltip>Collection</q-tooltip>
+                                </a>
+                            </div>
                             
-                        </record-component>
+                            <div class="fw-600 fs-12 q-mt-sm">{{ rec.latest.label }}
+                                <!-- <q-btn
+                                    v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
+                                    :class='{"see-body": !seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
+                                /> -->
+                            </div>
+                        
+                            <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs" v-if="!hideBody || seeBody.includes(rec.id)">
+                                <template #buttons-left>
+                                    <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
+                                        <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
+                                    </q-btn>
+                                    <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
+                                        <q-tooltip>Sign record</q-tooltip>
+                                    </q-btn>
+                                </template>
+                                
+                            </record-component>
+                        </div>
                     </div>
                 </div>
-
-                <!-- <q-timeline id="timeline" color="sx-dark-green" class="q-mt-md q-pl-md full-width" ref="timeline">
-
-                    <q-timeline-entry
-                        v-for="(rec, idx) in records"
-                        icon="far fa-text" ref="timelineEntryRefs"
-                    >
-
-                        <template #title>
-                            {{rec.latest.label}}
-                            <q-btn
-                                v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
-                                :class='{"see-body": seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
-                            />
-                        </template>
-
-                        <template #subtitle>
-                            <q-checkbox v-if="recMove" :model-value="recSelected.includes(rec.id)" @update:model-value="selectRecord(rec.id)"></q-checkbox>
-                            {{new Date(rec.latest.created).toLocaleString()}}
-                            <span v-if="collection === null && rec.collection">
-                                Collection: <a
-                                    @click.prevent="collection=rec.collection"
-                                    :href="collections.collectionMap[rec.collection].url"
-                                >{{collections.collectionMap[rec.collection].name}}</a>
-                            </span>
-                        </template>
-
-                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs" v-if="!hideBody || seeBody.includes(rec.id)">
-                            <template #buttons-left>
-                                <q-btn v-if="rec.latest.signed_time" color="sx-blue" icon="far fa-check-circle" class="q-px-sm">
-                                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
-                                </q-btn>
-                                <q-btn icon="fa fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
-                                    <q-tooltip>Sign record</q-tooltip>
-                                </q-btn>
-                            </template>
-                            
-                        </record-component>
-                    </q-timeline-entry>
-                </q-timeline> -->
             </div>
         </div>
         
@@ -279,17 +270,29 @@
 
 <style scoped>
     #left-wrapper{
-        width: calc(100vw - 32px);
+        width: calc(100vw - 40px);
+    }
+
+    .timeline-record-border{
+        width: 1px; 
+        border-left: dashed #d2d2d2 1px;
+    }
+
+    #timeline .timeline-record-wrapper:has(.q-checkbox[aria-checked='true']) .timeline-record-border{
+        border-color: var(--sx-dark-green);
+    }
+
+    #timeline .timeline-record-wrapper{
+        grid-template-columns: 2rem auto;
     }
 
     #timeline .timeline-record{
-        max-width: calc(100vw - 32px);
-        border: solid #e2e2e2 1px; 
-        border-top: solid var(--sx-dark-gray) 5px;
+        border-top: solid var(--sx-gray) 5px;
         box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+        max-width: calc(100vw - 72px);
     }
 
-    #timeline .timeline-record:has(.q-checkbox[aria-checked='true']){
+    #timeline .timeline-record-wrapper:has(.q-checkbox[aria-checked='true']) .timeline-record{
         border-top-color: var(--sx-dark-green);
     }
 
@@ -299,7 +302,7 @@
         }
 
         #timeline .timeline-record{
-            max-width: calc(100vw - 406px);
+            max-width: calc(100vw - 446px);
         }
     }
 
@@ -312,7 +315,7 @@
     }
 
     .see-body{
-        transform: rotate(90deg);
+        transform: rotate(-90deg);
     }
 
     .see-body-toggle{
