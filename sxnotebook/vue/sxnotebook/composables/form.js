@@ -4,7 +4,7 @@ import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
-import {extractUUIDs} from "./utils";
+import {extractUUIDs} from "../components/utils";
 
 const FILE_VALIDATION_ERRORS = {
     "max-files": "Upload maximum 5 files at a time",

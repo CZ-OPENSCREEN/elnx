@@ -69,9 +69,12 @@ class CollectionsView(View):
         # col.parent_id = data.get("target") or None
         col.move_to(new_parent)
         # col.save()
-        success(req, f"Collection {col.name} moved")
+        # success(req, f"Collection {col.name} moved")
         return JsonResponse({
             "status": True,
+            "collection": CollectionSerializer(
+                new_parent, allowed=COLLECTION_FILEDS
+            ).data if pid else None
         })
 
     def put(self, req):
@@ -111,10 +114,10 @@ class CollectionsView(View):
             })
         dc, _ = col.delete()
         # print(res)
-        success(
-            req,
-            f"Collection {col.name}{f' and {dc - 1} sub-collection(s)' if dc > 1 else ''} deleted"
-        )
+        # success(
+        #     req,
+        #     f"Collection {col.name}{f' and {dc - 1} sub-collection(s)' if dc > 1 else ''} deleted"
+        # )
         return JsonResponse({
             "status": True,
             "deleted": del_ids,

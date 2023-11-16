@@ -290,11 +290,11 @@
     import {ref, toRefs, nextTick} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordFile from "./RecordFile";
-    import recForm from "./composablesForm";
+    import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
-    import svgEdit from "./composablesSVGEdit";
-    import {formatting, fontSize} from "./composablesEditor";
-    import editorUtils from "./composablesEditor";
+    import svgEdit from "../composables/svgedit";
+    import {formatting, fontSize} from "../composables/editor";
+    import editorUtils from "../composables/editor";
 
     export default {
         props: ["form", "project", "collection", "revision", "concept", "defaults"],

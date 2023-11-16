@@ -373,18 +373,19 @@ class NotebookView(ScreenxView):
             cls.sign_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
-                res = dbutils.sign_records(proj, coll, req, recid)
+                obj, count = dbutils.sign_records(proj, coll, req, recid)
                 return JsonResponse({
                     "status": True,
-                    "reload": res is True,
-                    **(
-                        {} if res is True else {
-                            "signed": dbutils.project_signed(proj),
-                            "object": RecordVersionSerialzier(
-                                res, include=["files", "signed_by"]
-                            ).data if isinstance(res, models.RecordVersion) else None
-                        }
-                    )
+                    # "reload": res is True,
+                    "signed": dbutils.project_signed(proj),
+                    "count": count,
+                    "object": RecordVersionSerialzier(
+                        obj, include=["files", "signed_by"]
+                    ).data if obj else None
+                    # **(
+                    #     {} if res is True else {
+                    #     }
+                    # )
                 })
             except Exception:
                 return HttpResponseBadRequest()

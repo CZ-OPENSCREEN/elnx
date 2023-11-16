@@ -266,7 +266,7 @@
     import NotebookSearch from "./NotebookSearch";
     // import collectionTree from "./composablesTree";
     import NotebookCollections from "./NotebookCollections";
-    import ntb from "./composablesNotebook";
+    import ntb from "../composables/notebook";
 
     export default {
         components: {

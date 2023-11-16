@@ -6,6 +6,45 @@ import {urls, hasKey} from "@screenx/core/utils";
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
 
+export async function moveRecords(ids, collection, project, callback=null){
+    if(ids.length){
+        Dialog.create({
+            message: `Do you really wish to move ${ids.length} selected record(s)
+            to collection <b>${collection?.name || project.value.name}</b>`,
+            html: true,
+            cancel: true,
+        }).onOk(async function(){
+            const fd = new FormData();
+            fd.set("project", project.value.id);
+            if(collection){
+                fd.set("collection", collection.id);
+            }
+            fd.set("ids", JSON.stringify(ids));
+            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+
+            const res = (await axios.post(await urls("notebook:move-records"), fd)).data;
+            if(res.status){
+                if(callback){
+                    callback();
+                }
+            }
+            else{
+                Notify.create({
+                    message: res.message,
+                    status: "negative",
+                });
+            }
+        });
+    }
+    else{
+        Notify.create({
+            message: "No records selected",
+            type: "warning",
+        });
+    }
+}
+
+
 export default function(
     project, collections, recIds, hasConcept,
     recDefaults, recPage, page
@@ -62,21 +101,28 @@ export default function(
             fd.set("collection", collection.value.id);
         }
         const res = (await axios.post(await urls("notebook:sign"), fd)).data;
-        if(res.reload){
-            window.location.reload();
+        if(res.object){
+            rec.latest = res.object;
         }
         else{
-            rec.latest = res.object;
-            if(res.signed){
-                project.value.signed = res.signed;
+            records.value = await getRecords(recIds.value);
+            if(res.count){
+                Notify.create({
+                    message: `${res.count} record(s) signed`,
+                    type: "positive",
+                });
             }
-            if(rec.collection){
-                const coll = collections.value.collectionMap[rec.collection];
-                if(coll && coll.summary && coll.summary.to_sign > 0){
-                    coll.summary.to_sign--;
-                }
+            else{
+                Notify.create({
+                    message: "Nothing to sign",
+                    type: "warning",
+                });   
             }
         }
+        if(res.signed){
+            project.value.signed = res.signed;
+        }
+        collections.value.initCollections();
 
     }
 
@@ -249,40 +295,15 @@ export default function(
         Loading.hide();
     }
 
-    function moveRecords(ids, collection){
-        if(ids.length){
-            Dialog.create({
-                message: `Do you really wish to move ${ids.length} selected record(s)
-                to collection <b>${collection?.name || project.value.name}</b>`,
-                html: true,
-                cancel: true,
-            }).onOk(async function(){
-                const fd = new FormData();
-                fd.set("project", project.value.id);
-                if(collection){
-                    fd.set("collection", collection.id);
-                }
-                fd.set("ids", JSON.stringify(ids));
-                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+    async function _moveRecords(ids, collection){
+        await moveRecords(
+            ids, collection, project,
+            async function(){
+                await collections.value.initCollections();
+                recIds.value = await getRecIds();
+            }
+        );
 
-                const res = (await axios.post(await urls("notebook:move-records"), fd)).data;
-                if(res.status){
-                    window.location.reload();
-                }
-                else{
-                    Notify.create({
-                        message: res.message,
-                        status: "negative",
-                    });
-                }
-            });
-        }
-        else{
-            Notify.create({
-                message: "No records selected",
-                type: "warning",
-            });
-        }
     }
 
     function postSave(collection=null, edited=null){
@@ -360,7 +381,7 @@ export default function(
     function handleSelectNode(n){
         if(recMove.value){
             if(n !== null){
-                moveRecords(recSelected.value, n == -1 ? null : collections.value.collectionMap[n]);
+                _moveRecords(recSelected.value, n == -1 ? null : collections.value.collectionMap[n]);
             }
         }
         else if(n){
@@ -383,7 +404,7 @@ export default function(
 
     return {
         checkConcept, recSign, handleConcept, getRecords, search, importChanged,
-        importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords,
+        importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
         records, jumpToRec, addRecord, concept, postGetRecords, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle

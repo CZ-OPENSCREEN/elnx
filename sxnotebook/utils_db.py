@@ -157,18 +157,18 @@ def sign_records(project, collection, request, recid=None):
         count = recs.count()
         if count > 0:
             recs.update(signed_time=timezone.now(), signed_by=request.user)
-            success(request, f"Signed {count} record(s)")
-        else:
-            warning(request, "Nothing to sign")
+            # success(request, f"Signed {count} record(s)")
+        # else:
+            # warning(request, "Nothing to sign")
         # return JsonResponse({"status": True, "reload": True})
-        return True
+        return None, count
 
     else:
         rec = models.RecordVersion.objects.get(latest=True, record_id=recid)
         rec.signed_time = timezone.now()
         rec.signed_by = request.user
         rec.save()
-        return rec
+        return rec, 1
 
 
 def get_collections(project, collection=None, all_collections=None):

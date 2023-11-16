@@ -6,7 +6,7 @@ import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
 
 export default function(project, collectionId){
     const collectionMap = reactive({});
-    const coll2children = new DefaultDict(Array);
+    let coll2children;
     const nodesExpanded = ref([]);
     const nodes = ref(null);
 
@@ -41,9 +41,14 @@ export default function(project, collectionId){
 
     }
 
-    (async function(){
+    async function initCollections(activeColl=null){
         const tree = [];
-        const collections = await getCollections(collectionId.value || 0);
+        if(activeColl === null){
+            activeColl = collection.value?.id || 0;
+        }
+        const collections = await getCollections(activeColl);
+        // const nes = new Set(...nodesExpanded.value);
+        coll2children = new DefaultDict(Array);
 
         for(const c of collections){
             collectionMap[c.id] = c;
@@ -65,13 +70,15 @@ export default function(project, collectionId){
         if(collection.value){
             let parent = collectionMap[collection.value.id];
             while(parent){
-                nodesExpanded.value.push(parent);
+                // nes.add(parent);
+                // nodesExpanded.value.push(parent);
                 parent = collectionMap[parent.parent_id];
             }
         }
-    }());
+        // nodesExpanded.value = [...nes];
+    }
 
-
+    initCollections(collectionId.value || 0);
 
     function addChildren(n){
         if(hasKey(coll2children, n.id)){
@@ -240,7 +247,12 @@ export default function(project, collectionId){
         );
         const rd = res.data;
         if(rd.status){
-            window.location.reload();
+            initCollections();
+            Notify.create({
+                message: `Collection <b>${coll.name}</b> moved`,
+                html: true,
+                type: "positive",
+            })
         }
         else{
             Notify.create({
@@ -296,12 +308,18 @@ export default function(project, collectionId){
         )
         const rd = res.data;
         if(rd.status){
+            const dc = rd.deleted.length;
             if(rd.deleted.indexOf(collection.value?.id) > -1){
-                window.location = await urls("notebook:project", [project.value.id])
+                collection.value = null;
+                // window.location = await urls("notebook:project", [project.value.id])
             }
-            else{
-                window.location.reload();
-            }
+            initCollections();
+
+            Notify.create({
+                message: `Collection ${coll.name}${dc > 1 ? ` and ${dc - 1} sub-collection(s)` : ''} deleted`,
+                type: "positive",
+            })
+            
         }
         else{
             Notify.create({
@@ -314,7 +332,7 @@ export default function(project, collectionId){
     return {
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
-        renameColection, deleteCollection,
+        renameColection, deleteCollection, initCollections
     }
 
 }

@@ -74,7 +74,7 @@
                 <template #default-header="{node}">
                     <div
                         draggable="true" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
-                        @drop="drop($event, node)" @dragover="dragOver"
+                        @drop="drop($event, node)" @dragover="dragOver" @dragend="dragEnd"
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05"
                         :class="{'drop-target': dropzone?.id === node.id}"
                     >   
@@ -136,7 +136,7 @@
     import {ref, toRefs} from "vue";
     import {Dialog} from "quasar";
     import axios from "axios";
-    import collectionTree from "./composablesTree";
+    import collectionTree from "../composables/collections";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor"],
@@ -145,23 +145,14 @@
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
-                addCollectionTree, fetchCollectionTree, addCollection, moveColection, renameColection, deleteCollection // treeRef, 
+                addCollectionTree, fetchCollectionTree, addCollection, moveColection, renameColection, deleteCollection, initCollections, 
             } = collectionTree(project, collectionId);
-
-            // function nodeSelected(n){
-            //     // disallow just unselection node
-            //     if(n){
-            //         collection.value = n;
-            //     }
-            //     else{
-            //         selectedNode.value = collection.value.id
-            //     }
-            // }
 
             const collFilter = ref("");
 
             const dropzone = ref(false);
             const dragItem = ref(null);
+            let dropped = false;
 
             function droppable(node){
                 if(dragItem.value){
@@ -176,6 +167,12 @@
                 dragItem.value = node;
             }
 
+            function dragEnd(evt, node){
+                if(!dropped){
+                    dragItem.value = null;
+                }
+            }
+
             function dragEnter(evt, node){
                 evt.preventDefault();
                 dropzone.value = droppable(node) ? node : false;
@@ -183,15 +180,17 @@
 
             function drop(evt, node){
                 evt.preventDefault();
-                // const coll = droppable(node);
                 if(droppable(node)){
+                    dropped = true;
                     Dialog.create({
                         message: `Do you rally want to move collection <b>${dragItem.value.name}</b> to <b>${(node || project.value).name}</b>`,
                         html: true,
                         cancel: true,
                     }).onOk(function(){
                         moveColection(dragItem.value, node);
-                    })
+                    }).onDismiss(function(){
+                        dragItem.value = null;
+                    });
                 }
             }
 
@@ -226,9 +225,10 @@
             }
 
             return {
-                collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
-                addCollectionTree, fetchCollectionTree, addCollection, /*nodeSelected,*/ collFilter,
-                dragStart, dragEnter, /*dragLeave, */drop, dragOver, dropzone, rename, del
+                collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
+                updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
+                addCollection, collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
+                dragOver, dropzone, rename, del
             }
         }
     }
