@@ -400,6 +400,7 @@ export default function(
         else{
             seeBody.value.splice(idx, 1);
         }
+        console.log(seeBody.value)
     }
 
     return {

@@ -152,6 +152,7 @@
                     }
                     if(ftype.value == "pdf"){
                         ret.height = "100%";
+                        ret.width = "100%";
                     }
                     else{
                     }
