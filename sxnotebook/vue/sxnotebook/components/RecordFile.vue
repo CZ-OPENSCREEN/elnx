@@ -1,5 +1,5 @@
 <template>
-    <div class="wrapper sx-shadow flex justify-center full-height" :class="cursorClass">
+    <div class="wrapper sx-shadow flex justify-center" style="height: fit-content;" :class="cursorClass">
         <template v-if="ftype=='img'">
             <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw" style="height: fit-content; width: fit-content; max-width: 100%"/>
             <div class="filename ellipsis q-px-sm">
