@@ -32,12 +32,12 @@
             </div>
         </div>
         
-        <div class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
+        <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             
             <notebook-collections
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                 :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
-                :supervisor="supervisor"
+                id="left-wrapper" :supervisor="supervisor"
             />
             <div class="grid-md-col-span-4">
 
@@ -62,9 +62,6 @@
                     />
 
                     <div class="flex items-center grid-gap-025">
-                        <q-btn icon="fa fa-list" @click="hideBody=!hideBody" :color="hideBody ? 'white' : 'accent'" flat>
-                            <q-tooltip>Toggle between see full record and label only</q-tooltip>
-                        </q-btn>
                         <template v-if="recMove">
                             <span>
                                 <q-icon size="md" name="fa fa-question-circle"></q-icon>
@@ -84,19 +81,14 @@
                             <q-btn label="Cancel" color="negative" icon="fa fa-times" @click="recMove=false;recSelected=[]"></q-btn>
                         </template>
                         <template v-else>
-                            <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
+                            <!-- <q-btn color="sx-black" class="q-px-sm fs-08 fw-600" size="sm">
                                 <i class="far fa-list-alt fs-12"></i>
                                 <span class="q-pl-sm fs-12">{{ recIds.length }}</span>
                                 <q-tooltip>Number of records</q-tooltip>
-                            </q-btn>
-                            <q-btn @click="recSign(true)" v-if="supervisor && records.length" color="sx-blue" class="q-pl-sm fs-08 fw-600" size="sm">
-                                <i class="far fa-file-signature fs-12"></i>
-                                <span class="q-pl-sm fs-08">Sign all</span>
-                                <q-tooltip>Sign all unsigned records record</q-tooltip>
-                            </q-btn>
+                            </q-btn> -->
                             <q-btn-dropdown
                                 @click="checkConcept()" split :disable-dropdown="newRecConcept"
-                                color="sx-dark-green" size="sm" class="fw-600"
+                                color="sx-dark-green" class="fw-600"
                             >  
                                 <q-list>
                                     <q-item clickable class="relative-position">
@@ -109,18 +101,34 @@
                                         >
                                     </q-item>
                                 </q-list>
+                                
                                 <template #label>
                                     <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                                    <i class="fas fa-plus-square fs-15"></i>
-                                    <span class="q-pl-sm fs-08">Record</span>
+                                    <i class="fas fa-plus fs-15"></i>
+                                    <!-- <span class="q-pl-sm fs-08">Record</span> -->
                                     <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                                 </template>
+
+
                             </q-btn-dropdown>
-                            <q-btn icon="fa fa-ellipsis-v" flat dense>
-                                <q-menu>
+                            <q-btn icon="fa fa-bars" color="sx-light-black">
+                                <span class="q-pl-sm fs-12">{{ recIds.length }}</span>
+                                <q-tooltip>Records menu</q-tooltip>
+                                <q-menu id="records-menu" class="fw-500 fs-08">
                                     <q-list>
-                                        <q-item clickable @click="recMove=true">
-                                            <q-item-section>Move records</q-item-section>
+                                        <q-item clickable @click="recMove=true" class="flex items-center">
+                                            <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
+                                            Move records
+                                        </q-item>
+                                        <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
+                                            <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
+                                            Sign all
+                                            <q-tooltip>Sign all unsigned records record</q-tooltip>
+                                        </q-item>
+                                        <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
+                                            <i class="text-sx-dark-blue fs-12 far fa-eye q-mr-sm"></i>
+                                            Toggle full record X label only
+                                            <q-tooltip>Toggle full record X label only</q-tooltip>
                                         </q-item>
                                     </q-list>
                                 </q-menu>
@@ -143,7 +151,49 @@
                     </q-card>
                 </q-dialog>
             
-                <q-timeline id="timeline" color="sx-dark-green" class="q-mt-md q-pl-md full-width" ref="timeline">
+                <div id="timeline" color="sx-dark-green" class="d-grid grid-gap-1 q-mt-md full-width" ref="timeline" style="max-width: 100%">
+
+                    <div
+                        v-for="(rec, idx) in records"
+                        ref="timelineEntryRefs"
+                        class="relative-position q-px-lg q-py-md timeline-record"
+                    >
+                        <div class="fs-07 fw-600 text-sx-light-black">
+                            <q-checkbox size="lg" v-if="recMove" :model-value="recSelected.indexOf(rec.id) > -1" @update:model-value="selectRecord(rec.id)"></q-checkbox>
+                            <i class="far fa-calendar-alt q-mr-xs"></i>
+                            {{new Date(rec.latest.created).toLocaleString()}}
+                            
+                            <a :href="collections.collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="collection=rec.collection">
+                                <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
+                                    <i class="far fa-copy q-mr-xs"></i>
+                                    {{collections.collectionMap[rec.collection].name}}
+                                </q-chip>
+                                <q-tooltip>Collection</q-tooltip>
+                            </a>
+                        </div>
+                        
+                        <div class="fw-600 fs-12 q-mt-sm">{{ rec.latest.label }}
+                            <q-btn
+                                v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
+                                :class='{"see-body": seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
+                            />
+                        </div>
+
+                        <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs" v-if="!hideBody || seeBody.includes(rec.id)">
+                            <template #buttons-left>
+                                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
+                                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
+                                </q-btn>
+                                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
+                                    <q-tooltip>Sign record</q-tooltip>
+                                </q-btn>
+                            </template>
+                            
+                        </record-component>
+                    </div>
+                </div>
+
+                <!-- <q-timeline id="timeline" color="sx-dark-green" class="q-mt-md q-pl-md full-width" ref="timeline">
 
                     <q-timeline-entry
                         v-for="(rec, idx) in records"
@@ -181,12 +231,12 @@
                             
                         </record-component>
                     </q-timeline-entry>
-                </q-timeline>
+                </q-timeline> -->
             </div>
         </div>
         
-        <q-page-sticky position="bottom-right" :offset="[18, 18]" style="z-index: 20">
-            <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="fas fa-plus" size="xl">
+        <q-page-sticky style="z-index: 20; bottom: 1.25rem; right: 1.25rem">
+            <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
             </q-btn>
@@ -195,15 +245,6 @@
 </template>
 
 <style>
-    #timeline .q-timeline__content{
-        border: solid var(--sx-gray) 1px;
-        margin: 1rem 0rem 1rem 0rem;
-        padding: 1.5rem;
-        -webkit-box-shadow: 0 5px 6px -6px #777;
-        -moz-box-shadow: 0 5px 6px -6px #777;
-        box-shadow: 0 5px 6px -6px #777;
-        /*border-radius: 2px;*/
-    }
 
     #collections-tree .q-tree__node--selected{
         background-color: var(--sx-light-black) !important;
@@ -237,6 +278,31 @@
 </style>
 
 <style scoped>
+    #left-wrapper{
+        width: calc(100vw - 32px);
+    }
+
+    #timeline .timeline-record{
+        max-width: calc(100vw - 32px);
+        border: solid #e2e2e2 1px; 
+        border-top: solid var(--sx-dark-gray) 5px;
+        box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+    }
+
+    #timeline .timeline-record:has(.q-checkbox[aria-checked='true']){
+        border-top-color: var(--sx-dark-green);
+    }
+
+    @media (min-width: 768px){
+        #left-wrapper{
+            width: 350px;
+        }
+
+        #timeline .timeline-record{
+            max-width: calc(100vw - 406px);
+        }
+    }
+
     h4{
         line-height: 1;
     }

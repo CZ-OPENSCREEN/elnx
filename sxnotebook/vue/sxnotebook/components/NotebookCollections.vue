@@ -59,9 +59,9 @@
                     </q-tooltip>
                 </q-btn>                
             </div>
-            <q-input placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm">
+            <q-input placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm q-pt-xs fs-07">
                 <template #append>
-                    <q-icon name="fa fa-filter"></q-icon>
+                    <i class="far fa-filter fs-1"></i>
                 </template>
             </q-input>
             <q-tree
