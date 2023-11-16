@@ -28,6 +28,7 @@ COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node",
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
+RECORD_VERSION_FIELDS = ["files", "signed_by", "user"]
 
 
 def create_thumbnails(file):

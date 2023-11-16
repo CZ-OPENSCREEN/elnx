@@ -7,6 +7,7 @@ from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
 
 from sxnotebook import models
+from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
 class RecordVersionSerialzier(ScreenXSerializer):
@@ -30,6 +31,7 @@ class RecordVersionSerialzier(ScreenXSerializer):
         self._files = res
 
     files = serializers.SerializerMethodField()
+    user = UserSerializer()
     signed_by = UserSerializer()
 
     def get_files(self, obj):
@@ -59,18 +61,22 @@ class RecordSerializer(ScreenXSerializer):
         version_map = {
             v["id"]: v for v in
             RecordVersionSerialzier(
-                models.RecordVersion.objects.filter(pk__in=rec2version.values()),
-                many=True, include=["files", "signed_by"]
+                models.RecordVersion.objects.select_related(
+                    "user", "signed_by",
+                ).filter(pk__in=rec2version.values()),
+                many=True, include=RECORD_VERSION_FIELDS
             ).data
         }
         for rid, vid in rec2version.items():
             res[rid] = version_map[vid]
+        self._latest = res
 
     def get_latest(self, obj):
-        return RecordVersionSerialzier(
-            obj.recordversion_set.get(latest=True),
-            include=["files", "signed_by"]
-        ).data
+        return self._latest[obj.pk]
+        # return RecordVersionSerialzier(
+        #     obj.recordversion_set.get(latest=True),
+        #     include=RECORD_VERSION_FIELDS
+        # ).data
 
     def _prepare_has_concept(self):
         res = defaultdict(lambda: False)

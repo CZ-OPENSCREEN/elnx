@@ -20,7 +20,7 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import preview_xlsx, COLLECTION_FILEDS
+from .utils import preview_xlsx, COLLECTION_FILEDS, RECORD_VERSION_FIELDS
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
@@ -166,7 +166,7 @@ class NotebookView(ScreenxView):
 
             ret = {"status": True}
             if concept:
-                ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
+                ret["concept"] = RecordVersionSerialzier(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(
                     obj.record, include=["latest", "has_concept"]
@@ -216,7 +216,7 @@ class NotebookView(ScreenxView):
 
             ret = {"status": True}
             if concept:
-                ret["concept"] = RecordVersionSerialzier(obj, include=["files", "signed_by"]).data
+                ret["concept"] = RecordVersionSerialzier(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
                 ret["edited"] = dbutils.project_last_rec(rec.project)
@@ -299,7 +299,7 @@ class NotebookView(ScreenxView):
             except ValueError:
                 print("ERROR in parsing diff")
         return JsonResponse({
-            "object": RecordVersionSerialzier(rv, include=["files", "signed_by"]).data
+            "object": RecordVersionSerialzier(rv, include=RECORD_VERSION_FIELDS).data
         })
 
     @classmethod
@@ -321,7 +321,7 @@ class NotebookView(ScreenxView):
             ret = RecordVersionSerialzier(
                 models.RecordVersion.objects.get(
                     concept=True, user=req.user, **lookup
-                ), include=["files", "signed_by"]
+                ), include=RECORD_VERSION_FIELDS
             ).data
         except Exception as e:
             print(e)
@@ -380,7 +380,7 @@ class NotebookView(ScreenxView):
                     "signed": dbutils.project_signed(proj),
                     "count": count,
                     "object": RecordVersionSerialzier(
-                        obj, include=["files", "signed_by"]
+                        obj, include=RECORD_VERSION_FIELDS
                     ).data if obj else None
                     # **(
                     #     {} if res is True else {

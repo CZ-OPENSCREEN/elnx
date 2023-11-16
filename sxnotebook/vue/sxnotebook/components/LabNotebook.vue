@@ -209,6 +209,10 @@
                                     </q-chip>
                                     <q-tooltip>Collection</q-tooltip>
                                 </a>
+                                <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
+                                    <i class="far fa-user q-mr-xs"></i>
+                                        {{rec.latest.user.fullname}}
+                                </q-chip>
                             </div>
                             
                             <div class="fw-600 fs-12 q-mt-sm"
