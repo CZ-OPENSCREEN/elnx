@@ -37,7 +37,7 @@
             <notebook-collections
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                 :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
-                id="left-wrapper" :supervisor="supervisor"
+                id="left-wrapper" :supervisor="supervisor" @dropCollection="drop"
             />
             <div class="grid-md-col-span-4">
 
@@ -65,12 +65,15 @@
                         <template v-if="recMove">
                             <span>
                                 <q-icon size="md" name="fa fa-question-circle"></q-icon>
-                                <q-tooltip>Select records to move and then click on destination collection in a tree</q-tooltip>
+                                <q-tooltip>Select records to move and then click on destination collection in a tree or Drag & drop single record to collection</q-tooltip>
                             </span>
                             <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                                 <i class="far fa-list-alt fs-12"></i>
                                 <span class="q-pl-sm fs-12">{{ recSelected.length }}</span>
                                 <q-tooltip>Selected records</q-tooltip>
+                            </q-btn>
+                            <q-btn @click="hideBody=!hideBody" icon="far fa-eye" color="sx-dark-gray">
+                                <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
                             <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
                                 <q-tooltip>Select none</q-tooltip>
@@ -158,7 +161,10 @@
                         ref="timelineEntryRefs"
                         class="relative-position q-px-lg q-py-md timeline-record"
                     >
-                        <div class="fs-07 fw-600 text-sx-light-black">
+                        <div
+                            class="fs-07 fw-600 text-sx-light-black" :draggable="recMove"
+                            @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}"
+                        >
                             <q-checkbox size="lg" v-if="recMove" :model-value="recSelected.indexOf(rec.id) > -1" @update:model-value="selectRecord(rec.id)"></q-checkbox>
                             <i class="far fa-calendar-alt q-mr-xs"></i>
                             {{new Date(rec.latest.created).toLocaleString()}}
@@ -172,7 +178,11 @@
                             </a>
                         </div>
                         
-                        <div class="fw-600 fs-12 q-mt-sm">{{ rec.latest.label }}
+                        <div
+                            class="fw-600 fs-12 q-mt-sm" :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
+                            :class="{'cursor-grab': recMove}"
+                        >
+                            {{ rec.latest.label }}
                             <q-btn
                                 v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
                                 :class='{"see-body": seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
@@ -278,6 +288,10 @@
 </style>
 
 <style scoped>
+    .cursor-grab{
+        cursor: grab;
+    }
+
     #left-wrapper{
         width: calc(100vw - 32px);
     }
@@ -378,7 +392,7 @@
                 importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords,
                 records, jumpToRec, addRecord, concept, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, postGetRecords,
-                recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle
+                recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle,
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page
@@ -440,6 +454,33 @@
                 collection.value = event?.state?.collection || null;
             });
 
+            function dragStart(evt, rec){
+                console.log(rec);
+                evt.dataTransfer.setData(
+                    "text/plain",
+                    JSON.stringify({
+                        recid: rec.id,
+                    })
+                );
+            }
+
+            function dragOver(evt){
+                evt.preventDefault();
+            }
+
+            function drop(data, coll){
+                try{
+                    data = JSON.parse(data);
+                    const recid = data.recid
+                    if(recid){
+                        moveRecords([recid], coll);
+                    }
+                }
+                catch(e){
+                    console.log(e);
+                }
+            }
+
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
@@ -447,7 +488,9 @@
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
-                hideBody, seeBody, seeBodyToggle
+                hideBody, seeBody, seeBodyToggle,
+                dragStart, dragOver, drop
+
             }
         },
     }

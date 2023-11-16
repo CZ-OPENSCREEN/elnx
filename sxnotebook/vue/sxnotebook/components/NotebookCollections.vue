@@ -75,8 +75,8 @@
                     <div
                         draggable="true" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
                         @drop="drop($event, node)" @dragover="dragOver" @dragend="dragEnd"
-                        class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05"
-                        :class="{'drop-target': dropzone?.id === node.id}"
+                        class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
+                        :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave"
                     >   
                         <q-menu touch-position context-menu>
                             <q-list>
@@ -140,7 +140,7 @@
 
     export default {
         props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor"],
-        emits: ["selectNode"],
+        emits: ["selectNode", "dropCollection"],
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
@@ -153,6 +153,7 @@
             const dropzone = ref(false);
             const dragItem = ref(null);
             let dropped = false;
+            let dragCounter = 0;
 
             function droppable(node){
                 if(dragItem.value){
@@ -166,45 +167,69 @@
                         }
                         return true;
                     }
+                    return false
                 }
-                return false;
+                return true;
             }
 
             function dragStart(evt, node){
                 dragItem.value = node;
                 evt.dataTransfer.effectAllowed = "move";
+                dragCounter = 0;
             }
 
             function dragEnd(evt, node){
                 if(!dropped){
                     dragItem.value = null;
+                    dropzone.value = false;
                 }
             }
 
             function dragEnter(evt, node){
                 evt.preventDefault();
                 dropzone.value = droppable(node) ? node : false;
+                dragCounter++;
+
             }
 
             function drop(evt, node){
                 evt.preventDefault();
                 if(droppable(node)){
                     dropped = true;
-                    Dialog.create({
-                        message: `Do you rally want to move collection <b>${dragItem.value.name}</b> to <b>${(node || project.value).name}</b>`,
-                        html: true,
-                        cancel: true,
-                    }).onOk(function(){
-                        moveColection(dragItem.value, node);
-                    }).onDismiss(function(){
+                    if(dragItem.value){
+                        Dialog.create({
+                            message: `Do you rally want to move collection <b>${dragItem.value.name}</b> to <b>${(node || project.value).name}</b>`,
+                            html: true,
+                            cancel: true,
+                        }).onOk(function(){
+                            moveColection(dragItem.value, node);
+                        }).onDismiss(function(){
+                            dropzone.value = false;
+                            dragItem.value = null;
+                        });
+                    }
+                    else{
+                        emit("dropCollection", evt.dataTransfer.getData("text/plain"), node);
+                        dropzone.value = false;
                         dragItem.value = null;
-                    });
+                    }
+                }
+                else{
+                    dropzone.value = false;
+                    dragItem.value = null;
                 }
             }
 
             function dragOver(evt){
                 evt.preventDefault();
-                // evt.dataTransfer.getData("text/plain");
+            }
+
+            function dragLeave(evt){
+                dragCounter--;
+                if(dragCounter == 0){
+                    dropzone.value = false;
+                    // dragItem.value = null;
+                }
             }
 
             function rename(coll){
@@ -231,18 +256,11 @@
                 });
             }
 
-            // function mouseLeaveDraggable(evt, node){
-            //     console.log("leave");
-            //     if(dropzone.value?.id == node.id){
-            //         dropzone.value = false;
-            //     }
-            // }
-
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 addCollection, collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
-                dragOver, dropzone, rename, del, // mouseLeaveDraggable
+                dragOver, dropzone, rename, del, dragLeave
             }
         }
     }

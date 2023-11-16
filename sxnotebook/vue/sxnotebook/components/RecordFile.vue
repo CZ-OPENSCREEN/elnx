@@ -1,7 +1,7 @@
 <template>
-    <div class="wrapper sx-shadow flex justify-center" style="height: fit-content;" :class="cursorClass">
+    <div class="wrapper sx-shadow flex justify-center" :style="{height: ftype == 'pdf' ? '100%' : 'fit-content'}" :class="cursorClass">
         <template v-if="ftype=='img'">
-            <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw" style="height: fit-content; width: fit-content; max-width: 100%"/>
+            <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw"/>
             <div class="filename ellipsis q-px-sm">
                 <q-tooltip>{{ name }}</q-tooltip>
                 {{ name }}
@@ -145,10 +145,15 @@
                 if(fullSize.value){
                     const ret = {};
                     if(imgw.value){
-                        ret.width = "100%";
+                        // ret.width = "100%";
+                        ret.height = 'fit-content';
+                        ret.width = 'fit-content';
+                        ret['max-width'] = "100%";
                     }
                     if(ftype.value == "pdf"){
                         ret.height = "100%";
+                    }
+                    else{
                     }
                     return ret;
                 }
