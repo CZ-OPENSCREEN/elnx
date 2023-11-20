@@ -66,7 +66,7 @@
                             <q-icon size="md" name="fa fa-question-circle"></q-icon>
                             <q-tooltip>Select records to move and then click on destination collection in a tree or Drag & drop single record to collection</q-tooltip>
                         </span>
-                        <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; seeBody=[];">
+                        <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; showBody=[];">
                             <q-tooltip>Turn off record body toggle</q-tooltip>
                         </q-btn>
                         <template v-if="recMove">
@@ -158,11 +158,13 @@
                     </q-card>
                 </q-dialog>
             
+                <q-btn
+                    color="primary" class="q-mt-md" icon="fa fa-caret-left" label="Back to notebook"
+                    @click="backFromDetail" v-if="lrec"
+                ></q-btn>
                 <div id="timeline" color="sx-dark-green" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
-
                     <div class="d-grid grid-gap-05 timeline-record-wrapper"
                         v-for="(rec, idx) in records"
-                        ref="timelineEntryRefs"
                     >
                         <div
                             class="flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -1rem"
@@ -179,8 +181,8 @@
 
                             <div v-if="hideBody">
                                 <q-btn
-                                    flat dense round icon="far fa-chevron-circle-down" class="see-body-toggle" color="sx-dark-blue"
-                                    :class='{"see-body": !seeBody.includes(rec.id) && hideBody}' @click="seeBodyToggle(rec.id)"
+                                    flat dense round icon="far fa-chevron-circle-down" class="show-body-toggle" color="sx-dark-blue"
+                                    :class='{"show-body": !showBody.includes(rec.id) && hideBody}' @click="showBodyToggle(rec.id)"
                                 />
 
                                 <q-tooltip>
@@ -191,52 +193,12 @@
 
                             <div class="full-height q-mb-lg timeline-record-border"></div>
                         </div>
-                        
-                        <div
-                            class="relative-position q-px-lg timeline-record q-py-md q-mb-md"
-                        >
-                            <div class="fs-07 fw-600 text-sx-light-black"
-                                :draggable="recMove"
-                            @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}"
-                            >
-                                <i class="far fa-calendar-alt q-mr-xs"></i>
-                                {{new Date(rec.latest.created).toLocaleString()}}
-                                
-                                <a :href="collections.collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="collection=rec.collection">
-                                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
-                                        <i class="far fa-copy q-mr-xs"></i>
-                                        {{collections.collectionMap[rec.collection].name}}
-                                    </q-chip>
-                                    <q-tooltip>Collection</q-tooltip>
-                                </a>
-                                <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
-                                    <i class="far fa-user q-mr-xs"></i>
-                                        {{rec.latest.user.fullname}}
-                                </q-chip>
-                            </div>
-                            
-                            <div class="fw-600 fs-12 q-mt-sm"
-                                :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
-                            :class="{'cursor-grab': recMove}"
-                            >{{ rec.latest.label }}
-                                <!-- <q-btn
-                                    v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
-                                    :class='{"see-body": !seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
-                                /> -->
-                            </div>
-                        
-                            <record-component :record="rec" @reviseRecord="checkConcept($event)" ref="recordRefs" v-if="!hideBody || seeBody.includes(rec.id)">
-                                <template #buttons-left>
-                                    <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
-                                        <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
-                                    </q-btn>
-                                    <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
-                                        <q-tooltip>Sign record</q-tooltip>
-                                    </q-btn>
-                                </template>
-                                
-                            </record-component>
-                        </div>
+                        <notebook-entry
+                            :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
+                            :show-body="showBody" v-model:collection="collection"
+                            :collection-map="collections?.collectionMap" :supervisor="supervisor"
+                            @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
+                        />
                     </div>
                 </div>
             </div>
@@ -282,16 +244,14 @@
     #collections-tree .q-tree__node{
         padding-bottom: 0px;
     }
-</style>
-
-<style scoped>
-    .cursor-grab{
-        cursor: grab;
-    }
 
     #left-wrapper{
         width: calc(100vw - 40px);
     }
+</style>
+
+<style scoped>
+
 
     .timeline-record-border{
         width: 1px; 
@@ -306,23 +266,15 @@
         grid-template-columns: 2rem auto;
     }
 
-    #timeline .timeline-record{
-        border-top: solid var(--sx-gray) 5px;
-        box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
-        max-width: calc(100vw - 72px);
-    }
-
     #timeline .timeline-record-wrapper:has(.q-checkbox[aria-checked='true']) .timeline-record{
         border-top-color: var(--sx-dark-green);
     }
 
+
+
     @media (min-width: 768px){
         #left-wrapper{
             width: 350px;
-        }
-
-        #timeline .timeline-record{
-            max-width: calc(100vw - 446px);
         }
     }
 
@@ -334,11 +286,11 @@
         border-top: solid #d2d2d2 1px;
     }
 
-    .see-body{
+    .show-body{
         transform: rotate(-90deg);
     }
 
-    .see-body-toggle{
+    .show-body-toggle{
         transition: transform .3s;
     }
 
@@ -351,22 +303,24 @@
     import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
-    import RecordComponent from "./RecordComponent";
+    import NotebookEntry from "./NotebookEntry";
     import NotebookSearch from "./NotebookSearch";
-    // import collectionTree from "./composablesTree";
     import NotebookCollections from "./NotebookCollections";
     import ntb from "../composables/notebook";
 
     export default {
         components: {
-            RecordForm, RecordComponent, NotebookSearch, NotebookCollections
+            RecordForm, NotebookSearch, NotebookCollections,
+            NotebookEntry
         },
         props: [
             "project", "collectionId", "collectionCount", // "collections",
-            "form", "supervisor", "hasConcept"
+            "form", "supervisor", "hasConcept", "record", "recordVersion",
         ],
         setup(props){
-            const {project, collectionId, hasConcept} = toRefs(props);
+            const {project, collectionId, hasConcept, record, recordVersion} = toRefs(props);
+            const lrec = ref(record.value || null);
+            const lrecVersion = ref(recordVersion.value || null);
             // const colId = ref(collectionId.value);
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
@@ -398,16 +352,17 @@
 
             const {
                 checkConcept, recSign, handleConcept, getRecords, search, importChanged,
-                importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords,
+                importRef, recordRefs, getRecIds, collection, moveRecords,
                 records, jumpToRec, addRecord, concept, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, postGetRecords,
-                recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle,
+                recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
-                page
+                page, onPage // , lrec, lrecVersion,
             )
 
             watch(objectsPage, async function(val, oldVal){
+                console.log(val, oldVal);
                 let same = true;
                 if(val.length == oldVal.length){
                     for(let i=0; i<val.length; i++){
@@ -421,39 +376,60 @@
                     same = false;
                 }
                 if(!same){
-                    records.value = await getRecords(val);
-                    await nextTick();
-                    while(postGetRecords.length){
-                        postGetRecords.shift()();
+                    if(val.length == 1 && lrec.value){
+                        const recs = await getRecords(val);
+                        recs[0].latest =  (await axios.get(
+                            await urls(
+                                "notebook:get-version",
+                                [lrecVersion.value  || 0]
+                            ),
+                        )).data.object;
+                        records.value = recs;
+                    }
+                    else{
+                        records.value = await getRecords(val);
+                        await nextTick();
+                        while(postGetRecords.length){
+                            postGetRecords.shift()();
+                        }
                     }
                 }
             });
 
+            async function switchCollection(id){
+                recMove.value = false;
+                recSelected.value = [];
+                lrec.value = null;
+                lrecVersion.value = null;
+                collections.value.selectedNode = id || null;
+                page.value = 1;
+                recIds.value = await getRecIds();
+                if(jumpToRec.value){
+                    page.value = recPage(jumpToRec.value);
+                    jumpToRec.value = null;
+                }
+                // recIds.value = ids;
+                window.history.pushState(
+                    {collection: collection.value?.id || null}, null,
+                    collection.value ? collection.value.url : await urls("notebook:project", [lproject.value.id])
+                );
+            }
+
             const initWatcher = watch(collection, async function(val){
                 if(val !== false){
-                    recIds.value = await getRecIds();
+                    if(lrec.value){
+                        recIds.value = [lrec.value];
+                    }
+                    else{
+                        recIds.value = await getRecIds();
+                    }
                     initWatcher();
                     watch(collection, async function(val, old){
                         if(val === false){
                             return;
                         }
-                        recMove.value = false;
-                        recSelected.value = [];
                         if(val?.id != old?.id){
-                            collections.value.selectedNode = val?.id || null;
-                            // records.value = await getRecords(objectsPage.value);
-                            page.value = 1;
-                            recIds.value = await getRecIds();
-                            if(jumpToRec.value){
-                                // setPageRec(jumpToRec.value);
-                                page.value = recPage(jumpToRec.value);
-                                jumpToRec.value = null;
-                            }
-                            // recIds.value = ids;
-                            window.history.pushState(
-                                {collection: collection.value?.id || null}, null,
-                                collection.value ? collection.value.url : await urls("notebook:project", [lproject.value.id])
-                            );
+                            switchCollection(val?.id);
                         }
                     });
                 }
@@ -462,20 +438,6 @@
             addEventListener("popstate", event=>{
                 collection.value = event?.state?.collection || null;
             });
-
-            function dragStart(evt, rec){
-                console.log(rec);
-                evt.dataTransfer.setData(
-                    "text/plain",
-                    JSON.stringify({
-                        recid: rec.id,
-                    })
-                );
-            }
-
-            function dragOver(evt){
-                evt.preventDefault();
-            }
 
             function drop(data, coll){
                 try{
@@ -490,15 +452,32 @@
                 }
             }
 
+            async function backFromDetail(){
+                const rec = records.value[0];
+                const col = collection.value.id;
+                const rec_id = lrec.value;
+                await switchCollection(col);
+                lrec.value = null;
+                lrecVersion.value = null;
+                // recIds.value = [];
+                postGetRecords.push(function(){
+                    search({
+                        rec_id,
+                        latest: true,
+                        collection_id: col,
+                    });
+                });
+            }
+
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
-                lproject, newRecConcept, search, timelineEntryRefs, recordRefs, importChanged, importRef, recDefaults,
+                lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
-                hideBody, seeBody, seeBodyToggle,
-                dragStart, dragOver, drop
+                hideBody, showBody, showBodyToggle, backFromDetail, lrec,
+                drop, // dragStart, dragOver
 
             }
         },

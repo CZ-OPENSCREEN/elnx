@@ -37,6 +37,22 @@ class NotebookView(ScreenxView):
             try:
                 proj, collection = dbutils.get_project_collection(rma)
 
+                if "recid" in rma:
+                    recid = int(rma["recid"])
+                    ret["record"] = recid
+                    collection = models.Collection.objects.get(record=recid)
+                    if (rma.get("version") or "latest") != "latest":
+                        version_ord = int(rma["version"][1:]) - 1
+                        ret['recordVersion'] = models.RecordVersion.objects.filter(
+                            record_id=recid
+                        ).values_list("pk", flat=True).order_by('created')[version_ord]
+                    else:
+                        ret['recordVersion'] = models.RecordVersion.objects.values_list(
+                            "pk", flat=True
+                        ).get(
+                            latest=True, record_id=recid
+                        )
+
                 ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
                 ret["collectionId"] = collection.pk if collection else None
                 collection.get_ancestors() if collection else None
@@ -51,6 +67,7 @@ class NotebookView(ScreenxView):
 
                 ret["form"] = ScreenxSerializer(RecordForm()).get_result()
                 ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
+
                 try:
                     self._get_concept(proj, None)
                     ret["hasConcept"] = True
@@ -303,6 +320,16 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
+    def get_version_ord(cls, req, version):
+        version = models.RecordVersion.objects.get(pk=version)
+
+        return JsonResponse({
+            "ord": models.RecordVersion.objects.filter(
+                record_id=version.record_id, created__lt=version.created, concept=False
+            ).count() + 1
+        })
+
+    @classmethod
     def get_concept(cls, req):
         data = req.GET
         recid = data.get("record")
@@ -454,7 +481,7 @@ class NotebookView(ScreenxView):
         if col:
             fltr["collection"] = col
         ids = models.Record.objects.filter(**fltr).order_by(
-            "-created"
+            "-created", "-pk"
         ).values_list("pk", flat=True)
         return JsonResponse({
             "ids": list(ids),
@@ -473,7 +500,7 @@ class NotebookView(ScreenxView):
         ids = req.GET.getlist("ids[]")
         fltr["pk__in"] = ids
 
-        records = models.Record.objects.filter(**fltr).order_by("-created")
+        records = models.Record.objects.filter(**fltr).order_by("-created", "-pk")
 
         return JsonResponse({
             "results": RecordSerializer(

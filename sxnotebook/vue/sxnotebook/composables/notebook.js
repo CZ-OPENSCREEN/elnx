@@ -47,7 +47,7 @@ export async function moveRecords(ids, collection, project, callback=null){
 
 export default function(
     project, collections, recIds, hasConcept,
-    recDefaults, recPage, page
+    recDefaults, page, onPage // , record, recordVersion
 ){
 
     const records = ref([]);
@@ -202,23 +202,19 @@ export default function(
         )).data.ids;
     }
 
-    const timelineEntryRefs = ref(null);
+    // const timelineEntryRefs = ref(null);
     const recordRefs = ref(null);
     async function search(r){
         function handle(){
-            let rec_idx;
-            for(let i=0; i<records.value.length; i++){
-                if(r.rec_id == records.value[i].id){
-                    rec_idx = i;
-                    break;
-                }
-            }
-            const el = timelineEntryRefs.value[rec_idx].$el;
+            const recIdx = records.value.findIndex(e=>e.id == r.rec_id);
+
+            const recRef = recordRefs.value[recIdx];
+            const el = recRef.$el;
             const sc = getScrollTarget(el);
             const offset = el.offsetTop;
             setVerticalScrollPosition(sc, offset);
             if(!r.latest){
-                const recInst = recordRefs.value[rec_idx].getVersion(r.version_id);
+                const recInst = recRef.getVersion(r.version_id);
             }
         }
         const collectionMap = collections.value.collectionMap;
@@ -390,24 +386,25 @@ export default function(
     }
 
     const hideBody = ref(false);
-    const seeBody = ref([]);
+    const showBody = ref([]);
 
-    function seeBodyToggle(id){
-        const idx = seeBody.value.indexOf(id);
+    function showBodyToggle(id){
+        const idx = showBody.value.indexOf(id);
         if(idx < 0){
-            seeBody.value.push(id);
+            showBody.value.push(id);
         }
         else{
-            seeBody.value.splice(idx, 1);
+            showBody.value.splice(idx, 1);
         }
-        console.log(seeBody.value)
+        console.log(showBody.value)
     }
 
     return {
         checkConcept, recSign, handleConcept, getRecords, search, importChanged,
-        importRef, timelineEntryRefs, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
+        importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
         records, jumpToRec, addRecord, concept, postGetRecords, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
-        recSelected, selectRecord, handleSelectNode, hideBody, seeBody, seeBodyToggle
+        recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
+        recPage
     }
 }

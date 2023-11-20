@@ -13,6 +13,10 @@ urlpatterns = [
         "<int:project>/<int:collection>",
         views.NotebookView.as_view(), name="collection"
     ),
+    re_path(
+        r"(?P<project>\d+)/rec-(?P<recid>\d+)/(?P<version>latest|v\d+)",
+        views.NotebookView.as_view(), name="record"
+    ),
     path(
         "<int:project>/<slug:collection_slug>",
         views.NotebookView.as_view(), name="collection-slug"
@@ -28,6 +32,9 @@ urlpatterns = [
     ),
     path(
         "get-version/<int:version>", views.NotebookView.get_version, name="get-version"
+    ),
+    path(
+        "get-version-ord/<int:version>", views.NotebookView.get_version_ord, name="get-version-ord"
     ),
     path(
         "get-concept", views.NotebookView.get_concept, name="get-concept",
