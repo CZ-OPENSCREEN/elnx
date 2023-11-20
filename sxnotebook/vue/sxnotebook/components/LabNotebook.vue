@@ -1,8 +1,8 @@
 <template>
     <div>
-        <div id="notebook-top" class="bg-sx-black text-sx-white q-py-sm" style="border-top: solid white 1px">
+        <!-- <div id="notebook-top" class="bg-sx-black text-sx-white q-py-sm" style="border-top: solid white 1px">
             <div class="d-grid grid-md-col-4 q-px-lg justify-between items-center grid-gap-05">
-                <!-- <div class="flex items-center fw-500 fs-07 grid-gap-05 q-pt-sm grid-md-col-span-3">
+                <div class="flex items-center fw-500 fs-07 grid-gap-05 q-pt-sm grid-md-col-span-3">
                     <div class="flex items-center grid-gap-01">
                         <i class="fas fa-book q-mr-sm"></i>
                         <a :href="notebookUrl">ELN</a>
@@ -24,13 +24,13 @@
                             {{ collection.name }}
                         </div>
                     </template>
-                </div> -->
-                <!-- <notebook-search
+                </div>
+                <notebook-search
                     :project="lproject" :collection="collection"
                     @search-select="search"
-                ></notebook-search> -->
+                ></notebook-search>
             </div>
-        </div>
+        </div> -->
         
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             
