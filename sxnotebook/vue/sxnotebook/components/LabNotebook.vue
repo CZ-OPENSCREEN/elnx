@@ -1,25 +1,25 @@
 <template>
     <div>
-        <div class="bg-sx-light-gray q-py-sm" style="border-bottom: solid var(--sx-light-black) 2px;">
+        <!-- <div id="notebook-top" class="bg-sx-black text-sx-white q-py-sm" style="border-top: solid white 1px">
             <div class="d-grid grid-md-col-4 q-px-lg justify-between items-center grid-gap-05">
-                <div class="flex items-center fw-500 fs-08 grid-gap-05 q-pt-sm grid-md-col-span-3">
+                <div class="flex items-center fw-500 fs-07 grid-gap-05 q-pt-sm grid-md-col-span-3">
                     <div class="flex items-center grid-gap-01">
                         <i class="fas fa-book q-mr-sm"></i>
                         <a :href="notebookUrl">ELN</a>
                     </div>
-                    <span class="text-sx-dark-gray fw-600">/</span>
+                    <span class="text-sx-gray fw-600">/</span>
                     <div>
                         <a @click.prevent="collection=null" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
 
                     <template v-if="collection">
                         <template v-for="parent in getCollectionParents()">
-                            <span class="text-sx-dark-gray fw-600">/</span>
+                            <span class="text-sx-gray fw-600">/</span>
                             <div>
                                 <a @click.prevent="collection=parent.id" :href="parent.url">{{ parent.name }}</a>
                             </div>    
                         </template>
-                        <span class="text-sx-dark-gray fw-600">/</span>
+                        <span class="text-sx-gray fw-600">/</span>
                         <div>
                             {{ collection.name }}
                         </div>
@@ -30,7 +30,7 @@
                     @search-select="search"
                 ></notebook-search>
             </div>
-        </div>
+        </div> -->
         
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             
@@ -40,107 +40,152 @@
                 id="left-wrapper" :supervisor="supervisor" @dropCollection="drop"
             />
             <div class="grid-md-col-span-4">
-
-                <div class="full-width flex items-center justify-between q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05" 
-                    style="position: sticky; top: 3rem; z-index: 10; border-top: solid white 1px;">
-                    <div class="flex q-py-sm">
-                        <template v-if="collection">
-                            <i class="far fa-copy q-mr-sm"></i>
-                            <h4 class="q-my-none fs-1 fw-500">
-                                {{ collection.name }}
-                            </h4>
-                        </template>
-                        
-                        <h4 v-else class="q-my-none fs-1 fw-500">
-                            Project: {{lproject.name}}
-                        </h4>
+                
+                <div id="notebook-breadcrumbs" class="text-sx-white bg-sx-black text-italic q-pb-xs q-pt-sm q-px-md flex items-center fw-400 fs-07 grid-gap-05">
+                    <a :href="notebookUrl"><i class="text-sx-green far fa-book q-mr-sm"></i>ELN</a>
+                    <span class="text-sx-gray fw-600">/</span>
+                    
+                    <div style="max-width: 200px" class="ellipsis">
+                        <a @click.prevent="collection=null" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
 
-                    <q-pagination
-                        v-if="pages && pages > 1"
-                        v-model="page" :max="pages" :max-pages="6" boundary-numbers color="grey-2" active-color="accent"
-                    />
+                    <template v-if="collection">
+                        <template v-for="parent in getCollectionParents()">
+                            <span class="text-sx-gray fw-600">/</span>
+                            <div>
+                                <a @click.prevent="collection=parent.id" :href="parent.url">{{ parent.name }}</a>
+                            </div>    
+                        </template>
+                        <span class="text-sx-gray fw-600">/</span>
+                        <div>
+                            {{ collection.name }}
+                        </div>
+                    </template>
+                </div>
 
-                    <div class="flex items-center grid-gap-025">
-                        <span v-if="recMove">
-                            <q-icon size="md" name="fa fa-question-circle"></q-icon>
-                            <q-tooltip>Select records to move and then click on destination collection in a tree or Drag & drop single record to collection</q-tooltip>
-                        </span>
-                        <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; showBody=[];">
-                            <q-tooltip>Turn off record body toggle</q-tooltip>
-                        </q-btn>
-                        <template v-if="recMove">
-                            <q-btn @click="hideBody=true; " v-if="!hideBody" icon="far fa-eye" color="sx-dark-gray">
-                                    <q-tooltip>Toggle full record X label only</q-tooltip>
+                <div class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05" 
+                    style="position: sticky; top: 3rem; z-index: 10; border-top: solid white 1px;">
+                    <div class="flex items-center justify-between grid-gap-05">
+                        <div class="flex items-center grid-gap-025">
+                            <template v-if="collection">
+                                <i class="far fa-copy q-mr-sm"></i>
+                                <h4 class="q-my-none fs-1 fw-500">
+                                    {{ collection.name }}
+                                    <q-badge class="q-ml-xs fs-12 q-py-xs fw-600">{{ recIds.length }}
+                                        <q-tooltip>Number of records</q-tooltip>
+                                    </q-badge>
+                                </h4>
+                            </template>
+                            
+                            <h4 v-else class="q-my-none fs-1 fw-500">
+                                Project: {{lproject.name}}
+                                <q-badge class="q-ml-xs fs-12 q-py-xs fw-600">{{ recIds.length }}
+                                    <q-tooltip>Number of records</q-tooltip>
+                                </q-badge>
+                            </h4>
+                        </div>
+                        
+                        <q-pagination
+                            v-if="pages && pages > 1"
+                            v-model="page" :max="pages" :max-pages="3" boundary-numbers color="grey-2" active-color="accent"
+                        />
+                        
+                        <div class="flex items-center grid-gap-025">
+                        
+                            <q-btn v-if="hideBody && !recMove" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; showBody=[];">
+                                <q-tooltip>Turn off record body toggle</q-tooltip>
+                            </q-btn>
+                            
+                            <template v-if="!recMove">
+                                <q-btn-dropdown
+                                    @click="checkConcept()" split :disable-dropdown="newRecConcept"
+                                    color="sx-dark-green" class="fw-600"
+                                >  
+                                    <q-list>
+                                        <q-item clickable class="relative-position">
+                                            <q-item-section>
+                                                Import .mht file
+                                            </q-item-section>
+                                            <input
+                                                type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
+                                                class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
+                                            >
+                                        </q-item>
+                                    </q-list>
+                                    
+                                    <template #label>
+                                        <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
+                                        <i class="fas fa-plus fs-15"></i>
+                                        <!-- <span class="q-pl-sm fs-08">Record</span> -->
+                                        <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
+                                    </template>
+                        
+                        
+                                </q-btn-dropdown>
+                                <q-btn icon="fa fa-bars" color="sx-light-black">
+                                    <q-tooltip>Records menu</q-tooltip>
+                                    <q-menu id="records-menu" class="fw-500 fs-08">
+                                        <q-list>
+                                            <q-item clickable @click="recMove=true" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
+                                                Move records
+                                            </q-item>
+                                            <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
+                                                Sign all
+                                                <q-tooltip>Sign all unsigned records record</q-tooltip>
+                                            </q-item>
+                                            <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
+                                                Toggle record content
+                                                <q-tooltip>Toggle full record X label only</q-tooltip>
+                                            </q-item>
+                                        </q-list>
+                                    </q-menu>
                                 </q-btn>
+
+                                <notebook-search
+                                    :project="lproject" :collection="collection"
+                                    @search-select="search"
+                                ></notebook-search>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div v-if="recMove" class="flex justify-between q-mt-sm items-center grid-gap-025 q-pt-sm" style="border-top: solid white 1px">
+                        <div class="flex grid-gap-025">
+                            <q-btn color="sx-dark-green" icon="far fa-check-square" @click="recSelected=[...recIds]">
+                                <q-tooltip>Select all</q-tooltip>
+                            </q-btn>
+                            
+                            <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
+                                <q-tooltip>Select none</q-tooltip>
+                            </q-btn>
+                            
+                            <q-btn color="warning" icon="fas fa-question">
+                                <q-tooltip>Select records and then click on the destination collection in the Collection tree or Drag & drop single records to collection</q-tooltip>
+                            </q-btn>
+                        </div>
+
+                        <div class="flex grid-gap-025">
+                            <q-btn @click="hideBody=true; " v-if="!hideBody" icon="far fa-eye-slash" color="sx-dark-gray">
+                                <q-tooltip>Toggle full record X label only</q-tooltip>
+                            </q-btn>
+
+                            <q-btn @click="hideBody=false; " v-else icon="far fa-eye-slash" color="sx-blue">
+                                <q-tooltip>Toggle full record X label only</q-tooltip>
+                            </q-btn>
+
                             <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                                 <i class="far fa-list-alt fs-12"></i>
                                 <span class="q-pl-sm fs-12">{{ recSelected.length }}</span>
                                 <q-tooltip>Selected records</q-tooltip>
                             </q-btn>
                             
-                            <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
-                                <q-tooltip>Select none</q-tooltip>
+                            <q-btn color="negative" icon="fa fa-times" @click="recMove=false;recSelected=[]">
+                                <q-tooltip>Cancel selection</q-tooltip>
                             </q-btn>
-                            <q-btn color="positive" icon="fa fa-check-square" @click="recSelected=[...recIds]">
-                                <q-tooltip>Select all</q-tooltip>
-                            </q-btn>
-                            <q-btn label="Cancel" color="negative" icon="fa fa-times" @click="recMove=false;recSelected=[]"></q-btn>
-                        </template>
-                        <template v-else>
-                            <!-- <q-btn color="sx-black" class="q-px-sm fs-08 fw-600" size="sm">
-                                <i class="far fa-list-alt fs-12"></i>
-                                <span class="q-pl-sm fs-12">{{ recIds.length }}</span>
-                                <q-tooltip>Number of records</q-tooltip>
-                            </q-btn> -->
-                            <q-btn-dropdown
-                                @click="checkConcept()" split :disable-dropdown="newRecConcept"
-                                color="sx-dark-green" class="fw-600"
-                            >  
-                                <q-list>
-                                    <q-item clickable class="relative-position">
-                                        <q-item-section>
-                                            Import .mht file
-                                        </q-item-section>
-                                        <input
-                                            type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
-                                            class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
-                                        >
-                                    </q-item>
-                                </q-list>
-                                
-                                <template #label>
-                                    <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                                    <i class="fas fa-plus fs-15"></i>
-                                    <!-- <span class="q-pl-sm fs-08">Record</span> -->
-                                    <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
-                                </template>
-
-
-                            </q-btn-dropdown>
-                            <q-btn icon="fa fa-bars" color="sx-light-black">
-                                <span class="q-pl-sm fs-12">{{ recIds.length }}</span>
-                                <q-tooltip>Records menu</q-tooltip>
-                                <q-menu id="records-menu" class="fw-500 fs-08">
-                                    <q-list>
-                                        <q-item clickable @click="recMove=true" class="flex items-center">
-                                            <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
-                                            Move records
-                                        </q-item>
-                                        <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
-                                            <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
-                                            Sign all
-                                            <q-tooltip>Sign all unsigned records record</q-tooltip>
-                                        </q-item>
-                                        <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
-                                            <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
-                                            Toggle record content
-                                            <q-tooltip>Toggle full record X label only</q-tooltip>
-                                        </q-item>
-                                    </q-list>
-                                </q-menu>
-                            </q-btn>
-                        </template>
+                        </div>
                     </div>
                     
                 </div>
@@ -190,7 +235,6 @@
                                 </q-tooltip>
                             </div>
                             <i class="far fa-dot-circle fs-15 q-pa-xs text-sx-dark-green" v-if="!recMove && !hideBody"></i>
-
                             <div class="full-height q-mb-lg timeline-record-border"></div>
                         </div>
                         <notebook-entry
@@ -204,7 +248,12 @@
             </div>
         </div>
         
-        <q-page-sticky style="z-index: 20; bottom: 1.25rem; right: 1.25rem">
+
+        <q-page-sticky style="z-index: 20;" :offset="[18, 18]">
+            <q-page-scroller :scroll-offset="150" :offset="[64, 0]">
+                <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
+            </q-page-scroller>
+
             <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
@@ -243,6 +292,13 @@
 
     #collections-tree .q-tree__node{
         padding-bottom: 0px;
+    }
+</style>
+
+<style scoped>
+    #notebook-breadcrumbs a{
+        color: white;
+        text-decoration-thickness: 1px;
     }
 
     #left-wrapper{

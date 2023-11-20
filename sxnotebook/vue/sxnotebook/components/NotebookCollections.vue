@@ -53,17 +53,27 @@
                     <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collectionCount }}</div>
                 </div>
                 
-                <q-btn @click="addCollection" color="sx-dark-green" circle size="sm" icon="fas fa-plus" class="q-px-sm">
-                    <q-tooltip>
-                        Add collection
-                    </q-tooltip>
-                </q-btn>                
+                <div class="flex items-center grid-gap-025">
+                    <q-btn @click="filterCollections=!filterCollections" :color="filterCollections ? 'sx-blue' : 'secondary'" size="sm" icon="far fa-filter" class="q-px-sm">
+                        <q-tooltip>
+                            Filter collections
+                        </q-tooltip>
+                    </q-btn>                
+                    
+                    <q-btn @click="addCollection" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm">
+                        <q-tooltip>
+                            Add collection
+                        </q-tooltip>
+                    </q-btn>
+                </div>
             </div>
-            <q-input placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm q-pt-xs fs-07">
+            
+            <q-input v-if="filterCollections" placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm q-pt-xs fs-07">
                 <template #append>
                     <i class="far fa-filter fs-1"></i>
                 </template>
             </q-input>
+
             <q-tree
                 id="collections-tree" v-if="nodes"
                 :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
@@ -105,7 +115,7 @@
                             </div>
                         </div>
                         <div class="sx-count flex no-wrap items-center">
-                            <q-badge color="blue" rounded floating v-if="supervisor && node.summary?.to_sign > 0">
+                            <q-badge color="blue" rounded floating class="fw-600" v-if="supervisor && node.summary?.to_sign > 0">
                                 {{node.summary.to_sign < 9 ? node.summary.to_sign : '9+'}}
                             </q-badge>
                             <q-badge color="negative" rounded floating v-else-if="node.has_concept[0]" />
@@ -154,6 +164,7 @@
             const dragItem = ref(null);
             let dropped = false;
             let dragCounter = 0;
+            let filterCollections = ref(false);
 
             function droppable(node){
                 if(dragItem.value){
@@ -260,7 +271,7 @@
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 addCollection, collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
-                dragOver, dropzone, rename, del, dragLeave
+                dragOver, dropzone, rename, del, dragLeave, filterCollections
             }
         }
     }

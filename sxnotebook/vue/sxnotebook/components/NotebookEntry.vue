@@ -2,9 +2,7 @@
     <div
         class="relative-position q-px-lg timeline-record q-py-md q-mb-md"
     >
-        <div class="fs-07 fw-600 text-sx-light-black flex justify-between"
-            
-        >
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center">
             <div>
                 <span :draggable="recMove"
             @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
@@ -29,7 +27,7 @@
                     
                 </span>
                 <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
-                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
+                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none ">
                         <i class="far fa-copy q-mr-xs"></i>
                         {{collectionMap[rec.collection].name}}
                     </q-chip>
@@ -41,6 +39,18 @@
                 </q-chip>
             </div>
             <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025">
+
+
+            <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-05">
+
+                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
+                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
+                </q-btn>
+                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
+                    <q-tooltip>Sign record</q-tooltip>
+                </q-btn>
+
+
                 <q-btn dense flat color="sx-black" icon="far fa-history" v-if="rec.versions > 1" class="relative-position">
                     <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
                         {{rec.versions}}
@@ -70,6 +80,37 @@
                 </q-btn>
 
             </div>
+
+
+                <!-- <q-btn dense flat color="sx-black" icon="far fa-history" v-if="rec.versions > 1" class="relative-position">
+                    <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
+                        {{rec.versions}}
+                    </q-badge>
+                    <q-tooltip>Show history</q-tooltip>
+                    <q-menu @show="getVersions" @hide="versions=[]">
+                        <q-list>
+                            <q-item>
+                                <q-item-section>Previous record versions</q-item-section>
+                            </q-item>
+                            <q-item v-for="(v, index) in versions" clickable @click="getVersion(v.id)">
+                                <q-item-section>#{{index + 1}}</q-item-section>
+                                <q-item-section side>
+                                    <q-item-label>
+                                        {{new Date(v.created).toLocaleString()}}
+                                    </q-item-label>
+                                    <q-item-label caption>{{v.user}}</q-item-label>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                    </q-menu>
+                </q-btn> -->
+
+                <!-- <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)">
+                    <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
+                    <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
+                </q-btn> -->
+
+            </div>
         </div>
         
         <div class="fw-600 fs-12 q-mt-sm"
@@ -83,15 +124,6 @@
         </div>
     
         <record-component :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)">
-            <template #buttons-left>
-                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
-                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
-                </q-btn>
-                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
-                    <q-tooltip>Sign record</q-tooltip>
-                </q-btn>
-            </template>
-            
         </record-component>
         <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null" full-height full-width>
             <q-card>
