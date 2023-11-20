@@ -1,14 +1,15 @@
 <template>
     <div>
         <q-input
-            v-model="model" class="search" dense @focus="focus"
-            label="ELN search" rounded outlined @update:model-value="autocomplete"
+            v-model="model" class="search" dense borderless @focus="focus"
+            label="ELN search" outlined @update:model-value="autocomplete"
             :loading="loading" @keydown.enter="enter" @keydown.up="move($event, -1)" @keydown.down="move($event, 1)"
             bg-color="white" ref="input"
         >
             <template #append>
-                <q-icon name="fa fa-search"></q-icon>
+                <q-icon class="fs-1" name="fa fa-search"></q-icon>
             </template>
+
             <q-menu no-focus no-parent-event v-model="autocompleteMenu" fit id="results-menu">
                 <q-list>
                     <q-item
@@ -61,11 +62,16 @@
     #search-results-timeline .highlight, #results-menu .highlight{
         background-color: yellow;
     }
+
+    .search.q-field--dense .q-field__control, .q-field--dense .q-field__marginal{
+        height: 36px;
+    }
+
 </style>
 
 <style scoped>
     .search{
-        min-width: 300px;
+        /*min-width: 300px;*/
     }
 </style>
 
