@@ -1,11 +1,10 @@
 <template>
-    <div
-        class="relative-position q-px-lg timeline-record q-py-md q-mb-md"
-    >
-        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center">
-            <div>
+    <div class="relative-position q-px-lg timeline-record q-py-md q-mb-md">
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap">
+            <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
-            @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
+                    @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
+                    
                     <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs">
                         <q-menu>
                             <q-list>
@@ -22,28 +21,32 @@
                             </q-list>
                         </q-menu>
                     </q-btn>
+
                     <i class="far fa-calendar-alt q-mr-xs"></i>
                     {{new Date(rec.latest.created).toLocaleString()}}
                     
                 </span>
-                <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
-                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none ">
-                        <i class="far fa-copy q-mr-xs"></i>
-                        {{collectionMap[rec.collection].name}}
+                
+                <div class="flex grid-gap-025 items-center">
+                    <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
+                        <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
+                            <i class="far fa-copy q-mr-xs"></i>
+                            {{collectionMap[rec.collection].name}}
+                        </q-chip>
+                        <q-tooltip>Collection</q-tooltip>
+                    </a>
+                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
+                        <i class="far fa-user q-mr-xs"></i>
+                            {{rec.latest.user.fullname}}
                     </q-chip>
-                    <q-tooltip>Collection</q-tooltip>
-                </a>
-                <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1">
-                    <i class="far fa-user q-mr-xs"></i>
-                        {{rec.latest.user.fullname}}
-                </q-chip>
+                </div>
             </div>
-            <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025">
+            
 
 
-            <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-05">
+            <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025 no-wrap">
 
-                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-sm">
+                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
                 </q-btn>
                 <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
@@ -109,8 +112,6 @@
                     <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
                     <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                 </q-btn> -->
-
-            </div>
         </div>
         
         <div class="fw-600 fs-12 q-mt-sm"
