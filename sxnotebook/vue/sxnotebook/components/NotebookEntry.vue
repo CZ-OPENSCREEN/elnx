@@ -49,7 +49,7 @@
                 <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
                 </q-btn>
-                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="recSign(rec)" class="q-px-sm">
+                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="$emit('sign', rec)" class="q-px-sm">
                     <q-tooltip>Sign record</q-tooltip>
                 </q-btn>
 
@@ -83,45 +83,13 @@
                 </q-btn>
 
             </div>
-
-
-                <!-- <q-btn dense flat color="sx-black" icon="far fa-history" v-if="rec.versions > 1" class="relative-position">
-                    <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
-                        {{rec.versions}}
-                    </q-badge>
-                    <q-tooltip>Show history</q-tooltip>
-                    <q-menu @show="getVersions" @hide="versions=[]">
-                        <q-list>
-                            <q-item>
-                                <q-item-section>Previous record versions</q-item-section>
-                            </q-item>
-                            <q-item v-for="(v, index) in versions" clickable @click="getVersion(v.id)">
-                                <q-item-section>#{{index + 1}}</q-item-section>
-                                <q-item-section side>
-                                    <q-item-label>
-                                        {{new Date(v.created).toLocaleString()}}
-                                    </q-item-label>
-                                    <q-item-label caption>{{v.user}}</q-item-label>
-                                </q-item-section>
-                            </q-item>
-                        </q-list>
-                    </q-menu>
-                </q-btn> -->
-
-                <!-- <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)">
-                    <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
-                    <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
-                </q-btn> -->
         </div>
         
         <div class="fw-600 fs-12 q-mt-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
-        :class="{'cursor-grab': recMove}"
-        >{{ rec.latest.label }}
-            <!-- <q-btn
-                v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
-                :class='{"see-body": !seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
-            /> -->
+            :class="{'cursor-grab': recMove}"
+        >
+            {{ rec.latest.label }}
         </div>
     
         <record-component :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)">
@@ -130,7 +98,6 @@
             <q-card>
                 <dialog-header>Record version from {{(new Date(oldVersion.created)).toLocaleString()}}</dialog-header>
                 <q-card-section>
-                    <!-- <div><h6 class="q-my-md">{{oldVersion.label}}</h6></div> -->
                     <notebook-entry view-only :rec="{...rec, latest: oldVersion}" :project="project"></notebook-entry>
                 </q-card-section>
             </q-card>
@@ -193,7 +160,7 @@
                 default: false,
             },
         },
-        emits: ["update:collection", "reviseRecord"],
+        emits: ["update:collection", "reviseRecord", "sign"],
         components: {RecordComponent, DialogHeader},
         setup(props){
             const {rec, project} = toRefs(props);
