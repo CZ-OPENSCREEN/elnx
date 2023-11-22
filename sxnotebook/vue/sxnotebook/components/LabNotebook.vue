@@ -219,6 +219,7 @@
                             :show-body="showBody" v-model:collection="collection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor"
                             @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
+                            @sign="recSign"
                         />
                     </div>
                 </div>
@@ -487,10 +488,11 @@
                 const rec = records.value[0];
                 const col = collection.value.id;
                 const rec_id = lrec.value;
+                recIds.value = [];
+                await nextTick();
                 await switchCollection(col);
                 lrec.value = null;
                 lrecVersion.value = null;
-                // recIds.value = [];
                 postGetRecords.push(function(){
                     search({
                         rec_id,
