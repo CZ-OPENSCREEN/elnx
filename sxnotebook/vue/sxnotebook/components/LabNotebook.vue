@@ -65,6 +65,7 @@
                                     <q-tooltip>Number of records</q-tooltip>
                                 </q-badge>
                             </h4>
+                            <!-- <q-btn flat dense :icon="`fa fa-sort-numeric-down${order ? '' : '-alt'}`" @click="revSort"></q-btn> -->
                         </div>
                         
                         <q-pagination
@@ -90,6 +91,12 @@
                                                 type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
                                                 class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
                                             >
+                                        </q-item>
+
+                                        <q-item clickable @click="revSort" class="flex items-center">
+                                            <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
+                                            Reverse record order
+                                            <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                         </q-item>
                                     </q-list>
                                     
@@ -373,7 +380,12 @@
 
             
             const recIds = ref([]);
-            const {page, pages, onPage, objectsPage} = pagination(recIds);
+            const {page, pages, onPage, objectsPage, sort} = pagination(recIds);
+            const order = ref(false);
+            function revSort(){
+                order.value = !order.value;
+                sort(null, order.value);
+            }
             onPage.value = 15;
 
             function getCollectionParents(){
@@ -511,7 +523,7 @@
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec,
-                drop, // dragStart, dragOver
+                drop, order, revSort, // dragStart, dragOver
 
             }
         },
