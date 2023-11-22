@@ -116,8 +116,8 @@
         
         <div class="fw-600 fs-12 q-mt-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
-        :class="{'cursor-grab': recMove}"
-        >{{ rec.latest.label }}
+            :class="{'cursor-grab': recMove}"
+        ><a :href="latestLink">{{ rec.latest.label }}</a>
             <!-- <q-btn
                 v-if="hideBody" flat dense round icon="fa fa-caret-right" class="see-body-toggle"
                 :class='{"see-body": !seeBody.includes(rec.id)}' @click="seeBodyToggle(rec.id)"
@@ -200,6 +200,17 @@
 
             const versions = ref([]);
             const oldVersion = ref(null);
+            const latestLink = ref("");
+            
+            urls("notebook:record", [],
+                {
+                    project: project.value.id,
+                    recid: rec.value.id,
+                    version: "latest",
+                }
+            ).then((lurl)=>{
+                latestLink.value = lurl;
+            });
 
             function dragStart(evt, rec){
                 evt.dataTransfer.setData(
@@ -251,7 +262,7 @@
             }
 
             return {
-                versions, oldVersion, getVersion, getVersions, dragStart, dragOver, getLink
+                versions, oldVersion, getVersion, getVersions, dragStart, dragOver, getLink, latestLink
             }
         }
     }

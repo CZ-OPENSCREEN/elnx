@@ -4,7 +4,7 @@
             class="bg-sx-black text-sx-white fs-07 q-pa-md" :class="{'drop-target': dropzone === null}"
             @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
         >
-            <a @click.prevent="$emit('selectNode', -1)" :href="projectUrl" class="text-sx-white q-my-sm fs-07 fw-500 text-italic">Project: {{project.name}}</a>
+            <a @click.prevent="$emit('selectNode', -1)" :href="projectUrl" class="text-sx-white q-my-sm fs-08 fw-500">Project: {{project.name}}</a>
             <!-- <div class="q-mt-sm ellipsis-2-lines" style="max-width: 300px">{{ lproject.description }}</div> -->
             
             <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
