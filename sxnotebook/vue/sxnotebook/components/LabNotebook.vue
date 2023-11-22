@@ -187,6 +187,7 @@
                 <div id="timeline" color="sx-dark-green" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
                     <div class="d-grid grid-gap-05 timeline-record-wrapper"
                         v-for="(rec, idx) in records"
+                        :key="rec.id"
                     >
                         <div
                             class="flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -1rem"
