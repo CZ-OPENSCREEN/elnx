@@ -10,7 +10,7 @@
         </q-menu>
     </div>
     
-    <div v-if="record.latest.files.length" class="q-mt-md" style="border-top: solid var(--sx-gray) 1px">
+    <div v-if="record.latest.files.length" class="q-mt-md notebook-entry-files" style="border-top: solid var(--sx-gray) 1px">
         <div v-if="imgFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
             <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
                 <div class="flex items-center">
@@ -49,18 +49,17 @@
 </template>
 
 <style>
-    #timeline .timeline-record-content{
+    #notebook-entries .timeline-record-content{
         overflow-x: auto;
     }
 
-    #timeline .timeline-record-content img{
+    #notebook-entries .timeline-record-content img{
         max-width: 100% !important;
         height: auto !important;
     }
 
-    #timeline .timeline-record-content *{
+    #notebook-entries .timeline-record-content *{
         max-width: 100% !important;
-        /*overflow-x: auto !important;*/
     }
 
     .gallery-images.small, .other-attachments{
@@ -79,18 +78,13 @@
     }
 </style>
 
-<!-- <style scoped>
-    .entry-buttons{
-        position: absolute;
-        top: 1rem;
-        right: 1rem;
-        opacity: 0.7;
+<style scoped>
+    @media print {
+        .notebook-entry-files{
+            display: none;
+        }
     }
-
-    .entry-buttons:hover{
-        opacity: 1;
-    }
-</style> -->
+</style>
 
 <script>
     import {ref, toRefs, computed} from "vue";

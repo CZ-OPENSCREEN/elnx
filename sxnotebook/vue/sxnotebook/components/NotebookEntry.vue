@@ -1,11 +1,11 @@
 <template>
-    <div class="relative-position q-px-lg timeline-record q-py-md q-mb-md">
+    <div class="relative-position q-px-lg notebook-entry-right q-py-md q-mb-md">
         <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap">
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
                     
-                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs">
+                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link">
                         <q-menu>
                             <q-list>
                                 <q-item v-close-popup clickable @click="getLink()">
@@ -106,11 +106,23 @@
 </template>
 
 <style scoped>
+    @media print {
+        #notebook-entries .notebook-entry-right{
+            width: 100% !important;
+            border: none;
+            box-shadow: none;
+        }
+
+        .entry-buttons, .notebook-link, .notebook-entry-files{
+            display: none;
+        }
+    }
+
     .cursor-grab{
         cursor: grab;
     }
 
-    #timeline .timeline-record{
+    .notebook-entry-right{
         border-top: solid var(--sx-gray) 5px;
         box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
         max-width: calc(100vw - 72px);
@@ -118,7 +130,7 @@
 
     @media (min-width: 768px){
 
-        #timeline .timeline-record{
+        #notebook-entries .notebook-entry-right{
             max-width: calc(100vw - 446px);
         }
     }
