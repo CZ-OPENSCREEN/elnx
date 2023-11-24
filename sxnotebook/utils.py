@@ -31,7 +31,7 @@ COLLECTION_FILEDS = [
 RECORD_VERSION_FIELDS = ["files", "signed_by", "user"]
 
 
-def create_thumbnails(file):
+def create_thumbnails(file, json_data):
     ftype, fsubtype = file.type.split("/")
     f = file.file
     if ftype == "image":
@@ -60,6 +60,9 @@ def create_thumbnails(file):
                         Image.ANTIALIAS
                     )
                     tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
+    if json_data:
+        with open(f"{f.path}_json", "w") as w:
+            w.write(json_data)
 
 
 def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", charts=None):

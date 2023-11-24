@@ -101,6 +101,11 @@ class RecordFile(ScreenxModel):
             else:
                 return self.url
 
+    @property
+    def json_data(self):
+        if os.path.exists(f"{self.file.path}_json"):
+            return reverse("notebook:get-json-data", args=[self.id])
+
 
 class RecordVersion(ScreenxModel):
 

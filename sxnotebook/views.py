@@ -263,6 +263,13 @@ class NotebookView(ScreenxView):
             bio.name = req.POST.get("name") or "drawing.svg"
             bio.content_type = "image/svg+xml"
             files.append(bio)
+        elif req.FILES and "image" in req.FILES:
+            f = req.FILES.get("image")
+            f.name = "image.png"
+            if "json" in req.POST:
+                f.json_data = req.POST["json"]
+            files.append(f)
+            # bio.content_type = "image/png"
 
         # if req.FILES and "files" in req.FILES:
         for f in files:
@@ -363,8 +370,12 @@ class NotebookView(ScreenxView):
         obj = models.RecordFile.objects.get(id=fid)
         content_type = obj.type
         if type:
-            content_type = "image/png"
-            f = open(f"{obj.file.path}_tn_{type}", "rb")
+            if type == "json":
+                content_type = "application/json"
+                f = open(f"{obj.file.path}_json", "r")
+            else:
+                content_type = "image/png"
+                f = open(f"{obj.file.path}_tn_{type}", "rb")
             # if obj.type == "image/svg+xml":
         else:
             f = obj.file
