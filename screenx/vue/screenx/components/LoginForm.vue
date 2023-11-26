@@ -1,9 +1,9 @@
 <template>
     <q-form @submit.prevent="submit()">
         <slot name="header"></slot>
-        <div>
+        <div class="d-grid grid-gap-05">
             <input type="hidden" name="csrfmiddlewaretoken" :value="csrf()">
-            <q-input v-model="name" type="text" name="username" label="User name"></q-input>
+            <q-input v-model="name" stack-label type="text" name="username" label="User name"></q-input>
             <div v-if="otpRequired === true">
                 <input type="hidden" name="otp" :value="otp">
                 <q-linear-progress
@@ -33,6 +33,7 @@
             </div>
 
             <q-input
+                stack-label
                 v-show="otpRequired === false"
                 v-model="pass"
                 error-message="Username or password is not correct"
@@ -42,15 +43,22 @@
                 label="Password"
             ></q-input>
         </div>
-        <div class="q-mt-md flex justify-between">
+        <div class="d-grid grid-col-2 grid-gap-05 q-pt-md" style="border-top: dashed #d2d2d2 1px">
             <q-btn
                 v-bind="loginButton"
                 :loading="loading"
+                class="fs-08"
+                size="sm"
             >
             </q-btn>
             <q-btn
-                color="secondary" label="Forgot password" icon-right="fa fa-question-circle" v-if="reset" :href="resetHref"
+                color="primary"
+                label="Forgot password"
+                icon="fa fa-question-circle"
+                v-if="reset"
+                :href="resetHref"
                 type="a"
+                class="fs-08"
             />
         </div>
     </q-form>
@@ -206,7 +214,7 @@
                     return {
                         icon: "fa fa-sign-in",
                         type: "submit",
-                        color: "primary",
+                        color: "sx-dark-green",
                         label: "Sign in",
                     }
                 }

@@ -218,7 +218,10 @@ def _model_autocomplete(
             for qp in re.split(r"\s+", query):
                 oq = models.Q()
                 for field in fields:
-                    oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
+                    if getattr(settings, "UNACCENT", None) is False:
+                        oq |= models.Q(**{f"{field}__icontains": qp})
+                    else:
+                        oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
                 # intval = None
                 # try:
                 #     intval = int(qp)
@@ -299,7 +302,7 @@ def model_autocomplete(req):
 def parse_request_data(request):
     bio = io.BytesIO(request.body)
     data, files = MultiPartParser(request.META, bio, []).parse()
-    return data
+    return data, files
 
 
 class ImportFiles(object):

@@ -67,7 +67,7 @@
             getValue(){
                 // const val = this.value.trim() == "" ? NaN : Number(this.value);
                 const val = this.value;
-                if(val == ""){
+                if(val === ""){
                     return null;
                 }
                 const ret = {

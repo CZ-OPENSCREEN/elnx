@@ -1,10 +1,10 @@
 from django.contrib.auth import models as auth_models, get_user_model
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin, GroupAdmin
-from django.utils.html import format_html
+from django.contrib.auth.admin import GroupAdmin  # , UserAdmin
+# from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from django.urls import path
-from django.urls import reverse
+# from django.urls import path
+# from django.urls import reverse
 
 from . import models
 from . import forms
@@ -27,6 +27,12 @@ admin_site.register(models.Organization)
 admin_site.register(models.Event)
 admin_site.register(models.Manufacturer)
 admin_site.register(models.Location)
+admin_site.register(models.ProjectType)
+admin_site.register(models.ProjectStatus)
+admin_site.register(models.FinancingModel)
+admin_site.register(models.Fund)
+admin_site.register(models.ExternalID)
+admin_site.register(models.ProjectRole)
 
 admin_site.register(auth_models.Group, GroupAdmin)
 
@@ -36,6 +42,17 @@ admin_site.register(auth_models.Group, GroupAdmin)
 #     if ausr:
 #         login(req, ausr)
 #     return HttpResponseRedirect("/")
+
+class ProjectRoleInline(admin.TabularInline):
+    model = models.ProjectRole
+    extra = 1
+
+
+@admin.register(models.Project, site=admin_site)
+class ProjectAdmin(admin.ModelAdmin):
+    list_filter = ('created', )
+    model = models.Project
+    inlines = (ProjectRoleInline, )
 
 
 @admin.register(models.User, site=admin_site)

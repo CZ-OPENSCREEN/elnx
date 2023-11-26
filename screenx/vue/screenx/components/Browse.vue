@@ -1,7 +1,7 @@
 <template>
     <component :is="BaseTemplate">
         <template #page>
-            <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center">
+            <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
                     <div class="sx-view-title">
                         <i class="icon fas fa-circle q-mr-sm text-sx-green"></i>
@@ -30,19 +30,22 @@
                     </hover-dropdown>
                     <slot name="top-left" :add-filter="addFilter"></slot>
                 </div>
-                <div class="flex items-center" v-if="!statsOn">
+                <div class="flex items-center grid-gap-05">
                     <q-select
-                        class="on-page" :options="onPageChoices" v-model="onPage" label="On page" :input-debounce="100"
-                        use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter"
+                        dense class="on-page q-mr-sm" :options="onPageChoices" v-model="onPage" label="On page" :input-debounce="100"
+                        use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter" 
                     ></q-select>
-                    <q-pagination class="q-mx-sm pagination" id="browse-pagination"
-                        :max-pages="3" 
+                    
+                    <q-pagination class="pagination" id="browse-pagination"
+                        :max-pages="2"
                         active-color='secondary'
                         :max="pages" 
                         v-model="page"
+                        size="0.8rem"
                     />
+                    
                     <div>
-                        {{recFirst + 1}} - {{recLast}}/{{records}}
+                        <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-sx-dark-green">{{records}}</span>
                         <q-popup-edit v-model="page" v-slot="scope" auto-save :validate="val=>val>=1 && val<=pages">
                             <q-input
                                 type="number" v-model.number="scope.value" @keyup.enter="scope.set"
@@ -51,23 +54,24 @@
                         </q-popup-edit>
                     </div>
                 </div>
+                
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter"></slot>
                     <q-btn
-                        :icon="`${statsOn? (!table ? 'fa fa-th' : 'far fa-list-alt'):'fas fa-chart-pie'}`"
+                        :icon="'fas fa-chart-pie'"
                         size="md"
-                        color="primary"
+                        :color="!statsOn ? 'primary' : 'sx-green'"
                         unelevated
                         @click="statsOn=!statsOn"
                         v-if="statsEnabled"
                     >
                         <q-tooltip v-if="!statsOn">Show statistics</q-tooltip>
-                        <q-tooltip v-else>Show browse view</q-tooltip>
+                        <q-tooltip v-else>Hide statistics</q-tooltip>
                     </q-btn>
                     <q-btn
                         :icon="table ? 'fa fa-th' : 'far fa-list-alt'"
                         color="primary" @click="table = !table; statsOn=false"
-                        v-if="!statsOn && cfg.view_switch"
+                        v-if="cfg.view_switch"
                     >
                         <q-tooltip>Switch table / objects view</q-tooltip>
                     </q-btn>
@@ -75,6 +79,17 @@
                     <component :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
                 </div>
             </div>
+
+            <!-- <q-card class="q-ma-md" v-if="statsOn">
+                <statistic-component
+                    :activeIds="queryIds"
+                    :filterList="filterForStats"
+                    :cfg="cfg"
+                    :ids="ids"
+                />
+            </q-card> -->
+            
+        <q-card class="q-ma-md" v-if="statsOn">
             <statistic-component
                 v-if="statsOn && filterList.length > 0"
                 :activeIds="queryIds"
@@ -83,8 +98,10 @@
                 :ids="ids"
                 :filters="filterList"
             />
+        </q-card>
+
             <q-table
-                v-else-if="table"
+                v-if="table"
                 class="q-pa-sm"
                 :rows="objectsPage" :columns="tableCols"
                 :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
@@ -182,7 +199,7 @@
                                         <component
                                             :is="ObjectActions" @tag-edit="tagEdit=detailCfg.object.pk" @edit="edit"
                                             :cfg="cfg" :object="detailCfg.object" no-expand type="detail"
-                                            class="q-gutter-xs q-mr-xs"
+                                            class="q-mr-xs"
                                         />
                                         <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" :object="detailCfg.object" />
                                     </div>
@@ -283,12 +300,13 @@
         align-items: stretch;
         margin: 1rem;
     }
+    
     .object-row{
         margin-top: 10px;
     }
 
     .on-page{
-        min-width: 100px;
+        min-width: 60px;
     }
 </style>
 
@@ -693,6 +711,13 @@
                 return res;
             },
             tableCols(){
+                const field2style = {
+                    "name": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
+                    "project": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
+                    "description": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
+                    "label": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
+                };
+
                 const res = [
                     this.cfg.table.idCol,
                 ];
@@ -717,13 +742,12 @@
                     if(hasKey(this.filterMap, name)){
                         filter = this.filterMap[key];
                     }
-
+                    
                     const col = {
                         name, field: name, 
                         label: label ? label : (filter ? filter.label : name),
                         align: "left", sortable: filter && filter.sortable,
-                        /*classes: "ellipsis", */
-                        style: "max-width: max-content",
+                        style: field2style[name],
                     };
 
                     if (f.tooltip) {

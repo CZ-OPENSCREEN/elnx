@@ -1,0 +1,416 @@
+<template>
+    <dialog-header no-bg-class class="bg-sx-black q-pr-none" :close-button="false">
+        <div class="flex justify-between">
+            <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
+                <template v-if="revision">
+                    <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
+                    Revise record
+                </template>
+                <template v-else>
+                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
+                    New record
+                </template>
+            </div>
+            
+            <div class="flex grid-gap-05 q-py-xs">
+                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()" :disable="savingConcept">
+                    <q-tooltip>Delete concept</q-tooltip>
+                    <i class="fas fa-trash-alt fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Delete</span>
+                </q-btn>
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose">
+                    <q-tooltip>Close</q-tooltip>
+                    <i class="fas fa-times-circle fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Close</span>
+                </q-btn>
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-green" @click="saveEntry()" :loading="savingConcept || saving">
+                    <q-tooltip>Save record</q-tooltip>
+                    <i class="fas fa-check-circle fs-15"></i>
+                    <span class="fs-08 gt-sm q-mx-sm">Save</span>
+                </q-btn>
+            </div>
+        </div>
+    </dialog-header>
+
+    <form ref="formEl" class="q-pa-md">
+        <q-input 
+            outlined dense
+            v-bind="fields.label"
+            :onUpdate:modelValue="saveConcept"
+            class="bg-sx-white q-mt-sm q-mb-md"/>
+        
+        <div class="sx-form d-grid grid-md-col-3 grid-gap-1">
+            <div  style="min-height: 300px; max-height: 100%" class="grid-md-col-span-2">
+                <q-editor
+                    :model-value="fields.text.modelValue" ref="editor"
+                    :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
+                    class="full-width full-height"
+                    :toolbar="editorToolbar" :definitions="editorDefinitions"
+                    toolbar-toggle-color="accent"
+                    @drop.native="evt => dropCapture(evt)"
+                    @fullscreen="$emit('editorFullscreen', $event)"
+                    @paste="handlePaste" @dblclick="resizeCheck"
+                >
+                    <template #textColor>
+                        <q-btn-dropdown flat dense split icon="fad fa-font" @click="setColor()"
+                            :style="{
+                                '--fa-primary-color': textColor,
+                                '--fa-secondary-opacity': 1
+                            }"
+                        >
+                            <q-color default-view="palette" v-model="textColor"></q-color>
+                        </q-btn-dropdown>
+                    </template>
+                    <template #highlightColor>
+                        <q-btn-dropdown flat dense split icon="fad fa-highlighter" @click="setHighlight()"
+                            :style="{
+                                '--fa-secondary-color': hColor,
+                                '--fa-secondary-opacity': 1
+                            }"
+                        >
+                            <q-color default-view="palette" v-model="hColor"></q-color>
+                        </q-btn-dropdown>
+                    </template>
+                </q-editor>
+                <q-menu no-parent-event :model-value="resizeImg!==null" @hide="resizeHide" style="z-index: 6001;">
+                    <q-card style="min-width: 400px; overflow: hidden;" >
+                        <dialog-header>Resize image</dialog-header>
+                        <q-card-section style="z-index: 102; flex-wrap: nowrap;" class="flex">
+                            <q-slider
+                                label :min="20" :max="200" v-model="imgWidth" :label-value="`${imgWidth} %`"
+                                @update:model-value="imgResize"
+                            />
+                            <q-btn icon="fa fa-undo" flat v-close-popup @click="resizeRevert"></q-btn>
+                        </q-card-section>
+                    </q-card>
+                </q-menu>
+            </div>
+            <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
+            <div>
+                <div class="d-grid grid-gap-05">
+                    <q-uploader
+                        v-model="files" ref="uploader"
+                        outlined flat
+                        class="full-width" label="Drag & drop files here"
+                        style="border: solid #d2d2d2 1px"
+                        auto-upload  multiple batch max-files="5"
+                        :url="uploadUrl"
+                        :form-fields="[{
+                            name: 'csrfmiddlewaretoken',
+                            value: csrf,
+                        }]"
+                        field-name="files"
+                        :max-file-size="25 * (1024**2)"
+                        @rejected="filesRejected"
+                        @uploaded="filesUploaded"
+                        :disable="uploaderDisabled"
+                    />
+                    
+                    <q-file v-model="camera"
+                        bg-color="sx-dark-blue"
+                        label-color="white"
+                        label="Use camera"
+                        rounded
+                        :disable="!cameraCheck || uploaderDisabled"
+                        :capture="'environment'"
+                        :accept="'image/*'"
+                        :loading="cameraLoading"
+                        ref="cameraInput"
+                    >
+                        <template v-slot:prepend>
+                          <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
+                        </template>
+                    </q-file>
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" name="file" :value="rf.id" :key="rf.id" v-for="rf in recFiles" />
+        
+        <div v-if="recFiles.length" class="flex grid-gap-05 q-mt-sm q-pt-sm" style="border-top: solid #D2D2D2 1px">
+            <div :key="rf.id" v-for="(rf, idx) in recFiles"
+                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
+                <div class="file-buttons">
+                    <!-- <template v-if="rf.type.split('/')[0] == 'image'">
+                        <q-btn
+                            v-if="rf.type.split('/')[1] == 'svg+xml'"
+                            icon="fa fa-file-edit" size="sm" flat dense class="view-file-button">
+                            <q-tooltip>Edit drawing</q-tooltip>
+                        </q-btn>
+                    </template> -->
+                    <q-btn
+                        v-if="rf.type.split('/')[0] == 'image'"
+                        icon="fa fa-file-edit" size="sm" flat dense
+                        class="view-file-button" @click="annotateImage(rf, true)"
+                    >
+                        <q-tooltip>Annotate image</q-tooltip>
+                    </q-btn> 
+                    <q-btn
+                        v-if="rf.type.split('/')[0] == 'image'" color="accent"
+                        icon="fa fa-file-edit" size="sm" flat dense
+                        class="view-file-button" @click="editImage(rf, true)"
+                    >
+                        <q-tooltip>[NEW - TEST] Edit file</q-tooltip>
+                    </q-btn>
+                    <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
+                        <q-tooltip>View file</q-tooltip>
+                    </q-btn>
+
+                    <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
+                        <q-tooltip>Remove file</q-tooltip>
+                    </q-btn>
+                </div>
+                
+                <img
+                    v-if="rf.thumbnails?.small" style="width: 90%"
+                    :onDragstart="thumbnailDragStart(rf)"
+                    @dragend="uploaderDisabled=false"
+                    :src="rf.thumbnails.small" :alt="rf.name"
+                >
+                <q-icon size="2rem" :name="fileIcon(rf)" v-else />
+                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
+                <q-tooltip>{{rf.name}}</q-tooltip>
+            </div>
+        </div>
+
+        <div v-if="lconcept" class="flex justify-between items-start q-pt-sm q-mt-sm" style="border-top: solid #d2d2d2 1px">
+            <div>
+                <q-badge>
+                    <q-icon name="fa fa-save"></q-icon>
+                    <span class="q-ml-sm">{{conceptSaveTime}}</span>
+                    <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
+                </q-badge>
+            </div>
+        </div>
+
+        <!-- <q-btn label="Draw" @click="draw=true"></q-btn> -->
+
+        <q-dialog :model-value="viewFile !== null" @hide="viewFile=null" full-height full-width >
+            <q-card class="full-height">
+                <dialog-header>Preview of file {{viewFile.name}}</dialog-header>
+                <q-card-section style="height: calc(100% - 50px)">
+                    <excel-view v-if="viewFile.type == excelType" :fileId="viewFile.id"></excel-view>
+                    <record-file v-else no-opts full-size v-bind="viewFile"></record-file>
+                </q-card-section>
+            </q-card>
+        </q-dialog>
+
+        <q-dialog v-model="fileInsertDialog" @show="imgFileValue=imgFiles[0]">
+            <q-card>
+                <dialog-header>Insert image</dialog-header>
+                <q-card-section>
+                    <q-select :options="imgFiles" v-model="imgFileValue">
+                        <template #selected-item="{opt}">
+                            <div class="flex">
+                                <img :src="opt.thumbnails.small" :alt="opt.name">
+                                <div>{{opt.name}}</div>
+                            </div>
+                        </template>
+                        <template #option="{opt, itemProps}">
+                            <q-item v-bind="itemProps">
+                                <q-item-section>
+                                    <img :src="opt.thumbnails.small" :alt="opt.name">
+                                </q-item-section>
+                                <q-item>
+                                    {{opt.name}}
+                                </q-item>
+                            </q-item>
+                        </template>
+                    </q-select>
+                </q-card-section>
+                <q-card-section>
+                    <q-btn-toggle :options="imgSizes" v-model="imgSize"></q-btn-toggle>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="primary" v-close-popup label="Close" />
+                    <q-btn
+                        color="primary" label="Annotate" @click="annotateImage(
+                        imgFileValue, imgSize=='thumbnail')" v-close-popup
+                    />
+                    <q-btn
+                        color="primary" label="Insert" @click="insertImage(
+                        imgFileValue, imgSize=='thumbnail')" v-close-popup
+                    />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+
+        <q-dialog v-model="draw" full-width full-height>
+            <q-card>
+                <dialog-header>Create drawing</dialog-header>
+                <q-card-section style="height: calc(100% - 102px);">
+                    <iframe
+                        class="full-height full-width" src="/static/sxnotebook/svgedit/index.html" frameborder="0"
+                        ref="svgEditor"
+                    ></iframe>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="primary" label="Cancel" @click="draw=false"></q-btn>
+                    <q-btn color="primary" label="Save and insert" @click="saveDrawing(true)"></q-btn>
+                    <q-btn color="primary" label="Save" @click="saveDrawing()"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+
+        <q-dialog v-model="nuDraw" full-width full-height>
+            <q-card>
+                <dialog-header>Create drawing</dialog-header>
+                <q-card-section style="height: calc(100% - 102px);">
+                    <iframe
+                        class="full-height full-width" src="/static/sxnotebook/miniPaint/index.html" frameborder="0"
+                        ref="miniPaintRef"
+                    ></iframe>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="primary" label="Cancel" @click="nuDraw=false"></q-btn>
+                    <q-btn color="primary" label="Save and insert" @click="saveImage(true)"></q-btn>
+                    <q-btn color="primary" label="Save" @click="saveImage()"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+    </form>
+</template>
+
+<style scoped>
+    .rm-file-button{
+        /*position: absolute;
+        top: 0rem;
+        right: 0rem;*/
+/*        z-index: 50;*/
+        color: var(--sx-red);
+    }
+
+    .view-file-button{
+/*        position: absolute;*/
+        /*top: 1.5rem;
+        right: 0rem;*/
+        z-index: 50;
+        color: "white";
+    }
+
+    .record-file{
+        border: solid #D2D2D2 1px;
+        max-width: 120px;
+    }
+
+    .record-file:hover .file-buttons{
+        visibility: visible;
+    }
+
+    .file-buttons{
+        position: absolute;
+        top: 0;
+        right: 0;
+        background-color: rgba(0, 0, 0, 0.6);
+        visibility: hidden;
+    }
+
+    .file-buttons>*{
+        z-index: 50;
+    }
+</style>
+
+<script>
+    import {ref, toRefs, nextTick, watch} from "vue";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import RecordFile from "./RecordFile";
+    import recForm from "../composables/form";
+    import ExcelView from "./ExcelView";
+    import svgEdit from "../composables/svgedit";
+    import {formatting, fontSize} from "../composables/editor";
+    import editorUtils from "../composables/editor";
+    import miniPaint from "../composables/miniPaint";
+    
+    // import ImageEditor from 'tui-image-editor';
+    // import 'tui-image-editor/dist/tui-image-editor.min.css';
+    // import 'tui-color-picker/dist/tui-color-picker.min.css';
+    // const blackTheme = require('./js/theme/black-theme.js');
+    // console.log(blackTheme);
+
+    export default {
+        props: ["form", "project", "collection", "revision", "concept", "defaults"],
+        emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
+        components: {RecordFile, DialogHeader, ExcelView},
+        inheritAttrs: false,
+        setup(props, {emit}){
+            const {
+                form, project, collection, revision,
+                concept, defaults
+            } = toRefs(props);
+
+            const imgFileValue = ref(null);
+
+            const editor = ref(null);
+            const svgEditor = ref(null);
+
+            const editorToolbar = [
+                ['left', 'right', 'center', 'justify'],
+                [formatting, fontSize, 'unordered', 'ordered', 'textColor', 'highlightColor'],
+                ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
+                ['undo', 'redo'],
+                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],
+            ]
+
+
+            const imgSize = ref("thumbnail");
+            const imgSizes = ref([
+                {label: "Thumbnail", value: "thumbnail"},
+                {label: "Full size", value: "full"},
+            ]);
+            const excelType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            const resizeImg = ref(null);
+            const imgWidth = ref(100);
+            const resizetarget = ref(null);
+            async function resizeCheck(event){
+                if(event.target.tagName == "IMG"){
+                    resizetarget.value = event.target;
+                    await nextTick();
+                    resizeImg.value = event.target;
+                    const i = resizeImg.value;
+                    imgWidth.value = parseInt((i.width / i.naturalWidth) * 100)
+                }
+            }
+
+            const rf = recForm(
+                emit, form, project, collection,
+                revision, concept, defaults, editor, svgEditor
+            )
+
+            function imgResize(val){
+                const i = resizeImg.value;
+
+                i.style.width = `${(val / 100) * i.naturalWidth}px`;
+                i.style.height = `${(val / 100) * i.naturalHeight}px`;
+            }
+
+            function resizeRevert(){
+                resizeImg.value.style.width = null;
+                resizeImg.value.style.height = null;
+            }
+
+            function resizeHide(){
+                rf.fields.text["onUpdate:modelValue"](editor.value.getContentEl().getInnerHTML());
+                resizeImg.value = null;
+                rf.saveConcept();
+            }
+
+            // const nuDraw = ref(false);
+
+            const miniPaintRef = ref(null);
+
+            const {draw: nuDraw, editImage, saveImage} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
+            
+
+            return {
+                ...rf, ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
+                ...editorUtils(rf.recFiles, editor),
+                imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
+                excelType, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert, resizeHide,
+                nuDraw, miniPaintRef, editImage, saveImage
+            }
+            
+        },
+    }
+    
+</script>

@@ -1,0 +1,410 @@
+import axios from "axios";
+import {ref, nextTick, computed} from "vue";
+import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
+import {urls, hasKey} from "@screenx/core/utils";
+
+const { getScrollTarget, setVerticalScrollPosition } = scroll;
+
+
+export async function moveRecords(ids, collection, project, callback=null){
+    if(ids.length){
+        Dialog.create({
+            message: `Do you really wish to move ${ids.length} selected record(s)
+            to collection <b>${collection?.name || project.value.name}</b>`,
+            html: true,
+            cancel: true,
+        }).onOk(async function(){
+            const fd = new FormData();
+            fd.set("project", project.value.id);
+            if(collection){
+                fd.set("collection", collection.id);
+            }
+            fd.set("ids", JSON.stringify(ids));
+            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+
+            const res = (await axios.post(await urls("notebook:move-records"), fd)).data;
+            if(res.status){
+                if(callback){
+                    callback();
+                }
+            }
+            else{
+                Notify.create({
+                    message: res.message,
+                    status: "negative",
+                });
+            }
+        });
+    }
+    else{
+        Notify.create({
+            message: "No records selected",
+            type: "warning",
+        });
+    }
+}
+
+
+export default function(
+    project, collections, recIds, hasConcept,
+    recDefaults, page, onPage // , record, recordVersion
+){
+
+    const records = ref([]);
+    const jumpToRec = ref(null);  // after next ID fetch, jump o rec ID
+    const addRecord = ref(false);
+    const concept = ref(null);
+    const postGetRecords = [];
+    function recPage(id){
+        // on which page the record if `id` is
+        const idx = recIds.value.indexOf(id);
+        return Math.floor(idx / onPage.value + 1);
+    }
+
+    const collection = computed({
+        get(){
+            if(collections.value){
+                return collections.value.collection;
+            }
+            return false;
+        },
+        set(val){
+            if(collections.value){
+                return collections.value.collection = val;
+            }
+        }
+    });
+
+    async function checkConcept(rec=null, openRec=true){
+        const params = {};
+        if(rec){
+            params["record"] = rec.id;
+        }
+        else{
+            params.project = project.value.id;
+            params.collection = collection.value?.id;
+        }
+        const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        if(openRec){
+            concept.value = res.result;
+            addRecord.value = rec || true;
+        }
+        return res.result;
+    }
+
+    async function _recSign(rec){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        fd.set("project", project.value.id);
+        fd.set("record", rec === true ? -1 : rec.id);
+        if(collection.value){
+            fd.set("collection", collection.value.id);
+        }
+        const res = (await axios.post(await urls("notebook:sign"), fd)).data;
+        if(res.object){
+            rec.latest = res.object;
+        }
+        else{
+            records.value = await getRecords(recIds.value);
+            if(res.count){
+                Notify.create({
+                    message: `${res.count} record(s) signed`,
+                    type: "positive",
+                });
+            }
+            else{
+                Notify.create({
+                    message: "Nothing to sign",
+                    type: "warning",
+                });   
+            }
+        }
+        if(res.signed){
+            project.value.signed = res.signed;
+        }
+        collections.value.initCollections();
+
+    }
+
+    async function recSign(rec){
+        if(rec === true){
+            const res = (await axios.get(await urls("notebook:sign"), {
+                params: {
+                    project: project.value.id,
+                    collection: collection.value?.id,
+                }
+            })).data;
+            if(res.count > 0){
+                Dialog.create({
+                    title: "Signiture confirmation",
+                    message: `You are about to sign ${res.count} record(s). Do you wish to proceed?`,
+                    cancel: true,
+                }).onOk(function(){
+                    _recSign(rec);
+                });
+            }
+            else{
+                Notify.create({
+                    message: "Nothing to sign",
+                    type: "warning",
+                });
+            }
+        }
+        else{
+            _recSign(rec);
+        }
+    }
+
+    function handleConcept(added, revision, coll=null){
+        if(coll){
+            collections.value.updateCollectionTree(coll);
+        }
+        if(revision){
+            revision.has_concept = added;
+        }
+        else{
+            // const collection = collections.values.collection;
+            if(collection.value){
+                collection.value.has_concept[0] = added;
+            }
+            else{
+                hasConcept.value = added;
+            }
+        }
+    }
+
+
+    const grParams = computed(function(){
+        const args = {project: project.value.id};
+        const collection = collections.value.collection;
+        // console.log(collections.value.collection);
+        if(collection){
+            args.collection = collection.id;
+        }
+        return args;
+    });
+
+    async function getRecords(ids){
+        const res = await axios.get(
+            await urls("notebook:get-records", [], grParams.value),
+            {
+                params: {
+                    ids
+                }
+            }
+        );
+        return res.data.results;
+    }
+
+    async function getRecIds(){
+        return (await axios.get(
+            await urls("notebook:get-record-ids", [], grParams.value)
+        )).data.ids;
+    }
+
+    // const timelineEntryRefs = ref(null);
+    const recordRefs = ref(null);
+    async function search(r){
+        function handle(){
+            const recIdx = records.value.findIndex(e=>e.id == r.rec_id);
+
+            const recRef = recordRefs.value[recIdx];
+            const el = recRef.$el;
+            const sc = getScrollTarget(el);
+            const offset = el.offsetTop;
+            setVerticalScrollPosition(sc, offset);
+            if(!r.latest){
+                const recInst = recRef.getVersion(r.version_id);
+            }
+        }
+        const collectionMap = collections.value.collectionMap;
+        if(r.collection_id && !hasKey(collectionMap, r.collection_id)){
+            await fetchCollectionTree(r.collection_id);
+            let c = collectionMap[r.collection_id];
+            const toExpand = [];
+            const expanded = new Set([...nodesExpanded.value]);
+            while(c){
+                const pid = c.parent_id;
+                if(pid && !expanded.has(pid)){
+                    toExpand.push(pid);
+                    c = collectionMap[pid];
+                }
+                else{
+                    break;
+                }
+            }
+            nodesExpanded.value.push(...toExpand);
+        }
+        const collection = collections.value.collection;
+        if(r.collection_id == collection?.id){
+            const pr = recPage(r.rec_id);
+            if(pr == page.value){
+                await nextTick();
+                handle();
+            }
+            else{
+                page.value = pr;
+                postGetRecords.push(handle);
+            }
+        }
+        else{
+            postGetRecords.push(handle);
+            jumpToRec.value =  r.rec_id;
+            // collection = r.collection_id || null;
+            collections.value.collection = r.collection_id || null;
+        }
+    }
+
+
+    const importRef = ref(null);
+    async function importChanged(val){
+        const files = importRef.value.files;
+        if(files.length){
+            const fd = new FormData();
+            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+            fd.set("file", files[0]);
+            Loading.show({
+                delay: 200,
+                message: "Processing MHTML file..."
+            })
+            const res = (await axios.post(await urls("notebook:import"), fd)).data;
+            if(res.status){
+                if(await checkConcept(null, false)){
+                    Notify.create({
+                        message: "Cannot import content if concept is present",
+                        type: "negative"
+                    });
+                }
+                else{
+                    recDefaults.value = res.values;
+                    addRecord.value = true;
+                }
+            }
+            else{
+                Notify.create({
+                    message: res.message,
+                    type: "negative",
+                });
+            }
+            importRef.value.value = null;
+        }
+        Loading.hide();
+    }
+
+    async function _moveRecords(ids, collection){
+        await moveRecords(
+            ids, collection, project,
+            async function(){
+                await collections.value.initCollections();
+                recIds.value = await getRecIds();
+            }
+        );
+
+    }
+
+    function postSave(collection=null, edited=null){
+        if(collection){
+            collections.value.updateCollectionTree(collection);
+        }
+        if(edited){
+            project.value.edited = edited;
+        }
+    }
+
+
+    function recRevised(rec, ...args){
+        for(let i=0; i < records.value.length; i++){
+            const e = records.value[i];
+            if(e.id == rec.id){
+                records.value[i] = rec;
+                break;
+            }
+        }
+        postSave(...args);
+
+        addRecord.value = false;
+        Notify.create({
+            message: "New revision of record added",
+            type: "positive",
+        });
+    }
+
+    function recAdded(rec, ...args){
+        // records.value.unshift(rec);
+        recIds.value.unshift(rec.id);
+        addRecord.value = false;
+        hasConcept.value = false;
+
+        postSave(...args);
+        
+        Notify.create({
+            message: "New record added",
+            type: "positive",
+        });
+    }
+
+    const editorFullscreen = ref(false);
+    function recFormHide(){
+        addRecord.value = false;
+        editorFullscreen.value = false;
+        recDefaults.value = null;
+        concept.value = null;
+    }
+
+    const newRecConcept = computed(function(){
+        if(collection.value){
+            return collection.value.has_concept[0];
+        }
+        else{
+            return hasConcept.value;
+        }
+    });
+
+    const recMove = ref(false);
+    const recSelected = ref([]);
+
+    function selectRecord(id){
+        // console.log(selSet.value);
+        const idx = recSelected.value.indexOf(id);
+        if(idx < 0){
+            recSelected.value.push(id)
+        }
+        else{
+            recSelected.value.splice(idx, 1);
+        }
+    }
+
+    function handleSelectNode(n){
+        if(recMove.value){
+            if(n !== null){
+                _moveRecords(recSelected.value, n == -1 ? null : collections.value.collectionMap[n]);
+            }
+        }
+        else if(n){
+            collection.value = n;
+        }
+    }
+
+    const hideBody = ref(false);
+    const showBody = ref([]);
+
+    function showBodyToggle(id){
+        const idx = showBody.value.indexOf(id);
+        if(idx < 0){
+            showBody.value.push(id);
+        }
+        else{
+            showBody.value.splice(idx, 1);
+        }
+        console.log(showBody.value)
+    }
+
+    return {
+        checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+        importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
+        records, jumpToRec, addRecord, concept, postGetRecords, editorFullscreen,
+        recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
+        recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
+        recPage
+    }
+}

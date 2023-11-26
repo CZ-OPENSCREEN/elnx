@@ -1,0 +1,99 @@
+from django import forms
+from django.utils import timezone
+
+from screenx.forms import ModelField
+
+from .models import RecordVersion, Record
+from .utils import extract_uuids
+
+
+class MissingFile(Exception):
+    pass
+
+
+class NoChange(Exception):
+    pass
+
+
+class RecordForm(forms.ModelForm):
+    class Meta:
+        model = RecordVersion
+        fields = ["label", "text"]
+
+    def __init__(self, *args, concept=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.concept = concept
+        if concept:
+            for f in ["label", "text"]:
+                self.fields[f].required = False
+
+    def clean(self):
+        self.instance.concept = self.concept
+
+    record = ModelField(
+        Record.objects.all(), widget=forms.HiddenInput(), required=False
+    )
+
+    def save(self, project, collection, files, user, concept_version=None):
+        obj = self.instance
+        concept_record = concept_version.record if concept_version else None
+        uuids_text = extract_uuids(obj.text)
+        if uuids_text - files:
+            raise MissingFile()
+        obj.user = user
+        if self.concept:
+            obj.concept = True
+            obj.modified = timezone.now()
+
+        if self.concept and concept_record:
+            record = concept_record
+        else:
+            record = Record(
+                project=project, collection=collection, user=user, concept=self.concept
+            )
+        record.save()
+        obj.record = record
+        obj.save()
+        if not self.concept and concept_record:
+            concept_version.delete()
+            concept_record.delete()
+        return self.instance
+
+    def update(self, record, files, user, concept_version=None):
+        obj = self.instance
+        uuids_text = extract_uuids(obj.text)
+        if uuids_text - files:
+            raise MissingFile()
+
+        if not self.concept:  # check for actual changes
+            change = False
+            last_version = RecordVersion.objects.values(
+                "pk", "label", "text"
+            ).get(
+                record=record, latest=True
+            )
+
+            for attr in ["label", "text"]:
+                if last_version[attr] != getattr(obj, attr):
+                    change = True
+                    break
+            if not change:
+                lv_files = set(
+                    RecordVersion.files.through.objects.filter(
+                        recordversion_id=last_version["pk"]
+                    ).values_list("recordfile__pk", flat=True)
+                )
+                change = files != lv_files
+
+            if not change:
+                raise NoChange()
+
+        obj.user = user
+        obj.record = record
+        if self.concept:
+            obj.concept = True
+            obj.modified = timezone.now()
+        obj.save()
+        if not self.concept and concept_version:
+            concept_version.delete()
+        return obj

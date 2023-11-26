@@ -36,15 +36,15 @@ export function numericModeOptions(def="exact"){
     }
 }
 
-export function structureSearchOptions(def="SUB"){
+export function structureSearchOptions(def="SIM"){
     const options = [
-        {
-            value: "SUB",
-            label: "Substructure"
-        },
         {
             value: "SIM",
             label: "Similarity"
+        },
+        {
+            value: "SUB",
+            label: "Substructure"
         },
         {
             value: "ID",

@@ -2,17 +2,19 @@
     <form @submit.prevent="submit" ref="formEl">
         <template v-if="resetKey">
             <q-input
+                stack-label
                 type="password" label="New password" name="password" v-model="np"
                 :error="error !== null" :error-message="error"
             />
             <q-input type="password" label="Repeat new password" name="password_again" v-model="npa"/>
         </template>
         <q-input
+            stack-label
             label="E-mail" name="email" v-model="email" v-else :error="error !== null" :error-message="error"
             hint="Enter an e-mail that is associated with the account fow which you want to reset the password"
         />
-        <div class="flex justify-end q-mt-lg">
-            <q-btn type="submit" label="Submit" color="accent" size="lg"></q-btn>
+        <div class="flex justify-end q-mt-xl q-pt-sm" style="border-top: dashed #d2d2d2 1px">
+            <q-btn type="submit" label="Reset" icon="fas fa-check" color="sx-dark-green"></q-btn>
         </div>
     </form>
 </template>

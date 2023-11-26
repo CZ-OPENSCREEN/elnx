@@ -1,0 +1,348 @@
+import re
+import uuid
+import hashlib
+import os
+from bs4 import BeautifulSoup
+from collections import defaultdict
+import io
+
+from django.http import Http404
+from django.db.models import Q
+from django.utils import timezone
+from django.contrib.messages import success, warning
+from django.core.files import File
+from django.urls import reverse
+
+# from mptt.utils import drilldown_tree_for_node
+
+from . import models
+from .utils import create_thumbnails, MHTMLParser
+
+
+def get_project_collection(kwargs):
+    try:
+        proj = models.Project.objects.get(pk=kwargs["project"])
+        collection = None
+        if "collection" in kwargs and kwargs["collection"]:
+            collection = models.Collection.objects.get(
+                pk=kwargs["collection"], project=proj
+            )
+        elif "collection-slug" in kwargs:
+            collection = models.Collection.objects.get(
+                slug=kwargs["collection-slug"], project=proj
+            )
+        return proj, collection
+    except (models.Project.DoesNotExist, models.Collection.DoesNotExist):
+        raise Http404
+
+
+def is_project_supervisor(user, project):
+    return models.ProjectRole.objects.filter(
+        project=project, role=models.ProjectRole.Roles.supervisor, user=user
+    ).count() > 0
+
+
+def clean_files(ids):
+    """Check files from list, if they have no reference, delete them"""
+    to_del = set()
+    rv2f = models.RecordVersion.files.through
+    for d in ids:
+        if rv2f.objects.filter(recordfile__pk=d).count() == 0:
+            to_del.add(d)
+    if to_del:
+        # print(f"DELETED {to_del}")
+        del_objs = models.RecordFile.objects.filter(pk__in=to_del)
+        del_paths = [(do.pk, do.file.path) for do in del_objs]
+        del_objs.delete()
+        for pk, dp in del_paths:
+            pth, fn = os.path.split(dp)
+            for f in os.listdir(pth):
+                if f.startswith(pk):
+                    os.remove(os.path.join(pth, f))
+
+
+def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
+    text_lower = text.lower()
+    tl = len(text_lower)
+    from_start = to_end = False
+    chunks = []
+    for q in qs:
+        q = q.lower()
+        start = 0
+        while True:
+            try:
+                ms = text_lower.index(q, start)
+                chstart = max(ms - chunk_range, 0)
+                if chstart == 0:
+                    from_start = True
+
+                chend = min(ms + len(q) + chunk_range, tl)
+                if chend == tl:
+                    to_end = True
+                chunks.append((chstart, chend))
+                start = ms + len(q)
+            except ValueError:
+                break
+    chunks.sort(key=lambda ch: ch[0])
+    jchunks = []
+    while chunks:
+        start, end = chunks.pop(0)
+        while True:
+            if chunks:
+                nstart, nend = chunks[0]
+                if nstart - chunk_join_limit <= end:
+                    nch = chunks.pop(0)
+                    end = max(nch[1], end)
+                else:
+                    break
+            else:
+                break
+        jchunks.append((start, end))
+    res = []
+    for i, (start, end) in enumerate(jchunks):
+        se = ee = "..."
+        if i == 0 and from_start:
+            se = ""
+        if i == len(jchunks) - 1 and to_end:
+            ee = ""
+        res.append(f"{se}{text[start:end]}{ee}")
+    return res
+
+
+def search(project, query, collection=None):
+    res = {}
+
+    qobjs = []
+    qps = [q for q in re.split(r"\s+", query) if q]
+    for qp in qps:
+        qobjs.append(Q(plaintext__icontains=qp))
+    for (
+        pk, rec, text, latest, lbl, cr, rcr, col, col_name
+    ) in models.RecordVersion.objects.filter(
+        *qobjs, concept=False
+    ).order_by("-created").values_list(
+        "pk", "record_id", "plaintext", "latest", "label", "created",
+        "record__created", "record__collection_id", "record__collection__name"
+    ):
+        if rec not in res:
+            res[rec] = {
+                "label": lbl,
+                "rec_id": rec,
+                "collection_id": col,
+                "collection_name": col_name,
+                "version_id": pk,
+                "matches": process_search_text(text, qps),
+                "latest": latest,
+                "created": cr.isoformat(),
+                "record_created": rcr.isoformat(),
+                "query": qps,
+            }
+
+    res_list = list(res.values())
+    res_list.sort(key=lambda x: x["record_created"], reverse=True)
+
+    return res_list
+
+
+def get_unsigned(project, collection):
+    return models.RecordVersion.objects.filter(
+        latest=True, concept=False, record__project=project, record__collection=collection,
+        signed_time__isnull=True
+    )
+
+
+def sign_records(project, collection, request, recid=None):
+    if recid < 0:
+        recs = get_unsigned(project, collection)
+        count = recs.count()
+        if count > 0:
+            recs.update(signed_time=timezone.now(), signed_by=request.user)
+            # success(request, f"Signed {count} record(s)")
+        # else:
+            # warning(request, "Nothing to sign")
+        # return JsonResponse({"status": True, "reload": True})
+        return None, count
+
+    else:
+        rec = models.RecordVersion.objects.get(latest=True, record_id=recid)
+        rec.signed_time = timezone.now()
+        rec.signed_by = request.user
+        rec.save()
+        return rec, 1
+
+
+def get_collections(project, collection=None, all_collections=None):
+    colls = models.Collection.objects.filter(project=project)
+    if all_collections or (colls.count() <= 30 and all_collections is not False):
+        res = list(colls)
+    else:
+        res = []
+        if collection:
+            res.append(collection)
+            if collection.parent_id:
+                res.extend(collection.get_siblings())
+            else:
+                res.extend(
+                    models.Collection.objects.filter(
+                        project=project, parent_id__isnull=True
+                    ).exclude(pk=collection.pk)
+                )
+
+            current = collection
+            while not current.is_root_node():
+                parent = current.parent
+                res.append(parent)
+                res.extend(parent.get_siblings())
+                current = parent
+        else:
+            res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
+    res.sort(key=lambda r: r.name.lower())
+    return res
+
+
+def project_signed(project):
+    signed = models.RecordVersion.objects.filter(
+        record__project=project, signed_time__isnull=False
+    ).order_by("-signed_time").values_list("signed_time", flat=True)[:1]
+    return signed[0] if len(signed) else None
+
+
+def project_last_rec(project):
+    latest_rec_date = models.RecordVersion.objects.filter(
+        record__project=project, latest=True
+    ).order_by("-created").values_list("created", flat=True)[:1]
+    return latest_rec_date[0] if len(latest_rec_date) else None
+
+
+def save_file(f):
+    fid = str(uuid.uuid4())
+    while models.RecordFile.objects.filter(id=fid).count() > 0:
+        fid = str(uuid.uuid4())
+    md5 = hashlib.md5(f.read()).hexdigest()
+    try:
+        rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
+    except models.RecordFile.DoesNotExist:
+        f.seek(0)
+        rf = models.RecordFile(
+            id=fid,
+            file=File(f),
+            name=os.path.basename(f.name),
+            type=f.content_type,
+            md5hash=md5,
+        )
+        rf.save()
+        jsd = None
+        if hasattr(f, "json_data"):
+            jsd = f.json_data
+        create_thumbnails(rf, jsd)
+
+    return rf
+
+
+class ImportMHTML(object):
+
+    def __init__(self, of):
+        parser = MHTMLParser(of)
+        self.soup = BeautifulSoup(
+            parser.parts[0]["body"].decode('utf-8'),
+            features="lxml"
+        )
+        # self.html = parser.parts[0]["body"].decode('utf-8')
+        files = defaultdict(list)
+        for f in parser.parts[1:]:
+            loc = f["headers"][b"Content-Location"]
+            fn = os.path.split(loc)[1].decode("utf-8")
+            files[fn].append(f)
+        self.files = files
+        self.path2file = {}
+        self.src2file = {}
+
+    def sub_srcs(self, soup):
+        files_list = {}  # 'ordered set'
+        srcs = set()
+        for img in soup.find_all("img"):
+            src = img.get("src")
+            if src:
+                srcs.add(src)
+        for src in srcs:
+            fname = os.path.split(src)[1]
+            if fname in self.files:
+                fls = self.files[fname]
+                if len(fls) == 1:
+                    f = fls[0]
+                else:
+                    raise Exception("oh")
+                loc = f["headers"][b"Content-Location"]
+                rf = self.path2file.get(loc)
+                if rf is None:
+                    fio = io.BytesIO(f["body"])
+                    fio.name = loc.decode("utf-8")
+                    fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
+                    rf = save_file(fio)
+                    self.path2file[loc] = rf
+
+                self.src2file[src] = rf
+                if rf.pk not in files_list:
+                    files_list[rf.pk] = rf
+        for img in soup.find_all("img"):
+            src = img.get("src")
+            if src in self.src2file:
+                rf = self.src2file[src]
+                img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+                img.attrs["loading"] = "lazy"
+                # srcs.add(src)
+        return soup, list(files_list.values())
+        # return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())
+
+    def import_all(self):
+        # soup = BeautifulSoup(self.html, features="lxml")
+        body = self.soup.find("body")
+        res, files = self.sub_srcs(body)
+        res = "".join(str(t) for t in self.soup.find("body").contents)
+        return res, files
+
+# def importMHTML(of):
+#     parser = MHTMLParser(of)
+#     html = parser.parts[0]["body"].decode('utf-8')
+#     soup = BeautifulSoup(html, features="lxml")
+#     body = soup.find("body")
+#     srcs = set()
+#     for img in body.find_all("img"):
+#         src = img.get("src")
+#         if src:
+#             srcs.add(src)
+    
+#     src2file = {}
+#     path2file = {}
+#     files_list = {}  # 'ordered set'
+
+#     # print(srcs, list(files.keys()))
+#     for src in srcs:
+#         fname = os.path.split(src)[1]
+#         if fname in files:
+#             fls = files[fname]
+#             if len(fls) == 1:
+#                 f = fls[0]
+#             else:
+#                 raise Exception("oh")
+#             loc = f["headers"][b"Content-Location"]
+#             rf = path2file.get(loc)
+#             if rf is None:
+#                 fio = io.BytesIO(f["body"])
+#                 fio.name = loc.decode("utf-8")
+#                 fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
+#                 rf = save_file(fio)
+#                 path2file[loc] = rf
+
+#             src2file[src] = rf
+#             if rf.pk not in files_list:
+#                 files_list[rf.pk] = rf
+
+#     for img in body.find_all("img"):
+#         src = img.get("src")
+#         if src in src2file:
+#             rf = src2file[src]
+#             img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+#             img.attrs["loading"] = "lazy"
+#             # srcs.add(src)
+#     return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())

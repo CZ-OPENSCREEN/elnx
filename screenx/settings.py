@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'sxassay.device_booking',
     'screenx.room_booking',
     'screenx.people_booking',
+    'sxnotebook.apps.SxnotebookConfig',
     'ontology',
     'rest_framework',
     'django_filters',

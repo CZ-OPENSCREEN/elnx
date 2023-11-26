@@ -24,7 +24,7 @@
         <meta name="theme-color" content="#ffffff">
         {% endcomment %}
         
-        <title>{% if site_title %}{{site_title}}{% else %}{{title}}{% endif %}</title>
+        <title>{% if title %}{{title}} - {% endif %}{{site_title}}</title>
 
         {% block extra_css %}{% endblock %}
     </head>
@@ -48,14 +48,13 @@
          
         {% endblock %}
 
-        <script src="{% static 'screenx/fontawesome/solid.min.js' %}"></script>
+        <!-- <script src="{% static 'screenx/fontawesome/solid.min.js' %}"></script>
         <script src="{% static 'screenx/fontawesome/regular.min.js' %}"></script>
         <script src="{% static 'screenx/fontawesome/light.min.js' %}"></script>
         <script src="{% static 'screenx/fontawesome/duotone.min.js' %}"></script>
-        <!-- <script src="{% static 'screenx/fontawesome/custom.min.js' %}"></script> -->
-        <script src="{% static 'screenx/fontawesome/fontawesome.min.js' %}"></script>
+        <script src="{% static 'screenx/fontawesome/fontawesome.min.js' %}"></script> -->
         <script>
-            FontAwesome.config.autoReplaceSvg = "nest";
+            // FontAwesome.config.autoReplaceSvg = "nest";
             {% if navigation_json %}
             var NAVIGATION = {{ navigation_json|safe }};
             {% endif %}

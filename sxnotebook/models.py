@@ -1,0 +1,150 @@
+import os
+
+from diff_match_patch import diff_match_patch
+
+from django.db import models
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone
+
+# from ModelTracker.Tracker import ModelTracker
+from django_utils.middleware import get_current_user
+from mptt.models import MPTTModel, TreeForeignKey
+
+from screenx.models import ScreenxModel, Project, ProjectRole
+
+from .utils import html_text
+
+
+User = get_user_model()
+
+
+class Collection(ScreenxModel, MPTTModel):
+    name = models.CharField(max_length=255)
+    slug = models.SlugField()
+    project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
+    # parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
+    parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True, null=True)
+
+    @property
+    def url(self):
+        return reverse(
+            f"notebook:collection{'-slug' if self.slug else ''}",
+            args=[self.project_id, self.slug or self.pk]
+        )
+
+    def __str__(self):
+        return f"Collection: {self.name}"
+
+
+class RecordManager(models.Manager):
+    def get_queryset(self):
+        user = get_current_user()
+        qs = super().get_queryset()
+        if user and not user.is_superuser and not user.is_anonymous:
+            roles = ProjectRole.Roles
+            projs = Project.objects.filter(
+                projectrole__user=user,
+                projectrole__role__in=[roles.supervisor, roles.screener]
+            ).values_list("pk", flat=True)
+            qs = qs.filter(project_id__in=projs)
+        return qs
+
+
+class Record(ScreenxModel):
+
+    objects = RecordManager()
+
+    project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
+    collection = models.ForeignKey(Collection, null=True, on_delete=models.PROTECT)
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    versions = models.IntegerField(default=1)
+    concept = models.BooleanField(default=False)
+
+
+def content_file_path(instance, filename):
+    now = timezone.now()
+    return os.path.join(
+        'notebook', now.strftime("%Y"), now.strftime("%m"), instance.pk
+    )
+
+
+class RecordFile(ScreenxModel):
+
+    # content = models.ForeignKey(Content, on_delete=models.PROTECT)
+    id = models.CharField(max_length=40, primary_key=True)
+    file = models.FileField(upload_to=content_file_path)
+    name = models.CharField(max_length=255)
+    type = models.CharField(max_length=128)
+    created = models.DateTimeField(auto_now_add=True)
+    md5hash = models.CharField(max_length=32)
+
+    @property
+    def url(self):
+        return reverse("notebook:get-file", args=[self.id])
+
+    @property
+    def url_thumbnail_small(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_small"):
+                return reverse("notebook:get-thumbnail", args=[self.id, "small"])
+            else:
+                return self.url
+
+    @property
+    def url_thumbnail_large(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_large"):
+                return reverse("notebook:get-thumbnail", args=[self.id, "large"])
+            else:
+                return self.url
+
+    @property
+    def json_data(self):
+        if os.path.exists(f"{self.file.path}_json"):
+            return reverse("notebook:get-json-data", args=[self.id])
+
+
+class RecordVersion(ScreenxModel):
+
+    record = models.ForeignKey(Record, on_delete=models.PROTECT)
+    label = models.CharField(max_length=255)
+    text = models.TextField(default="", blank=True)
+    plaintext = models.TextField(default="", blank=True)
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(null=True)
+    latest = models.BooleanField(default=True)
+    files = models.ManyToManyField(RecordFile)
+    concept = models.BooleanField(default=False)
+    signed_time = models.DateTimeField(default=None, null=True, blank=True)
+    signed_by = models.ForeignKey(
+        User, default=None, null=True,
+        on_delete=models.PROTECT, related_name="signed_records"
+    )
+
+    def save(self, *args, **kwargs):
+        if self.concept:
+            self.latest = False
+        elif not self.pk:
+            self.plaintext = f"{self.label} {html_text(self.text)}"
+        super().save(*args, **kwargs)
+        if self.latest and not self.concept:
+            pv = RecordVersion.objects.filter(
+                record=self.record, latest=True
+            ).exclude(pk=self.pk)
+            pvc = pv.count()
+            if pvc > 1:
+                raise Exception("Whoops")
+            elif pvc == 1:
+                pv = pv[0]
+                pv.latest = False
+                dmp = diff_match_patch()
+                pv.text = dmp.patch_toText(dmp.patch_make(self.text, pv.text))
+                pv.save()
+            # .update(latest=False)
+        if not self.concept:
+            self.record.versions = self.record.recordversion_set.filter(concept=False).count()
+            self.record.save()

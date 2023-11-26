@@ -52,3 +52,7 @@ class OntologiesViewSet(ViewSet):
                 "label": ont["label"],
             })
         return Response(res)
+
+
+class ProjectViewSet(ReadOnlyModelViewSet):
+    serializer_class = serializers.ProjectSerializer

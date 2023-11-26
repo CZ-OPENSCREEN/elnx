@@ -1,15 +1,20 @@
 <template>
     <q-td :props="props">
-        <div class="q-ma-xs cursor-pointer" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)">
-            {{p.user.fullname}}
-            <template v-if="!roles">
+        <div class="q-my-xs cursor-pointer" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)">
+            <i v-if="p.role == 'supervisor'" class="far fa-user-crown"></i>
+            <i v-else-if="p.role == 'screener'" class="far fa-user-cog"></i>
+            <i v-else-if="p.role == 'collaborator'" class="far fa-id-card-alt"></i>
+
+            <span class="q-ml-sm fw-500">{{p.user.fullname}}</span>
+            <!-- <template v-if="!roles">
                 <span>
                     <strong>
                         {{p.role.substr(0, 1).toUpperCase()}}
                     </strong>
                     <q-tooltip>{{p.role}}</q-tooltip>
                 </span>
-            </template>
+            </template> -->
+          <q-tooltip>{{ p.role }}</q-tooltip>
           <q-popup-proxy v-if="clickAction == 'contact'">
             <q-banner>
               <span class="row">{{p.user.fullname}}</span>

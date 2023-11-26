@@ -528,11 +528,11 @@ class UserForm(forms.ModelForm):
                 except ValidationError as errors:
                     for error in errors:
                         self.add_error("passwd", error)
-        if all([
-            self.cleaned_data["twofa_enabled"],
-            self.cleaned_data["twofa_method"] == 'email',
-            not self.instance.email,
-        ]):
+
+        if (self.cleaned_data["twofa_enabled"]
+            and self.cleaned_data["twofa_method"] == 'email'
+            and not self.instance.email
+        ):
             self.add_error("twofa_method", "Cannost set 2FA via E-mail when E-mail is not set.")
 
     def save(self, commit=True):

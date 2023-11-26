@@ -1,0 +1,92 @@
+from django_utils.urls import path, re_path
+
+from . import views
+from . import views_collections
+
+app_name = "notebook"
+
+urlpatterns = [
+    path("", views.NotebookView.as_view(), name="notebook"),
+    path("<int:project>", views.NotebookView.as_view(), name="project"),
+    path("revision/<int:record>", views.NotebookView.as_view(), name="revision"),
+    path(
+        "<int:project>/<int:collection>",
+        views.NotebookView.as_view(), name="collection"
+    ),
+    re_path(
+        r"(?P<project>\d+)/rec-(?P<recid>\d+)/(?P<version>latest|v\d+)",
+        views.NotebookView.as_view(), name="record"
+    ),
+    path(
+        "<int:project>/<slug:collection_slug>",
+        views.NotebookView.as_view(), name="collection-slug"
+    ),
+    path(
+        "upload-file", views.NotebookView.upload_file, name="upload-file"
+    ),
+    # path(
+    #     "add-collection", views.NotebookView.add_collection, name="add-collection"
+    # ),
+    path(
+        "record-versions/<int:record>", views.NotebookView.record_versions, name="record-versions"
+    ),
+    path(
+        "get-version/<int:version>", views.NotebookView.get_version, name="get-version"
+    ),
+    path(
+        "get-version-ord/<int:version>", views.NotebookView.get_version_ord, name="get-version-ord"
+    ),
+    path(
+        "get-concept", views.NotebookView.get_concept, name="get-concept",
+    ),
+    path(
+        "get-file/<uuid:fid>", views.NotebookView.get_file, name="get-file",
+    ),
+    path(
+        "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
+        kwargs={"type": "json"}
+    ),
+    path(
+        "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
+    ),
+    path(
+        "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
+    ),
+    path(
+        "sign", views.NotebookView.sign, name="sign"
+    ),
+    path(
+        "preview-xls/<uuid:file>", views.NotebookView.preview_xlsx, name="preview-xls"
+    ),
+    path("import", views.NotebookView.import_file, name="import"),
+    path(
+        "preview-xls/<uuid:file>/<str:sheet>", views.NotebookView.preview_xlsx,
+        name="preview-xls-sheet"
+    ),
+    path(
+        "search", views.NotebookView.search,
+        name="search"
+    ),
+    re_path(
+        r"get-records/(?P<project>\d+)(?:/(?P<collection>\d+))?", views.NotebookView.get_records,
+        name="get-records"
+    ),
+    re_path(
+        r"get-record-ids/(?P<project>\d+)(?:/(?P<collection>\d+))?",
+        views.NotebookView.get_record_ids, name="get-record-ids"
+    ),
+    path(
+        "move-records", views.NotebookView.move_records, name="move-records",
+    ),
+    path(
+        "get-child-collections/<int:collection>",
+        views_collections.CollectionsView.get_child_collections, name="get-child-collections"
+    ),
+    path(
+        "collection-tree/<int:project>/<int:collection>",
+        views_collections.CollectionsView.get_collection_tree, name="collection-tree"
+    ),
+    path(
+        "collection", views_collections.CollectionsView.as_view(), name="collection",
+    )
+]

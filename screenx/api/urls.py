@@ -6,4 +6,5 @@ register = [
     ('organizations', viewsets.OrganizationViewSet, 'Organization'),
     ('ontologies', viewsets.OntologiesViewSet, 'Ontology'),
     ('attachments', viewsets.AttachmentViewSet, 'Attachment'),
+    ('projects', viewsets.ProjectViewSet, 'Project'),
 ]

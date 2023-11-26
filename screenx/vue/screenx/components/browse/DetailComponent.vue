@@ -9,27 +9,28 @@
             </div>
         </div>
         
-        <!-- <div class="flex grid-gap-025">
-        </div> -->
-        
-        <div class="sx-table">
-            <template v-for="(field, index) in cfg.fields" :key="index">
-                <div class="sx-label">
-                    {{ field.label }}
-                </div>
-                <div class="sx-value">
-                    <div class="ellipsis" style="text-overflow: ellipsis">
-                        {{object[index]}}
+        <q-card class="q-pb-sm">
+            <div class="sx-table">
+                <template v-for="(field, index) in cfg.fields" :key="index">
+                    <div class="sx-row" v-if="field.label">
+                        <div class="sx-label">
+                            {{ field.label }}
+                        </div>
+                        <div class="sx-value">
+                            <div>
+                                {{object[index]}}
+                            </div>
+                        </div>
+                    </div>
+                </template>
+                <div class="sx-row" v-if="object.attachments && object.attachments.length">
+                    <div class="sx-label">Attachments</div>
+                    <div class="sx-value">
+                        <attachment-list :attachments="object.attachments"></attachment-list>
                     </div>
                 </div>
-            </template>
-            <template v-if="object.attachments && object.attachments.length">
-                <div class="sx-label">Attachments</div>
-                <div class="sx-value">
-                    <attachment-list :attachments="object.attachments"></attachment-list>
-                </div>
-            </template>
-        </div>
+            </div>
+        </q-card>
     </div>
 </template>
 
