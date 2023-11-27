@@ -103,7 +103,7 @@
                                         
                                         <template #label>
                                             <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                                            <i class="fas fa-plus fs-15"></i>
+                                            <i class="far fa-file-plus fs-15"></i>
                                             <!-- <span class="q-pl-sm fs-08">Record</span> -->
                                             <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                                         </template>
@@ -283,7 +283,7 @@
     }
 
     @media print {
-        header{
+        html:has(#notebook-content) header{
             display: none;
         }
 

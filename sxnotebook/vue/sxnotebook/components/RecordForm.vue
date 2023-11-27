@@ -32,15 +32,15 @@
         </div>
     </dialog-header>
 
-    <form ref="formEl" class="q-pa-md" style="height: calc(100% - 120px)">
+    <form ref="formEl" class="q-pa-md">
         <q-input 
             outlined dense
             v-bind="fields.label"
             :onUpdate:modelValue="saveConcept"
             class="bg-sx-white q-mt-sm q-mb-md"/>
         
-        <div class="sx-form d-grid grid-md-col-3 grid-gap-1 full-height">
-            <div  style="min-height: 300px; height: calc(100% - 50px)" class="grid-md-col-span-2">
+        <div class="sx-form d-grid grid-md-col-4 grid-gap-1">
+            <div  style="min-height: 400px;" class="grid-md-col-span-3">
                 <q-editor
                     :model-value="fields.text.modelValue" ref="editor"
                     :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
@@ -270,6 +270,14 @@
         </q-dialog>
     </form>
 </template>
+
+<style>
+    .q-editor__toolbar-group {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+</style>
 
 <style scoped>
     .rm-file-button{
