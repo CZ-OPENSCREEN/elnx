@@ -10,8 +10,25 @@
         </q-menu>
     </div>
     
-    <div v-if="record.latest.files.length" class="q-mt-md" style="border-top: solid var(--sx-gray) 1px">
-        <div v-if="imgFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
+
+    <div v-if="record.latest.files.length" class="q-pt-sm q-mt-md notebook-entry-files" style="border-top: solid var(--sx-gray) 1px">
+        <div class="flex grid-gap-025">
+            <q-btn class="fs-08 q-pr-sm" :color="showImageAttachments ? 'sx-dark-blue' : 'primary'" left-label v-if="imgFiles.length" @click="showImageAttachments = !showImageAttachments">
+                <i class="far fa-images q-mr-sm"></i>
+                Images
+                <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ imgFiles.length}}</div>
+                <q-tooltip>Show image attachments</q-tooltip>
+            </q-btn>
+            
+            <q-btn class="fs-08 q-pr-sm" :color="showAttachments ? 'sx-dark-blue' : 'primary'" left-label v-if="otherFiles.length" @click="showAttachments = !showAttachments">
+                <i class="far fa-file-alt q-mr-sm"></i>
+                Other attachments
+                <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ otherFiles.length}}</div>
+                <q-tooltip>Show other attachments</q-tooltip>
+            </q-btn>
+        </div>
+
+        <div v-if="showImageAttachments && imgFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
             <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
                 <div class="flex items-center">
                     <i class="far fa-images q-mr-sm"></i>
@@ -35,7 +52,7 @@
             </div>
         </div>
         
-        <div v-if="otherFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
+        <div v-if="showAttachments && otherFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
             <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray">
                 <i class="far fa-file-alt q-mr-xs"></i>
                 Attachments
@@ -49,18 +66,17 @@
 </template>
 
 <style>
-    #timeline .timeline-record-content{
+    #notebook-entries .timeline-record-content{
         overflow-x: auto;
     }
 
-    #timeline .timeline-record-content img{
+    #notebook-entries .timeline-record-content img{
         max-width: 100% !important;
         height: auto !important;
     }
 
-    #timeline .timeline-record-content *{
+    #notebook-entries .timeline-record-content *{
         max-width: 100% !important;
-        /*overflow-x: auto !important;*/
     }
 
     .gallery-images.small, .other-attachments{
@@ -79,18 +95,13 @@
     }
 </style>
 
-<!-- <style scoped>
-    .entry-buttons{
-        position: absolute;
-        top: 1rem;
-        right: 1rem;
-        opacity: 0.7;
+<style scoped>
+    @media print {
+        .notebook-entry-files{
+            display: none;
+        }
     }
-
-    .entry-buttons:hover{
-        opacity: 1;
-    }
-</style> -->
+</style>
 
 <script>
     import {ref, toRefs, computed} from "vue";
@@ -111,6 +122,9 @@
             ];
 
             let imageThumbnail = ref("small");
+
+            const showImageAttachments = ref(false);
+            const showAttachments = ref(false);
 
             const imgFiles = computed(function(){
                 const res = [];
@@ -164,7 +178,8 @@
 
             return {
                 imgFiles, otherFiles, record, imageThumbnail, imageThumbnails,
-                imgView, me, ml, imgViewButton, enlargeImg, fileMap
+                imgView, me, ml, imgViewButton, enlargeImg, fileMap, showImageAttachments, 
+                showAttachments
             }
         }
     }

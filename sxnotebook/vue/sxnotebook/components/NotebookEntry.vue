@@ -1,11 +1,11 @@
 <template>
-    <div class="relative-position q-px-lg timeline-record q-py-md q-mb-md">
+    <div class="relative-position q-px-lg notebook-entry-right q-py-md q-mb-md">
         <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap">
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
                     
-                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs">
+                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link">
                         <q-menu>
                             <q-list>
                                 <q-item v-close-popup clickable @click="getLink()">
@@ -24,22 +24,17 @@
 
                     <i class="far fa-calendar-alt q-mr-xs"></i>
                     {{new Date(rec.latest.created).toLocaleString()}}
+                    <span class="text-sx-black">by {{rec.latest.user.fullname}}</span>
                     
                 </span>
                 
-                <div class="flex grid-gap-025 items-center">
-                    <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
-                        <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
-                            <i class="far fa-copy q-mr-xs"></i>
-                            {{collectionMap[rec.collection].name}}
-                        </q-chip>
-                        <q-tooltip>Collection</q-tooltip>
-                    </a>
+                <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
                     <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
-                        <i class="far fa-user q-mr-xs"></i>
-                            {{rec.latest.user.fullname}}
+                        <i class="far fa-copy q-mr-xs"></i>
+                        {{collectionMap[rec.collection].name}}
                     </q-chip>
-                </div>
+                    <q-tooltip>Collection</q-tooltip>
+                </a>
             </div>
             
 
@@ -108,11 +103,23 @@
 </template>
 
 <style scoped>
+    @media print {
+        #notebook-entries .notebook-entry-right{
+            width: 100% !important;
+            border: none;
+            box-shadow: none;
+        }
+
+        .entry-buttons, .notebook-link, .notebook-entry-files{
+            display: none;
+        }
+    }
+
     .cursor-grab{
         cursor: grab;
     }
 
-    #timeline .timeline-record{
+    .notebook-entry-right{
         border-top: solid var(--sx-gray) 5px;
         box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
         max-width: calc(100vw - 72px);
@@ -120,7 +127,7 @@
 
     @media (min-width: 768px){
 
-        #timeline .timeline-record{
+        #notebook-entries .notebook-entry-right{
             max-width: calc(100vw - 446px);
         }
     }
