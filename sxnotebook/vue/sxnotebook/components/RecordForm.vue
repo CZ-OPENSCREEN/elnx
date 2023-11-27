@@ -261,11 +261,11 @@
                         ref="miniPaintRef"
                     ></iframe>
                 </q-card-section>
-               <!--  <q-card-actions align="right">
-                    <q-btn color="primary" label="Cancel" @click="draw=false"></q-btn>
-                    <q-btn color="primary" label="Save and insert" @click="saveDrawing(true)"></q-btn>
-                    <q-btn color="primary" label="Save" @click="saveDrawing()"></q-btn>
-                </q-card-actions> -->
+                <q-card-actions align="right">
+                    <q-btn color="primary" label="Cancel" @click="nuDraw=false"></q-btn>
+                    <q-btn color="primary" label="Save and insert" @click="saveImage(true)"></q-btn>
+                    <q-btn color="primary" label="Save" @click="saveImage()"></q-btn>
+                </q-card-actions>
             </q-card>
         </q-dialog>
     </form>
@@ -327,8 +327,8 @@
     import svgEdit from "../composables/svgedit";
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
-    import {Buffer} from 'buffer';
-    import axios from "axios";
+    import miniPaint from "../composables/miniPaint";
+    
     // import ImageEditor from 'tui-image-editor';
     // import 'tui-image-editor/dist/tui-image-editor.min.css';
     // import 'tui-color-picker/dist/tui-color-picker.min.css';
@@ -403,51 +403,19 @@
                 rf.saveConcept();
             }
 
-            const nuDraw = ref(false);
+            // const nuDraw = ref(false);
 
             const miniPaintRef = ref(null);
 
-
-            function editImage(rf){
-                nuDraw.value = true;
-                const w = watch(miniPaintRef, function(val){
-                    w();
-                    if(val){
-                        const mpi = setInterval(async function(){
-                            if(val.contentWindow.FileOpen){
-                                // console.log(rf);
-                                clearInterval(mpi);
-                                // console.log(val.contentWindow.OpenFile);
-                                window.miniPaint = val.contentWindow;
-                                console.log(rf.url);
-
-                                // const res = (
-                                //     await axios.get(
-                                //         await urls("notebook:image-info", [img.id, thumbnail ? 'large' : 'full'])
-                                //     )
-                                // ).data;
-                                const imgData = (await axios.get(
-                                    rf.url,
-                                    {
-                                        responseType: 'arraybuffer'
-                                    }
-                                )).data
-
-                                const imgHref = `data:image/png;base64, ${new Buffer(imgData, 'binary').toString('base64')}`;
-
-                                val.contentWindow.FileOpen.file_open_data_url_handler(imgHref);
-                            }
-                        }, 200)
-                    }
-                });
-            }
+            const {draw: nuDraw, editImage, saveImage} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
+            
 
             return {
                 ...rf, ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor),
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
                 excelType, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert, resizeHide,
-                nuDraw, miniPaintRef, editImage
+                nuDraw, miniPaintRef, editImage, saveImage
             }
             
         },

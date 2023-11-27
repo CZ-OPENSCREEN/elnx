@@ -231,7 +231,11 @@ def save_file(f):
             md5hash=md5,
         )
         rf.save()
-        create_thumbnails(rf)
+        jsd = None
+        if hasattr(f, "json_data"):
+            jsd = f.json_data
+        create_thumbnails(rf, jsd)
+
     return rf
 
 
