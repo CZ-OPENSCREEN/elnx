@@ -277,6 +277,10 @@
         flex-wrap: wrap;
     }
 
+    .q-editor__content{
+        height: 90%;
+    }
+
 </style>
 
 <style scoped>

@@ -93,12 +93,6 @@
                                                     class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
                                                 >
                                             </q-item>
-                    
-                                            <q-item clickable @click="revSort" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
-                                                Reverse record order
-                                                <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
-                                            </q-item>
                                         </q-list>
                                         
                                         <template #label>
@@ -115,6 +109,12 @@
                                         <q-tooltip>Records menu</q-tooltip>
                                         <q-menu id="records-menu" class="fw-500 fs-08">
                                             <q-list>
+                                                <q-item clickable @click="revSort" class="flex items-center">
+                                                    <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
+                                                    Reverse record order
+                                                    <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
+                                                </q-item>
+                                                
                                                 <q-item clickable @click="recMove=true" class="flex items-center">
                                                     <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                     Move records
@@ -128,6 +128,12 @@
                                                     <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
                                                     Toggle record content
                                                     <q-tooltip>Toggle full record X label only</q-tooltip>
+                                                </q-item>
+
+                                                <q-item clickable @click="print()" class="flex items-center">
+                                                    <i class="text-sx-dark-blue fs-12 far fa-print q-mr-sm"></i>
+                                                    Print
+                                                    <q-tooltip>Print notebook</q-tooltip>
                                                 </q-item>
                                             </q-list>
                                         </q-menu>
@@ -199,7 +205,7 @@
                         :key="rec.id"
                     >
                         <div
-                            class="notebook-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -1rem"
+                            class="notebook-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -0.5rem"
                         >
                             <q-checkbox size="xl" 
                                 dense
@@ -221,8 +227,8 @@
                                     Toggle record content
                                 </q-tooltip>
                             </div>
-                            <i class="far fa-dot-circle fs-15 q-pa-xs text-sx-dark-green" v-if="!recMove && !hideBody"></i>
-                            <div class="full-height q-mb-lg notebook-entry-border"></div>
+                            <i class="far fa-file-alt fs-12 q-pa-xs text-sx-dark-gray" v-if="!recMove && !hideBody"></i>
+                            <div class="full-height q-mb-md notebook-entry-border"></div>
                         </div>
                         <notebook-entry
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
@@ -302,6 +308,12 @@
 
         .notebook-entry{
             display: block;
+            padding: 0rem;
+        }
+
+        #notebook-entries{
+            grid-gap: 0rem;
+            margin-top: 0rem;
         }
     }
 
@@ -517,6 +529,10 @@
                 }
             }
 
+            function print(){
+                window.print();
+            }
+
             async function backFromDetail(){
                 const rec = records.value[0];
                 const col = collection.value.id;
@@ -543,7 +559,7 @@
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec,
-                drop, order, revSort, // dragStart, dragOver
+                drop, order, revSort, print // dragStart, dragOver
 
             }
         },

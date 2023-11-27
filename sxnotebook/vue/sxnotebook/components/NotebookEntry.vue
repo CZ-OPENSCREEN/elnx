@@ -24,22 +24,17 @@
 
                     <i class="far fa-calendar-alt q-mr-xs"></i>
                     {{new Date(rec.latest.created).toLocaleString()}}
+                    <span class="text-sx-black">by {{rec.latest.user.fullname}}</span>
                     
                 </span>
                 
-                <div class="flex grid-gap-025 items-center">
-                    <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
-                        <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
-                            <i class="far fa-copy q-mr-xs"></i>
-                            {{collectionMap[rec.collection].name}}
-                        </q-chip>
-                        <q-tooltip>Collection</q-tooltip>
-                    </a>
+                <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
                     <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
-                        <i class="far fa-user q-mr-xs"></i>
-                            {{rec.latest.user.fullname}}
+                        <i class="far fa-copy q-mr-xs"></i>
+                        {{collectionMap[rec.collection].name}}
                     </q-chip>
-                </div>
+                    <q-tooltip>Collection</q-tooltip>
+                </a>
             </div>
             
 
