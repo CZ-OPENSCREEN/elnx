@@ -76,6 +76,7 @@ export default function(recFiles, svgEditor, insertImage, saveConcept){
             const res = (
                 await axios.get(
                     await urls("notebook:image-info", [img.id, thumbnail ? 'large' : 'full'])
+                    // thumbnail ? img.thumbnails.large : img.url,
                 )
             ).data;
             const imgData = (await axios.get(

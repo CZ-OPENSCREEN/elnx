@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from screenx.forms import ModelField
 
-from .models import RecordVersion, Record
+from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
 
 
@@ -23,6 +23,7 @@ class RecordForm(forms.ModelForm):
     def __init__(self, *args, concept=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.concept = concept
+        self.extra_files = set()
         if concept:
             for f in ["label", "text"]:
                 self.fields[f].required = False
@@ -34,12 +35,17 @@ class RecordForm(forms.ModelForm):
         Record.objects.all(), widget=forms.HiddenInput(), required=False
     )
 
+    def get_missing_files(self, obj, files):
+        uuids_text = extract_uuids(obj.text)
+        missing_files = uuids_text - files
+        if missing_files:
+            # raise MissingFile()
+            self.extra_files.update(RecordFile.objects.filter(pk__in=missing_files))
+
     def save(self, project, collection, files, user, concept_version=None):
         obj = self.instance
         concept_record = concept_version.record if concept_version else None
-        uuids_text = extract_uuids(obj.text)
-        if uuids_text - files:
-            raise MissingFile()
+        self.get_missing_files(obj, files)
         obj.user = user
         if self.concept:
             obj.concept = True
@@ -61,9 +67,10 @@ class RecordForm(forms.ModelForm):
 
     def update(self, record, files, user, concept_version=None):
         obj = self.instance
-        uuids_text = extract_uuids(obj.text)
-        if uuids_text - files:
-            raise MissingFile()
+        # uuids_text = extract_uuids(obj.text)
+        # if uuids_text - files:
+        #     raise MissingFile()
+        self.get_missing_files(obj, files)
 
         if not self.concept:  # check for actual changes
             change = False

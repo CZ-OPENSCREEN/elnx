@@ -88,7 +88,9 @@
         <div class="fw-600 fs-12 q-mt-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
-        ><a :href="latestLink">{{ rec.latest.label }}</a>
+        >
+            <span v-if="recMove">{{ rec.latest.label }}</span>
+            <a v-else :href="latestLink">{{ rec.latest.label }}</a>
         </div>
     
         <record-component :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)">

@@ -228,6 +228,10 @@
                         imgFileValue, imgSize=='thumbnail')" v-close-popup
                     />
                     <q-btn
+                        color="primary" label="Edit [NEW - TEST]" @click="editImage(
+                        imgFileValue)" v-close-popup
+                    />
+                    <q-btn
                         color="primary" label="Insert" @click="insertImage(
                         imgFileValue, imgSize=='thumbnail')" v-close-popup
                     />

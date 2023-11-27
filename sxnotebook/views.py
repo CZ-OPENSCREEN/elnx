@@ -1,10 +1,12 @@
 import io
 import json
+import os
 from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 
 from django.http import (
-    Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse
+    Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
+    HttpResponseNotFound
 )
 from django.urls import reverse
 from django.core.exceptions import PermissionDenied
@@ -106,8 +108,10 @@ class NotebookView(ScreenxView):
 
         return ret
 
-    def set_files(self, rv, data):
+    def set_files(self, rv, data, extra):
         files = data.getlist("file")
+        for f in extra:
+            files.append(f.pk)
         rv2f = models.RecordVersion.files.through
         old_files = set(rv2f.objects.filter(
             recordversion=rv
@@ -179,9 +183,14 @@ class NotebookView(ScreenxView):
                         "is not in attachments, that should not happen!"
                     ),
                 })
-            self.set_files(obj, req.POST)
+            self.set_files(obj, req.POST, form.extra_files)
 
-            ret = {"status": True}
+            ret = {
+                "status": True,
+                "extra_files": RecordFileSerializer(
+                    form.extra_files, many=True, include=["thumbnails"]
+                ).data
+            }
             if concept:
                 ret["concept"] = RecordVersionSerialzier(obj, include=RECORD_VERSION_FIELDS).data
             else:
@@ -229,9 +238,14 @@ class NotebookView(ScreenxView):
                     "type": "info",
                 })
 
-            self.set_files(obj, data)
+            self.set_files(obj, data, form.extra_files)
 
-            ret = {"status": True}
+            ret = {
+                "status": True,
+                "extra_files": RecordFileSerializer(
+                    form.extra_files, many=True, include=["thumbnails"]
+                ).data
+            }
             if concept:
                 ret["concept"] = RecordVersionSerialzier(obj, include=RECORD_VERSION_FIELDS).data
             else:
@@ -367,7 +381,10 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def get_file(self, req, fid, type=None):
-        obj = models.RecordFile.objects.get(id=fid)
+        try:
+            obj = models.RecordFile.objects.get(id=fid)
+        except models.RecordFile.DoesNotExist:
+            return HttpResponseNotFound()
         content_type = obj.type
         if type:
             if type == "json":
@@ -387,9 +404,12 @@ class NotebookView(ScreenxView):
     @classmethod
     def image_info(self, req, fid, type="full"):
         obj = models.RecordFile.objects.get(id=fid)
+        f = None
         if type and type != 'full':
-            f = open(f"{obj.file.path}_tn_{type}", "rb")
-        else:
+            tnp = f"{obj.file.path}_tn_{type}"
+            if os.path.exists(tnp):
+                f = open(tnp, "rb")
+        if f is None:
             f = obj.file
         img = ImageOps.exif_transpose(Image.open(f))
         return JsonResponse({
