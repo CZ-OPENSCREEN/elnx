@@ -1,0 +1,39 @@
+from django import forms
+
+from .models import ProjectRole, Project
+from . import forms as sx_forms
+
+
+class ProjectRoleForm(forms.ModelForm):
+    class Meta:
+        model = ProjectRole
+        fields = ("role", "user", "organization", "id")
+        field_classes = {
+            "user": sx_forms.ModelField,
+            "organization": sx_forms.ModelField,
+        }
+
+
+class ProjectForm(forms.ModelForm):
+    class Meta:
+        model = Project
+        fields = (
+            "id", "name", "short_name", "description", "project_parent",
+            "type", "status", "financing_model", "funds"
+        )
+        field_classes = {
+            "funds": sx_forms.ModelMultipleField,
+            "project_parent": sx_forms.ModelField,
+            "type": sx_forms.ModelField,
+            "status": sx_forms.ModelField,
+            "financing_model": sx_forms.ModelField,
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['funds'].required = False
+        self.fields['type'].required = True
+        self.fields['financing_model'].required = True
+        self.fields['status'].required = True
+
+    # id = forms.IntegerField(widget=forms.HiddenInput(), required=False)

@@ -103,7 +103,10 @@ class NotebookView(ScreenxView):
                 p["edited"] = (
                     proj2records[p["pk"]][0]["created"] if p["record_count"] else None
                 )
-
+            ret["permissions"] = {
+                "add": self.request.user.has_perm("screenx.add_project"),
+                "edit": self.request.user.has_perm("screenx.change_project"),
+            }
             ret["projects"] = proj_ser
 
         return ret

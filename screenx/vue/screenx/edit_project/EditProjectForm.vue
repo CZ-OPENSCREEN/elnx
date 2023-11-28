@@ -1,0 +1,219 @@
+<template>
+    <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit">
+        <div class="sx-container q-pa-lg">
+            <div class="sx-top">
+                <div class="sx-title">
+                    <img class="icon" :src="icon" alt="" />
+                    <span v-if="objectId">Edit {{data.name}}</span>
+                    <span v-else>Create project</span>
+                </div>
+                <div class="sx-buttons">
+                    <!-- <q-btn type="a" color="secondary" label="Back" :href="cancelUrl"></q-btn> -->
+                    <q-btn color="secondary" label="Back" @click="$emit('cancel')" ></q-btn>
+                    <q-btn color="primary" label="Save" type="submit" :loading="loading"></q-btn>
+                </div>
+            </div>
+            
+            <div class="sx-form-section ">
+                <div class="d-grid grid-md-col-2 grid-gap-15">
+                    <q-input v-bind="fields.name" class="col"></q-input>
+                    <q-input v-bind="fields.short_name" class="col"></q-input>
+                    <q-input v-bind="fields.description" class="col"></q-input>
+                    <model-autocomplete
+                        v-if="fields.project_parent"
+                        v-bind="fields.project_parent" class="col"
+                        :prefilter="{project_parent__isnull: true}"
+                    ></model-autocomplete>
+                    <model-autocomplete v-if="fields.type" v-bind="fields.type" class="col"></model-autocomplete>
+                    <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
+                    <model-autocomplete v-if="fields.financing_model" v-bind="fields.financing_model" class="col"></model-autocomplete>
+                    <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
+                    <slot name="mainSection"></slot>
+                </div>
+                <div class="q-mt-md">
+                    <attachment-manager model="screenx.Project" :pk="objectId" v-if="objectId" class="q-my-md" />
+                    <q-file
+                        v-else
+                        multiple use-chips label="Attachments" v-model="attachments"
+                        name="attachments"
+                    >
+                        <template #prepend>
+                            <q-icon name="fa fa-paperclip"></q-icon>
+                        </template>
+                    </q-file>
+                </div>
+            </div>
+
+            <div class="sx-top q-mt-sm">
+                <div class="sx-title">
+                    External IDs
+                </div>
+            </div>
+            <div class="sx-form-section">
+                <django-form-set :errors="eErrors" :form="eidForm" :data="eData">
+                    <template #form="{formCfg, data, index}">
+                        <div class="row grid-gap-1 q-mt-md role items-baseline q-pb-md border-bottom full-width">
+                            <!-- <q-btn round flat @click="eData.splice(index, 1);eErrors.splice(index, 1);" icon="fa fa-times"></q-btn> -->
+                            <remove-form
+                                :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
+                                @delete-form="eData.splice(index, 1);eErrors.splice(index, 1);"
+                            ></remove-form>
+                            <div class="d-grid grid-md-col-4 grid-gap-15 col">
+                                <input v-for="idf in eidForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
+                                <q-input v-for="f in ['eid', 'type', 'url']" :key="f" v-bind="formCfg.fieldsCfg[f]" />
+                                <q-input v-bind="{...formCfg.fieldsCfg.note, type: 'textarea'}" autogrow />
+                            </div>
+                        </div>
+                    </template>
+                </django-form-set>
+                <q-btn icon="fa fa-plus" color="accent" @click="addEmptyEid()" class="q-mt-md">
+                    <q-tooltip>Add external ID</q-tooltip>
+                </q-btn>
+            </div>
+
+            <div class="sx-top q-mt-sm">
+                <div class="sx-title">
+                    Roles
+                </div>
+            </div>
+            <div class="sx-form-section">
+                <django-form-set :errors="rErrors" :form="rolesForm" :data="rData">
+                    <template #form="{formCfg, data, index}">
+                        <div class="row grid-gap-1 q-mt-md role items-baseline q-pb-md border-bottom full-width">
+                            <!-- <q-btn flat round @click="rData.splice(index, 1);rErrors.splice(index, 1);" icon="fa fa-times"></q-btn> -->
+                            <remove-form
+                                :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
+                                @delete-form="rData.splice(index, 1);rErrors.splice(index, 1);"
+                            ></remove-form>
+                            <div class="d-grid grid-md-col-3 grid-gap-1 col">
+                                <q-select v-bind='formCfg.fieldsCfg.role' class="col"/>
+                                <!-- <input type="hidden" :name="`${formCfg.prefix}-id`" :value="data.id">
+                                <input type="hidden" :name="`${formCfg.prefix}-experiment`" :value="data.experiment"> -->
+                                <input v-for="idf in rolesForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
+                                <model-autocomplete v-bind='formCfg.fieldsCfg.user'/>
+                                <model-autocomplete v-bind='formCfg.fieldsCfg.organization'/>
+                            </div>
+                        </div>
+                    </template>
+                </django-form-set>
+
+                <q-btn icon="fa fa-plus" color="accent" @click="addEmptyRole()" class="q-mt-md">
+                    <q-tooltip>Add role</q-tooltip>
+                </q-btn>
+
+            </div>
+
+        </div>
+    </form>
+</template>
+
+<style>
+    .border-bottom{
+        border-bottom: solid var(--sx-gray) 1px;
+    }
+
+</style>
+
+<script>
+    import {ref, toRefs, onMounted} from "vue";
+    import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
+    
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import RemoveForm from "@screenx/core/components/forms/RemoveForm";
+    import AttachmentManager from "@screenx/core/components/AttachmentManager";
+    import {editFormSubmit} from "@screenx/core/components/forms/composables";
+    import {urls} from "@screenx/core/utils";
+    import unloadCheck from "@screenx/core/unload";
+
+    export default {
+        components: {
+            DjangoFormSet,
+            RemoveForm,
+            // Draggable,
+            ModelAutocomplete,
+            AttachmentManager
+        },
+        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId"],
+        emits: ["success", "cancel"],
+        setup(props, {emit}) {
+            // const form = ref(document.form);
+            const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit} = toRefs(props);
+
+            const {fieldsCfg, errors, data, fieldType} = frm(form);
+            if (!data.value.funds) {
+                data.value.funds = [];
+            }
+
+            // const eForm = ref(document.eid_form);
+            const {
+                data: eData, errors: eErrors,
+                getData: getEData, getErrors: getEErrors
+            } = formsetValues(eidForm);
+
+            // const rForm = ref(document.roles_form);
+
+            const {
+                data: rData, errors: rErrors,
+                getData: getRData, getErrors: getRErrors
+            } = formsetValues(rolesForm);
+
+            const addEmptyRole = () => {
+                rData.value.push(getRData());
+                rErrors.value.push(getRErrors());
+            };
+
+            const addEmptyEid = () => {
+                eData.value.push(getEData());
+                eErrors.value.push(getEErrors());
+            };
+
+            const funds = ref([]);
+            // const cancelUrl = ref("");
+            // (objectId.value ? urls("projects:detail", [objectId.value]) : urls("projects:browse")).then(url => {
+            //     cancelUrl.value = url;
+            // });
+            const htmlForm = ref(null);
+            const { register, unregister } = unloadCheck();
+            onMounted(()=> {register(htmlForm)});
+
+            const {submit, loading} = editFormSubmit(
+                objectId, htmlForm, urlCreate, urlEdit, null, errors
+            );
+
+            async function formSubmit(evt){
+
+                const res = await submit(evt);
+                if(res.status){
+                    unregister();
+                    emit("success", res.url);
+                    // window.location = res.url;
+                }
+                else{
+                    if(res.roles_form && res.roles_form.errors){
+                        rErrors.value = res.roles_form.errors;
+                    }
+
+                    if(res.eid_form && res.eid_form.errors){
+                        eErrors.value = res.eid_form.errors;
+                    }
+                }
+
+            }
+
+            return {
+                icon: require("/src/assets/img/icons/project_icon_dark.svg"),
+
+                fields: fieldsCfg(), data, errors, fieldType, htmlForm,
+
+                eErrors, eData, addEmptyEid,
+
+                rErrors, rData, addEmptyRole,
+                // cancelUrl,
+                formSubmit,
+                funds, unregister,
+                submit, loading,
+                attachments: ref([]),
+            }
+        },
+    }
+</script>

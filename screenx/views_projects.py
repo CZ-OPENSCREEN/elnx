@@ -1,0 +1,68 @@
+from django.urls import reverse_lazy
+
+from screenx.api.serializers import ProjectSerializer
+
+from .base import Browse
+from .models import Project
+from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
+from .edit import ProjectEdit
+
+
+class ProjectBrowse(Browse):
+    model = Project
+    serializer = ProjectSerializer
+    view_title = "Projects"
+    app_namespace = "projects"
+    actions_links = PROJECT_ACTION_LINKS
+    browse_include = ["roles", "tags", "financing_model", "status"]
+    browse_exclude = ["description"]
+
+    detail_include = [
+        "type", "status", "experiments", "financing_model",
+        "external_ids", "funds", "roles", "children", "attachments"
+    ]
+    add_redirect = True
+    table = True
+    table_fields = [
+        # supervisor_field, collaborator_field,
+        TF["name"], TF["screener"], TF["prostatus"],
+        TF["type"], TF["finmodel"], "created",
+        Browse.tags_field
+    ]
+    # table_fields_exclude = ["description", "short_name"]
+    on_page = 50
+
+    edit_class = ProjectEdit
+
+    filters = {
+        "people": {
+            "name": "people",
+            "label": "Associated user",
+            "type": "select",
+            "model": "screenx.User",
+            "modelAutocomplete": reverse_lazy("model-autocomplete"),
+            "filter": lambda value, **kwargs: Project.objects.filter(
+                projectrole__user_id__in=value,
+            ).values_list(
+                "pk", flat=True
+            ),
+        },
+    }
+
+    @classmethod
+    def get_ids(cls):
+        res = cls.model.objects.filter(
+            project_parent__isnull=True
+        ).values_list("pk", flat=True).order_by("pk")
+        return res
+
+    def get_prefilters(self):
+        pre = [*self.prefilters]
+        if self.request.user:
+            pre.append({
+                "name": "people",
+                "value": {"value": [self.request.user.id]},
+                "label": "My projects",
+                "removable": True,
+            })
+        return pre

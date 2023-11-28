@@ -15,9 +15,14 @@
                                 <a :href="notebookUrl">Lab notebook</a>
                             </div>
 
-                            <div v-if="projects" class="fs-12 fw-500 text-sx-white bg-sx-black rounded-borders q-px-md">
-                                <q-tooltip>Number of projects</q-tooltip>
-                                {{ projects.length }}
+                            <div v-if="projects" class="flex">
+                                <q-btn color="accent" icon="fa fa-plus" class="q-mr-sm" @click="eidtProject()" v-if="permissions.add">
+                                    <q-tooltip>Add new project</q-tooltip>
+                                </q-btn>
+                                <div class="fs-12 fw-500 text-sx-white bg-sx-black rounded-borders q-px-md flex items-center">
+                                    <q-tooltip>Number of projects</q-tooltip>
+                                    {{ projects.length }}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -34,6 +39,9 @@
                                             <a :href="p.notebook_url" class="fs-11 fw-500">
                                                 {{p.name}}
                                             </a>
+                                            <q-btn icon="fa fa-edit" v-if="permissions.edit" flat dense size="sm" class="q-ml-md" @click="eidtProject(p.id)">
+                                                <q-tooltip>Edit experiment</q-tooltip>
+                                            </q-btn>
                                             <div class="flex items-center grid-gap-025 q-mt-xs">
                                                 <q-chip color="sx-green" class="q-ma-none text-sx-white" size="sm">Created: {{ new Date(p.created).toDateString() }}</q-chip>
                                                 <q-chip v-if="p.edited" color="sx-blue" class="q-mx-none text-sx-white" size="sm">
@@ -73,6 +81,15 @@
             </template>
 
             <lab-notebook v-bind="$attrs" v-else></lab-notebook>
+
+            <q-dialog :model-value="projectFormAttrs!==null" @hide="projectFormAttrs=null" full-height full-width>
+                <q-card>
+                    <q-card-section>
+                        <edit-project-form @cancel="projectFormAttrs=null" @success="onSuccess" v-bind="projectFormAttrs"></edit-project-form>
+                    </q-card-section>
+                </q-card>
+            </q-dialog>
+
         </template>
     </screenx-template>
 </template>
@@ -86,13 +103,15 @@
 <script>
     const icon = require("/src/assets/img/icons/project_icon.svg");
     import { ref } from 'vue';
+    import axios from "axios";
     import ScreenxTemplate from "/src/ScreenxTemplate";
     import LabNotebook from "./components/LabNotebook";
     import {urls} from "@screenx/core/utils";
+    import EditProjectForm from "@screenx/core/edit_project/EditProjectForm";
 
     export default {
-        props: ["projects"],
-        components: {LabNotebook, ScreenxTemplate},
+        props: ["projects", "permissions"],
+        components: {LabNotebook, ScreenxTemplate, EditProjectForm},
         inheritAttrs: false,
 
         setup(){
@@ -100,8 +119,38 @@
             urls("notebook:notebook").then((nurl)=>{
                     notebookUrl.value = nurl;
             });
+
+            const projectFormAttrs = ref(null);
+
+            async function eidtProject(id=null){
+                const params = [];
+                if(id){
+                    params.push(id);
+                }
+                const res = (await axios.get(
+                    await urls(`projects:${id ? 'edit' : 'add'}`, params),
+                    {
+                        headers: {
+                            "Accept": "application/json",
+                        }
+                    }
+                )).data;
+
+                if(id === null){
+                    const d = res.rolesForm.data[0];
+                    d.role = "supervisor";
+                    d.user = {value: window.USER.pk};
+                }
+
+                projectFormAttrs.value = res;
+            }
+
+            function onSuccess(){
+                window.location.reload();
+            }
+
             return {
-                icon, notebookUrl
+                icon, notebookUrl, projectFormAttrs, eidtProject, onSuccess
             }
         },
     }
