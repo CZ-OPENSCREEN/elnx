@@ -427,7 +427,7 @@ class NotebookView(ScreenxView):
             proj, coll = dbutils.get_project_collection(req.GET)
             cls.sign_check(user, proj)
             return JsonResponse({
-                "count": cls.get_unsigned(proj, coll).count(),
+                "count": dbutils.get_unsigned(proj, coll).count(),
             })
         elif req.method == "POST":
             proj, coll = dbutils.get_project_collection(req.POST)
@@ -457,13 +457,6 @@ class NotebookView(ScreenxView):
     def sign_check(cls, user, project):
         if not dbutils.is_project_supervisor(user, project):
             raise PermissionDenied()
-
-    @classmethod
-    def get_unsigned(cls, project, collection):
-        return models.RecordVersion.objects.filter(
-            latest=True, concept=False, record__project=project, record__collection=collection,
-            signed_time__isnull=True
-        )
 
     @classmethod
     def preview_xlsx(cls, req, file, sheet=None):
@@ -531,10 +524,13 @@ class NotebookView(ScreenxView):
         if col:
             fltr["collection"] = col
 
-        ids = req.GET.getlist("ids[]")
+        ids = [int(i) for i in req.GET.getlist("ids[]")]
         fltr["pk__in"] = ids
 
-        records = models.Record.objects.filter(**fltr).order_by("-created", "-pk")
+        id2idx = {rid: idx for idx, rid in enumerate(ids)}
+
+        records = list(models.Record.objects.filter(**fltr))
+        records.sort(key=lambda r: id2idx[r.id])
 
         return JsonResponse({
             "results": RecordSerializer(

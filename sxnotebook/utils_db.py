@@ -145,10 +145,15 @@ def search(project, query, collection=None):
 
 
 def get_unsigned(project, collection):
-    return models.RecordVersion.objects.filter(
-        latest=True, concept=False, record__project=project, record__collection=collection,
-        signed_time__isnull=True
-    )
+    fltr = {
+        "latest": True,
+        "concept": False,
+        "record__project": project,
+        "signed_time__isnull": True
+    }
+    if collection:
+        fltr["record__collection"] = collection
+    return models.RecordVersion.objects.filter(**fltr)
 
 
 def sign_records(project, collection, request, recid=None):
