@@ -138,19 +138,19 @@
                             <q-tooltip>Edit drawing</q-tooltip>
                         </q-btn>
                     </template> -->
-                    <q-btn
+                    <!-- <q-btn
                         v-if="rf.type.split('/')[0] == 'image'"
                         icon="fa fa-file-edit" size="sm" flat dense
                         class="view-file-button" @click="annotateImage(rf, true)"
                     >
                         <q-tooltip>Annotate image</q-tooltip>
-                    </q-btn> 
+                    </q-btn>  -->
                     <q-btn
-                        v-if="rf.type.split('/')[0] == 'image'" color="accent"
+                        v-if="rf.type.split('/')[0] == 'image'"
                         icon="fa fa-file-edit" size="sm" flat dense
                         class="view-file-button" @click="editImage(rf, true)"
                     >
-                        <q-tooltip>[NEW - TEST] Edit file</q-tooltip>
+                        <q-tooltip>Edit image</q-tooltip>
                     </q-btn>
                     <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                         <q-tooltip>View file</q-tooltip>
@@ -223,12 +223,12 @@
                 </q-card-section>
                 <q-card-actions align="right">
                     <q-btn color="primary" v-close-popup label="Close" />
-                    <q-btn
+                    <!-- <q-btn
                         color="primary" label="Annotate" @click="annotateImage(
                         imgFileValue, imgSize=='thumbnail')" v-close-popup
-                    />
+                    /> -->
                     <q-btn
-                        color="primary" label="Edit [NEW - TEST]" @click="editImage(
+                        color="primary" label="Edit" @click="editImage(
                         imgFileValue)" v-close-popup
                     />
                     <q-btn
@@ -309,16 +309,16 @@
         max-width: 120px;
     }
 
-    .record-file:hover .file-buttons{
+    /*.record-file:hover .file-buttons{
         visibility: visible;
-    }
+    }*/
 
     .file-buttons{
         position: absolute;
         top: 0;
         right: 0;
         background-color: rgba(0, 0, 0, 0.6);
-        visibility: hidden;
+/*        visibility: hidden;*/
     }
 
     .file-buttons>*{

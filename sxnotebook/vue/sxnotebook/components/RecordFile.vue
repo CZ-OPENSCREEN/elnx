@@ -1,46 +1,42 @@
 <template>
     <div class="wrapper sx-shadow flex justify-center" :style="{height: ftype == 'pdf' ? '100%' : 'fit-content'}" :class="cursorClass">
-        <template v-if="ftype=='img'">
-            <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw"/>
-            <div class="filename ellipsis q-px-sm">
+        <template v-if="!fullscreenOnly">
+            <template v-if="ftype=='img'">
+                <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw"/>
+                <div class="filename ellipsis q-px-sm">
+                    <q-tooltip>{{ name }}</q-tooltip>
+                    {{ name }}
+                </div>
+            </template>
+            
+            
+            <a :href="tnUrl" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
                 <q-tooltip>{{ name }}</q-tooltip>
-                {{ name }}
+                <embed v-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
+                <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
+                <div class="filename ellipsis q-px-sm text-center">
+                    {{name}}
+                </div>
+            </a>
+
+            <div class="opts flex grid-gap-025" v-if="!noOpts">
+                <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url" class="q-px-sm" size="sm">
+                    <q-tooltip>Download file</q-tooltip>
+                </q-btn>
+                <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm">
+                    <q-tooltip>Full screen</q-tooltip>
+                </q-btn>
+                <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
-        
-        
-        <a :href="tnUrl" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
-            <q-tooltip>{{ name }}</q-tooltip>
-            <embed v-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
-            <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
-            <div class="filename ellipsis q-px-sm text-center">
-                {{name}}
-            </div>
-        </a>
-
-        <div class="opts flex grid-gap-025" v-if="!noOpts">
-            <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url" class="q-px-sm" size="sm">
-                <q-tooltip>Download file</q-tooltip>
-            </q-btn>
-            <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm">
-                <q-tooltip>Full screen</q-tooltip>
-            </q-btn>
-            <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true" color="primary" class="q-px-sm" size="sm"></q-btn>
-        </div>
-        <q-dialog v-model="fs" full-width full-height>
+        <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false)">
             <q-card>
                 <dialog-header>View file {{name}}</dialog-header>
-                <q-card-section class="wrapper-card-section">
-                    <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
-                </q-card-section>
-            </q-card>
-        </q-dialog>
-
-        <q-dialog v-model="excelView" full-width full-height>
-            <q-card>
-                <dialog-header>View file {{name}}</dialog-header>
-                <q-card-section>
+                <q-card-section v-if="isExcel" >
                     <excel-view :fileId="id"></excel-view>
+                </q-card-section>
+                <q-card-section class="wrapper-card-section" v-else>
+                    <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -118,12 +114,17 @@
             },
             thumbnail: String,
             thumbnails: Object,
+            fullscreenOnly: {
+                type: Boolean,
+                default: false,
+            }
         },
         name: "RecordFile",
+        emits: ["fullscreen"],
         inheritAttrs: false,
         components: {DialogHeader, ExcelView},
         setup(props){
-            const {type, fullSize, thumbnail, thumbnails, url} = toRefs(props);
+            const {type, fullSize, thumbnail, thumbnails, url, fullscreenOnly} = toRefs(props);
             const type2icon = {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
@@ -181,7 +182,7 @@
                 return url.value;
             });
 
-            const fs = ref(false);
+            const fs = ref(fullscreenOnly.value);
 
             const cursorClass = computed(function(){
                 if(fullSize.value && ftype.value == "img"){
@@ -190,7 +191,7 @@
                 return "";
             });
 
-            const excelView = ref(false);
+            // const excelView = ref(false);
             const isExcel = computed(function(){
                 return type.value == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             });
@@ -200,7 +201,7 @@
             }
 
             return {
-                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel, icon, fullScreen
+                ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, fullScreen
             }
         }
     }

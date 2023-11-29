@@ -48,7 +48,7 @@
             </div>
         
             <div class="gallery-images d-grid items-center grid-gap-1 q-pa-md" :class="imageThumbnail" style="border-top: solid var(--sx-gray) 1px">
-                <record-file :ref="f=>fileMap[f?.id]=f" :thumbnail="imageThumbnail" v-bind="f" :key="f.id" v-for="f in imgFiles"></record-file>
+                <record-file :thumbnail="imageThumbnail" v-bind="f" :key="f.id" v-for="f in imgFiles"></record-file>
             </div>
         </div>
         
@@ -62,6 +62,7 @@
                 <record-file thumbnail="small" v-bind="f" :key="f.id" v-for="f in otherFiles"></record-file>
             </div>
         </div>
+        <record-file fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
     </div>
 </template>
 
@@ -136,6 +137,14 @@
                 return res;
             });
 
+            const imgMap = computed(function(){
+                const res = {};
+                for(const img of imgFiles.value){
+                    res[img.id] = img;
+                }
+                return res;
+            });
+
             const otherFiles = computed(function(){
                 const res = [];
                 for(const f of record.value.latest.files){
@@ -164,22 +173,30 @@
                 }
             }
 
-            const fileMap = ref({});
+            // const fileMap = ref({});
+            const imgFs = ref(null);
 
             function enlargeImg(){
                 const uuids = extractUUIDs(imgView.value.src);
                 if(uuids.size){
                     const uuid = [...uuids][0];
-                    fileMap.value[uuid].fullScreen();
-                    imgView.value = null;
+                    imgFs.value = imgMap.value[uuid];
+                    // fileMap.value[uuid].fullScreen();
+                    // imgView.value = null;
 
+                }
+            }
+
+            function fsClose(val){
+                if(!val){
+                    imgFs.value = null;
                 }
             }
 
             return {
                 imgFiles, otherFiles, record, imageThumbnail, imageThumbnails,
-                imgView, me, ml, imgViewButton, enlargeImg, fileMap, showImageAttachments, 
-                showAttachments
+                imgView, me, ml, imgViewButton, enlargeImg, showImageAttachments, // fileMap,
+                showAttachments, fsClose, imgFs
             }
         }
     }
