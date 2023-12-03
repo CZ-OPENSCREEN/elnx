@@ -1,0 +1,1 @@
+Request for {{booking.resource}} {% if type %}approved{% else %}rejected{% endif %}

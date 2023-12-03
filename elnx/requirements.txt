@@ -1,0 +1,14 @@
+django==3.2.20
+psycopg2-binary
+django_better_admin_arrayfield
+django-rest-framework
+django-webpack-loader===1.1.0
+django-taggit
+pyotp
+six
+pandas
+charset-normalizer
+bitarray
+python-magic
+django_registration
+django_python3_ldap
