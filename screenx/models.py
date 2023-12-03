@@ -20,6 +20,7 @@ from django.urls import reverse
 from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
+from django.apps import apps
 
 try:
     from ontology.utils import get_ontology
@@ -872,7 +873,7 @@ class Project(Timestamps, ModelTracker):
     def api_url(self):
         return reverse(
             "api:Experiment-detail", kwargs={"pk": self.id}
-        ) if self.id is not None else None
+        ) if apps.is_installed('sxassay') and self.id is not None else None
 
     def as_json(self, follow_fk=True, attachments=True):
         res = super().as_json(follow_fk)

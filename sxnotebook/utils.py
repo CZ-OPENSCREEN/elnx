@@ -57,7 +57,7 @@ def create_thumbnails(file, json_data):
                             w,
                             int(img.height * (w / img.width))
                         ),
-                        Image.ANTIALIAS
+                        Image.LANCZOS
                     )
                     tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
     if json_data:
