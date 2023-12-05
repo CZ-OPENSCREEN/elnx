@@ -18,7 +18,7 @@
     import LabNotebook from "./components/LabNotebook";
     import NotebookProjects from "./components/NotebookProjects";
     export default {
-        components: {LabNotebook, NotebookProjects},
+        components: {LabNotebook, NotebookProjects, ScreenxTemplate},
         props: ["projects", "permissions"]
     }
 </script>
