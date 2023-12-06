@@ -64,7 +64,7 @@
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
                             @click="modifyEvent(booking)" clickable :class="{rejected: booking.rejected}"
                         >
-                            <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}}<span class="q-ml-xs" v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -82,7 +82,7 @@
                             :key="`${week[0].date}-${booking.id}`" :class="{rejected: booking.rejected}"
                             @click="modifyEvent(booking)" clickable
                         >
-                            <q-avatar icon="fa fa-star" :class="`text-${accentLike(color) ? 'primary' : 'accent'}`" v-if="mine"></q-avatar>
+                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -124,7 +124,7 @@
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
                                     <q-avatar
-                                        icon="fa fa-star" :class="`text-${accentLike(event.color) ? 'primary' : 'accent'}`"
+                                        icon="fa fa-star" :class="`text-${contrastColor(event.color)}`"
                                         class="q-mr-none" v-if="event.event.user == userId"
                                     />
                                     <slot name="resource" v-bind="resourceSlotScope(event)">
@@ -145,7 +145,7 @@
                                     v-bind="event.attrs" clickable
                                     v-if="event.event.type != 'groupSpan'"
                                 >
-                                    <q-avatar icon="fa fa-star" :class="`text-${accentLike(event.color) ? 'primary' : 'accent'}`" class="q-mr-none" v-if="event.event.user == userId"></q-avatar>
+                                    <q-avatar icon="fa fa-star" :class="`text-${contrastColor(event.color)}`" class="q-mr-none" v-if="event.event.user == userId"></q-avatar>
                                     <slot name="resourceNarrow" v-bind="resourceSlotScope(event)">
                                         {{event.event.username}}: {{event.event.label}} {{durationTooltip(event.event)}}
                                     </slot>
@@ -390,8 +390,22 @@
 
             const accentColor = colors.getPaletteColor('accent');
 
-            function accentLike(color){
-                return contrast(accentColor, colors.getPaletteColor(color)) < 2.3;
+            const contrastCache = new Map();
+            const colorTry = ['primary', 'secondary', 'accent', 'positive', 'negative', 'info', 'warning', 'white'];
+            function contrastColor(color){
+                if(contrastCache.has(color)){
+                    return contrastCache.get(color);
+                }
+                const color2contrast = new Map();
+                const pc = colors.getPaletteColor(color);
+                for(const c of colorTry){
+                    color2contrast.set(c, contrast(pc, colors.getPaletteColor(c)));
+                }
+                const ra = Array.from(color2contrast);
+                ra.sort((a, b)=>b[1] - a[1]);
+                const res = ra[0][0];
+                contrastCache.set(color, res);
+                return res;
             }
 
             async function saveSettings(){
@@ -413,7 +427,7 @@
                 // local
                 formAttrs, modifyEvent,
                 clickTime, calendar, clickDay, monthLabel, // monthOverview,
-                dayResources, resourceSlotScope, accentLike,
+                dayResources, resourceSlotScope, contrastColor,
                 addBooking,// fields, 
                 userId: window.USER?.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,
