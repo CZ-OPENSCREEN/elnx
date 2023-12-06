@@ -56,7 +56,7 @@
                         <div class="sx-value">
                             <span v-for="(eid, index) in object.external_ids" :key="index">
                                 <q-badge color="secondary">{{eid.type}}</q-badge>
-                                {{eid.eid}}
+                                <a :href="eid.url" class="q-ml-sm">{{eid.eid}} <i class="far fa-external-link"></i></a>
                             </span>
                         </div>
                     </div>
@@ -86,7 +86,7 @@
                     <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
                     </q-skeleton>
 
-                    <q-card class="bg-sx-black text-sx-white grid-gap-1 q-py-md q-px-lg" v-else style="border-color: var(--sx-dark-green)">
+                    <q-card class="bg-sx-black text-sx-white grid-gap-1 q-py-md q-px-lg" v-if="summary['all'].experiments > 0" style="border-color: var(--sx-dark-green)">
                         <div class="flex items-end justify-between">
                             <div class="fs-2 flex justify-center fw-600 items-center grid-gap-05">
                                 <q-tooltip>Experiments</q-tooltip>
@@ -181,7 +181,7 @@
             </div>
         <!-- </div> -->
 
-        <div class="sx-object-section q-mt-lg">
+        <div class="sx-object-section q-mt-lg" v-if="summary['all'].experiments > 0">
             <div class="sx-object-title">
                 <div class="left">
                     <img class="icon" :src="expIcon" alt="">

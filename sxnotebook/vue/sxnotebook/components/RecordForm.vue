@@ -50,7 +50,13 @@
                     @drop.native="evt => dropCapture(evt)"
                     @fullscreen="$emit('editorFullscreen', $event)"
                     @paste="handlePaste" @dblclick="resizeCheck"
+                    id="notebook-record-editor"
                 >
+                    <template #twoColumns>
+                        <q-btn flat size="sm" dense icon="fas fa-line-columns" @click="insertTwoColumns">
+                            <q-tooltip>Two column layout</q-tooltip>
+                        </q-btn>
+                    </template>
                     <template #textColor>
                         <q-btn-dropdown flat dense split icon="fad fa-font" @click="setColor()"
                             :style="{
@@ -285,6 +291,11 @@
         height: 90%;
     }
 
+    #notebook-record-editor .multiple-columns-layout > div{
+        border: solid #d2d2d2 1px;
+        padding: 1rem;
+    }
+
 </style>
 
 <style scoped>
@@ -361,7 +372,7 @@
 
             const editorToolbar = [
                 ['left', 'right', 'center', 'justify'],
-                [formatting, fontSize, 'unordered', 'ordered', 'textColor', 'highlightColor'],
+                [formatting, fontSize, 'unordered', 'ordered', 'twoColumns', 'textColor', 'highlightColor'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
                 ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],
