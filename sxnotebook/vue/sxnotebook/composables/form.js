@@ -377,7 +377,12 @@ export default function(
         );
     }
 
+    let _localDrag = false;
+
     function dropCapture(evt){
+        if(_localDrag){
+            return;
+        }
         const img = evt.dataTransfer.getData("img");
         if(img){
             const data = JSON.parse(img);
@@ -386,14 +391,19 @@ export default function(
             insertImage(data, !evt.ctrlKey);
         }
         else{
-            // handlePaste(evt.dataTransfer);
             handleFilesInput(evt.dataTransfer);
             evt.preventDefault();
             evt.stopImmediatePropagation();
         }
     }
 
-    
+    function dragStartCapture(evt){
+        _localDrag = true;
+    }
+
+    function dragEndCapture(evt){
+        _localDrag = false;
+    }    
 
     async function handleFilesInput(dt, evt){
         if(dt.files.length > 5){
@@ -444,7 +454,7 @@ export default function(
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
-        thumbnailDragStart, dropCapture, insertImage,
+        thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns
     }
 }
