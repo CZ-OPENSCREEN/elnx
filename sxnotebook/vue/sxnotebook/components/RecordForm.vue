@@ -195,7 +195,7 @@
             <q-card class="full-height">
                 <dialog-header>Preview of file {{viewFile.name}}</dialog-header>
                 <q-card-section style="height: calc(100% - 50px)">
-                    <excel-view v-if="viewFile.type == excelType" :fileId="viewFile.id"></excel-view>
+                    <excel-view v-if="excelTypes.has(viewFile.type)" :fileId="viewFile.id"></excel-view>
                     <record-file v-else no-opts full-size v-bind="viewFile"></record-file>
                 </q-card-section>
             </q-card>
@@ -245,7 +245,7 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog v-model="draw" full-width full-height>
+        <!-- <q-dialog v-model="draw" full-width full-height>
             <q-card>
                 <dialog-header>Create drawing</dialog-header>
                 <q-card-section style="height: calc(100% - 102px);">
@@ -260,7 +260,7 @@
                     <q-btn color="primary" label="Save" @click="saveDrawing()"></q-btn>
                 </q-card-actions>
             </q-card>
-        </q-dialog>
+        </q-dialog> -->
 
         <q-dialog v-model="nuDraw" full-width full-height>
             <q-card>
@@ -294,6 +294,10 @@
     #notebook-record-editor .multiple-columns-layout > div{
         border: solid #d2d2d2 1px;
         padding: 1rem;
+    }
+
+    #notebook-record-editor .multi-col-table td{
+        border: dashed 1px lightGray ;
     }
 
 </style>
@@ -335,6 +339,7 @@
     .file-buttons>*{
         z-index: 50;
     }
+
 </style>
 
 <script>
@@ -343,7 +348,7 @@
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
-    import svgEdit from "../composables/svgedit";
+    // import svgEdit from "../composables/svgedit";
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
@@ -384,7 +389,10 @@
                 {label: "Thumbnail", value: "thumbnail"},
                 {label: "Full size", value: "full"},
             ]);
-            const excelType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            const excelTypes = new Set([
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "text/csv",
+            ]);
 
             const resizeImg = ref(null);
             const imgWidth = ref(100);
@@ -430,10 +438,11 @@
             
 
             return {
-                ...rf, ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
+                ...rf,
+                // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor),
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
-                excelType, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert, resizeHide,
+                excelTypes, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert, resizeHide,
                 nuDraw, miniPaintRef, editImage, saveImage
             }
             

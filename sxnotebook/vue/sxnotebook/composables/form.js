@@ -187,7 +187,8 @@ export default function(
 
     const type2icon = {
         "application/pdf": "far fa-file-pdf",
-        "text/csv": "far fa-file-excel",
+        "text/csv": "far fa-file-csv",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "far fa-file-excel",
         "image/jpg": "far fa-file-image",
         "image/png": "far fa-file-image",
     }
@@ -303,20 +304,24 @@ export default function(
         clearInterval(interval);
     });
 
-    const viewabeSubtypes = new Set([
-        "pdf", "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    const viewabeCt = new Set([
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "text/csv",
     ]);
+    const vt = new Set(["application", "text"]);
 
     function viewable(f){
         const [type, subtype] = f.type.split("/");
         if(type == 'image'){
             return true;
         }
-        if(type == "application"){
-            return viewabeSubtypes.has(subtype);
+
+        if(viewabeCt.has(f.type)){
+            return true;
         }
         return false;
-        return f.type == "application/pdf" || f.type.split("/")[0] == "image";
+        // return f.type == "application/pdf" || f.type.split("/")[0] == "image";
     }
 
     const viewFile = ref(null);
@@ -346,20 +351,29 @@ export default function(
     }
 
     function insertTwoColumns(){
-        editor.value.runCmd(
+//         editor.value.runCmd(
+//             "insertHTML",
+//             `<div class="multiple-columns-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+//                 <div>
+//                     <div>first column first column first column first column first column first column first column first column first column first column first column first column 
+//                     first column first column first column first column first column first column first column first column first column first column first column first column first column 
+//                     </div>
+//                 </div>
+//                 <div>
+//                     <div>second column second column second column second column second column second column second column second column second column second column second column second column 
+//                     second column second column second column second column second column second column second column second column second column second column second column second column second column </div>
+//                 </div>
+//             </div>
+// &nbsp;`
+//         );
+         editor.value.runCmd(
             "insertHTML",
-            `<div class="multiple-columns-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
-                <div>
-                    <div>first column first column first column first column first column first column first column first column first column first column first column first column 
-                    first column first column first column first column first column first column first column first column first column first column first column first column first column 
-                    </div>
-                </div>
-                <div>
-                    <div>second column second column second column second column second column second column second column second column second column second column second column second column 
-                    second column second column second column second column second column second column second column second column second column second column second column second column second column </div>
-                </div>
-            </div>
-&nbsp;`
+            `<table width="100%" class="multi-col-table">
+                <tr>
+                    <td style="vertical-align:top;width: 50%">&nbsp;</td>
+                    <td style="vertical-align:top;width: 50%">&nbsp;</td>
+                </tr>
+            </table>`
         );
     }
 

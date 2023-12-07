@@ -15,6 +15,10 @@
                 type: Boolean,
                 default: true,
             },
+            fixed: {
+                type: Boolean,
+                default: false,
+            },
             sticky: {
                 type: Boolean,
                 default: true,
@@ -30,6 +34,7 @@
                     return {
                         position: "sticky",
                         top: 0,
+                        left: 0,
                         "z-index": 101,
                     };
                 }
