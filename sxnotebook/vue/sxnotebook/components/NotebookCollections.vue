@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm">
+        <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="nodes && nodes.length">
             <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                 <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                     <i class="far fa-copy"></i>
@@ -133,6 +133,11 @@
                 </template>
             </q-tree>
         </div>
+        <q-btn
+            v-else-if="nodes && nodes.length == 0"
+            label="Add collection" color="accent" class="q-mt-md" icon="fa fa-plus"
+            @click="addCollection"
+        ></q-btn>
     </div>
 </template>
 

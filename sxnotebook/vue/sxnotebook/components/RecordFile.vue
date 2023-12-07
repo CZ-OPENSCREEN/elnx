@@ -26,7 +26,7 @@
                 <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm">
                     <q-tooltip>Full screen</q-tooltip>
                 </q-btn>
-                <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true" color="primary" class="q-px-sm" size="sm"></q-btn>
+                <q-btn v-if="isExcel" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
         <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false)">
@@ -192,8 +192,12 @@
             });
 
             // const excelView = ref(false);
+            const _preview = new Set([
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "text/csv",
+            ])
             const isExcel = computed(function(){
-                return type.value == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                return _preview.has(type.value);
             });
 
             function fullScreen(){

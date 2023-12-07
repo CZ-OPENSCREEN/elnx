@@ -22,7 +22,7 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import preview_xlsx, COLLECTION_FILEDS, RECORD_VERSION_FIELDS
+from .utils import preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
@@ -461,7 +461,11 @@ class NotebookView(ScreenxView):
     @classmethod
     def preview_xlsx(cls, req, file, sheet=None):
         fobj = models.RecordFile.objects.get(pk=file)
-        return JsonResponse(preview_xlsx(fobj, sheet))
+        if fobj.type == "text/csv":
+            res = preview_csv(fobj)
+        else:
+            res = preview_xlsx(fobj, sheet)
+        return JsonResponse(res)
 
     @classmethod
     def search(cls, req):

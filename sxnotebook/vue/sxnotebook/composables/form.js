@@ -123,7 +123,7 @@ export default function(
                 await urls(`notebook:${name}`, params), fd
             )).data;
         }
-        recFiles.value.push(...res.extra_files);
+        recFiles.value.push(...(res.extra_files || []));
         if(concept){
             emit("concept", true, revision.value || false, res.collection || null);
             return res;

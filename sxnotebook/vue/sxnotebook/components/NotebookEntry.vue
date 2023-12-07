@@ -180,11 +180,11 @@
             urls("notebook:record", [],
                 {
                     project: project.value.id,
-                    recid: rec.value.id,
+                    recid: "0000",
                     version: "latest",
                 }
             ).then((lurl)=>{
-                latestLink.value = lurl;
+                latestLink.value = lurl.replace("0000", rec.value.id);
             });
 
             function dragStart(evt, rec){

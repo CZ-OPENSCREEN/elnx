@@ -1,4 +1,5 @@
 from PIL import Image, ImageOps
+from typing import BinaryIO
 import cairosvg
 import openpyxl
 import re
@@ -6,6 +7,8 @@ import io
 import quopri
 import base64
 import html2text
+import csv
+from bs4 import BeautifulSoup
 
 
 # import io
@@ -182,7 +185,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
     return {"rows": data_list, "cols": col_list, "images": images}
 
 
-def preview_xlsx(file, sheet=None):
+def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
     wb = openpyxl.load_workbook(file.file, data_only=True)
     sheets = None
     if sheet is None:
@@ -192,12 +195,84 @@ def preview_xlsx(file, sheet=None):
     data = worksheet_to_data(
         ws, locale="en", default_cell_border="1px solid lightGray"  # , charts=charts  # , fs=fs
     )
+    truncated = False
+    if len(data["rows"]) > 500:
+        data["rows"] = data["rows"][:500]
+        truncated = True
+
     html = render_table(data, lambda x, y: True, lambda x, y: True)
+    if truncated:
+        soup = BeautifulSoup(html, features="lxml")
+        ltr = soup.find_all("tr")[-1]
+        ltr_clone = BeautifulSoup(str(ltr), features="lxml").body.contents[0]
+        span = 0
+        for idx, td in enumerate(ltr_clone.find_all("td")):
+            span_inc = td.attrs.get("colspan") or 1
+            if idx > 0:
+                td.decompose()
+            span += span_inc
+        ftd = ltr_clone.find("td")
+        ftd.attrs["colspan"] = span
+
+        ftd.string = "Table truncated..."
+        ftd["style"] += ";background-color: yellow; font-weight: bold"
+        ltr.parent.append(ltr_clone)
+        html = str(soup)
 
     ret = {"sheet": html}
     if sheets:
         ret["sheets"] = sheets
     return ret
+
+
+def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
+    content = file.file.read().decode("utf-8")
+    sio = io.StringIO(content)
+    sniffer = csv.Sniffer()
+    dialect = sniffer.sniff(sio.getvalue())
+    # file.seek(0)
+    header = sniffer.has_header(sio.read(1024 * 10))
+    sio.seek(0)
+    rows = []
+    thead = ""
+    if header:
+        tds = []
+        reader = csv.DictReader(sio, dialect=dialect)
+        for h in reader.fieldnames:
+            tds.append(f"<td style='font-weight: bold;'>{h}</td>")
+        thead = f"<thead><tr>{''.join(tds)}</tr></thead>"
+
+    else:
+        reader = csv.reader(sio, dialect=dialect)
+
+    def vals(row):
+        if header:
+            for f in reader.fieldnames:
+                yield row[f]
+        else:
+            for r in row:
+                yield r
+
+    for idx, r in enumerate(reader):
+        tds = []
+        for v in vals(r):
+            tds.append(f"""<td
+                style="border: 1px solid lightGray;border-collapse: collapse;"
+            >{v}</td>""")
+
+        rows.append(f"<tr>{''.join(tds)}</tr>")
+        if limit and idx >= limit:
+            rows.append(f"""<tr><td
+                style="border: 1px solid lightGray;border-collapse: collapse;
+                    font-weight: bold;background-color: yellow;"
+                colspan="{len(r)}"
+            >Table truncated...</td><tr>""")
+            break
+
+    table = f"""<table
+        style="border-collapse: collapse" border="0"
+    >{thead}<tbody>{''.join(rows)}</tbody></table>"""
+    return {"sheet": table, "sheets": ["csv"]}
 
 
 uuid_re = re.compile(r"[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}")
