@@ -345,6 +345,24 @@ export default function(
         );
     }
 
+    function insertTwoColumns(){
+        editor.value.runCmd(
+            "insertHTML",
+            `<div class="multiple-columns-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                <div>
+                    <div>first column first column first column first column first column first column first column first column first column first column first column first column 
+                    first column first column first column first column first column first column first column first column first column first column first column first column first column 
+                    </div>
+                </div>
+                <div>
+                    <div>second column second column second column second column second column second column second column second column second column second column second column second column 
+                    second column second column second column second column second column second column second column second column second column second column second column second column second column </div>
+                </div>
+            </div>
+&nbsp;`
+        );
+    }
+
     function dropCapture(evt){
         const img = evt.dataTransfer.getData("img");
         if(img){
@@ -413,6 +431,6 @@ export default function(
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage,
-        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow
+        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns
     }
 }

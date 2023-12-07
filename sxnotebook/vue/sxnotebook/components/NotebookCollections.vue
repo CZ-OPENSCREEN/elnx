@@ -79,7 +79,7 @@
                 :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
                 @lazy-load="getChildren" :selected="collection?.id || null"
                 icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
-                default-expand-all @update:selected="$.emit('selectNode', $event)" :filter="collFilter"
+                :default-expand-all="$q.screen.gt.sm" @update:selected="$.emit('selectNode', $event)" :filter="collFilter"
             >
                 <template #default-header="{node}">
                     <div
