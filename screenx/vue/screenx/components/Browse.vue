@@ -125,7 +125,7 @@
                 </template>
 
                 <template v-slot:[`body-cell-${cfg.table.idCol.name}`]="props">
-                    <q-td :props="props">
+                    <q-td :props="props" style="width: 75px">
                         <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.table.idCol.field])}`">
                             {{props.row[cfg.table.idCol.field]}}
                         </a>
@@ -140,7 +140,7 @@
 
                 <template #body-cell-actions="props">
 
-                    <q-td :props="props">
+                    <q-td :props="props" style="width: 120px">
                         <component
                             :is="ObjectActions" @tag-edit="tagEdit=props.row.pk" @edit="edit"
                             :cfg="cfg" :object="props.row" type="table" :no-expand="!cfg.table.actionsPosition"
@@ -742,7 +742,6 @@
                     if(hasKey(this.filterMap, name)){
                         filter = this.filterMap[key];
                     }
-                    
                     const col = {
                         name, field: name, 
                         label: label ? label : (filter ? filter.label : name),

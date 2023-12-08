@@ -11,7 +11,7 @@
         </div>
         
         
-        <div class="d-grid grid-md-col-3 grid-gap-15">
+        <div class="d-grid grid-md-col-3 grid-gap-1">
             <q-card class="q-pb-sm grid-md-col-span-2">
                 <div id="main-table" class="sx-table">
                     <div class="sx-row">
@@ -82,7 +82,24 @@
                 
                 
             <div>
-                <div class="d-grid grid-gap-15">
+                
+                <div class="d-grid grid-gap-1">
+
+                    <q-btn v-if="object.notebook" color="primary" padding="sm" type="link" class="full-width" square :href="object.notebook.url">
+                        <div class="flex justify-between full-width q-pl-sm">
+                            <div class="flex items-center grid-gap-05">
+                                <i class="far fa-book fs-12 text-sx-light-green"></i>
+                                Notebook
+                                <span class="sx-count fs-08 fw-600 bg-sx-light-black lh-1">
+                                    <i class="far fa-file-alt q-mr-xs"></i>
+                                    {{ object.notebook.records }}
+                                </span>
+                            </div>
+                            <i class="fas fa-chevron-right fs-15"></i>
+                            <q-tooltip>Go to notebook</q-tooltip>
+                        </div>
+                    </q-btn>
+
                     <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
                     </q-skeleton>
 

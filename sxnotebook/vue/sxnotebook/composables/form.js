@@ -351,27 +351,12 @@ export default function(
     }
 
     function insertTwoColumns(){
-//         editor.value.runCmd(
-//             "insertHTML",
-//             `<div class="multiple-columns-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
-//                 <div>
-//                     <div>first column first column first column first column first column first column first column first column first column first column first column first column 
-//                     first column first column first column first column first column first column first column first column first column first column first column first column first column 
-//                     </div>
-//                 </div>
-//                 <div>
-//                     <div>second column second column second column second column second column second column second column second column second column second column second column second column 
-//                     second column second column second column second column second column second column second column second column second column second column second column second column second column </div>
-//                 </div>
-//             </div>
-// &nbsp;`
-//         );
          editor.value.runCmd(
             "insertHTML",
-            `<table width="100%" class="multi-col-table">
+            `<table width="100%" class="multi-col-table" style="width: clamp(100%, 100%, 100%)">
                 <tr>
-                    <td style="vertical-align:top;width: 50%">&nbsp;</td>
-                    <td style="vertical-align:top;width: 50%">&nbsp;</td>
+                    <td style="vertical-align:top; width: 50%; max-width: 50%; padding: 0.5rem">&nbsp;</td>
+                    <td style="vertical-align:top; width: 50%; max-width: 50%; padding: 0.5rem">&nbsp;</td>
                 </tr>
             </table>`
         );

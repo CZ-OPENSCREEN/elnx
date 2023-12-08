@@ -193,6 +193,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             self._prepare_roles()
         if "collections" in self.fields:
             self._prepare_collections()
+        if "notebook" in self.fields:
+            self._prepare_notebook()
 
     type = ProjectTypeSerializer(foreign=True)
     status = ProjectStatusSerializer(foreign=True)
@@ -206,6 +208,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     # )
     experiments = serializers.SerializerMethodField()
     collections = serializers.SerializerMethodField()
+    notebook = serializers.SerializerMethodField()
 
     experiments_summary = serializers.SerializerMethodField()
 
@@ -241,6 +244,13 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             ).data
             self._project2collections = utils.group_by(collections, "project")
 
+    def _prepare_notebook(self):
+        if apps.is_installed("sxnotebook"):
+            from sxnotebook.models import Record
+
+            records = Record.objects.filter(project_id__in=self.instance_ids).values("project_id")
+            self._project2records = {pk: len(rs) for pk, rs in utils.group_by(records, "project_id").items()}
+
     def _prepare_experiments(self):
         res = defaultdict(list)
         if apps.is_installed("sxassay"):
@@ -253,6 +263,12 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
     def get_collections(self, obj):
         return self._project2collections.get(obj.pk) or []
+
+    def get_notebook(self, obj):
+        return {
+            "records": self._project2records.get(obj.pk) or 0,
+            "url": reverse("notebook:project", args=(obj.pk, ))
+        }
 
     def get_experiments(self, obj):
         if apps.is_installed("sxassay"):

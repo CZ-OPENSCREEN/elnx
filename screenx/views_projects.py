@@ -1,4 +1,5 @@
 from django.urls import reverse_lazy
+from django.apps import apps
 
 from screenx.api.serializers import ProjectSerializer
 
@@ -15,17 +16,23 @@ class ProjectBrowse(Browse):
     app_namespace = "projects"
     actions_links = PROJECT_ACTION_LINKS
     browse_include = ["roles", "tags", "financing_model", "status"]
+
+    if apps.is_installed("sxnotebook"):
+        browse_include.append('notebook')
+
     browse_exclude = ["description"]
 
     detail_include = [
         "type", "status", "experiments", "financing_model",
-        "external_ids", "funds", "roles", "children", "attachments"
+        "external_ids", "funds", "roles", "children", "attachments",
+        "notebook"
     ]
     add_redirect = True
     table = True
+
     table_fields = [
-        # supervisor_field, collaborator_field,
-        TF["name"], TF["screener"], TF["prostatus"],
+        TF["name"], TF.get("notebook"), TF["screener"], 
+        # TF["prostatus"],
         TF["type"], TF["finmodel"], "created",
         Browse.tags_field
     ]

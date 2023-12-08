@@ -297,7 +297,7 @@
     }
 
     #notebook-record-editor .multi-col-table td{
-        border: dashed 1px lightGray ;
+        border: dashed 2px gray ;
     }
 
 </style>

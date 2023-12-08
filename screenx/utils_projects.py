@@ -3,17 +3,15 @@ from django.urls import reverse_lazy
 
 TABLE_FIELDS = {
     "name": {
-        "label": "Name",
+        "label": "Project",
         "name": "name",
-        # "component": "screenx/components/browse/LinkField",
-        "component": "LinkField",
+        "component": "ProjectNameField",
         "componentAttrs": {"class": "text-weight-bold"},
     },
 
     "finmodel": {
         "label": "Financing model",
         "name": "financing_model",
-        # "component": "screenx/components/browse/ObjectField",
         "component": "ObjectField",
         "componentAttrs": {},
     },
@@ -21,7 +19,6 @@ TABLE_FIELDS = {
     "fund": {
         "label": "Funds",
         "name": "funds",
-        # "component": "screenx/components/browse/FundField",
         "component": "FundField",
         "componentAttrs": {},
     },
@@ -36,7 +33,6 @@ TABLE_FIELDS = {
     "type": {
         "label": "Type",
         "name": "type",
-        # "component": "screenx/components/browse/ObjectField",
         "component": "ObjectField",
         "componentAttrs": {},
     },
@@ -45,13 +41,20 @@ TABLE_FIELDS = {
         "label": "Users",
         "name": "screeners",
         "component": "UserField",
-        # "componentAttrs": {"roles": ["screener"]}
         "componentAttrs": {"clickAction": "filter"}
     },
 }
 
+if "sxnotebook" in apps.app_configs:
+    TABLE_FIELDS["notebook"] = {
+        "label": "ELN",
+        "name": "notebook",
+        "component": "NotebookField",
+        "componentAttrs": {},
+    }
 
 PROJECT_ACTION_LINKS = []
+
 if "curves" in apps.app_configs:
     PROJECT_ACTION_LINKS.append(
         ("Curves report", reverse_lazy("curves:report"), "fa fa-chart-bar")

@@ -135,7 +135,7 @@
         </div>
         <q-btn
             v-else-if="nodes && nodes.length == 0"
-            label="Add collection" color="accent" class="q-mt-md" icon="fa fa-plus"
+            label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
             @click="addCollection"
         ></q-btn>
     </div>

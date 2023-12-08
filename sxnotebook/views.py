@@ -8,16 +8,19 @@ from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseNotFound
 )
-from django.urls import reverse
+
+from django.urls import reverse, reverse_lazy
 from django.core.exceptions import PermissionDenied
 
-from screenx.base import ScreenxView
+from screenx.base import ScreenxView, Browse
 from screenx.models import Project, ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
 
 from screenx import utils
+from screenx.utils_projects import TABLE_FIELDS as TF
+
 from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
@@ -26,6 +29,67 @@ from .utils import preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
+
+class NotebookBrowse(Browse):
+    model = Project
+    serializer = ProjectSerializer
+    view_title = "Notebooks"
+    app_namespace = "projects"
+    # actions_links = PROJECT_ACTION_LINKS
+    browse_include = ["roles", "tags", "financing_model", "status"]
+    browse_include.append('notebook')
+
+    browse_exclude = ["description"]
+
+    detail_include = [
+        "type", "status", "experiments", "financing_model",
+        "external_ids", "funds", "roles", "children", "attachments",
+        "notebook"
+    ]
+    add_redirect = True
+    table = True
+
+    table_fields = [
+        TF["name"], TF.get("notebook"), TF["screener"], "created",
+        Browse.tags_field
+    ]
+    # table_fields_exclude = ["description", "short_name"]
+    on_page = 50
+
+    # edit_class = ProjectEdit
+
+    filters = {
+        "people": {
+            "name": "people",
+            "label": "Associated user",
+            "type": "select",
+            "model": "screenx.User",
+            "modelAutocomplete": reverse_lazy("model-autocomplete"),
+            "filter": lambda value, **kwargs: Project.objects.filter(
+                projectrole__user_id__in=value,
+            ).values_list(
+                "pk", flat=True
+            ),
+        },
+    }
+
+    @classmethod
+    def get_ids(cls):
+        res = cls.model.objects.filter(
+            project_parent__isnull=True
+        ).values_list("pk", flat=True).order_by("pk")
+        return res
+
+    def get_prefilters(self):
+        pre = [*self.prefilters]
+        if self.request.user:
+            pre.append({
+                "name": "people",
+                "value": {"value": [self.request.user.id]},
+                "label": "My projects",
+                "removable": True,
+            })
+        return pre
 
 class NotebookView(ScreenxView):
 

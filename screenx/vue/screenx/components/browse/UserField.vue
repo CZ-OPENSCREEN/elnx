@@ -1,6 +1,6 @@
 <template>
     <q-td :props="props">
-        <div class="q-my-xs cursor-pointer" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)">
+        <div class="q-my-xs cursor-pointer" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
             <i v-if="p.role == 'supervisor'" class="far fa-user-crown"></i>
             <i v-else-if="p.role == 'screener'" class="far fa-user-cog"></i>
             <i v-else-if="p.role == 'collaborator'" class="far fa-id-card-alt"></i>
