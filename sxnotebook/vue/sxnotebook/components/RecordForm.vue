@@ -48,8 +48,10 @@
                     :toolbar="editorToolbar" :definitions="editorDefinitions"
                     toolbar-toggle-color="accent"
                     @drop.native="evt => dropCapture(evt)"
+                    @dragstart.native="evt => dragStartCapture(evt)"
+                    @dragend.native="evt => dragEndCapture(evt)"
                     @fullscreen="$emit('editorFullscreen', $event)"
-                    @paste="handlePaste" @dblclick="resizeCheck"
+                    @paste="handlePaste" @contextmenu="imgMenuCheck"
                     id="notebook-record-editor"
                 >
                     <template #twoColumns>
@@ -78,17 +80,43 @@
                         </q-btn-dropdown>
                     </template>
                 </q-editor>
-                <q-menu no-parent-event :model-value="resizeImg!==null" @hide="resizeHide" style="z-index: 6001;">
-                    <q-card style="min-width: 400px; overflow: hidden;" >
-                        <dialog-header>Resize image</dialog-header>
+                <q-menu
+                    no-parent-event touch-position @hide="imgMenuHide"
+                    :target="imgMenu || true" :model-true="imgMenu !== null"
+                    style="z-index: 6001;" ref="imgMenuRef"
+                >
+                    <q-toolbar class="bg-secondary text-white shadow-2">
+                        <q-toolbar-title>Image options</q-toolbar-title>
+                    </q-toolbar>
+                    <q-list style="min-width: 400px;">
+                        <q-item-label header>Resize</q-item-label>
+                        <q-item>
+                            <q-item-section>
+                                <q-slider
+                                    label :min="20" :max="200" v-model="imgWidth" :label-value="`${imgWidth} %`"
+                                    @update:model-value="imgResize"
+                                />
+                            </q-item-section>
+                            <q-item-section side>
+                                <q-btn icon="fa fa-undo" flat v-close-popup @click="resizeRevert"></q-btn>
+                            </q-item-section>
+                        </q-item>
+                        <q-item-label header>Wrap text</q-item-label>
+                        <q-item>
+                            <q-item-section>
+                                <q-btn-group flat>
+                                    <q-btn @click="imgWrap('left')" label="Left"></q-btn>
+                                    <q-btn @click="imgWrap('right')" label="Right"></q-btn>
+                                    <q-btn @click="imgWrap()" label="None"></q-btn>
+                                </q-btn-group>
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                    <!-- <q-card style="min-width: 400px; overflow: hidden;" >
+                        <dialog-header>Image options</dialog-header>
                         <q-card-section style="z-index: 102; flex-wrap: nowrap;" class="flex">
-                            <q-slider
-                                label :min="20" :max="200" v-model="imgWidth" :label-value="`${imgWidth} %`"
-                                @update:model-value="imgResize"
-                            />
-                            <q-btn icon="fa fa-undo" flat v-close-popup @click="resizeRevert"></q-btn>
                         </q-card-section>
-                    </q-card>
+                    </q-card> -->
                 </q-menu>
             </div>
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
@@ -394,15 +422,18 @@
                 "text/csv",
             ]);
 
-            const resizeImg = ref(null);
+            const imgMenu = ref(null);
             const imgWidth = ref(100);
-            const resizetarget = ref(null);
-            async function resizeCheck(event){
+            // const resizetarget = ref(null);
+            const imgMenuRef = ref(null);
+            async function imgMenuCheck(event){
                 if(event.target.tagName == "IMG"){
-                    resizetarget.value = event.target;
+                    // resizetarget.value = event.target;
+                    event.preventDefault();
+                    imgMenu.value = event.target;
                     await nextTick();
-                    resizeImg.value = event.target;
-                    const i = resizeImg.value;
+                    imgMenuRef.value.show(event);
+                    const i = imgMenu.value;
                     imgWidth.value = parseInt((i.width / i.naturalWidth) * 100)
                 }
             }
@@ -413,21 +444,25 @@
             )
 
             function imgResize(val){
-                const i = resizeImg.value;
+                const i = imgMenu.value;
 
                 i.style.width = `${(val / 100) * i.naturalWidth}px`;
                 i.style.height = `${(val / 100) * i.naturalHeight}px`;
             }
 
             function resizeRevert(){
-                resizeImg.value.style.width = null;
-                resizeImg.value.style.height = null;
+                imgMenu.value.style.width = null;
+                imgMenu.value.style.height = null;
             }
 
-            function resizeHide(){
+            function imgMenuHide(){
                 rf.fields.text["onUpdate:modelValue"](editor.value.getContentEl().getInnerHTML());
-                resizeImg.value = null;
+                imgMenu.value = null;
                 rf.saveConcept();
+            }
+
+            function imgWrap(side=null){
+                imgMenu.value.style.float = side || "";
             }
 
             // const nuDraw = ref(false);
@@ -442,8 +477,8 @@
                 // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor),
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
-                excelTypes, resizeImg, imgWidth, resizeCheck, imgResize, resizeRevert, resizeHide,
-                nuDraw, miniPaintRef, editImage, saveImage
+                excelTypes, imgMenu, imgWidth, imgMenuCheck, imgResize, resizeRevert, imgMenuHide,
+                nuDraw, miniPaintRef, editImage, saveImage, imgMenuRef, imgWrap
             }
             
         },
