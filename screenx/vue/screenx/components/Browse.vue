@@ -125,7 +125,7 @@
                 </template>
 
                 <template v-slot:[`body-cell-${cfg.table.idCol.name}`]="props">
-                    <q-td :props="props" style="width: 75px">
+                    <q-td :props="props" class="fw-600" style="width: 75px">
                         <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.table.idCol.field])}`">
                             {{props.row[cfg.table.idCol.field]}}
                         </a>

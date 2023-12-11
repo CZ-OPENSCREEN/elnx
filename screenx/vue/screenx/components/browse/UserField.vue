@@ -1,28 +1,30 @@
 <template>
     <q-td :props="props">
-        <div class="q-my-xs cursor-pointer" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
-            <i v-if="p.role == 'supervisor'" class="far fa-user-crown"></i>
-            <i v-else-if="p.role == 'screener'" class="far fa-user-cog"></i>
-            <i v-else-if="p.role == 'collaborator'" class="far fa-id-card-alt"></i>
-
-            <span class="q-ml-sm fw-500">{{p.user.fullname}}</span>
-            <!-- <template v-if="!roles">
-                <span>
-                    <strong>
-                        {{p.role.substr(0, 1).toUpperCase()}}
-                    </strong>
-                    <q-tooltip>{{p.role}}</q-tooltip>
-                </span>
-            </template> -->
-          <q-tooltip>{{ p.role }}</q-tooltip>
-          <q-popup-proxy v-if="clickAction == 'contact'">
-            <q-banner>
-              <span class="row">{{p.user.fullname}}</span>
-              <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
-              <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
-              <span class="row">{{ p.organization.name }}</span>
-            </q-banner>
-          </q-popup-proxy>
+        <div class="flex itemx-center grid-gap-025" style="max-width: 250px;">
+            <q-chip dense class="q-ma-none cursor-pointer fs-07 lh-1" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
+                <i v-if="p.role == 'supervisor'" class="far fa-user-crown"></i>
+                <i v-else-if="p.role == 'screener'" class="far fa-user-cog"></i>
+                <i v-else-if="p.role == 'collaborator'" class="far fa-id-card-alt"></i>
+            
+                <span class="q-ml-xs fw-500">{{p.user.fullname}}</span>
+                <!-- <template v-if="!roles">
+                    <span>
+                        <strong>
+                            {{p.role.substr(0, 1).toUpperCase()}}
+                        </strong>
+                        <q-tooltip>{{p.role}}</q-tooltip>
+                    </span>
+                </template> -->
+              <q-tooltip>{{ p.role }}</q-tooltip>
+              <q-popup-proxy v-if="clickAction == 'contact'">
+                <q-banner>
+                  <span class="row">{{p.user.fullname}}</span>
+                  <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
+                  <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
+                  <span class="row">{{ p.organization.name }}</span>
+                </q-banner>
+              </q-popup-proxy>
+            </q-chip>
         </div>
     </q-td>
 </template>

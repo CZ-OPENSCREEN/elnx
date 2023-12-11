@@ -53,6 +53,13 @@ if "sxnotebook" in apps.app_configs:
         "componentAttrs": {},
     }
 
+    TABLE_FIELDS["notebook_dates"] = {
+        "label": "ELN MODIFIED / SIGNED",
+        "name": "notebook_dates",
+        "component": "NotebookDatesField",
+        "componentAttrs": {},
+    }
+
 PROJECT_ACTION_LINKS = []
 
 if "curves" in apps.app_configs:

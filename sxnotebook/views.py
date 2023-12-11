@@ -33,7 +33,7 @@ from .forms import RecordForm, MissingFile, NoChange
 class NotebookBrowse(Browse):
     model = Project
     serializer = ProjectSerializer
-    view_title = "Notebooks"
+    view_title = "Project notebooks"
     app_namespace = "projects"
     # actions_links = PROJECT_ACTION_LINKS
     browse_include = ["roles", "tags", "financing_model", "status"]
@@ -50,7 +50,7 @@ class NotebookBrowse(Browse):
     table = True
 
     table_fields = [
-        TF["name"], TF.get("notebook"), TF["screener"], "created",
+        TF["name"], TF["notebook"], TF["notebook_dates"], TF["screener"], "created",
         Browse.tags_field
     ]
     # table_fields_exclude = ["description", "short_name"]

@@ -246,10 +246,15 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
     def _prepare_notebook(self):
         if apps.is_installed("sxnotebook"):
-            from sxnotebook.models import Record
+            from sxnotebook.models import RecordVersion
 
-            records = Record.objects.filter(project_id__in=self.instance_ids).values("project_id")
-            self._project2records = {pk: len(rs) for pk, rs in utils.group_by(records, "project_id").items()}
+            records = RecordVersion.objects.filter(
+                record__project_id__in=self.instance_ids, latest=True
+                ).order_by("-created").values(
+                    "record__project_id", "created", "signed_time", "record__collection_id"
+                )
+
+            self._project2records = utils.group_by(records, "record__project_id")
 
     def _prepare_experiments(self):
         res = defaultdict(list)
@@ -265,10 +270,33 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
         return self._project2collections.get(obj.pk) or []
 
     def get_notebook(self, obj):
-        return {
-            "records": self._project2records.get(obj.pk) or 0,
-            "url": reverse("notebook:project", args=(obj.pk, ))
+        res = {
+            "url": reverse("notebook:project", args=(obj.pk, )),
+            "records": 0,
+            "collections": 0,
+            "modified": False,
+            "signed": False,
         }
+        recs = self._project2records.get(obj.pk, False)
+
+        if recs:
+            signed = [x["signed_time"] for x in recs if x["signed_time"] is not None]
+            collections = utils.setify(recs, "record__collection_id")
+
+            if len(signed):
+                signed.sort(reverse=True)
+                signed = signed[0]
+            else:
+                signed = False
+
+            res.update({
+                "records": len(recs),
+                "modified": recs[0]["created"],
+                "signed": signed,
+                "collections": len(collections) 
+            })
+
+        return res
 
     def get_experiments(self, obj):
         if apps.is_installed("sxassay"):
