@@ -127,7 +127,9 @@ class FilterMixin(object):
                         f["data"] = data
                     f["value"] = jsf.get("value", {})
                     res.append(f)
-                except Exception:
+                except Exception as e:
+                    print(e)
+                    raise
                     res.append({})
             return JsonResponse({
                 "filters": res

@@ -201,8 +201,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     # experiments = ExperimentSerializerBase(
     #     many=True, source="experiment_set", read_only=True,
     #     include=(
-    #         "roles", "attachments",
-    #         # "summary",
+    #         # "summary",    #         "roles", "attachments",
+
     #         "stage", "parameters", "type", "detail_url"
     #     )
     # )
@@ -215,11 +215,12 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     def get_experiments_summary(self, obj):
         if apps.is_installed("sxassay"):
             from sxassay.api.serializers import ExperimentSerializerBase
-            return ExperimentSerializerBase(
+            ret = ExperimentSerializerBase(
                 obj.experiment_set.all(),
                 many=True, read_only=True,
                 include=("summary", )
             ).data
+            return ret
         return []
     financing_model = FinancingModelSerializer(foreign=True)
     external_ids = ExternalIDSerializer(many=True, source="externalid_set")
@@ -249,7 +250,9 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             from sxnotebook.models import Record
 
             records = Record.objects.filter(project_id__in=self.instance_ids).values("project_id")
-            self._project2records = {pk: len(rs) for pk, rs in utils.group_by(records, "project_id").items()}
+            self._project2records = {
+                pk: len(rs) for pk, rs in utils.group_by(records, "project_id").items()
+            }
 
     def _prepare_experiments(self):
         res = defaultdict(list)

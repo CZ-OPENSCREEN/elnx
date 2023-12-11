@@ -91,6 +91,7 @@ class NotebookBrowse(Browse):
             })
         return pre
 
+
 class NotebookView(ScreenxView):
 
     title = "Notebook"
