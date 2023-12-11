@@ -25,13 +25,13 @@ class ProjectBrowse(Browse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook"
+        "notebook",
     ]
     add_redirect = True
     table = True
 
     table_fields = [
-        TF["name"], TF.get("notebook"), TF["screener"], 
+        TF["name"], TF.get("notebook"), TF["screener"],
         # TF["prostatus"],
         TF["type"], TF["finmodel"], "created",
         Browse.tags_field

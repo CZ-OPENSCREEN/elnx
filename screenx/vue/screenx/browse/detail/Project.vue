@@ -92,10 +92,10 @@
                                 Notebook
                                 <span class="sx-count fs-08 fw-600 bg-sx-light-black lh-1 flex items-center grid-gap-025">
                                     {{ object.notebook.records }}
-                                    <i class="far fa-file-alt"></i>
+                                    <i class="fs-07 far fa-file-alt"></i>
                                     /
                                     {{ object.notebook.collections }}
-                                    <i class="far fa-copy"></i>
+                                    <i class="fs-07 far fa-copy"></i>
                                 </span>
                             </div>
                             <i class="fas fa-chevron-right fs-15"></i>
@@ -106,7 +106,7 @@
                     <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
                     </q-skeleton>
 
-                    <q-card class="bg-sx-black text-sx-white grid-gap-1 q-py-md q-px-lg" v-if="summary['all'].experiments > 0" style="border-color: var(--sx-dark-green)">
+                    <q-card class="bg-sx-black text-sx-white grid-gap-1 q-py-md q-px-lg" v-else-if="summary['all'].experiments > 0" style="border-color: var(--sx-dark-green)">
                         <div class="flex items-end justify-between">
                             <div class="fs-2 flex justify-center fw-600 items-center grid-gap-05">
                                 <q-tooltip>Experiments</q-tooltip>
@@ -163,7 +163,7 @@
                     <i class="fas fa-tasks q-mr-sm"></i>
                     <div>Progress</div>
                 </div>
-            </div> -->
+            </div>
 
             <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
             </q-skeleton>
@@ -199,9 +199,9 @@
                     </template>
                 </div>
             </div>
-        <!-- </div> -->
+        </div> -->
 
-        <div class="sx-object-section q-mt-lg" v-if="summary['all'].experiments > 0">
+        <div class="sx-object-section q-mt-lg" v-if="summary && summary['all'].experiments > 0">
             <div class="sx-object-title">
                 <div class="left">
                     <img class="icon" :src="expIcon" alt="">
@@ -309,6 +309,7 @@ export default {
                     experiment.summary.sources.forEach(item => sum["all"].sources.add(item));
                     sum["all"].wells += experiment.summary.wells;
                 }
+                console.log(sum);
                 return sum;
             }
             return null;
