@@ -2,7 +2,6 @@ import json
 
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
-from django.contrib.messages import success
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
@@ -113,11 +112,6 @@ class CollectionsView(View):
                 )
             })
         dc, _ = col.delete()
-        # print(res)
-        # success(
-        #     req,
-        #     f"Collection {col.name}{f' and {dc - 1} sub-collection(s)' if dc > 1 else ''} deleted"
-        # )
         return JsonResponse({
             "status": True,
             "deleted": del_ids,

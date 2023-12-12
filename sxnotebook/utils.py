@@ -8,8 +8,10 @@ import quopri
 import base64
 import html2text
 import csv
-from bs4 import BeautifulSoup
 
+from bs4 import BeautifulSoup
+# import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 # import io
 # from collections import defaultdict
@@ -370,6 +372,37 @@ class MHTMLParser(object):
             return quopri.decodestring(body)
         print(f"Unsupported encoding '{encoding}'")
         return body
+
+
+# https://gist.github.com/gmarull/dcc8218385014559c1ca46047457c364
+def tex2svg(formula, fontsize=14, dpi=300):
+    """Render TeX formula to SVG.
+    Args:
+        formula (str): TeX formula.
+        fontsize (int, optional): Font size.
+        dpi (int, optional): DPI.
+    Returns:
+        str: SVG render.
+    """
+    output = io.BytesIO()
+    try:
+        fig = Figure(figsize=(0.01, 0.01))
+        fig.text(0, 0, r'${}$'.format(formula), fontsize=fontsize)
+
+        fig.savefig(output, dpi=dpi, transparent=True, format='svg',
+                    bbox_inches='tight', pad_inches=0.0)
+        # plt.close(fig)
+
+    except ValueError as err:
+        fig = Figure(figsize=(0.01, 0.01))
+        fig.text(0, 0, str(f"ValueError:\n{err}"), fontsize=10)
+
+        fig.savefig(output, dpi=dpi, transparent=True, format='svg',
+                    bbox_inches='tight', pad_inches=0.0)
+
+    output.seek(0)
+    return output.read()
+
 
 
 #  FAILED attempt to render charts

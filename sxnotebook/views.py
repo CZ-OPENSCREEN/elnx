@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import base64
 from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 
@@ -25,7 +26,7 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
 )
 from . import models
-from .utils import preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS
+from .utils import preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
@@ -100,79 +101,82 @@ class NotebookView(ScreenxView):
     def init_data(self):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
-        if "project" in rma:
-            try:
-                proj, collection = dbutils.get_project_collection(rma)
+        # if "project" in rma:
+        try:
+            proj, collection = dbutils.get_project_collection(rma)
 
-                if "recid" in rma:
-                    recid = int(rma["recid"])
-                    ret["record"] = recid
-                    collection = models.Collection.objects.get(record=recid)
-                    if (rma.get("version") or "latest") != "latest":
-                        version_ord = int(rma["version"][1:]) - 1
-                        ret['recordVersion'] = models.RecordVersion.objects.filter(
-                            record_id=recid
-                        ).values_list("pk", flat=True).order_by('created')[version_ord]
-                    else:
-                        ret['recordVersion'] = models.RecordVersion.objects.values_list(
-                            "pk", flat=True
-                        ).get(
-                            latest=True, record_id=recid
-                        )
-
-                ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
-                ret["collectionId"] = collection.pk if collection else None
-                collection.get_ancestors() if collection else None
-                ret["collectionParents"] = CollectionSerializer(
-                    collection.get_ancestors(), many=True,
-                    allowed=COLLECTION_FILEDS
-                ).data if collection else None
-
-                ret["project"] = ProjectSerializer(proj, include=["roles"]).data
-                ret["project"]["signed"] = dbutils.project_signed(proj)
-                ret["project"]["edited"] = dbutils.project_last_rec(proj)
-
-                ret["form"] = ScreenxSerializer(RecordForm()).get_result()
-                ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
-
+            if "recid" in rma:
+                recid = int(rma["recid"])
+                ret["record"] = recid
                 try:
-                    self._get_concept(proj, None)
-                    ret["hasConcept"] = True
-                except models.RecordVersion.DoesNotExist:
-                    ret["hasConcept"] = False
-            except Exception as e:
-                if isinstance(e, Http404):
-                    raise
-                ret["error"] = str(e)
+                    collection = models.Collection.objects.get(record=recid)
+                except models.Collection.DoesNotExist:
+                    pass
+                if (rma.get("version") or "latest") != "latest":
+                    version_ord = int(rma["version"][1:]) - 1
+                    ret['recordVersion'] = models.RecordVersion.objects.filter(
+                        record_id=recid
+                    ).values_list("pk", flat=True).order_by('created')[version_ord]
+                else:
+                    ret['recordVersion'] = models.RecordVersion.objects.values_list(
+                        "pk", flat=True
+                    ).get(
+                        latest=True, record_id=recid
+                    )
 
-        else:
-            roles = ProjectRole.Roles
-            projs = Project.objects.filter(
-                projectrole__user=self.request.user,
-                projectrole__role__in=[roles.supervisor, roles.screener],
+            ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
+            ret["collectionId"] = collection.pk if collection else None
+            collection.get_ancestors() if collection else None
+            ret["collectionParents"] = CollectionSerializer(
+                collection.get_ancestors(), many=True,
+                allowed=COLLECTION_FILEDS
+            ).data if collection else None
 
-            ).distinct()
+            ret["project"] = ProjectSerializer(proj, include=["roles"]).data
+            ret["project"]["signed"] = dbutils.project_signed(proj)
+            ret["project"]["edited"] = dbutils.project_last_rec(proj)
 
-            proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
+            ret["form"] = ScreenxSerializer(RecordForm()).get_result()
+            ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
 
-            proj2records = utils.group_by(
-                models.RecordVersion.objects.filter(
-                    record__project__in=projs, concept=False, latest=True
-                ).values("record__project_id", "created").order_by("-created"),
-                "record__project_id"
-            )
+            try:
+                self._get_concept(proj, None)
+                ret["hasConcept"] = True
+            except models.RecordVersion.DoesNotExist:
+                ret["hasConcept"] = False
+        except Exception as e:
+            if isinstance(e, Http404):
+                raise
+            ret["error"] = str(e)
 
-            for p in proj_ser:
-                p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
-                p["record_count"] = len(proj2records.get(p["pk"], []))
-                p["edited"] = (
-                    proj2records[p["pk"]][0]["created"] if p["record_count"] else None
-                )
-            ret["permissions"] = {
-                "add": self.request.user.has_perm("screenx.add_project"),
-                "edit": self.request.user.has_perm("screenx.change_project"),
-            }
-            ret["projects"] = proj_ser
+        # else:
+        #     roles = ProjectRole.Roles
+        #     projs = Project.objects.filter(
+        #         projectrole__user=self.request.user,
+        #         projectrole__role__in=[roles.supervisor, roles.screener],
+
+        #     ).distinct()
+
+        #     proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
+
+        #     proj2records = utils.group_by(
+        #         models.RecordVersion.objects.filter(
+        #             record__project__in=projs, concept=False, latest=True
+        #         ).values("record__project_id", "created").order_by("-created"),
+        #         "record__project_id"
+        #     )
+
+        #     for p in proj_ser:
+        #         p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
+        #         p["record_count"] = len(proj2records.get(p["pk"], []))
+        #         p["edited"] = (
+        #             proj2records[p["pk"]][0]["created"] if p["record_count"] else None
+        #         )
+        #     ret["permissions"] = {
+        #         "add": self.request.user.has_perm("screenx.add_project"),
+        #         "edit": self.request.user.has_perm("screenx.change_project"),
+        #     }
+        #     ret["projects"] = proj_ser
 
         return ret
 
@@ -439,8 +443,7 @@ class NotebookView(ScreenxView):
                     concept=True, user=req.user, **lookup
                 ), include=RECORD_VERSION_FIELDS
             ).data
-        except Exception as e:
-            print(e)
+        except Exception:
             pass
 
         return JsonResponse({
@@ -623,3 +626,9 @@ class NotebookView(ScreenxView):
         return JsonResponse({
             "status": True,
         })
+
+    @classmethod
+    def tex(cls, req, tex):
+        ret = HttpResponse(tex2svg(base64.b64decode(tex).decode('utf-8')))
+        ret["Content-Type"] = "image/svg+xml"
+        return ret
