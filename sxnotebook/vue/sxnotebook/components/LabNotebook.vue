@@ -546,7 +546,7 @@
 
             async function backFromDetail(){
                 const rec = records.value[0];
-                const col = collection.value.id;
+                const col = collection.value?.id || null ;
                 const rec_id = lrec.value;
                 recIds.value = [];
                 await nextTick();

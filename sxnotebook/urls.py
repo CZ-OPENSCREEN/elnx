@@ -88,5 +88,8 @@ urlpatterns = [
     ),
     path(
         "collection", views_collections.CollectionsView.as_view(), name="collection",
+    ),
+    path(
+        "render-tex/<str:tex>", views.NotebookView.tex, name="render-tex",
     )
 ]

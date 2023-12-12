@@ -47,6 +47,16 @@ export default function(recFiles, editor){
     });
 
     const fileInsertDialog = ref(false);
+
+    const texIcon = require("../assets/img/Antu_TeX_logo.svg");
+    const texEdit = ref(false);
+    function insertTex(src){
+        const e = editor.value;
+        e.caret.restore()
+        e.runCmd("insertHTML", `<img src='${src}'>`);
+        e.focus();
+        texEdit.value = false;
+    }
     
     const editorDefinitions = {
         // 'fullscreen': {icon: "fa fa-expand"},
@@ -58,6 +68,13 @@ export default function(recFiles, editor){
                 return imgFiles.value.length == 0;
             }
         },
+        'insertTex': {
+            icon: `img:${texIcon}`,
+            tip: "insert TeX formatted fomrula",
+            handler(){
+                texEdit.value = true;
+            }
+        }
         // 'editDrawing': {
         //     icon: "fa fa-file-edit",
         //     tip: "Edit drawing",
@@ -90,6 +107,6 @@ export default function(recFiles, editor){
 
 
     return  {
-        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight
+        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex
     }
 }

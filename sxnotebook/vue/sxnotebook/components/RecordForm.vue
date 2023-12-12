@@ -306,6 +306,14 @@
                 </q-card-actions>
             </q-card>
         </q-dialog>
+
+        <q-dialog v-model="texEdit">
+            <tex-edit style="min-width: 800px; min-height: 300px;" @insert-tex="insertTex">
+                <template #header>
+                    <dialog-header>TeX Editor</dialog-header>
+                </template>
+            </tex-edit>
+        </q-dialog>
     </form>
 </template>
 
@@ -376,6 +384,7 @@
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
+    import TexEdit from "./TexEdit";
     // import svgEdit from "../composables/svgedit";
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
@@ -390,7 +399,7 @@
     export default {
         props: ["form", "project", "collection", "revision", "concept", "defaults"],
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
-        components: {RecordFile, DialogHeader, ExcelView},
+        components: {RecordFile, DialogHeader, ExcelView, TexEdit},
         inheritAttrs: false,
         setup(props, {emit}){
             const {
@@ -408,7 +417,7 @@
                 [formatting, fontSize, 'unordered', 'ordered', 'twoColumns', 'textColor', 'highlightColor'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
-                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage'],
+                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage', 'insertTex'],
             ]
 
 
