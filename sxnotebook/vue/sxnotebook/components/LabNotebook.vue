@@ -199,7 +199,7 @@
                     </q-card>
                 </q-dialog>
             
-                <div id="notebook-entries" color="sx-dark-green" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
+                <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
                         :key="rec.id"
@@ -238,6 +238,17 @@
                             @sign="recSign"
                         />
                     </div>
+                </div>
+                <div v-else class="flex items-center justify-between q-mt-sm q-pa-sm q-pl-md fs-1 text-sx-light-black bg-sx-light-gray" style="border: solid 1px var(--sx-gray);">
+                    <div>
+                        <i class="fas fa-info-circle q-mr-sm"></i>
+                        There are no records here
+                    </div>
+                    <q-btn @click="checkConcept()" 
+                        color="sx-dark-green" unelevated dense 
+                        size="sm" padding="sm" icon="fal fa-file-plus" 
+                        label="Add record" class="q-ml-md fs-08">
+                    </q-btn>
                 </div>
             </div>
         </div>
