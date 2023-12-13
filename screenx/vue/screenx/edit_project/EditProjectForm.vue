@@ -39,6 +39,7 @@
                     <model-autocomplete v-if="fields.financing_model" v-bind="fields.financing_model" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
                     <q-select v-if="fields.access" v-bind="fields.access"></q-select>
+                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups"></model-autocomplete>
                     <slot name="mainSection"></slot>
                 </div>
                 <div class="q-mt-md">

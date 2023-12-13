@@ -48,9 +48,9 @@ urlpatterns = [
         "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
         kwargs={"type": "json"}
     ),
-    path(
-        "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
-    ),
+    # path(
+    #     "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
+    # ),
     path(
         "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),

@@ -19,10 +19,11 @@ class ProjectForm(forms.ModelForm):
         model = Project
         fields = (
             "id", "name", "short_name", "description", "project_parent",
-            "type", "status", "financing_model", "funds"
+            "type", "status", "financing_model", "funds", "user_groups",
         )
         field_classes = {
             "funds": sx_forms.ModelMultipleField,
+            "user_groups": sx_forms.ModelMultipleField,
             "project_parent": sx_forms.ModelField,
             "type": sx_forms.ModelField,
             "status": sx_forms.ModelField,
@@ -33,7 +34,8 @@ class ProjectForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for f, r in [
             ("funds", False), ("type", True),
-            ("financing_model", True), ("status", True)
+            ("financing_model", True), ("status", True),
+            ("user_groups", True)
         ]:
             if f in self.fields:
                 self.fields[f].required = r

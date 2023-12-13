@@ -11,9 +11,12 @@ from django.db.models import Q
 from django.utils import timezone
 from django.contrib.messages import success, warning
 from django.core.files import File
+from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
 # from mptt.utils import drilldown_tree_for_node
+
+from screenx.models import UserToGroup
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser
@@ -36,10 +39,39 @@ def get_project_collection(kwargs):
         raise Http404
 
 
-def is_project_supervisor(user, project):
-    return models.ProjectRole.objects.filter(
-        project=project, role=models.ProjectRole.Roles.supervisor, user=user
-    ).count() > 0
+def project_permissions(user, project):
+    contributor = False
+    supervisor = UserToGroup.objects.filter(
+        usergroup__in=project.user_groups.all(),
+        admin=True, user=user
+    ).count()
+    roles = models.ProjectRole.Roles
+    for role in models.ProjectRole.objects.filter(
+        project=project, user=user
+    ).values_list("role", flat=True):
+        rv = roles(role)
+        if rv is roles.supervisor:
+            supervisor = True
+        elif rv is roles.screener:
+            contributor = True
+    return contributor or supervisor, supervisor
+
+
+def perm_check(user, project, ptype="contributor"):
+    if not project_permissions(user, project)[1 if ptype == "supervisor" else 0]:
+        raise PermissionDenied()
+
+
+# def is_project_supervisor(user, project):
+#     return models.ProjectRole.objects.filter(
+#         project=project, role=models.ProjectRole.Roles.supervisor, user=user
+#     ).count() > 0
+
+
+# def is_contributor(user, project):
+#     return models.ProjectRole.objects.filter(
+#         project=project, role=models.ProjectRole.Roles.screener, user=user
+#     ).count() > 0
 
 
 def clean_files(ids):

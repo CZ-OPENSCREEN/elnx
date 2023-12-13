@@ -54,7 +54,7 @@ class RecordManager(models.Manager):
 
 class Record(ScreenxModel):
 
-    objects = RecordManager()
+    # objects = RecordManager()
 
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     collection = models.ForeignKey(Collection, null=True, on_delete=models.PROTECT)

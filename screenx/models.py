@@ -195,8 +195,17 @@ class UserManager(auth_models.UserManager):
 class UserGroup(ScreenxModel):
 
     name = models.CharField(max_length=128)
-    short_name = models.CharField(max_length=64)
-    description = models.TextField()
+    short_name = models.CharField(max_length=64, blank=True)
+    description = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class UserToGroup(ScreenxModel):
+    user = models.ForeignKey("User", on_delete=models.CASCADE)
+    usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
+    admin = models.BooleanField(default=False)
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
@@ -240,7 +249,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
         verbose_name="Two-factor verification method",
     )
 
-    user_groups = models.ManyToManyField(UserGroup)
+    user_groups = models.ManyToManyField(UserGroup, through=UserToGroup)
 
     @property
     def fullname(self):
@@ -797,7 +806,20 @@ class ProjectManager(models.Manager):
         user = get_current_user()
         res = super().get_queryset()
         if not user.is_anonymous and not user.has_perm("sxassay.view_all_projects"):
-            res = res.filter(projectrole__user_id__in=[user])
+            utgs = user.usertogroup_set.all()
+            user_groups = [utg.usergroup for utg in utgs]
+            admin_groups = [utg.usergroup for utg in utgs if utg.admin]
+            res = res.filter(
+                models.Q(access="public")
+                | (
+                    models.Q(projectrole__user_id__in=[user])
+                    | models.Q(user_groups__in=admin_groups)
+                )
+                | models.Q(
+                    access="internal",
+                    user_groups__in=user_groups
+                )
+            ).distinct()
         return res
 
 

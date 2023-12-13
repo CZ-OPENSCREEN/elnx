@@ -72,7 +72,7 @@
                     </q-menu>
                 </q-btn>
 
-                <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)">
+                <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)" v-if="contributor">
                     <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
                     <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                 </q-btn>
@@ -163,6 +163,7 @@
             collection: Object,
             collectionMap: Object,
             supervisor: Boolean,
+            contributor: Boolean,
             viewOnly: {
                 type: Boolean,
                 default: false,

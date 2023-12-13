@@ -5,7 +5,7 @@
             <notebook-collections
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                 :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
-                id="left-wrapper" :supervisor="supervisor" @dropCollection="drop"
+                id="left-wrapper" :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
             />
             <div class="grid-md-col-span-4">
                 
@@ -81,7 +81,7 @@
                                     </q-btn>
                                     <q-btn-dropdown
                                         @click="checkConcept()" split :disable-dropdown="newRecConcept"
-                                        color="sx-dark-green" class="fw-600"
+                                        color="sx-dark-green" class="fw-600" v-if="contributor"
                                     >  
                                         <q-list>
                                             <q-item clickable class="relative-position">
@@ -115,7 +115,7 @@
                                                     <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                                 </q-item>
                                                 
-                                                <q-item clickable @click="recMove=true" class="flex items-center">
+                                                <q-item clickable @click="recMove=true" class="flex items-center" v-if="contributor">
                                                     <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                     Move records
                                                 </q-item>
@@ -233,7 +233,7 @@
                         <notebook-entry
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
                             :show-body="showBody" v-model:collection="collection"
-                            :collection-map="collections?.collectionMap" :supervisor="supervisor"
+                            :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
                             @sign="recSign"
                         />
@@ -244,7 +244,7 @@
                         <i class="fas fa-info-circle q-mr-sm"></i>
                         There are no records here
                     </div>
-                    <q-btn @click="checkConcept()" 
+                    <q-btn @click="checkConcept()"  v-if="contributor"
                         color="sx-dark-green" unelevated dense 
                         size="sm" padding="sm" icon="fal fa-file-plus" 
                         label="Add record" class="q-ml-md fs-08">
@@ -254,7 +254,7 @@
         </div>
         
 
-        <q-page-sticky id="notebook-buttons" style="z-index: 20;" :offset="[18, 18]">
+        <q-page-sticky id="notebook-buttons" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
             <q-page-scroller :scroll-offset="150" :offset="[64, 0]">
                 <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
             </q-page-scroller>
@@ -397,7 +397,7 @@
             NotebookEntry
         },
         props: [
-            "project", "collectionId", "collectionCount", // "collections",
+            "project", "collectionId", "collectionCount", "contributor",
             "form", "supervisor", "hasConcept", "record", "recordVersion",
         ],
         setup(props){

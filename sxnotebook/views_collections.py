@@ -42,6 +42,7 @@ class CollectionsView(View):
 
     def post(self, req):
         proj, coll = dbutils.get_project_collection(req.POST)
+        dbutils.perm_check(req.user, proj)
         name = req.POST.get("name")
         if models.Collection.objects.filter(
             project=proj, parent=coll, name__iexact=name
@@ -63,6 +64,7 @@ class CollectionsView(View):
     def patch(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
+        dbutils.perm_check(req.user, proj)
         pid = data.get("target")
         new_parent = models.Collection.objects.get(pk=pid) if pid else None
         # col.parent_id = data.get("target") or None
@@ -79,6 +81,7 @@ class CollectionsView(View):
     def put(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
+        dbutils.perm_check(req.user, proj)
         try:
             name = data.get("name")
             if name:
@@ -99,6 +102,7 @@ class CollectionsView(View):
     def delete(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
+        dbutils.perm_check(req.user, proj)
         cols = col.get_descendants()
         del_ids = [c.pk for c in [col, *cols]]
         q = models.Record.objects.filter(collection_id__in=del_ids)
