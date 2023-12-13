@@ -2,17 +2,53 @@
   <q-layout view="hHh lpR fFf">
 
     <q-header elevated class="bg-primary text-white">
-      <q-toolbar>
-        <q-toolbar-title>
-          <!-- <q-avatar>
-            <img src="https://cdn.quasar.dev/logo-v2/svg/logo-mono-white.svg">
-          </q-avatar> -->
-          <q-btn type="a" href="/" flat>
-            ELNX
-          </q-btn>
-        </q-toolbar-title>
+      <q-toolbar class="justify-between">
+        <div class="flex text-weight-bold">
+            <q-toolbar-title>
+              <q-btn type="a" href="/" flat>
+                <img height="32" src="./assets/img/elnx-logo-light.svg" id="elnx-logo"/>
+              </q-btn>
+            </q-toolbar-title>
+
+            <q-btn-group flat class="nav-buttons" v-if="$q.screen.gt.md && user">
+                <template
+                    :key="n.name" v-for="n in navs"
+                >                
+                        <!-- v-bind="n.events" -->
+                        <!-- @mouseenter="closeMenu(n)" -->
+                        <!-- :class="{'active': nav==n.name}" -->
+                    <q-btn
+                        class="nav-button q-px-md"
+                        flat type="a" :href="n.href"
+                        :style="n.style"
+                        style="font-size: 0.8rem;"
+                    >
+                        <q-icon class="q-mr-sm fs-11" color="sx-green" :name="n.icon"></q-icon>
+                        <span class="nav-label">
+                            {{n.label}}
+                        </span>
+                        <!-- <div v-if="nav==n.name" class="absolute-bottom active-indicator"></div> -->
+                    </q-btn>
+                </template>
+            </q-btn-group>
+        </div>
+
         <div>
             <template v-if="user">
+                <q-btn
+                    flat icon="far fa-book" type="a" href="navNotebook.href"
+                    class="{'nav-menu-active': navNotebook.active}"
+                >   
+                    <q-tooltip>Notebook</q-tooltip>
+                </q-btn>
+
+                <q-btn
+                    flat icon="far fa-calendar-alt" type="a" href="navBooking.href"
+                    class="{'nav-menu-active': navBooking.active}"
+                >   
+                    <q-tooltip>Booking</q-tooltip>
+                </q-btn>
+
                 <q-btn type="a" :href="urls.profile || ''" icon="fa fa-user" flat>
                     <q-tooltip>Edit profile</q-tooltip>
                 </q-btn>
@@ -20,8 +56,8 @@
                     <q-tooltip>Log out</q-tooltip>
                 </q-btn>
             </template>
-            <q-btn type="a" :href="urls.login || ''" icon="fa fa-sign-in" flat v-else>
-                <q-tooltip>Log in</q-tooltip>
+            <q-btn type="a" :href="urls.login || ''" icon="far fa-user" flat v-else>
+                <q-tooltip>Login</q-tooltip>
             </q-btn>
         </div>
       </q-toolbar>
@@ -66,6 +102,29 @@
         </q-btn>
     </q-page-container>
 
+
+    <q-footer elevated class="q-px-sm q-pt-sm q-pb-xs flex items-center justify-center bg-primary text-white fw-500 fs-08 grid-gap-15" :reveal="true">
+        <a href="https://img.cas.cz/en" target="_blank">
+            <img height="24" style="filter: brightness(0) invert(1);" src="./assets/img/img-logo.png" id=""/>
+        </a>
+        <a href="https://openscreen.cz" target="_blank">
+            <img height="32" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
+        </a>
+        <div><i class="far fa-copyright q-mr-xs"></i>2023 ELNX</div>
+        <a href="https://elnx-docs.chembio.cz" class="text-white">
+            <i class="far fa-file-alt"></i>
+            Docs
+        </a>
+
+        <a href="/logout" v-if="user" class="text-sx-white">
+            <i class="far fa-sign-out"></i>
+            Logout
+        </a>
+        <a href="/login" class="text-sx-white" v-else>
+            <i class="far fa-user"></i>
+            Login
+        </a>
+    </q-footer>
   </q-layout>
 </template>
 
@@ -100,6 +159,11 @@
         setup(props, {slots}){
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);
+            const navs = ref([
+                {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS'},
+                {'name': 'booking', 'href': '/booking', 'icon': 'far fa-calendar-alt', 'label': 'booking'},
+                {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation'},
+            ]);
             
             function resizeLd(evt){
                 let nv = evt.position.left;
@@ -117,7 +181,7 @@
                 }
             })
             return {
-                user, urls: _urls, ldOpen, ldWidth, resizeLd
+                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs
             }
         }
     }
