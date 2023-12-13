@@ -1,0 +1,65 @@
+<template>
+    <div>
+        <form ref="formEl" @submit="submit" action="" method="POST" novalidate class="sx-form q-my-lg">
+            <div class="d-grid grid-gap-15 sx-form-section form">
+                <component
+                    v-for="f in editForm.field_list" :key="f" dense
+                    :is="fieldType(f)" v-bind="fields[f]"
+                ></component>
+                <attachment-manager :model="form.model" :pk="objectId" class="q-mt-md" v-if="objectId"></attachment-manager>
+            </div>
+            <div class="flex justify-end">
+                <q-btn size="lg" type="submit" label="submit" color="primary" class="q-mt-lg" :loading="loading"></q-btn>
+            </div>
+        </form>
+    </div>
+</template>
+
+<style scoped>
+    .form{
+        border-top: solid gray 1px;
+    }
+</style>
+
+<script>
+    import {ref, toRefs} from "vue";
+    import {QCheckbox, QInput, QSelect} from "quasar";
+    import {form} from "@maddogcz/djangoforms"
+
+    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
+    // import StructureInput from "@screenx/core/components/forms/StructureInput";
+    import ConcInput from "@screenx/core/components/forms/ConcInput";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import AttachmentManager from "@screenx/core/components/AttachmentManager";
+    import TagWidget from "@screenx/core/components/forms/TagWidget";
+    import {editFormSubmit} from "@screenx/core/components/forms/composables";
+
+
+    export default {
+        props: {
+            form: Object,
+            urlEdit:String,
+            urlCreate: String,
+            objectId: Number,
+            noSuccess: {
+                type: Boolean,
+                default: false,
+            }
+        },
+        emits: ["success"],
+        components: {
+            DateTimeInput, ModelAutocomplete, AttachmentManager, // StructureInput,
+            QCheckbox, QInput, QSelect, ConcInput, TagWidget
+        },
+        setup(props, {emit}){
+            const {form: editForm, objectId, urlCreate, urlEdit, noSuccess} = toRefs(props);
+            const {data, errors, getErrors, fieldType, fieldsCfg} = form(editForm);
+            const formEl = ref(null);
+            const {submit, loading} = editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess);
+            return {
+                formEl, submit,
+                data, errors, getErrors, editForm, fieldType, fields: fieldsCfg(), loading
+            }
+        },
+    }
+</script>
