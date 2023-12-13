@@ -24,3 +24,5 @@ pnpm-debug.log*
 
 src/screenx
 src/sxbooking
+
+webpack-stats.json

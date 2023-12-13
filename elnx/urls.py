@@ -1,19 +1,23 @@
 from django.urls import path, include
 from django.contrib import admin
+from django.views.generic.base import RedirectView
+
 from django_utils.urls import path as ppath
 
 from screenx import urls_base, views_projects
+# from sxnotebook import views as ntb_views
 from sxnotebook import urls as notebook_urls
 
-from .views import DeviceBookingView, TapLogin, TapProfile, logout_view
+from .views import DeviceBookingView, TapLogin, TapProfile, logout_view, ElnxProjectBrowse
 
 urlpatterns = [
-    ppath("", include(notebook_urls)),
+    path("", RedirectView.as_view(url="/projects")),
+    ppath("notebook/", include(notebook_urls)),
     path("", include(urls_base.urlpatterns)),
     ppath(
         "projects/",
         include(
-            (views_projects.ProjectBrowse.urls(), views_projects.ProjectBrowse.app_namespace)
+            (ElnxProjectBrowse.urls(), ElnxProjectBrowse.app_namespace)
         )
     ),
     path("admin", admin.site.urls),

@@ -10,6 +10,7 @@ from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurity
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm
 from sxbooking.models import BOOKING_TYPES
+from sxnotebook.views import NotebookBrowse
 
 from .forms import DeviceBookingForm, get_permissions
 from .models import DeviceBooking, Device
@@ -146,3 +147,21 @@ class DeviceBookingView(BookingViewBase):
             }
             for pk, name in Device.objects.all().values_list("pk", "name")
         ]
+
+
+class ElnxProjectForm(NotebookBrowse.edit_class.form):
+
+    class Meta(NotebookBrowse.edit_class.form.Meta):
+        fields = (
+            "id", "name", "short_name", "description",
+            "status", "access",
+        )
+
+
+class ElnxProjectEdit(NotebookBrowse.edit_class):
+    form = ElnxProjectForm
+
+
+class ElnxProjectBrowse(NotebookBrowse):
+
+    edit_class = ElnxProjectEdit
