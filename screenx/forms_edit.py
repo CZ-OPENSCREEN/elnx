@@ -7,7 +7,7 @@ from . import forms as sx_forms
 class ProjectRoleForm(forms.ModelForm):
     class Meta:
         model = ProjectRole
-        fields = ("role", "user", "organization", "id")
+        fields = ("role", "user", "id")
         field_classes = {
             "user": sx_forms.ModelField,
             "organization": sx_forms.ModelField,
@@ -31,9 +31,15 @@ class ProjectForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['funds'].required = False
-        self.fields['type'].required = True
-        self.fields['financing_model'].required = True
-        self.fields['status'].required = True
+        for f, r in [
+            ("funds", False), ("type", True),
+            ("financing_model", True), ("status", True)
+        ]:
+            if f in self.fields:
+                self.fields[f].required = r
+            # self.fields['funds'].required = False
+            # self.fields['type'].required = True
+            # self.fields['financing_model'].required = True
+            # self.fields['status'].required = True
 
     # id = forms.IntegerField(widget=forms.HiddenInput(), required=False)

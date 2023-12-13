@@ -14,7 +14,8 @@ from django.urls import reverse, reverse_lazy
 from django.core.exceptions import PermissionDenied
 
 from screenx.base import ScreenxView, Browse
-from screenx.models import Project, ProjectRole
+from screenx.views_projects import ProjectBrowse
+# from screenx.models import Project, ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
@@ -31,11 +32,11 @@ from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
 
-class NotebookBrowse(Browse):
-    model = Project
+class NotebookBrowse(ProjectBrowse):
+    # model = Project
     serializer = ProjectSerializer
     view_title = "Project notebooks"
-    app_namespace = "projects"
+    # app_namespace = "projects"
     # actions_links = PROJECT_ACTION_LINKS
     browse_include = ["roles", "tags", "financing_model", "status"]
     browse_include.append('notebook')
@@ -59,38 +60,38 @@ class NotebookBrowse(Browse):
 
     # edit_class = ProjectEdit
 
-    filters = {
-        "people": {
-            "name": "people",
-            "label": "Associated user",
-            "type": "select",
-            "model": "screenx.User",
-            "modelAutocomplete": reverse_lazy("model-autocomplete"),
-            "filter": lambda value, **kwargs: Project.objects.filter(
-                projectrole__user_id__in=value,
-            ).values_list(
-                "pk", flat=True
-            ),
-        },
-    }
+    # filters = {
+    #     "people": {
+    #         "name": "people",
+    #         "label": "Associated user",
+    #         "type": "select",
+    #         "model": "screenx.User",
+    #         "modelAutocomplete": reverse_lazy("model-autocomplete"),
+    #         "filter": lambda value, **kwargs: Project.objects.filter(
+    #             projectrole__user_id__in=value,
+    #         ).values_list(
+    #             "pk", flat=True
+    #         ),
+    #     },
+    # }
 
-    @classmethod
-    def get_ids(cls):
-        res = cls.model.objects.filter(
-            project_parent__isnull=True
-        ).values_list("pk", flat=True).order_by("pk")
-        return res
+    # @classmethod
+    # def get_ids(cls):
+    #     res = cls.model.objects.filter(
+    #         project_parent__isnull=True
+    #     ).values_list("pk", flat=True).order_by("pk")
+    #     return res
 
-    def get_prefilters(self):
-        pre = [*self.prefilters]
-        if self.request.user:
-            pre.append({
-                "name": "people",
-                "value": {"value": [self.request.user.id]},
-                "label": "My projects",
-                "removable": True,
-            })
-        return pre
+    # def get_prefilters(self):
+    #     pre = [*self.prefilters]
+    #     if self.request.user:
+    #         pre.append({
+    #             "name": "people",
+    #             "value": {"value": [self.request.user.id]},
+    #             "label": "My projects",
+    #             "removable": True,
+    #         })
+    #     return pre
 
 
 class NotebookView(ScreenxView):

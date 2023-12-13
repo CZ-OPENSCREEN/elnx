@@ -38,6 +38,7 @@
                     <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.financing_model" v-bind="fields.financing_model" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
+                    <q-select v-if="fields.access" v-bind="fields.access"></q-select>
                     <slot name="mainSection"></slot>
                 </div>
                 <div class="q-mt-md">
@@ -101,13 +102,13 @@
                                     :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
                                     @delete-form="rData.splice(index, 1);rErrors.splice(index, 1);"
                                 ></remove-form>
-                                <div class="d-grid grid-md-col-3 grid-gap-1 col">
+                                <div class="d-grid grid-md-col-2 grid-gap-1 col">
                                     <q-select v-bind='formCfg.fieldsCfg.role' class="col"/>
                                     <!-- <input type="hidden" :name="`${formCfg.prefix}-id`" :value="data.id">
                                     <input type="hidden" :name="`${formCfg.prefix}-experiment`" :value="data.experiment"> -->
                                     <input v-for="idf in rolesForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
                                     <model-autocomplete v-bind='formCfg.fieldsCfg.user'/>
-                                    <model-autocomplete v-bind='formCfg.fieldsCfg.organization'/>
+                                    <!-- <model-autocomplete v-bind='formCfg.fieldsCfg.organization'/> -->
                                 </div>
                             </div>
                         </template>

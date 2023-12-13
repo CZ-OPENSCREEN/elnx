@@ -192,6 +192,13 @@ class UserManager(auth_models.UserManager):
         return self.get(username=username)
 
 
+class UserGroup(ScreenxModel):
+
+    name = models.CharField(max_length=128)
+    short_name = models.CharField(max_length=64)
+    description = models.TextField()
+
+
 class User(ScreenxModel, auth_models.AbstractUser):
 
     objects = UserManager()
@@ -232,6 +239,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
         default=TwofaMethods.email,
         verbose_name="Two-factor verification method",
     )
+
+    user_groups = models.ManyToManyField(UserGroup)
 
     @property
     def fullname(self):
@@ -363,7 +372,7 @@ class Role(models.Model):
 
     role = models.CharField(max_length=255, choices=Roles.choices)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True)
 
     def as_json(self, follow_fk=True):
         res = {"pk": self.pk}
@@ -857,6 +866,18 @@ class Project(Timestamps, ModelTracker):
         null=True,
         verbose_name="Financing model"
     )
+
+    class AccessChoices(models.TextChoices):
+        public = "public", "Public"
+        screener = "internal", "Internal"
+        collaborator = "private", "Private"
+
+    access = models.CharField(
+        verbose_name="Project access", choices=AccessChoices.choices,
+        default=AccessChoices.public, max_length=64
+    )
+
+    user_groups = models.ManyToManyField(UserGroup)
 
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
 
