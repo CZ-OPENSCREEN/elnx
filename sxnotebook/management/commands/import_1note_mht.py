@@ -62,7 +62,8 @@ class Command(BaseCommand):
         # )
 
         parser.add_argument(
-            "-t", "--timezone", default=None, help="Which timezone to use to parse dates",
+            "-t", "--timezone", default="Europe/Prague",
+            help="Which timezone to use to parse dates",
             dest="tz"
         )
 
