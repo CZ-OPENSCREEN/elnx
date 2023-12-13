@@ -99,7 +99,6 @@
                 :filters="filterList"
             />
         </q-card>
-
             <q-table
                 v-if="table"
                 class="q-pa-sm"
