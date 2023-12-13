@@ -154,7 +154,7 @@ class ElnxProjectForm(NotebookBrowse.edit_class.form):
     class Meta(NotebookBrowse.edit_class.form.Meta):
         fields = (
             "id", "name", "short_name", "description",
-            "status", "access",
+            "status", "access", "user_groups"
         )
 
 
