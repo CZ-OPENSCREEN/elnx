@@ -1,10 +1,10 @@
 <template>
     <q-td :props="props">
-        <q-btn color="primary" size="sm" dense  type="link" :href="props.row.notebook.url" style="min-width: 50px" class="q-pa-xs q-pr-sm">
-            <div class="flex itemx-center grid-gap-05">
-                <i class="far fa-book fs-1" :class="props.row.notebook.records > 0 ? 'text-sx-green' : 'text-sx-gray'"></i>
+        <q-btn color="primary" size="sm" dense  type="link" :href="props.row.notebook.url" style="min-width: 100px" class="q-pa-xs q-pr-sm">
+            <div class="flex items-center justify-between full-width grid-gap-05 no-wrap">
+                <i class="fas fa-book-open fs-1" :class="props.row.notebook.records > 0 ? 'text-sx-green' : 'text-sx-gray'"></i>
 
-                <span class="fw-600 fs-08 flex grid-gap-025 items-center lh-1 no-wrap">
+                <span class="fw-600 fs-08 flex grid-gap-025 items-center no-wrap">
                     {{ props.row.notebook.records }}
                     <i class="fs-07 far fa-file-alt"></i>
                     /
