@@ -28,18 +28,18 @@
                 <div class="d-grid grid-md-col-2 grid-gap-15">
                     <q-input v-bind="fields.name" class="col"></q-input>
                     <q-input v-bind="fields.short_name" class="col"></q-input>
-                    <q-input v-bind="fields.description" class="col"></q-input>
                     <model-autocomplete
                         v-if="fields.project_parent"
                         v-bind="fields.project_parent" class="col"
                         :prefilter="{project_parent__isnull: true}"
                     ></model-autocomplete>
                     <model-autocomplete v-if="fields.type" v-bind="fields.type" class="col"></model-autocomplete>
-                    <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.financing_model" v-bind="fields.financing_model" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
                     <q-select v-if="fields.access" v-bind="fields.access"></q-select>
+                    <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups"></model-autocomplete>
+                    <q-input v-bind="fields.description" class="grid-md-col-span-2"></q-input>
                     <slot name="mainSection"></slot>
                 </div>
                 <div class="q-mt-md">
@@ -53,36 +53,6 @@
                             <q-icon name="fa fa-paperclip"></q-icon>
                         </template>
                     </q-file>
-                </div>
-            </div>
-
-            <div class="q-mt-lg">
-                <div class="sx-top q-mt-sm">
-                    <div class="sx-title">
-                        <i class="icon far fa-external-link"></i>
-                        External IDs
-                    </div>
-                </div>
-                <div class="sx-form-section">
-                    <django-form-set :errors="eErrors" :form="eidForm" :data="eData">
-                        <template #form="{formCfg, data, index}">
-                            <div class="row grid-gap-1 q-mt-md role items-baseline q-pb-md border-bottom full-width">
-                                <!-- <q-btn round flat @click="eData.splice(index, 1);eErrors.splice(index, 1);" icon="fa fa-times"></q-btn> -->
-                                <remove-form
-                                    :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
-                                    @delete-form="eData.splice(index, 1);eErrors.splice(index, 1);"
-                                ></remove-form>
-                                <div class="d-grid grid-md-col-4 grid-gap-15 col">
-                                    <input v-for="idf in eidForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
-                                    <q-input v-for="f in ['eid', 'type', 'url']" :key="f" v-bind="formCfg.fieldsCfg[f]" />
-                                    <q-input v-bind="{...formCfg.fieldsCfg.note, type: 'textarea'}" autogrow />
-                                </div>
-                            </div>
-                        </template>
-                    </django-form-set>
-                    <q-btn icon="fa fa-plus" color="accent" @click="addEmptyEid()" class="q-mt-md">
-                        <q-tooltip>Add external ID</q-tooltip>
-                    </q-btn>
                 </div>
             </div>
 
@@ -119,6 +89,36 @@
                         <q-tooltip>Add role</q-tooltip>
                     </q-btn>
                 
+                </div>
+            </div>
+
+            <div class="q-mt-lg">
+                <div class="sx-top q-mt-sm">
+                    <div class="sx-title">
+                        <i class="icon far fa-external-link"></i>
+                        External IDs
+                    </div>
+                </div>
+                <div class="sx-form-section">
+                    <django-form-set :errors="eErrors" :form="eidForm" :data="eData">
+                        <template #form="{formCfg, data, index}">
+                            <div class="row grid-gap-1 q-mt-md role items-baseline q-pb-md border-bottom full-width">
+                                <!-- <q-btn round flat @click="eData.splice(index, 1);eErrors.splice(index, 1);" icon="fa fa-times"></q-btn> -->
+                                <remove-form
+                                    :data="data" :prefix="formCfg.prefix" :index="index" v-model="data.DELETE"
+                                    @delete-form="eData.splice(index, 1);eErrors.splice(index, 1);"
+                                ></remove-form>
+                                <div class="d-grid grid-md-col-4 grid-gap-15 col">
+                                    <input v-for="idf in eidForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
+                                    <q-input v-for="f in ['eid', 'type', 'url']" :key="f" v-bind="formCfg.fieldsCfg[f]" />
+                                    <q-input v-bind="{...formCfg.fieldsCfg.note, type: 'textarea'}" autogrow />
+                                </div>
+                            </div>
+                        </template>
+                    </django-form-set>
+                    <q-btn icon="fa fa-plus" color="accent" @click="addEmptyEid()" class="q-mt-md">
+                        <q-tooltip>Add external ID</q-tooltip>
+                    </q-btn>
                 </div>
             </div>
 

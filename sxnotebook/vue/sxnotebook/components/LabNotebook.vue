@@ -300,7 +300,7 @@
     }
 
     @media print {
-        html:has(#notebook-content) header{
+        html:has(#notebook-content) header, html:has(#notebook-content) .q-footer{
             display: none;
         }
 
