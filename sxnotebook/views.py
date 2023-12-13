@@ -15,7 +15,7 @@ from django.core.exceptions import PermissionDenied
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-# from screenx.models import Project, ProjectRole
+from screenx.models import Project  # , ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
