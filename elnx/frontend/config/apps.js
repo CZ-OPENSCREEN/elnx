@@ -5,4 +5,5 @@ export default {
     headerform: import("/src/HeaderForm"),
     browse: import("/src/BrowseApp"),
     edit: import("/src/EditObjectApp"),
+    detail: import("/src/DetailApp"),
 }
