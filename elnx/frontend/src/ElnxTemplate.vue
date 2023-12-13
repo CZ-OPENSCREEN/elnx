@@ -27,23 +27,86 @@
       </q-toolbar>
     </q-header>
 
+    <q-drawer
+      v-model="ldOpen"
+      bordered
+      class="bg-grey-2 relative-position"
+      :width="ldWidth"
+      :overlay="$q.screen.lt.lg"
+      behavior="desktop"
+      style="padding-bottom: 5rem;"
+    >
+        <div id="leftDrawerResize"
+            v-touch-pan.horizontal.prevent.mouse="resizeLd"
+        ></div>
+        <slot name="left">
+        </slot>
+    </q-drawer>
+
     <q-page-container>
         <q-page class='relative-position'>
             <slot name="page"></slot>
         </q-page>
+
+        <q-btn
+            v-if="$slots.left"
+            class="ld-fab"
+            :class="{'opacity-05': ldOpen}"
+            direction="right"
+            :color="ldOpen ? 'sx-black' : 'sx-dark-green'"
+            icon="fa fa-sliders-h"
+            @click="ldOpen = !ldOpen"
+        >
+            <q-tooltip v-if="ldOpen">
+                Hide filters
+            </q-tooltip>
+            <q-tooltip v-else>
+                Show filters
+            </q-tooltip>
+        </q-btn>
     </q-page-container>
 
   </q-layout>
 </template>
 
+<style>
+    #leftDrawerResize{
+        right: -4px;
+        position: fixed;
+        width: 8px;
+        height: 100%;
+        z-index: 1000;
+        cursor: ew-resize;
+    }
+
+    .ld-fab{
+        font-size: 1.5rem;
+        position: fixed;
+        left: 1.5rem;
+        bottom: 1.5rem;
+        z-index: 3001;
+        transition: opacity .5s;
+    }
+</style>
+
 <script>
     import {ref} from "vue";
+    import {Screen} from "quasar";
 
     import '@screenx/core/assets/css/screenx.css';
     import {urls} from "@screenx/core/utils";
 
     export default {
-        setup(){
+        setup(props, {slots}){
+            const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
+            const ldWidth = ref(400);
+            
+            function resizeLd(evt){
+                let nv = evt.position.left;
+                nv = Math.max(Math.min(nv, 600), 200)
+                ldWidth.value = nv;
+            }
+
             const user = ref(window.USER);
             const _urls = ref({});
             urls(["login", "logout", "profile"]).then(([li, lo, p])=>{
@@ -54,7 +117,7 @@
                 }
             })
             return {
-                user, urls: _urls
+                user, urls: _urls, ldOpen, ldWidth, resizeLd
             }
         }
     }

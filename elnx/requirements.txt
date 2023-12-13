@@ -4,6 +4,8 @@ django_better_admin_arrayfield
 django-rest-framework
 django-webpack-loader===1.1.0
 django-taggit
+django-mptt
+pillow
 pyotp
 six
 pandas
@@ -12,3 +14,12 @@ bitarray
 python-magic
 django_registration
 django_python3_ldap
+diff_match_patch
+cairosvg
+openpyxl
+html2text
+BeautifulSoup4
+matplotlib
+xlsx2html
+django-filter
+Owlready2==0.18

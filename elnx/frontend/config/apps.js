@@ -3,4 +3,6 @@ export default {
     notebook: import("/src/App"),
     profile: import("/src/ProfileApp"),
     headerform: import("/src/HeaderForm"),
+    browse: import("/src/BrowseApp"),
+    edit: import("/src/EditObjectApp"),
 }

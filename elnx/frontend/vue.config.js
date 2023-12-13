@@ -17,14 +17,20 @@ module.exports = defineConfig({
 
     outputDir: '../static/vue/',
 
-    // configureWebpack: {
-    //     plugins: [
-    //         new webpack.ProvidePlugin({
-    //             $: 'jquery',
-    //             jQuery: 'jquery',
-    //         })
-    //     ]
-    // },
+    configureWebpack: {
+        plugins: [
+            new webpack.ProvidePlugin({
+                $: 'jquery',
+                jQuery: 'jquery',
+            }),
+            new webpack.ProvidePlugin({
+                Konva: 'konva',
+            }),
+            new webpack.ProvidePlugin({
+                SmilesDrawer: 'smiles-drawer',
+            }),
+        ]
+    },
 
     chainWebpack: config => {
 

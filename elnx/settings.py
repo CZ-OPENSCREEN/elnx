@@ -57,9 +57,9 @@ INSTALLED_APPS = [
     # 'sxactivity.apps.SxactivityConfig',
     # 'proxidrugs',
     # 'sxbooking.apps.SxbookingConfig',  # TEMP
-    # 'ontology',
-    # 'rest_framework',
-    # 'django_filters',
+    'ontology',
+    'rest_framework',
+    'django_filters',
     # 'ontodemo',
     # 'screenx_migrate',
     'ModelTracker',
@@ -141,20 +141,20 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# REST_FRAMEWORK = {
-#     # Use Django's standard `django.contrib.auth` permissions,
-#     # or allow read-only access for unauthenticated users.
-#     'DEFAULT_RENDERER_CLASSES': [
-#         'api.renderers.ScreenxJSONRenderer',
-#         'rest_framework.renderers.BrowsableAPIRenderer'
-#     ],
-#     # 'DEFAULT_PERMISSION_CLASSES': [
-#     #     'rest_framework.permissions.IsAuthenticated',
-#     # ],
-#     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
-#     'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
-#     'PAGE_SIZE': 100,
-# }
+REST_FRAMEWORK = {
+    # Use Django's standard `django.contrib.auth` permissions,
+    # or allow read-only access for unauthenticated users.
+    'DEFAULT_RENDERER_CLASSES': [
+        'api.renderers.ScreenxJSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer'
+    ],
+    # 'DEFAULT_PERMISSION_CLASSES': [
+    #     'rest_framework.permissions.IsAuthenticated',
+    # ],
+    'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
+    'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
+    'PAGE_SIZE': 100,
+}
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 
@@ -184,6 +184,8 @@ LOGIN_URL = "/login"
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
+DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024**2
+
 WEBPACK_LOADER = {
     'DEFAULT': {
         'CACHE': not DEBUG,
@@ -203,14 +205,14 @@ WEBPACK_LOADER = {
 SCREENX_IMPORT = []
 
 HTML_HEAD = [
-    {
-        "tag": "link", "href": "proxidrugs/favicon/proxidrugs-32x32.png",
-        "attrs": {"rel": "icon", "type": "image/png", "sizes": "32x32"}
-    },
-    {
-        "tag": "link", "href": "proxidrugs/favicon/proxidrugs-16x16.png",
-        "attrs": {"rel": "icon", "type": "image/png", "sizes": "16x16"}
-    },
+    # {
+    #     "tag": "link", "href": "proxidrugs/favicon/proxidrugs-32x32.png",
+    #     "attrs": {"rel": "icon", "type": "image/png", "sizes": "32x32"}
+    # },
+    # {
+    #     "tag": "link", "href": "proxidrugs/favicon/proxidrugs-16x16.png",
+    #     "attrs": {"rel": "icon", "type": "image/png", "sizes": "16x16"}
+    # },
     {
         "tag": "meta", "attrs": {"name": "msapplication-TileColor", "content": "#da532c"}
     },
