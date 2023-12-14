@@ -101,8 +101,8 @@
 
                     <q-card style="white-space: pre-wrap;">
                         <div class="q-pa-lg fs-08 fw-400" v-if="object.description">{{ object.description }}</div>
-                        <div class="q-pa-lg fs-1 bg-sx-light-gray" v-else>
-                            <i class="fas fa-info-circle q-mr-sm"></i> No project description provided
+                        <div class="q-pa-md fs-09" v-else>
+                            <i class="fas fa-info-circle q-mr-xs"></i> No project description provided
                         </div>
                     </q-card>
             
@@ -189,12 +189,16 @@
                             </div>
                             <div class="sx-count">{{object.tags.length}}</div>
                         </div>
-                        <q-card class="q-pa-sm">
-                            <div class="flex grid-gap-025">
+                        <q-card>
+                            <div class="flex grid-gap-025" v-if="object.tags.length">
                                 <q-chip v-for="tag in object.tags" :key="tag" color="primary" text-color="white" dense class="q-ma-none q-pa-sm fs-08" size="sm">
                                     <i class="fas fa-tag q-mr-xs fs-07"></i>
                                     {{tag}}
                                 </q-chip>
+                            </div>
+
+                            <div class="q-pa-md fs-09" v-else>
+                                <i class="fas fa-info-circle q-mr-xs"></i> No tags assigned
                             </div>
                         </q-card>
                     </div>
