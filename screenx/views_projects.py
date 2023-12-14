@@ -9,6 +9,13 @@ from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
 from .edit import ProjectEdit
 
 
+def mainproject_filter(value):
+    q = Project.objects.all()
+    q = q.filter(
+        project_parent_id__isnull=value
+    )
+    return q.values_list("pk", flat=True)
+
 class ProjectBrowse(Browse):
     model = Project
     serializer = ProjectSerializer
@@ -53,14 +60,29 @@ class ProjectBrowse(Browse):
                 "pk", flat=True
             ),
         },
+        "main_project": {
+            "name": "main_project",
+            "label": "Is main project",
+            "type": "bool",
+            "value": {"value": True},
+            # "public": False,
+            "filter": mainproject_filter,
+        },
     }
 
     @classmethod
     def get_ids(cls):
-        res = cls.model.objects.filter(
-            project_parent__isnull=True
-        ).values_list("pk", flat=True).order_by("pk")
+        res = cls.model.objects.values_list("pk", flat=True).order_by("pk")
         return res
+
+    prefilters = [
+        {
+            "name": "main_project",
+            "value": {"value": True},
+            "label": "Hide subprojects",
+            "removable": True,
+        }
+    ]
 
     def get_prefilters(self):
         pre = [*self.prefilters]
