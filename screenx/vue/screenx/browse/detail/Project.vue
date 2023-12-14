@@ -215,7 +215,7 @@
                 </div>
             </div>
 
-            <q-card class="q-pa-sm overflow-400">
+            <q-card class="q-pa-sm">
                 <project-tree :project="object" :cfg="cfg"></project-tree>
             </q-card>
         </div>

@@ -3,7 +3,7 @@
         <template #before>
             <q-tree
                 id="experiments-tree"
-                class="fs-08 q-pr-sm" :nodes="nodes" node-key="key" 
+                class="fs-08 q-pr-sm overflow-400" :nodes="nodes" node-key="key"
                 label-key="label" v-model:selected="selected" dense @lazy-load="lazyLoad"
                 :icon="'fas fa-chevron-circle-right'" default-expand-all v-model:expanded="expanded"
             >
@@ -11,7 +11,7 @@
                     <div class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05">
                         <div>
                             <div class="fs-07" v-if="node.name">
-                                <span class="fw-600 q-mr-sm">{{node.id}}</span>
+                                <span class="fw-600 q-mr-sm">{{node.pk}}</span>
                                 {{node.name}}
                             </div>
                             <div class="text-uppercase fw-600" v-else>
