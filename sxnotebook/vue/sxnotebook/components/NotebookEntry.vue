@@ -54,12 +54,12 @@
                         {{rec.versions}}
                     </q-badge>
                     <q-tooltip>Show history</q-tooltip>
-                    <q-menu @show="getVersions" @hide="versions=[]">
+                    <q-menu @show="getVersions">
                         <q-list>
                             <q-item>
                                 <q-item-section>Previous record versions</q-item-section>
                             </q-item>
-                            <q-item v-for="(v, index) in versions" clickable @click="getVersion(v.id)">
+                            <q-item v-for="(v, index) in versions" clickable @click="oldVersionId=v.id">
                                 <q-item-section>#{{index + 1}}</q-item-section>
                                 <q-item-section side>
                                     <q-item-label>
@@ -90,11 +90,32 @@
     
         <record-component :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)">
         </record-component>
-        <q-dialog :model-value="oldVersion !== null" @hide="oldVersion=null" full-height full-width>
+        <q-dialog :model-value="oldVersionId !== null" @hide="hideOldVersions" full-height full-width>
             <q-card>
-                <dialog-header>Record version from {{(new Date(oldVersion.created)).toLocaleString()}}</dialog-header>
-                <q-card-section>
-                    <notebook-entry view-only :rec="{...rec, latest: oldVersion}" :project="project"></notebook-entry>
+                <dialog-header>
+                    <template v-if="oldVersion !== null">
+                        Record version from {{(new Date(oldVersion.created)).toLocaleString()}}
+                    </template>
+                </dialog-header>
+                <q-card-section style="height: calc(100% - 50px);">
+                    <q-carousel
+                        v-model="oldVersionId" ref="carousel"
+                        transition-prev="slide-right"
+                        transition-next="slide-left"
+                        animated
+                        swipeable
+                        navigation
+                        padding
+                        arrows
+                        height="100%"
+                        control-color="primary"
+                        class="rounded-borders"
+                    >
+                        <q-carousel-slide v-for="ver in versions" :key="ver.pk" :name="ver.id">
+                            <q-inner-loading :showing="oldVersion === null"></q-inner-loading>
+                            <notebook-entry v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project"></notebook-entry>
+                        </q-carousel-slide>
+                    </q-carousel>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -145,7 +166,7 @@
 </style>
 
 <script>
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, watch, computed} from "vue";
     import { copyToClipboard, Notify } from 'quasar'
     import axios from "axios";
 
@@ -177,7 +198,8 @@
             const {rec, project} = toRefs(props);
 
             const versions = ref([]);
-            const oldVersion = ref(null);
+            const oldVersions = ref({});
+            const oldVersionId = ref(null);
             const latestLink = ref("");
             
             urls("notebook:record", [],
@@ -204,16 +226,52 @@
             }
 
             async function getVersions(){
-                versions.value = (await axios.get(
+                const res = (await axios.get(
                     await urls("notebook:record-versions", [rec.value.pk]),
                 )).data.results;
+
+                const lr = rec.value.latest;
+                res.push({
+                    id: lr.id,
+                    created: lr.created,
+                    user: lr.user.fullname,
+                    latest: true,
+                });
+                versions.value = res;
             }
 
             async function getVersion(id){
-                oldVersion.value = (await axios.get(
+                return (await axios.get(
                     await urls("notebook:get-version", [id]),
                 )).data.object;
             }
+
+            watch(oldVersionId, async function(id){
+                if(id){
+                    window.addEventListener("keydown", keybordSlideControl);
+                    if(!oldVersions.value[id]){
+                        oldVersions.value[id] = await getVersion(id);
+                    }
+                }
+            });
+
+            const carousel = ref(null);
+
+            function keybordSlideControl(evt){
+                switch(evt.key){
+                    case "ArrowLeft":
+                        carousel.value.previous();
+                        break;
+                    case "ArrowRight":
+                        carousel.value.next();
+                        break;
+
+                }
+            }
+
+            const oldVersion = computed(function(){
+                return oldVersions.value[oldVersionId.value] || null;
+            });
 
             async function getLink(version=null){
                 let ord;
@@ -239,8 +297,14 @@
                 });
             }
 
+            function hideOldVersions(){
+                oldVersionId.value = null;
+                window.removeEventListener("keydown", keybordSlideControl);
+            }
+
             return {
-                versions, oldVersion, getVersion, getVersions, dragStart, dragOver, getLink, latestLink
+                versions, oldVersions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
+                getLink, latestLink, oldVersion, hideOldVersions, carousel
             }
         }
     }

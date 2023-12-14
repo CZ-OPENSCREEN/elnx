@@ -891,12 +891,12 @@ class Project(Timestamps, ModelTracker):
 
     class AccessChoices(models.TextChoices):
         public = "public", "Public"
-        screener = "internal", "Internal"
-        collaborator = "private", "Private"
+        internal = "internal", "Internal"
+        private = "private", "Private"
 
     access = models.CharField(
         verbose_name="Project access", choices=AccessChoices.choices,
-        default=AccessChoices.public, max_length=64
+        default=AccessChoices.internal, max_length=64
     )
 
     user_groups = models.ManyToManyField(UserGroup)

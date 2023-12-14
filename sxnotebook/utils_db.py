@@ -5,6 +5,10 @@ import os
 from bs4 import BeautifulSoup
 from collections import defaultdict
 import io
+from urllib.parse import urlparse
+from urllib.request import urlopen
+import base64
+import magic
 
 from django.http import Http404
 from django.db.models import Q
@@ -12,7 +16,7 @@ from django.utils import timezone
 from django.contrib.messages import success, warning
 from django.core.files import File
 from django.core.exceptions import PermissionDenied
-from django.urls import reverse
+from django.urls import reverse, resolve
 
 # from mptt.utils import drilldown_tree_for_node
 
@@ -44,16 +48,17 @@ def project_permissions(user, project):
     supervisor = UserToGroup.objects.filter(
         usergroup__in=project.user_groups.all(),
         admin=True, user=user
-    ).count()
-    roles = models.ProjectRole.Roles
-    for role in models.ProjectRole.objects.filter(
-        project=project, user=user
-    ).values_list("role", flat=True):
-        rv = roles(role)
-        if rv is roles.supervisor:
-            supervisor = True
-        elif rv is roles.screener:
-            contributor = True
+    ).count() > 0
+    if not supervisor:
+        roles = models.ProjectRole.Roles
+        for role in models.ProjectRole.objects.filter(
+            project=project, user=user
+        ).values_list("role", flat=True):
+            rv = roles(role)
+            if rv is roles.supervisor:
+                supervisor = True
+            elif rv is roles.screener:
+                contributor = True
     return contributor or supervisor, supervisor
 
 
@@ -337,6 +342,57 @@ class ImportMHTML(object):
         res, files = self.sub_srcs(body)
         res = "".join(str(t) for t in self.soup.find("body").contents)
         return res, files
+
+
+def sanitize_html(req, html):
+    soup = BeautifulSoup(html, features="html.parser")
+    if soup.body:
+        soup = soup.body
+
+    img_upload = []
+    # for style in soup.find_all("style"):
+    #     style.clear()
+
+    for img in soup.find_all("img"):
+        # local_uri = req.build_absolue_uri("/")
+        # if src.startswith(local_uri):
+        src = img.attrs["src"]
+        # name = img.attrs.get("src")
+        if src.startswith("data:"):  # data src: decode
+            match = re.match(r"^data:image/(.*?);(\w+?),(.*)", src)
+            subtype, encoding, data = match.groups()
+            if encoding == "base64":
+                img_upload.append((io.BytesIO(base64.b64decode(data)), img))
+            continue
+        psrc = urlparse(src)
+        if psrc.netloc == req.get_host():  # local url
+            rslr = resolve(psrc.path)
+
+            # already uploaded image or thumbnail, let it
+            if rslr.view_name in ("notebook:get-thumbnail", "notebook:get-file"):
+                continue
+        else:  # href: download
+            d_img = urlopen(src)
+            img_upload.append((d_img, img))
+            # print(img.read())
+
+        # print(img)
+
+    res_files = []
+    for idx, (iu, img) in enumerate(img_upload, 1):
+        ct = magic.from_buffer(iu.read(), mime=True)
+        iu.content_type = ct
+        iu.name = f"image_{idx}.{ct.split('/')[1]}"
+        iu.seek(0)
+        sf = save_file(iu)
+        img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
+        res_files.append(sf)
+
+    return {
+        # "html": "<p>Hello world</p>",
+        "html": str(soup),
+        "files": res_files,
+    }
 
 # def importMHTML(of):
 #     parser = MHTMLParser(of)

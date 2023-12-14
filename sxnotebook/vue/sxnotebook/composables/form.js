@@ -364,9 +364,32 @@ export default function(
 
     let _localDrag = false;
 
+
+    async function sanitizeHTML(html){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        fd.set("html", html)
+        const res = await axios.post(await urls("notebook:sanitize-html"), fd)
+        return res.data;
+    }
+
+    async function insertSanitizedHTML(phtml){
+        const {html, files} = await sanitizeHTML(phtml);
+        recFiles.value.push(...(files || []));
+        editor.value.runCmd("insertHTML", html);
+    }
+
     function dropCapture(evt){
         if(_localDrag){
             return;
+        }
+        const phtml = evt.dataTransfer.getData("text/html");
+        if(phtml){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            insertSanitizedHTML(phtml);
+            return;
+
         }
         const img = evt.dataTransfer.getData("img");
         if(img){
@@ -421,16 +444,31 @@ export default function(
         // recFiles.value.push(...await uploadFiles(dt.files));
     }
 
+
+
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
         if(cd && cd.files.length){
-            if(cd.files.length == 1 && cd.getData("text/html")){
+            console.log(cd.getData("text/html"));
+            // for(const i of cd.items){
+            //     console.log(i);
+            // }
+            const phtml = cd.getData("text/html")
+            if(cd.files.length == 1 && phtml){
                 // let it through, probably copy & paste from Excel
+                // ... or not, cause Firefox includes style wit root definitions :facepalm:
+                insertSanitizedHTML(phtml);
+                evt.preventDefault();
+                evt.stopImmediatePropagation();
                 return;
             }
+            handleFilesInput(cd);
+        }
+        const phtml = cd.getData("text/html");
+        if(phtml){
             evt.preventDefault();
             evt.stopImmediatePropagation();
-            handleFilesInput(cd);
+            insertSanitizedHTML(phtml);
         }
         return false;
     }

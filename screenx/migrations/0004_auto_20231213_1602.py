@@ -27,7 +27,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='project',
             name='access',
-            field=models.CharField(choices=[('public', 'Public'), ('internal', 'Internal'), ('private', 'Private')], default='public', max_length=64, verbose_name='Project access'),
+            field=models.CharField(choices=[('public', 'Public'), ('internal', 'Internal'), ('private', 'Private')], default='internal', max_length=64, verbose_name='Project access'),
         ),
         migrations.AlterField(
             model_name='projectrole',

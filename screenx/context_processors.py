@@ -252,6 +252,7 @@ def common(req):
                 "last_name": user.last_name,
                 "username": user.username,
                 "pk": user.pk,
+                "superuser": user.is_superuser,
             } if user and not user.is_anonymous else None
         ),
         'messages_js': json.dumps(messages),

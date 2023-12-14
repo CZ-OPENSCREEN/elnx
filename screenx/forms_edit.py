@@ -1,5 +1,7 @@
 from django import forms
 
+from django_utils.middleware import get_current_user
+
 from .models import ProjectRole, Project
 from . import forms as sx_forms
 
@@ -39,9 +41,9 @@ class ProjectForm(forms.ModelForm):
         ]:
             if f in self.fields:
                 self.fields[f].required = r
-            # self.fields['funds'].required = False
-            # self.fields['type'].required = True
-            # self.fields['financing_model'].required = True
-            # self.fields['status'].required = True
 
-    # id = forms.IntegerField(widget=forms.HiddenInput(), required=False)
+        if "user_groups" in self.fields:
+            user = get_current_user()
+            ugs = self.fields["user_groups"]
+            ugs.queryset = user.user_groups.all()
+            self.initial["user_groups"] = user.user_groups.all()

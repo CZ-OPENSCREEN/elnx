@@ -38,7 +38,7 @@
                     <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
                     <q-select v-if="fields.access" v-bind="fields.access"></q-select>
                     <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
-                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups"></model-autocomplete>
+                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups" :prefilter="UserGroupPrefilter"></model-autocomplete>
                     <q-input v-bind="fields.description" class="grid-md-col-span-2"></q-input>
                     <slot name="mainSection"></slot>
                 </div>
@@ -219,6 +219,8 @@
 
             }
 
+            const UserGroupPrefilter = ref({user: window.USER.pk});
+
             return {
                 icon: require("/src/assets/img/icons/project_icon.svg"),
 
@@ -232,6 +234,7 @@
                 funds, unregister,
                 submit, loading,
                 attachments: ref([]),
+                UserGroupPrefilter
             }
         },
     }
