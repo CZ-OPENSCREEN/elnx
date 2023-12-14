@@ -1,20 +1,21 @@
 import io
 import json
-import os
+# import os
 import base64
-from PIL import Image, ImageOps
+# from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
-    HttpResponseNotFound
+    HttpResponseNotFound, HttpResponseForbidden
 )
 
 from django.urls import reverse, reverse_lazy
 from django.core.exceptions import PermissionDenied
 
 from screenx.base import ScreenxView, Browse
-from screenx.models import Project, ProjectRole
+from screenx.views_projects import ProjectBrowse
+from screenx.models import Project  # , ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
@@ -31,11 +32,11 @@ from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
 
-class NotebookBrowse(Browse):
-    model = Project
+class NotebookBrowse(ProjectBrowse):
+    # model = Project
     serializer = ProjectSerializer
     view_title = "Project notebooks"
-    app_namespace = "projects"
+    # app_namespace = "projects"
     # actions_links = PROJECT_ACTION_LINKS
     browse_include = ["roles", "tags", "financing_model", "status"]
     browse_include.append('notebook')
@@ -59,38 +60,38 @@ class NotebookBrowse(Browse):
 
     # edit_class = ProjectEdit
 
-    filters = {
-        "people": {
-            "name": "people",
-            "label": "Associated user",
-            "type": "select",
-            "model": "screenx.User",
-            "modelAutocomplete": reverse_lazy("model-autocomplete"),
-            "filter": lambda value, **kwargs: Project.objects.filter(
-                projectrole__user_id__in=value,
-            ).values_list(
-                "pk", flat=True
-            ),
-        },
-    }
+    # filters = {
+    #     "people": {
+    #         "name": "people",
+    #         "label": "Associated user",
+    #         "type": "select",
+    #         "model": "screenx.User",
+    #         "modelAutocomplete": reverse_lazy("model-autocomplete"),
+    #         "filter": lambda value, **kwargs: Project.objects.filter(
+    #             projectrole__user_id__in=value,
+    #         ).values_list(
+    #             "pk", flat=True
+    #         ),
+    #     },
+    # }
 
-    @classmethod
-    def get_ids(cls):
-        res = cls.model.objects.filter(
-            project_parent__isnull=True
-        ).values_list("pk", flat=True).order_by("pk")
-        return res
+    # @classmethod
+    # def get_ids(cls):
+    #     res = cls.model.objects.filter(
+    #         project_parent__isnull=True
+    #     ).values_list("pk", flat=True).order_by("pk")
+    #     return res
 
-    def get_prefilters(self):
-        pre = [*self.prefilters]
-        if self.request.user:
-            pre.append({
-                "name": "people",
-                "value": {"value": [self.request.user.id]},
-                "label": "My projects",
-                "removable": True,
-            })
-        return pre
+    # def get_prefilters(self):
+    #     pre = [*self.prefilters]
+    #     if self.request.user:
+    #         pre.append({
+    #             "name": "people",
+    #             "value": {"value": [self.request.user.id]},
+    #             "label": "My projects",
+    #             "removable": True,
+    #         })
+    #     return pre
 
 
 class NotebookView(ScreenxView):
@@ -137,7 +138,9 @@ class NotebookView(ScreenxView):
             ret["project"]["edited"] = dbutils.project_last_rec(proj)
 
             ret["form"] = ScreenxSerializer(RecordForm()).get_result()
-            ret["supervisor"] = dbutils.is_project_supervisor(self.request.user, proj)
+            contributor, supervisor = dbutils.project_permissions(self.request.user, proj)
+            ret["supervisor"] = supervisor
+            ret["contributor"] = contributor
 
             try:
                 self._get_concept(proj, None)
@@ -215,6 +218,7 @@ class NotebookView(ScreenxView):
                 proj, col = dbutils.get_project_collection(kwargs)
                 rv = self._get_concept(proj, col)
                 rec = rv.record
+            dbutils.perm_check(req.user, rv.record.project)
             files = set(rv.files.all().values_list("pk", flat=True))
             rv.delete()
             if rec:
@@ -231,6 +235,7 @@ class NotebookView(ScreenxView):
 
     def post(self, req, project, collection=None):
         proj = Project.objects.get(pk=project)
+        dbutils.perm_check(req.user, proj)
         col = None
         if collection:
             col = models.Collection.objects.get(pk=collection)
@@ -282,6 +287,7 @@ class NotebookView(ScreenxView):
     def put(self, req, record):
         data, files = parse_request_data(req)
         rec = models.Record.objects.get(pk=record)
+        dbutils.perm_check(req.user, rec.project)
         concept = bool(data.get("concept"))
         c_rv = None
         try:
@@ -472,33 +478,38 @@ class NotebookView(ScreenxView):
         resp["Content-Disposition"] = f"inline; filename={obj.name}"
         return resp
 
-    @classmethod
-    def image_info(self, req, fid, type="full"):
-        obj = models.RecordFile.objects.get(id=fid)
-        f = None
-        if type and type != 'full':
-            tnp = f"{obj.file.path}_tn_{type}"
-            if os.path.exists(tnp):
-                f = open(tnp, "rb")
-        if f is None:
-            f = obj.file
-        img = ImageOps.exif_transpose(Image.open(f))
-        return JsonResponse({
-            "width": img.width,
-            "height": img.height,
-        })
+    # @classmethod
+    # def image_info(self, req, fid, type="full"):
+    #     obj = models.RecordFile.objects.get(id=fid)
+    #     f = None
+    #     if type and type != 'full':
+    #         tnp = f"{obj.file.path}_tn_{type}"
+    #         if os.path.exists(tnp):
+    #             f = open(tnp, "rb")
+    #     if f is None:
+    #         f = obj.file
+    #     img = ImageOps.exif_transpose(Image.open(f))
+    #     return JsonResponse({
+    #         "width": img.width,
+    #         "height": img.height,
+    #     })
 
     @classmethod
     def sign(cls, req):
+        allowed_methods = ["GET", "POST"]
+        if req.method not in allowed_methods:
+            return HttpResponseNotAllowed(["POST", "GET"])
         user = req.user
+        proj, coll = dbutils.get_project_collection(
+            req.GET if req.method == "GET" else req.POST
+        )
+        cls.perm_check(user, proj, "supervisor")
         if req.method == "GET":
-            proj, coll = dbutils.get_project_collection(req.GET)
             cls.sign_check(user, proj)
             return JsonResponse({
                 "count": dbutils.get_unsigned(proj, coll).count(),
             })
         elif req.method == "POST":
-            proj, coll = dbutils.get_project_collection(req.POST)
             cls.sign_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
@@ -518,12 +529,10 @@ class NotebookView(ScreenxView):
                 })
             except Exception:
                 return HttpResponseBadRequest()
-        else:
-            return HttpResponseNotAllowed(["POST", "GET"])
 
     @classmethod
-    def sign_check(cls, user, project):
-        if not dbutils.is_project_supervisor(user, project):
+    def perm_check(cls, user, project, ptype="contributor"):
+        if not dbutils.project_permissions(user, project)[1 if ptype == "supervisor" else 0]:
             raise PermissionDenied()
 
     @classmethod
@@ -615,6 +624,7 @@ class NotebookView(ScreenxView):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
         proj, collection = dbutils.get_project_collection(req.POST)
+        cls.perm_check(req.user, proj)
         ids = json.loads(req.POST.get("ids") or "[]")
         recs = models.Record.objects.filter(pk__in=ids)
         if recs.count() != len(ids):

@@ -10,7 +10,7 @@
         </q-menu>
     </div>
     
-
+    <div style="clear: both;"></div>
     <div v-if="record.latest.files.length" class="q-pt-sm q-mt-md notebook-entry-files" style="border-top: solid var(--sx-gray) 1px">
         <div class="flex grid-gap-025">
             <q-btn class="fs-08 q-pr-sm" :color="showImageAttachments ? 'sx-dark-blue' : 'primary'" left-label v-if="imgFiles.length" @click="showImageAttachments = !showImageAttachments">

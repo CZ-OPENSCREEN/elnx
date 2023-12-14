@@ -1,12 +1,14 @@
+from django.urls import include
+
 from django_utils.urls import path, re_path
 
 from . import views
 from . import views_collections
 
 app_name = "notebook"
-
 urlpatterns = [
     path("", views.NotebookBrowse.as_view(), name="notebook"),
+    # path("", include(views.NotebookBrowse.urls())),
     path("<int:project>", views.NotebookView.as_view(), name="project"),
     path("revision/<int:record>", views.NotebookView.as_view(), name="revision"),
     path(
@@ -46,9 +48,9 @@ urlpatterns = [
         "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
         kwargs={"type": "json"}
     ),
-    path(
-        "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
-    ),
+    # path(
+    #     "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
+    # ),
     path(
         "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),

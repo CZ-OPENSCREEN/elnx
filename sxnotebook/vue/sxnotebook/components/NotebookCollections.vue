@@ -60,7 +60,7 @@
                         </q-tooltip>
                     </q-btn>                
                     
-                    <q-btn @click="addCollection" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm">
+                    <q-btn @click="addCollection" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm" v-if="contributor">
                         <q-tooltip>
                             Add collection
                         </q-tooltip>
@@ -88,7 +88,7 @@
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
                         :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave"
                     >   
-                        <q-menu touch-position context-menu>
+                        <q-menu touch-position context-menu v-if="contributor">
                             <q-list>
                                 <q-item clickable @click="rename(node)" v-close-popup>
                                     <q-item-section avatar>
@@ -134,7 +134,7 @@
             </q-tree>
         </div>
         <q-btn
-            v-else-if="nodes && nodes.length == 0"
+            v-else-if="nodes && nodes.length == 0" v-if="contributor"
             label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
             @click="addCollection"
         ></q-btn>
@@ -154,7 +154,7 @@
     import collectionTree from "../composables/collections";
 
     export default {
-        props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor"],
+        props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor", "contributor"],
         emits: ["selectNode", "dropCollection"],
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);

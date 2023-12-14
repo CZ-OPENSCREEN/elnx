@@ -20,7 +20,7 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
-            <template #after v-if="structureFilter">
+            <template #after v-if="sketcher && structureFilter">
                 <q-btn icon="far fa-hexagon" color="primary" @click="sketcherDialog=true">
                     <q-tooltip>Structure search</q-tooltip>
                 </q-btn>
@@ -55,7 +55,7 @@
                 </template>
             </draggable>
         </div>
-        <q-dialog v-model="sketcherDialog">
+        <q-dialog v-model="sketcherDialog" v-if="sketcher">
             <component :is="sketcher" class="bg-white" @structure-search="addFilter({...structureFilter, value: $event}); sketcherDialog=false;" />
         </q-dialog>
     </div>
@@ -66,7 +66,15 @@
     import Draggable from "vuedraggable";
     import {ref} from "vue";
 
-    import structureCfg from "/config/structure";
+    
+    let structureCfg;
+    try{
+        structureCfg = require("/config/structure");
+    }
+    catch(e){
+
+    }
+    // import structureCfg from "/config/structure";
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
@@ -99,7 +107,7 @@
             const sketcherDialog = ref(false);
 
             return {
-                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg.sketcher,
+                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
             }
         },
         data(){

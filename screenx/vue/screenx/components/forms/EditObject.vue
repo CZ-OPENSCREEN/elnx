@@ -27,12 +27,13 @@
     import {form} from "@maddogcz/djangoforms"
 
     import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
-    import StructureInput from "@screenx/core/components/forms/StructureInput";
+
     import ConcInput from "@screenx/core/components/forms/ConcInput";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
     import AttachmentManager from "@screenx/core/components/AttachmentManager";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import {editFormSubmit} from "./composables";
+    import browseCfg from "/config/browse";
 
 
     export default {
@@ -48,8 +49,8 @@
         },
         emits: ["success"],
         components: {
-            DateTimeInput, ModelAutocomplete, AttachmentManager, StructureInput,
-            QCheckbox, QInput, QSelect, ConcInput, TagWidget
+            DateTimeInput, ModelAutocomplete, AttachmentManager,
+            QCheckbox, QInput, QSelect, ConcInput, TagWidget, ...browseCfg.editFields,
         },
         setup(props, {emit}){
             const {form: editForm, objectId, urlCreate, urlEdit, noSuccess} = toRefs(props);

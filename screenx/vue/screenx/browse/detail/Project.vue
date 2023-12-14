@@ -63,12 +63,12 @@
                             
                     <div class="sx-row">
                         <div class="sx-label">Created</div>
-                        <div class="sx-value">{{object.created}}</div>
+                        <div class="sx-value">{{new Date(object.created).toLocaleString()}}</div>
                     </div>
                             
                     <div class="sx-row">
                         <div class="sx-label">Modified</div>
-                        <div class="sx-value">{{object.modified}}</div>
+                        <div class="sx-value">{{new Date(object.modified).toLocaleString()}}</div>
                     </div>
                     
                     <div class="sx-row">
