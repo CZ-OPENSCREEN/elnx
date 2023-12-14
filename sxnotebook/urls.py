@@ -93,5 +93,8 @@ urlpatterns = [
     ),
     path(
         "render-tex/<str:tex>", views.NotebookView.tex, name="render-tex",
+    ),
+    path(
+        "sanitize-html", views.NotebookView.sanitize_html, name="sanitize-html",
     )
 ]

@@ -648,4 +648,10 @@ class NotebookView(ScreenxView):
     def sanitize_html(cls, req):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
-        return JsonResponse(dbutils.sanitize_html(req.POST.get("html")))
+        res = dbutils.sanitize_html(req, req.POST.get("html"))
+        return JsonResponse({
+            "html": res["html"],
+            "files": RecordFileSerializer(
+                res["files"], many=True, include=["thumbnails"]
+            ).data if res["files"] else []
+        })
