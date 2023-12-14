@@ -4,7 +4,7 @@ from django.views.generic.base import RedirectView
 
 from django_utils.urls import path as ppath
 
-from screenx import urls_base, views_projects
+from screenx import urls_base, views_projects, views as sx_views
 # from sxnotebook import views as ntb_views
 from sxnotebook import urls as notebook_urls
 
@@ -20,6 +20,7 @@ urlpatterns = [
             (ElnxProjectBrowse.urls(), ElnxProjectBrowse.app_namespace)
         )
     ),
+    path("tags", sx_views.TagsView.as_view(), name="tags"),
     path("admin", admin.site.urls),
     path("login", TapLogin.as_view(), name="login"),
     ppath("logout", logout_view, name="logout"),

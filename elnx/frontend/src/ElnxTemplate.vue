@@ -36,8 +36,13 @@
         <div>
             <template v-if="user">
                 <q-btn
+                    flat icon="far fa-user-crown" type="a" href="/admin"
+                >   
+                    <q-tooltip>Admin</q-tooltip>
+                </q-btn>
+               <!--  <q-btn
                     flat icon="far fa-book" type="a" href="navNotebook.href"
-                    class="{'nav-menu-active': navNotebook.active}"
+                    :class="{'nav-menu-active': navNotebook.active}"
                 >   
                     <q-tooltip>Notebook</q-tooltip>
                 </q-btn>
@@ -47,7 +52,7 @@
                     class="{'nav-menu-active': navBooking.active}"
                 >   
                     <q-tooltip>Booking</q-tooltip>
-                </q-btn>
+                </q-btn> -->
 
                 <q-btn type="a" :href="urls.profile || ''" icon="fa fa-user" flat>
                     <q-tooltip>Edit profile</q-tooltip>
