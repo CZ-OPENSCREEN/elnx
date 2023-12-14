@@ -31,7 +31,7 @@ class TapUserForm(UserForm):
 
 
 class TapLogin(Login):
-    app = "headerform"
+    app = "simpleForm"
 
     def init_data(self):
         ret = super().init_data()

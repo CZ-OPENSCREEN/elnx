@@ -36,7 +36,7 @@
         <div>
             <template v-if="user">
                 <q-btn
-                    flat icon="far fa-user-crown" type="a" href="/admin"
+                    flat icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser"
                 >   
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
