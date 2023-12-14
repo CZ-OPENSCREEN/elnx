@@ -1,8 +1,12 @@
 <template>
     <elnx-template>
         <template #page>
-            <div class="flex justify-center">
-                <q-card style="min-width: 800px;" class="q-mt-xl">
+            <div class="sx-container q-pt-lg q-pa-md">
+                <div class="sx-title fs-12 q-pb-xs">
+                    <i class="far fa-user q-mr-sm"></i>
+                    User profile
+                </div>
+                <q-card style="full-width">
                     <q-card-section>
                         <profile-form v-bind="$attrs"></profile-form>
                     </q-card-section>
