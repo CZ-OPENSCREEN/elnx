@@ -1,7 +1,7 @@
 <template>
     <q-td :props="props">
         <div class="flex itemx-center grid-gap-025" style="max-width: 250px;">
-            <q-chip dense class="q-ma-none cursor-pointer fs-07 lh-1" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
+            <q-chip clickable dense class="q-ma-none cursor-pointer fs-07 lh-1" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
                 <i v-if="p.role == 'supervisor'" class="far fa-user-crown"></i>
                 <i v-else-if="p.role == 'screener'" class="far fa-user-cog"></i>
                 <i v-else-if="p.role == 'collaborator'" class="far fa-id-card-alt"></i>

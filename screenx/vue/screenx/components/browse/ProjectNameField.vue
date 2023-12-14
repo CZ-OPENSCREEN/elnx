@@ -9,7 +9,9 @@
             {{label}}
         </a>
         <div v-if="props.row.status">
-            <q-chip dense size="sm" class="text-italic fw-400 q-ma-none" text-color="sx-white" :color="status2color[props.row.status._label]">
+            <q-chip dense clickable size="sm" class="text-italic fw-500 q-ma-none q-px-sm" text-color="sx-white" 
+                :color="status2color[props.row.status._label]"
+                @click.prevent="$emit('addFilter', 'status', {value: [props.row.status.id]})">
                 {{ props.row.status._label }}
             </q-chip>
         </div>
