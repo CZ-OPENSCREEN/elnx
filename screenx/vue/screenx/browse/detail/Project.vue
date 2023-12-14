@@ -3,83 +3,111 @@
         <div class="sx-top">
             <div class="sx-title">
                 <img class="icon" :src="icon" alt="">
-                {{object.name}}
+                {{object.short_name || object.name}}
             </div>
             <div class="sx-buttons">
                 <slot name="actions"></slot>
             </div>
         </div>
         
-        
         <div class="d-grid grid-md-col-3 grid-gap-1">
-            <q-card class="q-pb-sm grid-md-col-span-2">
-                <div id="main-table" class="sx-table">
-                    <div class="sx-row">
-                        <div class="sx-label">ID</div>
-                        <div class="sx-value">
-                            <div class="sx-id" v-if="object.type && object.id">ID<div class="sx-id-spacer"></div>{{object.type.prefix }}-{{object.id}}</div>
+            <div class="grid-md-col-span-2">
+                <q-card class="q-pb-sm">
+                    <div id="main-table" class="sx-table">
+                        
+                        <div class="sx-row">
+                            <div class="sx-label">Name</div>
+                            <div class="sx-value"><div class="sx-badge bg-sx-dark-green">{{object.name}}</div></div>
                         </div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">Description</div>
-                        <div class="sx-value">{{object.description}}</div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">Type</div>
-                        <div class="sx-value">{{object.type?.name}}</div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">Status</div>
-                        <div class="sx-value">{{object.status?.name}}</div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">Financing model</div>
-                        <div class="sx-value">{{object.financing_model?.name}}</div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">Funds</div>
-                        <div class="sx-value">
-                            <span v-for="(fund, index) in object.funds" :key="index">
-                                <span v-if="index>0">,</span>
-                                {{fund.code}}
-                            </span>
+
+                        <div class="sx-row">
+                            <div class="sx-label">ID</div>
+                            <div class="sx-value">
+                                <div class="sx-id">ID<div class="sx-id-spacer"></div>{{object.id}}</div>
+                            </div>
                         </div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">External identifiers</div>
-                        <div class="sx-value">
-                            <span v-for="(eid, index) in object.external_ids" :key="index">
-                                <q-badge color="secondary">{{eid.type}}</q-badge>
-                                <a :href="eid.url" class="q-ml-sm">{{eid.eid}} <i class="far fa-external-link"></i></a>
-                            </span>
-                        </div>
-                    </div>
-                            
-                    <div class="sx-row">
-                        <div class="sx-label">Created</div>
-                        <div class="sx-value">{{new Date(object.created).toLocaleString()}}</div>
-                    </div>
-                            
-                    <div class="sx-row">
-                        <div class="sx-label">Modified</div>
-                        <div class="sx-value">{{new Date(object.modified).toLocaleString()}}</div>
-                    </div>
-                    
-                    <div class="sx-row">
-                        <div class="sx-label">Attachments</div>
-                        <div class="sx-value">
-                            <attachment-list :attachments="object.attachments"></attachment-list>
-                        </div>
-                    </div>
-                </div>
-            </q-card>
                 
+                        <div class="sx-row">
+                            <div class="sx-label">Short name</div>
+                            <div class="sx-value">{{ object.short_name || '-' }}</div>
+                        </div>
+                
+                        <div class="sx-row" v-if="object.access">
+                            <div class="sx-label">Access type</div>
+                            <div class="sx-value">
+                                {{ object.access }}
+                            </div>
+                        </div>
+                        
+                        <template v-for="f in projectFields">
+                            <div class="sx-row" v-if="object[f[1]]">
+                                <div class="sx-label">{{ f[0] }}</div>
+                                <div class="sx-value">{{object[f[1]]?.name}}</div>
+                            </div>
+                        </template>
+                
+                
+                        
+                        <div class="sx-row" v-if="object.funds.length">
+                            <div class="sx-label">Funds</div>
+                            <div class="sx-value">
+                                <span v-for="(fund, index) in object.funds" :key="index">
+                                    <span v-if="index>0">,</span>
+                                    {{fund.code}}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="sx-row">
+                            <div class="sx-label">External identifiers</div>
+                            <div class="sx-value" v-if="object.external_ids.length">
+                                <span v-for="(eid, index) in object.external_ids" :key="index">
+                                    <q-badge color="secondary">{{eid.type}}</q-badge>
+                                    <a :href="eid.url" class="q-ml-sm">{{eid.eid}} <i class="far fa-external-link"></i></a>
+                                </span>
+                            </div>
+                            <div class="sx-value" v-else>-</div>
+                        </div>
+                                
+                        <div class="sx-row">
+                            <div class="sx-label">Created</div>
+                            <div class="sx-value">{{new Date(object.created).toLocaleString()}}</div>
+                        </div>
+                                
+                        <div class="sx-row">
+                            <div class="sx-label">Modified</div>
+                            <div class="sx-value">{{new Date(object.modified).toLocaleString()}}</div>
+                        </div>
+                        
+                        <div class="sx-row">
+                            <div class="sx-label">Attachments</div>
+                            <div class="sx-value" v-if="object.attachments.length">
+                                <attachment-list :attachments="object.attachments"></attachment-list>
+                            </div>
+                            <div class="sx-value" v-else>
+                                -
+                            </div>
+                        </div>
+                    </div>
+                </q-card>
+                
+                <div class="sx-object-section q-mt-lg">
+                    <div class="sx-object-title">
+                        <div class="left">
+                            <i class="far fa-file-alt q-mr-sm"></i>
+                            <div>Description</div>
+                        </div>
+                    </div>
+
+                    <q-card style="white-space: pre-wrap;">
+                        <div class="q-pa-lg fs-08 fw-400" v-if="object.description">{{ object.description }}</div>
+                        <div class="q-pa-lg fs-1 bg-sx-light-gray" v-else>
+                            <i class="fas fa-info-circle q-mr-sm"></i> No project description provided
+                        </div>
+                    </q-card>
+            
+                </div>
+            </div>
                 
             <div>
                 
@@ -157,50 +185,6 @@
             </div>
         </div>
 
-        <!-- <div class="sx-object-section q-mt-lg">
-            <div class="sx-object-title">
-                <div class="left">
-                    <i class="fas fa-tasks q-mr-sm"></i>
-                    <div>Progress</div>
-                </div>
-            </div>
-
-            <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
-            </q-skeleton>
-            
-            <div v-else>
-                <div id="stages" class="d-grid grid-gap-1 q-mt-lg" v-if="summary['all'].experiments > 0">
-                    <template v-for="stage in stages" :key="stage">
-                        <q-card class="grid-gap-05 q-py-md q-px-lg" v-if="summary[stage] !== undefined">
-                            <div class="flex items-end justify-between">
-                                <div class="fs-2 flex justify-center fw-600 items-center grid-gap-05">
-                                    <q-tooltip>Experiments</q-tooltip>
-                                    <img class="icon" :src="expIcon" alt="" style="height: 1.75rem">
-                                    {{summary[stage].experiments}}
-                                </div>
-                                <div class="fw-600 fs-06 flex text-uppercase text-sx-black q-pb-sm" style="height: fit-content;">{{ stage }}</div>
-                            </div>
-                
-                            <div class="q-pt-sm flex justify-center grid-gap-1" style="border-top: dashed #d2d2d2 1px;">
-                                <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                    <q-tooltip>Plates</q-tooltip>
-                                    <i class="fas fa-th"></i> {{summary[stage].plates.size}}
-                                </div>
-                                <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                    <q-tooltip>Plate samples</q-tooltip>
-                                    <i class="fas fa-square"></i> {{summary[stage].wells}}
-                                </div>
-                                <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                    <q-tooltip>Samples</q-tooltip>
-                                    <i class="fas fa-tint"></i> {{summary[stage].samples.size}}
-                                </div>
-                            </div>
-                        </q-card>
-                    </template>
-                </div>
-            </div>
-        </div> -->
-
         <div class="sx-object-section q-mt-lg" v-if="summary && summary['all'].experiments > 0">
             <div class="sx-object-title">
                 <div class="left">
@@ -235,7 +219,7 @@
     }
 
     #main-table .sx-row{
-        grid-template-columns: 120px auto;
+        grid-template-columns: 140px auto;
     }
 </style>
 
@@ -264,6 +248,7 @@ export default {
         const {object, cfg} = toRefs(props);
         const experiments = ref(null);
         const stages = ["assay development", "primary assay", "secondary assay", "confirmatory assay", "counter screening assay", "other"];
+        const projectFields = [['Type', 'type'], ['Status', 'status'], ['Financing model', 'financing_model']];
 
         axios.get(cfg.value.urls.getObjects, {
             params: {
@@ -336,7 +321,8 @@ export default {
             roles,
             hrefEdit,
             capitalize,
-            icon, expIcon, expIconLight
+            icon, expIcon, expIconLight,
+            projectFields
         }
     },
 

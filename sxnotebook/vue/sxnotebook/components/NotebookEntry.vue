@@ -123,12 +123,14 @@
         border-top: solid var(--sx-gray) 5px;
         box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
         max-width: calc(100vw - 72px);
+        overflow-x: auto;
     }
 
     @media (min-width: 768px){
 
         #notebook-entries .notebook-entry-right{
             max-width: calc(100vw - 446px);
+            overflow-x: auto;
         }
     }
 
