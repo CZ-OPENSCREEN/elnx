@@ -44,16 +44,17 @@ def project_permissions(user, project):
     supervisor = UserToGroup.objects.filter(
         usergroup__in=project.user_groups.all(),
         admin=True, user=user
-    ).count()
-    roles = models.ProjectRole.Roles
-    for role in models.ProjectRole.objects.filter(
-        project=project, user=user
-    ).values_list("role", flat=True):
-        rv = roles(role)
-        if rv is roles.supervisor:
-            supervisor = True
-        elif rv is roles.screener:
-            contributor = True
+    ).count() > 0
+    if not supervisor:
+        roles = models.ProjectRole.Roles
+        for role in models.ProjectRole.objects.filter(
+            project=project, user=user
+        ).values_list("role", flat=True):
+            rv = roles(role)
+            if rv is roles.supervisor:
+                supervisor = True
+            elif rv is roles.screener:
+                contributor = True
     return contributor or supervisor, supervisor
 
 
@@ -337,6 +338,15 @@ class ImportMHTML(object):
         res, files = self.sub_srcs(body)
         res = "".join(str(t) for t in self.soup.find("body").contents)
         return res, files
+
+
+def sanitize_html(html):
+    soup = BeautifulSoup(html)
+
+    return {
+        "html": "<p>Hello world</p>",
+        "files": [],
+    }
 
 # def importMHTML(of):
 #     parser = MHTMLParser(of)

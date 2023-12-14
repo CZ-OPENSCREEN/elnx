@@ -364,9 +364,32 @@ export default function(
 
     let _localDrag = false;
 
+
+    async function sanitizeHTML(html){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        fd.set("html", html)
+        const res = await axios.post(await urls("notebook:sanitize-html"), fd)
+        return res.data;
+    }
+
+    async function insertSanitizedHTML(phtml){
+        const {html, files} = await sanitizeHTML(phtml);
+        recFiles.value.push(...(files || []));
+        editor.value.runCmd("insertHTML", html);
+    }
+
     function dropCapture(evt){
         if(_localDrag){
             return;
+        }
+        const phtml = evt.dataTransfer.getData("text/html");
+        if(phtml){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            insertSanitizedHTML(phtml);
+            return;
+
         }
         const img = evt.dataTransfer.getData("img");
         if(img){
@@ -421,6 +444,8 @@ export default function(
         // recFiles.value.push(...await uploadFiles(dt.files));
     }
 
+
+
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
         if(cd && cd.files.length){
@@ -431,6 +456,12 @@ export default function(
             evt.preventDefault();
             evt.stopImmediatePropagation();
             handleFilesInput(cd);
+        }
+        const phtml = cd.getData("text/html");
+        if(phtml){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            insertSanitizedHTML(phtml);
         }
         return false;
     }

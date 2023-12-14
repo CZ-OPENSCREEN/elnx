@@ -31,7 +31,7 @@ class RecordVersionSerialzier(ScreenXSerializer):
         self._files = res
 
     files = serializers.SerializerMethodField()
-    user = UserSerializer()
+    user = UserSerializer(allowed=["id", "pk", "fullname"])
     signed_by = UserSerializer()
 
     def get_files(self, obj):

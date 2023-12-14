@@ -7,10 +7,10 @@ from diff_match_patch import diff_match_patch
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
-    HttpResponseNotFound, HttpResponseForbidden
+    HttpResponseNotFound
 )
 
-from django.urls import reverse, reverse_lazy
+# from django.urls import reverse, reverse_lazy
 from django.core.exceptions import PermissionDenied
 
 from screenx.base import ScreenxView, Browse
@@ -20,7 +20,7 @@ from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
 
-from screenx import utils
+# from screenx import utils
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
@@ -383,13 +383,14 @@ class NotebookView(ScreenxView):
         ).order_by("created")
 
         def user_name(fn, ln, un):
-            if ln:
-                n = [ln]
-                if fn:
-                    n.insert(0, fn)
-            else:
-                n = [un]
-            return " ".join(n)
+            return f"{fn} {ln}".strip() or un
+            # if ln:
+            #     n = [ln]
+            #     if fn:
+            #         n.insert(0, fn)
+            # else:
+            #     n = [un]
+            # return " ".join(n)
 
         return JsonResponse({
             "results": [{
@@ -642,3 +643,9 @@ class NotebookView(ScreenxView):
         ret = HttpResponse(tex2svg(base64.b64decode(tex).decode('utf-8')))
         ret["Content-Type"] = "image/svg+xml"
         return ret
+
+    @classmethod
+    def sanitize_html(cls, req):
+        if not req.method == "POST":
+            return HttpResponseNotAllowed(["POST"])
+        return JsonResponse(dbutils.sanitize_html(req.POST.get("html")))
