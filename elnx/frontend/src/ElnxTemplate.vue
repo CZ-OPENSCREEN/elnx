@@ -91,7 +91,7 @@
 
         <q-btn
             v-if="$slots.left"
-            class="ld-fab"
+            id="ld-fab"
             :class="{'opacity-05': ldOpen}"
             direction="right"
             :color="ldOpen ? 'sx-black' : 'sx-dark-green'"
@@ -143,7 +143,7 @@
         cursor: ew-resize;
     }
 
-    .ld-fab{
+    #ld-fab{
         font-size: 1.5rem;
         position: fixed;
         left: 1.5rem;
