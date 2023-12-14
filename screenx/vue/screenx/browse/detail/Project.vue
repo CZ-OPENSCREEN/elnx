@@ -9,8 +9,8 @@
                 <slot name="actions"></slot>
             </div>
         </div>
-        
-        <div class="d-grid grid-md-col-3 grid-gap-1">
+
+        <div class="d-grid grid-md-col-3 grid-gap-15">
             <div class="grid-md-col-span-2">
                 <q-card class="q-pb-sm">
                     <div id="main-table" class="sx-table">
@@ -180,6 +180,24 @@
                             </div>
                         </div>
                     </q-card>
+
+                    <div class="sx-object-section">
+                        <div class="sx-object-title">
+                            <div class="left">
+                                <i class="far fa-tag q-mr-sm"></i>
+                                <div>Tags</div>
+                            </div>
+                            <div class="sx-count">{{object.tags.length}}</div>
+                        </div>
+                        <q-card class="q-pa-sm">
+                            <div class="flex grid-gap-025">
+                                <q-chip v-for="tag in object.tags" :key="tag" color="primary" text-color="white" dense class="q-ma-none q-pa-sm fs-08" size="sm">
+                                    <i class="fas fa-tag q-mr-xs fs-07"></i>
+                                    {{tag}}
+                                </q-chip>
+                            </div>
+                        </q-card>
+                    </div>
                 </div>
 
             </div>
