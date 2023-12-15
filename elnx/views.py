@@ -2,13 +2,17 @@ from django.contrib.auth import get_user_model, logout, models as auth_models
 from django.http import HttpResponseRedirect, JsonResponse
 from django.db.models import Q
 from django.utils.functional import cached_property
+from django import forms
 
 from django_python3_ldap import ldap
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 # from screenx.base import ScreenxView
 from screenx.views_users import Login, ProfileUpdate
-from screenx.forms import UserForm
+from screenx.forms import UserForm, ObjectInlineFormSet
+from screenx.forms_edit import ProjectRoleForm
+from screenx.models import Project, ProjectRole
+from screenx.edit import ProjectEdit
 from sxbooking.models import BOOKING_TYPES
 from sxnotebook.views import NotebookBrowse
 
@@ -158,8 +162,16 @@ class ElnxProjectForm(NotebookBrowse.edit_class.form):
         )
 
 
-class ElnxProjectEdit(NotebookBrowse.edit_class):
+class ElnxProjectEdit(ProjectEdit):
     form = ElnxProjectForm
+
+    def __init__(self, *args, **kwargs):
+        rf = self.roles_form.form.base_fields["role"]
+        rf.choices = filter(
+            lambda x: x[0] in {'', 'supervisor', 'researcher', 'reader'},
+            rf.choices
+        )
+        super().__init__(*args, **kwargs)
 
 
 class ElnxProjectBrowse(NotebookBrowse):
