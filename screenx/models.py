@@ -249,6 +249,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
         verbose_name="Two-factor verification method",
     )
 
+    ldap = models.BooleanField(default=False)
+
     user_groups = models.ManyToManyField(UserGroup, through=UserToGroup)
 
     @property
