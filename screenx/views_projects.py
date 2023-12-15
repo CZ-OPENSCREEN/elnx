@@ -16,6 +16,7 @@ def mainproject_filter(value):
     )
     return q.values_list("pk", flat=True)
 
+
 class ProjectBrowse(Browse):
     model = Project
     serializer = ProjectSerializer
