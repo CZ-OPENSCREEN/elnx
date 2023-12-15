@@ -506,12 +506,12 @@ class NotebookView(ScreenxView):
         )
         cls.perm_check(user, proj, "supervisor")
         if req.method == "GET":
-            cls.sign_check(user, proj)
+            cls.perm_check(user, proj)
             return JsonResponse({
                 "count": dbutils.get_unsigned(proj, coll).count(),
             })
         elif req.method == "POST":
-            cls.sign_check(user, proj)
+            cls.perm_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
                 obj, count = dbutils.sign_records(proj, coll, req, recid)
