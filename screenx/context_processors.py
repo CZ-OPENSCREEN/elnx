@@ -243,6 +243,7 @@ def common(req):
         lt = msg.level_tag
         if lt in levels:
             messages[lt].append(msg.message)
+    
     return {
         "html_head": getattr(settings, "HTML_HEAD", []),
         "site_title": getattr(settings, "SITE_TITLE", ""),
@@ -253,6 +254,7 @@ def common(req):
                 "username": user.username,
                 "pk": user.pk,
                 "superuser": user.is_superuser,
+                "user_groups": [g.pk for g in user.user_groups.all()]
             } if user and not user.is_anonymous else None
         ),
         'messages_js': json.dumps(messages),

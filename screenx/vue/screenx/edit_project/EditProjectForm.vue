@@ -78,7 +78,7 @@
                                     <!-- <input type="hidden" :name="`${formCfg.prefix}-id`" :value="data.id">
                                     <input type="hidden" :name="`${formCfg.prefix}-experiment`" :value="data.experiment"> -->
                                     <input v-for="idf in rolesForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
-                                    <model-autocomplete v-bind='formCfg.fieldsCfg.user'/>
+                                    <model-autocomplete v-bind='formCfg.fieldsCfg.user' :prefilter="UserPrefilter"/>
                                     <!-- <model-autocomplete v-bind='formCfg.fieldsCfg.organization'/> -->
                                 </div>
                             </div>
@@ -218,8 +218,8 @@
                 }
 
             }
-
             const UserGroupPrefilter = ref({user: window.USER.pk});
+            const UserPrefilter = ref({user_groups__in: window.USER.user_groups});
 
             return {
                 icon: require("/src/assets/img/icons/project_icon.svg"),
@@ -234,7 +234,8 @@
                 funds, unregister,
                 submit, loading,
                 attachments: ref([]),
-                UserGroupPrefilter
+                UserGroupPrefilter,
+                UserPrefilter
             }
         },
     }
