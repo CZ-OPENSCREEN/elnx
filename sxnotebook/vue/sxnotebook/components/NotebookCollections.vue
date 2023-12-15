@@ -83,7 +83,7 @@
             >
                 <template #default-header="{node}">
                     <div
-                        draggable="true" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
+                        :draggable="contributor" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
                         @drop="drop($event, node)" @dragover="dragOver" @dragend="dragEnd"
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
                         :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave"

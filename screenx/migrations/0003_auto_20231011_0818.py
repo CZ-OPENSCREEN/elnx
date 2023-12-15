@@ -156,7 +156,7 @@ class Migration(migrations.Migration):
             name='ProjectRole',
             fields=[
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('role', models.CharField(choices=[('supervisor', 'Supervisor'), ('screener', 'Screener'), ('collaborator', 'Collaborator')], max_length=255)),
+                ('role', models.CharField(choices=[('supervisor', 'Supervisor'), ('screener', 'Screener'), ('researcher', 'Researcher'), ('collaborator', 'Collaborator'), ('reader', 'Reader')], max_length=255)),
                 ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='screenx.organization')),
                 ('project', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='screenx.project')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
