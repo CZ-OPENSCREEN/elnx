@@ -477,7 +477,7 @@ class UserForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["username", "first_name", "last_name", "email", "twofa_method"]
+        fields = ["username", "first_name", "last_name", "email", "ldap", "twofa_method"]
 
     passwd = forms.CharField(
         widget=forms.PasswordInput,

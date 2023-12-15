@@ -2,7 +2,13 @@
 	<form @submit.prevent="submit" ref="formEl" class="sx-form">
         <div class="d-grid grid-gap-1 grid-md-col-2 q-pa-md">
             <q-input
-                v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again']"
+                v-for="f in ['username', 'email', 'first_name', 'last_name']"
+                :key="f" v-bind="fieldCfg(f)"
+            ></q-input>
+
+            <q-input
+                v-if="!data.ldap"
+                v-for="f in ['passwd', 'passwd_again']"
                 :key="f" v-bind="fieldCfg(f)"
             ></q-input>
             
