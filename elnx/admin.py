@@ -22,10 +22,21 @@ class UserGroupInline(admin.TabularInline):
 
 @admin.register(User)
 class UserAdmin(ScreenxUserActions):
-    list_display = ("username", "email", "first_name", "last_name", "is_staff", "user_actions")
+    list_display = ("username", "email", "first_name", "last_name", "ldap", "is_staff", "user_actions")
     inlines = (UserGroupInline, )
 
     become_user = True
+
+    fieldsets = (
+        (None, {'fields': ('username', 'password', 'ldap')}),
+        (('Personal info'), {'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')}),
+        # (('Organizations'), {'fields': ('organizations',)}),
+        (('Permissions'), {
+            'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
+        }),
+        (('Important dates'), {'fields': ('last_login', 'date_joined')}),
+    )
+
 # admin.site.register(auth_models.Group, GroupAdmin)
 
 
