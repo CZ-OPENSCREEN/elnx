@@ -158,6 +158,7 @@ REST_FRAMEWORK = {
 }
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+DATA_ROOT = os.path.join(BASE_DIR, "elnx/data")
 
 
 # Internationalization
