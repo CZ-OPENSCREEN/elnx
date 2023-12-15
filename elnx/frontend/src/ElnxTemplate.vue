@@ -10,7 +10,7 @@
               </q-btn>
             </q-toolbar-title>
 
-            <q-btn-group flat class="nav-buttons" v-if="$q.screen.gt.md && user">
+            <q-btn-group flat class="nav-buttons" v-if="$q.screen.gt.sm && user">
                 <template
                     :key="n.name" v-for="n in navs"
                 >                
@@ -18,6 +18,7 @@
                         <!-- @mouseenter="closeMenu(n)" -->
                         <!-- :class="{'active': nav==n.name}" -->
                     <q-btn
+                        :disable="n.name == 'booking'"
                         class="nav-button q-px-md"
                         flat type="a" :href="n.href"
                         :style="n.style"
@@ -40,19 +41,18 @@
                 >   
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
-               <!--  <q-btn
-                    flat icon="far fa-book" type="a" href="navNotebook.href"
-                    :class="{'nav-menu-active': navNotebook.active}"
-                >   
+
+                <q-btn v-show='$q.screen.lt.md'
+                    flat icon="far fa-book" type="a" href="/notebook"
+                >
                     <q-tooltip>Notebook</q-tooltip>
                 </q-btn>
 
-                <q-btn
-                    flat icon="far fa-calendar-alt" type="a" href="navBooking.href"
-                    class="{'nav-menu-active': navBooking.active}"
+                <q-btn v-show='$q.screen.lt.md'
+                    flat icon="far fa-calendar-alt" type="a" href="navBooking.href" disable
                 >   
                     <q-tooltip>Booking</q-tooltip>
-                </q-btn> -->
+                </q-btn>
 
                 <q-btn type="a" :href="urls.profile || ''" icon="fa fa-user" flat>
                     <q-tooltip>Edit profile</q-tooltip>
