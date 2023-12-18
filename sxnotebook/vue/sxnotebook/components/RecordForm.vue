@@ -292,7 +292,14 @@
 
         <q-dialog v-model="nuDraw" full-width full-height>
             <q-card>
-                <dialog-header>Create drawing</dialog-header>
+                <dialog-header>
+                    Create drawing
+                    <template #right>
+                        <q-btn icon="fa fa-expand-wide" flat @click="miniPaintFullscreen">
+                            <q-tooltip>Fullscreen</q-tooltip>
+                        </q-btn>
+                    </template>
+                </dialog-header>
                 <q-card-section style="height: calc(100% - 102px);">
                     <iframe
                         class="full-height full-width" src="/static/sxnotebook/miniPaint/index.html" frameborder="0"
@@ -480,11 +487,14 @@
 
             const {draw: nuDraw, editImage, saveImage} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
             
+            function miniPaintFullscreen(){
+                miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
+            }
 
             return {
                 ...rf,
                 // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
-                ...editorUtils(rf.recFiles, editor),
+                ...editorUtils(rf.recFiles, editor), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
                 excelTypes, imgMenu, imgWidth, imgMenuCheck, imgResize, resizeRevert, imgMenuHide,
                 nuDraw, miniPaintRef, editImage, saveImage, imgMenuRef, imgWrap

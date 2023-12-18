@@ -3,7 +3,9 @@
         <q-toolbar-title><slot></slot></q-toolbar-title>
         <div class="flex">
             <slot name="right"></slot>
-            <q-btn v-if="closeButton" v-close-popup icon="fa fa-times" flat round></q-btn>
+            <q-btn v-if="closeButton" v-close-popup icon="fa fa-times" flat round>
+                <q-tooltip>Close</q-tooltip>
+            </q-btn>
         </div>
     </q-toolbar>
 </template>

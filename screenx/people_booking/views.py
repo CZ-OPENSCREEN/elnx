@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.urls import path
 from django.http import JsonResponse
+from django.conf import settings
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
@@ -58,6 +59,11 @@ class PeopleBookingActions(BookingActionsBase):
             "project_name": psname or pname,
         })
 
+    def custom_filter(self, bookings):
+        if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
+            user = self.request.user
+            return bookings.filter(user__user_groups__in=user.user_groups.all())
+
 
 class PeopleBookingView(BookingViewBase):
     app = "people_booking"
@@ -99,7 +105,7 @@ class PeopleBookingView(BookingViewBase):
     def prefilter_people(cls, req):
         # perm = "sxassay.view_all_projects"
         perm = Permission.objects.get_by_natural_key(
-            "view_all_projects", "sxassay", "project",
+            "view_all_projects", "screenx", "project",
         )
         return JsonResponse({
             "result": list(set(User.objects.filter(

@@ -11,7 +11,8 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('sxassay', '0008_alter_device_location'),
+        ('screenx', '0002_location'),
+        # ('sxassay', '0008_alter_device_location'),
     ]
 
     operations = [
@@ -34,7 +35,7 @@ class Migration(migrations.Migration):
                 ('modified', models.DateTimeField(auto_now=True)),
                 ('note', models.TextField(blank=True, default='')),
                 ('parent', models.ForeignKey(default=None, null=True, on_delete=django.db.models.deletion.CASCADE, to='people_booking.peoplebooking')),
-                ('project', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='sxassay.project', verbose_name='for project')),
+                ('project', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='screenx.project', verbose_name='for project')),
                 ('rejected_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('resource', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=settings.AUTH_USER_MODEL, verbose_name='Wants to book time of')),
                 ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),

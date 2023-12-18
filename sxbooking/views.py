@@ -334,6 +334,9 @@ class BookingActionsBase(View):
         loc_dt = self.timezone.localize(datetime.datetime.now())
         timezone.activate(loc_dt.tzinfo)
 
+    def custom_filter(self, bookings):
+        return bookings
+
     def get(self, req, key=None, *args, **kwargs):
         if key:
             try:
@@ -366,7 +369,8 @@ class BookingActionsBase(View):
 
             res = utils.month_bookigs(
                 self.model, date, self.resource_id_name,
-                self.booking_extra_fields, self.booking_extra
+                self.booking_extra_fields, self.booking_extra,
+                lambda b: self.custom_filter(b)
             )
         except Exception as e:
             return HttpResponseBadRequest(str(e))

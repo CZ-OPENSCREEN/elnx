@@ -34,5 +34,5 @@ class PeopleBooking(BookingBase):
     note = models.TextField(default="", blank=True)
     project = models.ForeignKey(
         Project, on_delete=models.CASCADE,
-        verbose_name="for project"
+        verbose_name="for project", null=True, blank=True
     )

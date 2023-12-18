@@ -20,7 +20,9 @@ def month_booking_update_check(model, date, last_update):
     ).count() > 0
 
 
-def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
+def month_bookigs(
+    model, date, resource_id_name, extra_fields=None, extra=None, custom_filter=None
+):
     date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
 
@@ -33,6 +35,8 @@ def month_bookigs(model, date, resource_id_name, extra_fields=None, extra=None):
         dbooked_to__gt=date - datetime.timedelta(days=10),
         # rejected=False
     ))
+    if custom_filter:
+        bookings = custom_filter(bookings)
     res = defaultdict(lambda: defaultdict(list))
     for (
         uname, uid, bf, bt,
