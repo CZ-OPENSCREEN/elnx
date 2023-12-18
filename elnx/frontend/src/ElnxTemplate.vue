@@ -76,7 +76,7 @@
                 <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''">
                     <div class="flex items-center no-wrap grid-gap-05">
                         <i class="far fa-user fs-15"></i>
-                        <div class="fs-07 lh-1 text-left" v-show="$q.screen.gt.sm"> 
+                        <div class="fs-07 lh-1 text-left" v-show="$q.screen.gt.sm" v-if="user.first_name"> 
                             <div>{{user.first_name}}</div>
                             <div>{{user.last_name}}</div>
                         </div>
@@ -142,19 +142,20 @@
             <img height="32" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
         </a>
         <div><i class="far fa-copyright q-mr-xs"></i>2023 ELNX</div>
-        <a href="https://elnx-docs.chembio.cz" class="text-white">
+        <!-- <a href="https://elnx-docs.chembio.cz" class="text-white">
             <i class="far fa-file-alt"></i>
             Docs
-        </a>
+        </a> -->
 
-        <a href="/logout" v-if="user" class="text-sx-white">
-            <i class="far fa-sign-out"></i>
-            Logout
-        </a>
-        <a href="/login" class="text-sx-white" v-else>
-            <i class="far fa-user"></i>
-            Login
-        </a>
+        <q-btn flat dense size="sm" type="link" href="/logout" v-if="user" class="text-sx-white fs-08">
+            <i class="fs-09 fas fa-sign-out"></i>
+            <span class="q-ml-xs" v-show="$q.screen.gt.sm">Logout</span>
+        </q-btn>
+
+        <q-btn flat dense size="sm" type="link" href="/login" class="text-sx-white fs-08" v-else>
+            <i class="fs-09 far fa-user"></i>
+            <span class="q-ml-xs" v-show="$q.screen.gt.sm">Login</span>
+        </q-btn>
     </q-footer>
   </q-layout>
 </template>

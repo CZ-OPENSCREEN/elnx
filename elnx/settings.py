@@ -210,14 +210,26 @@ WEBPACK_LOADER = {
 SCREENX_IMPORT = []
 
 HTML_HEAD = [
-    # {
-    #     "tag": "link", "href": "proxidrugs/favicon/proxidrugs-32x32.png",
-    #     "attrs": {"rel": "icon", "type": "image/png", "sizes": "32x32"}
-    # },
-    # {
-    #     "tag": "link", "href": "proxidrugs/favicon/proxidrugs-16x16.png",
-    #     "attrs": {"rel": "icon", "type": "image/png", "sizes": "16x16"}
-    # },
+    {
+        "tag": "link", "href": "screenx/favicon/apple-touch-icon.png",
+        "attrs": {"rel": "apple-touch-icon", "sizes": "180x180"},
+    },
+    {
+        "tag": "link", "href": "screenx/favicon/favicon-32x32.png",
+        "attrs": {"rel": "icon", "type": "image/png", "sizes": "32x32"}
+    },
+    {
+        "tag": "link", "href": "screenx/favicon/favicon-16x16.png",
+        "attrs": {"rel": "icon", "type": "image/png", "sizes": "16x16"}
+    },
+    {
+        "tag": "link", "href": "screenx/favicon/site.webmanifest",
+        "attrs": {"rel": "manifest"}
+    },
+    {
+        "tag": "link", "href": "screenx/favicon/safari-pinned-tab.svg",
+        "attrs": {"rel": "mask-icon", "color": "#5bbad5"}
+    },
     {
         "tag": "meta", "attrs": {"name": "msapplication-TileColor", "content": "#da532c"}
     },
