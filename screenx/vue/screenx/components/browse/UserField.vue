@@ -2,9 +2,7 @@
     <q-td :props="props">
         <div class="flex itemx-center grid-gap-025" style="max-width: 250px;">
             <q-chip clickable dense class="q-ma-none cursor-pointer fs-07 lh-1" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
-                <i v-if="p.role == 'supervisor'" class="far fa-user-crown"></i>
-                <i v-else-if="p.role == 'screener'" class="far fa-user-cog"></i>
-                <i v-else-if="p.role == 'collaborator'" class="far fa-id-card-alt"></i>
+                <i :class="role2icon[p.role]"></i>
             
                 <span class="q-ml-xs fw-500">{{p.user.fullname}}</span>
                 <!-- <template v-if="!roles">
@@ -43,6 +41,13 @@
         emits: ["addFilter"],
         setup(props, {emit}) {
             const {props:ps, roles, clickAction} = toRefs(props);
+            const role2icon = {
+                "supervisor": "far fa-user-crown",
+                "external": "far fa-id-card-alt",
+                "screener": "far fa-user-cog",
+                "researcher": "far fa-user-cog",
+                "reader": "far fa-book-reader",
+            };
             const screeners = computed(() => {
                 const rls = ps.value.row.roles
                 if(roles.value && roles.value.length){
@@ -60,7 +65,7 @@
             }
 
             return {
-                screeners, onClick
+                screeners, onClick, role2icon
             }
         }
     }

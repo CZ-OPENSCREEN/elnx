@@ -299,7 +299,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
                 "records": len(recs),
                 "modified": recs[0]["created"],
                 "signed": signed,
-                "collections": len(collections) 
+                "collections": len([x for x in collections if x is not None]) 
             })
 
         return res
