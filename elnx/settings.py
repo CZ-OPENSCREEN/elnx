@@ -57,6 +57,8 @@ INSTALLED_APPS = [
     # 'sxactivity.apps.SxactivityConfig',
     # 'proxidrugs',
     # 'sxbooking.apps.SxbookingConfig',  # TEMP
+    'screenx.absence',
+    'screenx.people_booking',
     'ontology',
     'rest_framework',
     'django_filters',
@@ -232,6 +234,13 @@ SITE_TITLE = "ELNX"
 INSTANCE_LABEL = ""
 
 ACCOUNT_ACTIVATION_DAYS = 30
+
+PEOPLE_BOOKING_FILTER_USERGROUP = True
+ABSENCE_FILTER_USERGROUP = True
+BOOKING_CALENDARS = [
+    ('absence:absence', 'Absence'),
+    ('people-booking', 'People'),
+]
 
 # The URL of the LDAP server(s).
 # List multiple servers for high availability ServerPool connection.

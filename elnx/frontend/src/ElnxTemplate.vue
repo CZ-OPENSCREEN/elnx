@@ -17,8 +17,8 @@
                         <!-- v-bind="n.events" -->
                         <!-- @mouseenter="closeMenu(n)" -->
                         <!-- :class="{'active': nav==n.name}" -->
+                        <!-- :disable="n.name == 'booking'" -->
                     <q-btn
-                        :disable="n.name == 'booking'"
                         class="nav-button q-px-md"
                         flat type="a" :href="n.href"
                         :style="n.style"
@@ -166,7 +166,7 @@
             const ldWidth = ref(400);
             const navs = ref([
                 {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS'},
-                {'name': 'booking', 'href': '/booking', 'icon': 'far fa-calendar-alt', 'label': 'booking'},
+                {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking'},
                 {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation'},
             ]);
             

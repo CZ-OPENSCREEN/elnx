@@ -6,4 +6,6 @@ export default {
     browse: import("/src/BrowseApp"),
     edit: import("/src/EditObjectApp"),
     detail: import("/src/DetailApp"),
+    people_booking: import("/src/PeopleApp"),
+    absence: import("/src/AbsenceApp"),
 }
