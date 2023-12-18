@@ -190,7 +190,7 @@
                             <div class="sx-count">{{object.tags.length}}</div>
                         </div>
                         <q-card>
-                            <div class="flex grid-gap-025" v-if="object.tags.length">
+                            <div class="q-pa-md flex grid-gap-025" v-if="object.tags.length">
                                 <q-chip v-for="tag in object.tags" :key="tag" color="primary" text-color="white" dense class="q-ma-none q-pa-sm fs-08" size="sm">
                                     <i class="fas fa-tag q-mr-xs fs-07"></i>
                                     {{tag}}

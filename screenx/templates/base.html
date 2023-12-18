@@ -59,6 +59,7 @@
             var NAVIGATION = {{ navigation_json|safe }};
             {% endif %}
             var USER = {{ user_json|safe }};
+            var ACTIVE_NAV = "{{ active_nav|safe }}";
             var MESSAGES = {{ messages_js|safe }};
             var INSTANCE_LABEL = "{{instance_label}}";
             {% if printwes_uri %}

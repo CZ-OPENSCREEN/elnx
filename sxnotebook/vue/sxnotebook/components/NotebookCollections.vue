@@ -38,8 +38,8 @@
             </div>
 
             <div class="q-pa-xs flex grid-gap-025">
-                <q-chip class="text-sx-white q-ma-none fs-07" size="sm" color="sx-light-black" v-for="r in project.roles">
-                    <i v-if="r.role == 'supervisor'" class="far fa-user-crown q-mr-xs"></i>
+                <q-chip class="text-sx-white q-ma-none fs-07 lh-1" size="sm" color="sx-light-black" v-for="r in project.roles">
+                    <i :class="role2icon[r.role]" class="q-mr-xs"></i>
                     {{ r.user.fullname }}
                 </q-chip>
             </div>
@@ -163,6 +163,14 @@
                 addCollectionTree, fetchCollectionTree, addCollection, moveColection, renameColection, deleteCollection, initCollections, 
             } = collectionTree(project, collectionId);
 
+            const role2icon = {
+                "supervisor": "far fa-user-crown",
+                "external": "far fa-id-card-alt",
+                "screener": "far fa-user-cog",
+                "researcher": "far fa-user-cog",
+                "reader": "far fa-book-reader",
+            };
+
             const collFilter = ref("");
 
             const dropzone = ref(false);
@@ -276,7 +284,7 @@
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 addCollection, collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
-                dragOver, dropzone, rename, del, dragLeave, filterCollections
+                dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon
             }
         }
     }

@@ -1,6 +1,6 @@
 <template>
     <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit">
-        <div class="sx-container q-pa-lg">
+        <div class="sx-container q-my-lg">
             <div class="flex items-center justify-between q-pa-sm bg-sx-black text-sx-white grid-gap-05" style="position: sticky; top: 0px; z-index: 10;">
                 <div class="q-ml-sm sx-title fs-1">
                     <img class="icon invert" :src="icon" alt="" />

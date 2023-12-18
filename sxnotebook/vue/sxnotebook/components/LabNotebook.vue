@@ -254,11 +254,11 @@
         </div>
         
 
-        <q-page-sticky id="notebook-buttons" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
-            <q-page-scroller :scroll-offset="150" :offset="[64, 0]">
-                <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
-            </q-page-scroller>
+        <q-page-scroller :scroll-offset="150" :offset="[82, 18]">
+            <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
+        </q-page-scroller>
 
+        <q-page-sticky id="notebook-buttons" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
             <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>

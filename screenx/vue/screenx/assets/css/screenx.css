@@ -316,11 +316,13 @@ a, .sx-link, .sx-underline, .clickable{
     opacity: 1;
 }
 
-.nav-buttons .q-btn.active, .nav-buttons .q-btn-group.active{
-    background-color: var(--sx-dark-black);
+.nav-buttons .q-btn.active, .nav-buttons .q-btn-group.active, .nav-active-menu{
+    background-color: var(--sx-black);
+    color: white;
+    border-radius: 3px !important;
 }
 
-.nav-buttons .active .nav-label{
+.nav-buttons .active .nav-label,  .nav-active-menu .nav-label{
     text-decoration: underline;
     text-decoration-thickness:  3px;
     text-decoration-color: var(--q-accent);
@@ -432,7 +434,7 @@ a, .sx-link, .sx-underline, .clickable{
 }
 
 .sx-container{
-    width: 95%;
+    width: 100%;    
     max-width:  1200px;
     margin-left:  auto;
     margin-right:  auto;
