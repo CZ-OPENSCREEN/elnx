@@ -2,9 +2,16 @@
     <q-card>
         <slot name="header"></slot>
         <q-card-section>
+            <div>
+                TeX cheet sheet available
+                <a href="https://docs.moodle.org/403/en/Using_TeX_Notation#Symbols">
+                here <q-icon name="fa fa-external-link"></q-icon>
+            </a>
+            </div>
             <q-input label="TeX code" v-model="input" @update:model-value="input2src"></q-input>
         </q-card-section>
         <q-card-section>
+            <div>Preview result</div>
             <img :src="texSrc" v-if="texSrc !== null">
         </q-card-section>
         <q-card-actions align=right>

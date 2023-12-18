@@ -111,6 +111,11 @@
                                 </q-btn-group>
                             </q-item-section>
                         </q-item>
+                        <q-item v-if="imgMenu.classList.contains('TeXFormula')" clickable @click="editTex">
+                            <q-item-section>
+                                Edit formula
+                            </q-item-section>
+                        </q-item>
                     </q-list>
                     <!-- <q-card style="min-width: 400px; overflow: hidden;" >
                         <dialog-header>Image options</dialog-header>
@@ -386,7 +391,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, nextTick, watch} from "vue";
+    import {ref, toRefs, watch} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
@@ -438,48 +443,10 @@
                 "text/csv",
             ]);
 
-            const imgMenu = ref(null);
-            const imgWidth = ref(100);
-            // const resizetarget = ref(null);
-            const imgMenuRef = ref(null);
-            async function imgMenuCheck(event){
-                if(event.target.tagName == "IMG"){
-                    // resizetarget.value = event.target;
-                    event.preventDefault();
-                    imgMenu.value = event.target;
-                    await nextTick();
-                    imgMenuRef.value.show(event);
-                    const i = imgMenu.value;
-                    imgWidth.value = parseInt((i.width / i.naturalWidth) * 100)
-                }
-            }
-
             const rf = recForm(
                 emit, form, project, collection,
                 revision, concept, defaults, editor, svgEditor
             )
-
-            function imgResize(val){
-                const i = imgMenu.value;
-
-                i.style.width = `${(val / 100) * i.naturalWidth}px`;
-                i.style.height = `${(val / 100) * i.naturalHeight}px`;
-            }
-
-            function resizeRevert(){
-                imgMenu.value.style.width = null;
-                imgMenu.value.style.height = null;
-            }
-
-            function imgMenuHide(){
-                rf.fields.text["onUpdate:modelValue"](editor.value.getContentEl().getInnerHTML());
-                imgMenu.value = null;
-                rf.saveConcept();
-            }
-
-            function imgWrap(side=null){
-                imgMenu.value.style.float = side || "";
-            }
 
             // const nuDraw = ref(false);
 
@@ -494,10 +461,10 @@
             return {
                 ...rf,
                 // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
-                ...editorUtils(rf.recFiles, editor), miniPaintFullscreen,
+                ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
-                excelTypes, imgMenu, imgWidth, imgMenuCheck, imgResize, resizeRevert, imgMenuHide,
-                nuDraw, miniPaintRef, editImage, saveImage, imgMenuRef, imgWrap
+                excelTypes,
+                nuDraw, miniPaintRef, editImage, saveImage,
             }
             
         },
