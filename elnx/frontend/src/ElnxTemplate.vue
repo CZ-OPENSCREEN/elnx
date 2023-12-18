@@ -3,14 +3,12 @@
 
     <q-header elevated class="bg-primary text-white">
       <q-toolbar class="justify-between">
-        <div class="flex text-weight-bold">
-            <q-toolbar-title>
-              <q-btn type="a" href="/" flat>
+        <div class="flex text-weight-bold full-width">
+            <q-btn type="a" href="/" flat>
                 <img height="32" src="./assets/img/elnx-logo-light.svg" id="elnx-logo"/>
-              </q-btn>
-            </q-toolbar-title>
+            </q-btn>
 
-            <q-btn-group flat class="nav-buttons" v-if="$q.screen.gt.sm && user">
+            <q-btn-group flat class="nav-buttons grid-gap-025" v-if="$q.screen.gt.sm && user">
                 <template
                     :key="n.name" v-for="n in navs"
                 >                
@@ -22,27 +20,48 @@
                         class="nav-button q-px-md"
                         flat type="a" :href="n.href"
                         :style="n.style"
+                        :class="{'nav-active-menu': n.active?.indexOf(navActive) > -1}"
                         style="font-size: 0.8rem;"
                     >
                         <q-icon class="q-mr-sm fs-11" color="sx-green" :name="n.icon"></q-icon>
                         <span class="nav-label">
                             {{n.label}}
                         </span>
-                        <!-- <div v-if="nav==n.name" class="absolute-bottom active-indicator"></div> -->
                     </q-btn>
                 </template>
             </q-btn-group>
+
+            
+            <q-btn flat icon="fa fa-bars" v-else-if="user">
+                <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px; top: 50px">
+                    <q-list class="menu_collapsed">
+                        <q-item
+                            :key="n.name" v-for="n in navs"
+                            clickable tag="a" :href="n.href"
+                            style="border-bottom: solid #d2d2d2 1px"
+                            :class="{'nav-active-menu': n.active?.indexOf(navActive) > -1}"
+                            :style="n.style"
+                        >
+                            <div class="flex items-center grid-gap-1">
+                                <q-icon :name="n.icon" class="fs-12" color="sx-green"></q-icon>
+                                <span class="fw-500 text-uppercase">{{n.label}}</span>
+                            </div>
+                        </q-item>
+                    </q-list>
+                </q-menu>
+            </q-btn>
         </div>
 
-        <div>
+        <div class="flex no-wrap grid-gap-05">
             <template v-if="user">
                 <q-btn
-                    flat icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser"
+                    color="sx-blue"
+                    icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser"
                 >   
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
 
-                <q-btn v-show='$q.screen.lt.md'
+                <!-- <q-btn v-show='$q.screen.lt.md'
                     flat icon="far fa-book" type="a" href="/notebook"
                 >
                     <q-tooltip>Notebook</q-tooltip>
@@ -52,12 +71,19 @@
                     flat icon="far fa-calendar-alt" type="a" href="navBooking.href" disable
                 >   
                     <q-tooltip>Booking</q-tooltip>
-                </q-btn>
+                </q-btn> -->
 
-                <q-btn type="a" :href="urls.profile || ''" icon="fa fa-user" flat>
-                    <q-tooltip>Edit profile</q-tooltip>
+                <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''">
+                    <div class="flex items-center no-wrap grid-gap-05">
+                        <i class="far fa-user fs-15"></i>
+                        <div class="fs-07 lh-1 text-left" v-show="$q.screen.gt.sm"> 
+                            <div>{{user.first_name}}</div>
+                            <div>{{user.last_name}}</div>
+                        </div>
+                    </div>
+                    <q-tooltip>Profile</q-tooltip>
                 </q-btn>
-                <q-btn type="a" :href="urls.logout || ''" icon="fa fa-sign-out" flat>
+                <q-btn color="sx-dark-gray" type="a" :href="urls.logout || ''" icon="fa fa-sign-out">
                     <q-tooltip>Log out</q-tooltip>
                 </q-btn>
             </template>
@@ -165,9 +191,9 @@
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);
             const navs = ref([
-                {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS'},
-                {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking'},
-                {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation'},
+                {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS', "active": ["notebook", "projects"]},
+                {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking', "active": ["booking"]},
+                {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation', "active": []},
             ]);
             
             function resizeLd(evt){
@@ -176,6 +202,7 @@
                 ldWidth.value = nv;
             }
 
+            const navActive = ref(window.ACTIVE_NAV);
             const user = ref(window.USER);
             const _urls = ref({});
             urls(["login", "logout", "profile"]).then(([li, lo, p])=>{
@@ -186,7 +213,7 @@
                 }
             })
             return {
-                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs
+                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, navActive
             }
         }
     }

@@ -29,7 +29,16 @@ module.exports = defineConfig({
             new webpack.ProvidePlugin({
                 SmilesDrawer: 'smiles-drawer',
             }),
-        ]
+        ],
+        devServer: {
+            client: {
+                overlay: false,
+                // runtimeErrors(err){
+                //     console.log(err)
+                //     return true;
+                // }
+            }
+        },
     },
 
     chainWebpack: config => {
