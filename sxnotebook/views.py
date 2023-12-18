@@ -53,7 +53,7 @@ class NotebookBrowse(ProjectBrowse):
 
     table_fields = [
         TF["name"], TF["notebook"], TF["notebook_dates"], TF["screener"],
-        Browse.tags_field,  "created"
+        Browse.tags_field, "created"
     ]
     # table_fields_exclude = ["description", "short_name"]
     on_page = 50

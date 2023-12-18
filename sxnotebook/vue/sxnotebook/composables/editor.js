@@ -1,4 +1,5 @@
-import {ref, computed} from "vue";
+import {ref, computed, nextTick} from "vue";
+import {Notify} from "quasar";
 
 export const formatting = {
     label: "Formatting",
@@ -35,7 +36,7 @@ export const fontSize = {
     ]
 };
 
-export default function(recFiles, editor){
+export default function(recFiles, editor, rf){
     const imgFiles = computed(function(){
         const res = [];
         for(const f of recFiles.value){
@@ -53,7 +54,7 @@ export default function(recFiles, editor){
     function insertTex(src){
         const e = editor.value;
         e.caret.restore()
-        e.runCmd("insertHTML", `<img src='${src}'>`);
+        e.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
         e.focus();
         texEdit.value = false;
     }
@@ -106,7 +107,54 @@ export default function(recFiles, editor){
     }
 
 
+    const imgWidth = ref(100);
+    const imgMenu = ref(null);
+    // const resizetarget = ref(null);
+    const imgMenuRef = ref(null);
+    async function imgMenuCheck(event){
+        if(event.target.tagName == "IMG"){
+            // resizetarget.value = event.target;
+            event.preventDefault();
+            imgMenu.value = event.target;
+            await nextTick();
+            imgMenuRef.value.show(event);
+            const i = imgMenu.value;
+            imgWidth.value = parseInt((i.width / i.naturalWidth) * 100)
+        }
+    }
+
+    function imgResize(val){
+        const i = imgMenu.value;
+
+        i.style.width = `${(val / 100) * i.naturalWidth}px`;
+        i.style.height = `${(val / 100) * i.naturalHeight}px`;
+    }
+
+    function resizeRevert(){
+        imgMenu.value.style.width = null;
+        imgMenu.value.style.height = null;
+    }
+
+    function imgMenuHide(){
+        rf.fields.text["onUpdate:modelValue"](editor.value.getContentEl().getInnerHTML());
+        imgMenu.value = null;
+        rf.saveConcept();
+    }
+
+    function imgWrap(side=null){
+        imgMenu.value.style.float = side || "";
+    }
+
+    function editTex(){
+        Notify.create({
+            message: "To be done",
+            type: "info",
+        })
+    }
+
+
     return  {
-        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex
+        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex,
+        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex
     }
 }

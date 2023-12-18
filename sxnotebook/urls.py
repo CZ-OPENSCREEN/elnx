@@ -7,7 +7,7 @@ from . import views_collections
 
 app_name = "notebook"
 urlpatterns = [
-    path("", views.NotebookBrowse.as_view(), name="notebook"),
+    # path("", views.NotebookBrowse.as_view(), name="notebook"),
     # path("", include(views.NotebookBrowse.urls())),
     path("<int:project>", views.NotebookView.as_view(), name="project"),
     path("revision/<int:record>", views.NotebookView.as_view(), name="revision"),

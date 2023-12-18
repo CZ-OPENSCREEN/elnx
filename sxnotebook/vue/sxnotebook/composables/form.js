@@ -383,13 +383,15 @@ export default function(
         if(_localDrag){
             return;
         }
-        const phtml = evt.dataTransfer.getData("text/html");
-        if(phtml){
-            evt.preventDefault();
-            evt.stopImmediatePropagation();
-            insertSanitizedHTML(phtml);
-            return;
+        if(evt.dataTransfer.files.length == 0){
+            const phtml = evt.dataTransfer.getData("text/html");
+            if(phtml){
+                evt.preventDefault();
+                evt.stopImmediatePropagation();
+                insertSanitizedHTML(phtml);
+                return;
 
+            }
         }
         const img = evt.dataTransfer.getData("img");
         if(img){
