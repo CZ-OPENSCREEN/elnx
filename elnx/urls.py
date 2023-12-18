@@ -13,16 +13,29 @@ from sxnotebook import urls as notebook_urls
 from .views import TapLogin, TapProfile, logout_view, ElnxProjectBrowse
 # DeviceBookingView,
 
+# def fl(u):
+#     print(u.pattern, u.name)
+#     return u.pattern != ""
+
+pb_urls = ElnxProjectBrowse.urls()
+
+
 urlpatterns = [
     path("", RedirectView.as_view(url="/projects")),
-    ppath("notebook/", include(notebook_urls)),
-    path("", include(urls_base.urlpatterns)),
     ppath(
         "projects/",
         include(
-            (ElnxProjectBrowse.urls(), ElnxProjectBrowse.app_namespace)
+            (pb_urls, ElnxProjectBrowse.app_namespace)
         )
     ),
+    ppath(  # TODO make it better
+        "notebook/",
+        include(([
+            path("", pb_urls[0].callback, name="notebook"),
+            *notebook_urls.urlpatterns
+        ], "notebook"))
+    ),
+    path("", include(urls_base.urlpatterns)),
     path("tags", sx_views.TagsView.as_view(), name="tags"),
     path("admin", admin.site.urls),
     path("login", TapLogin.as_view(), name="login"),

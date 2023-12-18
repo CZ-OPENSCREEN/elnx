@@ -177,3 +177,4 @@ class ElnxProjectEdit(ProjectEdit):
 class ElnxProjectBrowse(NotebookBrowse):
 
     edit_class = ElnxProjectEdit
+    batch_edit_enabled = False
