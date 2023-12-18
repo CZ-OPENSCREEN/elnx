@@ -232,10 +232,15 @@ def navigation(req):
         'navigation_json': json.dumps(res),
     }
 
+def active_nav_from_url(req):
+    active_nav = req.get_full_path().strip("/").split("/")[0]
+
+    return {
+        "active_nav": active_nav
+    }
 
 def common(req):
     user = req.user
-
     messages = defaultdict(list)
     levels = set(['success', 'warning', 'error', 'info'])
 
