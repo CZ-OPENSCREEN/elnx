@@ -93,7 +93,7 @@
                         <q-item>
                             <q-item-section>
                                 <q-slider
-                                    label :min="20" :max="200" v-model="imgWidth" :label-value="`${imgWidth} %`"
+                                    label :min="20" :max="300" v-model="imgWidth" :label-value="`${imgWidth} %`"
                                     @update:model-value="imgResize"
                                 />
                             </q-item-section>
@@ -319,13 +319,15 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog v-model="texEdit">
-            <tex-edit style="min-width: 800px; min-height: 300px;" @insert-tex="insertTex">
+        <q-dialog v-model="texEdit" style="z-index: 6002;">
+            <tex-edit style="min-width: 800px; min-height: 300px;" @insert-tex="insertTex" :value="texInitValue">
                 <template #header>
                     <dialog-header>TeX Editor</dialog-header>
                 </template>
             </tex-edit>
         </q-dialog>
+
+        <!-- <emoji-picker :model-value="true"></emoji-picker> -->
     </form>
 </template>
 
@@ -401,6 +403,7 @@
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
+    import EmojiPicker from "./EmojiPicker";
     
     // import ImageEditor from 'tui-image-editor';
     // import 'tui-image-editor/dist/tui-image-editor.min.css';
@@ -411,7 +414,7 @@
     export default {
         props: ["form", "project", "collection", "revision", "concept", "defaults"],
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
-        components: {RecordFile, DialogHeader, ExcelView, TexEdit},
+        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker},
         inheritAttrs: false,
         setup(props, {emit}){
             const {

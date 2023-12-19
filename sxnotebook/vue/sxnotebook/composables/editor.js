@@ -1,5 +1,6 @@
 import {ref, computed, nextTick} from "vue";
-import {Notify} from "quasar";
+import {Notify, Cookies} from "quasar";
+import axios from "axios";
 
 export const formatting = {
     label: "Formatting",
@@ -51,11 +52,18 @@ export default function(recFiles, editor, rf){
 
     const texIcon = require("../assets/img/Antu_TeX_logo.svg");
     const texEdit = ref(false);
+    const texInitValue = ref("");
+    const imgMenu = ref(null);
     function insertTex(src){
-        const e = editor.value;
-        e.caret.restore()
-        e.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
-        e.focus();
+        if(imgMenu.value){
+            imgMenu.value.src = src;
+        }
+        else{
+            const e = editor.value;
+            e.caret.restore()
+            e.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
+            e.focus();
+        }
         texEdit.value = false;
     }
     
@@ -73,6 +81,7 @@ export default function(recFiles, editor, rf){
             icon: `img:${texIcon}`,
             tip: "insert TeX formatted fomrula",
             handler(){
+                texInitValue.value = "";
                 texEdit.value = true;
             }
         }
@@ -108,7 +117,6 @@ export default function(recFiles, editor, rf){
 
 
     const imgWidth = ref(100);
-    const imgMenu = ref(null);
     // const resizetarget = ref(null);
     const imgMenuRef = ref(null);
     async function imgMenuCheck(event){
@@ -145,16 +153,21 @@ export default function(recFiles, editor, rf){
         imgMenu.value.style.float = side || "";
     }
 
-    function editTex(){
-        Notify.create({
-            message: "To be done",
-            type: "info",
-        })
+    async function editTex(){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        const res = await axios.post(imgMenu.value.src, fd);
+        texInitValue.value = res.data.tex;
+        texEdit.value = true;
+        // Notify.create({
+        //     message: "To be done",
+        //     type: "info",
+        // })
     }
 
 
     return  {
         imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex,
-        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex
+        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue
     }
 }

@@ -640,9 +640,16 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def tex(cls, req, tex):
-        ret = HttpResponse(tex2svg(base64.b64decode(tex).decode('utf-8')))
-        ret["Content-Type"] = "image/svg+xml"
-        return ret
+        tex_val = base64.b64decode(tex).decode('utf-8')
+        if req.method == "GET":
+            ret = HttpResponse(tex2svg(tex_val))
+            ret["Content-Type"] = "image/svg+xml"
+            return ret
+        elif req.method == "POST":
+            return JsonResponse({
+                "tex": tex_val,
+            })
+        return HttpResponseNotAllowed(["GET", "POST"])
 
     @classmethod
     def sanitize_html(cls, req):

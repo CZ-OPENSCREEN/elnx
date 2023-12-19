@@ -59,7 +59,6 @@ def project_permissions(user, project):
                 supervisor = True
             elif rv in (roles.screener, roles.researcher):
                 contributor = True
-    print(contributor, supervisor)
     return contributor or supervisor, supervisor
 
 
