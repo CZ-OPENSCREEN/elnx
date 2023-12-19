@@ -146,6 +146,8 @@
             boolVal(nu){
                 if(bfp){
                     this.$emit("updateFilter", this.filter, {bool: nu});
+                } else {
+                    this.$emit("updateFilter", this.filter, {bool: nu}, false);
                 }
             },
         },
