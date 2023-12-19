@@ -32,7 +32,7 @@ urlpatterns = [
         "notebook/",
         include(([
             path("", pb_urls[0].callback, name="notebook"),
-            *notebook_urls.urlpatterns
+            *notebook_urls.base_urlpatterns
         ], "notebook"))
     ),
     path("", include(urls_base.urlpatterns)),
