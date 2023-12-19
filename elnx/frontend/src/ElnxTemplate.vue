@@ -22,6 +22,7 @@
                         :style="n.style"
                         :class="{'nav-active-menu': n.active?.indexOf(navActive) > -1}"
                         style="font-size: 0.8rem;"
+                        :target="n.target ? n.target : ''"
                     >
                         <q-icon class="q-mr-sm fs-11" color="sx-green" :name="n.icon"></q-icon>
                         <span class="nav-label">
@@ -194,7 +195,8 @@
             const navs = ref([
                 {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS', "active": ["notebook", "projects"]},
                 {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking', "active": ["booking"]},
-                {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation', "active": []},
+                {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation', "active": [], target: "_blank"},
+                {'name': 'support', 'href': '***REMOVED***', 'icon': 'far fa-headset', 'label': 'support', "active": [], target: "_blank"},
             ]);
             
             function resizeLd(evt){
