@@ -79,6 +79,14 @@
                             <q-color default-view="palette" v-model="hColor"></q-color>
                         </q-btn-dropdown>
                     </template>
+                    <template #emoji>
+                        <q-btn icon="far fa-smile" flat dense>
+                            <q-tooltip>Emoji</q-tooltip>
+                            <q-menu>
+                                <emoji-picker @insert="insertHtml"></emoji-picker>
+                            </q-menu>
+                        </q-btn>
+                    </template>
                 </q-editor>
                 <q-menu
                     no-parent-event touch-position @hide="imgMenuHide"
@@ -306,15 +314,16 @@
                     </template>
                 </dialog-header>
                 <q-card-section style="height: calc(100% - 102px);">
+                    <q-inner-loading :showing="saveImageLoading"></q-inner-loading>
                     <iframe
                         class="full-height full-width" src="/static/sxnotebook/miniPaint/index.html" frameborder="0"
                         ref="miniPaintRef"
                     ></iframe>
                 </q-card-section>
                 <q-card-actions align="right">
-                    <q-btn color="primary" label="Cancel" @click="nuDraw=false"></q-btn>
-                    <q-btn color="primary" label="Save and insert" @click="saveImage(true)"></q-btn>
-                    <q-btn color="primary" label="Save" @click="saveImage()"></q-btn>
+                    <q-btn :disable="saveImageLoading" color="primary" label="Cancel" @click="nuDraw=false"></q-btn>
+                    <q-btn :disable="saveImageLoading" color="primary" label="Save and insert" @click="saveImage(true)"></q-btn>
+                    <q-btn :disable="saveImageLoading" color="primary" label="Save" @click="saveImage()"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -432,7 +441,7 @@
                 [formatting, fontSize, 'unordered', 'ordered', 'twoColumns', 'textColor', 'highlightColor'],
                 ['bold', 'italic', 'strike', 'underline', 'subscript', 'superscript', 'link'],
                 ['undo', 'redo'],
-                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage', 'insertTex'],
+                ['viewsource', 'fullscreen', 'resize', 'removeFormat', 'insertImage', 'insertTex', 'emoji'],
             ]
 
 
@@ -455,7 +464,7 @@
 
             const miniPaintRef = ref(null);
 
-            const {draw: nuDraw, editImage, saveImage} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
+            const {draw: nuDraw, editImage, saveImage, saveImageLoading} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
             
             function miniPaintFullscreen(){
                 miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
@@ -467,7 +476,7 @@
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
                 excelTypes,
-                nuDraw, miniPaintRef, editImage, saveImage,
+                nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading,
             }
             
         },

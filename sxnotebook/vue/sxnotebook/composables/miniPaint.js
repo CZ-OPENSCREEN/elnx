@@ -113,7 +113,10 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
         });
     }
 
+    const saveImageLoading = ref(false);
+
     async function saveImage(insert=false){
+        saveImageLoading.value = true;
         const fd = new FormData();
         const editor = await getEditor();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
@@ -131,9 +134,10 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
         }
         await nextTick();
         saveConcept();
+        saveImageLoading.value = false;
     }
 
     return {
-        editImage, saveImage, draw
+        editImage, saveImage, draw, saveImageLoading
     }
 }

@@ -54,15 +54,21 @@ export default function(recFiles, editor, rf){
     const texEdit = ref(false);
     const texInitValue = ref("");
     const imgMenu = ref(null);
+
+
+    function insertHtml(val){
+        const e = editor.value;
+        e.caret.restore()
+        e.runCmd("insertHTML", val);
+        e.focus();
+    }
+
     function insertTex(src){
         if(imgMenu.value){
             imgMenu.value.src = src;
         }
         else{
-            const e = editor.value;
-            e.caret.restore()
-            e.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
-            e.focus();
+            insertHtml(`<img class="TeXFormula" src='${src}'>`);
         }
         texEdit.value = false;
     }
@@ -84,7 +90,7 @@ export default function(recFiles, editor, rf){
                 texInitValue.value = "";
                 texEdit.value = true;
             }
-        }
+        },
         // 'editDrawing': {
         //     icon: "fa fa-file-edit",
         //     tip: "Edit drawing",
@@ -168,6 +174,6 @@ export default function(recFiles, editor, rf){
 
     return  {
         imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex,
-        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue
+        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue, insertHtml
     }
 }
