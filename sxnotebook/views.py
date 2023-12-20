@@ -55,43 +55,7 @@ class NotebookBrowse(ProjectBrowse):
         TF["name"], TF["notebook"], TF["notebook_dates"], TF["screener"],
         Browse.tags_field, "created"
     ]
-    # table_fields_exclude = ["description", "short_name"]
     on_page = 50
-
-    # edit_class = ProjectEdit
-
-    # filters = {
-    #     "people": {
-    #         "name": "people",
-    #         "label": "Associated user",
-    #         "type": "select",
-    #         "model": "screenx.User",
-    #         "modelAutocomplete": reverse_lazy("model-autocomplete"),
-    #         "filter": lambda value, **kwargs: Project.objects.filter(
-    #             projectrole__user_id__in=value,
-    #         ).values_list(
-    #             "pk", flat=True
-    #         ),
-    #     },
-    # }
-
-    # @classmethod
-    # def get_ids(cls):
-    #     res = cls.model.objects.filter(
-    #         project_parent__isnull=True
-    #     ).values_list("pk", flat=True).order_by("pk")
-    #     return res
-
-    # def get_prefilters(self):
-    #     pre = [*self.prefilters]
-    #     if self.request.user:
-    #         pre.append({
-    #             "name": "people",
-    #             "value": {"value": [self.request.user.id]},
-    #             "label": "My projects",
-    #             "removable": True,
-    #         })
-    #     return pre
 
 
 class NotebookView(ScreenxView):
@@ -151,35 +115,6 @@ class NotebookView(ScreenxView):
             if isinstance(e, Http404):
                 raise
             ret["error"] = str(e)
-
-        # else:
-        #     roles = ProjectRole.Roles
-        #     projs = Project.objects.filter(
-        #         projectrole__user=self.request.user,
-        #         projectrole__role__in=[roles.supervisor, roles.screener],
-
-        #     ).distinct()
-
-        #     proj_ser = ProjectSerializer(projs, many=True, include=["roles", "collections"]).data
-
-        #     proj2records = utils.group_by(
-        #         models.RecordVersion.objects.filter(
-        #             record__project__in=projs, concept=False, latest=True
-        #         ).values("record__project_id", "created").order_by("-created"),
-        #         "record__project_id"
-        #     )
-
-        #     for p in proj_ser:
-        #         p["notebook_url"] = reverse("notebook:project", args=[p["pk"]])
-        #         p["record_count"] = len(proj2records.get(p["pk"], []))
-        #         p["edited"] = (
-        #             proj2records[p["pk"]][0]["created"] if p["record_count"] else None
-        #         )
-        #     ret["permissions"] = {
-        #         "add": self.request.user.has_perm("screenx.add_project"),
-        #         "edit": self.request.user.has_perm("screenx.change_project"),
-        #     }
-        #     ret["projects"] = proj_ser
 
         return ret
 
@@ -640,9 +575,16 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def tex(cls, req, tex):
-        ret = HttpResponse(tex2svg(base64.b64decode(tex).decode('utf-8')))
-        ret["Content-Type"] = "image/svg+xml"
-        return ret
+        tex_val = base64.b64decode(tex).decode('utf-8')
+        if req.method == "GET":
+            ret = HttpResponse(tex2svg(tex_val))
+            ret["Content-Type"] = "image/svg+xml"
+            return ret
+        elif req.method == "POST":
+            return JsonResponse({
+                "tex": tex_val,
+            })
+        return HttpResponseNotAllowed(["GET", "POST"])
 
     @classmethod
     def sanitize_html(cls, req):

@@ -6,9 +6,7 @@ from . import views
 from . import views_collections
 
 app_name = "notebook"
-urlpatterns = [
-    # path("", views.NotebookBrowse.as_view(), name="notebook"),
-    # path("", include(views.NotebookBrowse.urls())),
+base_urlpatterns = [
     path("<int:project>", views.NotebookView.as_view(), name="project"),
     path("revision/<int:record>", views.NotebookView.as_view(), name="revision"),
     path(
@@ -97,4 +95,10 @@ urlpatterns = [
     path(
         "sanitize-html", views.NotebookView.sanitize_html, name="sanitize-html",
     )
+]
+
+
+urlpatterns = [
+    path("", views.NotebookBrowse.as_view(), name="notebook"),
+    *base_urlpatterns,
 ]

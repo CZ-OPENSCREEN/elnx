@@ -366,11 +366,26 @@ export default function(
 
 
     async function sanitizeHTML(html){
+        Loading.show({
+            delay: 200,
+            message: "Processing pasted HTML...",
+        });
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
         fd.set("html", html)
-        const res = await axios.post(await urls("notebook:sanitize-html"), fd)
-        return res.data;
+        let res;
+        try{
+            res = (await axios.post(await urls("notebook:sanitize-html"), fd)).data
+        }
+        catch(e){
+            Notify.create({
+                message: "Error in HTML processing",
+                type: "negative",
+            });
+            res = {html, files: []};
+        }
+        Loading.hide();
+        return res;
     }
 
     async function insertSanitizedHTML(phtml){

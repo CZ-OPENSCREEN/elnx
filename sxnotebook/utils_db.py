@@ -59,7 +59,6 @@ def project_permissions(user, project):
                 supervisor = True
             elif rv in (roles.screener, roles.researcher):
                 contributor = True
-    print(contributor, supervisor)
     return contributor or supervisor, supervisor
 
 
@@ -262,15 +261,19 @@ def save_file(f):
     while models.RecordFile.objects.filter(id=fid).count() > 0:
         fid = str(uuid.uuid4())
     md5 = hashlib.md5(f.read()).hexdigest()
+    ct = getattr(f, "content_type", None)
+    if not ct or ct == "application/octet-stream":
+        f.seek(0)
+        ct = magic.from_buffer(f.read(), mime=True)
     try:
-        rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
+        rf = models.RecordFile.objects.get(md5hash=md5, type=ct)
     except models.RecordFile.DoesNotExist:
         f.seek(0)
         rf = models.RecordFile(
             id=fid,
             file=File(f),
             name=os.path.basename(f.name),
-            type=f.content_type,
+            type=ct,
             md5hash=md5,
         )
         rf.save()
@@ -369,13 +372,15 @@ def sanitize_html(req, html):
         if psrc.netloc == req.get_host():  # local url
             rslr = resolve(psrc.path)
 
-            # already uploaded image or thumbnail, let it
+            # already uploaded image or thumbnail, let it be
             if rslr.view_name in ("notebook:get-thumbnail", "notebook:get-file"):
                 continue
         else:  # href: download
-            d_img = urlopen(src)
+            d_img = io.BytesIO(urlopen(src).read())
             img_upload.append((d_img, img))
-            # print(img.read())
+
+        if "srcset" in img.attrs:
+            del img.attrs["srcset"]
 
         # print(img)
 

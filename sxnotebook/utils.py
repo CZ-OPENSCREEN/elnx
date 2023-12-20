@@ -390,7 +390,7 @@ def tex2svg(formula, fontsize=14, dpi=300):
         fig.text(0, 0, r'${}$'.format(formula), fontsize=fontsize)
 
         fig.savefig(output, dpi=dpi, transparent=True, format='svg',
-                    bbox_inches='tight', pad_inches=0.0)
+                    bbox_inches='tight')
         # plt.close(fig)
 
     except ValueError as err:
@@ -398,7 +398,7 @@ def tex2svg(formula, fontsize=14, dpi=300):
         fig.text(0, 0, str(f"ValueError:\n{err}"), fontsize=10)
 
         fig.savefig(output, dpi=dpi, transparent=True, format='svg',
-                    bbox_inches='tight', pad_inches=0.0)
+                    bbox_inches='tight')
 
     output.seek(0)
     return output.read()
