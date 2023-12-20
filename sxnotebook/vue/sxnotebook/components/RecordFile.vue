@@ -2,7 +2,7 @@
     <div class="wrapper sx-shadow flex justify-center" :style="{height: ftype == 'pdf' ? '100%' : 'fit-content'}" :class="cursorClass">
         <template v-if="!fullscreenOnly">
             <template v-if="ftype=='img'">
-                <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw"/>
+                <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw" style="max-width: 100%"/>
                 <div class="filename ellipsis q-px-sm">
                     <q-tooltip>{{ name }}</q-tooltip>
                     {{ name }}
