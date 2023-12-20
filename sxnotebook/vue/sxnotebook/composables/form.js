@@ -466,17 +466,13 @@ export default function(
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
         if(cd && cd.files.length){
-            console.log(cd.getData("text/html"));
-            // for(const i of cd.items){
-            //     console.log(i);
-            // }
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
             const phtml = cd.getData("text/html")
             if(cd.files.length == 1 && phtml){
                 // let it through, probably copy & paste from Excel
                 // ... or not, cause Firefox includes style wit root definitions :facepalm:
                 insertSanitizedHTML(phtml);
-                evt.preventDefault();
-                evt.stopImmediatePropagation();
                 return;
             }
             handleFilesInput(cd);
