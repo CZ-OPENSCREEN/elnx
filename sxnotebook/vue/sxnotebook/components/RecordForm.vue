@@ -12,7 +12,23 @@
                 </template>
             </div>
             
+                    <!-- label="Use camera" -->
             <div class="flex grid-gap-05 q-py-xs">
+                <q-file v-model="camera"
+                    bg-color="sx-dark-blue"
+                    label-color="white"
+                    rounded
+                    :disable="!cameraCheck || uploaderDisabled"
+                    :capture="'environment'"
+                    :accept="'image/*'"
+                    :loading="cameraLoading"
+                    ref="cameraInput"
+                >
+                    <template v-slot:prepend>
+                      <q-icon color="white" class="q-pl-md" name="fas fa-camera" @click.stop.prevent />
+                    </template>
+                </q-file>
+                
                 <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()" :disable="savingConcept">
                     <q-tooltip>Delete concept</q-tooltip>
                     <i class="fas fa-trash-alt fs-15"></i>
