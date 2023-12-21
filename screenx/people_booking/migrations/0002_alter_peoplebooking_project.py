@@ -7,7 +7,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        # ('screenx', '0005_user_ldap'),
+        ('screenx', '0005_user_ldap'),
         ('people_booking', '0001_initial'),
     ]
 
