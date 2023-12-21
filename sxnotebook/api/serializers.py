@@ -5,6 +5,7 @@ from django_utils.db import query_to_dicts
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
+from screenx import utils
 
 from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
@@ -117,6 +118,13 @@ class CollectionSerializer(ScreenXSerializer):
             return
         query_models = [models.RecordVersion, models.Record]
 
+        # c2descs = {}
+
+        # for i in self.instance_ids:
+        #     cobj = models.Collection.objects.get(pk=i)
+        #     desc = cobj.get_descendants(include_self=True)
+        #     c2descs[i] = utils.setify(desc, "pk")
+
         query = """
             SELECT rec.collection_id AS cid, COUNT(rec.collection_id) AS rec_count,
                 MAX(rv.created) AS edited,
@@ -135,6 +143,10 @@ class CollectionSerializer(ScreenXSerializer):
                 "record_count": line["rec_count"],
                 "to_sign": line["to_sign"]
             }
+
+        # c2count = {}
+        # for c, descs in c2descs.items():
+        #     c2count[c] = sum([res[cid]["record_count"] for cid in descs])
 
     def get_summary(self, obj):
         return self._summary.get(obj.pk) or None
