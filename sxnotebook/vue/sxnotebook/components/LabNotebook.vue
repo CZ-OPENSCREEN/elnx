@@ -230,7 +230,7 @@
                             <i class="far fa-file-alt fs-12 q-pa-xs text-sx-dark-gray" v-if="!recMove && !hideBody"></i>
                             <div class="full-height q-mb-md notebook-entry-border"></div>
                         </div>
-                        <notebook-entry
+                        <record-wrapper
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
                             :show-body="showBody" v-model:collection="collection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
@@ -386,7 +386,7 @@
     import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
-    import NotebookEntry from "./NotebookEntry";
+    import RecordWrapper from "./RecordWrapper";
     import NotebookSearch from "./NotebookSearch";
     import NotebookCollections from "./NotebookCollections";
     import ntb from "../composables/notebook";
@@ -394,7 +394,7 @@
     export default {
         components: {
             RecordForm, NotebookSearch, NotebookCollections,
-            NotebookEntry
+            RecordWrapper
         },
         props: [
             "project", "collectionId", "collectionCount", "contributor",

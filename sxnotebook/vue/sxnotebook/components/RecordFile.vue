@@ -1,8 +1,12 @@
 <template>
-    <div class="wrapper sx-shadow flex justify-center" :style="{height: ftype == 'pdf' ? '100%' : 'fit-content'}" :class="cursorClass">
+    <div
+        class="wrapper sx-shadow flex justify-center" :style="{
+            height: ftype == 'pdf' ? '100%' : 'fit-content',
+            width: imgw ? 'inherit' : 'fit-content',
+        }" :class="cursorClass" ref="wrapperRef">
         <template v-if="!fullscreenOnly">
             <template v-if="ftype=='img'">
-                <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw" style="max-width: 100%"/>
+                <img ref="imgRef" loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgClick"/>
                 <div class="filename ellipsis q-px-sm">
                     <q-tooltip>{{ name }}</q-tooltip>
                     {{ name }}
@@ -94,7 +98,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed} from "vue";
+    import {ref, toRefs, computed, onMounted} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ExcelView from "./ExcelView";
 
@@ -185,7 +189,7 @@
             const fs = ref(fullscreenOnly.value);
 
             const cursorClass = computed(function(){
-                if(fullSize.value && ftype.value == "img"){
+                if(zoomable.value && fullSize.value && ftype.value == "img"){
                     return `cursor-zoom-${imgw.value ? 'in' : 'out'}`;
                 }
                 return "";
@@ -200,12 +204,35 @@
                 return _preview.has(type.value);
             });
 
-            function fullScreen(){
-                fs.value = true;
+            const zoomable = ref(false);
+            const wrapperRef = ref(null);
+            const imgRef = ref(null);
+
+            function imgClick(){
+                if(zoomable.value){
+                    imgw.value = !imgw.value;
+                }
             }
 
+            function zoomCheck(){
+                if(imgRef.value.naturalWidth > wrapperRef.value.offsetWidth){
+                    zoomable.value = true;
+                }
+            }
+            onMounted(async function(){
+                if(imgRef.value.complete){
+                    zoomCheck();
+                }
+                else{
+                    imgRef.value.addEventListener("load", zoomCheck, {once: true});
+                }
+
+
+            });
+
             return {
-                ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, fullScreen
+                ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
+                wrapperRef, imgRef, imgClick,
             }
         }
     }

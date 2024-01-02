@@ -88,8 +88,8 @@
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
         </div>
     
-        <record-component :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)">
-        </record-component>
+        <record-inner :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
+        
         <q-dialog :model-value="oldVersionId !== null" @hide="hideOldVersions" full-height full-width>
             <q-card>
                 <dialog-header>
@@ -113,7 +113,7 @@
                     >
                         <q-carousel-slide v-for="ver in versions" :key="ver.pk" :name="ver.id">
                             <q-inner-loading :showing="oldVersion === null"></q-inner-loading>
-                            <notebook-entry v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project"></notebook-entry>
+                            <record-wrapper v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project" />
                         </q-carousel-slide>
                     </q-carousel>
                 </q-card-section>
@@ -172,10 +172,10 @@
 
     import {urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordComponent from "./RecordComponent";
+    import RecordInner from "./RecordInner";
 
     export default {
-        name: "NotebookEntry",
+        name: "RecordWrapper",
         props: {
             project: Object,
             rec: Object,
@@ -193,7 +193,7 @@
             },
         },
         emits: ["update:collection", "reviseRecord", "sign"],
-        components: {RecordComponent, DialogHeader},
+        components: {RecordInner, DialogHeader},
         setup(props){
             const {rec, project} = toRefs(props);
 

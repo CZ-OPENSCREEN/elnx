@@ -158,10 +158,21 @@
             const imgView = ref(null);
             const imgViewButton = ref(null);
 
+            function getImg(src){
+                const uuids = extractUUIDs(src);
+                if(uuids.size){
+                    const uuid = [...uuids][0];
+                    return imgMap.value[uuid]
+                }
+            }
+
             function me(evt){
                 const t = evt.target;
                 if(t.tagName == "IMG"){
-                    imgView.value = t;
+                    const img = getImg(t.src);
+                    if(img){
+                        imgView.value = t;
+                    }
                 }
             }
 
@@ -177,14 +188,7 @@
             const imgFs = ref(null);
 
             function enlargeImg(){
-                const uuids = extractUUIDs(imgView.value.src);
-                if(uuids.size){
-                    const uuid = [...uuids][0];
-                    imgFs.value = imgMap.value[uuid];
-                    // fileMap.value[uuid].fullScreen();
-                    // imgView.value = null;
-
-                }
+                imgFs.value = getImg(imgView.value.src) || null;
             }
 
             function fsClose(val){
