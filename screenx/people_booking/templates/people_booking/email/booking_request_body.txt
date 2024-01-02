@@ -1,0 +1,31 @@
+{% if html %}
+<p>
+<b>{{user_name}}</b> want to book your time{% if booing.project %} for project {{booking.project.name}} {% endif %} {{booking.label}} 
+<p>
+{{booking.note}}
+</p>
+<p>
+<br><br>
+Actions:
+<ul>
+    <li>
+        <a href="{{link_event}}">Go to booking</a>
+    </li>
+    <li>
+        <a href="{{link_approve}}">Approve</a>
+    </li>
+    <li>
+        <a href="{{link_reject}}">Reject</a>
+    </li>
+</ul>
+
+{% else %}
+{{user_name}} want to book your time {% if booing.project %} for project {{booking.project.name}} {% endif %} {{booking.label}}
+{{booking.note}}
+
+View booking: {{link_event}}
+
+Approve booking: {{link_approve}}
+
+Reject booking: {{link_reject}}
+{% endif %}
