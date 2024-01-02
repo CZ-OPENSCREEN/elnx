@@ -19,6 +19,7 @@ from django.utils.functional import cached_property
 from django.http import HttpResponseForbidden, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
 from django.urls import path
+from django.apps import apps
 
 from django_utils.urls import path as ppath, user_view_permission
 from taggit.managers import TaggableManager
@@ -40,6 +41,8 @@ class ScreenxView(abc.ABC, TemplateView):
 
     bundle = "app"
 
+    module = None
+
     @property
     @abc.abstractmethod
     def app(self):
@@ -49,7 +52,8 @@ class ScreenxView(abc.ABC, TemplateView):
 
     def init_data(self):
         return {
-            "app": self.app
+            "app": self.app,
+            "module": self.module or apps.get_containing_app_config(self.__module__).name,
         }
 
     @never_cache

@@ -62,7 +62,57 @@ class PeopleBookingActions(BookingActionsBase):
     def custom_filter(self, bookings):
         if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
             user = self.request.user
-            return bookings.filter(user__user_groups__in=user.user_groups.all())
+            return bookings.filter(user__user_groups__in=user.user_groups.all()).distinct()
+
+    # def get_email_context(self, booking):
+    #     ret = super().get_email_context(booking)
+    #     ret["project"] = booking.project
+    #     print(ret, "niggaaaaa")
+    #     return ret
+
+    def get_email_template(self, name, type):
+        return f"people_booking/email/{name}_{type}.txt"
+
+    def booking_added(self, type, forms, objects):
+        if type.type == BOOKING_TYPES["request"]:
+            for form in forms:
+                obj = form.instance
+                # booking_admins = self.get_booking_admins(obj.device)
+                # mails = [a.email for a in booking_admins if a.email]
+                # if mails:
+                extra_context = {
+                    "link_approve": self.quick_approve_link(obj),
+                    "link_reject": self.quick_reject_link(obj),
+                }
+                self.send_mail(
+                    [obj.resource.email], obj, "booking_request", extra_context,
+                    obj.user.email
+                )
+
+        # elif type.type == BOOKING_TYPES["booking"]:
+        #     self.mail_clash_report(objects)
+        # elif type.type == BOOKING_TYPES["failure"]:
+        #     for obj in objects:
+        #         p, clashes, npclash = check_device_available(
+        #             obj.device, obj.booked_from, obj.booked_to,
+        #             exclude={"pk": obj.pk},
+        #             user=obj.user, pass_all=True
+        #         )
+        #         res = defaultdict(list)
+        #         for name, fr, bt, notify in clashes:
+        #             res[notify["email"]].append({
+        #                 "name": name,
+        #                 "from": fr,
+        #                 "link": self.booking_link(fr),
+        #             })
+        #         for mail, data in res.items():
+        #             self.send_mail(
+        #                 [mail], None, "booking_failure_notice", {
+        #                     "failure": obj,
+        #                     "name": obj.device.name,
+        #                     "details": data
+        #                 }
+        #             )
 
 
 class PeopleBookingView(BookingViewBase):
@@ -104,11 +154,17 @@ class PeopleBookingView(BookingViewBase):
     @classmethod
     def prefilter_people(cls, req):
         # perm = "sxassay.view_all_projects"
-        perm = Permission.objects.get_by_natural_key(
-            "view_all_projects", "screenx", "project",
-        )
+        # perm = Permission.objects.get_by_natural_key(
+        #     "view_all_projects", "screenx", "project",
+        # )
+        # return JsonResponse({
+        #     "result": list(set(User.objects.filter(
+        #         Q(groups__permissions=perm) | Q(user_permissions=perm)
+        #     ).values_list("pk", flat=True)))
+        # })
+
         return JsonResponse({
-            "result": list(set(User.objects.filter(
-                Q(groups__permissions=perm) | Q(user_permissions=perm)
-            ).values_list("pk", flat=True)))
+            "result": User.objects.filter(
+                user_groups__in=req.user.user_groups.all()
+            ).distinct().values_list("pk", flat=True)
         })
