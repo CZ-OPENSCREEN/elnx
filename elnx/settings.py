@@ -320,7 +320,7 @@ BOOKING_CALENDARS = [
 # LDAP_AUTH_CONNECT_TIMEOUT = None
 # LDAP_AUTH_RECEIVE_TIMEOUT = None
 
-AUTH_LDAP_SERVER_URI = "ldap://ldap.example:389"
+AUTH_LDAP_SERVER_URI = "ldap://ldap.example"
 AUTH_LDAP_START_TLS = True
 
 AUTH_LDAP_USER_ATTR_MAP = {"first_name": "givenName", "last_name": "sn", "email": "l"}
