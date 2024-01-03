@@ -39,6 +39,7 @@
                 ghost-class="bg-grey-3"
                 handle=".sort-handle"
             >
+                <!-- :filter-url="cfg.urls.filter" -->
                 <template #item={element}>
                     <filter-wrapper
                         :filter="element"
@@ -51,6 +52,7 @@
                         :sortOrder="sortOrder"
                         :ids2fp="ids2fp"
                         :ref="wrapRefs"
+                        :filterComponents="filterComponents"
                     ></filter-wrapper>
                 </template>
             </draggable>
@@ -64,7 +66,7 @@
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref} from "vue";
+    import {ref, reactive, toRefs, defineAsyncComponent} from "vue";
 
     
     let structureCfg;
@@ -79,6 +81,7 @@
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
     import {hasKey} from "@screenx/core/utils";
+    import {getClass as getBrowse} from "/config/browse";
 
     let filterCounter = 0;
 
@@ -101,13 +104,21 @@
             filterSelect: Function,
         },
         emits: ["filtersChanged", "sort", "loaded:filters"],
-        setup(){
+        setup(props){
+            const {cfg} = toRefs(props);
             const filterList = ref([]);
             const structureFilter = ref(null);
             const sketcherDialog = ref(false);
+            const browse = getBrowse(cfg);
+
+            const filterComponents = {};
+            for(const f of Object.keys(browse.filters)){
+                filterComponents[f] = defineAsyncComponent(()=>browse.filters[f])
+            }
 
             return {
                 select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
+                filterComponents,
             }
         },
         data(){

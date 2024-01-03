@@ -14,11 +14,14 @@
 </style>
 
 <script>
-    import ScreenxTemplate from "/src/ScreenxTemplate";
+    // import ScreenxTemplate from "/src/ScreenxTemplate";
     import LabNotebook from "./components/LabNotebook";
     import NotebookProjects from "./components/NotebookProjects";
     export default {
-        components: {LabNotebook, NotebookProjects, ScreenxTemplate},
+        components: {
+            // ScreenxTemplate,
+            LabNotebook, NotebookProjects,
+    },
         props: ["projects", "permissions"]
     }
 </script>

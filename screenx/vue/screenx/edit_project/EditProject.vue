@@ -9,12 +9,12 @@
 <script>
     import {toRefs} from "vue";
     import {urls} from "@screenx/core/utils";
-    import ScreenxTemplate from "/src/ScreenxTemplate";
+    // import ScreenxTemplate from "/src/ScreenxTemplate";
 
     import EditProjectForm from "./EditProjectForm";
     export default {
         components: {
-            ScreenxTemplate,
+            // ScreenxTemplate,
             EditProjectForm
         },
         props: ["objectId"],

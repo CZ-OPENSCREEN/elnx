@@ -32,7 +32,7 @@ export default class BrowseBase{
 
     components = {}
     tableFields = {}
-    editFields = {}
+    static editFields = {}
 
     filterSearch(){
         /*

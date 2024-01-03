@@ -45,7 +45,7 @@
                 @eval='evaluateFilter'
                 @update-filter="updateFilter"
                 :filter="filter"
-                :is="filterTypes[filterType]"
+                :is="filterComponents[filterType]"
                 v-bind="filter.filterProps || {}"
             ></component>
                 <!-- :is="filterComponent" -->
@@ -76,13 +76,13 @@
     import BitSet from 'bitset';
     import {ref, toRefs, watch} from "vue";
 
-    let BROWSE_FILTER_TYPES;
-    try{
-        BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
-    }
-    catch(e){
-        console.error("Loading filter types from /config/filters failed");
-    }
+    // let BROWSE_FILTER_TYPES;
+    // try{
+    //     BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
+    // }
+    // catch(e){
+    //     console.error("Loading filter types from /config/filters failed");
+    // }
 
     let bfp;
 
@@ -94,9 +94,10 @@
             sortFilter: {},
             sortOrder: Boolean,
             ids2fp: Function,
+            filterComponents: Object,
         },
         setup(props, {emit}){
-            const {filter} = toRefs(props);
+            const {filter, filterComponents} = toRefs(props);
             const sortLoading = ref(false);
             function sortClick(){
                 if(!filter.value.sortMap){
@@ -111,7 +112,7 @@
                 emit("sort", filter.value);
             }
             return {
-                sortClick, sortLoading, filterTypes: BROWSE_FILTER_TYPES
+                sortClick, sortLoading, // filterComponents, // filterTypes: BROWSE_FILTER_TYPES
             }
         },
         data(){

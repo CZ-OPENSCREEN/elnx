@@ -381,6 +381,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         except UserSetting.DoesNotExist:
             browse_setings = {}
         ret = {
+            "module": self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
             "modelName": self.model._meta.model_name,
             "viewTitle": (

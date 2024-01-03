@@ -1,5 +1,6 @@
 <template>
-    <component :is="BaseTemplate">
+    <!-- <component :is="BaseTemplate"> -->
+    <screenx-template>
         <template #page>
             <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
@@ -268,7 +269,7 @@
             >
             </filter-component>
         </template>
-    </component>
+    </screenx-template>
 </template>
 
 <style>
@@ -314,7 +315,8 @@
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
-    import browseCfg from "/config/browse";
+    // import browseCfg from "/config/browse";
+    import {getInstance as getBrowse} from "/config/browse";
     import BatchEditForm from "@screenx/core/components/forms/BatchEditForm";
     import {decodeHash, encodeHash, browse, fp2idlist} from "@screenx/core/components/browse/composables/browse";
     import {idFilterSortMap} from "@screenx/core/components/browse/utils";
@@ -341,9 +343,9 @@
             TagEditDialog,
             StatisticComponent
         },
-        props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate"],
+        props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
         setup(props){
-            const {cfg} = toRefs(props);
+            const {cfg, module: mdl} = toRefs(props);
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
@@ -395,7 +397,7 @@
             watch(page, eh);
             watch(onPage, eh);
 
-            const bcfg = new browseCfg(cfg.value);
+            const bcfg = getBrowse(cfg.value);
             const RowComponent = bcfg.getComponent('row');
             const BrowseActions = bcfg.getComponent('actions');
             const ObjectActions = bcfg.getComponent('objectActions');

@@ -648,3 +648,12 @@ export function keySort(getKey){
     }
     return _sort;
 }
+
+export function getSettings(){
+    try{
+        return require(process.env.VUE_APP_SETTINGS).default;
+    }
+    catch(e){
+        return require("/config/settings").default
+    }
+}
