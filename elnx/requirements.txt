@@ -5,6 +5,8 @@ django-rest-framework
 django-webpack-loader===1.1.0
 django-taggit
 django-mptt
+django-auth-ldap
+python-ldap
 pillow
 pyotp
 six
