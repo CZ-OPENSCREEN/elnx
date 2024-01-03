@@ -48,6 +48,20 @@
 </template>
 
 <style scoped>
+
+    .img{
+        max-width: calc(100vw - 176px);
+        overflow-x: auto;
+    }
+
+    @media (min-width: 768px){
+
+        .img{
+            max-width: calc(100vw - 550px);
+            overflow-x: auto;
+        }
+    }
+
     .filename{
         position: absolute;
         bottom: 0px;
