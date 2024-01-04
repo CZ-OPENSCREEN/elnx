@@ -45,7 +45,7 @@
                 @eval='evaluateFilter'
                 @update-filter="updateFilter"
                 :filter="filter"
-                :is="filterComponents[filterType]"
+                :is="filterComponent"
                 v-bind="filter.filterProps || {}"
             ></component>
                 <!-- :is="filterComponent" -->
@@ -74,7 +74,7 @@
     import axios from "axios";
     import qs from "qs";
     import BitSet from 'bitset';
-    import {ref, toRefs, watch} from "vue";
+    import {ref, toRefs, watch, computed, defineAsyncComponent} from "vue";
 
     // let BROWSE_FILTER_TYPES;
     // try{
@@ -94,10 +94,11 @@
             sortFilter: {},
             sortOrder: Boolean,
             ids2fp: Function,
-            filterComponents: Object,
+            // filterComponents: Object,
+            filterTypes: Object,
         },
         setup(props, {emit}){
-            const {filter, filterComponents} = toRefs(props);
+            const {filter, filterTypes} = toRefs(props);
             const sortLoading = ref(false);
             function sortClick(){
                 if(!filter.value.sortMap){
@@ -111,8 +112,12 @@
                 }
                 emit("sort", filter.value);
             }
+            const filterComponent = computed(function(){
+                return defineAsyncComponent(()=>filterTypes.value[filter.value.type]);
+            });
+
             return {
-                sortClick, sortLoading, // filterComponents, // filterTypes: BROWSE_FILTER_TYPES
+                sortClick, sortLoading, filterComponent,// filterComponents, // filterTypes: BROWSE_FILTER_TYPES
             }
         },
         data(){

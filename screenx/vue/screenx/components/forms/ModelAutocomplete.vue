@@ -5,9 +5,7 @@
 
         :placeholder="modelValue ?  '' : `Search ${$attrs.label}`"
         options-selected-class="text-accent"
-        v-observe-visibility="{
-            callback: visibilityChanged, once: true
-        }"
+        v-intersection.once="visibilityChanged"
     >
         <template #no-option v-if="typeHint">
             <q-item>
@@ -174,8 +172,8 @@
                 }
             }
 
-            function visibilityChanged(val){
-                if(val){
+            function visibilityChanged(entry){
+                if(entry.isIntersecting){
                     visible.value = true;
                     mapValue();
                 }

@@ -112,7 +112,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed, onMounted} from "vue";
+    import {ref, toRefs, computed, watch} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ExcelView from "./ExcelView";
 
@@ -233,16 +233,24 @@
                     zoomable.value = true;
                 }
             }
-            onMounted(async function(){
-                if(imgRef.value.complete){
-                    zoomCheck();
+
+            const watcher = watch(imgRef, function(){
+                if(imgRef.value){
+                    if(imgRef.value.complete){
+                        zoomCheck();
+                    }
+                    else{
+                        imgRef.value.addEventListener("load", zoomCheck, {once: true});
+                    }
+                    watcher();
                 }
-                else{
-                    imgRef.value.addEventListener("load", zoomCheck, {once: true});
-                }
+            }, {immediate: true});
+
+            // onMounted(async function(){
 
 
-            });
+
+            // });
 
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,

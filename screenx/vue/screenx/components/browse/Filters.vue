@@ -52,9 +52,10 @@
                         :sortOrder="sortOrder"
                         :ids2fp="ids2fp"
                         :ref="wrapRefs"
-                        :filterComponents="filterComponents"
+                        :filter-types="filterTypes"
                     ></filter-wrapper>
                 </template>
+                <!-- :filterComponents="filterComponents" -->
             </draggable>
         </div>
         <q-dialog v-model="sketcherDialog" v-if="sketcher">
@@ -66,16 +67,10 @@
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref, reactive, toRefs, defineAsyncComponent} from "vue";
+    import {ref, reactive, toRefs} from "vue";
+    import {getSettings} from "@screenx/core/utils";
 
-    
-    let structureCfg;
-    try{
-        structureCfg = require("/config/structure");
-    }
-    catch(e){
-
-    }
+    const structureCfg = getSettings().structure;
     // import structureCfg from "/config/structure";
 
     import {getSortmap} from "./composables/browseComponent";
@@ -109,16 +104,19 @@
             const filterList = ref([]);
             const structureFilter = ref(null);
             const sketcherDialog = ref(false);
-            const browse = getBrowse(cfg);
+            // const browse = getBrowse(cfg);
 
-            const filterComponents = {};
-            for(const f of Object.keys(browse.filters)){
-                filterComponents[f] = defineAsyncComponent(()=>browse.filters[f])
-            }
+            // const filterComponents = {};
+            // for(const f of Object.keys(browse.filters)){
+            //     filterComponents[f] = defineAsyncComponent(()=>browse.filters[f])
+            // }
+            const browse = getBrowse(cfg.value);
+            const filterTypes = browse.filters;
 
             return {
                 select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
-                filterComponents,
+                filterTypes,
+                // filterComponents,
             }
         },
         data(){

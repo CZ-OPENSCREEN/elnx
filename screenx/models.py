@@ -881,7 +881,7 @@ class Project(Timestamps, ModelTracker):
 
     funding = models.TextField(verbose_name="Funding", blank=True)
 
-    funds = models.ManyToManyField(Fund, verbose_name="Funds")
+    funds = models.ManyToManyField(Fund, verbose_name="Funds", blank=True)
 
     financing = models.TextField(verbose_name="Financing", blank=True)
 
