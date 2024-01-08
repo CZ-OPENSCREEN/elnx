@@ -12,14 +12,14 @@
             indicator-color="transparent" 
             content-class="bg-sx-light-gray q-mt-sm"
             >
-            <q-tab :key="t.name" v-for="t in importComponents" :label="t.label" :name="t.name"></q-tab>
+            <q-tab :key="i.name" v-for="i in imports" :label="i.label" :name="i.name"></q-tab>
         </q-tabs>
 
         <q-tab-panels v-model="tab" keep-alive>
-            <q-tab-panel class="q-px-none q-py-sm" :name="i.name" :key="i.name" v-for="i in importComponents">
+            <q-tab-panel class="q-px-none q-py-sm" :name="i.name" :key="i.name" v-for="i in imports">
                 <div class="">
                     <component
-                        :is="i.component"
+                        :is="importComponent"
                         :uploader-cfg="getUploaderCfg(i.name)"
                         :submit="submit(i.name)"
                         @set-files="setFiles(i.name, $event)"
@@ -108,10 +108,10 @@
 <script>
     import qs from "qs";
     import axios from "axios";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, computed, defineAsyncComponent, reactive} from "vue";
+    import {hasKey} from "@screenx/core/utils";
 
-    import importCfg from "/config/import";
-    import {urls} from "@screenx/core/utils";
+    import {urls, getSettings} from "@screenx/core/utils";
 
     export default {
         props: ["uploadFiles", "imports"],
@@ -122,19 +122,41 @@
                 url.value = u;
             });
 
-            const icfg = new importCfg();
-            // const importComponents = {};
-            const importComponents = [];
+            const importMap = new Map();
             for(const i of imports.value){
-                const component = icfg.getImport(i.component);
-                if(component){
-                    importComponents.push({
-                        ...i, component
-                    });
-                }
+                importMap.set(i.name, i);
             }
+
+            const importComponents = {};
+
+            const settings = getSettings();
+            // const icfg = new settings.imports();
+            // const importComponents = {};
+            // const importComponents = [];
+            // for(const i of imports.value){
+            //     // const component = icfg.getImport(i.component);
+            //     if(component){
+            //         importComponents.push({
+            //             ...i, component
+            //         });
+            //     }
+            // }
+
+            const tab = ref(imports.value[0].name);
+            const importComponent = computed(function(){
+                const tval = tab.value;
+                if(!hasKey(importComponents, tval)){
+                    const i = importMap.get(tval);
+                    importComponents[tval] = defineAsyncComponent(async function(){
+                        return await (await import(`@screenx/${i.app}/config/imports`)).default[i.component];
+                    })
+                }
+                return importComponents[tval];
+            });
+
+
             return {
-                url, importComponents, tab: ref(importComponents[0].name),
+                url, importComponent, tab,
                 files: ref(uploadFiles.value), results: ref({}), details: ref(null),
             }
         },

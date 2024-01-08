@@ -1,0 +1,17 @@
+export default {
+    template: import("../ScreenxTemplate"),
+    colors: {
+        primary   : '#444444',
+        secondary : '#888888',
+        accent    : '#9AD51B',
+
+        dark      : '#333333',
+
+        positive  : '#9AD51B',
+        negative  : '#f22930',
+        info      : '#0093dd',
+        warning   : '#f5b811',
+    },
+    structure: null,
+    imports: null,
+}

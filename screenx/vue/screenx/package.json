@@ -4,6 +4,32 @@
   "scripts": {
     "lint": "eslint '**/*.js' '**/*.vue'"
   },
+  "dependencies": {
+    "@datastructures-js/set": "^4.2.0",
+    "@maddogcz/djangoforms": "^0.0.18",
+    "@maddogcz/pagination": "^0.0.8",
+    "@supercharge/promise-pool": "^2.3.0",
+    "@viselect/vue": "^3.2.3",
+    "axios": "^1.6.4",
+    "bitset": "^5.1.1",
+    "core-js": "^3.23.5",
+    "date-format": "^4.0.11",
+    "echarts": "^5.4.2",
+    "echarts-stat": "^1.2.0",
+    "file-loader": "^6.2.0",
+    "flot": "^4.2.2",
+    "js-yaml-loader": "^1.2.2",
+    "lodash": "^4.17.21",
+    "qrcode": "^1.5.1",
+    "qs": "^6.11.0",
+    "sass": "^1.53.0",
+    "sass-loader": "^13.0.2",
+    "smiles-drawer": "1.2.0",
+    "uuid": "^8.3.2",
+    "vue-echarts": "^6.3.3",
+    "vue3-text-clamp": "^0.1.1",
+    "vuedraggable": "^4.1.0"
+  },
   "devDependencies": {
     "@babel/core": "^7.12.16",
     "@babel/eslint-parser": "^7.12.16",
