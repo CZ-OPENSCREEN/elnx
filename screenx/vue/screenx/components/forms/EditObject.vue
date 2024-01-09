@@ -34,7 +34,7 @@
     import AttachmentManager from "@screenx/core/components/AttachmentManager";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import {editFormSubmit} from "./composables";
-    import {getClass as getBrowse} from "/config/browse";
+    import {getClass as getBrowse} from "../../config/browse";
     // import StructureInput from "@screenx/core/components/forms/StructureInput";
 
 
@@ -60,7 +60,7 @@
             const formEl = ref(null);
             const {submit, loading} = editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess);
 
-            const editFields = getBrowse({model: editForm.value.model}).editFields;
+            const editFields = getBrowse({module: editForm.value.model.split(".")[0]}).editFields;
 
             const fields = fieldsCfg();
 

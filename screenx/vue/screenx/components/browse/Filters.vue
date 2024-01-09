@@ -76,7 +76,7 @@
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
     import {hasKey} from "@screenx/core/utils";
-    import {getClass as getBrowse} from "/config/browse";
+    import {getClass as getBrowse} from "../../config/browse";
 
     let filterCounter = 0;
 

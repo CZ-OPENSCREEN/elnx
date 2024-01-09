@@ -63,6 +63,7 @@ class PeopleBookingActions(BookingActionsBase):
         if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
             user = self.request.user
             return bookings.filter(user__user_groups__in=user.user_groups.all()).distinct()
+        return bookings
 
     # def get_email_context(self, booking):
     #     ret = super().get_email_context(booking)
@@ -121,6 +122,7 @@ class PeopleBookingView(BookingViewBase):
     form = PeopleBookingForm
     url_name = "people-booking"
     actions = PeopleBookingActions
+    module = "peopleBooking"
 
     def init_data(self):
         ret = super().init_data()
@@ -153,18 +155,22 @@ class PeopleBookingView(BookingViewBase):
 
     @classmethod
     def prefilter_people(cls, req):
-        # perm = "sxassay.view_all_projects"
-        # perm = Permission.objects.get_by_natural_key(
-        #     "view_all_projects", "screenx", "project",
-        # )
-        # return JsonResponse({
-        #     "result": list(set(User.objects.filter(
-        #         Q(groups__permissions=perm) | Q(user_permissions=perm)
-        #     ).values_list("pk", flat=True)))
-        # })
 
+        if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
+            if req.user.user_groups.all():
+                q = User.objects.filter(
+                    user_groups__in=req.user.user_groups.all()
+                ).distinct().values_list("pk", flat=True)
+            else:
+                q = User.objects.none()
+        else:
+            perm = "screenx.view_projects"
+            perm = Permission.objects.get_by_natural_key(
+                "view_all_projects", "screenx", "project",
+            )
+            q = list(set(User.objects.filter(
+                Q(groups__permissions=perm) | Q(user_permissions=perm)
+            ).values_list("pk", flat=True)))
         return JsonResponse({
-            "result": User.objects.filter(
-                user_groups__in=req.user.user_groups.all()
-            ).distinct().values_list("pk", flat=True)
+            "result": q
         })

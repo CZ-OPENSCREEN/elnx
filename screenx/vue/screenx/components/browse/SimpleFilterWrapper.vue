@@ -28,7 +28,7 @@
 </style>
 
 <script>
-    import {BROWSE_FILTER_TYPES} from "/config/filters";
+    import {BROWSE_FILTER_TYPES} from "../../config/filters";
 
     export default {
         props: ["name", "label", "type", "filter"],

@@ -29,6 +29,7 @@ class RoomBookingView(BookingViewBase):
     url_name = "room-booking"
     # url_namespace = "room-booking"
     actions = RoomBookingActions
+    module = "roomBooking"
 
     @staticmethod
     def get_resources():

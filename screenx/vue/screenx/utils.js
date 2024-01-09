@@ -650,10 +650,15 @@ export function keySort(getKey){
 }
 
 export function getSettings(){
-    try{
-        return require(process.env.VUE_APP_SETTINGS).default;
-    }
-    catch(e){
-        return require("/config/settings").default
-    }
+    const res = require("/config/settings");
+    return res.default;
+    // const default_settings = "@screenx/core/config/settings";
+    // return require("@screenx/core/config/settings");
+    // try{
+    //     return require(process.env.VUE_APP_SETTINGS || default_settings).default;
+    // }
+    // catch(e){
+        
+    //     return require(default_settings).default
+    // }
 }

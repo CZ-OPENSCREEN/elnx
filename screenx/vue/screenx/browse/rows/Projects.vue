@@ -72,7 +72,7 @@
     // import {urls} from "@screenx/core/utils";
     // import ObjectActions from "@screenx/core/components/browse/ObjectActions";
 
-    const icon = require("/src/assets/img/icons/project_icon_dark.svg")
+    const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg")
 
     export default {
         props: ["object", "labels"],

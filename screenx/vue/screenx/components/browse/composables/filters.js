@@ -35,26 +35,3 @@ export function numericModeOptions(def="exact"){
         mode: ref(def_opt),
     }
 }
-
-export function structureSearchOptions(def="SIM"){
-    const options = [
-        {
-            value: "SIM",
-            label: "Similarity"
-        },
-        {
-            value: "SUB",
-            label: "Substructure"
-        },
-        {
-            value: "ID",
-            label: "Identity",
-        },
-    ];
-
-    const def_opt = options.filter((o)=>o.value == def)[0];
-    return {
-        options: ref(options),
-        type: ref(def_opt),
-    }
-}
