@@ -132,7 +132,7 @@
             return {
                 treeSearch: null,
                 term: null,
-                icon: require("/src/assets/img/icons/caret-right.svg"),
+                icon: require("@screenx/core/assets/img/icons/caret-right.svg"),
             }
         },
         methods: {

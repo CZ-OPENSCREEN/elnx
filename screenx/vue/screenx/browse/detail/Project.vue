@@ -256,9 +256,9 @@ import ProjectTree from "./ProjectTree";
 import AttachmentList from "@screenx/core/components/AttachmentList";
 //import AddAttachment from "@screenx/core/components/add/AddAttachment";
 
-const icon = require("/src/assets/img/icons/project_icon_dark.svg");
-const expIcon = require("/src/assets/img/icons/experiment_icon_dark.svg");
-const expIconLight = require("/src/assets/img/icons/experiment_icon.svg");
+const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
+const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg");
+const expIconLight = require("@screenx/core/assets/img/icons/experiment_icon.svg");
 
 export default {
     // components: {AddAttachment, ProjectTree},

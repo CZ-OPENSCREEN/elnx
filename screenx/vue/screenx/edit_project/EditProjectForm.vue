@@ -222,7 +222,7 @@
             const UserPrefilter = ref({user_groups__in: window.USER.user_groups});
 
             return {
-                icon: require("/src/assets/img/icons/project_icon.svg"),
+                icon: require("@screenx/core/assets/img/icons/project_icon.svg"),
 
                 fields: fieldsCfg(), data, errors, fieldType, htmlForm,
 

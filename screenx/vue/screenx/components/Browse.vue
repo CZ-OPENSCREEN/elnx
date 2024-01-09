@@ -316,21 +316,21 @@
 
     import axios from "axios";
     // import browseCfg from "/config/browse";
-    import {getInstance as getBrowse} from "/config/browse";
-    import BatchEditForm from "@screenx/core/components/forms/BatchEditForm";
-    import {decodeHash, encodeHash, browse, fp2idlist} from "@screenx/core/components/browse/composables/browse";
-    import {idFilterSortMap} from "@screenx/core/components/browse/utils";
+    import {getInstance as getBrowse} from "../config/browse";
+    import BatchEditForm from "./forms/BatchEditForm";
+    import {decodeHash, encodeHash, browse, fp2idlist} from "./browse/composables/browse";
+    import {idFilterSortMap} from "./browse/utils";
     // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import FilterComponent from "@screenx/core/components/browse/Filters"
-    import DialogHeader from "@screenx/core/components/DialogHeader"
-    // import EditObject from "@screenx/core/components/forms/EditObject";
-    import TagEditDialog from "@screenx/core/components/TagEditDialog";
-    import {browsePrefilters, removablePrefilters} from "@screenx/core/components/browse/composables/prefilters";
-    import HoverDropdown from "@screenx/core/components/HoverDropdown";
-    import initData from "@screenx/core/initData";
-    import {getSortmap} from "@screenx/core/components/browse/composables/browseComponent";
-    import {hasKey, urls} from "@screenx/core/utils";
-    import StatisticComponent from "@screenx/core/components/browse/StatisticComponent";
+    import FilterComponent from "./browse/Filters"
+    import DialogHeader from "./DialogHeader"
+    // import EditObject from "./forms/EditObject";
+    import TagEditDialog from "./TagEditDialog";
+    import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters";
+    import HoverDropdown from "./HoverDropdown";
+    import initData from "../initData";
+    import {getSortmap} from "./browse/composables/browseComponent";
+    import {hasKey, urls} from "../utils";
+    import StatisticComponent from "./browse/StatisticComponent";
 
     export default {
         components: {
