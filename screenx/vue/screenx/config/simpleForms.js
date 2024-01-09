@@ -1,11 +1,9 @@
-import InviteForm from "@screenx/core/components/InviteForm";
-import UserActivationForm from "@screenx/core/components/UserActivationForm";
-import LoginForm from "@screenx/core/components/LoginForm";
-import PasswordResetForm from "@screenx/core/components/PasswordResetForm";
-
 export default {
-    "invite": InviteForm,
-    "activate": UserActivationForm,
-    "login": LoginForm,
-    "passwordReset": PasswordResetForm,
+    components: {
+        invite: import("@screenx/core/components/InviteForm"),
+        activate: import("@screenx/core/components/UserActivationForm"),
+        login: import("@screenx/core/components/LoginForm"),
+        passwordReset: import("@screenx/core/components/PasswordResetForm"),
+    },
+    icon: require("@screenx/core/assets/img/screenx-icon.svg"),
 }

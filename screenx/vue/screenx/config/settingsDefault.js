@@ -1,3 +1,5 @@
+import simpleForms from "./simpleForms";
+
 export default {
     template: import("../ScreenxTemplate"),
     colors: {
@@ -12,6 +14,7 @@ export default {
         info      : '#0093dd',
         warning   : '#f5b811',
     },
+    simpleForms,
     structure: null,
     imports: null,
 }

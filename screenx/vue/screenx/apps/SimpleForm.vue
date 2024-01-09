@@ -4,7 +4,7 @@
             <div class="flex justify-center q-py-xl q-px-md">
                 <div style="width: clamp(300px, 100%, 450px)">
                     <div class="fw-600 fs-15 flex items-center grid-gap-025">
-                        <img height="24" :src="screenxIcon" />
+                        <img height="24" :src="icon" />
                         {{label}}
                     </div>
                     <q-card class="sx-form q-pa-md">
@@ -17,19 +17,24 @@
 </template>
 
 <script>
-    import {toRefs} from "vue";
+    import {toRefs, defineAsyncComponent} from "vue";
+    import {getSettings} from "@screenx/core/utils";
 
     // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import sf from "@screenx/core/config/simpleForms";
+    // import sf from "@screenx/core/config/simpleForms";
 
     export default {
         // components: {ScreenxTemplate},
         props: ["label", "component"],
         setup(props, {attrs}){
             const {component} = toRefs(props);
+            const settings = getSettings();
+            const form = defineAsyncComponent(()=>settings.simpleForms.components[component.value]);
             return {
-                screenxIcon: require("/src/assets/img/screenx-icon.svg"),
-                form: sf[component.value],
+                // screenxIcon: require("/src/assets/img/screenx-icon.svg"),
+                icon: settings.simpleForms.icon,
+                // form: sf[component.value],
+                form
             }
         }
     }

@@ -235,7 +235,7 @@
             }
             return {
                 nodes, expanded, selected, splitter, sel, analyzeUrl, lazyLoad,
-                icon: require("/src/assets/img/icons/caret-right.svg"),
+                icon: require("@screenx/core/assets/img/icons/caret-right.svg"),
             }
         }
     }

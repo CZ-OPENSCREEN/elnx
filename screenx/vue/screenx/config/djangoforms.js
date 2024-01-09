@@ -1,5 +1,6 @@
 import {QuasarFormConfig} from "@maddogcz/djangoforms/lib/composables/cfg";
-import DateFormat from "date-format";
+import {date} from "quasar";
+// import DateFormat from "date-format";
 
 
 function modelAutocomplete(field, res){
@@ -68,7 +69,8 @@ class ScreenxFormConfig extends QuasarFormConfig{
             const v = res[k];
             if(field){
                 if(field.widget == "DateTimeInput" && v){
-                    res[k] = DateFormat.asString("yyyy-MM-dd hh:mm", new Date(v))
+                    // res[k] = DateFormat.asString("yyyy-MM-dd hh:mm", new Date(v))
+                    res[k] = date.formatDate(new Date(v), "YYYY-MM-DD HH:mm");
                 }
                 else if(field.widget == "TagWidget"){
                     if(!res[k]){

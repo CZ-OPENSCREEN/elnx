@@ -388,7 +388,7 @@ export default {
             instanceLabel: window.INSTANCE_LABEL,
             // urls,
             /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
-            screenxIcon: require("/src/assets/img/screenx-icon.svg"),
+            screenxIcon: require("@screenx/core/assets/img/screenx-icon.svg"),
             loginPersistent: false,
         }
     },
