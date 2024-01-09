@@ -3,6 +3,7 @@ import {defineAsyncComponent} from "vue";
 export default class Import{
     imports = {
         // "Samples": import("@screenx/sxcm/imports/Samples"),
+        // "SampleSolids": import("@screenx/sxcm/imports/SampleSolids"),
         // "Racks": import("@screenx/sxcm/imports/Racks"),
         // "Endpoints": import("@screenx/sxassay/imports/Endpoints"),
         // "EchoLogs": import("@screenx/sxassay/imports/EchoLogs"),
