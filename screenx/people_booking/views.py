@@ -168,9 +168,9 @@ class PeopleBookingView(BookingViewBase):
             perm = Permission.objects.get_by_natural_key(
                 "view_all_projects", "screenx", "project",
             )
-            q = list(set(User.objects.filter(
+            q = set(User.objects.filter(
                 Q(groups__permissions=perm) | Q(user_permissions=perm)
-            ).values_list("pk", flat=True)))
+            ).values_list("pk", flat=True))
         return JsonResponse({
-            "result": q
+            "result": list(q)
         })
