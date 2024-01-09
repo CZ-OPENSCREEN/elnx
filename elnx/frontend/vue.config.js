@@ -4,7 +4,7 @@ const webpack = require('webpack');
 const BundleTracker = require("webpack-bundle-tracker");
 const pages = {
     app: {
-        entry: "./src/app",
+        entry: "./app",
         chunks: ["chunk-vendors"],
     },
 };

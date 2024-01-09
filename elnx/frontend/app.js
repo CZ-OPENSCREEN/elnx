@@ -1,0 +1,1 @@
+require("@screenx/core/app");

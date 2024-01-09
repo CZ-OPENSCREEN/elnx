@@ -10,7 +10,7 @@ from screenx.people_booking.views import PeopleBookingView
 # from sxnotebook import views as ntb_views
 from sxnotebook import urls as notebook_urls
 
-from .views import TapLogin, TapProfile, logout_view, ElnxProjectBrowse
+from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse
 # DeviceBookingView,
 
 # def fl(u):
@@ -38,9 +38,9 @@ urlpatterns = [
     path("", include(urls_base.urlpatterns)),
     path("tags", sx_views.TagsView.as_view(), name="tags"),
     path("admin", admin.site.urls),
-    path("login", TapLogin.as_view(), name="login"),
+    path("login", ElnxLogin.as_view(), name="login"),
     ppath("logout", logout_view, name="logout"),
-    ppath("profile", TapProfile.as_view(), name="profile"),
+    ppath("profile", ElnxProfile.as_view(), name="profile"),
     path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
     path("booking/people/", include(PeopleBookingView.get_urls())),
 ]
