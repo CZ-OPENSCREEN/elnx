@@ -413,9 +413,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "view_switch": self.view_switch,
             "table": {
                 "default": self.table,
-                "fields": (
-                    self.table_fields() if callable(self.table_fields) else self.table_fields
-                ),
+                "fields": [
+                    field for field
+                    in (
+                        self.table_fields() if callable(self.table_fields) else self.table_fields
+                    )
+                    if field
+                ],
                 "actionsPosition": self.table_actions_position,
                 "idCol": self.table_id_col,
             },

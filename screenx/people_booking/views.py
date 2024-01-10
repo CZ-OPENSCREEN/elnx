@@ -48,15 +48,20 @@ class PeopleBookingActions(BookingActionsBase):
     form = PeopleBookingForm
     url_name = "people-booking"
     # resource_id_name = "user__pk"
-    booking_extra_fields = ["note", "project__name", "project__short_name", "project__id"]
+    booking_extra_fields = [
+        "note", "project__name", "project__short_name", "project__id",
+        "subject_id", "subject__label"
+    ]
 
     @staticmethod
     def booking_extra(booking, values):
-        note, pname, psname, pid = values
+        note, pname, psname, pid, sbj_id, sbj_lbl = values
         booking.update({
             "project": pid,
             "note": note,
             "project_name": psname or pname,
+            "subject": sbj_id,
+            "subject_label": sbj_lbl,
         })
 
     def custom_filter(self, bookings):

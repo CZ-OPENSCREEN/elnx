@@ -251,13 +251,15 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
             records = RecordVersion.objects.filter(
                 record__project_id__in=self.instance_ids, latest=True
-                ).order_by("-created").values(
-                    "record__project_id", "created", "signed_time", "record__collection_id"
-                )
+            ).order_by("-created").values(
+                "record__project_id", "created", "signed_time", "record__collection_id"
+            )
 
             self._project2records = utils.group_by(records, "record__project_id")
 
-            # records = Record.objects.filter(project_id__in=self.instance_ids).values("project_id")
+            # records = Record.objects.filter(
+            #     project_id__in=self.instance_ids
+            # ).values("project_id")
             # self._project2records = {
             #     pk: len(rs) for pk, rs in utils.group_by(records, "project_id").items()
             # }
@@ -276,6 +278,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
         return self._project2collections.get(obj.pk) or []
 
     def get_notebook(self, obj):
+        if not apps.is_installed("sxnotebook"):
+            return None
         res = {
             "url": reverse("notebook:project", args=(obj.pk, )),
             "records": 0,
@@ -299,7 +303,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
                 "records": len(recs),
                 "modified": recs[0]["created"],
                 "signed": signed,
-                "collections": len([x for x in collections if x is not None]) 
+                "collections": len([x for x in collections if x is not None])
             })
 
         return res

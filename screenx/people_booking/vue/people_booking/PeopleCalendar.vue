@@ -11,7 +11,9 @@
                             <q-btn label="Myself" @click="setMyself(fields)" color="primary"></q-btn>
                         </template>
                     </model-autocomplete>
-                    <model-autocomplete :prefilter="projectPrefilter(fields)" :disable="!fields.resource.modelValue.value" v-bind="fields.project" />
+                    <q-select v-bind="fields.subject"></q-select>
+                    <!-- <model-autocomplete :prefilter="projectPrefilter(fields)" :disable="!fields.resource.modelValue.value" v-bind="fields.project" /> -->
+                    <model-autocomplete :disable="!fields.resource.modelValue.value" v-bind="fields.project" />
                 </template>
                 <template #type="{fields}">
                     <input type="hidden" :name="fields.type.name" :value="typeValue(fields, props.booking)" />
@@ -25,10 +27,15 @@
             </booking-form>
         </template>
         <template #resource="{event, durationLabel}">
-            {{event.project_name}} {{durationLabel(event)}}
+            {{event.project_name}} {{event.subject_label}} {{durationLabel(event)}}
+            <q-tooltip>
+                {{event.project_name || 'no experiment'}}<br>
+                {{event.subject_label}}<br>
+                {{durationLabel(event)}}
+            </q-tooltip>
         </template>
         <template #resourceNarrow="{event, durationLabel}">
-            {{event.project_name}} {{durationLabel(event)}}
+            {{event.project_name}} {{event.subject_label}} {{durationLabel(event)}}
         </template>
 
 
