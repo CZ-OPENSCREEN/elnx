@@ -16,7 +16,7 @@
             
             <a :href="tnUrl" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
                 <q-tooltip>{{ name }}</q-tooltip>
-                <embed v-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
+                <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
                 <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
                 <div class="filename ellipsis q-px-sm text-center">
                     {{name}}
@@ -48,6 +48,9 @@
 </template>
 
 <style scoped>
+    .q-dialog .img{
+        max-width: unset;
+    }
 
     .img{
         max-width: calc(100vw - 176px);
