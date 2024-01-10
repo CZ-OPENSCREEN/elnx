@@ -16,11 +16,8 @@ export function getDefault(obj, key, def){
 }
 
 export function median(arr, inPlace=false){
-    const mid = Math.floor(arr.length / 2);
-    let nums = arr;
-    if(!inPlace){
-        nums = [...arr];
-    }
+    let nums = arr.filter((v)=>v!==null);
+    const mid = Math.floor(nums.length / 2);
     nums.sort((a, b) => a - b);
     return nums.length % 2 !== 0 ? nums[mid] : (nums[mid] + nums[mid + 1]) / 2;
 }
@@ -36,6 +33,7 @@ export function medDev(values){ // return median deviation from given list of nu
 }
 
 export function average(values){
+    values = values.filter((v)=>v!==null);
     return values.reduce(function(x, y){return x + y;}) / values.length;
 }
 
