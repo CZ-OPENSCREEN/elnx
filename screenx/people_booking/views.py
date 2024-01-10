@@ -92,7 +92,7 @@ class PeopleBookingActions(BookingActionsBase):
                 }
                 self.send_mail(
                     [obj.resource.email], obj, "booking_request", extra_context,
-                    obj.user.email
+                    (obj.user.email, )
                 )
 
         # elif type.type == BOOKING_TYPES["booking"]:
