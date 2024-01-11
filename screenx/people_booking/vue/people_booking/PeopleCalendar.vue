@@ -13,7 +13,7 @@
                     </model-autocomplete>
                     <q-select v-bind="fields.subject"></q-select>
                     <!-- <model-autocomplete :prefilter="projectPrefilter(fields)" :disable="!fields.resource.modelValue.value" v-bind="fields.project" /> -->
-                    <model-autocomplete :disable="!fields.resource.modelValue.value" v-bind="fields.project" />
+                    <model-autocomplete :disable="!fields.resource.modelValue?.value" v-bind="fields.project" />
                 </template>
                 <template #type="{fields}">
                     <input type="hidden" :name="fields.type.name" :value="typeValue(fields, props.booking)" />
@@ -75,7 +75,7 @@
                 if(booking){
                     return booking.type;
                 }
-                const val = fields.resource.modelValue.value == window.USER.pk ? "booking" : "request";
+                const val = fields.resource.modelValue?.value == window.USER.pk ? "booking" : "request";
                 for(const ch of fields.type.options){
                     if(ch.value == val){
                         fields.type["onUpdate:modelValue"](ch.value);
