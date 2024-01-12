@@ -4,14 +4,15 @@ import json
 import base64
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
+from collections import defaultdict
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
-    HttpResponseNotFound
+    HttpResponseNotFound, HttpResponseForbidden
 )
-
-# from django.urls import reverse, reverse_lazy
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
+from django.utils import timezone
+from django.db.models import Model
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
@@ -106,11 +107,8 @@ class NotebookView(ScreenxView):
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
 
-            try:
-                self._get_concept(proj, None)
-                ret["hasConcept"] = True
-            except models.RecordVersion.DoesNotExist:
-                ret["hasConcept"] = False
+            concept = self._get_concept(proj, None)
+            ret["hasConcept"] = concept is not None
         except Exception as e:
             if isinstance(e, Http404):
                 raise
@@ -133,19 +131,84 @@ class NotebookView(ScreenxView):
         deleted = old_files - set(files)
         dbutils.clean_files(deleted)
 
-    def _get_concept(self, project, collection):
-        return models.RecordVersion.objects.select_related("record").get(
-            record__project=project, record__collection=collection, record__concept=True,
-            user=self.request.user, concept=True
+    @classmethod
+    def _lookup_filed(cls, field, value):
+        if isinstance(value, Model):
+            return field
+        else:
+            return f"{field}_id"
+
+    @classmethod
+    def _get_concept_cls(
+        cls, project=None, collection=None, record=None, user=None, select_related=None
+    ):
+        lookup = {
+            "concept": True,
+            "user": user or cls.request.user,
+        }
+        if record:  # version concept
+            lookup[
+                cls._lookup_filed("record", record)
+            ] = record
+        else:  # new record concept
+            lookup[f"record__{cls._lookup_filed('project', project)}"] = project
+            lookup[f"record__{cls._lookup_filed('collection', collection)}"] = collection
+            lookup["record__concept"] = True
+            if not select_related:
+                select_related = ["record"]
+        q = models.RecordVersion.objects.all()
+        if select_related:
+            q = q.select_related(*select_related)
+        try:
+            return q.get(**lookup)
+        except models.RecordVersion.DoesNotExist:
+            return None
+        except models.RecordVersion.MultipleObjectsReturned:
+            # fallback method, should not happen, but just to be sure
+            if record is None:
+                print("Multiple concepts detected, running fallback...")
+                recs, versions = set(), set()
+                rec2versions = defaultdict(set)
+                for v in q.filter(**lookup):
+                    versions.add(v)
+                    recs.add(v.record)
+                    rec2versions[v.record].add(v)
+                recs = list(recs)
+                recs.sort(key=lambda r: r.created)
+                rec_keep = recs[0]
+                keep_version = sorted(list(rec2versions[rec_keep]), key=lambda v: v.created)[0]
+                for v in versions:
+                    if v != keep_version:
+                        v.delete()
+                for r in recs:
+                    if r != rec_keep:
+                        r.delete()
+                q.get(**lookup)
+
+    def _get_concept(
+            self, project=None, collection=None, record=None, user=None, select_related=None
+    ):
+        return self._get_concept_cls(
+            project, collection, record, user or self.request.user, select_related
         )
 
     def delete(self, req, **kwargs):
+        if kwargs.get("delete_record"):
+            recid = kwargs.get("record")
+            rec = models.Record.objects.get(pk=recid)
+            if rec.user != req.user:
+                return HttpResponseForbidden(
+                    "Only record author can delte his own record"
+                )
+            rec.deleted = None if rec.deleted else timezone.now()
+            rec.save()
+            return JsonResponse({"status": True})
         col = None
         try:
             rec = None
             if "record" in kwargs:
-                rv = models.RecordVersion.objects.select_related("record__collection").get(
-                    record_id=kwargs["record"], concept=True, user=req.user
+                rv = self._get_concept(
+                    record=kwargs["record"], select_related=["record__collection"]
                 )
                 col = rv.record.collection
                 # rv.delete()
@@ -226,9 +289,10 @@ class NotebookView(ScreenxView):
         concept = bool(data.get("concept"))
         c_rv = None
         try:
-            c_rv = models.RecordVersion.objects.get(
-                record=rec, user=req.user, concept=True
-            )
+            # c_rv = models.RecordVersion.objects.get(
+            #     record=rec, user=req.user, concept=True
+            # )
+            c_rv = self._get_concept(record=rec)
         except models.RecordVersion.DoesNotExist:
             pass
         form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
@@ -368,25 +432,30 @@ class NotebookView(ScreenxView):
     def get_concept(cls, req):
         data = req.GET
         recid = data.get("record")
-        lookup = {}
+        lookup = {"user": req.user}
         if recid:
-            lookup["record__id"] = recid
+            # lookup["record__id"] = recid
+            lookup["record"] = recid
         else:
-            proj_id = data.get("project")
-            coll_id = data.get("collection")
-            lookup["record__project_id"] = proj_id
-            lookup["record__collection_id"] = coll_id
-            lookup["record__concept"] = True
+            lookup["project"] = data.get("project")
+            lookup["collection"] = data.get("collection")
+            # proj_id = data.get("project")
+            # coll_id = data.get("collection")
+            # lookup["record__project_id"] = proj_id
+            # lookup["record__collection_id"] = coll_id
+            # lookup["record__concept"] = True
 
         ret = None
-        try:
+        concept = cls._get_concept_cls(**lookup)
+        if concept:
+
             ret = RecordVersionSerialzier(
-                models.RecordVersion.objects.get(
-                    concept=True, user=req.user, **lookup
-                ), include=RECORD_VERSION_FIELDS
+                # models.RecordVersion.objects.get(
+                #     concept=True, user=req.user, **lookup
+                # ),
+                concept,
+                include=RECORD_VERSION_FIELDS
             ).data
-        except Exception:
-            pass
 
         return JsonResponse({
             "result": ret,
@@ -413,22 +482,6 @@ class NotebookView(ScreenxView):
         resp["Content-Type"] = content_type
         resp["Content-Disposition"] = f"inline; filename={obj.name}"
         return resp
-
-    # @classmethod
-    # def image_info(self, req, fid, type="full"):
-    #     obj = models.RecordFile.objects.get(id=fid)
-    #     f = None
-    #     if type and type != 'full':
-    #         tnp = f"{obj.file.path}_tn_{type}"
-    #         if os.path.exists(tnp):
-    #             f = open(tnp, "rb")
-    #     if f is None:
-    #         f = obj.file
-    #     img = ImageOps.exif_transpose(Image.open(f))
-    #     return JsonResponse({
-    #         "width": img.width,
-    #         "height": img.height,
-    #     })
 
     @classmethod
     def sign(cls, req):
@@ -522,6 +575,8 @@ class NotebookView(ScreenxView):
             "project": proj,
             "concept": False
         }
+        if not bool(int(req.GET.get("deleted", "0"))):
+            fltr["deleted__isnull"] = True
         if col:
             fltr["collection"] = col
         ids = models.Record.objects.filter(**fltr).order_by(

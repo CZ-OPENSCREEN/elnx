@@ -144,6 +144,19 @@ class CollectionSerializer(ScreenXSerializer):
                 "to_sign": line["to_sign"]
             }
 
+        del_rec_query = """
+            SELECT rec.collection_id AS col_id, COUNT(rec.id) AS count
+            FROM {0} AS rec
+            WHERE rec.deleted IS NOT NULL
+            AND rec.collection_id IN ({1})
+            GROUP BY rec.collection_id
+        """.format(
+            models.Record._meta.db_table,
+            ", ".join(str(i) for i in self.instance_ids)
+        )
+        for row in query_to_dicts(del_rec_query):
+            res[row["col_id"]]["deleted"] = row["count"]
+
         # c2count = {}
         # for c, descs in c2descs.items():
         #     c2count[c] = sum([res[cid]["record_count"] for cid in descs])

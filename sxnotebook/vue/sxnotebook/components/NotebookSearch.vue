@@ -22,6 +22,7 @@
                             <q-item-label overline>
                                 {{r.label}}
                                 <b v-if="r.collection_name">({{r.collection_name}})</b>
+                                <b class="text-negative" v-if="r.deleted">DEL</b>
                             </q-item-label>
                             <q-item-label v-html="hl(r.matches[0], r.query)"></q-item-label>
                         </q-item-section>
@@ -45,6 +46,9 @@
                                 {{new Date(r.record_created).toLocaleString()}}
                                 <template v-if="!r.latest">
                                     Version from: {{new Date(r.created).toLocaleString()}}
+                                </template>
+                                <template v-if="r.deleted">
+                                    <span class="text-negative">DELETED</span> on {{new Date(r.deleted).toLocaleString()}}
                                 </template>
                             </template>
                             <div>

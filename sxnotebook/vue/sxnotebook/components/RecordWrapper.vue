@@ -35,6 +35,9 @@
                     </q-chip>
                     <q-tooltip>Collection</q-tooltip>
                 </a>
+                <template v-if="rec.deleted">
+                    <span class="text-negative">DELETD</span> on {{new Date(rec.deleted).toLocaleString()}}
+                </template>
             </div>
             
 
@@ -75,6 +78,10 @@
                 <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)" v-if="contributor">
                     <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
                     <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
+                </q-btn>
+
+                <q-btn dense flat color="negative" :icon="`fa fa-trash${rec.deleted ? '-restore' : ''}`" @click="delRec" v-if="author">
+                    <q-tooltip>{{rec.deleted ? 'Restore' : 'Delete'}} record</q-tooltip>
                 </q-btn>
 
             </div>
@@ -167,7 +174,7 @@
 
 <script>
     import {ref, toRefs, watch, computed} from "vue";
-    import { copyToClipboard, Notify } from 'quasar'
+    import { copyToClipboard, Notify, Dialog } from 'quasar'
     import axios from "axios";
 
     import {urls} from "@screenx/core/utils";
@@ -192,9 +199,9 @@
                 default: false,
             },
         },
-        emits: ["update:collection", "reviseRecord", "sign"],
+        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord"],
         components: {RecordInner, DialogHeader},
-        setup(props){
+        setup(props, {emit}){
             const {rec, project} = toRefs(props);
 
             const versions = ref([]);
@@ -302,9 +309,30 @@
                 window.removeEventListener("keydown", keybordSlideControl);
             }
 
+            const author = computed(function(){
+                return rec.value.user == window.USER.pk;
+            });
+
+            function delRec(){
+                Dialog.create({
+                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'delete'} this record?`,
+                    cancel: true,
+                }).onOk(function(){
+                    emit('deleteRecord', rec.value)
+                });
+            }
+
+            async function showVersion(id){
+                if(versions.value.length == 0){
+                    await getVersions();
+                }
+                oldVersionId.value = id;
+
+            }
+
             return {
                 versions, oldVersions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
-                getLink, latestLink, oldVersion, hideOldVersions, carousel
+                getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion
             }
         }
     }
