@@ -378,7 +378,9 @@ class NotebookView(ScreenxView):
         res = models.RecordVersion.objects.filter(
             record_id=record, latest=False, concept=False
         ).values_list(
-            "pk", "created", "user__first_name", "user__last_name", "user__username"
+            "pk", "created", "user__first_name", "user__last_name", "user__username",
+            "signed_time", "signed_by__username", "signed_by__first_name",
+            "signed_by__last_name"
         ).order_by("created")
 
         def user_name(fn, ln, un):
@@ -393,8 +395,9 @@ class NotebookView(ScreenxView):
 
         return JsonResponse({
             "results": [{
-                "id": pk, "created": c.isoformat(), "user": user_name(ufn, uln, uun)
-            } for pk, c, ufn, uln, uun in res],
+                "id": pk, "created": c.isoformat(), "user": user_name(ufn, uln, uun),
+                "signed": sgt, "signed_by": user_name(sgu, sgf, sgl) if sgt else None
+            } for pk, c, ufn, uln, uun, sgt, sgu, sgf, sgl in res],
         })
 
     @classmethod
