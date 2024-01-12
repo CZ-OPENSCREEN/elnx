@@ -36,7 +36,11 @@
                     <q-tooltip>Collection</q-tooltip>
                 </a>
                 <template v-if="rec.deleted">
-                    <span class="text-negative">DELETD</span> on {{new Date(rec.deleted).toLocaleString()}}
+                    <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
+                        <i class="far fa-trash-alt q-mr-xs"></i>
+                        {{new Date(rec.deleted).toLocaleString()}}
+                        <q-tooltip>Deleted</q-tooltip>
+                    </q-chip>
                 </template>
             </div>
             
@@ -80,7 +84,7 @@
                     <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                 </q-btn>
 
-                <q-btn dense flat color="negative" :icon="`fa fa-trash${rec.deleted ? '-restore' : ''}`" @click="delRec" v-if="author">
+                <q-btn dense flat color="negative" :icon="`far ${rec.deleted ? 'fa-trash-restore' : 'fa-trash-alt'}`" @click="delRec" v-if="author">
                     <q-tooltip>{{rec.deleted ? 'Restore' : 'Delete'}} record</q-tooltip>
                 </q-btn>
 
