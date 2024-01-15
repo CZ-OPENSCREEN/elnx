@@ -30,10 +30,10 @@ from django.utils.functional import cached_property
 
 
 COLLECTION_FILEDS = [
-    "id", "url", "is_root_node", "is_leaf_node",
+    "id", "url", "is_root_node", "is_leaf_node", "tags",
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
-RECORD_VERSION_FIELDS = ["files", "signed_by", "user"]
+RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags"]
 
 
 def create_thumbnails(file, json_data):

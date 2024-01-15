@@ -102,6 +102,12 @@
                                     </q-item-section>
                                     <q-item-section>Delete</q-item-section>
                                 </q-item>
+                                <q-item clickable @click="editColTags=node" v-close-popup>
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-tag"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Edit tags</q-item-section>
+                                </q-item>
                             </q-list>
                         </q-menu>
                         <div>
@@ -122,7 +128,7 @@
                             <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
                             <q-tooltip>
                                 Number of records
-                                <template v-if="node.summary.deleted > 0"> ({{node.summary.deleted}} deleted)</template>
+                                <template v-if="node.summary?.deleted > 0"> ({{node.summary.deleted}} deleted)</template>
                                 <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
                                 <template v-if="node.has_concept[0]"> (has concept)</template>
                                 <template v-if="node.has_concept[1]"> (has revision concept)</template>
@@ -139,6 +145,30 @@
             label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
             @click="addCollection"
         ></q-btn>
+        <tag-edit-dialog
+            model="sxnotebook.collection" :pk="editColTags?.id" :model-value="editColTags!==null"
+            @hide="editColTags=null" @update:tags="editColTags.tags=$event"
+            :autocomplete-filter="{project: project.id}"
+        >
+            <template #dialogHeader>
+                Edit tags for collection {{editColTags.name}}
+            </template>
+        </tag-edit-dialog>
+        <q-dialog v-model="addNewCol">
+            <q-card style="width: 400px;">
+                <q-card-section class="q-dialog__title">
+                    Add new collection to {{collection ? collection.name : project.name}}
+                </q-card-section>
+                <q-card-section>
+                    <q-input v-model="newColName" label="Collection name"></q-input>
+                    <tag-widget model="sxnotebook.collection" v-model="newColTags"></tag-widget>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="primary" label="Cancel" v-close-popup></q-btn>
+                    <q-btn color="primary" label="Confirm" @click="newColConfirm" :disable="newColName.length < 2"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
     </div>
 </template>
 
@@ -153,16 +183,20 @@
     import {Dialog} from "quasar";
     import axios from "axios";
     import collectionTree from "../composables/collections";
+    import TagEditDialog from "@screenx/core/components/TagEditDialog";
+    import TagWidget from "@screenx/core/components/forms/TagWidget";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor", "contributor"],
-        emits: ["selectNode", "dropCollection"],
+        emits: ["selectNode", "dropCollection", "update:collection"],
+        components: {TagEditDialog, TagWidget},
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
-                addCollectionTree, fetchCollectionTree, addCollection, moveColection, renameColection, deleteCollection, initCollections, 
-            } = collectionTree(project, collectionId);
+                addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection,
+            } = collectionTree(project, collectionId, emit);
 
             const role2icon = {
                 "supervisor": "far fa-user-crown",
@@ -281,11 +315,14 @@
                 });
             }
 
+            const editColTags = ref(null);
+
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
-                addCollection, collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
-                dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon
+                /*addCollection,*/ collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
+                dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection,
             }
         }
     }

@@ -97,6 +97,11 @@
         >
             <span v-if="recMove">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
+            <span v-if="rec.latest.tags.length" class="tags q-ml-md">
+                <q-icon name="fa fa-tag"></q-icon>
+                {{rec.latest.tags.join(", ")}}
+                <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
+            </span>
         </div>
     
         <record-inner :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
@@ -172,6 +177,11 @@
 
     .entry-buttons:hover{
         opacity: 1;
+    }
+
+    .tags{
+        font-size: 0.8em;
+        font-family: monospace;
     }
 
 </style>

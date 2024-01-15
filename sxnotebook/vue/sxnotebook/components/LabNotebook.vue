@@ -6,6 +6,7 @@
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                 :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
                 id="left-wrapper" :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
+                @update:collection="setCollection"
             />
             <div class="grid-md-col-span-4">
                 
@@ -50,22 +51,28 @@
                             </div>
                     
                             <div class="flex items-center grid-gap-025" v-else>
-                                <template v-if="collection">
-                                    <i class="far fa-copy q-mr-sm"></i>
-                                    <h4 class="q-my-none fs-1 fw-500">
-                                        {{ collection.name }}
+                                <div class="column">
+                                    <div v-if="collection" class="flex no-wrap">
+                                        <i class="far fa-copy q-mr-sm"></i>
+                                        <h4 class="q-my-none fs-1 fw-500">
+                                            {{ collection.name }}
+                                            <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
+                                                <q-tooltip>Number of records</q-tooltip>
+                                            </q-badge>
+                                        </h4>
+                                    </div>
+                                    
+                                    <h4 v-else class="q-my-none fs-1 fw-500">
+                                        Project: {{lproject.name}}
                                         <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
                                             <q-tooltip>Number of records</q-tooltip>
                                         </q-badge>
                                     </h4>
-                                </template>
-                                
-                                <h4 v-else class="q-my-none fs-1 fw-500">
-                                    Project: {{lproject.name}}
-                                    <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
-                                        <q-tooltip>Number of records</q-tooltip>
-                                    </q-badge>
-                                </h4>
+                                    <div v-if="collection && collection.tags.length">
+                                        <b class="fa fa-tag"></b>
+                                        {{collection.tags.join(", ")}}
+                                    </div>
+                                </div>
                                 <!-- <q-btn flat dense :icon="`fa fa-sort-numeric-down${order ? '' : '-alt'}`" @click="revSort"></q-btn> -->
                             </div>
                             
@@ -207,7 +214,7 @@
                     </q-card>
                 </q-dialog>
             
-                <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
+                <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" style="max-width: 100%">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
                         :key="rec.id"
