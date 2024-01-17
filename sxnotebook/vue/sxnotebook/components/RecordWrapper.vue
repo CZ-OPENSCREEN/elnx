@@ -1,6 +1,6 @@
 <template>
-    <div class="relative-position q-px-lg notebook-entry-right q-py-md q-mb-md">
-        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap">
+    <div class="relative-position q-px-md notebook-entry-right q-py-md q-mb-md">
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm">
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
@@ -91,17 +91,23 @@
             </div>
         </div>
         
-        <div class="fw-600 fs-12 q-mt-sm"
+        <div class="fw-600 fs-12 q-pt-md q-mt-sm flex justify-between q-px-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
+            style="border-top: dashed #d2d2d2 1px"
         >
             <span v-if="recMove">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
-            <span v-if="rec.latest.tags.length" class="tags q-ml-md">
-                <q-icon name="fa fa-tag"></q-icon>
-                {{rec.latest.tags.join(", ")}}
+            
+            <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
+                <a href="#" v-for="tag in rec.latest.tags" :key="tag">
+                    <q-chip color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm fs-07" size="sm">
+                        <i class="fas fa-tag q-mr-xs fs-07"></i>
+                        {{ tag }}
+                    </q-chip>
+                </a>
                 <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
-            </span>
+            </div>
         </div>
     
         <record-inner :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
@@ -178,12 +184,6 @@
     .entry-buttons:hover{
         opacity: 1;
     }
-
-    .tags{
-        font-size: 0.8em;
-        font-family: monospace;
-    }
-
 </style>
 
 <script>
