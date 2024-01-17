@@ -24,7 +24,7 @@ export default function(
     const initObj = computed(function(){
         return lconcept.value || revision.value?.latest || {};
     });
-    for(const a of ["label", "text"]){
+    for(const a of ["label", "text", "tags"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
                 data.value[a] = o.value[a];
@@ -491,6 +491,6 @@ export default function(
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture,
-        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns
+        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
     }
 }

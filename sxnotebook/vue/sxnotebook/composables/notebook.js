@@ -509,6 +509,22 @@ export default function(
 
     }
 
+    async function getTags(ids){
+        /*const rdids = (ids || idsPage.value).filter(i=>!recCache.has(i));
+        if(!rdids.length){
+            return [];
+        }
+        const res = await axios.get(
+            await urls("notebook:get-records", [], grParams.value),
+            {
+                params: {
+                    ids: rdids
+                }
+            }
+        );
+        return res.data.results;*/
+    }
+
     return {
         checkConcept, recSign, handleConcept, getRecords, search, importChanged,
         importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,

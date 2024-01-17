@@ -5,6 +5,7 @@
         @filter="filterFn" use-chips label="Tags"
         @new-value="newVal" option-label="name" option-value="name"
         options-selected-class="text-accent" :model-value="modelValue"
+        @update:model-value="updateModelValue"
     >
         <template #option="scope">
             <q-item v-bind="scope.itemProps">
@@ -47,21 +48,31 @@ export default {
             default: true,
         },
         modelValue: Array,
+        autocompleteFilter: Object,
+        "onUpdate:modelValue": [Function, Array],
     },
     setup(props, {attrs}){
         const url = ref("");
         const {
-            pk, model, autosave,
-            newValue, modelValue,
+            pk, model, autosave, autocompleteFilter,
+            newValue, modelValue, "onUpdate:modelValue": updateModelValue,
         } = toRefs(props);
 
-        const updateModelValue = computed(()=>attrs["onUpdate:modelValue"]);
+        // const updateModelValue = computed(()=>attrs["onUpdate:modelValue"]);
 
         onMounted(function(){
             if(modelValue.value && modelValue.value.length && modelValue.value[0].constructor === String){
-                updateModelValue.value(modelValue.value.map(v=>{
+                const val = modelValue.value.map(v=>{
                     return {name: v};
-                }));
+                })
+                if(Array.isArray(updateModelValue.value)){
+                    for(const umv of updateModelValue.value){
+                        umv(val);
+                    }
+                }
+                else{
+                    umv(val);
+                }
             }
         });
 
@@ -79,13 +90,13 @@ export default {
         urls("tags").then(u=>{
             url.value = u;
         })
-        
         async function filterFn(val, done){
             const res = await axios.get(url.value, {
                 params: {
                     model: model.value,
                     term: val,
                     action: "autocomplete",
+                    filter: autocompleteFilter.value ? JSON.stringify(autocompleteFilter.value) : null,
                 }
             });
             options.value = res.data.tags;

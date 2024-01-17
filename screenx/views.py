@@ -339,6 +339,7 @@ class TagsView(View):
         # data = self.request.GET
         term = data.get("term", "")
         model = self.get_model(data)
+        acf = data.get("filter")
         ct = ContentType.objects.get_for_model(model)
         # tg_models.TaggedItem.objects.filter(content_type=ct, )
         ids = data.get("ids")
@@ -348,6 +349,15 @@ class TagsView(View):
             "taggit_taggeditem_items__content_type": ct,
             "name__icontains": term,
         }
+
+        if acf:
+            acf = json.loads(acf)
+            fids = model.objects.filter(**acf).values_list("pk")
+            if ids:
+                ids = list(set(ids) & set(fids))
+            else:
+                ids = fids
+
         if ids:
             params["taggit_taggeditem_items__object_id__in"] = ids
         res = tg_models.Tag.objects.filter(

@@ -4,7 +4,7 @@ import axios from "axios";
 import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
 
 
-export default function(project, collectionId){
+export default function(project, collectionId, emit){
     const collectionMap = reactive({});
     let coll2children;
     const nodesExpanded = ref([]);
@@ -193,42 +193,78 @@ export default function(project, collectionId){
         return res;
     }
 
-    function addCollection(){
-        Dialog.create({
-            title: `Add new collection to ${collection.value ? collection.value.name : project.value.name}`,
-            prompt: {
-                model: "",
-                type: "text",
-                label: "Collection name",
-                isValid: val=>val.length > 2,
-            },
-            cancel: true,
-        }).onOk(async function(name){
-            const fd = new FormData();
-            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-            fd.set("name", name);
-            fd.set("project", project.value.id);
-            if(collection.value){
-                fd.set("collection", collection.value.id);
-            }
-            const res = (await axios.post(
-                await urls("notebook:collection"),
-                fd
-            )).data;
-            if(res.status){
-                addCollectionTree(res.object);
-                collection.value = res.object.id;
+    const addNewCol = ref(false);
+    const newColName = ref("");
+    const newColTags = ref([]);
 
-                // setCollection(res.object.id);
-                // window.location = res.object.url;
-            }
-            else if(res.message){
-                Notify.create({
-                    message: res.message,
-                    type: "negative",
-                });
-            }
-        });
+    async function newColConfirm(){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        fd.set("name", newColName.value);
+        fd.set("project", project.value.id);
+        fd.set("tags", newColTags.value.map(t=>t.name));
+        if(collection.value){
+            fd.set("collection", collection.value.id);
+        }
+        const res = (await axios.post(
+            await urls("notebook:collection"),
+            fd
+        )).data;
+
+        if(res.status){
+            addCollectionTree(res.object);
+            // collection.value = res.object.id;
+            emit("update:collection", res.object.id)
+            addNewCol.value = false;
+        }
+        else if(res.message){
+            Notify.create({
+                message: res.message,
+                type: "negative",
+            });
+        }
+    }
+
+    function addCollection(){
+        newColName.value = "";
+        newColTags.value = [];
+        addNewCol.value = true;
+        return;
+        // Dialog.create({
+        //     title: `Add new collection to ${collection.value ? collection.value.name : project.value.name}`,
+        //     prompt: {
+        //         model: "",
+        //         type: "text",
+        //         label: "Collection name",
+        //         isValid: val=>val.length > 2,
+        //     },
+        //     cancel: true,
+        // }).onOk(async function(name){
+        //     const fd = new FormData();
+        //     fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        //     fd.set("name", name);
+        //     fd.set("project", project.value.id);
+        //     if(collection.value){
+        //         fd.set("collection", collection.value.id);
+        //     }
+        //     const res = (await axios.post(
+        //         await urls("notebook:collection"),
+        //         fd
+        //     )).data;
+        //     if(res.status){
+        //         addCollectionTree(res.object);
+        //         collection.value = res.object.id;
+
+        //         // setCollection(res.object.id);
+        //         // window.location = res.object.url;
+        //     }
+        //     else if(res.message){
+        //         Notify.create({
+        //             message: res.message,
+        //             type: "negative",
+        //         });
+        //     }
+        // });
     }
 
     async function moveColection(coll, target){
@@ -313,7 +349,8 @@ export default function(project, collectionId){
         if(rd.status){
             const dc = rd.deleted.length;
             if(rd.deleted.indexOf(collection.value?.id) > -1){
-                collection.value = null;
+                emit("update:collection", null);
+                // collection.value = null;
                 // window.location = await urls("notebook:project", [project.value.id])
             }
             initCollections();
@@ -335,7 +372,8 @@ export default function(project, collectionId){
     return {
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
-        renameColection, deleteCollection, initCollections
+        renameColection, deleteCollection, initCollections,
+        addNewCol, newColName, newColTags, newColConfirm, addCollection
     }
 
 }

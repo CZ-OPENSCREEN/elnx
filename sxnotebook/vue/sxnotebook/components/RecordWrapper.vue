@@ -1,6 +1,6 @@
 <template>
-    <div class="relative-position q-px-lg notebook-entry-right q-py-md q-mb-md">
-        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap">
+    <div class="relative-position q-px-md notebook-entry-right q-py-md q-mb-md">
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm">
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
@@ -36,7 +36,11 @@
                     <q-tooltip>Collection</q-tooltip>
                 </a>
                 <template v-if="rec.deleted">
-                    <span class="text-negative">DELETD</span> on {{new Date(rec.deleted).toLocaleString()}}
+                    <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
+                        <i class="far fa-trash-alt q-mr-xs"></i>
+                        {{new Date(rec.deleted).toLocaleString()}}
+                        <q-tooltip>Deleted</q-tooltip>
+                    </q-chip>
                 </template>
             </div>
             
@@ -90,20 +94,30 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat color="negative" :icon="`fa fa-trash${rec.deleted ? '-restore' : ''}`" @click="delRec" v-if="author">
+                    <q-btn dense flat color="negative" :icon="`far ${rec.deleted ? 'fa-trash-restore' : 'fa-trash-alt'}`" @click="delRec" v-if="author">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Delete'}} record</q-tooltip>
                     </q-btn>
                 </template>
-
             </div>
         </div>
         
-        <div class="fw-600 fs-12 q-mt-sm"
+        <div class="fw-600 fs-12 q-pt-md q-mt-sm flex justify-between q-px-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
+            style="border-top: dashed #d2d2d2 1px"
         >
             <span v-if="recMove">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
+            
+            <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
+                <a href="#" v-for="tag in rec.latest.tags" :key="tag">
+                    <q-chip color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm fs-07" size="sm">
+                        <i class="fas fa-tag q-mr-xs fs-07"></i>
+                        {{ tag }}
+                    </q-chip>
+                </a>
+                <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
+            </div>
         </div>
     
         <record-inner :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
@@ -180,7 +194,6 @@
     .entry-buttons:hover{
         opacity: 1;
     }
-
 </style>
 
 <script>

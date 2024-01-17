@@ -163,6 +163,10 @@
             <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
             <div>
                 <div class="d-grid grid-gap-05">
+                    <tag-widget
+                        v-bind="fields.tags" :onUpdate:modelValue="saveConcept"
+                        :autocomplete-filter="{record__project: project.id, latest: true, record__deleted__isnull: true}"
+                    />
                     <q-uploader
                         v-model="files" ref="uploader"
                         outlined flat
@@ -388,6 +392,7 @@
 <script>
     import {ref, toRefs, watch} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
+    import TagWidget from "@screenx/core/components/forms/TagWidget";
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
@@ -407,7 +412,7 @@
     export default {
         props: ["form", "project", "collection", "revision", "concept", "defaults"],
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
-        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker},
+        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget},
         inheritAttrs: false,
         setup(props, {emit}){
             const {

@@ -1,6 +1,6 @@
 <template>
-    <div class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
-        <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
+    <div class="bg-sx-white q-pa-sm">
+        <div class="q-pb-sm q-px-sm fw-600 fs-1 flex justify-between items-center">
             <div class="flex items-center">
                 <i class="far q-mr-sm" :class="icon"></i>
                 {{label}}
@@ -18,7 +18,7 @@
             </div>
         </div>
     
-        <div class="d-grid items-center grid-gap-1 q-pa-md" :class="[lthumbnail, bodyClass]" style="border-top: solid var(--sx-gray) 1px">
+        <div class="d-grid items-center q-py-sm" :class="[lthumbnail, bodyClass]" style="border-top: solid var(--sx-gray) 1px">
             <record-file :thumbnail="lthumbnail" v-bind="f" :key="f.id" v-for="f in files"></record-file>
         </div>
     </div>

@@ -6,6 +6,7 @@
                 :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                 :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
                 id="left-wrapper" :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
+                @update:collection="setCollection"
             />
             <div class="grid-md-col-span-4">
                 
@@ -50,22 +51,24 @@
                             </div>
                     
                             <div class="flex items-center grid-gap-025" v-else>
-                                <template v-if="collection">
-                                    <i class="far fa-copy q-mr-sm"></i>
-                                    <h4 class="q-my-none fs-1 fw-500">
-                                        {{ collection.name }}
-                                        <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
+                                <div class="column q-pl-sm">
+                                    <div v-if="collection" class="flex no-wrap">
+                                        <i class="fs-12 far fa-copy q-mr-sm"></i>
+                                        <h4 class="q-my-none fs-1 fw-500">
+                                            {{ collection.name }}
+                                            <q-badge class="q-ml-sm bg-sx-dark-green fs-1 q-py-xs fw-500">{{ recIds.length }}
+                                                <q-tooltip>Number of records</q-tooltip>
+                                            </q-badge>
+                                        </h4>
+                                    </div>
+                                    
+                                    <h4 v-else class="q-my-none fs-1 fw-500">
+                                        Project: {{lproject.name}}
+                                        <q-badge class="bg-sx-dark-green q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
                                             <q-tooltip>Number of records</q-tooltip>
                                         </q-badge>
                                     </h4>
-                                </template>
-                                
-                                <h4 v-else class="q-my-none fs-1 fw-500">
-                                    Project: {{lproject.name}}
-                                    <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
-                                        <q-tooltip>Number of records</q-tooltip>
-                                    </q-badge>
-                                </h4>
+                                </div>
                                 <!-- <q-btn flat dense :icon="`fa fa-sort-numeric-down${order ? '' : '-alt'}`" @click="revSort"></q-btn> -->
                             </div>
                             
@@ -154,6 +157,15 @@
                                 ></notebook-search>
                             </div>
                         </div>
+
+                        <div v-if="collection && collection.tags.length" class="q-mt-sm q-pa-xs q-pt-sm flex grid-gap-025" style="border-top: solid gray 1px">
+                            <a href="#" v-for="tag in collection.tags" :key="tag">
+                                <q-chip color="sx-white" clickable text-color="primary" dense class="q-ma-none q-pa-sm fs-08" size="sm">
+                                    <i class="fas fa-tag q-mr-xs fs-07"></i>
+                                    {{ tag }}
+                                </q-chip>
+                            </a>
+                        </div>
                     
                         <div v-if="recMove" class="flex justify-between q-mt-sm items-center grid-gap-025 q-pt-sm" style="border-top: solid var(--sx-dark-gray) 1px">
                             <div class="flex grid-gap-025">
@@ -207,7 +219,7 @@
                     </q-card>
                 </q-dialog>
             
-                <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
+                <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" style="max-width: 100%">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
                         :key="`${rec.id}_${rec.latest.id}`"
