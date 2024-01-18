@@ -82,8 +82,8 @@
                                     <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; showBody=[];">
                                         <q-tooltip>Turn off record body toggle</q-tooltip>
                                     </q-btn>
-                                    <q-btn v-if="showDeleted" icon="far fa-trash-restore" color="negative" @click="toggleDeleted">
-                                        <q-tooltip>Turn off showing deleted records</q-tooltip>
+                                    <q-btn v-if="showDeleted" icon="far fa-power-off" color="negative" @click="toggleDeleted">
+                                        <q-tooltip>Turn off showing hidden records</q-tooltip>
                                     </q-btn>
                                     <q-btn-dropdown
                                         @click="checkConcept()" split :disable-dropdown="newRecConcept"
@@ -122,8 +122,8 @@
                                                 </q-item>
 
                                                 <q-item clickable @click="toggleDeleted" class="flex items-center">
-                                                    <i class="text-sx-dark-blue fs-12 far fa-trash q-mr-sm" :class="`fa-trash${showDeleted ? '-restore' : ''}`"></i>
-                                                    {{showDeleted ? 'Hide' : 'Show'}} deleted
+                                                    <i class="text-sx-dark-blue fs-12 q-mr-sm far fa-power-off"></i>
+                                                    {{showDeleted ? 'Hide' : 'Show'}} hidden
                                                 </q-item>
 
                                                 <q-item clickable @click="recMove=true" class="flex items-center" v-if="contributor">
@@ -274,11 +274,11 @@
         </div>
         
 
-        <q-page-scroller :scroll-offset="150" :offset="[82, 18]">
+        <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
             <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
         </q-page-scroller>
 
-        <q-page-sticky id="notebook-buttons" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
+        <q-page-sticky class="notebook-button" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
             <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
@@ -333,7 +333,7 @@
 <style scoped>
 
     @media print {
-        #left-wrapper, #notebook-top, #notebook-buttons, .notebook-entry-left{
+        #left-wrapper, #notebook-top, .notebook-button, .notebook-entry-left{
             display: none;
         }
 
