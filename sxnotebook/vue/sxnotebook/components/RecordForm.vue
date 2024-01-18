@@ -68,7 +68,17 @@
             class="bg-sx-white q-mt-sm q-mb-md"/>
         
         <div class="sx-form d-grid grid-md-col-4 grid-gap-1" style="height: calc(100% - 64px)">
-            <div  style="min-height: 400px;" class="grid-md-col-span-3">
+            <tiny-mce
+                class="grid-md-col-span-3 full-width full-height" ref="editor"
+                @drop="dropCapture"
+                @dragstart="dragStartCapture"
+                @dragend="dragEndCapture"
+                @paste="handlePaste"
+                :model-value="fields.text.modelValue"
+                :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
+                :name="fields.text.name"
+                ></tiny-mce>
+            <!-- <div  style="min-height: 400px;" class="grid-md-col-span-3">
                 <q-editor
                     :model-value="fields.text.modelValue" ref="editor"
                     :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
@@ -153,14 +163,9 @@
                             </q-item-section>
                         </q-item>
                     </q-list>
-                    <!-- <q-card style="min-width: 400px; overflow: hidden;" >
-                        <dialog-header>Image options</dialog-header>
-                        <q-card-section style="z-index: 102; flex-wrap: nowrap;" class="flex">
-                        </q-card-section>
-                    </q-card> -->
                 </q-menu>
-            </div>
-            <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue">
+            </div> -->
+            <!-- <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue"> -->
             <div>
                 <div class="d-grid grid-gap-05">
                     <tag-widget
@@ -402,6 +407,7 @@
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
     import EmojiPicker from "./EmojiPicker";
+    import TinyMce from "./TinyMce";
     
     // import ImageEditor from 'tui-image-editor';
     // import 'tui-image-editor/dist/tui-image-editor.min.css';
@@ -412,7 +418,7 @@
     export default {
         props: ["form", "project", "collection", "revision", "concept", "defaults"],
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
-        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget},
+        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget, TinyMce},
         inheritAttrs: false,
         setup(props, {emit}){
             const {
@@ -423,7 +429,7 @@
             const imgFileValue = ref(null);
 
             const editor = ref(null);
-            const svgEditor = ref(null);
+            // const svgEditor = ref(null);
 
             const editorToolbar = [
                 ['left', 'right', 'center', 'justify'],
@@ -446,7 +452,7 @@
 
             const rf = recForm(
                 emit, form, project, collection,
-                revision, concept, defaults, editor, svgEditor
+                revision, concept, defaults, editor //, svgEditor
             )
 
             // const nuDraw = ref(false);
@@ -463,7 +469,7 @@
                 ...rf,
                 // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
-                imgFileValue, editorToolbar, editor, imgSizes, imgSize, svgEditor,
+                imgFileValue, editorToolbar, editor, imgSizes, imgSize, // svgEditor,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading
             }
