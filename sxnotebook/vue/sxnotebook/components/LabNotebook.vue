@@ -111,7 +111,7 @@
                                                 <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
                                                 Add collection
                                             </q-item>
-                                            
+
                                             <q-item class="flex items-center grid-gap-05 relative-position" clickable>
                                                 <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
                                                 Import .mht file
@@ -463,7 +463,6 @@
                 notebookUrl.value = nurl;
             });
 
-            
             const recIds = ref([]);
             const {page, pages, onPage, objectsPage, sort} = pagination(recIds);
             const order = ref(false);
