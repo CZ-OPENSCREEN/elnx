@@ -37,9 +37,9 @@
                 </a>
                 <template v-if="rec.deleted">
                     <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
-                        <i class="far fa-trash-alt q-mr-xs"></i>
+                        <i class="fas fa-power-off q-mr-xs"></i>
                         {{new Date(rec.deleted).toLocaleString()}}
-                        <q-tooltip>Deleted</q-tooltip>
+                        <q-tooltip>Hidden</q-tooltip>
                     </q-chip>
                 </template>
             </div>
@@ -94,8 +94,8 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat color="negative" :icon="`far ${rec.deleted ? 'fa-trash-restore' : 'fa-trash-alt'}`" @click="delRec" v-if="author">
-                        <q-tooltip>{{rec.deleted ? 'Restore' : 'Delete (hide)'}} record</q-tooltip>
+                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`far ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
+                        <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
                     </q-btn>
                 </template>
             </div>
@@ -157,10 +157,19 @@
 
 <style scoped>
     @media print {
+        #notebook-entries{
+            margin-top: 0rem !important;
+        }
+
         #notebook-entries .notebook-entry-right{
-            width: 100% !important;
-            border: none;
-            box-shadow: none;
+            width: 98vw !important;
+            min-width: 98vw !important;
+            max-width: 98vw !important;
+            margin-left: -0.5rem !important;
+            margin-bottom: 1rem !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding-top: 0rem !important;
         }
 
         .entry-buttons, .notebook-link, .notebook-entry-files{
@@ -172,7 +181,7 @@
         cursor: grab;
     }
 
-    .notebook-entry-right{
+    #notebook-entries .notebook-entry-right{
         border-top: solid var(--sx-gray) 5px;
         box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
         max-width: calc(100vw - 72px);
@@ -339,7 +348,7 @@
 
             function delRec(){
                 Dialog.create({
-                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'delete (hide)'} this record?`,
+                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'hide'} this record?`,
                     cancel: true,
                 }).onOk(function(){
                     emit('deleteRecord', rec.value)
