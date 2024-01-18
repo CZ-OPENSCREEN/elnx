@@ -141,7 +141,7 @@ export default function(
             rec.latest = res.object;
         }
         else{
-            records.value = await getRecords(recIds.value);
+            records.value = await getRecords(recIds.value, true);
             if(res.count){
                 Notify.create({
                     message: `${res.count} record(s) signed`,
@@ -220,8 +220,16 @@ export default function(
         return args;
     });
 
-    async function getRecords(ids){
-        const rdids = (ids || idsPage.value).filter(i=>!recCache.has(i));
+    async function getRecords(ids, force=false){
+        let rdids;
+        
+        const iids = ids || idsPage.value;
+        if(force){
+            rdids = iids;
+        }
+        else{
+            rdids = iids.filter(i=>!recCache.has(i));
+        }
         if(!rdids.length){
             return [];
         }
@@ -471,8 +479,9 @@ export default function(
         recCache.delete(rec.id);
         recIds.value = await getRecIds();
         await nextTick();
-        const r = await getRecords(idsPage.value);
+        const r = await getRecords();
         records.value = r;
+        collections.value.initCollections();
     }
 
     const showDeleted = ref(false);

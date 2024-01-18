@@ -19,6 +19,11 @@ class UserSerializer(ScreenXSerializer):
     fullname = serializers.CharField(read_only=True)
 
 
+class UserGroupSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.UserGroup
+
+
 class OrganizationSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Organization
@@ -195,6 +200,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             self._prepare_collections()
         if "notebook" in self.fields:
             self._prepare_notebook()
+        if "user_groups" in self.fields:
+            self._prepare_user_groups()
 
     type = ProjectTypeSerializer(foreign=True)
     status = ProjectStatusSerializer(foreign=True)
@@ -209,6 +216,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     experiments = serializers.SerializerMethodField()
     collections = serializers.SerializerMethodField()
     notebook = serializers.SerializerMethodField()
+    user_groups = serializers.SerializerMethodField()
 
     experiments_summary = serializers.SerializerMethodField()
 
@@ -273,6 +281,17 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             ).exclude(hierarchy_parent_set__name="multiassay").select_related():
                 res[exp.project_id].append(exp)
         self._experiments = res
+
+    def _prepare_user_groups(self):
+        res = defaultdict(list)
+        for p2g in models.Project.user_groups.through.objects.filter(
+            project_id__in=self.instance_ids
+        ).select_related("usergroup"):
+            res[p2g.project_id].append(p2g.usergroup)
+        self._user_groups = res
+
+    def get_user_groups(self, obj):
+        return UserGroupSerializer(self._user_groups[obj.pk], many=True).data
 
     def get_collections(self, obj):
         return self._project2collections.get(obj.pk) or []

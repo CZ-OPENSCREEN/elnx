@@ -209,6 +209,9 @@ WEBPACK_LOADER = {
 # this dict wil be filled in app configs
 SCREENX_IMPORT = []
 
+# order and/or filter imports
+SCREENX_IMPORT_LIST = []
+
 SESSION_ENGINE = "screenx.sessions_backend"
 
 INSTANCE_LABEL = ""

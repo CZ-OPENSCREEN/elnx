@@ -8,6 +8,7 @@ from django.contrib.messages import (
     get_messages, success as msgs, warning as msgw, error as msge, SUCCESS, ERROR, WARNING
 )
 from django.conf import settings
+from screenx.imports import get_imports
 
 
 class NavItem(abc.ABC):
@@ -179,7 +180,7 @@ class Import(NavItem):
 
     @property
     def perm(self):
-        for s in settings.SCREENX_IMPORT:
+        for s in get_imports():
             if not s.permissions or self.user.has_perms(s.permissions):
                 return True
         return False
@@ -232,12 +233,14 @@ def navigation(req):
         'navigation_json': json.dumps(res),
     }
 
+
 def active_nav_from_url(req):
     active_nav = req.get_full_path().strip("/").split("/")[0]
 
     return {
         "active_nav": active_nav
     }
+
 
 def common(req):
     user = req.user
@@ -248,7 +251,7 @@ def common(req):
         lt = msg.level_tag
         if lt in levels:
             messages[lt].append(msg.message)
-    
+
     return {
         "html_head": getattr(settings, "HTML_HEAD", []),
         "site_title": getattr(settings, "SITE_TITLE", ""),

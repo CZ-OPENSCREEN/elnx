@@ -222,7 +222,7 @@
                 <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" style="max-width: 100%">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
-                        :key="rec.id"
+                        :key="`${rec.id}_${rec.latest.id}`"
                     >
                         <div
                             class="notebook-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -0.5rem"

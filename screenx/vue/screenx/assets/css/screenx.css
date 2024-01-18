@@ -288,6 +288,10 @@ a, .sx-link, .sx-underline, .clickable{
     --fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1;
 }
 
+.fad{
+    --fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1;
+}
+
 #menu{
     min-height: unset;
 }
