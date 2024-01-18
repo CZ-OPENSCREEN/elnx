@@ -74,6 +74,8 @@
                 </template>
             </q-input>
 
+            <!-- <q-btn color="primary" class="w-100">PROJECT</q-btn> -->
+
             <q-tree
                 id="collections-tree" v-if="nodes"
                 :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
