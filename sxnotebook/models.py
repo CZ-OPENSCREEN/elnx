@@ -1,5 +1,7 @@
 import os
 
+from taggit.managers import TaggableManager
+
 from diff_match_patch import diff_match_patch
 
 from django.db import models
@@ -26,6 +28,7 @@ class Collection(ScreenxModel, MPTTModel):
     # parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
+    tags = TaggableManager(help_text="", blank=True)
 
     @property
     def url(self):
@@ -62,6 +65,7 @@ class Record(ScreenxModel):
     created = models.DateTimeField(auto_now_add=True)
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
+    deleted = models.DateTimeField(null=True, blank=True)
 
 
 def content_file_path(instance, filename):
@@ -124,6 +128,7 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
+    tags = TaggableManager(help_text="", blank=True)
 
     def save(self, *args, **kwargs):
         if self.concept:

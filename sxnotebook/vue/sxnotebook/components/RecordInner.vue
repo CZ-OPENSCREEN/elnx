@@ -1,6 +1,6 @@
 <template>
-    <div class="timeline-record-content-wrapper q-pa-sm">
-        <div class="timeline-record-content" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
+    <div class="timeline-record-content-wrapper">
+        <div v-if="record.latest.text.length" class="timeline-record-content q-pa-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
         </div>
         <q-menu
             anchor="top right" self="top right" :offset="[-10, -10]"
@@ -11,57 +11,30 @@
     </div>
     
     <div style="clear: both;"></div>
-    <div v-if="record.latest.files.length" class="q-pt-sm q-mt-md notebook-entry-files" style="border-top: solid var(--sx-gray) 1px">
-        <div class="flex grid-gap-025">
-            <q-btn class="fs-08 q-pr-sm" :color="showImageAttachments ? 'sx-dark-blue' : 'primary'" left-label v-if="imgFiles.length" @click="showImageAttachments = !showImageAttachments">
-                <i class="far fa-images q-mr-sm"></i>
-                Images
-                <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ imgFiles.length}}</div>
-                <q-tooltip>Show image attachments</q-tooltip>
-            </q-btn>
-            
-            <q-btn class="fs-08 q-pr-sm" :color="showAttachments ? 'sx-dark-blue' : 'primary'" left-label v-if="otherFiles.length" @click="showAttachments = !showAttachments">
-                <i class="far fa-file-alt q-mr-sm"></i>
-                Other attachments
-                <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ otherFiles.length}}</div>
-                <q-tooltip>Show other attachments</q-tooltip>
-            </q-btn>
+    
+    <div v-if="record.latest.files.length" class="q-mt-sm notebook-entry-files bg-sx-light-gray" style="box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
+        <div class="flex">
+            <!-- <i class="far fa-file fs-12 text-sx-white bg-sx-dark-gray items-center" style="padding: 0.5rem 0.75rem; display: flex;">
+                <q-tooltip>Attachments</q-tooltip>
+            </i> -->
+            <div class="flex items-center grid-gap-025 q-ma-sm">
+                <q-btn v-for="ft in fileTypes" :key="ft.label" class="fs-08 q-px-sm" unelevated :color="ft.show ? 'sx-dark-green' : 'primary'" left-label @click="toggleFT(ft)">
+                    <i class="fas fs-1 q-mr-sm" :class="ft.iconBtn || ft.icon"></i>
+                    {{ft.labelBtn}}
+                    <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ ft.files.length }}</div>
+                    <q-tooltip>Toggle {{ft.labelTooltip}} attachments</q-tooltip>
+                </q-btn>
+            </div>
         </div>
+        
+        <template
+            v-for="ft in fileTypes" :key="ft.label"
+        >
+            <file-gallery 
+                v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg" style="border-top: solid #d2d2d2 1px"
+            />
+        </template>
 
-        <div v-if="showImageAttachments && imgFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
-            <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray flex justify-between items-center">
-                <div class="flex items-center">
-                    <i class="far fa-images q-mr-sm"></i>
-                    Images
-                </div>
-                <div class="flex grid-gap-025">
-                    <q-btn v-for="it in imageThumbnails" 
-                        size="sm"
-                        color="primary"
-                        :icon="'fas ' + it.icon"
-                        :class="{'gt-sm': it.val == 'large'}"
-                        @click="imageThumbnail=it.val" 
-                        :disable="imageThumbnail==it.val">
-                        <q-tooltip>{{ it.label }}</q-tooltip>
-                    </q-btn>
-                </div>
-            </div>
-        
-            <div class="gallery-images d-grid items-center grid-gap-1 q-pa-md" :class="imageThumbnail" style="border-top: solid var(--sx-gray) 1px">
-                <record-file :thumbnail="imageThumbnail" v-bind="f" :key="f.id" v-for="f in imgFiles"></record-file>
-            </div>
-        </div>
-        
-        <div v-if="showAttachments && otherFiles.length" class="q-mt-md" style="border: solid var(--sx-dark-gray) 2px;">
-            <div class="q-py-sm q-px-md fw-500 fs-09 bg-sx-light-gray">
-                <i class="far fa-file-alt q-mr-xs"></i>
-                Attachments
-            </div>
-        
-            <div class="other-attachments d-grid items-center grid-gap-1 q-pa-md" style="border-top: solid var(--sx-gray) 1px">
-                <record-file thumbnail="small" v-bind="f" :key="f.id" v-for="f in otherFiles"></record-file>
-            </div>
-        </div>
         <record-file fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
     </div>
 </template>
@@ -80,8 +53,22 @@
         max-width: 100% !important;
     }
 
-    .gallery-images.small, .other-attachments{
+    .gallery-images.small, .other-attachments, .pdfs.small{
         grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    .pdfs.full embed{
+        height: 80vh;
+    }
+
+    .gallery-images, .pdfs{
+        gap: 1rem;
+        padding: 1rem 0.5rem;
+    }
+
+    .gallery-images.full, .pdfs.full{
+        gap: 0.5rem;
+        padding: 0.5rem 0rem;
     }
 
     .gallery-images.small > *{
@@ -107,25 +94,66 @@
 <script>
     import {ref, toRefs, computed} from "vue";
     import RecordFile from "./RecordFile";
+    import FileGallery from "./FileGallery";
     import {extractUUIDs} from "./utils";
 
     export default {
         props: {
             record: Object,
         },
-        components: {RecordFile},
+        components: {RecordFile, FileGallery},
         setup(props){
             const {record} = toRefs(props);
-            const imageThumbnails = [
-                {"val": "small", "label": "Small", "icon": "fa-th"},
-                {"val": "large", "label": "Larger", "icon": "fa-th-large"},
-                {"val": null, "label": "Full", "icon": "fa-square"},
-            ];
+            const _fileTypes = ref([
+                {
+                    label: "PDF", icon: "fa-file-pdf",
+                    show: record.value.latest.text.length < 150 ? true : false,
+                    labelBtn: "PDF", labelTooltip: "PDF", galleryCfg: {
+                        thumbnails: ['small', 'full'], thumbnail: 'full', bodyClass: "pdfs",
+                    }, files: [],
+                    fileFilter(f){
+                        return f.type.includes("pdf")
+                    }
+                },
+                {
+                    label: "Images", icon: "fa-images", iconBtn: "fa-file-image", show: false,
+                    labelBtn: "Images", labelTooltip: "image", galleryCfg: {
+                        bodyClass: "gallery-images"
+                    }, files: [],
+                    fileFilter(f){
+                        return f.type.startsWith("image")
+                    }
+                },
+                {
+                    label: "Attachments", icon: "fa-file-alt", show: false,
+                    labelBtn: "Other attachments", labelTooltip: "other", galleryCfg: {
+                        thumbnails: null, bodyClass: "other-attachments"
+                    }, files: [],
+                    fileFilter(f){
+                        return true;
+                    }
+                },
+            ]);
 
-            let imageThumbnail = ref("small");
+            for(const f of record.value.latest.files){
+                let stop = false;
+                for(const ft of _fileTypes.value){
+                    if(ft.fileFilter(f)){
+                        ft.files.push(f);
+                        stop = true;
+                        break;
+                    }
+                }
+                if(stop){
+                    continue;
+                }
+            }
 
-            const showImageAttachments = ref(false);
-            const showAttachments = ref(false);
+            const fileTypes = computed(function(){
+                return _fileTypes.value.filter(function(ft){
+                    return ft.files.length > 0;
+                })
+            });
 
             const imgFiles = computed(function(){
                 const res = [];
@@ -144,16 +172,6 @@
                 }
                 return res;
             });
-
-            const otherFiles = computed(function(){
-                const res = [];
-                for(const f of record.value.latest.files){
-                    if(!f.type.startsWith("image")){
-                        res.push(f);
-                    }
-                }
-                return res;
-            })
 
             const imgView = ref(null);
             const imgViewButton = ref(null);
@@ -184,6 +202,16 @@
                 }
             }
 
+            function toggleFT(ft){
+                if(ft.show){
+                    ft.show = false;
+                }
+                else{
+                    fileTypes.value.forEach(x => x.show = false);
+                    ft.show = true;
+                }
+            }
+
             // const fileMap = ref({});
             const imgFs = ref(null);
 
@@ -198,9 +226,7 @@
             }
 
             return {
-                imgFiles, otherFiles, record, imageThumbnail, imageThumbnails,
-                imgView, me, ml, imgViewButton, enlargeImg, showImageAttachments, // fileMap,
-                showAttachments, fsClose, imgFs
+                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT
             }
         }
     }

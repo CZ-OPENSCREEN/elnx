@@ -2,6 +2,7 @@ import json
 
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
+from taggit.utils import parse_tags
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
@@ -55,6 +56,9 @@ class CollectionsView(View):
         #     project=proj, parent=coll, name=name
         # )
         new_col = models.Collection.objects.create(project=proj, parent=coll, name=name)
+        tags = req.POST.get("tags")
+        if tags:
+            new_col.tags.add(*parse_tags(tags))
         # new_col.save()
         return JsonResponse({
             "status": True,

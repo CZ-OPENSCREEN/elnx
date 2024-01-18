@@ -22,6 +22,7 @@
                             <q-item-label overline>
                                 {{r.label}}
                                 <b v-if="r.collection_name">({{r.collection_name}})</b>
+                                <b class="text-negative" v-if="r.deleted">DEL</b>
                             </q-item-label>
                             <q-item-label v-html="hl(r.matches[0], r.query)"></q-item-label>
                         </q-item-section>
@@ -33,9 +34,40 @@
             <q-card>
                 <dialog-header>Search results</dialog-header>
                 <q-card-section>
-                    <q-timeline id="search-results-timeline" color="accent" class="q-mt-lg q-px-md">
+
+                    <div id="search-entries" class="d-grid q-mt-lg full-width" style="max-width: 100%">
+                        <div class="d-grid grid-gap-05 search-entry"
+                        v-for="(r, idx) in results"
+                        :key="r.rec_id"
+                        >
+                            <div
+                                class="search-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -0.5rem"
+                            >
+                                <i class="far fa-file-alt fs-12 q-pa-xs text-sx-dark-gray"></i>
+                                <div class="full-height q-mb-md search-entry-border"></div>
+                            </div>
+
+                            <div>
+                                <div class="fs-07 fw-600 text-sx-light-black q-mb-md">
+                                    {{new Date(r.record_created).toLocaleString()}}
+                                    <template v-if="!r.latest">
+                                        Version from: {{new Date(r.created).toLocaleString()}}
+                                    </template>
+                                    <template v-if="r.deleted">
+                                        <span class="text-negative">DELETED</span> on {{new Date(r.deleted).toLocaleString()}}
+                                    </template>
+                                </div> 
+                                <div>
+                                    <p v-for="m in r.matches" v-html="hl(m, r.query)"></p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- <q-timeline id="search-results-timeline" color="accent" class="q-mt-lg q-px-md">
                         <q-timeline-entry
-                            v-for="r in results"
+                            v-for="r in results" :key="r.rec_id"
                             icon="far fa-text"
                         >  
                             <template #title>
@@ -46,12 +78,15 @@
                                 <template v-if="!r.latest">
                                     Version from: {{new Date(r.created).toLocaleString()}}
                                 </template>
+                                <template v-if="r.deleted">
+                                    <span class="text-negative">DELETED</span> on {{new Date(r.deleted).toLocaleString()}}
+                                </template>
                             </template>
                             <div>
                                 <p v-for="m in r.matches" v-html="hl(m, r.query)"></p>
                             </div>
                         </q-timeline-entry>
-                    </q-timeline>
+                    </q-timeline> -->
                 </q-card-section>
             </q-card>   
         </q-dialog>
@@ -59,7 +94,7 @@
 </template>
 
 <style>
-    #search-results-timeline .highlight, #results-menu .highlight{
+    #search-entries .highlight, #results-menu .highlight{
         background-color: yellow;
     }
 
@@ -72,6 +107,19 @@
 <style scoped>
     .search{
         /*min-width: 300px;*/
+    }
+
+    .search-entry-border{
+        width: 1px; 
+        border-left: dashed #d2d2d2 1px;
+    }
+
+    #search-entries .search-entry{
+        grid-template-columns: 2rem auto;
+    }
+
+    .search-result-header{
+
     }
 </style>
 

@@ -1,5 +1,7 @@
 from django import forms
 from django.utils import timezone
+from taggit.models import TaggedItem
+from django.contrib.contenttypes.models import ContentType
 
 from screenx.forms import ModelField
 
@@ -18,7 +20,7 @@ class NoChange(Exception):
 class RecordForm(forms.ModelForm):
     class Meta:
         model = RecordVersion
-        fields = ["label", "text"]
+        fields = ["label", "text", "tags"]
 
     def __init__(self, *args, concept=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -60,6 +62,7 @@ class RecordForm(forms.ModelForm):
         record.save()
         obj.record = record
         obj.save()
+        obj.tags.set(self.cleaned_data["tags"])
         if not self.concept and concept_record:
             concept_version.delete()
             concept_record.delete()
@@ -93,6 +96,13 @@ class RecordForm(forms.ModelForm):
                 change = files != lv_files
 
             if not change:
+                ctags = TaggedItem.objects.filter(
+                    content_type=ContentType.objects.get_for_model(RecordVersion),
+                    object_id=last_version["pk"]
+                ).values_list("tag__name", flat=True)
+                change = set(self.cleaned_data["tags"]) != set(ctags)
+
+            if not change:
                 raise NoChange()
 
         obj.user = user
@@ -101,6 +111,7 @@ class RecordForm(forms.ModelForm):
             obj.concept = True
             obj.modified = timezone.now()
         obj.save()
+        obj.tags.set(self.cleaned_data["tags"])
         if not self.concept and concept_version:
             concept_version.delete()
         return obj

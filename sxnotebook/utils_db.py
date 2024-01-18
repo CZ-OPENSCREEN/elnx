@@ -154,12 +154,13 @@ def search(project, query, collection=None):
     for qp in qps:
         qobjs.append(Q(plaintext__icontains=qp))
     for (
-        pk, rec, text, latest, lbl, cr, rcr, col, col_name
+        pk, rec, text, latest, lbl, cr, rcr, col, col_name, dlt
     ) in models.RecordVersion.objects.filter(
-        *qobjs, concept=False
+        *qobjs, concept=False, record__project=project
     ).order_by("-created").values_list(
         "pk", "record_id", "plaintext", "latest", "label", "created",
-        "record__created", "record__collection_id", "record__collection__name"
+        "record__created", "record__collection_id", "record__collection__name",
+        "record__deleted"
     ):
         if rec not in res:
             res[rec] = {
@@ -173,6 +174,7 @@ def search(project, query, collection=None):
                 "created": cr.isoformat(),
                 "record_created": rcr.isoformat(),
                 "query": qps,
+                "deleted": dlt,
             }
 
     res_list = list(res.values())

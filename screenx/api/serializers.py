@@ -19,6 +19,11 @@ class UserSerializer(ScreenXSerializer):
     fullname = serializers.CharField(read_only=True)
 
 
+class UserGroupSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.UserGroup
+
+
 class OrganizationSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Organization
@@ -195,6 +200,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             self._prepare_collections()
         if "notebook" in self.fields:
             self._prepare_notebook()
+        if "user_groups" in self.fields:
+            self._prepare_user_groups()
 
     type = ProjectTypeSerializer(foreign=True)
     status = ProjectStatusSerializer(foreign=True)
@@ -209,6 +216,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     experiments = serializers.SerializerMethodField()
     collections = serializers.SerializerMethodField()
     notebook = serializers.SerializerMethodField()
+    user_groups = serializers.SerializerMethodField()
 
     experiments_summary = serializers.SerializerMethodField()
 
@@ -251,13 +259,15 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
             records = RecordVersion.objects.filter(
                 record__project_id__in=self.instance_ids, latest=True
-                ).order_by("-created").values(
-                    "record__project_id", "created", "signed_time", "record__collection_id"
-                )
+            ).order_by("-created").values(
+                "record__project_id", "created", "signed_time", "record__collection_id"
+            )
 
             self._project2records = utils.group_by(records, "record__project_id")
 
-            # records = Record.objects.filter(project_id__in=self.instance_ids).values("project_id")
+            # records = Record.objects.filter(
+            #     project_id__in=self.instance_ids
+            # ).values("project_id")
             # self._project2records = {
             #     pk: len(rs) for pk, rs in utils.group_by(records, "project_id").items()
             # }
@@ -272,10 +282,23 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
                 res[exp.project_id].append(exp)
         self._experiments = res
 
+    def _prepare_user_groups(self):
+        res = defaultdict(list)
+        for p2g in models.Project.user_groups.through.objects.filter(
+            project_id__in=self.instance_ids
+        ).select_related("usergroup"):
+            res[p2g.project_id].append(p2g.usergroup)
+        self._user_groups = res
+
+    def get_user_groups(self, obj):
+        return UserGroupSerializer(self._user_groups[obj.pk], many=True).data
+
     def get_collections(self, obj):
         return self._project2collections.get(obj.pk) or []
 
     def get_notebook(self, obj):
+        if not apps.is_installed("sxnotebook"):
+            return None
         res = {
             "url": reverse("notebook:project", args=(obj.pk, )),
             "records": 0,
@@ -299,7 +322,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
                 "records": len(recs),
                 "modified": recs[0]["created"],
                 "signed": signed,
-                "collections": len([x for x in collections if x is not None]) 
+                "collections": len([x for x in collections if x is not None])
             })
 
         return res

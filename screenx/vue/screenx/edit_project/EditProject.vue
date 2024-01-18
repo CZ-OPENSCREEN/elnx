@@ -1,7 +1,11 @@
 <template>
     <screenx-template>
         <template #page>
-            <edit-project-form :objectId="objectId" @success="onSuccess" @cancel="onCancel" v-bind="$attrs"></edit-project-form>
+            <edit-project-form :objectId="objectId" @success="onSuccess" @cancel="onCancel" v-bind="$attrs">
+                <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
+                    <slot :name="slotName" v-bind="scope || {}"/>
+                </template>
+            </edit-project-form>
         </template>
     </screenx-template>
 </template>

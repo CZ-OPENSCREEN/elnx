@@ -1,7 +1,10 @@
 <template>
     <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit">
         <div class="sx-container q-my-lg">
-            <div class="flex items-center justify-between q-pa-sm bg-sx-black text-sx-white grid-gap-05" style="position: sticky; top: 0px; z-index: 10;">
+            <div
+                class="flex items-center justify-between q-pa-sm bg-sx-black text-sx-white grid-gap-05"
+                :style="{position: 'sticky', top: headerTop, 'z-index': 10,}"
+            >
                 <div class="q-ml-sm sx-title fs-1">
                     <img class="icon invert" :src="icon" alt="" />
                     <span v-if="objectId">Edit {{data.name}}</span>
@@ -193,7 +196,11 @@
             // });
             const htmlForm = ref(null);
             const { register, unregister } = unloadCheck();
-            onMounted(()=> {register(htmlForm)});
+            let headerTop = ref(0);
+            onMounted(()=> {
+                register(htmlForm),
+                headerTop.value = document.getElementsByTagName("header")[0].offsetHeight;
+            });
 
             const {submit, loading} = editFormSubmit(
                 objectId, htmlForm, urlCreate, urlEdit, null, errors
@@ -235,7 +242,8 @@
                 submit, loading,
                 attachments: ref([]),
                 UserGroupPrefilter,
-                UserPrefilter
+                UserPrefilter,
+                headerTop,
             }
         },
     }

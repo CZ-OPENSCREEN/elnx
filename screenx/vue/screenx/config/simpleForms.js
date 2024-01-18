@@ -1,9 +1,10 @@
 export default {
     components: {
-        invite: import("@screenx/core/components/InviteForm"),
-        activate: import("@screenx/core/components/UserActivationForm"),
-        login: import("@screenx/core/components/LoginForm"),
-        passwordReset: import("@screenx/core/components/PasswordResetForm"),
+        invite: import("../components/InviteForm"),
+        activate: import("../components/UserActivationForm"),
+        login: import("../components/LoginForm"),
+        passwordReset: import("../components/PasswordResetForm"),
     },
-    icon: require("@screenx/core/assets/img/screenx-icon.svg"),
+    header: import("../components/SimpleFormHeader"),
+    icon: require("../assets/img/screenx-icon.svg"),
 }

@@ -1,6 +1,6 @@
 <template>
-    <div class="relative-position q-px-lg notebook-entry-right q-py-md q-mb-md">
-        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap">
+    <div class="relative-position q-px-md notebook-entry-right q-py-md q-mb-md">
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm">
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
@@ -35,57 +35,89 @@
                     </q-chip>
                     <q-tooltip>Collection</q-tooltip>
                 </a>
+                <template v-if="rec.deleted">
+                    <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
+                        <i class="fas fa-power-off q-mr-xs"></i>
+                        {{new Date(rec.deleted).toLocaleString()}}
+                        <q-tooltip>Hidden</q-tooltip>
+                    </q-chip>
+                </template>
             </div>
             
 
 
-            <div v-if="!viewOnly" class="entry-buttons flex items-center grid-gap-025 no-wrap">
+            <div class="entry-buttons flex items-center grid-gap-025 no-wrap">
 
                 <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
                 </q-btn>
-                <q-btn flat dense icon="far fa-file-signature" color="sx-blue" v-else-if="supervisor" @click="$emit('sign', rec)" class="q-px-sm">
-                    <q-tooltip>Sign record</q-tooltip>
-                </q-btn>
+                <template v-if="!viewOnly">
+                    <q-btn
+                        flat dense icon="far fa-file-signature" color="sx-blue" @click="$emit('sign', rec)" class="q-px-sm"
+                        v-if="!rec.latest.signed_time && supervisor"
+                    >
+                        <q-tooltip>Sign record</q-tooltip>
+                    </q-btn>
 
 
-                <q-btn dense flat color="sx-black" icon="far fa-history" v-if="rec.versions > 1" class="relative-position">
-                    <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
-                        {{rec.versions}}
-                    </q-badge>
-                    <q-tooltip>Show history</q-tooltip>
-                    <q-menu @show="getVersions">
-                        <q-list>
-                            <q-item>
-                                <q-item-section>Previous record versions</q-item-section>
-                            </q-item>
-                            <q-item v-for="(v, index) in versions" clickable @click="oldVersionId=v.id">
-                                <q-item-section>#{{index + 1}}</q-item-section>
-                                <q-item-section side>
-                                    <q-item-label>
-                                        {{new Date(v.created).toLocaleString()}}
-                                    </q-item-label>
-                                    <q-item-label caption>{{v.user}}</q-item-label>
-                                </q-item-section>
-                            </q-item>
-                        </q-list>
-                    </q-menu>
-                </q-btn>
+                    <q-btn dense flat color="sx-black" icon="far fa-history" v-if="rec.versions > 1" class="relative-position">
+                        <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
+                            {{rec.versions}}
+                        </q-badge>
+                        <q-tooltip>Show history</q-tooltip>
+                        <q-menu @show="getVersions">
+                            <q-list>
+                                <q-item>
+                                    <q-item-section>Previous record versions</q-item-section>
+                                </q-item>
+                                <q-item v-for="(v, index) in versions" clickable @click="oldVersionId=v.id">
+                                    <q-item-section>#{{index + 1}}</q-item-section>
+                                    <q-item-section side>
+                                        <q-item-label>
+                                            {{new Date(v.created).toLocaleString()}}
+                                        </q-item-label>
+                                        <q-item-label caption>
+                                            <span v-if="v.signed">
+                                                <q-icon name="fa fa-check-circle" color="info"></q-icon>
+                                                <q-tooltip>Signed by {{v.signed_by}} on {{new Date(v.signed).toLocaleString()}}</q-tooltip>
+                                            </span>
+                                            {{v.user}}
+                                        </q-item-label>
+                                    </q-item-section>
+                                </q-item>
+                            </q-list>
+                        </q-menu>
+                    </q-btn>
 
-                <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)" v-if="contributor">
-                    <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
-                    <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
-                </q-btn>
+                    <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)" v-if="contributor">
+                        <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
+                        <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
+                    </q-btn>
 
+                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`far ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
+                        <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
+                    </q-btn>
+                </template>
             </div>
         </div>
         
-        <div class="fw-600 fs-12 q-mt-sm"
+        <div class="fw-600 fs-12 q-pt-md q-mt-sm flex justify-between q-px-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
+            style="border-top: dashed #d2d2d2 1px"
         >
             <span v-if="recMove">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
+            
+            <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
+                <a href="#" v-for="tag in rec.latest.tags" :key="tag">
+                    <q-chip color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm fs-07" size="sm">
+                        <i class="fas fa-tag q-mr-xs fs-07"></i>
+                        {{ tag }}
+                    </q-chip>
+                </a>
+                <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
+            </div>
         </div>
     
         <record-inner :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
@@ -125,10 +157,19 @@
 
 <style scoped>
     @media print {
+        #notebook-entries{
+            margin-top: 0rem !important;
+        }
+
         #notebook-entries .notebook-entry-right{
-            width: 100% !important;
-            border: none;
-            box-shadow: none;
+            width: 98vw !important;
+            min-width: 98vw !important;
+            max-width: 98vw !important;
+            margin-left: -0.5rem !important;
+            margin-bottom: 1rem !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding-top: 0rem !important;
         }
 
         .entry-buttons, .notebook-link, .notebook-entry-files{
@@ -140,7 +181,7 @@
         cursor: grab;
     }
 
-    .notebook-entry-right{
+    #notebook-entries .notebook-entry-right{
         border-top: solid var(--sx-gray) 5px;
         box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
         max-width: calc(100vw - 72px);
@@ -162,12 +203,11 @@
     .entry-buttons:hover{
         opacity: 1;
     }
-
 </style>
 
 <script>
     import {ref, toRefs, watch, computed} from "vue";
-    import { copyToClipboard, Notify } from 'quasar'
+    import { copyToClipboard, Notify, Dialog } from 'quasar'
     import axios from "axios";
 
     import {urls} from "@screenx/core/utils";
@@ -192,9 +232,9 @@
                 default: false,
             },
         },
-        emits: ["update:collection", "reviseRecord", "sign"],
+        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord"],
         components: {RecordInner, DialogHeader},
-        setup(props){
+        setup(props, {emit}){
             const {rec, project} = toRefs(props);
 
             const versions = ref([]);
@@ -302,9 +342,30 @@
                 window.removeEventListener("keydown", keybordSlideControl);
             }
 
+            const author = computed(function(){
+                return rec.value.user == window.USER.pk;
+            });
+
+            function delRec(){
+                Dialog.create({
+                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'hide'} this record?`,
+                    cancel: true,
+                }).onOk(function(){
+                    emit('deleteRecord', rec.value)
+                });
+            }
+
+            async function showVersion(id){
+                if(versions.value.length == 0){
+                    await getVersions();
+                }
+                oldVersionId.value = id;
+
+            }
+
             return {
                 versions, oldVersions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
-                getLink, latestLink, oldVersion, hideOldVersions, carousel
+                getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion
             }
         }
     }

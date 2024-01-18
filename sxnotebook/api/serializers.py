@@ -4,14 +4,14 @@ from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
 
 from api.serializers import ScreenXSerializer
-from screenx.api.serializers import UserSerializer
+from screenx.api.serializers import UserSerializer, TagsMixin
 from screenx import utils
 
 from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
-class RecordVersionSerialzier(ScreenXSerializer):
+class RecordVersionSerialzier(ScreenXSerializer, TagsMixin):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
@@ -19,6 +19,8 @@ class RecordVersionSerialzier(ScreenXSerializer):
         super().__init__(*args, **kwargs)
         if "files" in self.fields:
             self._prepare_files()
+        if "tags" in self.fields:
+            self._prepare_tags()
 
     def _prepare_files(self):
         res = defaultdict(list)
@@ -92,7 +94,7 @@ class RecordSerializer(ScreenXSerializer):
         return self._has_concet[obj.pk]
 
 
-class CollectionSerializer(ScreenXSerializer):
+class CollectionSerializer(ScreenXSerializer, TagsMixin):
     class Meta(ScreenXSerializer.Meta):
         model = models.Collection
 
@@ -102,6 +104,8 @@ class CollectionSerializer(ScreenXSerializer):
             self._prepare_summary()
         if "has_concept" in self.fields:
             self._prepare_has_concept()
+        if "tags" in self.fields:
+            self._prepare_tags()
 
     url = serializers.CharField()
     summary = serializers.SerializerMethodField()
@@ -143,6 +147,19 @@ class CollectionSerializer(ScreenXSerializer):
                 "record_count": line["rec_count"],
                 "to_sign": line["to_sign"]
             }
+
+        del_rec_query = """
+            SELECT rec.collection_id AS col_id, COUNT(rec.id) AS count
+            FROM {0} AS rec
+            WHERE rec.deleted IS NOT NULL
+            AND rec.collection_id IN ({1})
+            GROUP BY rec.collection_id
+        """.format(
+            models.Record._meta.db_table,
+            ", ".join(str(i) for i in self.instance_ids)
+        )
+        for row in query_to_dicts(del_rec_query):
+            res[row["col_id"]]["deleted"] = row["count"]
 
         # c2count = {}
         # for c, descs in c2descs.items():
