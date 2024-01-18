@@ -17,4 +17,5 @@ export default {
     simpleForms,
     structure: null,
     imports: null,
+    curves: true,
 }

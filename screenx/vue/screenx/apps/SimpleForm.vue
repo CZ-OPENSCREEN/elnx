@@ -3,10 +3,7 @@
         <template #page>
             <div class="flex justify-center q-py-xl q-px-md">
                 <div style="width: clamp(300px, 100%, 450px)">
-                    <div class="fw-600 fs-15 flex items-center grid-gap-025">
-                        <img height="24" :src="icon" />
-                        {{label}}
-                    </div>
+                    <component :label="label" :icon="icon" :is="header" />
                     <q-card class="sx-form q-pa-md">
                         <component v-bind="$attrs" :is="form" />
                     </q-card>
@@ -30,11 +27,12 @@
             const {component} = toRefs(props);
             const settings = getSettings();
             const form = defineAsyncComponent(()=>settings.simpleForms.components[component.value]);
+            const header = defineAsyncComponent(()=>settings.simpleForms.header);
             return {
                 // screenxIcon: require("/src/assets/img/screenx-icon.svg"),
                 icon: settings.simpleForms.icon,
                 // form: sf[component.value],
-                form
+                form, header
             }
         }
     }

@@ -76,6 +76,17 @@ class ScreenxImport(abc.ABC):
         }
 
 
+def get_imports():
+    imports = settings.SCREENX_IMPORT
+    if hasattr(settings, "SCREENX_IMPORT_LIST"):
+        imports = []
+        name_map = {i.name: i for i in settings.SCREENX_IMPORT}
+        for i in settings.SCREENX_IMPORT_LIST:
+            if i in name_map:
+                imports.append(name_map[i])
+    return imports
+
+
 class Import(ScreenxView):
     # template_name = "base.html"
     app = "import"
@@ -88,7 +99,7 @@ class Import(ScreenxView):
             **super().init_data(),
             "uploadFiles": i.get_all() or {},
             "imports": [
-                si.config() for si in settings.SCREENX_IMPORT
+                si.config() for si in get_imports()
                 if not si.permissions or user.has_perms(si.permissions)
             ]
         }

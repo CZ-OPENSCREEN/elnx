@@ -8,9 +8,11 @@
     ></component>
     <screenx-template :page-classes="['row', 'justify-center', 'bg-grey-2']" v-else>
         <template #page>
-            <div class="bg-white q-px-md" style="width: 800px">
-                <div class="text-h3" v-if="objectId">Edit {{objectLabel}}</div>
-                <div class="text-h3" v-else>Create new {{modelName}}</div>
+            <div class="bg-white q-px-md" :style="{width: width}">
+                <template v-if="title !== false">
+                    <div class="text-h3" v-if="objectId">Edit {{objectLabel}}</div>
+                    <div class="text-h3" v-else>Create new {{modelName}}</div>
+                </template>
                 <component
                     :is="EditComponent"
                     v-bind="$attrs"
@@ -32,7 +34,18 @@
         //     ScreenxTemplate,
         //     // EditObject
         // },
-        props: ["objectId", "modelName", "objectLabel", "editForm", "templateComponent"],
+        props: {
+            objectId: Number,
+            modelName: String,
+            objectLabel: String,
+            editForm: Object,
+            templateComponent: Boolean,
+            title: Boolean,
+            width: {
+                type: String,
+                default: "800px",
+            }
+        },
         methods: {
             redirect(url){
                 window.location = url;

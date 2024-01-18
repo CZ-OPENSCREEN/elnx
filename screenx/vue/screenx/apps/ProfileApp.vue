@@ -48,13 +48,13 @@
         },
         props: ["deviceBooking"],
         setup(){
-            const dbInit = ref(null);
+            // const dbInit = ref(null);
 
-            urls("device-calendar").then(async url=>{
-                dbInit.value = await initData(url);
-            });
+            // urls("device-calendar").then(async url=>{
+            //     dbInit.value = await initData(url);
+            // });
             return{
-                dbInit
+                // dbInit
             }
         }
     }
