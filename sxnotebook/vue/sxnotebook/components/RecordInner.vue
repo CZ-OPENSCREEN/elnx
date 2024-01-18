@@ -11,20 +11,27 @@
     </div>
     
     <div style="clear: both;"></div>
-    <div v-if="record.latest.files.length" class="q-pt-sm q-mt-md notebook-entry-files" style="border-top: solid var(--sx-gray) 1px">
-        <div class="flex grid-gap-025">
-            <q-btn v-for="ft in fileTypes" :key="ft.label" class="fs-08 q-px-sm" :color="ft.show ? 'sx-dark-blue' : 'primary'" left-label @click="ft.show = !ft.show">
-                <i class="fas fs-1 q-mr-sm" :class="ft.iconBtn || ft.icon"></i>
-                {{ft.labelBtn}}
-                <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ ft.files.length }}</div>
-                <q-tooltip>Toggle {{ft.labelTooltip}} attachments</q-tooltip>
-            </q-btn>
+    
+    <div v-if="record.latest.files.length" class="q-mt-sm notebook-entry-files bg-sx-light-gray" style="box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
+        <div class="flex">
+            <!-- <i class="far fa-file fs-12 text-sx-white bg-sx-dark-gray items-center" style="padding: 0.5rem 0.75rem; display: flex;">
+                <q-tooltip>Attachments</q-tooltip>
+            </i> -->
+            <div class="flex items-center grid-gap-025 q-ma-sm">
+                <q-btn v-for="ft in fileTypes" :key="ft.label" class="fs-08 q-px-sm" unelevated :color="ft.show ? 'sx-dark-green' : 'primary'" left-label @click="toggleFT(ft)">
+                    <i class="fas fs-1 q-mr-sm" :class="ft.iconBtn || ft.icon"></i>
+                    {{ft.labelBtn}}
+                    <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ ft.files.length }}</div>
+                    <q-tooltip>Toggle {{ft.labelTooltip}} attachments</q-tooltip>
+                </q-btn>
+            </div>
         </div>
+        
         <template
             v-for="ft in fileTypes" :key="ft.label"
         >
             <file-gallery 
-                v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg"
+                v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg" style="border-top: solid #d2d2d2 1px"
             />
         </template>
 
@@ -52,6 +59,16 @@
 
     .pdfs.full embed{
         height: 80vh;
+    }
+
+    .gallery-images, .pdfs{
+        gap: 1rem;
+        padding: 1rem 0.5rem;
+    }
+
+    .gallery-images.full, .pdfs.full{
+        gap: 0.5rem;
+        padding: 0.5rem 0rem;
     }
 
     .gallery-images.small > *{
@@ -89,7 +106,7 @@
             const {record} = toRefs(props);
             const _fileTypes = ref([
                 {
-                    label: "PDFS", icon: "fa-file-pdf",
+                    label: "PDF", icon: "fa-file-pdf",
                     show: record.value.latest.text.length < 150 ? true : false,
                     labelBtn: "PDF", labelTooltip: "PDF", galleryCfg: {
                         thumbnails: ['small', 'full'], thumbnail: 'full', bodyClass: "pdfs",
@@ -185,6 +202,16 @@
                 }
             }
 
+            function toggleFT(ft){
+                if(ft.show){
+                    ft.show = false;
+                }
+                else{
+                    fileTypes.value.forEach(x => x.show = false);
+                    ft.show = true;
+                }
+            }
+
             // const fileMap = ref({});
             const imgFs = ref(null);
 
@@ -199,7 +226,7 @@
             }
 
             return {
-                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes,
+                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT
             }
         }
     }

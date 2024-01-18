@@ -128,7 +128,7 @@
                             <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
                             <q-tooltip>
                                 Number of records
-                                <template v-if="node.summary?.deleted > 0"> ({{node.summary.deleted}} deleted)</template>
+                                <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} deleted)</template>
                                 <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
                                 <template v-if="node.has_concept[0]"> (has concept)</template>
                                 <template v-if="node.has_concept[1]"> (has revision concept)</template>
