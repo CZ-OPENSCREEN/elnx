@@ -85,7 +85,7 @@
                 </q-btn>
 
                 <q-btn dense flat color="negative" :icon="`far ${rec.deleted ? 'fa-trash-restore' : 'fa-trash-alt'}`" @click="delRec" v-if="author">
-                    <q-tooltip>{{rec.deleted ? 'Restore' : 'Delete'}} record</q-tooltip>
+                    <q-tooltip>{{rec.deleted ? 'Restore' : 'Delete (hide)'}} record</q-tooltip>
                 </q-btn>
 
             </div>
@@ -329,7 +329,7 @@
 
             function delRec(){
                 Dialog.create({
-                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'delete'} this record?`,
+                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'delete (hide)'} this record?`,
                     cancel: true,
                 }).onOk(function(){
                     emit('deleteRecord', rec.value)
