@@ -52,8 +52,7 @@
                     resize: false,
                     setup(editor){
                         editor.on("input", debounce(function(){
-                            emit("update:modelValue", editor.save());
-                            console.log("save");
+                            save();
                         }, 300));
 
                         for(const k of Object.keys(attrs)){
@@ -79,12 +78,13 @@
             })
 
             function runCmd(cmd, param){
-                console.log(cmd, param);
                 editor.execCommand(cmd, false, param);
             }
 
             function save(){
-                return editor.save();
+                const val = editor.save();
+                emit("update:modelValue", val);
+                return val;
             }
 
             return {
