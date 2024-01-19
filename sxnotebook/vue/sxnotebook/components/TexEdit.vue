@@ -3,7 +3,7 @@
         <slot name="header"></slot>
         <q-card-section>
             <div>
-                TeX cheet sheet available
+                TeX cheat sheet available
                 <a href="https://docs.moodle.org/403/en/Using_TeX_Notation#Symbols">
                 here <q-icon name="fa fa-external-link"></q-icon>
             </a>
