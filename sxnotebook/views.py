@@ -34,11 +34,8 @@ from .forms import RecordForm, MissingFile, NoChange
 
 
 class NotebookBrowse(ProjectBrowse):
-    # model = Project
     serializer = ProjectSerializer
     view_title = "Project notebooks"
-    # app_namespace = "projects"
-    # actions_links = PROJECT_ACTION_LINKS
     browse_include = ["roles", "tags", "financing_model", "status"]
     browse_include.append('notebook')
 
