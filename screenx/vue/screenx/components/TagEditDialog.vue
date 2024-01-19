@@ -1,5 +1,5 @@
 <template>
-    <q-dialog :model-value="modelValue">
+    <q-dialog :model-value="modelValue" persistent>
         <q-card>
             <dialog-header>
                 <slot name="dialogHeader">

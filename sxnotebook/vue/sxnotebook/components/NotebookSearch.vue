@@ -55,7 +55,11 @@
                                         Version from: {{new Date(r.created).toLocaleString()}}
                                     </template>
                                     <template v-if="r.deleted">
-                                        <span class="text-negative">DELETED</span> on {{new Date(r.deleted).toLocaleString()}}
+                                        <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
+                                            <i class="fas fa-power-off q-mr-xs"></i>
+                                            {{new Date(r.deleted).toLocaleString()}}
+                                            <q-tooltip>Hidden</q-tooltip>
+                                        </q-chip>
                                     </template>
                                 </div> 
                                 <div>

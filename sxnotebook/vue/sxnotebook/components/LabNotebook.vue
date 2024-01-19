@@ -181,12 +181,10 @@
                         </div>
 
                         <div v-if="collection && collection.tags.length" class="q-mt-sm q-pa-xs q-pt-sm flex grid-gap-025" style="border-top: solid gray 1px">
-                            <a href="#" v-for="tag in collection.tags" :key="tag">
-                                <q-chip color="sx-white" clickable text-color="primary" dense class="q-ma-none q-pa-sm fs-08" size="sm">
-                                    <i class="fas fa-tag q-mr-xs fs-07"></i>
-                                    {{ tag }}
-                                </q-chip>
-                            </a>
+                            <q-chip v-for="tag in collection.tags" :key="tag" color="sx-white" clickable text-color="primary" dense class="q-ma-none q-pa-sm fs-08" size="sm">
+                                <i class="fas fa-tag q-mr-xs fs-07"></i>
+                                {{ tag }}
+                            </q-chip>
                         </div>
                     
                         <div v-if="recMove" class="flex justify-between q-mt-sm items-center grid-gap-025 q-pt-sm" style="border-top: solid var(--sx-dark-gray) 1px">
