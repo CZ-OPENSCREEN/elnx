@@ -89,16 +89,38 @@
                                         @click="checkConcept()" split :disable-dropdown="newRecConcept"
                                         color="sx-dark-green" class="fw-600" v-if="contributor"
                                     >  
-                                        <q-list>
-                                            <q-item clickable class="relative-position">
-                                                <q-item-section>
-                                                    Import .mht file
-                                                </q-item-section>
+                                        <q-list class="fw-600 fs-08">
+                                            
+                                            <template v-if="collection">
+                                                <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
+                                                    <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-edit"></q-icon>
+                                                    Rename collection
+                                                </q-item>
+                                                <q-item class="flex items-center grid-gap-05" clickable @click="collections.del(collection)" v-close-popup>
+                                                    <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-trash"></q-icon>
+                                                    Delete collection
+                                                </q-item>
+                                                <q-item class="flex items-center grid-gap-05" clickable @click="collections.editColTags=collection" v-close-popup>
+                                                    <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-tag"></q-icon>
+                                                    Edit collection tags
+                                                </q-item>
+
+                                            </template>
+
+                                            <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
+                                                Add collection
+                                            </q-item>
+
+                                            <q-item class="flex items-center grid-gap-05 relative-position" clickable>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
+                                                Import .mht file
                                                 <input
                                                     type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
                                                     class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
                                                 >
                                             </q-item>
+                        
                                         </q-list>
                                         
                                         <template #label>
@@ -259,16 +281,17 @@
                         />
                     </div>
                 </div>
-                <div v-else class="flex items-center justify-between q-mt-sm q-pa-sm q-pl-md fs-1 text-sx-light-black bg-sx-light-gray" style="border: solid 1px var(--sx-gray);">
-                    <div>
-                        <i class="fas fa-info-circle q-mr-sm"></i>
-                        There are no records here
+                <div v-else class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05">
+                    <i class="fas fa-info-circle q-mr-xs fs-2"></i>
+                    There are no records here.
+                    <div v-if="contributor" class="flex grid-gap-1 items-center">
+                        You can add one here
+                        <q-btn @click="checkConcept()"
+                            color="sx-dark-green" unelevated dense 
+                            size="sm" padding="sm" icon="far fa-file-plus" 
+                            label="Add new record" class="fs-08">
+                        </q-btn>
                     </div>
-                    <q-btn @click="checkConcept()"  v-if="contributor"
-                        color="sx-dark-green" unelevated dense 
-                        size="sm" padding="sm" icon="fal fa-file-plus" 
-                        label="Add record" class="q-ml-md fs-08">
-                    </q-btn>
                 </div>
             </div>
         </div>
@@ -441,7 +464,6 @@
                 notebookUrl.value = nurl;
             });
 
-            
             const recIds = ref([]);
             const {page, pages, onPage, objectsPage, sort} = pagination(recIds);
             const order = ref(false);

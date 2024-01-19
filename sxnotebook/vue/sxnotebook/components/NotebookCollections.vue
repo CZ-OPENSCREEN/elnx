@@ -74,11 +74,17 @@
                 </template>
             </q-input>
 
+            <div @click.prevent="$emit('selectNode', -1)" class="cursor-pointer flex grid-gap-05 items-center fs-08 fw-600 w-100 bg-sx-black text-sx-white q-ma-xs q-py-sm q-px-sm" 
+                style="border-radius: 3px;">
+                <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
+                <div class="ellipsis" style="max-width: 75%">{{ project.name }}</div>
+            </div>
+
             <q-tree
                 id="collections-tree" v-if="nodes"
                 :nodes="nodes" node-key="id" label-key="name" v-model:expanded="nodesExpanded"
                 @lazy-load="getChildren" :selected="collection?.id || null"
-                icon="fas fa-chevron-circle-right" class="fs-08 q-pa-xs" selected-color="white"
+                icon="fas fa-chevron-circle-right" class="q-pl-md fs-08 q-pr-xs q-pb-xs" selected-color="white"
                 :default-expand-all="$q.screen.gt.sm" @update:selected="$.emit('selectNode', $event)" :filter="collFilter"
             >
                 <template #default-header="{node}">
@@ -140,11 +146,24 @@
                 </template>
             </q-tree>
         </div>
-        <q-btn
-            v-else-if="nodes && nodes.length == 0" v-if="contributor"
-            label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
-            @click="addCollection"
-        ></q-btn>
+        
+        <template v-else-if="nodes && nodes.length == 0">
+            <template v-if="contributor">
+                <q-btn
+                    label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
+                    @click="addCollection"
+                ></q-btn>
+                
+                <div class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1">
+                    <div class="fw-500">
+                        <i class="fas fa-info-circle q-mr-xs"></i>
+                        There are no collections here
+                    </div>
+                    <div class="fs-07 q-mt-sm">Collections are set of notebook records enabeling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <i class="far fa-external-link"></i></a>)</div>
+                </div>
+            </template>
+        </template>
+
         <tag-edit-dialog
             model="sxnotebook.collection" :pk="editColTags?.id" :model-value="editColTags!==null"
             @hide="editColTags=null" @update:tags="editColTags.tags=$event"
@@ -197,7 +216,7 @@
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection,
             } = collectionTree(project, collectionId, emit);
-
+            
             const role2icon = {
                 "supervisor": "far fa-user-crown",
                 "external": "far fa-id-card-alt",
@@ -207,7 +226,6 @@
             };
 
             const collFilter = ref("");
-
             const dropzone = ref(false);
             const dragItem = ref(null);
             let dropped = false;
