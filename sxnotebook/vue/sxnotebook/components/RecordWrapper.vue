@@ -94,7 +94,7 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`far ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
+                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
                     </q-btn>
                 </template>

@@ -48,6 +48,7 @@
                             </div>
 
                             <div>
+                                <div class="q-mb-sm"><a class="fs-12 fw-600" href="#" @click.prevent="confirmSearch(r)">{{r.label}}</a></div>
                                 <div class="fs-07 fw-600 text-sx-light-black q-mb-md">
                                     {{new Date(r.record_created).toLocaleString()}}
                                     <template v-if="!r.latest">
