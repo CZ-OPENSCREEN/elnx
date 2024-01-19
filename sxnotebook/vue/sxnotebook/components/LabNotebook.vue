@@ -281,16 +281,17 @@
                         />
                     </div>
                 </div>
-                <div v-else class="flex items-center justify-between q-mt-sm q-pa-sm q-pl-md fs-1 text-sx-light-black bg-sx-light-gray" style="border: solid 1px var(--sx-gray);">
-                    <div>
-                        <i class="fas fa-info-circle q-mr-sm"></i>
-                        There are no records here
+                <div v-else class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05">
+                    <i class="fas fa-info-circle q-mr-xs fs-2"></i>
+                    There are no records here.
+                    <div v-if="contributor" class="flex grid-gap-1 items-center">
+                        You can add one here
+                        <q-btn @click="checkConcept()"
+                            color="sx-dark-green" unelevated dense 
+                            size="sm" padding="sm" icon="far fa-file-plus" 
+                            label="Add new record" class="fs-08">
+                        </q-btn>
                     </div>
-                    <q-btn @click="checkConcept()"  v-if="contributor"
-                        color="sx-dark-green" unelevated dense 
-                        size="sm" padding="sm" icon="fal fa-file-plus" 
-                        label="Add record" class="q-ml-md fs-08">
-                    </q-btn>
                 </div>
             </div>
         </div>
