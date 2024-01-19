@@ -473,7 +473,7 @@ export default function(
             }
         );
         Notify.create({
-            message: `Record ${rec.deleted ? 'restored' : 'deleted'}`,
+            message: `Record ${rec.deleted ? 'restored' : 'hidden'}`,
             type: "positive",
         });
         recCache.delete(rec.id);

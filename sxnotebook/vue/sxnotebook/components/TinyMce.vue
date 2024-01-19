@@ -9,9 +9,9 @@
         z-index: 7000 !important;
     }
 
-    .tox-promotion{
+/*    .tox-promotion{
         display: none;
-    }
+    }*/
 </style>
 
 <script>
@@ -20,15 +20,19 @@
     import 'tinymce/icons/default';
     import 'tinymce/models/dom';
     // import 'tinymce/skins/ui/oxide/skin.min.css';
-    import 'tinymce/skins/ui/oxide/skin.js';
-    import 'tinymce/skins/ui/oxide/skin.shadowdom.js';
-    import 'tinymce/skins/ui/oxide/content.js';
+    // import 'tinymce/skins/ui/oxide/skin.js';
+    // import 'tinymce/skins/ui/oxide/skin.shadowdom.js';
+    // import 'tinymce/skins/ui/oxide/content.js';
 
     import 'tinymce/plugins/table';
     import 'tinymce/plugins/code';
     import 'tinymce/plugins/lists';
     import 'tinymce/plugins/fullscreen';
     import 'tinymce/plugins/image';
+    import 'tinymce/plugins/emoticons';
+    import 'tinymce/plugins/emoticons/js/emojis.min.js';
+    import 'tinymce/plugins/charmap';
+    import 'tinymce/plugins/lists';
     import {ref, watch, onBeforeUnmount, toRefs} from "vue";
     import {debounce} from "quasar";
 
@@ -43,17 +47,27 @@
             const w = watch(tiny, async function(val){
                 const inst = await tinymce.init({
                     target: val,
-                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image'],
-                    toolbar: 'undo redo | blocks | bold italic | ' +
-                        'alignleft aligncenter alignright alignjustify | indent outdent | ' +
-                        'table tableinsertdialog tablecellprops tableprops advtablerownumbering | fullscreen',
+                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists'],
+                    toolbar: 'undo redo | blocks | bold italic forecolor backcolor | ' +
+                        'alignleft aligncenter alignright alignjustify | bullist numlist | emoticons charmap | fullscreen',
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
+                    removed_menuitems: 'image',
+                    image_caption: true,
+                    promotion: false,
+                    entity_encoding: 'raw',
                     setup(editor){
                         editor.on("input", debounce(function(){
                             save();
                         }, 300));
+
+                        editor.on("keydown", function(evt){
+                            if(evt.keyCode == 9){
+                                evt.preventDefault();
+                                runCmd(evt.shiftKey ? 'Outdent' : 'Indent');
+                            }
+                        });
 
                         for(const k of Object.keys(attrs)){
                             const val = attrs[k];
@@ -61,9 +75,6 @@
                                 editor.on(k.substring(2).toLowerCase(), val);
                             }
                         }
-                        // editor.on("drop", function(evt){
-                        //     evt.preventDefault();
-                        // });
                     }
                 });
                 editor = inst[0]
@@ -79,9 +90,10 @@
 
             function runCmd(cmd, param){
                 editor.execCommand(cmd, false, param);
+                save();
             }
 
-            function save(){
+            function save(){ // 'save' means get content to form field, nothing more
                 const val = editor.save();
                 emit("update:modelValue", val);
                 return val;

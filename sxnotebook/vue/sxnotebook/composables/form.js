@@ -76,6 +76,13 @@ export default function(
         return [name, params];
     });
 
+    function removeLbs(str){
+        if(str && str.constructor === String){
+            return str.replaceAll("\r\n", '').replaceAll("\n", "");
+        }
+        return str;
+    }
+
     async function saveEntry(concept=false){
         if(formEl.value === null){
             return;
@@ -85,10 +92,17 @@ export default function(
         if(concept){
             let change = false;
             for(const [k, v] of fd){
-                if((initObj.value[k] || '') != v){
+                if(
+                    removeLbs(initObj.value[k] || '') != removeLbs(v)){
                     if(k == "file"){
                         continue;
                     }
+                    console.log(
+                        JSON.stringify(removeLbs(initObj.value[k] || ''))
+                    )
+                    console.log(
+                        JSON.stringify(removeLbs(v))
+                    )
                     change = true;
                 }
             }
