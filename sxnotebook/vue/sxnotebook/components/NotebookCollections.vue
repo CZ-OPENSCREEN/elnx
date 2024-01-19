@@ -148,19 +148,20 @@
         </div>
         
         <template v-else-if="nodes && nodes.length == 0">
-            <q-btn
-                v-if="contributor"
-                label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
-                @click="addCollection"
-            ></q-btn>
-            
-            <div class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1">
-                <div class="fw-500">
-                    <i class="fas fa-info-circle q-mr-xs"></i>
-                    There are no collections here
+            <template v-if="contributor">
+                <q-btn
+                    label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
+                    @click="addCollection"
+                ></q-btn>
+                
+                <div class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1">
+                    <div class="fw-500">
+                        <i class="fas fa-info-circle q-mr-xs"></i>
+                        There are no collections here
+                    </div>
+                    <div class="fs-07 q-mt-sm">Collections are set of notebook records enabeling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <i class="far fa-external-link"></i></a>)</div>
                 </div>
-                <div class="fs-07 q-mt-sm">Collections are set of notebook records enabeling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <i class="far fa-external-link"></i></a>)</div>
-            </div>
+            </template>
         </template>
 
         <tag-edit-dialog
