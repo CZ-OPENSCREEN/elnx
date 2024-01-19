@@ -94,7 +94,7 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`far ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
+                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
                     </q-btn>
                 </template>
@@ -110,12 +110,10 @@
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
             
             <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
-                <a href="#" v-for="tag in rec.latest.tags" :key="tag">
-                    <q-chip color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm fs-07" size="sm">
-                        <i class="fas fa-tag q-mr-xs fs-07"></i>
-                        {{ tag }}
-                    </q-chip>
-                </a>
+                <q-chip v-for="tag in rec.latest.tags" :key="tag" color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm fs-07" size="sm">
+                    <i class="fas fa-tag q-mr-xs fs-07"></i>
+                    {{ tag }}
+                </q-chip>
                 <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
             </div>
         </div>

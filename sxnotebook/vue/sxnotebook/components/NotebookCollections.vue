@@ -134,7 +134,7 @@
                             <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
                             <q-tooltip>
                                 Number of records
-                                <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} deleted)</template>
+                                <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} hidden)</template>
                                 <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
                                 <template v-if="node.has_concept[0]"> (has concept)</template>
                                 <template v-if="node.has_concept[1]"> (has revision concept)</template>
@@ -159,7 +159,7 @@
                         <i class="fas fa-info-circle q-mr-xs"></i>
                         There are no collections here
                     </div>
-                    <div class="fs-07 q-mt-sm">Collections are set of notebook records enabeling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <i class="far fa-external-link"></i></a>)</div>
+                    <div class="fs-07 q-mt-sm">Collections are set of notebook records enabling you to group records that belong together (<a href="https://elnx-docs.chembio.cz/collections/" target="_blank" class="fw-600">Docs <i class="far fa-external-link"></i></a>)</div>
                 </div>
             </template>
         </template>
@@ -173,7 +173,7 @@
                 Edit tags for collection {{editColTags.name}}
             </template>
         </tag-edit-dialog>
-        <q-dialog v-model="addNewCol">
+        <q-dialog v-model="addNewCol" persistent>
             <q-card style="width: 400px;">
                 <q-card-section class="q-dialog__title">
                     Add new collection to {{collection ? collection.name : project.name}}
