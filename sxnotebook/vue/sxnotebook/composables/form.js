@@ -97,12 +97,6 @@ export default function(
                     if(k == "file"){
                         continue;
                     }
-                    console.log(
-                        JSON.stringify(removeLbs(initObj.value[k] || ''))
-                    )
-                    console.log(
-                        JSON.stringify(removeLbs(v))
-                    )
                     change = true;
                 }
             }

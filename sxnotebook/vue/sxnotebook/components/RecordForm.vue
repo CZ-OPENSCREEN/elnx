@@ -74,6 +74,8 @@
                 @dragstart="dragStartCapture"
                 @dragend="dragEndCapture"
                 @paste="handlePaste"
+                @tex="openTex"
+                @dblclick="handleDblClick"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name"
@@ -323,7 +325,7 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog v-model="texEdit" style="z-index: 6002;">
+        <q-dialog v-model="texEdit" style="z-index: 6002;" @hide="closeTex">
             <tex-edit style="min-width: 800px; min-height: 300px;" @insert-tex="insertTex" :value="texInitValue">
                 <template #header>
                     <dialog-header>TeX Editor</dialog-header>

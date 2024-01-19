@@ -66,10 +66,13 @@ export default function(recFiles, editor, rf){
     function insertTex(src){
         if(imgMenu.value){
             imgMenu.value.src = src;
+            editor.value.save();
         }
         else{
-            insertHtml(`<img class="TeXFormula" src='${src}'>`);
+            editor.value.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
+            // insertHtml(`<img class="TeXFormula" src='${src}'>`);
         }
+        imgMenu.value = null;
         texEdit.value = false;
     }
     
@@ -172,8 +175,34 @@ export default function(recFiles, editor, rf){
     }
 
 
+    function handleDblClick(evt){
+        const target = event.target;
+        if(target.tagName == "IMG" && target.classList.contains('TeXFormula')){
+            imgMenu.value = target;
+            editTex();
+        }
+    }
+
+
+    function closeTex(){
+        imgMenu.value = null;
+        texInitValue.value = '';
+    }
+
+    function openTex(node=null){
+        imgMenu.value = node;
+        if(node){
+            editTex();
+        }
+        else{
+            texEdit.value = true;
+        }
+    }
+
+
     return  {
-        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex,
-        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue, insertHtml
+        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex, handleDblClick,
+        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue, insertHtml,
+        closeTex, openTex
     }
 }

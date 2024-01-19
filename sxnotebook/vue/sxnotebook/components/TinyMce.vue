@@ -38,7 +38,7 @@
 
     export default {
         props: ["name", "modelValue"],
-        emits: ["update:modelValue"],
+        emits: ["update:modelValue", "tex"],
         setup(props, {attrs, emit}){
             const tiny = ref(null);
             const {modelValue} = toRefs(props);
@@ -49,7 +49,7 @@
                     target: val,
                     plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists'],
                     toolbar: 'undo redo | blocks | bold italic forecolor backcolor | ' +
-                        'alignleft aligncenter alignright alignjustify | bullist numlist | emoticons charmap | fullscreen',
+                        'alignleft aligncenter alignright alignjustify | bullist numlist | emoticons charmap tex | fullscreen',
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
@@ -58,6 +58,34 @@
                     promotion: false,
                     entity_encoding: 'raw',
                     setup(editor){
+
+                        editor.ui.registry.addButton('tex', {
+                          text: 'TeX',
+                          tooltip: 'insert TeX formatted math expression',
+                          onAction: (_) => {
+                                function isTex(node){
+                                    return node.tagName == "IMG" && node.classList.contains('TeXFormula');
+                                }
+                                let tex = null;
+                                if(!editor.selection.isCollapsed()){
+                                    const snode = editor.selection.getNode();
+                                    if(isTex(snode)){
+                                        tex = snode;
+                                    }
+                                    else{
+                                        for(const sn of snode.getElementsByTagName("img")){
+                                            if(isTex(sn)){
+                                                tex = sn;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                emit("tex", tex);
+                            }
+                        });
+
+
                         editor.on("input", debounce(function(){
                             save();
                         }, 300));
