@@ -3,7 +3,7 @@
         <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm">
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
-                    @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}">
+                    @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}" @dragend="$emit('dragend')">
                     
                     <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link">
                         <q-menu>
@@ -110,7 +110,10 @@
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
             
             <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
-                <q-chip v-for="tag in rec.latest.tags" :key="tag" color="primary" clickable text-color="white" dense class="q-ma-none q-pa-sm fs-07" size="sm">
+                <q-chip
+                    v-for="tag in rec.latest.tags" :key="tag" :color="tagFilters.has(tag) ? 'accent' : 'primary'" clickable text-color="white"
+                    dense class="q-ma-none q-pa-sm fs-07" size="sm" @click="$.emit('toggleTag', tag)"
+                >
                     <i class="fas fa-tag q-mr-xs fs-07"></i>
                     {{ tag }}
                 </q-chip>
@@ -229,8 +232,9 @@
                 type: Boolean,
                 default: false,
             },
+            tagFilters: Set,
         },
-        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord"],
+        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag"],
         components: {RecordInner, DialogHeader},
         setup(props, {emit}){
             const {rec, project} = toRefs(props);

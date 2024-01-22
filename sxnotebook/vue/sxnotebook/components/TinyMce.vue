@@ -33,12 +33,14 @@
     import 'tinymce/plugins/emoticons/js/emojis.min.js';
     import 'tinymce/plugins/charmap';
     import 'tinymce/plugins/lists';
+    import 'tinymce/plugins/link';
+    import 'tinymce/plugins/autolink';
     import {ref, watch, onBeforeUnmount, toRefs} from "vue";
     import {debounce} from "quasar";
 
     export default {
         props: ["name", "modelValue"],
-        emits: ["update:modelValue", "tex"],
+        emits: ["update:modelValue", "tex", "ready"],
         setup(props, {attrs, emit}){
             const tiny = ref(null);
             const {modelValue} = toRefs(props);
@@ -47,13 +49,14 @@
             const w = watch(tiny, async function(val){
                 const inst = await tinymce.init({
                     target: val,
-                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists'],
+                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink'],
                     toolbar: 'undo redo | blocks | bold italic forecolor backcolor | ' +
                         'alignleft aligncenter alignright alignjustify | bullist numlist | emoticons charmap tex | fullscreen',
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',
+                    relative_urls : false,
                     image_caption: true,
                     promotion: false,
                     entity_encoding: 'raw',
@@ -105,7 +108,8 @@
                         }
                     }
                 });
-                editor = inst[0]
+                editor = inst[0];
+                emit("ready");
                 w();
             });
 

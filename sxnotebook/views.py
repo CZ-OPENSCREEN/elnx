@@ -575,10 +575,14 @@ class NotebookView(ScreenxView):
             "project": proj,
             "concept": False
         }
-        if not bool(int(req.GET.get("deleted", "0"))):
+        deleted = bool(int(req.GET.get("deleted", "0")))
+        if not deleted:
             fltr["deleted__isnull"] = True
         if col:
             fltr["collection"] = col
+
+        fltr.update(dbutils.record_tag_filter(proj, req.GET, deleted))
+
         ids = models.Record.objects.filter(**fltr).order_by(
             "-created", "-pk"
         ).values_list("pk", flat=True)

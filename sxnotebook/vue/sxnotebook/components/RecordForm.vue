@@ -9,14 +9,12 @@
                 <template v-else>
                     <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
                     New record
-
-                    <q-badge v-if="lconcept" class="q-ml-sm" color="sx-dark-green">
-                        <q-icon name="fa fa-save"></q-icon>
-                        <span class="q-ml-sm">{{conceptSaveTime}}</span>
-                        <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
-                    </q-badge>
-                        
                 </template>
+                <q-badge v-if="lconcept" class="q-ml-sm" color="sx-dark-green">
+                    <q-icon name="fa fa-save"></q-icon>
+                    <span class="q-ml-sm">{{conceptSaveTime}}</span>
+                    <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
+                </q-badge>
             </div>
             
             <!-- label="Use camera" -->
@@ -78,7 +76,7 @@
                 @dblclick="handleDblClick"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
-                :name="fields.text.name"
+                :name="fields.text.name" @ready="editorReady"
                 ></tiny-mce>
             <!-- <div  style="min-height: 400px;" class="grid-md-col-span-3">
                 <q-editor

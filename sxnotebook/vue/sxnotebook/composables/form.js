@@ -87,6 +87,7 @@ export default function(
         if(formEl.value === null){
             return;
         }
+        editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value);
         if(concept){
@@ -304,9 +305,13 @@ export default function(
 
     const interval = setInterval(conceptTime, 5000);
 
-    onMounted(function(){
+    function editorReady(){
         saveConceptNow();
-    });
+    }
+
+    // onMounted(async function(){
+    //     await nextTick();
+    // });
 
     onUnmounted(function(){
         clearInterval(interval);
@@ -491,14 +496,14 @@ export default function(
             evt.stopImmediatePropagation();
             insertSanitizedHTML(phtml);
         }
-        return false;
+        // return false;
     }
 
     return {
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
-        thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture,
+        thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
     }
 }

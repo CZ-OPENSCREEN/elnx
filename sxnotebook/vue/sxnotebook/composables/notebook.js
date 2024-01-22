@@ -1,7 +1,7 @@
 import axios from "axios";
 import {ref, nextTick, computed, reactive, watch} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
-import {urls, hasKey} from "@screenx/core/utils";
+import {urls, hasKey, keySort} from "@screenx/core/utils";
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -250,6 +250,7 @@ export default function(
             {
                 params: {
                     deleted: showDeleted.value ? 1 : 0,
+                    tags: tagFilters.value.size ? JSON.stringify([...tagFilters.value]): null,
                 }
             }
         )).data.ids;
@@ -367,6 +368,7 @@ export default function(
     }
 
     function postSave(collection=null, edited=null){
+        getTags();
         if(collection){
             collections.value.updateCollectionTree(collection);
         }
@@ -482,11 +484,13 @@ export default function(
         const r = await getRecords();
         records.value = r;
         collections.value.initCollections();
+        getTags();
     }
 
     const showDeleted = ref(false);
     async function toggleDeleted(){
         showDeleted.value = !showDeleted.value;
+        getTags();
         recIds.value = await getRecIds();
     }
 
@@ -509,20 +513,47 @@ export default function(
 
     }
 
-    async function getTags(ids){
-        /*const rdids = (ids || idsPage.value).filter(i=>!recCache.has(i));
-        if(!rdids.length){
-            return [];
-        }
-        const res = await axios.get(
-            await urls("notebook:get-records", [], grParams.value),
+    const tags = ref([]);
+    async function getTags(){
+        const resp = await axios.get(
+            await urls("tags"),
             {
                 params: {
-                    ids: rdids
+                    model: "sxnotebook.recordversion",
+                    action: "autocomplete",
+                    deleted: showDeleted.value,
+                    filter: JSON.stringify({
+                        latest: true, record__project: project.value.pk,
+                        ...(showDeleted.value ? {} : {record__deleted__isnull: true})
+                    })
                 }
             }
         );
-        return res.data.results;*/
+        const res = resp.data.tags;
+        res.sort(keySort(function(v){
+            return [-v.count, v.name];
+        }))
+
+        tags.value = res;
+    }
+
+    getTags();
+
+    const tagFilters = ref(new Set());
+
+    async function filterTag(t){
+        if(t === null){
+            tagFilters.value.clear()
+        }
+        else{
+            if(tagFilters.value.has(t)){
+               tagFilters.value.delete(t);
+            }
+            else{
+                tagFilters.value.add(t);
+            }
+        }
+        recIds.value = await getRecIds();
     }
 
     return {
@@ -531,6 +562,7 @@ export default function(
         records, addRecord, concept, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
-        recPage, deleteRecord, showDeleted, toggleDeleted, setCollection
+        recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
+        tags, getTags, filterTag, tagFilters,
     }
 }

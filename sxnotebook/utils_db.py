@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 from urllib.request import urlopen
 import base64
 import magic
+import json
 
 from django.http import Http404
 from django.db.models import Q
@@ -401,6 +402,24 @@ def sanitize_html(req, html):
         "html": str(soup),
         "files": res_files,
     }
+
+
+def record_tag_filter(project, data, deleted=False):
+    tags = data.get("tags")
+    try:
+        tags = json.loads(tags)
+        q = models.RecordVersion.objects.filter(
+            record__project=project, latest=True,
+            **({"record__deleted__isnull": True} if not deleted else {})
+        )
+        for tag in tags:
+            q = q.filter(tags__name=tag)
+        return {
+            "pk__in": set(q.values_list("record_id", flat=True))
+        }
+    except Exception as e:
+        print(e)
+    return {}
 
 # def importMHTML(of):
 #     parser = MHTMLParser(of)

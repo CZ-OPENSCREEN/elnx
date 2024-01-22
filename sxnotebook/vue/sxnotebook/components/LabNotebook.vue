@@ -2,12 +2,33 @@
     <div>        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             
-            <notebook-collections
-                :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
-                :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
-                id="left-wrapper" :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
-                @update:collection="setCollection"
-            />
+            <div id="left-wrapper">
+                <notebook-collections
+                    :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
+                    :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
+                    :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
+                    @update:collection="setCollection"
+                />
+                <q-list v-if="tags.length" dense bordered class="q-mt-sm">
+                    <q-item>
+                        <q-item-section avatar>
+                            <q-icon name="fa fa-tag"></q-icon>
+                        </q-item-section>
+                        <q-item-section>Tags</q-item-section>
+                        <q-item-section side>
+                            <q-btn flat dense icon="fa fa-trash" @click="filterTag(null)" :color="tagFilters.size ? 'accent' : 'primary'">
+                                <q-tooltip>Clear</q-tooltip>
+                            </q-btn>
+                        </q-item-section>
+                    </q-item>
+                     <q-separator spaced />
+                    <q-item v-for="t in tags" clickable @click="filterTag(t.name)" :active="tagFilters.has(t.name)" active-class="text-accent">
+                        <q-item-section>{{t.name}}</q-item-section>
+                        <q-item-section side>{{t.count}}x</q-item-section>
+                    </q-item>
+
+                </q-list>
+            </div>
             <div class="grid-md-col-span-4">
                 
                 <div id="notebook-top">
@@ -242,7 +263,7 @@
                 <div v-if="records.length" id="notebook-entries" class="d-grid q-mt-lg full-width" style="max-width: 100%">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
-                        :key="`${rec.id}_${rec.latest.id}`"
+                        :key="`${rec.id}_${rec.latest.id}_${rec.has_concept}`"
                     >
                         <div
                             class="notebook-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -0.5rem"
@@ -275,7 +296,7 @@
                             :show-body="showBody" :collection="collection" @update:collection="setCollection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
-                            @sign="recSign" @deleteRecord="deleteRecord"
+                            @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
                         />
                     </div>
                 </div>
@@ -484,7 +505,8 @@
                 records, /*jumpToRec,*/ addRecord, concept, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
-                deleteRecord, showDeleted, toggleDeleted, setCollection
+                deleteRecord, showDeleted, toggleDeleted, setCollection,
+                tags, tagFilters, filterTag
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion,
@@ -537,14 +559,19 @@
                 });
             }
 
+            function dragEnd(){
+                collections.value.dragEnd();
+            }
+
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, recSign, lhasConcept, handleConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
-                hideBody, showBody, showBodyToggle, backFromDetail, lrec,
-                drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted // dragStart, dragOver
+                hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
+                drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
+                tags, tagFilters, filterTag
 
             }
         },

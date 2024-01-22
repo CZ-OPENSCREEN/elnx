@@ -1,9 +1,6 @@
 <template>
     <div>
-        <div
-            class="bg-sx-black text-sx-white fs-07 q-pa-md" :class="{'drop-target': dropzone === null}"
-            @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
-        >
+        <div class="bg-sx-black text-sx-white fs-07 q-pa-md">
             <a @click.prevent="$emit('selectNode', -1)" :href="projectUrl" class="text-sx-white q-my-sm fs-08 fw-500">Project: {{project.name}}</a>
             <!-- <div class="q-mt-sm ellipsis-2-lines" style="max-width: 300px">{{ lproject.description }}</div> -->
             
@@ -74,8 +71,13 @@
                 </template>
             </q-input>
 
-            <div @click.prevent="$emit('selectNode', -1)" class="cursor-pointer flex grid-gap-05 items-center fs-08 fw-600 w-100 bg-sx-black text-sx-white q-ma-xs q-py-sm q-px-sm" 
-                style="border-radius: 3px;">
+            <div
+                @click.prevent="$emit('selectNode', -1)"
+                class="cursor-pointer flex grid-gap-05 items-center fs-08 fw-600 w-100 bg-sx-black text-sx-white q-ma-xs q-py-sm q-px-sm"
+                style="border-radius: 3px;"
+                :class="{'drop-target': dropzone === null}"
+                @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
+            >
                 <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
                 <div class="ellipsis" style="max-width: 75%">{{ project.name }}</div>
             </div>
@@ -90,7 +92,7 @@
                 <template #default-header="{node}">
                     <div
                         :draggable="contributor" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
-                        @drop="drop($event, node)" @dragover="dragOver" @dragend="dragEnd"
+                        @drop="drop($event, node)" @dragover="dragOver"
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
                         :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave"
                     >   
@@ -228,7 +230,7 @@
             const collFilter = ref("");
             const dropzone = ref(false);
             const dragItem = ref(null);
-            let dropped = false;
+            // let dropped = false;
             let dragCounter = 0;
             let filterCollections = ref(false);
 
@@ -256,10 +258,10 @@
             }
 
             function dragEnd(evt, node){
-                if(!dropped){
-                    dragItem.value = null;
-                    dropzone.value = false;
-                }
+                dragItem.value = null;
+                dropzone.value = false;
+                // if(!dropped){
+                // }
             }
 
             function dragEnter(evt, node){
@@ -272,7 +274,7 @@
             function drop(evt, node){
                 evt.preventDefault();
                 if(droppable(node)){
-                    dropped = true;
+                    // dropped = true;
                     if(dragItem.value){
                         Dialog.create({
                             message: `Do you rally want to move collection <b>${dragItem.value.name}</b> to <b>${(node || project.value).name}</b>`,
