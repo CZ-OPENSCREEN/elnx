@@ -51,7 +51,7 @@
                     target: val,
                     plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink'],
                     toolbar: 'undo redo | blocks | bold italic forecolor backcolor | ' +
-                        'alignleft aligncenter alignright alignjustify | bullist numlist | emoticons charmap tex | fullscreen',
+                        'alignleft aligncenter alignright alignjustify | bullist numlist | link emoticons charmap tex | fullscreen',
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,

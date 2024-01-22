@@ -1,7 +1,7 @@
 <template>
     <q-select
         v-bind="$attrs"
-        multiple :options="options" use-input
+        multiple :options="options" use-input :input-debounce="0"
         @filter="filterFn" use-chips label="Tags"
         @new-value="newVal" option-label="name" option-value="name"
         options-selected-class="text-accent" :model-value="modelValue"
@@ -19,6 +19,11 @@
         <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
             <slot :name="slotName" v-bind="scope || {}"/>
         </template>
+        <template v-if="reset && initValues.length" #after>
+            <q-btn icon="fa fa-undo" dense flat @click="resetValues">
+                <q-tooltip>Reset</q-tooltip>
+            </q-btn>
+        </template>
     </q-select>
     <input v-if="name" type="hidden" :name="name" :value="formVal">
 </template>
@@ -26,6 +31,8 @@
 <script>
 import axios from "axios";
 import {ref, toRefs, computed, onMounted} from "vue";
+import {debounce} from "quasar";
+
 
 import {urls} from "@screenx/core/utils";
 
@@ -50,29 +57,44 @@ export default {
         modelValue: Array,
         autocompleteFilter: Object,
         "onUpdate:modelValue": [Function, Array],
+        reset: {
+            type: Boolean,
+            default: false,
+        }
     },
     setup(props, {attrs}){
         const url = ref("");
         const {
             pk, model, autosave, autocompleteFilter,
-            newValue, modelValue, "onUpdate:modelValue": updateModelValue,
+            newValue, modelValue, "onUpdate:modelValue": _updateModelValue,
         } = toRefs(props);
 
+        function updateModelValue(val){
+            if(Array.isArray(_updateModelValue.value)){
+                for(const umv of _updateModelValue.value){
+                    umv(val);
+                }
+            }
+            else{
+                umv(val);
+            }
+        }
+
         // const updateModelValue = computed(()=>attrs["onUpdate:modelValue"]);
+
+        const initValues = [];
+
+        function resetValues(){
+            updateModelValue(initValues);
+        }
 
         onMounted(function(){
             if(modelValue.value && modelValue.value.length && modelValue.value[0].constructor === String){
                 const val = modelValue.value.map(v=>{
                     return {name: v};
                 })
-                if(Array.isArray(updateModelValue.value)){
-                    for(const umv of updateModelValue.value){
-                        umv(val);
-                    }
-                }
-                else{
-                    umv(val);
-                }
+                initValues.push(...val);
+                updateModelValue(val);
             }
         });
 
@@ -90,7 +112,8 @@ export default {
         urls("tags").then(u=>{
             url.value = u;
         })
-        async function filterFn(val, done){
+
+        const _filterTags = debounce(async function(val, done){
             const res = await axios.get(url.value, {
                 params: {
                     model: model.value,
@@ -101,6 +124,13 @@ export default {
             });
             options.value = res.data.tags;
             done();
+        });
+        
+
+        async function filterFn(val, done){
+            options.value = [];
+            done();
+            _filterTags(val, done);
         }
 
 
@@ -125,7 +155,7 @@ export default {
         });
 
         return {
-            options, filterFn, newVal, updateModelValue, formVal
+            options, filterFn, newVal, updateModelValue, formVal, initValues, resetValues,
         }
     },
 }

@@ -169,7 +169,7 @@
             <div>
                 <div class="d-grid grid-gap-05">
                     <tag-widget
-                        v-bind="fields.tags" :onUpdate:modelValue="saveConcept"
+                        v-bind="fields.tags" :onUpdate:modelValue="saveConcept" reset
                         :autocomplete-filter="{record__project: project.id, latest: true, record__deleted__isnull: true}"
                     />
                     <q-uploader

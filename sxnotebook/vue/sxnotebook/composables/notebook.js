@@ -378,14 +378,10 @@ export default function(
     }
 
 
-    function recRevised(rec, ...args){
-        for(let i=0; i < records.value.length; i++){
-            const e = records.value[i];
-            if(e.id == rec.id){
-                records.value[i] = rec;
-                break;
-            }
-        }
+    async function recRevised(rec, ...args){
+        recCache.delete(rec.id);
+        await nextTick();
+        records.value = await getRecords();
         postSave(...args);
 
         addRecord.value = false;
@@ -395,9 +391,10 @@ export default function(
         });
     }
 
-    function recAdded(rec, ...args){
+    async function recAdded(rec, ...args){
         // records.value.unshift(rec);
-        recIds.value.unshift(rec.id);
+        // recIds.value.unshift(rec.id);
+        recIds.value = await getRecIds();
         addRecord.value = false;
         hasConcept.value = false;
 
