@@ -42,6 +42,7 @@
             </div>
             <component
                 class="sx-filter-bottom"
+                ref="filterRef"
                 @eval='evaluateFilter'
                 @update-filter="updateFilter"
                 :filter="filter"
@@ -116,8 +117,10 @@
                 return defineAsyncComponent(()=>filterTypes.value[filter.value.type]);
             });
 
+            const filterRef = ref(null);
+
             return {
-                sortClick, sortLoading, filterComponent,// filterComponents, // filterTypes: BROWSE_FILTER_TYPES
+                sortClick, sortLoading, filterComponent, filterRef, // filterComponents, // filterTypes: BROWSE_FILTER_TYPES
             }
         },
         data(){
@@ -156,6 +159,18 @@
                     this.$emit("updateFilter", this.filter, {bool: nu}, false);
                 }
             },
+            filterRef(val){
+                if(val){
+                    if(!this.filter.bfp){
+                        if(this.filter.value && !this.filter.async){
+                            this.evaluateFilter(this.filter.value, val.postEval || null);
+                        }
+                        else{
+                            this.$emit("addFilter");
+                        }
+                    }
+                }
+            }
         },
         methods: {
             async evaluateFilter(fval, post=null){
@@ -247,16 +262,9 @@
                 }
             }
         },
-        async mounted(){
-            if(!this.filter.bfp){
-                if(this.filter.value && !this.filter.async){
-                    this.evaluateFilter(this.filter.value);
-                }
-                else{
-                    this.$emit("addFilter");
-                }
-            }
-        }
+        // async mounted(){
+            
+        // }
     }
     
 </script>
