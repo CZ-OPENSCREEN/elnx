@@ -50,8 +50,8 @@
                 const inst = await tinymce.init({
                     target: val,
                     plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink'],
-                    toolbar: 'undo redo | blocks | bold italic forecolor backcolor | ' +
-                        'alignleft aligncenter alignright alignjustify | bullist numlist | link emoticons charmap tex | fullscreen',
+                    toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
+                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen',
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
@@ -99,6 +99,57 @@
                                 runCmd(evt.shiftKey ? 'Outdent' : 'Indent');
                             }
                         });
+
+                        editor.ui.registry.addMenuButton('alignment', {
+                            // text: 'Alignment',
+                            icon: 'align-left',
+                            tooltip: "Text alignment",
+                            fetch: (callback) =>{
+                                const items = [
+                                    {
+                                        icon: 'align-left', onAction: ()=>editor.execCommand('JustifyLeft'),
+                                        text: 'Align left', type: "menuitem",
+
+
+                                    },
+                                    {
+                                        icon: 'align-right', onAction: ()=>editor.execCommand('JustifyRight'),
+                                        text: 'Align right', type: "menuitem",
+
+
+                                    },
+                                    {
+                                        icon: 'align-center', onAction: ()=>editor.execCommand('JustifyCenter'),
+                                        text: 'Align center', type: "menuitem",
+
+
+                                    },
+                                    {
+                                        icon: 'align-justify', onAction: ()=>editor.execCommand('JustifyFull'),
+                                        text: 'Align justify', type: "menuitem",
+                                    },
+                                    {
+                                        icon: 'align-none', onAction: ()=>editor.execCommand('JustifyNone'),
+                                        text: 'Align None', type: "menuitem",
+                                    },
+                                ];
+                                callback(items);
+                            }
+                            // onAction: function(e) {
+                            //     tinyMCE.execCommand(this.value());
+                            // },
+                            // values: [
+                            //     // {icon: 'alignleft', value: 'JustifyLeft'},
+                            //     // {icon: 'alignright', value: 'JustifyRight'},
+                            //     // {icon: 'aligncenter', value: 'JustifyCenter'},
+                            //     // {icon: 'alignjustify', value: 'JustifyFull'},
+                            // ],
+                            // onPostRender: function() {
+                            //     // Select the firts item by default
+                            //     // this.value('JustifyLeft');
+                            // }
+                        });
+
 
                         for(const k of Object.keys(attrs)){
                             const val = attrs[k];
