@@ -76,7 +76,7 @@ export default {
                 }
             }
             else{
-                umv(val);
+                _updateModelValue.value(val);
             }
         }
 
