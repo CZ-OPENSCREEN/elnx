@@ -77,6 +77,7 @@
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady"
+                style="min-height: 350px"
                 ></tiny-mce>
             <!-- <div  style="min-height: 400px;" class="grid-md-col-span-3">
                 <q-editor

@@ -1,30 +1,33 @@
 <template>
-    <q-select
-        v-bind="$attrs"
-        multiple :options="options" use-input :input-debounce="0"
-        @filter="filterFn" use-chips label="Tags"
-        @new-value="newVal" option-label="name" option-value="name"
-        options-selected-class="text-accent" :model-value="modelValue"
-        @update:model-value="updateModelValue"
-    >
-        <template #option="scope">
-            <q-item v-bind="scope.itemProps">
-                <q-item-section>
-                    {{scope.opt.name}}
-                </q-item-section>
-                <q-item-section side>{{scope.opt.count}} x</q-item-section>
-            </q-item>
-        </template>
-
-        <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
-            <slot :name="slotName" v-bind="scope || {}"/>
-        </template>
-        <template v-if="reset && initValues.length" #after>
-            <q-btn icon="fa fa-undo" dense flat @click="resetValues">
-                <q-tooltip>Reset</q-tooltip>
+    <div class="flex">
+        <q-select
+            v-bind="$attrs"
+            multiple :options="options" use-input :input-debounce="0"
+            @filter="filterFn" use-chips label="Tags"
+            @new-value="newVal" option-label="name" option-value="name"
+            options-selected-class="text-accent" :model-value="modelValue"
+            @update:model-value="updateModelValue"
+            style="width: calc(100% - 50px)"
+        >
+            <template #option="scope">
+                <q-item v-bind="scope.itemProps">
+                    <q-item-section>
+                        {{scope.opt.name}}
+                    </q-item-section>
+                    <q-item-section side>{{scope.opt.count}} x</q-item-section>
+                </q-item>
+            </template>
+        
+            <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
+                <slot :name="slotName" v-bind="scope || {}"/>
+            </template>
+        </q-select>
+        <template v-if="reset && initValues.length">
+            <q-btn stretch size="sm" color="primary" icon="fa fa-undo" @click="resetValues" style="width: 50px">
+                <q-tooltip>Restore original tags</q-tooltip>
             </q-btn>
         </template>
-    </q-select>
+    </div>
     <input v-if="name" type="hidden" :name="name" :value="formVal">
 </template>
 

@@ -9,7 +9,30 @@
                     :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
                     @update:collection="setCollection"
                 />
-                <q-list v-if="tags.length" dense bordered class="q-mt-sm">
+                
+                <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
+                    <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                        <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                            <i class="far fa-tags"></i>
+                            Tags
+                        </div>
+                        
+                        <q-btn size="sm" icon="far fa-trash-alt" class="q-px-sm" @click="filterTag(null)" :color="tagFilters.size ? 'sx-red' : 'primary'">
+                            <q-tooltip>Clear</q-tooltip>
+                        </q-btn>
+                    </div>
+
+                    <div class="q-pa-xs flex grid-gap-025">
+                        <q-chip v-for="tag in tags" :key="tag" :color="tagFilters.has(tag.name) ? 'sx-dark-green' : 'primary'" text-color="sx-white" clickable class="q-ma-none q-pl-sm q-pa-xs fs-08" size="sm"
+                            @click="filterTag(tag.name)" :active="tagFilters.has(tag.name)" active-class="text-accent">
+                            {{ tag.name }} 
+                            <div class="bg-sx-white text-primary flex items-center justify-center q-ml-xs fw-600"
+                                style="width: 1.2rem; height: 1.2rem; border-radius: 50%">{{ tag.count }}</div>
+                        </q-chip>
+                    </div>
+                </div>
+                
+                <!-- <q-list v-if="tags.length" dense bordered class="q-mt-sm">
                     <q-item>
                         <q-item-section avatar>
                             <q-icon name="fa fa-tag"></q-icon>
@@ -27,7 +50,8 @@
                         <q-item-section side>{{t.count}}x</q-item-section>
                     </q-item>
 
-                </q-list>
+                </q-list> -->
+
             </div>
             <div class="grid-md-col-span-4">
                 
