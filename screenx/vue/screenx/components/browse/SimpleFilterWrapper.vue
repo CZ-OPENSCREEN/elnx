@@ -28,14 +28,20 @@
 </style>
 
 <script>
-    import {BROWSE_FILTER_TYPES} from "../../config/filters";
+    // import {BROWSE_FILTER_TYPES} from "../../config/filters";
+    import BrowseConfig from "@screenx/core/config/browse";
+    import {defineAsyncComponent} from "vue";
 
     export default {
         props: ["name", "label", "type", "filter"],
         emits: ["eval"],
         setup(){
+            const filterTypes = {};
+            for(const f of Object.keys(BrowseConfig.filters)){
+                filterTypes[f] = defineAsyncComponent(()=>BrowseConfig.filters[f]);
+            }
             return {
-                filterTypes: BROWSE_FILTER_TYPES
+                filterTypes
             }
         }
     }
