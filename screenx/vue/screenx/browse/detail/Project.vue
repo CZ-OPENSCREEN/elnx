@@ -207,6 +207,41 @@
             </div>
         </div>
 
+        <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
+        </q-skeleton>
+        
+        <div v-else>
+            <div id="stages" class="d-grid grid-gap-1 q-mt-lg" v-if="summary['all'].experiments > 0">
+                <template v-for="stage in stages" :key="stage">
+                    <q-card class="grid-gap-05 q-py-md q-px-lg" v-if="summary[stage] !== undefined">
+                        <div class="flex items-end justify-between">
+                            <div class="fs-2 flex justify-center fw-600 items-center grid-gap-05">
+                                <q-tooltip>Experiments</q-tooltip>
+                                <img class="icon" :src="expIcon" alt="" style="height: 1.75rem">
+                                {{summary[stage].experiments}}
+                            </div>
+                            <div class="fw-600 fs-06 flex text-uppercase text-sx-black q-pb-sm" style="height: fit-content;">{{ stage }}</div>
+                        </div>
+            
+                        <div class="q-pt-sm flex justify-center grid-gap-1" style="border-top: dashed #d2d2d2 1px;">
+                            <div class="flex justify-center items-center grid-gap-05 fw-600">
+                                <q-tooltip>Plates</q-tooltip>
+                                <i class="fas fa-th"></i> {{summary[stage].plates.size}}
+                            </div>
+                            <div class="flex justify-center items-center grid-gap-05 fw-600">
+                                <q-tooltip>Plate samples</q-tooltip>
+                                <i class="fas fa-square"></i> {{summary[stage].wells}}
+                            </div>
+                            <div class="flex justify-center items-center grid-gap-05 fw-600">
+                                <q-tooltip>Samples</q-tooltip>
+                                <i class="fas fa-tint"></i> {{summary[stage].samples.size}}
+                            </div>
+                        </div>
+                    </q-card>
+                </template>
+            </div>
+        </div>
+
         <div class="sx-object-section q-mt-lg" v-if="summary && summary['all'].experiments > 0">
             <div class="sx-object-title">
                 <div class="left">
