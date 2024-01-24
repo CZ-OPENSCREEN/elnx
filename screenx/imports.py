@@ -78,7 +78,8 @@ class ScreenxImport(abc.ABC):
 
 def get_imports():
     imports = settings.SCREENX_IMPORT
-    if hasattr(settings, "SCREENX_IMPORT_LIST"):
+    import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
+    if import_list:
         imports = []
         name_map = {i.name: i for i in settings.SCREENX_IMPORT}
         for i in settings.SCREENX_IMPORT_LIST:
