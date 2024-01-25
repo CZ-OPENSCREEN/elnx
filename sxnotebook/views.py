@@ -576,10 +576,19 @@ class NotebookView(ScreenxView):
             "concept": False
         }
         deleted = bool(int(req.GET.get("deleted", "0")))
+        currentCollection = bool(int(req.GET.get("currentCollection", "0")))
         if not deleted:
             fltr["deleted__isnull"] = True
-        if col:
-            fltr["collection"] = col
+        if currentCollection:
+            if col:
+                fltr["collection"] = col
+            else:
+                fltr["collection__isnull"] = True
+        else:
+            if col:
+                fltr["collection__in"] = [
+                    col.pk, *col.get_descendants().values_list("pk", flat=True)
+                ]
 
         fltr.update(dbutils.record_tag_filter(proj, req.GET, deleted))
 
@@ -597,8 +606,8 @@ class NotebookView(ScreenxView):
             "project": proj,
             "concept": False
         }
-        if col:
-            fltr["collection"] = col
+        # if col:
+        #     fltr["collection"] = col
 
         ids = [int(i) for i in req.GET.getlist("ids[]")]
         fltr["pk__in"] = ids
