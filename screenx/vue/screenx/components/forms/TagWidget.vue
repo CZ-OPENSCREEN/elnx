@@ -1,13 +1,14 @@
 <template>
     <div class="flex">
         <q-select
+            :class="{'reset': reset && initValues.length}"
+            class="tag-input"
             v-bind="$attrs"
             multiple :options="options" use-input :input-debounce="0"
             @filter="filterFn" use-chips label="Tags"
             @new-value="newVal" option-label="name" option-value="name"
             options-selected-class="text-accent" :model-value="modelValue"
             @update:model-value="updateModelValue"
-            style="width: calc(100% - 50px)"
         >
             <template #option="scope">
                 <q-item v-bind="scope.itemProps">
@@ -30,6 +31,16 @@
     </div>
     <input v-if="name" type="hidden" :name="name" :value="formVal">
 </template>
+
+<style scoped>
+    .tag-input{
+        width: 100%;
+    }
+
+    .tag-input.reset{
+        width: calc(100% - 50px);
+    }
+</style>
 
 <script>
 import axios from "axios";

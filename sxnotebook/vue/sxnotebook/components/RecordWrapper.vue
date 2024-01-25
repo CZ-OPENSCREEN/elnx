@@ -28,13 +28,20 @@
                     
                 </span>
                 
-                <a :href="collectionMap[rec.collection].url" v-if="collection === null && rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
-                    <q-chip size="sm" color="primary" class="text-sx-white items-center lh-1 q-ma-none">
+                <a :href="collectionMap[rec.collection].url" v-if="rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
+                    <q-chip size="sm" :color="collection !== null && collection.id == rec.collection ? 'sx-dark-green' : 'primary'" class="text-sx-white items-center lh-1 q-ma-none">
                         <i class="far fa-copy q-mr-xs"></i>
                         {{collectionMap[rec.collection].name}}
                     </q-chip>
                     <q-tooltip>Collection</q-tooltip>
                 </a>
+
+                <q-chip v-else size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
+                    <i class="far fa-copy q-mr-xs"></i>
+                    unassigned
+                    <q-tooltip>No collection assigned</q-tooltip>
+                </q-chip>
+
                 <template v-if="rec.deleted">
                     <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
                         <i class="fas fa-power-off q-mr-xs"></i>

@@ -124,12 +124,18 @@
                             
                             <div v-if="!recMove" class="flex grid-gap-025 items-center">
                                 <template v-if="!lrec">
-                                    <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; showBody=[];">
+                                    <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="hideBody=false; showBody=[];">
                                         <q-tooltip>Turn off record body toggle</q-tooltip>
                                     </q-btn>
-                                    <q-btn v-if="showDeleted" icon="far fa-power-off" color="negative" @click="toggleDeleted">
+                                    
+                                    <q-btn v-if="showDeleted" icon="fas fa-power-off" color="negative" @click="toggleDeleted">
                                         <q-tooltip>Turn off showing hidden records</q-tooltip>
                                     </q-btn>
+
+                                    <q-btn v-if="currentCollectionRecord" icon="far fa-copy" color="negative" @click="currentCollectionRecord = false">
+                                        <q-tooltip>Turn off showing only records in the current collection</q-tooltip>
+                                    </q-btn>
+
                                     <q-btn-dropdown
                                         @click="checkConcept()" split :disable-dropdown="newRecConcept"
                                         color="sx-dark-green" class="fw-600" v-if="contributor"
@@ -194,24 +200,26 @@
                                                 </q-item>
 
                                                 <q-item clickable @click="currentCollectionRecord=!currentCollectionRecord" class="flex items-center">
-                                                    <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-eye`"></i>
+                                                    <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`far fa-copy`"></i>
                                                     Current collection records
-                                                    <q-tooltip>TBD</q-tooltip>
+                                                    <q-tooltip>Show only records assigned specifically to the current collection, not to its subcollections</q-tooltip>
                                                 </q-item>
 
                                                 <q-item clickable @click="recMove=true" class="flex items-center" v-if="contributor">
                                                     <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                     Move records
                                                 </q-item>
-                                                <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
-                                                    <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
-                                                    Sign all
-                                                    <q-tooltip>Sign all unsigned records record</q-tooltip>
-                                                </q-item>
+                                                
                                                 <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
                                                     <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
                                                     Toggle record content
                                                     <q-tooltip>Toggle full record X label only</q-tooltip>
+                                                </q-item>
+
+                                                <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
+                                                    <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
+                                                    Sign all
+                                                    <q-tooltip>Sign all unsigned records record</q-tooltip>
                                                 </q-item>
 
                                                 <q-item clickable @click="print()" class="flex items-center">
