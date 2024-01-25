@@ -22,7 +22,7 @@
                             <q-item-label overline>
                                 {{r.label}}
                                 <b v-if="r.collection_name">({{r.collection_name}})</b>
-                                <b class="text-negative" v-if="r.deleted">DEL</b>
+                                <b class="text-negative" v-if="r.deleted">HIDDEN</b>
                             </q-item-label>
                             <q-item-label v-html="hl(r.matches[0], r.query)"></q-item-label>
                         </q-item-section>

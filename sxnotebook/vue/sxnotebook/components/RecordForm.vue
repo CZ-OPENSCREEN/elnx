@@ -191,35 +191,41 @@
                         :disable="uploaderDisabled"
                     />
 
-                    <div v-if="recFiles.length" class="flex grid-gap-05 bg-sx-gray q-pa-sm q-mb-md">
-                        <div :key="rf.id" v-for="(rf, idx) in recFiles"
-                            class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
-                            <div class="file-buttons">
-                                <q-btn
-                                    v-if="rf.type.split('/')[0] == 'image'"
-                                    icon="fa fa-file-edit" size="sm" flat dense
-                                    class="view-file-button" @click="editImage(rf, true)"
-                                >
-                                    <q-tooltip>Edit image</q-tooltip>
-                                </q-btn>
-                                <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
-                                    <q-tooltip>View file</q-tooltip>
-                                </q-btn>
-
-                                <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
-                                    <q-tooltip>Remove file</q-tooltip>
-                                </q-btn>
-                            </div>
+                    <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
+                        <div class="flex grid-gap-05">
+                            <div :key="rf.id" v-for="(rf, idx) in recFiles"
+                                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
+                                <div class="file-buttons">
+                                    <q-btn
+                                        v-if="rf.type.split('/')[0] == 'image'"
+                                        icon="fa fa-file-edit" size="sm" flat dense
+                                        class="view-file-button" @click="editImage(rf, true)"
+                                    >
+                                        <q-tooltip>Edit image</q-tooltip>
+                                    </q-btn>
+                                    <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
+                                        <q-tooltip>View file</q-tooltip>
+                                    </q-btn>
                             
-                            <img
-                                v-if="rf.thumbnails?.small" style="width: 90%"
-                                :onDragstart="thumbnailDragStart(rf)"
-                                @dragend="uploaderDisabled=false"
-                                :src="rf.thumbnails.small" :alt="rf.name"
-                            >
-                            <q-icon size="2rem" :name="fileIcon(rf)" v-else />
-                            <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
-                            <q-tooltip>{{rf.name}}</q-tooltip>
+                                    <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
+                                        <q-tooltip>Remove file</q-tooltip>
+                                    </q-btn>
+                                </div>
+                                
+                                <img
+                                    v-if="rf.thumbnails?.small" style="width: 90%"
+                                    :onDragstart="thumbnailDragStart(rf)"
+                                    @dragend="uploaderDisabled=false"
+                                    :src="rf.thumbnails.small" :alt="rf.name"
+                                >
+                                <q-icon size="2rem" :name="fileIcon(rf)" v-else />
+                                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
+                                <q-tooltip>{{rf.name}}</q-tooltip>
+                            </div>
+                            <span class="fs-08 bg-sx-blue text-sx-white q-px-sm fw-500 full-width text-center" style="border-radius: 3px">
+                                <i class="fas fa-info-circle"></i>
+                                You can drag-&-drop images into the record's body
+                            </span>
                         </div>
                     </div>
                 </div>
