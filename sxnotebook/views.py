@@ -25,7 +25,8 @@ from screenx.forms import ScreenxSerializer
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
-    RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer
+    RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer,
+    collection_summary, has_concept,
 )
 from . import models
 from .utils import preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg
@@ -54,6 +55,13 @@ class NotebookBrowse(ProjectBrowse):
         Browse.tags_field, "created"
     ]
     on_page = 50
+
+
+def project_summary(project_id):
+    return {
+        "summary": collection_summary(project_id)[None],
+        "has_concept": has_concept(project_id)[None],
+    }
 
 
 class NotebookView(ScreenxView):
@@ -90,10 +98,10 @@ class NotebookView(ScreenxView):
             ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
             ret["collectionId"] = collection.pk if collection else None
             collection.get_ancestors() if collection else None
-            ret["collectionParents"] = CollectionSerializer(
-                collection.get_ancestors(), many=True,
-                allowed=COLLECTION_FILEDS
-            ).data if collection else None
+            # ret["collectionParents"] = CollectionSerializer(
+            #     collection.get_ancestors(), many=True,
+            #     allowed=COLLECTION_FILEDS
+            # ).data if collection else None
 
             ret["project"] = ProjectSerializer(proj, include=["roles"]).data
             ret["project"]["signed"] = dbutils.project_signed(proj)
@@ -208,6 +216,7 @@ class NotebookView(ScreenxView):
                     record=kwargs["record"], select_related=["record__collection"]
                 )
                 col = rv.record.collection
+                proj = rv.record.project
                 # rv.delete()
             else:
                 proj, col = dbutils.get_project_collection(kwargs)
@@ -226,6 +235,9 @@ class NotebookView(ScreenxView):
         }
         if col:
             ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
+        else:
+            ret["project"] = project_summary(proj.pk)
+
         return JsonResponse(ret)
 
     def post(self, req, project, collection=None):
@@ -270,8 +282,11 @@ class NotebookView(ScreenxView):
                     obj.record, include=["latest", "has_concept"]
                 ).data
                 ret["edited"] = dbutils.project_last_rec(proj)
-                if col:
-                    ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
+
+            if col:
+                ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
+            else:
+                ret["project"] = project_summary(proj.pk)
             return JsonResponse(ret)
         else:
             return JsonResponse({
@@ -329,6 +344,8 @@ class NotebookView(ScreenxView):
                 ret["collection"] = CollectionSerializer(
                     rec.collection, allowed=COLLECTION_FILEDS
                 ).data
+            else:
+                ret["project"] = project_summary(rec.project_id)
 
             return JsonResponse(ret)
         else:
@@ -536,8 +553,9 @@ class NotebookView(ScreenxView):
     @classmethod
     def search(cls, req):
         proj, col = dbutils.get_project_collection(req.GET)
+        contributor, supervisor = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
-            "result": dbutils.search(proj, req.GET.get("q"), col)
+            "result": dbutils.search(proj, req.GET.get("q"), contributor)
         })
 
     @classmethod

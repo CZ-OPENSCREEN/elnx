@@ -47,7 +47,7 @@ export async function moveRecords(ids, collection, project, callback=null){
 
 export default function(
     project, collections, recIds, hasConcept,
-    recDefaults, page, onPage, idsPage, record, recordVersion
+    recDefaults, page, onPage, idsPage, record, recordVersion, projectSummary,
 ){
 
     const recCache = reactive(new Map());
@@ -191,22 +191,25 @@ export default function(
         }
     }
 
-    function handleConcept(added, revision, coll=null){
+    function handleConcept(added, revision, coll=null, proj=null){
         if(coll){
             collections.value.updateCollectionTree(coll);
+        }
+        if(proj){
+            collections.value.updateProjectSummary(proj);
         }
         if(revision){
             revision.has_concept = added;
         }
-        else{
-            // const collection = collections.values.collection;
-            if(collection.value){
-                collection.value.has_concept[0] = added;
-            }
-            else{
-                hasConcept.value = added;
-            }
-        }
+        // else{
+        //     // const collection = collections.values.collection;
+        //     if(collection.value){
+        //         collection.value.has_concept[0] = added;
+        //     }
+        //     else{
+        //         hasConcept.value = added;
+        //     }
+        // }
     }
 
 
@@ -369,15 +372,24 @@ export default function(
             async function(){
                 await collections.value.initCollections();
                 recIds.value = await getRecIds();
+                for(const id of ids){
+                    recCache.delete(id);
+                }
+                await nextTick();
+                const r = await getRecords();
+                records.value = r;
             }
         );
 
     }
 
-    function postSave(collection=null, edited=null){
+    function postSave(collection=null, proj=null, edited=null){
         getTags();
         if(collection){
             collections.value.updateCollectionTree(collection);
+        }
+        if(proj){
+            collections.value.updateProjectSummary(proj);
         }
         if(edited){
             project.value.edited = edited;
@@ -403,7 +415,7 @@ export default function(
         // recIds.value.unshift(rec.id);
         recIds.value = await getRecIds();
         addRecord.value = false;
-        hasConcept.value = false;
+        // hasConcept.value = false;
 
         postSave(...args);
         
@@ -426,7 +438,8 @@ export default function(
             return collection.value.has_concept[0];
         }
         else{
-            return hasConcept.value;
+            // return hasConcept.value;
+            return projectSummary.value?.has_concept[0];
         }
     });
 

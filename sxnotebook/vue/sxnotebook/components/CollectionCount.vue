@@ -1,0 +1,25 @@
+<template>
+    <div class="sx-count flex no-wrap items-center">
+        <q-badge color="blue" rounded floating class="fw-600" v-if="supervisor && node.summary?.to_sign > 0">
+            {{node.summary.to_sign < 9 ? node.summary.to_sign : '9+'}}
+        </q-badge>
+        <q-badge color="negative" rounded floating v-else-if="node.has_concept[0]" />
+        <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
+        <q-tooltip>
+            Number of records
+            <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} hidden)</template>
+            <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
+            <template v-if="node.has_concept[0]"> (has concept)</template>
+            <template v-if="node.has_concept[1]"> (has revision concept)</template>
+        </q-tooltip>
+        <i class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
+        {{ node.summary ? node.summary.record_count : 0}}
+    </div>
+</template>
+
+<script>
+
+    export default {
+        props: ["node", "supervisor"],
+    }
+</script>

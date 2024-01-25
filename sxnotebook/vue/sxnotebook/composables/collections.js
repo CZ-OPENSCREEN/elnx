@@ -9,6 +9,7 @@ export default function(project, collectionId, emit){
     let coll2children;
     const nodesExpanded = ref([]);
     const nodes = ref(null);
+    const projectSummary = ref(null);
 
     const colId = ref(collectionId.value);
     const collection = computed({
@@ -37,7 +38,7 @@ export default function(project, collectionId, emit){
                 "notebook:collection-tree",
                 [project.value.id, id]
             ), params
-        )).data.collections;
+        )).data;
 
     }
 
@@ -46,7 +47,11 @@ export default function(project, collectionId, emit){
         if(activeColl === null){
             activeColl = collection.value?.id || 0;
         }
-        const collections = await getCollections(activeColl);
+        const res = await getCollections(activeColl);
+        const collections = res.collections;
+        projectSummary.value = res.project;
+        emit("update:projectSummary", projectSummary.value);
+
         // const nes = new Set(...nodesExpanded.value);
         coll2children = new DefaultDict(Array);
 
@@ -119,7 +124,7 @@ export default function(project, collectionId, emit){
             fetch collection sub-tree up to the node with ID: colId
             and merge it with current tree
         */
-        const colls = await getCollections(colId, false);
+        const colls = (await getCollections(colId, false)).collections;
         const cm = {};
         for(const c of colls){
             cm[c.id] = c;
@@ -372,7 +377,7 @@ export default function(project, collectionId, emit){
     return {
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
-        renameColection, deleteCollection, initCollections,
+        renameColection, deleteCollection, initCollections, projectSummary,
         addNewCol, newColName, newColTags, newColConfirm, addCollection
     }
 

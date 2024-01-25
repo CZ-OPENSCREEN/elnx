@@ -7,7 +7,7 @@
                     :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
                     :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
                     :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
-                    @update:collection="setCollection"
+                    @update:collection="setCollection" @update:project-summary="projectSummary=$event"
                 />
                 
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
@@ -194,7 +194,7 @@
                                                     <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                                 </q-item>
 
-                                                <q-item clickable @click="toggleDeleted" class="flex items-center">
+                                                <q-item clickable @click="toggleDeleted" class="flex items-center" v-if="contributor">
                                                     <i class="text-sx-dark-blue fs-12 q-mr-sm far fa-power-off"></i>
                                                     {{showDeleted ? 'Hide' : 'Show'}} hidden
                                                 </q-item>
@@ -508,6 +508,7 @@
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
             const recDefaults = ref(null);
+            const projectSummary = ref(null);
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
@@ -547,7 +548,7 @@
                 tags, tagFilters, filterTag, currentCollectionRecord
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
-                page, onPage, objectsPage, lrec, lrecVersion,
+                page, onPage, objectsPage, lrec, lrecVersion, projectSummary,
             )
 
             watch(objectsPage, async function(val, oldVal){
@@ -609,7 +610,7 @@
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
-                tags, tagFilters, filterTag, currentCollectionRecord
+                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary
 
             }
         },

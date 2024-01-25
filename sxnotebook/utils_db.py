@@ -147,17 +147,21 @@ def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
     return res
 
 
-def search(project, query, collection=None):
+def search(project, query, contributor=False):  # , collection=None):
     res = {}
 
     qobjs = []
     qps = [q for q in re.split(r"\s+", query) if q]
     for qp in qps:
         qobjs.append(Q(plaintext__icontains=qp))
+
+    hidden = {}
+    if not contributor:
+        hidden["record__deleted__isnull"] = True
     for (
         pk, rec, text, latest, lbl, cr, rcr, col, col_name, dlt
     ) in models.RecordVersion.objects.filter(
-        *qobjs, concept=False, record__project=project
+        *qobjs, **hidden, concept=False, record__project=project
     ).order_by("-created").values_list(
         "pk", "record_id", "plaintext", "latest", "label", "created",
         "record__created", "record__collection_id", "record__collection__name",
@@ -241,7 +245,7 @@ def get_collections(project, collection=None, all_collections=None):
                 current = parent
         else:
             res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
-    res.sort(key=lambda r: r.name.lower())
+    res.sort(key=lambda r: r.pk)
     return res
 
 

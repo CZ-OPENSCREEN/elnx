@@ -2,6 +2,7 @@ from collections import defaultdict
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
+from django.db.models import Q
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer, TagsMixin
@@ -88,10 +89,75 @@ class RecordSerializer(ScreenXSerializer):
             concept=True, user=user, record_id__in=self.instance_ids
         ).values_list("record_id", flat=True):
             res[recid] = True
-        self._has_concet = res
+        self._has_concept = res
 
     def get_has_concept(self, obj):
-        return self._has_concet[obj.pk]
+        return self._has_concept[obj.pk]
+
+
+def collection_summary(project_id, instance_ids=None):
+    res = {}
+    query_models = [models.RecordVersion, models.Record, models.Collection]
+    coll_filter = None
+    if instance_ids:
+        coll_filter = f"rec.collection_id IN ({','.join([str(i) for i in instance_ids])})"
+    if coll_filter:
+        rec_filter = f"({coll_filter} OR rec.collection_id IS NULL)"
+    else:
+        rec_filter = "rec.collection_id IS NULL"
+
+    query = """
+        SELECT rec.collection_id AS cid, COUNT(*) AS rec_count,
+            MAX(rv.created) AS edited,
+            SUM(CASE WHEN rv.signed_time IS NULL THEN 1 ELSE 0 END) as to_sign
+        FROM {} AS rv
+        LEFT JOIN {} AS rec ON rv.record_id = rec.id
+        LEFT JOIN {} as coll ON rec.collection_id = coll.id
+        WHERE rv.latest IS TRUE
+            AND {}
+            AND rec.project_id = {}
+        GROUP BY rec.collection_id
+    """.format(
+        *[m._meta.db_table for m in query_models],
+        rec_filter, project_id,
+        # ", ".join(str(i) for i in self.instance_ids),
+    )
+
+    for line in query_to_dicts(query):
+        res[line["cid"]] = {
+            "edited": line["edited"],
+            "record_count": line["rec_count"],
+            "to_sign": line["to_sign"]
+        }
+
+    del_rec_query = """
+        SELECT rec.collection_id AS col_id, COUNT(rec.id) AS count
+        FROM {} AS rec
+        WHERE rec.deleted IS NOT NULL
+        AND {}
+        AND rec.project_id = {}
+        GROUP BY rec.collection_id
+    """.format(
+        models.Record._meta.db_table,
+        rec_filter, project_id,
+    )
+    for row in query_to_dicts(del_rec_query):
+        res[row["col_id"]]["deleted"] = row["count"]
+    return res
+
+
+def has_concept(project_id, instance_ids=None):
+    # 0: new record concept, 1: revision concept
+    res = defaultdict(lambda: [False, False])
+    user = get_current_user()
+    q = Q(record__collection__isnull=True)
+    if instance_ids:
+        q |= Q(record__collection__in=instance_ids)
+    for coll_id, rec_c in models.RecordVersion.objects.filter(
+        q, concept=True, user=user, record__project_id=project_id
+    ).values_list("record__collection_id", "record__concept"):
+        res[coll_id][0 if rec_c else 1] = True
+    return res
 
 
 class CollectionSerializer(ScreenXSerializer, TagsMixin):
@@ -115,51 +181,19 @@ class CollectionSerializer(ScreenXSerializer, TagsMixin):
     has_concept = serializers.SerializerMethodField()
     to_sign = serializers.SerializerMethodField()
 
+    @property
+    def single_instance(self):
+        print(self.instance)
+        return self.instance[0] if isinstance(self.instance, list) else self.instance
+
     def _prepare_summary(self):
-        res = {}
-        self._summary = res
         if len(self.instance_ids) == 0:
             return
-        query_models = [models.RecordVersion, models.Record]
-
-        # c2descs = {}
-
-        # for i in self.instance_ids:
-        #     cobj = models.Collection.objects.get(pk=i)
-        #     desc = cobj.get_descendants(include_self=True)
-        #     c2descs[i] = utils.setify(desc, "pk")
-
-        query = """
-            SELECT rec.collection_id AS cid, COUNT(rec.collection_id) AS rec_count,
-                MAX(rv.created) AS edited,
-                SUM(CASE WHEN rv.signed_time IS NULL THEN 1 ELSE 0 END) as to_sign
-            FROM {0} AS rv
-            LEFT JOIN {1} AS rec ON rv.record_id = rec.id
-            WHERE rv.latest IS TRUE AND rec.collection_id IN ({2})
-            GROUP BY rec.collection_id
-        """.format(
-            *[m._meta.db_table for m in query_models],
-            ", ".join(str(i) for i in self.instance_ids)
+        res = collection_summary(
+            self.single_instance.project_id,
+            self.instance_ids
         )
-        for line in query_to_dicts(query):
-            res[line["cid"]] = {
-                "edited": line["edited"],
-                "record_count": line["rec_count"],
-                "to_sign": line["to_sign"]
-            }
-
-        del_rec_query = """
-            SELECT rec.collection_id AS col_id, COUNT(rec.id) AS count
-            FROM {0} AS rec
-            WHERE rec.deleted IS NOT NULL
-            AND rec.collection_id IN ({1})
-            GROUP BY rec.collection_id
-        """.format(
-            models.Record._meta.db_table,
-            ", ".join(str(i) for i in self.instance_ids)
-        )
-        for row in query_to_dicts(del_rec_query):
-            res[row["col_id"]]["deleted"] = row["count"]
+        self._summary = res
 
         # c2count = {}
         # for c, descs in c2descs.items():
@@ -169,18 +203,10 @@ class CollectionSerializer(ScreenXSerializer, TagsMixin):
         return self._summary.get(obj.pk) or None
 
     def _prepare_has_concept(self):
-        # 0: new record concept, 1: revision concept
-        res = defaultdict(lambda: [False, False])
-        user = get_current_user()
-        for coll_id, rec_c in models.RecordVersion.objects.filter(
-            concept=True, user=user,
-            record__collection__in=self.instance_ids
-        ).values_list("record__collection_id", "record__concept",):
-            res[coll_id][0 if rec_c else 1] = True
-        self._has_concet = res
+        self._has_concept = has_concept(self.single_instance.project_id, self.instance_ids)
 
     def get_has_concept(self, obj):
-        return self._has_concet[obj.pk]
+        return self._has_concept[obj.pk]
 
 
 class RecordFileSerializer(ScreenXSerializer):

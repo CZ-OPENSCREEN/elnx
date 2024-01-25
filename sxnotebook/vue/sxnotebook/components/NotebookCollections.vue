@@ -78,8 +78,13 @@
                 :class="{'drop-target': dropzone === null}"
                 @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
             >
-                <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
-                <div class="ellipsis" style="max-width: 75%">{{ project.name }}</div>
+                <div class="flex justify-between full-width no-wrap relative-position">
+                    <div class="flex grid-gap-05 items-center full-width">
+                        <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
+                        <div class="ellipsis" style="max-width: 75%">{{ project.name }}</div>
+                    </div>
+                    <collection-count v-if="projectSummary" :node="projectSummary" :supervisor="supervisor"></collection-count>
+                </div>
             </div>
 
             <q-tree
@@ -128,7 +133,8 @@
                                 </i>
                             </div>
                         </div>
-                        <div class="sx-count flex no-wrap items-center">
+                        <collection-count :node="node" :supervisor="supervisor"></collection-count>
+                        <!-- <div class="sx-count flex no-wrap items-center">
                             <q-badge color="blue" rounded floating class="fw-600" v-if="supervisor && node.summary?.to_sign > 0">
                                 {{node.summary.to_sign < 9 ? node.summary.to_sign : '9+'}}
                             </q-badge>
@@ -143,7 +149,7 @@
                             </q-tooltip>
                             <i class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
                             {{ node.summary ? node.summary.record_count : 0}}
-                        </div>
+                        </div>-->
                     </div>
                 </template>
             </q-tree>
@@ -206,17 +212,18 @@
     import collectionTree from "../composables/collections";
     import TagEditDialog from "@screenx/core/components/TagEditDialog";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
+    import CollectionCount from "./CollectionCount";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor", "contributor"],
-        emits: ["selectNode", "dropCollection", "update:collection"],
-        components: {TagEditDialog, TagWidget},
+        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary"],
+        components: {TagEditDialog, TagWidget, CollectionCount},
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary,
             } = collectionTree(project, collectionId, emit);
             
             const role2icon = {
@@ -337,12 +344,18 @@
 
             const editColTags = ref(null);
 
+            function updateProjectSummary(summary){
+                projectSummary.value = summary;
+                emit("update:projectSummary", summary);
+            }
+
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 /*addCollection,*/ collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary,
+                updateProjectSummary,
             }
         }
     }

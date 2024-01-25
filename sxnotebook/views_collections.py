@@ -23,10 +23,14 @@ class CollectionsView(View):
         collections = CollectionSerializer(
             dbutils.get_collections(proj, collection, all_collections), many=True,
             allowed=COLLECTION_FILEDS
-        ).data
-
+        )
+        print(collections.child._has_concept)
         return JsonResponse({
-            "collections": collections,
+            "collections": collections.data,
+            "project": {
+                "summary": collections.child._summary.get(None),
+                "has_concept": collections.child._has_concept[None],
+            }
         })
 
     @classmethod

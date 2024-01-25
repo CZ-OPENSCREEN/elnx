@@ -134,11 +134,11 @@ export default function(
         }
         recFiles.value.push(...(res.extra_files || []));
         if(concept){
-            emit("concept", true, revision.value || false, res.collection || null);
+            emit("concept", true, revision.value || false, res.collection || null, res.project || null);
             return res;
         }
         if(res.status){
-            emit(revision.value ? "revised" : "added", res.object, res.collection, res.edited);
+            emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
         }
         else{
             saving.value = false;
@@ -270,7 +270,7 @@ export default function(
             message: "Concept deleted",
             type: "positive",
         });
-        emit("concept", false, revision.value || false, res.collection || null);
+        emit("concept", false, revision.value || false, res.collection || null, res.project || null);
         emit('cancel');
     }
 
@@ -411,7 +411,19 @@ export default function(
         if(_localDrag){
             return;
         }
-        if(evt.dataTransfer.files.length == 0){
+        const img = evt.dataTransfer.getData("img");
+        if(img){
+            const data = JSON.parse(img);
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            insertImage(data, !evt.ctrlKey);
+        }
+        else if(evt.dataTransfer.files.length > 0){
+            handleFilesInput(evt.dataTransfer);
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+        }
+        else{
             const phtml = evt.dataTransfer.getData("text/html");
             if(phtml){
                 evt.preventDefault();
@@ -420,18 +432,6 @@ export default function(
                 return;
 
             }
-        }
-        const img = evt.dataTransfer.getData("img");
-        if(img){
-            const data = JSON.parse(img);
-            evt.preventDefault();
-            evt.stopImmediatePropagation();
-            insertImage(data, !evt.ctrlKey);
-        }
-        else{
-            handleFilesInput(evt.dataTransfer);
-            evt.preventDefault();
-            evt.stopImmediatePropagation();
         }
     }
 
