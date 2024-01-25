@@ -10,7 +10,7 @@ from screenx.people_booking.views import PeopleBookingView
 # from sxnotebook import views as ntb_views
 from sxnotebook import urls as notebook_urls
 
-from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse
+from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse  # , Test
 # DeviceBookingView,
 
 # def fl(u):
@@ -43,4 +43,5 @@ urlpatterns = [
     ppath("profile", ElnxProfile.as_view(), name="profile"),
     path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
     path("booking/people/", include(PeopleBookingView.get_urls())),
+    # path("test", Test.as_view()),
 ]

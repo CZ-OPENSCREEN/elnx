@@ -7,6 +7,7 @@ from django.utils.functional import cached_property
 from django_python3_ldap import ldap
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
+from screenx.base import ScreenxView
 # from screenx.base import ScreenxView
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm  # , ObjectInlineFormSet
@@ -35,7 +36,7 @@ class ElnxUserForm(UserForm):
 
 
 class ElnxLogin(Login):
-    app = "login"
+    # app = "login"
 
     def init_data(self):
         ret = super().init_data()
@@ -151,6 +152,10 @@ class ElnxProfile(ProfileUpdate):
 #             }
 #             for pk, name in Device.objects.all().values_list("pk", "name")
 #         ]
+
+
+# class Test(ScreenxView):
+#     app = "test"
 
 
 class ElnxProjectForm(NotebookBrowse.edit_class.form):

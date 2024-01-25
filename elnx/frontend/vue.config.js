@@ -56,6 +56,7 @@ module.exports = defineConfig({
         });
 
         config.module.rule("yaml").test(/\.ya?ml$/).use("js-yaml-loader").loader("js-yaml-loader");
+        // config.module.rule("css").test(/\.css$/).use("style-loader");  // .loader("js-yaml-loader");
 
         for(const page of Object.keys(pages)){
             config.plugins.delete(`html-${page}`);
