@@ -142,7 +142,7 @@
         <a href="https://openscreen.cz" target="_blank">
             <img height="32" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
         </a>
-        <div><i class="far fa-copyright q-mr-xs"></i>2023 ELNX</div>
+        <div><i class="far fa-copyright q-mr-xs"></i>{{ startYear}} - {{ currentYear }} ELNX</div>
         <!-- <a href="https://elnx-docs.chembio.cz" class="text-white">
             <i class="far fa-file-alt"></i>
             Docs
@@ -204,7 +204,8 @@
                 nv = Math.max(Math.min(nv, 600), 200)
                 ldWidth.value = nv;
             }
-
+            const startYear = window.START_YEAR;
+            const currentYear = window.CURRENT_YEAR;
             const navActive = ref(window.ACTIVE_NAV);
             const user = ref(window.USER);
             const _urls = ref({});
@@ -216,7 +217,7 @@
                 }
             })
             return {
-                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, navActive
+                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, navActive, currentYear, startYear
             }
         }
     }
