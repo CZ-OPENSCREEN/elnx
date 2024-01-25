@@ -268,4 +268,6 @@ def common(req):
         'messages_js': json.dumps(messages),
         "instance_label": settings.INSTANCE_LABEL,
         'printwes_uri': getattr(settings, 'PRINTWES_URI', None),
+        'START_YEAR': settings.START_YEAR,
+        'CURRENT_YEAR': settings.CURRENT_YEAR
     }

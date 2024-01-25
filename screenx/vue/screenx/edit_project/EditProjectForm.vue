@@ -8,7 +8,7 @@
                 <div class="q-ml-sm sx-title fs-1">
                     <img class="icon invert" :src="icon" alt="" />
                     <span v-if="objectId">Edit {{data.name}}</span>
-                    <span v-else>Create project</span>
+                    <span v-else>Create project {{ siteTitle == 'ELNX' ? 'notebook' : ''}}</span>
                 </div>
                 
                 <div class="sx-buttons">
@@ -227,7 +227,8 @@
             }
             const UserGroupPrefilter = ref({user: window.USER.pk});
             const UserPrefilter = ref({user_groups__in: window.USER.user_groups});
-
+            const siteTitle = window.SITE_TITLE;
+            
             return {
                 icon: require("@screenx/core/assets/img/icons/project_icon.svg"),
 
@@ -244,6 +245,7 @@
                 UserGroupPrefilter,
                 UserPrefilter,
                 headerTop,
+                siteTitle
             }
         },
     }
