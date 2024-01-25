@@ -12,11 +12,8 @@
                 <template
                     :key="n.name" v-for="n in navs"
                 >                
-                        <!-- v-bind="n.events" -->
-                        <!-- @mouseenter="closeMenu(n)" -->
-                        <!-- :class="{'active': nav==n.name}" -->
-                        <!-- :disable="n.name == 'booking'" -->
                     <q-btn
+                        v-if="n.name !== 'new'"
                         class="nav-button q-px-md"
                         flat type="a" :href="n.href"
                         :style="n.style"
@@ -28,6 +25,22 @@
                         <span class="nav-label">
                             {{n.label}}
                         </span>
+                    </q-btn>
+
+                    <q-btn
+                        v-else
+                        class="q-px-md"
+                        type="a" :href="n.href"
+                        color="sx-dark-green"
+                        unelevated
+                        style="font-size: 0.8rem; border-radius: 2px"
+                    >
+                        <q-icon class="q-mr-sm fs-15" color="sx-white" :name="n.icon"></q-icon>
+                        <span class="nav-label">
+                            {{n.label}}
+                        </span>
+
+                        <q-tooltip>Add new project notebook</q-tooltip>
                     </q-btn>
                 </template>
             </q-btn-group>
@@ -193,6 +206,7 @@
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);
             const navs = ref([
+                {'name': 'new', 'href': '/projects/add', 'icon': 'far fa-plus-square', 'label': 'NEW', "active": []},
                 {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS', "active": ["notebook", "projects"]},
                 {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking', "active": ["booking"]},
                 {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation', "active": [], target: "_blank"},
