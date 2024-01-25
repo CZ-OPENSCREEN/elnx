@@ -375,6 +375,7 @@
                     pf.active = activeInit.has(pf.label);
                 }
             }
+            console.log(pfs);
             const prefilters = ref(pfs);
 
             watch(browseSettings, async function(val){

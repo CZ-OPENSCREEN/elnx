@@ -358,7 +358,7 @@ class TagsView(View):
             else:
                 ids = fids
 
-        if ids:
+        if ids is not None:
             params["taggit_taggeditem_items__object_id__in"] = ids
         res = tg_models.Tag.objects.filter(
             **params

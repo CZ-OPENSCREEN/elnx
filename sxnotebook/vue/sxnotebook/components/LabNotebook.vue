@@ -193,6 +193,12 @@
                                                     {{showDeleted ? 'Hide' : 'Show'}} hidden
                                                 </q-item>
 
+                                                <q-item clickable @click="currentCollectionRecord=!currentCollectionRecord" class="flex items-center">
+                                                    <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-eye`"></i>
+                                                    Current collection records
+                                                    <q-tooltip>TBD</q-tooltip>
+                                                </q-item>
+
                                                 <q-item clickable @click="recMove=true" class="flex items-center" v-if="contributor">
                                                     <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                     Move records
@@ -530,7 +536,7 @@
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
-                tags, tagFilters, filterTag
+                tags, tagFilters, filterTag, currentCollectionRecord
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion,
@@ -595,7 +601,7 @@
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
-                tags, tagFilters, filterTag
+                tags, tagFilters, filterTag, currentCollectionRecord
 
             }
         },

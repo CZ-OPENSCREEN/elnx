@@ -406,19 +406,20 @@ def sanitize_html(req, html):
 
 def record_tag_filter(project, data, deleted=False):
     tags = data.get("tags")
-    try:
-        tags = json.loads(tags)
-        q = models.RecordVersion.objects.filter(
-            record__project=project, latest=True,
-            **({"record__deleted__isnull": True} if not deleted else {})
-        )
-        for tag in tags:
-            q = q.filter(tags__name=tag)
-        return {
-            "pk__in": set(q.values_list("record_id", flat=True))
-        }
-    except Exception as e:
-        print(e)
+    if tags:
+        try:
+            tags = json.loads(tags)
+            q = models.RecordVersion.objects.filter(
+                record__project=project, latest=True,
+                **({"record__deleted__isnull": True} if not deleted else {})
+            )
+            for tag in tags:
+                q = q.filter(tags__name=tag)
+            return {
+                "pk__in": set(q.values_list("record_id", flat=True))
+            }
+        except Exception as e:
+            print(e)
     return {}
 
 # def importMHTML(of):

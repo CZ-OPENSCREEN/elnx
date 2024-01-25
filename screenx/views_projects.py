@@ -93,5 +93,6 @@ class ProjectBrowse(Browse):
                 "value": {"value": [self.request.user.id]},
                 "label": "My projects",
                 "removable": True,
+                "active": False,
             })
         return pre

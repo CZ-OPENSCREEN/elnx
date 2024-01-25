@@ -244,6 +244,8 @@ export default function(
         return res.data.results;
     }
 
+    const currentCollectionRecord = ref(false);
+
     async function getRecIds(){
         return (await axios.get(
             await urls("notebook:get-record-ids", [], grParams.value),
@@ -251,10 +253,15 @@ export default function(
                 params: {
                     deleted: showDeleted.value ? 1 : 0,
                     tags: tagFilters.value.size ? JSON.stringify([...tagFilters.value]): null,
+                    currentCollection: currentCollectionRecord.value ? "1" : "0",
                 }
             }
         )).data.ids;
     }
+
+    watch(currentCollectionRecord, async function(){
+        recIds.value = await getRecIds();
+    });
 
     const recordRefs = ref(null);
     async function search(r){
@@ -560,6 +567,6 @@ export default function(
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
-        tags, getTags, filterTag, tagFilters,
+        tags, getTags, filterTag, tagFilters, currentCollectionRecord,
     }
 }
