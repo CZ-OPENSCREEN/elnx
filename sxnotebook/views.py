@@ -489,10 +489,11 @@ class NotebookView(ScreenxView):
     def get_file(self, req, fid, type=None):
         try:
             obj = models.RecordFile.objects.get(id=fid)
-        except models.RecordFile.DoesNotExist:
-            return HttpResponseNotFound()
-        content_type = obj.type
-        try:
+            content_type = obj.type
+            try:
+                download = bool(int(req.GET.get("download", "0")))
+            except Exception:
+                download = False
             if type:
                 if type == "json":
                     content_type = "application/json"
@@ -504,10 +505,10 @@ class NotebookView(ScreenxView):
             else:
                 f = obj.file
             resp = HttpResponse(f.read())
-            resp["Content-Type"] = content_type
+            resp["Content-Type"] = "application/octet-stream" if download else content_type
             resp["Content-Disposition"] = f"inline; filename={obj.name}"
             return resp
-        except FileNotFoundError:
+        except (FileNotFoundError, models.RecordFile.DoesNotExist):
             return HttpResponseNotFound()
 
     @classmethod

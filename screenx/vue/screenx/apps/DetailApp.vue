@@ -16,7 +16,9 @@
                         </div>
                     </template>
                 </component>
-                <tag-edit-dialog @hide="editTags=false" :model="cfg.model" :pk="objectLoc.pk" v-model="editTags" @update:tags="refreshObject"/>
+                <tag-edit-dialog
+                    @hide="editTags=false" :model="cfg.model" :pk="objectLoc.pk" :model-value="editTags" @update:tags="refreshObject"
+                />
             </div>
         </template>
     </screenx-template>

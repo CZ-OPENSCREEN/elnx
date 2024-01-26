@@ -118,7 +118,7 @@
             
             <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
                 <q-chip
-                    v-for="tag in rec.latest.tags" :key="tag" :color="tagFilters.has(tag) ? 'accent' : 'primary'" clickable text-color="white"
+                    v-for="tag in rec.latest.tags" :key="tag" :color="tagFilters && tagFilters.has(tag) ? 'accent' : 'primary'" clickable text-color="white"
                     dense class="q-ma-none q-pa-sm fs-07" size="sm" @click="$.emit('toggleTag', tag)"
                 >
                     <i class="fas fa-tag q-mr-xs fs-07"></i>

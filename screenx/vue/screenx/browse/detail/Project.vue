@@ -351,7 +351,6 @@ export default {
                     experiment.summary.sources.forEach(item => sum["all"].sources.add(item));
                     sum["all"].wells += experiment.summary.wells;
                 }
-                console.log(sum);
                 return sum;
             }
             return null;
