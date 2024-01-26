@@ -153,23 +153,18 @@
             <img height="24" style="filter: brightness(0) invert(1);" src="./assets/img/img-logo.png" id=""/>
         </a>
         <a href="https://openscreen.cz" target="_blank">
-            <img height="32" v-show="$q.screen.gt.sm" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
-            <img height="32" v-show="$q.screen.lt.sm" src="./assets/img/CZ-OPENSCREEN-logo-short-white.svg" id=""/>
+            <img height="32" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
         </a>
         <div><i class="far fa-copyright q-mr-xs"></i>{{ startYear}} - {{ currentYear }} ELNX</div>
-        <!-- <a href="https://elnx-docs.chembio.cz" class="text-white">
-            <i class="far fa-file-alt"></i>
-            Docs
-        </a> -->
 
-        <q-btn flat dense size="sm" type="link" href="/logout" v-if="user" class="text-sx-white fs-08">
+        <q-btn flat dense size="sm" type="link" href="/logout" v-if="user" class="text-sx-white fs-08" v-show="$q.screen.gt.sm">
             <i class="fs-09 fas fa-sign-out"></i>
-            <span class="q-ml-xs" v-show="$q.screen.gt.sm">Logout</span>
+            <span class="q-ml-xs">Logout</span>
         </q-btn>
 
-        <q-btn flat dense size="sm" type="link" href="/login" class="text-sx-white fs-08" v-else>
+        <q-btn flat dense size="sm" type="link" href="/login" class="text-sx-white fs-08" v-else v-show="$q.screen.gt.sm">
             <i class="fs-09 far fa-user"></i>
-            <span class="q-ml-xs" v-show="$q.screen.gt.sm">Login</span>
+            <span class="q-ml-xs">Login</span>
         </q-btn>
     </q-footer>
   </q-layout>
