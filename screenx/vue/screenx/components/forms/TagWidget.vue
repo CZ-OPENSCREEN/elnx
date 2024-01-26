@@ -1,35 +1,45 @@
 <template>
-    <div class="flex">
-        <q-select
-            :class="{'reset': reset && initValues.length}"
-            class="tag-input"
-            v-bind="$attrs"
-            multiple :options="options" use-input :input-debounce="0"
-            @filter="filterFn" use-chips label="Tags"
-            @new-value="newVal" option-label="name" option-value="name"
-            options-selected-class="text-accent" :model-value="modelValue"
-            @update:model-value="updateModelValue"
-        >
-            <template #option="scope">
-                <q-item v-bind="scope.itemProps">
-                    <q-item-section>
-                        {{scope.opt.name}}
-                    </q-item-section>
-                    <q-item-section side>{{scope.opt.count}} x</q-item-section>
-                </q-item>
-            </template>
+    <div>
+        <div class="flex">
+            <q-select
+                :class="{'reset': reset && initValues.length}"
+                class="tag-input"
+                v-bind="$attrs"
+                multiple :options="options" use-input :input-debounce="0"
+                @filter="filterFn" use-chips label="Tags"
+                @new-value="newVal" option-label="name" option-value="name"
+                options-selected-class="text-accent" :model-value="modelValue"
+                @update:model-value="updateModelValue"
+            >
+                <template #option="scope">
+                    <q-item v-bind="scope.itemProps">
+                        <q-item-section>
+                            {{scope.opt.name}}
+                        </q-item-section>
+                        <q-item-section side>{{scope.opt.count}} x</q-item-section>
+                    </q-item>
+                </template>
+            
+                <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
+                    <slot :name="slotName" v-bind="scope || {}"/>
+                </template>
         
-            <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
-                <slot :name="slotName" v-bind="scope || {}"/>
+                
+            </q-select>
+        
+            <template v-if="reset && initValues.length">
+                <q-btn size="sm" color="primary" icon="fa fa-undo" @click="resetValues" style="width: 50px">
+                    <q-tooltip>Restore original tags</q-tooltip>
+                </q-btn>
             </template>
-        </q-select>
-        <template v-if="reset && initValues.length">
-            <q-btn stretch size="sm" color="primary" icon="fa fa-undo" @click="resetValues" style="width: 50px">
-                <q-tooltip>Restore original tags</q-tooltip>
-            </q-btn>
-        </template>
+        </div>
+        
+        <div class="fs-08 bg-sx-gray text-sx-dark-black q-px-sm q-py-xs fw-400 full-width">
+            <i class="fas fa-info-circle"></i>
+            Confirm tags by pressing enter
+        </div>
+        <input v-if="name" type="hidden" :name="name" :value="formVal">
     </div>
-    <input v-if="name" type="hidden" :name="name" :value="formVal">
 </template>
 
 <style scoped>

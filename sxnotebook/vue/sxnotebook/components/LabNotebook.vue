@@ -32,26 +32,6 @@
                         </q-chip>
                     </div>
                 </div>
-                
-                <!-- <q-list v-if="tags.length" dense bordered class="q-mt-sm">
-                    <q-item>
-                        <q-item-section avatar>
-                            <q-icon name="fa fa-tag"></q-icon>
-                        </q-item-section>
-                        <q-item-section>Tags</q-item-section>
-                        <q-item-section side>
-                            <q-btn flat dense icon="fa fa-trash" @click="filterTag(null)" :color="tagFilters.size ? 'accent' : 'primary'">
-                                <q-tooltip>Clear</q-tooltip>
-                            </q-btn>
-                        </q-item-section>
-                    </q-item>
-                     <q-separator spaced />
-                    <q-item v-for="t in tags" clickable @click="filterTag(t.name)" :active="tagFilters.has(t.name)" active-class="text-accent">
-                        <q-item-section>{{t.name}}</q-item-section>
-                        <q-item-section side>{{t.count}}x</q-item-section>
-                    </q-item>
-
-                </q-list> -->
 
             </div>
             <div class="grid-md-col-span-4">
@@ -435,8 +415,10 @@
         text-decoration-thickness: 1px;
     }
 
-    #left-wrapper{
-        width: calc(100vw - 40px);
+    @media (max-width: 767px){
+        #left-wrapper{
+            width: calc(100vw - 40px);
+        }
     }
 
 
@@ -459,7 +441,7 @@
 
     @media (min-width: 768px){
         #left-wrapper{
-            width: 350px;
+            min-width: 350px;
         }
     }
 

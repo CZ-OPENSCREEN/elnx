@@ -191,6 +191,7 @@
                 Edit tags for collection {{editColTags.name}}
             </template>
         </tag-edit-dialog>
+        
         <q-dialog v-model="addNewCol" persistent>
             <q-card style="width: 400px;">
                 <q-card-section class="q-dialog__title">

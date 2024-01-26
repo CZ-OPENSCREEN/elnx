@@ -173,10 +173,11 @@
                         v-bind="fields.tags" :onUpdate:modelValue="saveConcept" reset
                         :autocomplete-filter="{record__project: project.id, latest: true, record__deleted__isnull: true}"
                     />
+
                     <q-uploader
                         v-model="files" ref="uploader"
                         outlined flat
-                        class="full-width" label="Drag & drop files here"
+                        class="full-width q-mt-sm" label="Drag & drop files here"
                         style="border: solid #d2d2d2 1px"
                         auto-upload  multiple batch max-files="5"
                         :url="uploadUrl"
