@@ -1,4 +1,6 @@
 from django import forms
+from django.conf import settings
+from django.db import models
 
 from .base import EditViewBase
 from .models import Project, ExternalID, ProjectRole
@@ -31,9 +33,17 @@ class ProjectEdit(EditViewBase):
 
     def init_data(self):
         ret = super().init_data()
+        roles_initial = getattr(settings, "PROJECT_ROLES_DEFAULT", None)
+        roles_initial_val = None
+        if not self.object:
+            if roles_initial and callable(roles_initial):
+                roles_initial_val = roles_initial(self.request)
         ret.update({
             "rolesForm": ScreenxSerializer(
-                self.roles_form(instance=self.object)
+                self.roles_form(
+                    instance=self.object,
+                    initial=roles_initial_val
+                )
             ).get_result(),
             "eidForm": ScreenxSerializer(
                 self.eid_form(instance=self.object)
@@ -43,13 +53,29 @@ class ProjectEdit(EditViewBase):
 
     @property
     def form_initial(self):
+        ret = {}
+        project_defaults = getattr(settings, "PROJECT_DEFAULTS", None)
+        if project_defaults and not self.object:
+            if callable(project_defaults):
+                ret.update(project_defaults(self.request))
+            else:
+                for k, v in project_defaults.items():
+                    try:
+                        f = Project._meta.get_field(k)
+                        if isinstance(f, models.ForeignKey):
+                            ret[k] = f.related_model.objects.get(**v)
+                        else:
+                            ret[k] = v
+                    except KeyError as e:
+                        print(f"Project default error: {e}")
         if self.parent_project:
             pp = self.parent_project
-            return {
+            ret.udpate({
                 "project_parent": pp.pk,
                 "type": pp.type,
-                "financing_model": pp.financing_model
-            }
+                "financing_model": pp.financing_model,
+            })
+        return ret
 
     def get_object(self, pk):
         super().get_object(pk)
