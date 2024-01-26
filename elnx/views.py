@@ -43,6 +43,7 @@ class ElnxLogin(Login):
         ret = super().init_data()
         ret["label"] = "ELNX login (use IMG credentials)"
         ret["defaultRedirect"] = "/"
+        ret["reset"] = False
         return ret
 
 

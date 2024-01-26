@@ -252,12 +252,29 @@ INSTANCE_LABEL = ""
 
 ACCOUNT_ACTIVATION_DAYS = 30
 
+TAGGIT_CASE_INSENSITIVE = True
+TAGGIT_STRIP_UNICODE_WHEN_SLUGIFYING = True
+TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
+
 PEOPLE_BOOKING_FILTER_USERGROUP = True
 ABSENCE_FILTER_USERGROUP = True
 BOOKING_CALENDARS = [
     ('absence:absence', 'Absence'),
     ('people-booking', 'People'),
 ]
+
+PROJECT_DEFAULTS = {
+    "status": {"name": "New"},
+}
+
+
+def proj_roles(req):
+    return [{
+        "user": req.user, "role": "researcher",
+    }]
+
+
+PROJECT_ROLES_DEFAULT = proj_roles
 
 # The URL of the LDAP server(s).
 # List multiple servers for high availability ServerPool connection.
