@@ -71,7 +71,7 @@
                 </template>
             </q-input>
 
-            <div
+            <!-- <div
                 @click.prevent="$emit('selectNode', -1)"
                 class="cursor-pointer flex grid-gap-05 items-center fs-08 fw-600 w-100 bg-sx-black text-sx-white q-ma-xs q-py-sm q-px-sm"
                 style="border-radius: 3px;"
@@ -85,7 +85,13 @@
                     </div>
                     <collection-count v-if="projectSummary" :node="projectSummary" :supervisor="supervisor"></collection-count>
                 </div>
-            </div>
+            </div> -->
+
+            <notebook-collections-project
+                :project-summary="projectSummary" :supervisor="supervisor" :project="project"
+                @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone === null}"
+                @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
+            />
 
             <q-tree
                 id="collections-tree" v-if="nodes"
@@ -156,6 +162,10 @@
         </div>
         
         <template v-else-if="nodes && nodes.length == 0">
+            <notebook-collections-project
+                :project-summary="projectSummary" :supervisor="supervisor" :project="project"
+                
+            />
             <template v-if="contributor">
                 <q-btn
                     label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
@@ -213,17 +223,18 @@
     import TagEditDialog from "@screenx/core/components/TagEditDialog";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import CollectionCount from "./CollectionCount";
+    import NotebookCollectionsProject from "./NotebookCollectionsProject";
 
     export default {
-        props: ["projectUrl", "project", "collectionId", "collectionCount", "supervisor", "contributor"],
+        props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],
         emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary"],
-        components: {TagEditDialog, TagWidget, CollectionCount},
+        components: {TagEditDialog, TagWidget, CollectionCount, NotebookCollectionsProject},
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, collectionCount,
             } = collectionTree(project, collectionId, emit);
             
             const role2icon = {
@@ -355,7 +366,7 @@
                 /*addCollection,*/ collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary,
-                updateProjectSummary,
+                updateProjectSummary, collectionCount,
             }
         }
     }

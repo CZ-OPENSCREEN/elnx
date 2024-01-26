@@ -188,7 +188,7 @@ def search(project, query, contributor=False):  # , collection=None):
     return res_list
 
 
-def get_unsigned(project, collection):
+def get_unsigned(project, collection, current_coll=False):
     fltr = {
         "latest": True,
         "concept": False,
@@ -196,13 +196,23 @@ def get_unsigned(project, collection):
         "signed_time__isnull": True
     }
     if collection:
-        fltr["record__collection"] = collection
+        if current_coll:
+            fltr["record__collection"] = collection
+        else:
+            fltr["record__collection__in"] = [
+                collection.pk, *collection.get_descendants().values_list(
+                    "pk", flat=True
+                )
+            ]
+    else:
+        if current_coll:
+            fltr["record__collection__isnull"] = True
     return models.RecordVersion.objects.filter(**fltr)
 
 
-def sign_records(project, collection, request, recid=None):
+def sign_records(project, collection, request, recid=None, current_coll=False):
     if recid < 0:
-        recs = get_unsigned(project, collection)
+        recs = get_unsigned(project, collection, current_coll)
         count = recs.count()
         if count > 0:
             recs.update(signed_time=timezone.now(), signed_by=request.user)

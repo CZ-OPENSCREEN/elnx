@@ -809,7 +809,7 @@ class ProjectManager(models.Manager):
     def get_queryset(self):
         user = get_current_user()
         res = super().get_queryset()
-        if not user.is_anonymous and not user.has_perm("sxassay.view_all_projects"):
+        if not user.is_anonymous and not user.has_perm("screenx.view_all_projects"):
             utgs = user.usertogroup_set.all()
             user_groups = [utg.usergroup for utg in utgs]
             admin_groups = [utg.usergroup for utg in utgs if utg.admin]
@@ -904,6 +904,8 @@ class Project(Timestamps, ModelTracker):
     )
 
     user_groups = models.ManyToManyField(UserGroup)
+
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, default=None)
 
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
 

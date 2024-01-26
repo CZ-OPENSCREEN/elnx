@@ -8,30 +8,37 @@ from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
 from . import models
 from .utils import COLLECTION_FILEDS
+from .views import project_summary
 
 
 class CollectionsView(View):
 
     @classmethod
     def get_collection_tree(cls, req, **kwargs):
-        all_collections = None
-        try:
-            all_collections = bool(int(req.GET.get("all")))
-        except (ValueError, TypeError):
-            pass
+        # all_collections = None
+        # try:
+        #     all_collections = bool(int(req.GET.get("all")))
+        # except (ValueError, TypeError):
+        #     pass
         proj, collection = dbutils.get_project_collection(kwargs)
-        collections = CollectionSerializer(
-            dbutils.get_collections(proj, collection, all_collections), many=True,
-            allowed=COLLECTION_FILEDS
-        )
-        print(collections.child._has_concept)
-        return JsonResponse({
-            "collections": collections.data,
-            "project": {
-                "summary": collections.child._summary.get(None),
-                "has_concept": collections.child._has_concept[None],
-            }
-        })
+        colls = dbutils.get_collections(proj, collection, True)
+        if len(colls):
+            collections = CollectionSerializer(
+                colls, many=True,
+                allowed=COLLECTION_FILEDS
+            )
+            return JsonResponse({
+                "collections": collections.data,
+                "project": {
+                    "summary": collections.child._summary.get(None),
+                    "has_concept": collections.child._has_concept[None],
+                }
+            })
+        else:
+            return JsonResponse({
+                "collections": [],
+                "project": project_summary(proj.pk),
+            })
 
     @classmethod
     def get_child_collections(cls, req, collection):

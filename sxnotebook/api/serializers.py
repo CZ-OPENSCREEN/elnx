@@ -6,7 +6,7 @@ from django.db.models import Q
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer, TagsMixin
-from screenx import utils
+# from screenx import utils
 
 from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
@@ -149,14 +149,15 @@ def collection_summary(project_id, instance_ids=None):
 def has_concept(project_id, instance_ids=None):
     # 0: new record concept, 1: revision concept
     res = defaultdict(lambda: [False, False])
-    user = get_current_user()
-    q = Q(record__collection__isnull=True)
-    if instance_ids:
-        q |= Q(record__collection__in=instance_ids)
-    for coll_id, rec_c in models.RecordVersion.objects.filter(
-        q, concept=True, user=user, record__project_id=project_id
-    ).values_list("record__collection_id", "record__concept"):
-        res[coll_id][0 if rec_c else 1] = True
+    if project_id:
+        user = get_current_user()
+        q = Q(record__collection__isnull=True)
+        if instance_ids:
+            q |= Q(record__collection__in=instance_ids)
+        for coll_id, rec_c in models.RecordVersion.objects.filter(
+            q, concept=True, user=user, record__project_id=project_id
+        ).values_list("record__collection_id", "record__concept"):
+            res[coll_id][0 if rec_c else 1] = True
     return res
 
 
@@ -183,16 +184,23 @@ class CollectionSerializer(ScreenXSerializer, TagsMixin):
 
     @property
     def single_instance(self):
-        print(self.instance)
-        return self.instance[0] if isinstance(self.instance, list) else self.instance
+        if isinstance(self.instance, list):
+            if len(self.instance):
+                return self.instance[0]
+            return None
+
+        return self.instance
 
     def _prepare_summary(self):
-        if len(self.instance_ids) == 0:
-            return
-        res = collection_summary(
-            self.single_instance.project_id,
-            self.instance_ids
-        )
+        # if len(self.instance_ids) == 0:
+        #     return
+        inst = self.single_instance
+        res = {}
+        if inst:
+            res = collection_summary(
+                self.single_instance.project_id,
+                self.instance_ids
+            )
         self._summary = res
 
         # c2count = {}
@@ -203,7 +211,10 @@ class CollectionSerializer(ScreenXSerializer, TagsMixin):
         return self._summary.get(obj.pk) or None
 
     def _prepare_has_concept(self):
-        self._has_concept = has_concept(self.single_instance.project_id, self.instance_ids)
+        project_id = None
+        if self.single_instance:
+            project_id = self.single_instance.project_id
+        self._has_concept = has_concept(project_id, self.instance_ids)
 
     def get_has_concept(self, obj):
         return self._has_concept[obj.pk]

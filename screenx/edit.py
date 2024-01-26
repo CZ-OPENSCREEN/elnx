@@ -78,6 +78,8 @@ class ProjectEdit(EditViewBase):
         return res
 
     def form_valid(self, form):
+        if not form.instance.pk and not form.instance.created_by:
+            form.instance.created_by = self.request.user
         obj = form.save()
         for f in self.request.FILES.getlist("attachments"):
             Attachment.add_attachment(obj, f)

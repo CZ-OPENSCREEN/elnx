@@ -42,6 +42,10 @@ export default function(project, collectionId, emit){
 
     }
 
+    const collectionCount = computed(function(){
+        return Object.keys(collectionMap).length;
+    });
+
     async function initCollections(activeColl=null){
         const tree = [];
         if(activeColl === null){
@@ -49,6 +53,7 @@ export default function(project, collectionId, emit){
         }
         const res = await getCollections(activeColl);
         const collections = res.collections;
+        // collectionCount.value = collections.length;
         projectSummary.value = res.project;
         emit("update:projectSummary", projectSummary.value);
 
@@ -358,6 +363,9 @@ export default function(project, collectionId, emit){
                 // collection.value = null;
                 // window.location = await urls("notebook:project", [project.value.id])
             }
+            for(const di of rd.deleted){
+                delete collectionMap[di];
+            }
             initCollections();
 
             Notify.create({
@@ -378,7 +386,7 @@ export default function(project, collectionId, emit){
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
         renameColection, deleteCollection, initCollections, projectSummary,
-        addNewCol, newColName, newColTags, newColConfirm, addCollection
+        addNewCol, newColName, newColTags, newColConfirm, addCollection, collectionCount,
     }
 
 }

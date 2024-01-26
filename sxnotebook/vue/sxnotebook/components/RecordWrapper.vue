@@ -153,7 +153,10 @@
                     >
                         <q-carousel-slide v-for="ver in versions" :key="ver.pk" :name="ver.id">
                             <q-inner-loading :showing="oldVersion === null"></q-inner-loading>
-                            <record-wrapper v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project" />
+                            <record-wrapper
+                                v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project"
+                                :collection-map="collectionMap" :collection="collection"
+                            />
                         </q-carousel-slide>
                     </q-carousel>
                 </q-card-section>

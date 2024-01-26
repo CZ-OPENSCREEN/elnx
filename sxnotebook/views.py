@@ -20,6 +20,7 @@ from screenx.models import Project  # , ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
+# from django.urls import reverse
 
 # from screenx import utils
 from screenx.utils_projects import TABLE_FIELDS as TF
@@ -34,7 +35,13 @@ from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
 
+# class NotebookEdit(ProjectBrowse.edit_class):
+#     def success_url(self, obj):
+#         return reverse("notebook:project", args=(obj.pk,))
+
+
 class NotebookBrowse(ProjectBrowse):
+    # edit_class = NotebookEdit
     serializer = ProjectSerializer
     view_title = "Project notebooks"
     browse_include = ["roles", "tags", "financing_model", "status"]
@@ -45,7 +52,7 @@ class NotebookBrowse(ProjectBrowse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags"
+        "notebook", "tags", "created_by"
     ]
     add_redirect = True
     table = True
@@ -59,7 +66,7 @@ class NotebookBrowse(ProjectBrowse):
 
 def project_summary(project_id):
     return {
-        "summary": collection_summary(project_id)[None],
+        "summary": collection_summary(project_id).get(None),
         "has_concept": has_concept(project_id)[None],
     }
 
@@ -485,20 +492,23 @@ class NotebookView(ScreenxView):
         except models.RecordFile.DoesNotExist:
             return HttpResponseNotFound()
         content_type = obj.type
-        if type:
-            if type == "json":
-                content_type = "application/json"
-                f = open(f"{obj.file.path}_json", "r")
+        try:
+            if type:
+                if type == "json":
+                    content_type = "application/json"
+                    f = open(f"{obj.file.path}_json", "r")
+                else:
+                    content_type = "image/png"
+                    f = open(f"{obj.file.path}_tn_{type}", "rb")
+                # if obj.type == "image/svg+xml":
             else:
-                content_type = "image/png"
-                f = open(f"{obj.file.path}_tn_{type}", "rb")
-            # if obj.type == "image/svg+xml":
-        else:
-            f = obj.file
-        resp = HttpResponse(f.read())
-        resp["Content-Type"] = content_type
-        resp["Content-Disposition"] = f"inline; filename={obj.name}"
-        return resp
+                f = obj.file
+            resp = HttpResponse(f.read())
+            resp["Content-Type"] = content_type
+            resp["Content-Disposition"] = f"inline; filename={obj.name}"
+            return resp
+        except FileNotFoundError:
+            return HttpResponseNotFound()
 
     @classmethod
     def sign(cls, req):
@@ -506,20 +516,23 @@ class NotebookView(ScreenxView):
         if req.method not in allowed_methods:
             return HttpResponseNotAllowed(["POST", "GET"])
         user = req.user
-        proj, coll = dbutils.get_project_collection(
-            req.GET if req.method == "GET" else req.POST
-        )
+        data = req.GET if req.method == "GET" else req.POST
+        proj, coll = dbutils.get_project_collection(data)
+        try:
+            current_coll = bool(int(data.get("currentCollection", "0")))
+        except Exception:
+            current_coll = False
         cls.perm_check(user, proj, "supervisor")
         if req.method == "GET":
             cls.perm_check(user, proj)
             return JsonResponse({
-                "count": dbutils.get_unsigned(proj, coll).count(),
+                "count": dbutils.get_unsigned(proj, coll, current_coll).count(),
             })
         elif req.method == "POST":
             cls.perm_check(user, proj)
             try:
                 recid = int(req.POST.get("record"))
-                obj, count = dbutils.sign_records(proj, coll, req, recid)
+                obj, count = dbutils.sign_records(proj, coll, req, recid, current_coll)
                 return JsonResponse({
                     "status": True,
                     # "reload": res is True,

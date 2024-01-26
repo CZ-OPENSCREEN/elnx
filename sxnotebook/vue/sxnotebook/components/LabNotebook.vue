@@ -3,9 +3,10 @@
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             
             <div id="left-wrapper">
+                <!-- :collectionCount="collectionCount" -->
                 <notebook-collections
                     :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
-                    :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
+                    ref="collections" @selectNode="handleSelectNode"
                     :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
                     @update:collection="setCollection" @update:project-summary="projectSummary=$event"
                 />
@@ -137,7 +138,7 @@
                                     </q-btn>
 
                                     <q-btn-dropdown
-                                        @click="checkConcept()" split :disable-dropdown="newRecConcept"
+                                        @click="checkConcept()" split
                                         color="sx-dark-green" class="fw-600" v-if="contributor"
                                     >  
                                         <q-list class="fw-600 fs-08">
@@ -163,12 +164,13 @@
                                                 Add collection
                                             </q-item>
 
-                                            <q-item class="flex items-center grid-gap-05 relative-position" clickable>
+                                            <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
                                                 <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
                                                 Import .mht file
                                                 <input
                                                     type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
                                                     class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
+                                                    v-if="!newRecConcept"
                                                 >
                                             </q-item>
                         

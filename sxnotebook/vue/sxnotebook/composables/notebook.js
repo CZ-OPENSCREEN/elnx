@@ -133,6 +133,7 @@ export default function(
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
         fd.set("project", project.value.id);
         fd.set("record", rec === true ? -1 : rec.id);
+        fd.set("currentCollection", currentCollectionRecord.value ? "1" : "0");
         if(collection.value){
             fd.set("collection", collection.value.id);
         }
@@ -168,6 +169,7 @@ export default function(
                 params: {
                     project: project.value.id,
                     collection: collection.value?.id,
+                    currentCollection: currentCollectionRecord.value ? "1" : "0",
                 }
             })).data;
             if(res.count > 0){

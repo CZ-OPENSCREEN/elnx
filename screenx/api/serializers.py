@@ -15,6 +15,10 @@ from screenx import utils
 class UserSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.User
+        exclude = [
+            "password", "date_joined", "is_active", "is_staff", "is_superuser", "last_login",
+            "ldap", "twofa", "twofa_method"
+        ]
 
     fullname = serializers.CharField(read_only=True)
 
@@ -217,6 +221,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     collections = serializers.SerializerMethodField()
     notebook = serializers.SerializerMethodField()
     user_groups = serializers.SerializerMethodField()
+    created_by = UserSerializer()
 
     experiments_summary = serializers.SerializerMethodField()
 

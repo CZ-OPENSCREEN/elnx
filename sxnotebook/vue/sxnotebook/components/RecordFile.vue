@@ -14,7 +14,7 @@
             </template>
             
             
-            <a :href="tnUrl" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
+            <a :href="tnUrl" target="_blank" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
                 <q-tooltip>{{ name }}</q-tooltip>
                 <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
                 <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
@@ -27,7 +27,10 @@
                 <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url" class="q-px-sm" size="sm">
                     <q-tooltip>Download file</q-tooltip>
                 </q-btn>
-                <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm">
+                <q-btn
+                    v-if="ftype == 'img' || ftype == 'pdf' || ftype == 'video'"
+                    color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm"
+                >
                     <q-tooltip>Full screen</q-tooltip>
                 </q-btn>
                 <q-btn v-if="isExcel" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
@@ -38,6 +41,12 @@
                 <dialog-header>View file {{name}}</dialog-header>
                 <q-card-section v-if="isExcel" >
                     <excel-view :fileId="id"></excel-view>
+                </q-card-section>
+                <q-card-section v-if="isVideo" class="flex justify-center">
+                    <video controls autoplay width="640">
+                        <source :src="url" :type="type" @error="videoError">
+                        Your browser does not support the video tag.
+                    </video>
                 </q-card-section>
                 <q-card-section class="wrapper-card-section" v-else>
                     <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
@@ -116,6 +125,7 @@
 
 <script>
     import {ref, toRefs, computed, watch} from "vue";
+    import {Notify} from "quasar";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ExcelView from "./ExcelView";
 
@@ -153,14 +163,23 @@
                 "application/pdf": "fa-file-pdf"
             };
 
-            const icon = type2icon[type.value] || "fa-file";
+            let icon = type2icon[type.value] || "fa-file";
             const ftype = ref("other");
+            const mt = type.value.split("/")[0];
             if(type.value == "application/pdf"){
                 ftype.value = "pdf";
             }
-            else if(type.value.split("/")[0] == "image"){
-                ftype.value = "img"
+            else if(mt == "image"){
+                ftype.value = "img";
             }
+            else if(mt == "video"){
+                ftype.value = "video"
+                icon = "fa-video";
+            }
+
+            const isVideo = computed(function(){
+                return mt == "video";
+            });
 
             const imgw = ref(true);
             const style = computed(function(){
@@ -249,15 +268,17 @@
                 }
             }, {immediate: true});
 
-            // onMounted(async function(){
-
-
-
-            // });
+            function videoError(){
+                Notify.create({
+                    message: "This video format is not supported by your borowser",
+                    type: "negative",
+                });
+                fs.value = false;
+            }
 
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
-                wrapperRef, imgRef, imgClick,
+                wrapperRef, imgRef, imgClick, isVideo, videoError
             }
         }
     }

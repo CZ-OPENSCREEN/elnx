@@ -42,12 +42,10 @@
                         <template v-for="f in projectFields">
                             <div class="sx-row" v-if="object[f[1]]">
                                 <div class="sx-label">{{ f[0] }}</div>
-                                <div class="sx-value">{{object[f[1]]?.name}}</div>
+                                <div class="sx-value">{{object[f[1]]?.name || object[f[1]]?._label}}</div>
                             </div>
                         </template>
                 
-                
-                        
                         <div class="sx-row" v-if="object.funds.length">
                             <div class="sx-label">Funds</div>
                             <div class="sx-value">
@@ -305,7 +303,9 @@ export default {
         const {object, cfg} = toRefs(props);
         const experiments = ref(null);
         const stages = ["assay development", "primary assay", "secondary assay", "confirmatory assay", "counter screening assay", "other"];
-        const projectFields = [['Type', 'type'], ['Status', 'status'], ['Financing model', 'financing_model']];
+        const projectFields = [
+            ['Type', 'type'], ['Status', 'status'], ['Financing model', 'financing_model'], ["Created by", "created_by"],
+        ];
 
         axios.get(cfg.value.urls.getObjects, {
             params: {

@@ -33,7 +33,7 @@ class ProjectBrowse(Browse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags"
+        "notebook", "tags", "created_by"
     ]
     add_redirect = True
     table = True
