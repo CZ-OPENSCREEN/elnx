@@ -153,7 +153,8 @@
             <img height="24" style="filter: brightness(0) invert(1);" src="./assets/img/img-logo.png" id=""/>
         </a>
         <a href="https://openscreen.cz" target="_blank">
-            <img height="32" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
+            <img height="32" v-show="$q.screen.gt.sm" src="./assets/img/CZ-OPENSCREEN-logo-white.svg" id=""/>
+            <img height="32" v-show="$q.screen.lt.sm" src="./assets/img/CZ-OPENSCREEN-logo-short-white.svg" id=""/>
         </a>
         <div><i class="far fa-copyright q-mr-xs"></i>{{ startYear}} - {{ currentYear }} ELNX</div>
         <!-- <a href="https://elnx-docs.chembio.cz" class="text-white">
