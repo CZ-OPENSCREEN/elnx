@@ -1,24 +1,25 @@
-from django.contrib.auth import get_user_model, logout, models as auth_models
-from django.http import HttpResponseRedirect, JsonResponse
-from django.db.models import Q
-from django.utils.functional import cached_property
+from django.contrib.auth import get_user_model, logout  # , models as auth_models
+from django.http import HttpResponseRedirect  # , JsonResponse
+# from django.db.models import Q
+# from django.utils.functional import cached_property
 # from django import forms
 
 from django_python3_ldap import ldap
 
-from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
-from screenx.base import ScreenxView
+# from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
+# from screenx.base import ScreenxView
+from django.urls import reverse
 # from screenx.base import ScreenxView
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm  # , ObjectInlineFormSet
 # from screenx.forms_edit import ProjectRoleForm
 # from screenx.models import Project, ProjectRole
 from screenx.edit import ProjectEdit
-from sxbooking.models import BOOKING_TYPES
+# from sxbooking.models import BOOKING_TYPES
 from sxnotebook.views import NotebookBrowse
 
-from .forms import DeviceBookingForm, get_permissions
-from .models import DeviceBooking, Device
+# from .forms import DeviceBookingForm, get_permissions
+# from .models import DeviceBooking, Device
 
 User = get_user_model()
 
@@ -177,6 +178,9 @@ class ElnxProjectEdit(ProjectEdit):
             rf.choices
         )
         super().__init__(*args, **kwargs)
+
+    def success_url(self, obj):
+        return reverse("notebook:project", args=(obj.pk,))
 
 
 class ElnxProjectBrowse(NotebookBrowse):
