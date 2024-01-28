@@ -386,7 +386,7 @@ def sanitize_html(req, html):
                 img_upload.append((io.BytesIO(base64.b64decode(data)), img))
             continue
         psrc = urlparse(src)
-        if psrc.netloc == req.get_host():  # local url
+        if src.startswith("/") or psrc.netloc == req.get_host():  # local url
             rslr = resolve(psrc.path)
 
             # already uploaded image or thumbnail, let it be

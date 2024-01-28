@@ -43,6 +43,16 @@ export default function(
         uploadUrl.value = u;
     });
 
+    function mergeFiles(files){
+        const cfiles = new Set();
+        for(const f of recFiles.value){
+            cfiles.add(f.id);
+        }
+        recFiles.value.push(
+            ...files.filter(f=>!cfiles.has(f.id))
+        );
+    }
+
     async function uploadFiles(files){
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", csrf);
@@ -53,7 +63,8 @@ export default function(
             uploadUrl.value,
             fd
         )).data.files;
-        recFiles.value.push(...res);
+        // recFiles.value.push(...res);
+        mergeFiles(res);
         saveConceptNow();
         return res;
     }
@@ -132,7 +143,8 @@ export default function(
                 await urls(`notebook:${name}`, params), fd
             )).data;
         }
-        recFiles.value.push(...(res.extra_files || []));
+        // recFiles.value.push(...(res.extra_files || []));
+        mergeFiles(res.extra_files || []);
         if(concept){
             emit("concept", true, revision.value || false, res.collection || null, res.project || null);
             return res;
@@ -189,7 +201,8 @@ export default function(
 
     function filesUploaded({xhr}){
         const data = JSON.parse(xhr.response);
-        recFiles.value.push(...data.files);
+        // recFiles.value.push(...data.files);
+        mergeFiles(data.files);
         uploader.value.removeUploadedFiles();
         saveConceptNow();
     }
@@ -404,6 +417,7 @@ export default function(
     async function insertSanitizedHTML(phtml){
         const {html, files} = await sanitizeHTML(phtml);
         recFiles.value.push(...(files || []));
+        mergeFiles(files || []);
         editor.value.runCmd("insertHTML", html);
     }
 
