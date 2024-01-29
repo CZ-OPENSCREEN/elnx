@@ -96,3 +96,8 @@ class ProjectBrowse(Browse):
                 "active": False,
             })
         return pre
+
+    def browse_cfg(self):
+        ret = super().browse_cfg()
+        ret["subprojects"] = True
+        return ret

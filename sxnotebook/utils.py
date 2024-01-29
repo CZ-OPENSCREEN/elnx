@@ -36,6 +36,9 @@ COLLECTION_FILEDS = [
 RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags"]
 
 
+unsupported_img = {"tiff"}
+
+
 def create_thumbnails(file, json_data):
     ftype, fsubtype = file.type.split("/")
     f = file.file
@@ -57,14 +60,19 @@ def create_thumbnails(file, json_data):
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
                 if img.width > w:
-                    tn_img = img.resize(
-                        (
-                            w,
-                            int(img.height * (w / img.width))
-                        ),
-                        Image.LANCZOS
-                    )
-                    tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
+                    try:
+                        tn_img = img.resize(
+                            (
+                                w,
+                                int(img.height * (w / img.width))
+                            ),
+                            Image.LANCZOS
+                        )
+                        tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
+                    except Exception:
+                        pass
+            if fsubtype in unsupported_img:
+                img.save(f"{f.path}_tn_full", "PNG", optimize=True)
     if json_data:
         with open(f"{f.path}_json", "w") as w:
             w.write(json_data)

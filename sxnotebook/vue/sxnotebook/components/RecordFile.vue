@@ -49,7 +49,7 @@
                     </video>
                 </q-card-section>
                 <q-card-section class="wrapper-card-section" v-else>
-                    <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
+                    <record-file :name="name" :type="type" :url="url" full-size no-opts :thumbnails="thumbnails"></record-file>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -219,7 +219,8 @@
                         return res;
                     }
                 }
-                return url.value;
+                // console.log(thumbnails.value);
+                return thumbnails.value.full;
             });
 
             const fs = ref(fullscreenOnly.value);

@@ -366,7 +366,7 @@ export default function(
     }
 
     function insertImage(file, thumbnail=true){
-        const src = thumbnail ? file.thumbnails.large : file.url;
+        const src = thumbnail ? file.thumbnails.large : file.thumbnails.full;
         editor.value.runCmd(
             "insertHTML",
             `<img

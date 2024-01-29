@@ -106,6 +106,14 @@ class RecordFile(ScreenxModel):
                 return self.url
 
     @property
+    def url_thumbnail_full(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_full"):
+                return reverse("notebook:get-thumbnail", args=[self.id, "full"])
+            else:
+                return self.url
+
+    @property
     def json_data(self):
         if os.path.exists(f"{self.file.path}_json"):
             return reverse("notebook:get-json-data", args=[self.id])

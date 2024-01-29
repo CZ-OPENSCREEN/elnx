@@ -236,4 +236,5 @@ class RecordFileSerializer(ScreenXSerializer):
             return {
                 "small": sm or lg,
                 "large": lg or sm,
+                "full": obj.url_thumbnail_full
             }

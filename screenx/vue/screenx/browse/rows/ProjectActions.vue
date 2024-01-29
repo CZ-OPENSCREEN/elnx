@@ -15,21 +15,23 @@
         props: ["object", "cfg", "type"],
         setup(props){
             const {object, cfg} = toRefs(props);
-            return {
-                extraActions: [
-                    {
-                        name: "subproject",
-                        label: "Add subproject",
-                        icon: "fa fa-plus-square",
-                        cfg: {
-                            type: "a",
-                            href: `${cfg.value.urls.add}?parent_project=${object.value.pk}`
-                        },
-                        filter(){
-                            return cfg.value.permissions.add;
-                        }
+            const extraActions = [];
+            if(cfg.value.subprojects){
+                extraActions.push({
+                    name: "subproject",
+                    label: "Add subproject",
+                    icon: "fa fa-plus-square",
+                    cfg: {
+                        type: "a",
+                        href: `${cfg.value.urls.add}?parent_project=${object.value.pk}`
+                    },
+                    filter(){
+                        return cfg.value.permissions.add;
                     }
-                ]
+                })
+            }
+            return {
+                extraActions
             }
         }
     }
