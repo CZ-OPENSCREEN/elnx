@@ -188,3 +188,8 @@ class ElnxProjectBrowse(NotebookBrowse):
 
     edit_class = ElnxProjectEdit
     batch_edit_enabled = False
+
+    def browse_cfg(self):
+        ret = super().browse_cfg()
+        ret["subprojects"] = False
+        return ret
