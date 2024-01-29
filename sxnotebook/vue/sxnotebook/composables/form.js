@@ -418,7 +418,10 @@ export default function(
         const {html, files} = await sanitizeHTML(phtml);
         recFiles.value.push(...(files || []));
         mergeFiles(files || []);
-        editor.value.runCmd("insertHTML", html);
+        // editor.value.runCmd("mceInsertContent", html);
+        editor.value.runCmd(
+            "mceInsertClipboardContent", {html}
+        );
     }
 
     function dropCapture(evt){

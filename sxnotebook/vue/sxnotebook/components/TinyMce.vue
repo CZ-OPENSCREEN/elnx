@@ -35,6 +35,8 @@
     import 'tinymce/plugins/lists';
     import 'tinymce/plugins/link';
     import 'tinymce/plugins/autolink';
+    import '../tinymce-powerpaste-plugin';
+    import '../tinymce-wordimport-plugin';
     import {ref, watch, onBeforeUnmount, toRefs} from "vue";
     import {debounce} from "quasar";
 
@@ -49,7 +51,7 @@
             const w = watch(tiny, async function(val){
                 const inst = await tinymce.init({
                     target: val,
-                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink'],
+                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink', 'powerpaste'],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen',
                     base_url: "/static/sxnotebook/tinymce/css",

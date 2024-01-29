@@ -367,8 +367,8 @@ class ImportMHTML(object):
 
 def sanitize_html(req, html):
     soup = BeautifulSoup(html, features="html.parser")
-    if soup.body:
-        soup = soup.body
+    # if soup.body:
+    #     soup = soup.body
 
     img_upload = []
     # for style in soup.find_all("style"):

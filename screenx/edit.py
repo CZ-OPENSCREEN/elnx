@@ -70,7 +70,7 @@ class ProjectEdit(EditViewBase):
                         print(f"Project default error: {e}")
         if self.parent_project:
             pp = self.parent_project
-            ret.udpate({
+            ret.update({
                 "project_parent": pp.pk,
                 "type": pp.type,
                 "financing_model": pp.financing_model,
