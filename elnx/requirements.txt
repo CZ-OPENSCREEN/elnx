@@ -6,7 +6,6 @@ django-webpack-loader===1.1.0
 django-taggit
 django-mptt
 django-auth-ldap
-python-ldap
 pillow
 pyotp
 six
@@ -15,7 +14,6 @@ charset-normalizer
 bitarray
 python-magic
 django_registration
-django_python3_ldap
 diff_match_patch
 cairosvg
 openpyxl
