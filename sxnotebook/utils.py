@@ -8,6 +8,7 @@ import quopri
 import base64
 import html2text
 import csv
+import os
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -48,9 +49,12 @@ def create_thumbnails(file, json_data):
             f.seek(0)
             bs = f.read()
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                fpath = f"{f.path}_{n}"
+                if os.path.exists(fpath):
+                    continue
                 tn = cairosvg.svg2png(bytestring=bs, output_width=w)
                 img = Image.open(io.BytesIO(tn))
-                img.save(f"{f.path}_{n}", "PNG", optimize=True)
+                img.save(fpath, "PNG", optimize=True)
                 # with open(f"{f.path}_{n}", "wb") as w:
                 #     w.write(tn)
         else:
@@ -60,6 +64,9 @@ def create_thumbnails(file, json_data):
             img = ImageOps.exif_transpose(img)
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                fpath = f"{f.path}_{n}"
+                if os.path.exists(fpath):
+                    continue
                 if img.width > w:
                     try:
                         tn_img = img.resize(
@@ -69,11 +76,14 @@ def create_thumbnails(file, json_data):
                             ),
                             Image.LANCZOS
                         )
-                        tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
-                    except Exception:
+                        tn_img.save(fpath, "PNG", optimize=True)
+                    except Exception as e:
+                        print(e)
                         pass
             if fsubtype in unsupported_img:
-                img.save(f"{f.path}_tn_full", "PNG", optimize=True)
+                fpath = f"{f.path}_tn_full"
+                if not os.path.exists(fpath):
+                    img.save(fpath, "PNG", optimize=True)
     if json_data:
         with open(f"{f.path}_json", "w") as w:
             w.write(json_data)

@@ -74,6 +74,8 @@
                 @paste="handlePaste"
                 @tex="openTex"
                 @dblclick="handleDblClick"
+                @sanitize-content="sanitizeContent"
+                @insert-image="insertImageDialog"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady"

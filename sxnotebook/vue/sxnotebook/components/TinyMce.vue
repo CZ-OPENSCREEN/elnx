@@ -35,25 +35,46 @@
     import 'tinymce/plugins/lists';
     import 'tinymce/plugins/link';
     import 'tinymce/plugins/autolink';
-    import '../tinymce-powerpaste-plugin';
-    import '../tinymce-wordimport-plugin';
+    // import '../tinymce-powerpaste-plugin';
+    // import '../tinymce-wordimport-plugin';
     import {ref, watch, onBeforeUnmount, toRefs} from "vue";
     import {debounce} from "quasar";
 
     export default {
         props: ["name", "modelValue"],
-        emits: ["update:modelValue", "tex", "ready"],
+        emits: ["update:modelValue", "tex", "ready", "sanitizeContent", "insertImage"],
         setup(props, {attrs, emit}){
             const tiny = ref(null);
             const {modelValue} = toRefs(props);
             const modelValueInit = modelValue.value;
             let editor;
             const w = watch(tiny, async function(val){
+
+                var global = tinymce.util.Tools.resolve('tinymce.PluginManager');
+                global.add('insertImage', editor => {
+                    //  editor.ui.registry.addMenuItem('quaa', {
+                    //     icon: 'image',
+                    //     text: 'Insert image...',
+                    //     onAction(){
+                    //         console.log("yo");
+                    //     }
+                    // });
+                    editor.ui.registry.addButton('insertImage', {
+                        icon: 'image',
+                        tooltip: 'Insert image',
+                        onAction(){
+                            emit("insertImage")
+                        }
+                    });
+                    return {};
+                });
+
                 const inst = await tinymce.init({
                     target: val,
-                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink', 'powerpaste'],
+                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink', 'insertImage', // 'powerpaste'
+                    ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
-                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen',
+                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen insertImage',
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
@@ -88,6 +109,24 @@
                                 }
                                 emit("tex", tex);
                             }
+                        });
+
+                        let codeEdit = false;
+                        editor.on("ExecCommand", function({command}){
+                            if(command == "mceCodeEditor"){
+                                codeEdit = true;
+                            }
+                        });
+
+                        editor.on("BeforeSetContent", function(api){
+                            if(codeEdit){
+                                api.preventDefault();
+                                emit("sanitizeContent", api.content);
+                            }
+                        });
+
+                        editor.on("CloseWindow", function(api){
+                            codeEdit = false;
                         });
 
 
