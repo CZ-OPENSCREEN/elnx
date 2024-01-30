@@ -160,7 +160,8 @@
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
                 "text/csv": "fa-file-csv",
-                "application/pdf": "fa-file-pdf"
+                "application/pdf": "fa-file-pdf",
+                "text/html": "fa-file-code",
             };
 
             let icon = type2icon[type.value] || "fa-file";
@@ -220,7 +221,7 @@
                     }
                 }
                 // console.log(thumbnails.value);
-                return thumbnails.value.full;
+                return thumbnails.value?.full || url.value;
             });
 
             const fs = ref(fullscreenOnly.value);
