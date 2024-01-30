@@ -414,11 +414,11 @@ export default function(
         return res;
     }
 
-    async function insertSanitizedHTML(phtml){
+    async function insertSanitizedHTML(phtml, clear=false){
         const {html, files} = await sanitizeHTML(phtml);
         recFiles.value.push(...(files || []));
         mergeFiles(files || []);
-        editor.value.runCmd("mceInsertContent", html);
+        editor.value.runCmd(clear ? "mceSetContent" : "mceInsertContent", html);
         // editor.value.runCmd(
         //     "mceInsertClipboardContent", {html}
         // );
@@ -516,11 +516,16 @@ export default function(
         // return false;
     }
 
+    function sanitizeContent(content){
+        insertSanitizedHTML(content, true);
+    }
+
     return {
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
+        sanitizeContent,
     }
 }

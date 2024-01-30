@@ -75,6 +75,19 @@ export default function(recFiles, editor, rf){
         imgMenu.value = null;
         texEdit.value = false;
     }
+
+    function insertImageDialog(){
+        if(imgFiles.value.length == 0){
+            Notify.create({
+                message: "No images uploaded",
+                type:"info",
+            });
+        }
+        else{
+            fileInsertDialog.value = true;
+
+        }
+    }
     
     const editorDefinitions = {
         // 'fullscreen': {icon: "fa fa-expand"},
@@ -203,6 +216,6 @@ export default function(recFiles, editor, rf){
     return  {
         imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex, handleDblClick,
         imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue, insertHtml,
-        closeTex, openTex
+        closeTex, openTex, insertImageDialog
     }
 }

@@ -52,7 +52,7 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
         }
         else{
             const imgData = (await axios.get(
-                rf.url,
+                rf.thumbnails?.full || rf.url,
                 {
                     responseType: 'arraybuffer'
                 }
