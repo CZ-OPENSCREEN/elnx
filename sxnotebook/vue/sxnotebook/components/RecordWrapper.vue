@@ -1,6 +1,8 @@
 <template>
     <div class="relative-position q-px-md notebook-entry-right q-py-md q-mb-md">
-        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm">
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm q-pb-sm"
+            style="border-bottom: dashed #d2d2d2 1px"
+        >
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}" @dragend="$emit('dragend')">
@@ -108,10 +110,9 @@
             </div>
         </div>
         
-        <div class="fw-600 fs-12 q-pt-md q-mt-sm flex justify-between q-px-sm"
+        <div class="fw-600 fs-12 q-pt-sm q-mt-sm flex justify-between q-px-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
-            style="border-top: dashed #d2d2d2 1px"
         >
             <span v-if="recMove">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
