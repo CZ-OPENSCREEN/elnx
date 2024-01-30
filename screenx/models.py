@@ -72,6 +72,8 @@ class ScreenxModel(models.Model):
     component = "DefaultForeignKey"
     editable_fields = []
 
+    autocomplete_fields = None
+
     @classmethod
     def fields(cls, include=[], exclude=[]):
         labels = {}
@@ -209,6 +211,8 @@ class UserToGroup(ScreenxModel):
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
+
+    autocomplete_fields = ["first_name", "last_name", "username"]
 
     objects = UserManager()
 
@@ -905,7 +909,10 @@ class Project(Timestamps, ModelTracker):
 
     user_groups = models.ManyToManyField(UserGroup)
 
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, default=None)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, default=None,
+        verbose_name="Created by"
+    )
 
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
 

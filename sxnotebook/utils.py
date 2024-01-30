@@ -10,11 +10,12 @@ import html2text
 import csv
 
 from bs4 import BeautifulSoup
+from bs4.element import Tag
 # import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 
 # import io
-# from collections import defaultdict
+from collections import defaultdict
 
 from xlsx2html.core import (
     render_table, get_cell_id, get_styles_from_cell, images_to_data
@@ -411,6 +412,79 @@ def tex2svg(formula, fontsize=14, dpi=300):
     output.seek(0)
     return output.read()
 
+
+class Html2Fragment(object):
+
+    def __init__(self, soup):
+        self.soup = soup
+
+    def prop_filter(self, prop, val):
+        if prop.startswith("mso-"):
+            return False
+        return True
+
+    def get_properties(self, content):
+        for p, v in re.findall(r"([a-zA-Z-]+)\s*:\s*([ \.#a-zA-Z0-9-\(\)]+)\s*;", content):
+            if self.prop_filter(p, v):
+                yield p, v
+
+    def get_selectors(self, content):
+        res = defaultdict(lambda: defaultdict(defaultdict))
+        for sel, props in re.findall(r"([^{}\s;]+)\s*({.*?})", content, re.S):
+            tp = None
+            if sel.startswith("."):
+                tp = "class"
+                sel = sel[1:]
+            elif re.match("[a-zA-Z]", sel[0]):
+                tp = "element"
+            else:
+                continue
+            # print(sel)
+            for p, v in self.get_properties(props):
+                # print("\t", p, v)
+                res[tp][sel][p] = v
+        return res
+
+    def iter_element(self, el):
+        for e in el.children:
+            if isinstance(e, Tag):
+                estyles = e.get("style")
+                if estyles:
+                    if not estyles.endswith(";"):
+                        estyles = f"{estyles};"
+                    estyles = self.get_properties(estyles)
+
+                else:
+                    estyles = {}
+                styles = {
+                    **self.css["element"][e.name]
+                }
+                for cl in e.get("class") or []:
+                    # print(e.name, cl, self.css["class"][cl])
+                    styles.update(self.css["class"][cl])
+                styles.update(estyles)
+                if styles:
+                    inline_styles = "".join([
+                        f"{k}:{v};" for k, v in styles.items()
+                    ])
+                    # print(e.name, inline_styles)
+                    e.attrs["style"] = inline_styles
+                    # print(e.name, inline_styles)
+                # print(e.name, e.get("class"), estyles)
+                self.iter_element(e)
+
+    def get_fragment(self):
+        # with open("clipboard.html", "r") as html:
+        #     soup = BeautifulSoup(html.read(), "html.parser")
+        scs = []
+        for style in self.soup.find_all("style"):
+            scs.extend(style.contents)
+        # style = self.soup.find("style")
+        sc = "".join(scs)
+        self.css = self.get_selectors(sc)
+        self.iter_element(self.soup)
+        return self.soup.body
+        return "".join([str(c) for c in self.soup.body.contents])
 
 
 #  FAILED attempt to render charts

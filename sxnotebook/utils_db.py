@@ -24,7 +24,7 @@ from django.urls import reverse, resolve
 from screenx.models import UserToGroup
 
 from . import models
-from .utils import create_thumbnails, MHTMLParser
+from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 
 
 def get_project_collection(kwargs):
@@ -367,8 +367,9 @@ class ImportMHTML(object):
 
 def sanitize_html(req, html):
     soup = BeautifulSoup(html, features="html.parser")
-    # if soup.body:
-    #     soup = soup.body
+    if soup.body:
+        htf = Html2Fragment(soup)
+        soup = htf.get_fragment()
 
     img_upload = []
     # for style in soup.find_all("style"):
@@ -411,6 +412,7 @@ def sanitize_html(req, html):
         img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
         res_files.append(sf)
 
+    # print(soup)
     return {
         # "html": "<p>Hello world</p>",
         "html": str(soup),
