@@ -172,7 +172,7 @@
                                 
                                 <q-btn icon="fa fa-bars" color="sx-light-black">
                                     <q-tooltip>Records menu</q-tooltip>
-                                    <q-menu id="records-menu" class="fw-500 fs-08">
+                                    <q-menu id="records-menu" class="fw-500 fs-08" auto-close>
                                         <q-list>
                                             <q-item clickable @click="revSort" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
@@ -541,6 +541,7 @@
                 notebookUrl.value = nurl;
             });
 
+            let notebookRight = null;
             const recIds = ref([]);
             const {page, pages, onPage, objectsPage, sort} = pagination(recIds);
             const order = ref(false);
@@ -549,6 +550,7 @@
                 sort(null, order.value);
             }
             onPage.value = 15;
+
 
             function getCollectionParents(){
                 if(collections.value){
@@ -619,6 +621,31 @@
 
             function dragEnd(){
                 collections.value.dragEnd();
+            }
+
+            watch(fullscreen, async function(val){
+                if(val){
+                    notebookRight = document.getElementById("notebook-right");
+                    window.addEventListener("keydown", fullscreenControl);
+                }
+                else{
+                    notebookRight = null;
+                    window.removeEventListener("keydown", fullscreenControl);
+                }
+            });
+
+            function fullscreenControl(evt){
+                switch(evt.key){
+                    case "ArrowLeft":
+                        notebookRight.scrollBy({top: -window.innerHeight/4, behavior: "smooth"});
+                        break;
+                    case "ArrowRight":
+                        notebookRight.scrollBy({top: window.innerHeight/4, behavior: "smooth"});
+                        break;
+                    case "Escape":
+                        fullscreen.value = false;
+                        break;
+                }
             }
 
             return {
