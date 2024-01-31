@@ -93,12 +93,13 @@
                 <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div>
             </q-btn>
             <q-btn flat icon="fa fa-bars">
-                <q-menu class="full-width bg-dark" style="color: white; border-radius: 0px;">
+                <q-menu class="full-width bg-dark" self="top middle" style="color: white; border-radius: 0px;">
                     <q-list class="menu_collapsed">
                         <q-item
                             :key="n.name" v-for="n in flatNav"
                             clickable tag="a" :href="n.href"
-                            style="border-bottom: solid #d2d2d2 1px"
+                            style="border-bottom: solid #d2d2d2 1px;"
+                            class="text-uppercase fs-08 fw-500"
                             :active="nav==n.name"
                             active-class="nav-menu-active"
                             :style="n.style"
@@ -181,12 +182,13 @@
       </q-toolbar>
     </q-header>
 
+
     <q-drawer
       v-model="ldOpen"
       bordered
       class="bg-grey-2 relative-position"
       :width="ldWidth"
-      :overlay="$q.screen.lt.md"
+      :overlay="$q.screen.lt.lg"
       behavior="desktop"
       style="padding-bottom: 5rem;"
     >
@@ -198,7 +200,7 @@
     </q-drawer>
     
 
-    <q-page-container>
+    <q-page-container style="padding-top: 53px">
         <div v-if="!user && loginOpened" class="flex justify-center q-my-xl q-mx-md">
             <div style="width: clamp(350px, 100%, 450px)">
                 <div class="fw-600 fs-15 flex items-center grid-gap-025">
