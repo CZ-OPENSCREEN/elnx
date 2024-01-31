@@ -138,7 +138,10 @@ class RecordVersion(ScreenxModel):
     )
     tags = TaggableManager(help_text="", blank=True)
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, disable_all_processing=False, **kwargs):
+        # for extremely rare cases
+        if disable_all_processing:
+            return super().save(*args, **kwargs)
         if self.concept:
             self.latest = False
         elif not self.pk:

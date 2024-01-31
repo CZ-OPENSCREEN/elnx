@@ -302,6 +302,22 @@ def save_file(f):
     return rf
 
 
+def set_files(rv, file_ids):
+    # files = data.getlist("file")
+    # for f in extra:
+    #     files.append(f.pk)
+    rv2f = models.RecordVersion.files.through
+    old_files = set(rv2f.objects.filter(
+        recordversion=rv
+    ).values_list("recordfile__pk", flat=True))
+    fobjs = []
+    if file_ids:
+        fobjs = models.RecordFile.objects.filter(id__in=file_ids)
+    rv.files.set(fobjs)
+    deleted = old_files - set(file_ids)
+    clean_files(deleted)
+
+
 class ImportMHTML(object):
 
     def __init__(self, of):
@@ -374,6 +390,12 @@ def sanitize_html(req, html):
     img_upload = []
     # for style in soup.find_all("style"):
     #     style.clear()
+
+    # if not req:
+    #     print(
+    #         "WARNING: sanitizing without request object, will not recognize local src. "
+    #         "Should happend only in CLI"
+    #     )
 
     for img in soup.find_all("img"):
         # local_uri = req.build_absolue_uri("/")

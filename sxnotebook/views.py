@@ -132,16 +132,17 @@ class NotebookView(ScreenxView):
         files = data.getlist("file")
         for f in extra:
             files.append(f.pk)
-        rv2f = models.RecordVersion.files.through
-        old_files = set(rv2f.objects.filter(
-            recordversion=rv
-        ).values_list("recordfile__pk", flat=True))
-        fobjs = []
-        if files:
-            fobjs = models.RecordFile.objects.filter(id__in=files)
-        rv.files.set(fobjs)
-        deleted = old_files - set(files)
-        dbutils.clean_files(deleted)
+        dbutils.set_files(rv, files)
+        # rv2f = models.RecordVersion.files.through
+        # old_files = set(rv2f.objects.filter(
+        #     recordversion=rv
+        # ).values_list("recordfile__pk", flat=True))
+        # fobjs = []
+        # if files:
+        #     fobjs = models.RecordFile.objects.filter(id__in=files)
+        # rv.files.set(fobjs)
+        # deleted = old_files - set(files)
+        # dbutils.clean_files(deleted)
 
     @classmethod
     def _lookup_filed(cls, field, value):
