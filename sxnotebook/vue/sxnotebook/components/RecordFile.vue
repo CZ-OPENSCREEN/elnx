@@ -38,7 +38,7 @@
         </template>
         <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false)">
             <q-card>
-                <dialog-header>View file {{name}}</dialog-header>
+                <dialog-header>View file {{fileName}}</dialog-header>
                 <q-card-section v-if="isExcel" >
                     <excel-view :fileId="id"></excel-view>
                 </q-card-section>
@@ -49,7 +49,25 @@
                     </video>
                 </q-card-section>
                 <q-card-section class="wrapper-card-section" v-else>
-                    <record-file :name="name" :type="type" :url="url" full-size no-opts :thumbnails="thumbnails"></record-file>
+                    <q-carousel v-if="imgFiles && imgFiles.length"
+                        v-model="imgId" ref="carousel"
+                        transition-prev="slide-right"
+                        transition-next="slide-left"
+                        animated
+                        swipeable
+                        navigation
+                        padding
+                        arrows
+                        height="100%"
+                        control-color="primary"
+                        class="rounded-borders"
+                    >
+                        <q-carousel-slide v-for="imgFile in imgFiles" :key="imgFile.id" :name="imgFile.id">
+                            <record-file :name="imgFile.name" :type="imgFile.type" :url="imgFile.url" full-size no-opts :thumbnails="imgFile.thumbnails"></record-file>
+                        </q-carousel-slide>
+                        
+                    </q-carousel>
+                    <record-file v-else :name="name" :type="type" :url="url" full-size no-opts :thumbnails="thumbnails"></record-file>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -124,7 +142,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed, watch} from "vue";
+    import {ref, toRefs, computed, watch, onBeforeUnmount} from "vue";
     import {Notify} from "quasar";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ExcelView from "./ExcelView";
@@ -148,14 +166,15 @@
             fullscreenOnly: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            imgFiles: Array,
         },
         name: "RecordFile",
         emits: ["fullscreen"],
         inheritAttrs: false,
         components: {DialogHeader, ExcelView},
         setup(props){
-            const {type, fullSize, thumbnail, thumbnails, url, fullscreenOnly} = toRefs(props);
+            const {type, fullSize, thumbnail, thumbnails, url, fullscreenOnly, id, imgFiles, name} = toRefs(props);
             const type2icon = {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
@@ -278,9 +297,46 @@
                 fs.value = false;
             }
 
+            const imgId = ref(id.value);
+
+            const fileName = computed(function(){
+                if(imgFiles.value){
+                    for(const f of imgFiles.value){
+                        if(f.id == imgId.value){
+                            return f.name;
+                        }
+                    }
+                }
+                return name.value;
+            });
+
+            const carousel = ref(null);
+
+            function arrowSlide(evt){
+                switch(evt.key){
+                    case "ArrowLeft":
+                        carousel.value.previous();
+                        break;
+                    case "ArrowRight":
+                        carousel.value.next();
+                        break;
+
+                }
+            }
+
+            watch(carousel, function(val){
+                if(val){
+                     window.addEventListener("keydown", arrowSlide);
+                }
+            });
+
+            onBeforeUnmount(function(){
+                window.removeEventListener("keydown", arrowSlide);
+            });
+
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
-                wrapperRef, imgRef, imgClick, isVideo, videoError
+                wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel
             }
         }
     }

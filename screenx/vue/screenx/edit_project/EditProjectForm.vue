@@ -34,7 +34,7 @@
                     <model-autocomplete
                         v-if="fields.project_parent"
                         v-bind="fields.project_parent" class="col"
-                        :prefilter="{project_parent__isnull: true}"
+                        :prefilter="parentPrefilter"
                     ></model-autocomplete>
                     <model-autocomplete v-if="fields.type" v-bind="fields.type" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.financing_model" v-bind="fields.financing_model" class="col"></model-autocomplete>
@@ -245,7 +245,8 @@
                 UserGroupPrefilter,
                 UserPrefilter,
                 headerTop,
-                siteTitle
+                siteTitle,
+                parentPrefilter: {project_parent__isnull: true}
             }
         },
     }

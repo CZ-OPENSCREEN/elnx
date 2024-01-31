@@ -735,9 +735,10 @@ class ProjectRole(Role):
 
     class Roles(models.TextChoices):
         supervisor = "supervisor", "Supervisor"
-        screener = "screener", "Screener"
+        # screener = "screener", "Screener"
         researcher = "researcher", "Researcher"
-        collaborator = "collaborator", "Collaborator"
+        # collaborator = "collaborator", "Collaborator"
+        external = "external", "External"
         reader = "reader", "Reader"
 
     role = models.CharField(max_length=255, choices=Roles.choices)

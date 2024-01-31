@@ -35,7 +35,7 @@
             />
         </template>
 
-        <record-file fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
+        <record-file :img-files="noGallery ? null : imgFiles" fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
     </div>
 </template>
 
@@ -100,10 +100,25 @@
     export default {
         props: {
             record: Object,
+            noGallery: {
+                type: Boolean,
+                default: false,
+            }
         },
         components: {RecordFile, FileGallery},
         setup(props){
-            const {record} = toRefs(props);
+            const {record, noGallery} = toRefs(props);
+
+            const imgFiles = computed(function(){
+                const res = [];
+                for(const f of record.value.latest.files){
+                    if(f.type.startsWith("image")){
+                        res.push(f);
+                    }
+                }
+                return res;
+            });
+
             const _fileTypes = ref([
                 {
                     label: "PDF", icon: "fa-file-pdf",
@@ -118,7 +133,7 @@
                 {
                     label: "Images", icon: "fa-images", iconBtn: "fa-file-image", show: false,
                     labelBtn: "Images", labelTooltip: "image", galleryCfg: {
-                        bodyClass: "gallery-images"
+                        bodyClass: "gallery-images", imgFiles: noGallery.value ? null : imgFiles
                     }, files: [],
                     fileFilter(f){
                         return f.type.startsWith("image")
@@ -153,16 +168,6 @@
                 return _fileTypes.value.filter(function(ft){
                     return ft.files.length > 0;
                 })
-            });
-
-            const imgFiles = computed(function(){
-                const res = [];
-                for(const f of record.value.latest.files){
-                    if(f.type.startsWith("image")){
-                        res.push(f);
-                    }
-                }
-                return res;
             });
 
             const imgMap = computed(function(){

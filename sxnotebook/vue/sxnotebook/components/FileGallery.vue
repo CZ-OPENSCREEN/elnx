@@ -19,7 +19,7 @@
         </div>
     
         <div class="d-grid items-center q-py-sm" :class="[lthumbnail, bodyClass]" style="border-top: solid var(--sx-gray) 1px">
-            <record-file :thumbnail="lthumbnail" v-bind="f" :key="f.id" v-for="f in files"></record-file>
+            <record-file :thumbnail="lthumbnail" v-bind="f" :key="f.id" v-for="f in files" :img-files="imgFiles"></record-file>
         </div>
     </div>
 </template>
@@ -39,6 +39,7 @@
             label: String,
             icon: String,
             bodyClass: String,
+            imgFiles: Array,
         },
         setup(props){
             const {thumbnails, thumbnail} = toRefs(props);

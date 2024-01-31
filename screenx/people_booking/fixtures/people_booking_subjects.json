@@ -1,0 +1,72 @@
+[
+{
+  "model": "people_booking.subject",
+  "pk": 1,
+  "fields": {
+    "label": "literature"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 2,
+  "fields": {
+    "label": "designing"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 3,
+  "fields": {
+    "label": "experiment"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 4,
+  "fields": {
+    "label": "scripting"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 5,
+  "fields": {
+    "label": "data analysis"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 6,
+  "fields": {
+    "label": "reporting"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 7,
+  "fields": {
+    "label": "meeting"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 8,
+  "fields": {
+    "label": "paperwork"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 9,
+  "fields": {
+    "label": "education"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 10,
+  "fields": {
+    "label": "personal"
+  }
+}
+]

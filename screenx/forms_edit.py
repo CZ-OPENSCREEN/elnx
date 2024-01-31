@@ -21,7 +21,7 @@ class ProjectForm(forms.ModelForm):
         model = Project
         fields = (
             "id", "name", "short_name", "description", "project_parent",
-            "type", "status", "financing_model", "funds", "user_groups",
+            "type", "status", "financing_model", "funds", "user_groups", "access"
         )
         field_classes = {
             "funds": sx_forms.ModelMultipleField,
