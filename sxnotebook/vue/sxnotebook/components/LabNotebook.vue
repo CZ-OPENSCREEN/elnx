@@ -60,7 +60,7 @@
                     </template>
                 </div>
                 
-                <div id="notebook-top" class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05"
+                <q-header reveal :reveal-offset="$q.screen.gt.sm ? 250 : 1000" id="notebook-top" class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05"
                     style="position: sticky; z-index: 10; border-top: solid white 1px;">
                     <div class="flex items-center justify-between grid-gap-05">
                         <div class="flex items-center grid-gap-1" v-if="lrec">
@@ -273,7 +273,7 @@
                         </div>
                     </div>
                     
-                </div>
+                </q-header>
 
                 <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen">
 
@@ -623,6 +623,15 @@
                 collections.value.dragEnd();
             }
 
+            function topHeight(){
+                if(window.innerHeight > 767){
+                    return 300;
+                }
+                else{
+                    return 600;
+                }
+            }
+
             watch(fullscreen, async function(val){
                 if(val){
                     notebookRight = document.getElementById("notebook-right");
@@ -656,7 +665,8 @@
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
-                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, fullscreen
+                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, fullscreen,
+                topHeight
 
             }
         },
