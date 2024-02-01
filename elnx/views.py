@@ -189,6 +189,18 @@ class ElnxProjectBrowse(NotebookBrowse):
     edit_class = ElnxProjectEdit
     batch_edit_enabled = False
 
+    prefilters = []
+
+    filters = {
+        **NotebookBrowse.filters,
+        "funding": None,
+        "financing": None,
+        "financing_model": None,
+        "public": None,
+        "project_parent": None,
+        "main_project": None,
+    }
+
     def browse_cfg(self):
         ret = super().browse_cfg()
         ret["subprojects"] = False

@@ -1,2 +1,7 @@
 *.pyc
 __pycache__
+
+static/vue
+
+management/commands/debug_*
+management/commands/local_*

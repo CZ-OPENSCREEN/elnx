@@ -13,7 +13,7 @@ module.exports = defineConfig({
     productionSourceMap: false,
     publicPath: process.env.NODE_ENV === 'production'
         ? '/static/vue'
-        : 'http://127.0.0.1:8080/',
+        : process.env.NODE_PUBLIC_PATH || 'http://127.0.0.1:8080/',
 
     outputDir: '../static/vue/',
 
@@ -37,6 +37,7 @@ module.exports = defineConfig({
                 //     console.log(err)
                 //     return true;
                 // }
+                // webSocketURL: "auto://10.0.2.2:8080",
             }
         },
     },
