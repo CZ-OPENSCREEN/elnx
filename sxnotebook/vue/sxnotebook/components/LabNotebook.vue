@@ -35,7 +35,7 @@
 
             </div>
             
-            <div id="notebook-right" class="grid-md-col-span-4" :class="{fullscreen: fullscreen}">
+            <div id="notebook-right" class="grid-md-col-span-4" :class="{'notebook-fullscreen': fullscreen}">
                 
                 <div id="notebook-breadcrumbs" class="text-sx-white bg-sx-black text-italic q-pb-xs q-pt-sm q-px-md flex items-center fw-400 fs-07 grid-gap-05">
                     <a :href="notebookUrl"><i class="text-sx-green far fa-book q-mr-sm"></i>ELN</a>
@@ -60,7 +60,7 @@
                     </template>
                 </div>
                 
-                <q-header reveal :reveal-offset="$q.screen.gt.sm ? 250 : 1000" id="notebook-top" class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05"
+                <q-header reveal :reveal-offset="$q.screen.gt.sm || fullscreen ? 250 : 1000" id="notebook-top" class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05"
                     style="position: sticky; z-index: 10; border-top: solid white 1px;">
                     <div class="flex items-center justify-between grid-gap-05">
                         <div class="flex items-center grid-gap-1" v-if="lrec">
@@ -399,20 +399,25 @@
         }
     }
 
-    #notebook-right.fullscreen .notebook-entry-right{
+    #notebook-right.notebook-fullscreen .notebook-entry-right{
         max-width: none;
     }
 </style>
 
 <style scoped>
 
-    #notebook-right.fullscreen{
+    #notebook-right.notebook-fullscreen{
         z-index: 2001;
         background-color: white;
-        overflow: auto;
+        position: absolute;
+        height: max-content;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
     }
 
-    #notebook-right.fullscreen #notebook-entries{
+    #notebook-right.notebook-fullscreen #notebook-entries{
         padding: 1.5rem 1rem;
     }
 
@@ -420,11 +425,11 @@
         top: 3rem;
     }
 
-    #notebook-right.fullscreen #notebook-top{
+    #notebook-right.notebook-fullscreen #notebook-top{
         top: 0rem;
     }
 
-    #notebook-right.fullscreen #notebook-breadcrumbs{
+    #notebook-right.notebook-fullscreen #notebook-breadcrumbs{
         display: none;
     }
 
@@ -623,15 +628,6 @@
                 collections.value.dragEnd();
             }
 
-            function topHeight(){
-                if(window.innerHeight > 767){
-                    return 300;
-                }
-                else{
-                    return 600;
-                }
-            }
-
             watch(fullscreen, async function(val){
                 if(val){
                     notebookRight = document.getElementById("notebook-right");
@@ -645,9 +641,11 @@
 
             function fullscreenControl(evt){
                 switch(evt.key){
+                    case "ArrowUp":
                     case "ArrowLeft":
                         notebookRight.scrollBy({top: -window.innerHeight/4, behavior: "smooth"});
                         break;
+                    case "ArrowDown":
                     case "ArrowRight":
                         notebookRight.scrollBy({top: window.innerHeight/4, behavior: "smooth"});
                         break;
@@ -665,8 +663,7 @@
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
-                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, fullscreen,
-                topHeight
+                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, fullscreen
 
             }
         },
