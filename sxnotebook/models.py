@@ -22,6 +22,10 @@ User = get_user_model()
 
 
 class Collection(ScreenxModel, MPTTModel):
+    class MPTTMeta:
+        # tree_id_attr = "project"
+        order_insertion_by = ["id"]
+
     name = models.CharField(max_length=255)
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
@@ -49,7 +53,7 @@ class RecordManager(models.Manager):
             roles = ProjectRole.Roles
             projs = Project.objects.filter(
                 projectrole__user=user,
-                projectrole__role__in=[roles.supervisor, roles.screener]
+                projectrole__role__in=[roles.supervisor, roles.researcher]
             ).values_list("pk", flat=True)
             qs = qs.filter(project_id__in=projs)
         return qs
