@@ -87,8 +87,8 @@
                 </div>
             </div> -->
 
-            <notebook-collections-project
-                :project-summary="projectSummary" :supervisor="supervisor" :project="project"
+            <root-collection
+                :node="rootCollection" :supervisor="supervisor" :project="project"
                 @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone === null}"
                 @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
             />
@@ -162,8 +162,8 @@
         </div>
         
         <template v-else-if="nodes && nodes.length == 0">
-            <notebook-collections-project
-                :project-summary="projectSummary" :supervisor="supervisor" :project="project"
+            <root-collection
+                :node="rootCollection" :supervisor="supervisor" :project="project"
                 
             />
             <template v-if="contributor">
@@ -224,18 +224,18 @@
     import TagEditDialog from "@screenx/core/components/TagEditDialog";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import CollectionCount from "./CollectionCount";
-    import NotebookCollectionsProject from "./NotebookCollectionsProject";
+    import RootCollection from "./RootCollection";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],
-        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary"],
-        components: {TagEditDialog, TagWidget, CollectionCount, NotebookCollectionsProject},
+        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection"],
+        components: {TagEditDialog, TagWidget, CollectionCount, RootCollection},
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, collectionCount,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection, collectionCount,
             } = collectionTree(project, collectionId, emit);
             
             const role2icon = {
@@ -366,7 +366,7 @@
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 /*addCollection,*/ collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
                 updateProjectSummary, collectionCount,
             }
         }

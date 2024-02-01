@@ -47,7 +47,7 @@ export async function moveRecords(ids, collection, project, callback=null){
 
 export default function(
     project, collections, recIds, hasConcept,
-    recDefaults, page, onPage, idsPage, record, recordVersion, projectSummary,
+    recDefaults, page, onPage, idsPage, record, recordVersion, projectSummary, rootCollection
 ){
 
     const recCache = reactive(new Map());
@@ -526,6 +526,7 @@ export default function(
                 }
             }
         }
+        console.log(id);
         collection.value = id;
         _collectionHistory();
         recIds.value = await getRecIds();

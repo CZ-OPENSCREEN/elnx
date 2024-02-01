@@ -102,9 +102,11 @@ class NotebookView(ScreenxView):
                         latest=True, record_id=recid
                     )
 
-            ret["collectionCount"] = models.Collection.objects.filter(project=proj).count()
+            # ret["collectionCount"] = models.Collection.objects.filter(
+            #     project=proj, level__gt=0
+            # ).count()
             ret["collectionId"] = collection.pk if collection else None
-            collection.get_ancestors() if collection else None
+            # collection.get_ancestors() if collection else None
             # ret["collectionParents"] = CollectionSerializer(
             #     collection.get_ancestors(), many=True,
             #     allowed=COLLECTION_FILEDS
@@ -119,8 +121,8 @@ class NotebookView(ScreenxView):
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
 
-            concept = self._get_concept(proj, None)
-            ret["hasConcept"] = concept is not None
+            # concept = self._get_concept(proj, None)
+            # ret["hasConcept"] = concept is not None
         except Exception as e:
             if isinstance(e, Http404):
                 raise

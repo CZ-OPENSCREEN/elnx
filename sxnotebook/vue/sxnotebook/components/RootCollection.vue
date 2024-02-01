@@ -8,7 +8,7 @@
                 <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
                 <div class="ellipsis" style="max-width: 75%">{{ project.name }}</div>
             </div>
-            <collection-count v-if="projectSummary" :node="projectSummary" :supervisor="supervisor"></collection-count>
+            <collection-count v-if="node" :node="node" :supervisor="supervisor"></collection-count>
         </div>
     </div>
 </template>
@@ -17,7 +17,7 @@
     import CollectionCount from "./CollectionCount";
 
     export default {
-        props: ["projectSummary", "supervisor", "project"],
+        props: ["node", "supervisor", "project"],
         components: {CollectionCount},
     }
 </script>

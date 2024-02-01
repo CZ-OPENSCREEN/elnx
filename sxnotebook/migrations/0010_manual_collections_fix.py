@@ -15,6 +15,9 @@ def add_proper_root_nodes(apps, schema_editor):
         root = Collection.objects.create(
             project=project, name=f"ROOT ROJECT {p}", level=0, lft=0, rght=0, tree_id=p
         )
+        Record.objects.filter(project=project, collection__isnull=True).update(
+            collection=root
+        )
         # root.save()
         for exroot in exroots:
             exroot.parent = root
@@ -29,5 +32,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(add_proper_root_nodes)
+        migrations.RunPython(add_proper_root_nodes),
     ]

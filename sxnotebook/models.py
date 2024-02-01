@@ -64,7 +64,7 @@ class Record(ScreenxModel):
     # objects = RecordManager()
 
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
-    collection = models.ForeignKey(Collection, null=True, on_delete=models.PROTECT)
+    collection = models.ForeignKey(Collection, on_delete=models.PROTECT)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
     versions = models.IntegerField(default=1)

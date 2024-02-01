@@ -151,10 +151,10 @@
                     this.$emit("persistence", true);
                     this.otpRequired = true;
                     if(res.twofa_method == "auth"){
-                       this.twofaHint = "Enter one time password from you authenticator";
+                       this.twofaHint = "Enter one time password from your authenticator";
                     }
                     else{
-                        this.twofaHint = "Enter one time password from your email";
+                        this.twofaHint = "Enter one time password from email";
                         this.expiration = [new Date(), new Date(res.twofa_expires)];
                         this.expirationProgress = 1;
                         this.expiationTimer = setInterval(()=>{

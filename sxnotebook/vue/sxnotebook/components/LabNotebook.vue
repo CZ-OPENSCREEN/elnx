@@ -6,9 +6,10 @@
                 <!-- :collectionCount="collectionCount" -->
                 <notebook-collections
                     :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
-                    ref="collections" @selectNode="handleSelectNode"
+                    ref="collections" @select-node="handleSelectNode"
                     :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
                     @update:collection="setCollection" @update:project-summary="projectSummary=$event"
+                    @update:root-collection="rootCollection=$event"
                 />
                 
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
@@ -42,14 +43,14 @@
                     <span class="text-sx-gray fw-600">/</span>
                     
                     <div style="max-width: 200px" class="ellipsis">
-                        <a @click.prevent="collection=setCollection(null)" :href="projectUrl">{{ lproject.name }}</a>
+                        <a @click.prevent="setCollection(null)" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
                 
                     <template v-if="collection">
                         <template v-for="parent in getCollectionParents()">
                             <span class="text-sx-gray fw-600">/</span>
                             <div>
-                                <a @click.prevent="collection=setCollection(parent.id)" :href="parent.url">{{ parent.name }}</a>
+                                <a @click.prevent="setCollection(parent.id)" :href="parent.url">{{ parent.name }}</a>
                             </div>    
                         </template>
                         <span class="text-sx-gray fw-600">/</span>
@@ -520,7 +521,7 @@
             RecordWrapper
         },
         props: [
-            "project", "collectionId", "collectionCount", "contributor",
+            "project", "collectionId", /*"collectionCount",*/ "contributor",
             "form", "supervisor", "hasConcept", "record", "recordVersion",
         ],
         setup(props){
@@ -532,6 +533,7 @@
             const lproject = ref(project.value);
             const recDefaults = ref(null);
             const projectSummary = ref(null);
+            const rootCollection = ref(null);
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
@@ -574,7 +576,7 @@
                 tags, tagFilters, filterTag, currentCollectionRecord
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
-                page, onPage, objectsPage, lrec, lrecVersion, projectSummary,
+                page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
             )
 
             watch(objectsPage, async function(val, oldVal){
@@ -663,7 +665,7 @@
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
-                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, fullscreen
+                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen
 
             }
         },

@@ -39,6 +39,15 @@ def get_project_collection(kwargs):
             collection = models.Collection.objects.get(
                 slug=kwargs["collection-slug"], project=proj
             )
+        else:
+            try:
+                collection = models.Collection.objects.get(
+                    project=proj, level=0
+                )
+            except models.Collection.DoesNotExist:
+                collection = models.Collection.objects.create(
+                    project=proj, name=f"ROOT PROJECT {proj.pk}"
+                )
         return proj, collection
     except (models.Project.DoesNotExist, models.Collection.DoesNotExist):
         raise Http404
@@ -234,7 +243,7 @@ def get_collections(project, collection=None, all_collections=None):
     res = []
     try:
         root_coll = models.Collection.objects.get(project=project, level=0)
-        res = [*root_coll.get_descendants()]
+        res = [root_coll, *root_coll.get_descendants()]
     except models.Collection.DoesNotExist:
         pass
     # colls = models.Collection.objects.filter(project=project)

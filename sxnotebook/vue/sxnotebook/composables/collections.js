@@ -10,6 +10,7 @@ export default function(project, collectionId, emit){
     const nodesExpanded = ref([]);
     const nodes = ref(null);
     const projectSummary = ref(null);
+    const rootCollection = ref(null);
 
     const colId = ref(collectionId.value);
     const collection = computed({
@@ -54,19 +55,31 @@ export default function(project, collectionId, emit){
         const res = await getCollections(activeColl);
         const collections = res.collections;
         // collectionCount.value = collections.length;
-        projectSummary.value = res.project;
-        emit("update:projectSummary", projectSummary.value);
+        // projectSummary.value = res.project;
+        // emit("update:projectSummary", projectSummary.value);
 
         // const nes = new Set(...nodesExpanded.value);
         coll2children = new DefaultDict(Array);
 
         for(const c of collections){
             collectionMap[c.id] = c;
+        }
+
+        for(const c of collections){
             if(c.is_root_node){
-                tree.push(c);
+                // tree.push(c);
+                rootCollection.value = c;
+                emit("update:rootCollection", rootCollection.value);
+                continue
             }
             if(c.parent_id){
-                coll2children[c.parent_id].push(c.id);
+                const parent = collectionMap[c.parent_id];
+                if(parent.is_root_node){
+                    tree.push(c)
+                }
+                else{
+                    coll2children[c.parent_id].push(c.id);
+                }
                 // child2parent[c.id] = c.parent_id || null;
             }
         }
@@ -162,12 +175,18 @@ export default function(project, collectionId, emit){
 
     function updateCollectionTree(coll){
         collectionMap[coll.id] = addChildren(coll);
-        if(coll.parent_id){
-            const parent = collectionMap[coll.parent_id];
-            replaceCollection(parent.children, coll, false);
+        if(coll.is_root_node){
+            rootCollection.value = coll;
+            emit("update:rootCollection", coll);
         }
         else{
-            replaceCollection(nodes, coll);
+            if(coll.parent_id == rootCollection.value.id){
+                replaceCollection(nodes, coll);
+            }
+            else{
+                const parent = collectionMap[coll.parent_id];
+                replaceCollection(parent.children, coll, false);
+            }
         }
     }
 
@@ -197,7 +216,9 @@ export default function(project, collectionId, emit){
             while(cc.parent_id){
                 // cc = id2node[cc.parent_id];
                 cc = collectionMap[cc.parent_id];
-                res.unshift(cc);
+                if(!cc.is_root_node){
+                    res.unshift(cc);
+                }
             }
         }
         return res;
@@ -385,7 +406,7 @@ export default function(project, collectionId, emit){
     return {
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
-        renameColection, deleteCollection, initCollections, projectSummary,
+        renameColection, deleteCollection, initCollections, projectSummary, rootCollection,
         addNewCol, newColName, newColTags, newColConfirm, addCollection, collectionCount,
     }
 
