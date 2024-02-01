@@ -2,26 +2,54 @@
     <div>        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
             
-            <notebook-collections
-                :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
-                :collectionCount="collectionCount" ref="collections" @selectNode="handleSelectNode"
-                id="left-wrapper" :supervisor="supervisor" @dropCollection="drop"
-            />
-            <div class="grid-md-col-span-4">
+            <div id="left-wrapper">
+                <!-- :collectionCount="collectionCount" -->
+                <notebook-collections
+                    :projectUrl="projectUrl" :project="lproject" :collection-id="collectionId"
+                    ref="collections" @selectNode="handleSelectNode"
+                    :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
+                    @update:collection="setCollection" @update:project-summary="projectSummary=$event"
+                />
+                
+                <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
+                    <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                        <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                            <i class="far fa-tags"></i>
+                            Tags
+                        </div>
+                        
+                        <q-btn size="sm" icon="far fa-trash-alt" class="q-px-sm" @click="filterTag(null)" :color="tagFilters.size ? 'sx-red' : 'primary'">
+                            <q-tooltip>Clear</q-tooltip>
+                        </q-btn>
+                    </div>
+
+                    <div class="q-pa-xs flex grid-gap-025">
+                        <q-chip v-for="tag in tags" :key="tag" :color="tagFilters.has(tag.name) ? 'sx-dark-green' : 'primary'" text-color="sx-white" clickable class="q-ma-none q-pl-sm q-pa-xs fs-08" size="sm"
+                            @click="filterTag(tag.name)" :active="tagFilters.has(tag.name)" active-class="text-accent">
+                            {{ tag.name }} 
+                            <div class="bg-sx-white text-primary flex items-center justify-center q-ml-xs fw-600"
+                                style="width: 1.2rem; height: 1.2rem; border-radius: 50%">{{ tag.count }}</div>
+                        </q-chip>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div id="notebook-right" class="grid-md-col-span-4" :class="{fullscreen: fullscreen}">
                 
                 <div id="notebook-breadcrumbs" class="text-sx-white bg-sx-black text-italic q-pb-xs q-pt-sm q-px-md flex items-center fw-400 fs-07 grid-gap-05">
                     <a :href="notebookUrl"><i class="text-sx-green far fa-book q-mr-sm"></i>ELN</a>
                     <span class="text-sx-gray fw-600">/</span>
                     
                     <div style="max-width: 200px" class="ellipsis">
-                        <a @click.prevent="collection=null" :href="projectUrl">{{ lproject.name }}</a>
+                        <a @click.prevent="collection=setCollection(null)" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
-
+                
                     <template v-if="collection">
                         <template v-for="parent in getCollectionParents()">
                             <span class="text-sx-gray fw-600">/</span>
                             <div>
-                                <a @click.prevent="collection=parent.id" :href="parent.url">{{ parent.name }}</a>
+                                <a @click.prevent="collection=setCollection(parent.id)" :href="parent.url">{{ parent.name }}</a>
                             </div>    
                         </template>
                         <span class="text-sx-gray fw-600">/</span>
@@ -31,9 +59,9 @@
                         </div>
                     </template>
                 </div>
-
-                <div class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05" 
-                    style="position: sticky; top: 3rem; z-index: 10; border-top: solid white 1px;">
+                
+                <q-header reveal :reveal-offset="$q.screen.gt.sm ? 250 : 1000" id="notebook-top" class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05"
+                    style="position: sticky; z-index: 10; border-top: solid white 1px;">
                     <div class="flex items-center justify-between grid-gap-05">
                         <div class="flex items-center grid-gap-1" v-if="lrec">
                             <q-btn
@@ -47,24 +75,26 @@
                                 <i class="q-ml-xs fs-07 fw-400 text-sx-gray">record detail</i>
                             </h4>
                         </div>
-
+                
                         <div class="flex items-center grid-gap-025" v-else>
-                            <template v-if="collection">
-                                <i class="far fa-copy q-mr-sm"></i>
-                                <h4 class="q-my-none fs-1 fw-500">
-                                    {{ collection.name }}
-                                    <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
+                            <div class="column q-pl-sm">
+                                <div v-if="collection" class="flex no-wrap">
+                                    <i class="fs-12 far fa-copy q-mr-sm"></i>
+                                    <h4 class="q-my-none fs-1 fw-500">
+                                        {{ collection.name }}
+                                        <q-badge class="q-ml-sm bg-sx-dark-green fs-1 q-py-xs fw-500">{{ recIds.length }}
+                                            <q-tooltip>Number of records</q-tooltip>
+                                        </q-badge>
+                                    </h4>
+                                </div>
+                                
+                                <h4 v-else class="q-my-none fs-1 fw-500">
+                                    Project: {{lproject.name}}
+                                    <q-badge class="bg-sx-dark-green q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
                                         <q-tooltip>Number of records</q-tooltip>
                                     </q-badge>
                                 </h4>
-                            </template>
-                            
-                            <h4 v-else class="q-my-none fs-1 fw-500">
-                                Project: {{lproject.name}}
-                                <q-badge class="q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
-                                    <q-tooltip>Number of records</q-tooltip>
-                                </q-badge>
-                            </h4>
+                            </div>
                             <!-- <q-btn flat dense :icon="`fa fa-sort-numeric-down${order ? '' : '-alt'}`" @click="revSort"></q-btn> -->
                         </div>
                         
@@ -75,34 +105,64 @@
                         
                         <div v-if="!recMove" class="flex grid-gap-025 items-center">
                             <template v-if="!lrec">
-                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="sx-blue" @click="hideBody=false; showBody=[];">
+                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="hideBody=false; showBody=[];">
                                     <q-tooltip>Turn off record body toggle</q-tooltip>
                                 </q-btn>
+                                
+                                <q-btn v-if="showDeleted" icon="fas fa-power-off" color="negative" @click="toggleDeleted">
+                                    <q-tooltip>Turn off showing hidden records</q-tooltip>
+                                </q-btn>
+
+                                <q-btn v-if="currentCollectionRecord" icon="far fa-copy" color="negative" @click="currentCollectionRecord = false">
+                                    <q-tooltip>Turn off showing only records in the current collection</q-tooltip>
+                                </q-btn>
+
+                                <q-btn v-if="fullscreen" icon="far fa-expand-wide" color="negative" @click="fullscreen=false;">
+                                    <q-tooltip>Turn off Fullscreen mode</q-tooltip>
+                                </q-btn>
+
                                 <q-btn-dropdown
-                                    @click="checkConcept()" split :disable-dropdown="newRecConcept"
-                                    color="sx-dark-green" class="fw-600"
+                                    @click="checkConcept()" split
+                                    color="sx-dark-green" class="fw-600" v-if="contributor"
                                 >  
-                                    <q-list>
-                                        <q-item clickable class="relative-position">
-                                            <q-item-section>
-                                                Import .mht file
-                                            </q-item-section>
+                                    <q-list class="fw-600 fs-08">
+                                        
+                                        <template v-if="collection">
+                                            <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-edit"></q-icon>
+                                                Rename collection
+                                            </q-item>
+                                            <q-item class="flex items-center grid-gap-05" clickable @click="collections.del(collection)" v-close-popup>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-trash"></q-icon>
+                                                Delete collection
+                                            </q-item>
+                                            <q-item class="flex items-center grid-gap-05" clickable @click="collections.editColTags=collection" v-close-popup>
+                                                <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-tag"></q-icon>
+                                                Edit collection tags
+                                            </q-item>
+
+                                        </template>
+
+                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
+                                            Add collection
+                                        </q-item>
+
+                                        <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
+                                            Import .mht file
                                             <input
                                                 type="file" @change="importChanged" ref="importRef" accept=".mht,.mhtml"
                                                 class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
+                                                v-if="!newRecConcept"
                                             >
                                         </q-item>
-
-                                        <q-item clickable @click="revSort" class="flex items-center">
-                                            <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
-                                            Reverse record order
-                                            <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
-                                        </q-item>
+                    
                                     </q-list>
                                     
                                     <template #label>
                                         <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
-                                        <i class="fas fa-plus fs-15"></i>
+                                        <i class="far fa-file-plus fs-15"></i>
                                         <!-- <span class="q-pl-sm fs-08">Record</span> -->
                                         <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                                     </template>
@@ -112,27 +172,57 @@
                                 
                                 <q-btn icon="fa fa-bars" color="sx-light-black">
                                     <q-tooltip>Records menu</q-tooltip>
-                                    <q-menu id="records-menu" class="fw-500 fs-08">
+                                    <q-menu id="records-menu" class="fw-500 fs-08" auto-close>
                                         <q-list>
-                                            <q-item clickable @click="recMove=true" class="flex items-center">
+                                            <q-item clickable @click="revSort" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
+                                                Reverse record order
+                                                <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
+                                            </q-item>
+
+                                            <q-item clickable @click="toggleDeleted" class="flex items-center" v-if="contributor">
+                                                <i class="text-sx-dark-blue fs-12 q-mr-sm far fa-power-off"></i>
+                                                {{showDeleted ? 'Hide' : 'Show'}} hidden
+                                            </q-item>
+
+                                            <q-item clickable @click="currentCollectionRecord=!currentCollectionRecord" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`far fa-copy`"></i>
+                                                Current collection records
+                                                <q-tooltip>Show only records assigned specifically to the current collection, not to its subcollections</q-tooltip>
+                                            </q-item>
+
+                                            <q-item clickable @click="recMove=true" class="flex items-center" v-if="contributor">
                                                 <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                 Move records
                                             </q-item>
-                                            <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
-                                                Sign all
-                                                <q-tooltip>Sign all unsigned records record</q-tooltip>
-                                            </q-item>
+                                            
                                             <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
                                                 Toggle record content
                                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                                             </q-item>
+
+                                            <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
+                                                Sign all
+                                                <q-tooltip>Sign all unsigned records record</q-tooltip>
+                                            </q-item>
+
+                                            <q-item clickable @click="fullscreen = !fullscreen" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far fa-expand-wide q-mr-sm"></i>
+                                                Fullscreen mode
+                                            </q-item>
+
+                                            <q-item clickable @click="print()" class="flex items-center">
+                                                <i class="text-sx-dark-blue fs-12 far fa-print q-mr-sm"></i>
+                                                Print
+                                                <q-tooltip>Print notebook</q-tooltip>
+                                            </q-item>
                                         </q-list>
                                     </q-menu>
                                 </q-btn>
                             </template>
-
+                
                             <notebook-search
                                 :project="lproject" :collection="collection"
                                 @search-select="search"
@@ -140,6 +230,13 @@
                         </div>
                     </div>
 
+                    <div v-if="collection && collection.tags.length" class="q-mt-sm q-pa-xs q-pt-sm flex grid-gap-025" style="border-top: solid gray 1px">
+                        <q-chip v-for="tag in collection.tags" :key="tag" color="sx-white" clickable text-color="primary" dense class="q-ma-none q-pa-sm fs-08" size="sm">
+                            <i class="fas fa-tag q-mr-xs fs-07"></i>
+                            {{ tag }}
+                        </q-chip>
+                    </div>
+                
                     <div v-if="recMove" class="flex justify-between q-mt-sm items-center grid-gap-025 q-pt-sm" style="border-top: solid var(--sx-dark-gray) 1px">
                         <div class="flex grid-gap-025">
                             <q-btn color="sx-dark-green" icon="far fa-check-square" @click="recSelected=[...recIds]">
@@ -149,23 +246,23 @@
                             <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
                                 <q-tooltip>Select none</q-tooltip>
                             </q-btn>
-
+                
                             <q-btn @click="hideBody=true; " v-if="!hideBody" icon="far fa-eye-slash" color="sx-dark-gray">
                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
-
+                
                             <q-btn @click="hideBody=false; " v-else icon="far fa-eye-slash" color="sx-blue">
                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
                         </div>
-
+                
                         <div class="flex grid-gap-025">
                             <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                                 <i class="far fa-list-alt fs-12"></i>
                                 <span class="q-pl-sm fs-12">{{ recSelected.length }}</span>
                                 <q-tooltip>Selected records</q-tooltip>
                             </q-btn>
-
+                
                             <q-btn color="warning" icon="fas fa-question">
                                 <q-tooltip>Select records and then click on the destination collection in the Collection tree or Drag & drop single records to collection</q-tooltip>
                             </q-btn>
@@ -176,11 +273,11 @@
                         </div>
                     </div>
                     
-                </div>
+                </q-header>
 
-                <q-dialog persistent :model-value="addRecord!==false" full-width @hide="recFormHide" :seamless="editorFullscreen">
+                <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen">
 
-                    <q-card class="bg-sx-light-gray" style="max-width: 1024px !important">
+                    <q-card class="bg-sx-light-gray">
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
@@ -191,13 +288,13 @@
                     </q-card>
                 </q-dialog>
             
-                <div id="timeline" color="sx-dark-green" class="d-grid q-mt-lg full-width" ref="timeline" style="max-width: 100%">
-                    <div class="d-grid grid-gap-05 timeline-record-wrapper"
+                <div v-if="records.length" id="notebook-entries" class="d-grid q-pt-lg full-width" style="max-width: 100%">
+                    <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
-                        :key="rec.id"
+                        :key="`${rec.id}_${rec.latest.id}_${rec.has_concept}`"
                     >
                         <div
-                            class="flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -1rem"
+                            class="notebook-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -0.5rem"
                         >
                             <q-checkbox size="xl" 
                                 dense
@@ -219,27 +316,39 @@
                                     Toggle record content
                                 </q-tooltip>
                             </div>
-                            <i class="far fa-dot-circle fs-15 q-pa-xs text-sx-dark-green" v-if="!recMove && !hideBody"></i>
-                            <div class="full-height q-mb-lg timeline-record-border"></div>
+                            <i class="far fa-file-alt fs-12 q-pa-xs text-sx-dark-gray" v-if="!recMove && !hideBody"></i>
+                            <div class="full-height q-mb-md notebook-entry-border"></div>
                         </div>
-                        <notebook-entry
+                        <record-wrapper
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
-                            :show-body="showBody" v-model:collection="collection"
-                            :collection-map="collections?.collectionMap" :supervisor="supervisor"
+                            :show-body="showBody" :collection="collection" @update:collection="setCollection"
+                            :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
-                            @sign="recSign"
+                            @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
                         />
+                    </div>
+                </div>
+                <div v-else class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05">
+                    <i class="fas fa-info-circle q-mr-xs fs-2"></i>
+                    There are no records here.
+                    <div v-if="contributor" class="flex grid-gap-1 items-center">
+                        You can add one here
+                        <q-btn @click="checkConcept()"
+                            color="sx-dark-green" unelevated dense 
+                            size="sm" padding="sm" icon="far fa-file-plus" 
+                            label="Add new record" class="fs-08">
+                        </q-btn>
                     </div>
                 </div>
             </div>
         </div>
         
 
-        <q-page-sticky style="z-index: 20;" :offset="[18, 18]">
-            <q-page-scroller :scroll-offset="150" :offset="[64, 0]">
-                <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
-            </q-page-scroller>
+        <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
+            <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
+        </q-page-scroller>
 
+        <q-page-sticky class="notebook-button" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
             <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
@@ -279,42 +388,94 @@
     #collections-tree .q-tree__node{
         padding-bottom: 0px;
     }
+
+    @media print {
+        html:has(#notebook-content) header, html:has(#notebook-content) .q-footer, #records-menu{
+            display: none;
+        }
+
+        #notebook-entries .notebook-entry-right{
+            width: 100%;
+        }
+    }
+
+    #notebook-right.fullscreen .notebook-entry-right{
+        max-width: none;
+    }
 </style>
 
 <style scoped>
+
+    #notebook-right.fullscreen{
+        z-index: 2001;
+        background-color: white;
+        overflow: auto;
+    }
+
+    #notebook-right.fullscreen #notebook-entries{
+        padding: 1.5rem 1rem;
+    }
+
+    #notebook-right #notebook-top{
+        top: 3rem;
+    }
+
+    #notebook-right.fullscreen #notebook-top{
+        top: 0rem;
+    }
+
+    #notebook-right.fullscreen #notebook-breadcrumbs{
+        display: none;
+    }
+
+    @media print {
+        #left-wrapper, #notebook-top, #notebook-breadcrumbs, .notebook-button, .notebook-entry-left{
+            display: none;
+        }
+
+        .notebook-entry{
+            display: block;
+            padding: 0rem;
+        }
+
+        #notebook-entries{
+            grid-gap: 0rem;
+            margin-top: 0rem;
+        }
+    }
+
     #notebook-breadcrumbs a{
         color: white;
         text-decoration-thickness: 1px;
     }
 
-    #left-wrapper{
-        width: calc(100vw - 40px);
+    @media (max-width: 767px){
+        #left-wrapper{
+            width: calc(100vw - 40px);
+        }
     }
-</style>
-
-<style scoped>
 
 
-    .timeline-record-border{
+    .notebook-entry-border{
         width: 1px; 
         border-left: dashed #d2d2d2 1px;
     }
 
-    #timeline .timeline-record-wrapper:has(.q-checkbox[aria-checked='true']) .timeline-record-border{
+    #notebook-entries .notebook-entry:has(.q-checkbox[aria-checked='true']) .notebook-entry-border{
         border-color: var(--sx-dark-green);
     }
 
-    #timeline .timeline-record-wrapper{
+    #notebook-entries .notebook-entry{
         grid-template-columns: 2rem auto;
     }
 
-    #timeline .timeline-record-wrapper:has(.q-checkbox[aria-checked='true']) .timeline-record{
+    #notebook-entries .notebook-entry:has(.q-checkbox[aria-checked='true']) .notebook-entry-right{
         border-top-color: var(--sx-dark-green);
     }
 
     @media (min-width: 768px){
         #left-wrapper{
-            width: 350px;
+            min-width: 350px;
         }
     }
 
@@ -343,7 +504,7 @@
     import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
-    import NotebookEntry from "./NotebookEntry";
+    import RecordWrapper from "./RecordWrapper";
     import NotebookSearch from "./NotebookSearch";
     import NotebookCollections from "./NotebookCollections";
     import ntb from "../composables/notebook";
@@ -351,10 +512,10 @@
     export default {
         components: {
             RecordForm, NotebookSearch, NotebookCollections,
-            NotebookEntry
+            RecordWrapper
         },
         props: [
-            "project", "collectionId", "collectionCount", // "collections",
+            "project", "collectionId", "collectionCount", "contributor",
             "form", "supervisor", "hasConcept", "record", "recordVersion",
         ],
         setup(props){
@@ -365,10 +526,12 @@
             const lhasConcept = ref(hasConcept.value);
             const lproject = ref(project.value);
             const recDefaults = ref(null);
+            const projectSummary = ref(null);
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
             const collections = ref(null);
+            const fullscreen = ref(false);
             
             urls([
                 ["notebook:project", [lproject.value.id]],
@@ -378,7 +541,7 @@
                 notebookUrl.value = nurl;
             });
 
-            
+            let notebookRight = null;
             const recIds = ref([]);
             const {page, pages, onPage, objectsPage, sort} = pagination(recIds);
             const order = ref(false);
@@ -387,6 +550,7 @@
                 sort(null, order.value);
             }
             onPage.value = 15;
+
 
             function getCollectionParents(){
                 if(collections.value){
@@ -398,67 +562,19 @@
             const {
                 checkConcept, recSign, handleConcept, getRecords, search, importChanged,
                 importRef, recordRefs, getRecIds, collection, moveRecords,
-                records, jumpToRec, addRecord, concept, recPage, editorFullscreen,
-                recRevised, recAdded, recFormHide, newRecConcept, recMove, postGetRecords,
+                records, /*jumpToRec,*/ addRecord, concept, recPage, editorFullscreen,
+                recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
+                deleteRecord, showDeleted, toggleDeleted, setCollection,
+                tags, tagFilters, filterTag, currentCollectionRecord
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
-                page, onPage // , lrec, lrecVersion,
+                page, onPage, objectsPage, lrec, lrecVersion, projectSummary,
             )
 
             watch(objectsPage, async function(val, oldVal){
-                /*console.log(val, oldVal);*/
-                let same = true;
-                if(val.length == oldVal.length){
-                    for(let i=0; i<val.length; i++){
-                        if(val[i] != oldVal[i]){
-                            same = false;
-                            break;
-                        }
-                    }
-                }
-                else{
-                    same = false;
-                }
-                if(!same){
-                    if(val.length == 1 && lrec.value){
-                        const recs = await getRecords(val);
-                        recs[0].latest =  (await axios.get(
-                            await urls(
-                                "notebook:get-version",
-                                [lrecVersion.value  || 0]
-                            ),
-                        )).data.object;
-                        records.value = recs;
-                    }
-                    else{
-                        records.value = await getRecords(val);
-                        await nextTick();
-                        while(postGetRecords.length){
-                            postGetRecords.shift()();
-                        }
-                    }
-                }
+                records.value = await getRecords(val);
             });
-
-            async function switchCollection(id){
-                recMove.value = false;
-                recSelected.value = [];
-                lrec.value = null;
-                lrecVersion.value = null;
-                collections.value.selectedNode = id || null;
-                page.value = 1;
-                recIds.value = await getRecIds();
-                if(jumpToRec.value){
-                    page.value = recPage(jumpToRec.value);
-                    jumpToRec.value = null;
-                }
-                // recIds.value = ids;
-                window.history.pushState(
-                    {collection: collection.value?.id || null}, null,
-                    collection.value ? collection.value.url : await urls("notebook:project", [lproject.value.id])
-                );
-            }
 
             const initWatcher = watch(collection, async function(val){
                 if(val !== false){
@@ -469,14 +585,6 @@
                         recIds.value = await getRecIds();
                     }
                     initWatcher();
-                    watch(collection, async function(val, old){
-                        if(val === false){
-                            return;
-                        }
-                        if(val?.id != old?.id){
-                            switchCollection(val?.id);
-                        }
-                    });
                 }
             }, {immediate: true});
 
@@ -497,33 +605,68 @@
                 }
             }
 
+            function print(){
+                window.print();
+            }
+
             async function backFromDetail(){
-                const rec = records.value[0];
-                const col = collection.value.id;
+                const col = collection.value?.id || null ;
                 const rec_id = lrec.value;
-                recIds.value = [];
-                await nextTick();
-                await switchCollection(col);
-                lrec.value = null;
-                lrecVersion.value = null;
-                postGetRecords.push(function(){
-                    search({
-                        rec_id,
-                        latest: true,
-                        collection_id: col,
-                    });
+                search({
+                    rec_id,
+                    latest: true,
+                    collection_id: col,
                 });
             }
 
+            function dragEnd(){
+                collections.value.dragEnd();
+            }
+
+            function topHeight(){
+                if(window.innerHeight > 767){
+                    return 300;
+                }
+                else{
+                    return 600;
+                }
+            }
+
+            watch(fullscreen, async function(val){
+                if(val){
+                    notebookRight = document.getElementById("notebook-right");
+                    window.addEventListener("keydown", fullscreenControl);
+                }
+                else{
+                    notebookRight = null;
+                    window.removeEventListener("keydown", fullscreenControl);
+                }
+            });
+
+            function fullscreenControl(evt){
+                switch(evt.key){
+                    case "ArrowLeft":
+                        notebookRight.scrollBy({top: -window.innerHeight/4, behavior: "smooth"});
+                        break;
+                    case "ArrowRight":
+                        notebookRight.scrollBy({top: window.innerHeight/4, behavior: "smooth"});
+                        break;
+                    case "Escape":
+                        fullscreen.value = false;
+                        break;
+                }
+            }
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
-                checkConcept, concept, recSign, lhasConcept, handleConcept,
+                checkConcept, concept, recSign, lhasConcept, handleConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
-                hideBody, showBody, showBodyToggle, backFromDetail, lrec,
-                drop, order, revSort, // dragStart, dragOver
+                hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
+                drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
+                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, fullscreen,
+                topHeight
 
             }
         },

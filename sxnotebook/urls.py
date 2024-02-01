@@ -1,12 +1,12 @@
+from django.urls import include
+
 from django_utils.urls import path, re_path
 
 from . import views
 from . import views_collections
 
 app_name = "notebook"
-
-urlpatterns = [
-    path("", views.NotebookView.as_view(), name="notebook"),
+base_urlpatterns = [
     path("<int:project>", views.NotebookView.as_view(), name="project"),
     path("revision/<int:record>", views.NotebookView.as_view(), name="revision"),
     path(
@@ -16,6 +16,10 @@ urlpatterns = [
     re_path(
         r"(?P<project>\d+)/rec-(?P<recid>\d+)/(?P<version>latest|v\d+)",
         views.NotebookView.as_view(), name="record"
+    ),
+    path(
+        "delete-record/<int:record>", views.NotebookView.as_view(),
+        name="record-delete", kwargs={"delete_record": True}
     ),
     path(
         "<int:project>/<slug:collection_slug>",
@@ -46,9 +50,9 @@ urlpatterns = [
         "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
         kwargs={"type": "json"}
     ),
-    path(
-        "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
-    ),
+    # path(
+    #     "image-info/<uuid:fid>/<str:type>", views.NotebookView.image_info, name="image-info",
+    # ),
     path(
         "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),
@@ -88,5 +92,17 @@ urlpatterns = [
     ),
     path(
         "collection", views_collections.CollectionsView.as_view(), name="collection",
+    ),
+    path(
+        "render-tex/<str:tex>", views.NotebookView.tex, name="render-tex",
+    ),
+    path(
+        "sanitize-html", views.NotebookView.sanitize_html, name="sanitize-html",
     )
+]
+
+
+urlpatterns = [
+    path("", views.NotebookBrowse.as_view(), name="notebook"),
+    *base_urlpatterns,
 ]

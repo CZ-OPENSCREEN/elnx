@@ -1,4 +1,6 @@
-import {ref, computed} from "vue";
+import {ref, computed, nextTick} from "vue";
+import {Notify, Cookies} from "quasar";
+import axios from "axios";
 
 export const formatting = {
     label: "Formatting",
@@ -35,7 +37,7 @@ export const fontSize = {
     ]
 };
 
-export default function(recFiles, editor){
+export default function(recFiles, editor, rf){
     const imgFiles = computed(function(){
         const res = [];
         for(const f of recFiles.value){
@@ -47,6 +49,45 @@ export default function(recFiles, editor){
     });
 
     const fileInsertDialog = ref(false);
+
+    const texIcon = require("../assets/img/Antu_TeX_logo.svg");
+    const texEdit = ref(false);
+    const texInitValue = ref("");
+    const imgMenu = ref(null);
+
+
+    function insertHtml(val){
+        const e = editor.value;
+        e.caret.restore()
+        e.runCmd("insertHTML", val);
+        e.focus();
+    }
+
+    function insertTex(src){
+        if(imgMenu.value){
+            imgMenu.value.src = src;
+            editor.value.save();
+        }
+        else{
+            editor.value.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
+            // insertHtml(`<img class="TeXFormula" src='${src}'>`);
+        }
+        imgMenu.value = null;
+        texEdit.value = false;
+    }
+
+    function insertImageDialog(){
+        if(imgFiles.value.length == 0){
+            Notify.create({
+                message: "No images uploaded",
+                type:"info",
+            });
+        }
+        else{
+            fileInsertDialog.value = true;
+
+        }
+    }
     
     const editorDefinitions = {
         // 'fullscreen': {icon: "fa fa-expand"},
@@ -56,6 +97,14 @@ export default function(recFiles, editor){
             handler(){fileInsertDialog.value = true},
             disable(){
                 return imgFiles.value.length == 0;
+            }
+        },
+        'insertTex': {
+            icon: `img:${texIcon}`,
+            tip: "insert TeX formatted fomrula",
+            handler(){
+                texInitValue.value = "";
+                texEdit.value = true;
             }
         },
         // 'editDrawing': {
@@ -89,7 +138,84 @@ export default function(recFiles, editor){
     }
 
 
+    const imgWidth = ref(100);
+    // const resizetarget = ref(null);
+    const imgMenuRef = ref(null);
+    async function imgMenuCheck(event){
+        if(event.target.tagName == "IMG"){
+            // resizetarget.value = event.target;
+            event.preventDefault();
+            imgMenu.value = event.target;
+            await nextTick();
+            imgMenuRef.value.show(event);
+            const i = imgMenu.value;
+            imgWidth.value = parseInt((i.width / i.naturalWidth) * 100)
+        }
+    }
+
+    function imgResize(val){
+        const i = imgMenu.value;
+
+        i.style.width = `${(val / 100) * i.naturalWidth}px`;
+        i.style.height = `${(val / 100) * i.naturalHeight}px`;
+    }
+
+    function resizeRevert(){
+        imgMenu.value.style.width = null;
+        imgMenu.value.style.height = null;
+    }
+
+    function imgMenuHide(){
+        rf.fields.text["onUpdate:modelValue"](editor.value.getContentEl().getInnerHTML());
+        imgMenu.value = null;
+        rf.saveConcept();
+    }
+
+    function imgWrap(side=null){
+        imgMenu.value.style.float = side || "";
+    }
+
+    async function editTex(){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        const res = await axios.post(imgMenu.value.src, fd);
+        texInitValue.value = res.data.tex;
+        texEdit.value = true;
+        // Notify.create({
+        //     message: "To be done",
+        //     type: "info",
+        // })
+    }
+
+
+    function handleDblClick(evt){
+        const target = event.target;
+        if(target.tagName == "IMG" && target.classList.contains('TeXFormula')){
+            imgMenu.value = target;
+            editTex();
+        }
+    }
+
+
+    function closeTex(){
+        imgMenu.value = null;
+        texInitValue.value = '';
+    }
+
+    function openTex(node=null){
+        imgMenu.value = node;
+        if(node){
+            editTex();
+        }
+        else{
+            texEdit.value = true;
+        }
+    }
+
+
     return  {
-        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight
+        imgFiles, editorDefinitions, fileInsertDialog, textColor, hColor, setColor, setHighlight, texEdit, insertTex, handleDblClick,
+        imgWidth, imgMenuRef, imgMenuCheck, imgResize, resizeRevert, imgMenuHide, imgWrap, imgMenu, editTex, texInitValue, insertHtml,
+        closeTex, openTex, insertImageDialog
     }
 }

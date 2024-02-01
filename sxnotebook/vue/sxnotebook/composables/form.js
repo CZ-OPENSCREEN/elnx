@@ -24,7 +24,7 @@ export default function(
     const initObj = computed(function(){
         return lconcept.value || revision.value?.latest || {};
     });
-    for(const a of ["label", "text"]){
+    for(const a of ["label", "text", "tags"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
                 data.value[a] = o.value[a];
@@ -43,6 +43,16 @@ export default function(
         uploadUrl.value = u;
     });
 
+    function mergeFiles(files){
+        const cfiles = new Set();
+        for(const f of recFiles.value){
+            cfiles.add(f.id);
+        }
+        recFiles.value.push(
+            ...files.filter(f=>!cfiles.has(f.id))
+        );
+    }
+
     async function uploadFiles(files){
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", csrf);
@@ -53,7 +63,8 @@ export default function(
             uploadUrl.value,
             fd
         )).data.files;
-        recFiles.value.push(...res);
+        // recFiles.value.push(...res);
+        mergeFiles(res);
         saveConceptNow();
         return res;
     }
@@ -76,16 +87,25 @@ export default function(
         return [name, params];
     });
 
+    function removeLbs(str){
+        if(str && str.constructor === String){
+            return str.replaceAll("\r\n", '').replaceAll("\n", "");
+        }
+        return str;
+    }
+
     async function saveEntry(concept=false){
         if(formEl.value === null){
             return;
         }
+        editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value);
         if(concept){
             let change = false;
             for(const [k, v] of fd){
-                if((initObj.value[k] || '') != v){
+                if(
+                    removeLbs(initObj.value[k] || '') != removeLbs(v)){
                     if(k == "file"){
                         continue;
                     }
@@ -123,12 +143,14 @@ export default function(
                 await urls(`notebook:${name}`, params), fd
             )).data;
         }
+        // recFiles.value.push(...(res.extra_files || []));
+        mergeFiles(res.extra_files || []);
         if(concept){
-            emit("concept", true, revision.value || false, res.collection || null);
+            emit("concept", true, revision.value || false, res.collection || null, res.project || null);
             return res;
         }
         if(res.status){
-            emit(revision.value ? "revised" : "added", res.object, res.collection, res.edited);
+            emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
         }
         else{
             saving.value = false;
@@ -179,14 +201,16 @@ export default function(
 
     function filesUploaded({xhr}){
         const data = JSON.parse(xhr.response);
-        recFiles.value.push(...data.files);
+        // recFiles.value.push(...data.files);
+        mergeFiles(data.files);
         uploader.value.removeUploadedFiles();
         saveConceptNow();
     }
 
     const type2icon = {
         "application/pdf": "far fa-file-pdf",
-        "text/csv": "far fa-file-excel",
+        "text/csv": "far fa-file-csv",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "far fa-file-excel",
         "image/jpg": "far fa-file-image",
         "image/png": "far fa-file-image",
     }
@@ -259,7 +283,7 @@ export default function(
             message: "Concept deleted",
             type: "positive",
         });
-        emit("concept", false, revision.value || false, res.collection || null);
+        emit("concept", false, revision.value || false, res.collection || null, res.project || null);
         emit('cancel');
     }
 
@@ -294,28 +318,36 @@ export default function(
 
     const interval = setInterval(conceptTime, 5000);
 
-    onMounted(function(){
+    function editorReady(){
         saveConceptNow();
-    });
+    }
+
+    // onMounted(async function(){
+    //     await nextTick();
+    // });
 
     onUnmounted(function(){
         clearInterval(interval);
     });
 
-    const viewabeSubtypes = new Set([
-        "pdf", "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    const viewabeCt = new Set([
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "text/csv",
     ]);
+    const vt = new Set(["application", "text"]);
 
     function viewable(f){
         const [type, subtype] = f.type.split("/");
         if(type == 'image'){
             return true;
         }
-        if(type == "application"){
-            return viewabeSubtypes.has(subtype);
+
+        if(viewabeCt.has(f.type)){
+            return true;
         }
         return false;
-        return f.type == "application/pdf" || f.type.split("/")[0] == "image";
+        // return f.type == "application/pdf" || f.type.split("/")[0] == "image";
     }
 
     const viewFile = ref(null);
@@ -334,7 +366,7 @@ export default function(
     }
 
     function insertImage(file, thumbnail=true){
-        const src = thumbnail ? file.thumbnails.large : file.url;
+        const src = thumbnail ? file.thumbnails.large : file.thumbnails.full;
         editor.value.runCmd(
             "insertHTML",
             `<img
@@ -344,7 +376,58 @@ export default function(
         );
     }
 
+    function insertTwoColumns(){
+         editor.value.runCmd(
+            "insertHTML",
+            `<table width="100%" class="multi-col-table" style="width: clamp(100%, 100%, 100%)">
+                <tr>
+                    <td style="vertical-align:top; width: 50%; max-width: 50%; padding: 0.5rem">&nbsp;</td>
+                    <td style="vertical-align:top; width: 50%; max-width: 50%; padding: 0.5rem">&nbsp;</td>
+                </tr>
+            </table>`
+        );
+    }
+
+    let _localDrag = false;
+
+
+    async function sanitizeHTML(html){
+        Loading.show({
+            delay: 200,
+            message: "Processing pasted HTML...",
+        });
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        fd.set("html", html)
+        let res;
+        try{
+            res = (await axios.post(await urls("notebook:sanitize-html"), fd)).data
+        }
+        catch(e){
+            Notify.create({
+                message: "Error in HTML processing",
+                type: "negative",
+            });
+            res = {html, files: []};
+        }
+        Loading.hide();
+        return res;
+    }
+
+    async function insertSanitizedHTML(phtml, clear=false){
+        const {html, files} = await sanitizeHTML(phtml);
+        recFiles.value.push(...(files || []));
+        mergeFiles(files || []);
+        editor.value.runCmd(clear ? "mceSetContent" : "mceInsertContent", html);
+        // editor.value.runCmd(
+        //     "mceInsertClipboardContent", {html}
+        // );
+    }
+
     function dropCapture(evt){
+        if(_localDrag){
+            return;
+        }
         const img = evt.dataTransfer.getData("img");
         if(img){
             const data = JSON.parse(img);
@@ -352,15 +435,30 @@ export default function(
             evt.stopImmediatePropagation();
             insertImage(data, !evt.ctrlKey);
         }
-        else{
-            // handlePaste(evt.dataTransfer);
+        else if(evt.dataTransfer.files.length > 0){
             handleFilesInput(evt.dataTransfer);
             evt.preventDefault();
             evt.stopImmediatePropagation();
         }
+        else{
+            const phtml = evt.dataTransfer.getData("text/html");
+            if(phtml){
+                evt.preventDefault();
+                evt.stopImmediatePropagation();
+                insertSanitizedHTML(phtml);
+                return;
+
+            }
+        }
     }
 
-    
+    function dragStartCapture(evt){
+        _localDrag = true;
+    }
+
+    function dragEndCapture(evt){
+        _localDrag = false;
+    }    
 
     async function handleFilesInput(dt, evt){
         if(dt.files.length > 5){
@@ -393,25 +491,41 @@ export default function(
         // recFiles.value.push(...await uploadFiles(dt.files));
     }
 
+
+
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
         if(cd && cd.files.length){
-            if(cd.files.length == 1 && cd.getData("text/html")){
-                // let it through, probably copy & paste from Excel
-                return;
-            }
             evt.preventDefault();
             evt.stopImmediatePropagation();
+            const phtml = cd.getData("text/html")
+            if(cd.files.length == 1 && phtml){
+                // let it through, probably copy & paste from Excel
+                // ... or not, cause Firefox includes style wit root definitions :facepalm:
+                insertSanitizedHTML(phtml);
+                return;
+            }
             handleFilesInput(cd);
         }
-        return false;
+        const phtml = cd.getData("text/html");
+        if(phtml){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            insertSanitizedHTML(phtml);
+        }
+        // return false;
+    }
+
+    function sanitizeContent(content){
+        insertSanitizedHTML(content, true);
     }
 
     return {
         fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
-        thumbnailDragStart, dropCapture, insertImage,
-        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow
+        thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
+        uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
+        sanitizeContent,
     }
 }

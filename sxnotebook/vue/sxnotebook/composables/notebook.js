@@ -1,7 +1,7 @@
 import axios from "axios";
-import {ref, nextTick, computed} from "vue";
+import {ref, nextTick, computed, reactive, watch} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
-import {urls, hasKey} from "@screenx/core/utils";
+import {urls, hasKey, keySort} from "@screenx/core/utils";
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -47,18 +47,56 @@ export async function moveRecords(ids, collection, project, callback=null){
 
 export default function(
     project, collections, recIds, hasConcept,
-    recDefaults, page, onPage // , record, recordVersion
+    recDefaults, page, onPage, idsPage, record, recordVersion, projectSummary,
 ){
 
-    const records = ref([]);
-    const jumpToRec = ref(null);  // after next ID fetch, jump o rec ID
+    const recCache = reactive(new Map());
+    const records = computed({
+        get(){
+            const res = [];
+            for(const id of idsPage.value){
+                if(recCache.has(id)){
+                    res.push(recCache.get(id));
+                }
+            }
+            return res;
+        },
+        set(objs){
+            for(const obj of objs){
+                recCache.set(obj.id, obj);
+            }
+            const idset = new Set(idsPage.value);
+            for(const cv of recCache.keys()){
+                if(!idset.has(cv)){
+                    recCache.delete(cv);
+                }
+            }
+        }
+    })
     const addRecord = ref(false);
     const concept = ref(null);
-    const postGetRecords = [];
     function recPage(id){
         // on which page the record if `id` is
         const idx = recIds.value.indexOf(id);
         return Math.floor(idx / onPage.value + 1);
+    }
+
+    function _setCollection(val){
+        recMove.value = false;
+        recSelected.value = [];
+        record.value = null;
+        recordVersion.value = null;
+        page.value = 1;
+        if(collections.value){
+            collections.value.collection = val;
+        }
+    }
+
+    async function _collectionHistory(){
+        window.history.pushState(
+            {collection: collection.value?.id || null}, null,
+            collection.value ? collection.value.url : await urls("notebook:project", [project.value.id])
+        );
     }
 
     const collection = computed({
@@ -69,9 +107,7 @@ export default function(
             return false;
         },
         set(val){
-            if(collections.value){
-                return collections.value.collection = val;
-            }
+            _setCollection(val);
         }
     });
 
@@ -97,6 +133,7 @@ export default function(
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
         fd.set("project", project.value.id);
         fd.set("record", rec === true ? -1 : rec.id);
+        fd.set("currentCollection", currentCollectionRecord.value ? "1" : "0");
         if(collection.value){
             fd.set("collection", collection.value.id);
         }
@@ -105,7 +142,7 @@ export default function(
             rec.latest = res.object;
         }
         else{
-            records.value = await getRecords(recIds.value);
+            records.value = await getRecords(recIds.value, true);
             if(res.count){
                 Notify.create({
                     message: `${res.count} record(s) signed`,
@@ -132,6 +169,7 @@ export default function(
                 params: {
                     project: project.value.id,
                     collection: collection.value?.id,
+                    currentCollection: currentCollectionRecord.value ? "1" : "0",
                 }
             })).data;
             if(res.count > 0){
@@ -155,22 +193,25 @@ export default function(
         }
     }
 
-    function handleConcept(added, revision, coll=null){
+    function handleConcept(added, revision, coll=null, proj=null){
         if(coll){
             collections.value.updateCollectionTree(coll);
+        }
+        if(proj){
+            collections.value.updateProjectSummary(proj);
         }
         if(revision){
             revision.has_concept = added;
         }
-        else{
-            // const collection = collections.values.collection;
-            if(collection.value){
-                collection.value.has_concept[0] = added;
-            }
-            else{
-                hasConcept.value = added;
-            }
-        }
+        // else{
+        //     // const collection = collections.values.collection;
+        //     if(collection.value){
+        //         collection.value.has_concept[0] = added;
+        //     }
+        //     else{
+        //         hasConcept.value = added;
+        //     }
+        // }
     }
 
 
@@ -184,38 +225,70 @@ export default function(
         return args;
     });
 
-    async function getRecords(ids){
+    async function getRecords(ids, force=false){
+        let rdids;
+        
+        const iids = ids || idsPage.value;
+        if(force){
+            rdids = iids;
+        }
+        else{
+            rdids = iids.filter(i=>!recCache.has(i));
+        }
+        if(!rdids.length){
+            return [];
+        }
         const res = await axios.get(
             await urls("notebook:get-records", [], grParams.value),
             {
                 params: {
-                    ids
+                    ids: rdids
                 }
             }
         );
         return res.data.results;
     }
 
+    const currentCollectionRecord = ref(false);
+
     async function getRecIds(){
         return (await axios.get(
-            await urls("notebook:get-record-ids", [], grParams.value)
+            await urls("notebook:get-record-ids", [], grParams.value),
+            {
+                params: {
+                    deleted: showDeleted.value ? 1 : 0,
+                    tags: tagFilters.value.size ? JSON.stringify([...tagFilters.value]): null,
+                    currentCollection: currentCollectionRecord.value ? "1" : "0",
+                }
+            }
         )).data.ids;
     }
 
-    // const timelineEntryRefs = ref(null);
+    watch(currentCollectionRecord, async function(){
+        recIds.value = await getRecIds();
+    });
+
     const recordRefs = ref(null);
     async function search(r){
         function handle(){
-            const recIdx = records.value.findIndex(e=>e.id == r.rec_id);
-
-            const recRef = recordRefs.value[recIdx];
+            const recRef = recordRefs.value.find(ref=>ref.rec.id == r.rec_id);
             const el = recRef.$el;
             const sc = getScrollTarget(el);
             const offset = el.offsetTop;
-            setVerticalScrollPosition(sc, offset);
+            setTimeout(function(){
+                setVerticalScrollPosition(sc, offset);
+            }, 200);
             if(!r.latest){
-                const recInst = recRef.getVersion(r.version_id);
+                recRef.showVersion(r.version_id);
             }
+        }
+        if(r.constructor === Number){
+            r = await getRecords([r])[0];
+        }
+        let delSwitch = false;
+        if(r.deleted && !showDeleted.value){
+            showDeleted.value = true;
+            delSwitch = true;
         }
         const collectionMap = collections.value.collectionMap;
         if(r.collection_id && !hasKey(collectionMap, r.collection_id)){
@@ -235,23 +308,27 @@ export default function(
             }
             nodesExpanded.value.push(...toExpand);
         }
-        const collection = collections.value.collection;
-        if(r.collection_id == collection?.id){
-            const pr = recPage(r.rec_id);
-            if(pr == page.value){
-                await nextTick();
-                handle();
-            }
-            else{
-                page.value = pr;
-                postGetRecords.push(handle);
-            }
+        const coll = collection.value;
+        const pr = recPage(r.rec_id);
+        if(r.collection_id == collection.value?.id && !delSwitch && pr == page.value && !record.value){
+            await nextTick();
+            handle();
         }
         else{
-            postGetRecords.push(handle);
-            jumpToRec.value =  r.rec_id;
-            // collection = r.collection_id || null;
-            collections.value.collection = r.collection_id || null;
+            await setCollection(r.collection_id);
+            recIds.value = await getRecIds();
+            page.value = recPage(r.rec_id);
+            const timeout = setTimeout(function(){ // backup
+                handle();
+                recWatch(); 
+            }, 500);
+            const recWatch = watch(recordRefs, async function(val){
+                await nextTick();
+                handle();
+                recWatch();
+                clearTimeout(timeout);
+            }, {deep: true});
+            records.value = await getRecords();
         }
     }
 
@@ -297,14 +374,24 @@ export default function(
             async function(){
                 await collections.value.initCollections();
                 recIds.value = await getRecIds();
+                for(const id of ids){
+                    recCache.delete(id);
+                }
+                await nextTick();
+                const r = await getRecords();
+                records.value = r;
             }
         );
 
     }
 
-    function postSave(collection=null, edited=null){
+    function postSave(collection=null, proj=null, edited=null){
+        getTags();
         if(collection){
             collections.value.updateCollectionTree(collection);
+        }
+        if(proj){
+            collections.value.updateProjectSummary(proj);
         }
         if(edited){
             project.value.edited = edited;
@@ -312,14 +399,10 @@ export default function(
     }
 
 
-    function recRevised(rec, ...args){
-        for(let i=0; i < records.value.length; i++){
-            const e = records.value[i];
-            if(e.id == rec.id){
-                records.value[i] = rec;
-                break;
-            }
-        }
+    async function recRevised(rec, ...args){
+        recCache.delete(rec.id);
+        await nextTick();
+        records.value = await getRecords();
         postSave(...args);
 
         addRecord.value = false;
@@ -329,11 +412,12 @@ export default function(
         });
     }
 
-    function recAdded(rec, ...args){
+    async function recAdded(rec, ...args){
         // records.value.unshift(rec);
-        recIds.value.unshift(rec.id);
+        // recIds.value.unshift(rec.id);
+        recIds.value = await getRecIds();
         addRecord.value = false;
-        hasConcept.value = false;
+        // hasConcept.value = false;
 
         postSave(...args);
         
@@ -356,7 +440,8 @@ export default function(
             return collection.value.has_concept[0];
         }
         else{
-            return hasConcept.value;
+            // return hasConcept.value;
+            return projectSummary.value?.has_concept[0];
         }
     });
 
@@ -381,7 +466,8 @@ export default function(
             }
         }
         else if(n){
-            collection.value = n;
+            setCollection(n);
+            // collection.value = n;
         }
     }
 
@@ -396,15 +482,106 @@ export default function(
         else{
             showBody.value.splice(idx, 1);
         }
-        console.log(showBody.value)
+    }
+
+    async function deleteRecord(rec){
+        const res = await axios.delete(
+            await urls("notebook:record-delete", [rec.id]),
+            {
+                headers: {
+                    "X-CSRFToken": Cookies.get("csrftoken"),
+                }
+            }
+        );
+        Notify.create({
+            message: `Record ${rec.deleted ? 'restored' : 'hidden'}`,
+            type: "positive",
+        });
+        recCache.delete(rec.id);
+        recIds.value = await getRecIds();
+        await nextTick();
+        const r = await getRecords();
+        records.value = r;
+        collections.value.initCollections();
+        getTags();
+    }
+
+    const showDeleted = ref(false);
+    async function toggleDeleted(){
+        showDeleted.value = !showDeleted.value;
+        getTags();
+        recIds.value = await getRecIds();
+    }
+
+    async function setCollection(id){
+        if(!record.value){
+            if(collection.value){
+                if(id == collection.value.id){
+                    return;
+                }
+            }
+            else{
+                if(id == -1){
+                    return;
+                }
+            }
+        }
+        collection.value = id;
+        _collectionHistory();
+        recIds.value = await getRecIds();
+
+    }
+
+    const tags = ref([]);
+    async function getTags(){
+        const resp = await axios.get(
+            await urls("tags"),
+            {
+                params: {
+                    model: "sxnotebook.recordversion",
+                    action: "autocomplete",
+                    deleted: showDeleted.value,
+                    filter: JSON.stringify({
+                        latest: true, record__project: project.value.pk,
+                        ...(showDeleted.value ? {} : {record__deleted__isnull: true})
+                    })
+                }
+            }
+        );
+        const res = resp.data.tags;
+        res.sort(keySort(function(v){
+            return [-v.count, v.name];
+        }))
+
+        tags.value = res;
+    }
+
+    getTags();
+
+    const tagFilters = ref(new Set());
+
+    async function filterTag(t){
+        if(t === null){
+            tagFilters.value.clear()
+        }
+        else{
+            if(tagFilters.value.has(t)){
+               tagFilters.value.delete(t);
+            }
+            else{
+                tagFilters.value.add(t);
+            }
+        }
+        recIds.value = await getRecIds();
     }
 
     return {
         checkConcept, recSign, handleConcept, getRecords, search, importChanged,
         importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
-        records, jumpToRec, addRecord, concept, postGetRecords, editorFullscreen,
+        records, addRecord, concept, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
-        recPage
+        recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
+        tags, getTags, filterTag, tagFilters, currentCollectionRecord,
     }
 }

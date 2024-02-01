@@ -19,6 +19,7 @@ from django.utils.functional import cached_property
 from django.http import HttpResponseForbidden, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
 from django.urls import path
+from django.apps import apps
 
 from django_utils.urls import path as ppath, user_view_permission
 from taggit.managers import TaggableManager
@@ -40,6 +41,8 @@ class ScreenxView(abc.ABC, TemplateView):
 
     bundle = "app"
 
+    module = None
+
     @property
     @abc.abstractmethod
     def app(self):
@@ -49,7 +52,8 @@ class ScreenxView(abc.ABC, TemplateView):
 
     def init_data(self):
         return {
-            "app": self.app
+            "app": self.app,
+            "module": self.module or apps.get_containing_app_config(self.__module__).name,
         }
 
     @never_cache
@@ -377,6 +381,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         except UserSetting.DoesNotExist:
             browse_setings = {}
         ret = {
+            "module": self.module or self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
             "modelName": self.model._meta.model_name,
             "viewTitle": (
@@ -408,9 +413,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "view_switch": self.view_switch,
             "table": {
                 "default": self.table,
-                "fields": (
-                    self.table_fields() if callable(self.table_fields) else self.table_fields
-                ),
+                "fields": [
+                    field for field
+                    in (
+                        self.table_fields() if callable(self.table_fields) else self.table_fields
+                    )
+                    if field
+                ],
                 "actionsPosition": self.table_actions_position,
                 "idCol": self.table_id_col,
             },

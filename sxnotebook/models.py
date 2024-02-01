@@ -1,5 +1,7 @@
 import os
 
+from taggit.managers import TaggableManager
+
 from diff_match_patch import diff_match_patch
 
 from django.db import models
@@ -26,6 +28,7 @@ class Collection(ScreenxModel, MPTTModel):
     # parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
+    tags = TaggableManager(help_text="", blank=True)
 
     @property
     def url(self):
@@ -54,7 +57,7 @@ class RecordManager(models.Manager):
 
 class Record(ScreenxModel):
 
-    objects = RecordManager()
+    # objects = RecordManager()
 
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     collection = models.ForeignKey(Collection, null=True, on_delete=models.PROTECT)
@@ -62,6 +65,7 @@ class Record(ScreenxModel):
     created = models.DateTimeField(auto_now_add=True)
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
+    deleted = models.DateTimeField(null=True, blank=True)
 
 
 def content_file_path(instance, filename):
@@ -102,6 +106,14 @@ class RecordFile(ScreenxModel):
                 return self.url
 
     @property
+    def url_thumbnail_full(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_full"):
+                return reverse("notebook:get-thumbnail", args=[self.id, "full"])
+            else:
+                return self.url
+
+    @property
     def json_data(self):
         if os.path.exists(f"{self.file.path}_json"):
             return reverse("notebook:get-json-data", args=[self.id])
@@ -124,8 +136,12 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
+    tags = TaggableManager(help_text="", blank=True)
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, disable_all_processing=False, **kwargs):
+        # for extremely rare cases
+        if disable_all_processing:
+            return super().save(*args, **kwargs)
         if self.concept:
             self.latest = False
         elif not self.pk:

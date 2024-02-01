@@ -33,8 +33,13 @@ admin_site.register(models.FinancingModel)
 admin_site.register(models.Fund)
 admin_site.register(models.ExternalID)
 admin_site.register(models.ProjectRole)
+admin_site.register(models.UserGroup)
 
 admin_site.register(auth_models.Group, GroupAdmin)
+
+
+class UserGroupInline(admin.TabularInline):
+    model = models.UserToGroup
 
 
 # def become_user(req, username):
@@ -65,6 +70,8 @@ class ScreenxUserAdmin(ScreenxUserActions):
         'username', 'email', 'first_name', 'last_name', 'is_staff',
         'is_active', 'get_organizations', 'user_actions', 'last_login'
     )
+
+    inlines = (UserGroupInline, )
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)

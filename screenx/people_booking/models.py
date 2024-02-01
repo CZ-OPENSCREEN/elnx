@@ -24,6 +24,14 @@ class PeopleBookingChoices(PeopleBookingChoice, models.Choices):
     B = "booking", BOOKING_TYPES["booking"], "Booking"
 
 
+class Subject(models.Model):
+
+    label = models.CharField(max_length=64)
+
+    def __str__(self):
+        return self.label
+
+
 @set_type_choices(PeopleBookingChoices, PeopleBookingChoices.RQ)
 class PeopleBooking(BookingBase):
 
@@ -31,8 +39,9 @@ class PeopleBooking(BookingBase):
         User, on_delete=models.CASCADE, related_name="+",
         verbose_name="Wants to book time of"
     )
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, blank=True, null=True)
     note = models.TextField(default="", blank=True)
     project = models.ForeignKey(
         Project, on_delete=models.CASCADE,
-        verbose_name="for project"
+        verbose_name="for project", null=True, blank=True
     )

@@ -9,11 +9,14 @@
 
 <script>
     import BookingSwitch from "@screenx/sxbooking/BookingSwitch";
-    import ScreenxTemplate from "/src/ScreenxTemplate";
+    // import ScreenxTemplate from "/src/ScreenxTemplate";
     import RoomBookingCalendar from "./RoomBookingCalendar";
 
     export default {
         props: ["calendars"],
-        components: {ScreenxTemplate, RoomBookingCalendar, BookingSwitch},
+        components: {
+            // ScreenxTemplate,
+            RoomBookingCalendar, BookingSwitch
+        },
     }
 </script>

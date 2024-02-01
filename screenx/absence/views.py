@@ -180,6 +180,12 @@ class AbsenceActions(BookingActionsBase):
     def booking_rejected(self, booking, objects, reason):
         self.request_resolved(booking, False, reason)
 
+    def custom_filter(self, bookings):
+        if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
+            user = self.request.user
+            return bookings.filter(user__user_groups__in=user.user_groups.all())
+        return bookings
+
 
 class AbsenceView(BookingViewBase):
     app = "absence"
@@ -188,6 +194,7 @@ class AbsenceView(BookingViewBase):
     url_name = "absence"
     url_namespace = "absence"
     actions = AbsenceActions
+    module = "absence"
 
     # def init_data(self):
     #     ret = super().init_data()

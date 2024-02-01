@@ -3,7 +3,9 @@
         <q-toolbar-title><slot></slot></q-toolbar-title>
         <div class="flex">
             <slot name="right"></slot>
-            <q-btn v-if="closeButton" v-close-popup icon="fa fa-times" flat round></q-btn>
+            <q-btn v-if="closeButton" v-close-popup icon="fa fa-times" flat round>
+                <q-tooltip>Close</q-tooltip>
+            </q-btn>
         </div>
     </q-toolbar>
 </template>
@@ -14,6 +16,10 @@
             closeButton: {
                 type: Boolean,
                 default: true,
+            },
+            fixed: {
+                type: Boolean,
+                default: false,
             },
             sticky: {
                 type: Boolean,
@@ -30,6 +36,7 @@
                     return {
                         position: "sticky",
                         top: 0,
+                        left: 0,
                         "z-index": 101,
                     };
                 }

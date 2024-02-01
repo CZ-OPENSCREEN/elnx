@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.urls import path
 from django.http import JsonResponse
+from django.conf import settings
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
@@ -47,16 +48,77 @@ class PeopleBookingActions(BookingActionsBase):
     form = PeopleBookingForm
     url_name = "people-booking"
     # resource_id_name = "user__pk"
-    booking_extra_fields = ["note", "project__name", "project__short_name", "project__id"]
+    booking_extra_fields = [
+        "note", "project__name", "project__short_name", "project__id",
+        "subject_id", "subject__label"
+    ]
 
     @staticmethod
     def booking_extra(booking, values):
-        note, pname, psname, pid = values
+        note, pname, psname, pid, sbj_id, sbj_lbl = values
         booking.update({
             "project": pid,
             "note": note,
             "project_name": psname or pname,
+            "subject": sbj_id,
+            "subject_label": sbj_lbl,
         })
+
+    def custom_filter(self, bookings):
+        if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
+            user = self.request.user
+            return bookings.filter(user__user_groups__in=user.user_groups.all()).distinct()
+        return bookings
+
+    # def get_email_context(self, booking):
+    #     ret = super().get_email_context(booking)
+    #     ret["project"] = booking.project
+    #     print(ret, "niggaaaaa")
+    #     return ret
+
+    def get_email_template(self, name, type):
+        return f"people_booking/email/{name}_{type}.txt"
+
+    def booking_added(self, type, forms, objects):
+        if type.type == BOOKING_TYPES["request"]:
+            for form in forms:
+                obj = form.instance
+                # booking_admins = self.get_booking_admins(obj.device)
+                # mails = [a.email for a in booking_admins if a.email]
+                # if mails:
+                extra_context = {
+                    "link_approve": self.quick_approve_link(obj),
+                    "link_reject": self.quick_reject_link(obj),
+                }
+                self.send_mail(
+                    [obj.resource.email], obj, "booking_request", extra_context,
+                    (obj.user.email, )
+                )
+
+        # elif type.type == BOOKING_TYPES["booking"]:
+        #     self.mail_clash_report(objects)
+        # elif type.type == BOOKING_TYPES["failure"]:
+        #     for obj in objects:
+        #         p, clashes, npclash = check_device_available(
+        #             obj.device, obj.booked_from, obj.booked_to,
+        #             exclude={"pk": obj.pk},
+        #             user=obj.user, pass_all=True
+        #         )
+        #         res = defaultdict(list)
+        #         for name, fr, bt, notify in clashes:
+        #             res[notify["email"]].append({
+        #                 "name": name,
+        #                 "from": fr,
+        #                 "link": self.booking_link(fr),
+        #             })
+        #         for mail, data in res.items():
+        #             self.send_mail(
+        #                 [mail], None, "booking_failure_notice", {
+        #                     "failure": obj,
+        #                     "name": obj.device.name,
+        #                     "details": data
+        #                 }
+        #             )
 
 
 class PeopleBookingView(BookingViewBase):
@@ -65,6 +127,7 @@ class PeopleBookingView(BookingViewBase):
     form = PeopleBookingForm
     url_name = "people-booking"
     actions = PeopleBookingActions
+    module = "peopleBooking"
 
     def init_data(self):
         ret = super().init_data()
@@ -97,12 +160,22 @@ class PeopleBookingView(BookingViewBase):
 
     @classmethod
     def prefilter_people(cls, req):
-        # perm = "sxassay.view_all_projects"
-        perm = Permission.objects.get_by_natural_key(
-            "view_all_projects", "sxassay", "project",
-        )
-        return JsonResponse({
-            "result": list(set(User.objects.filter(
+
+        if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
+            if req.user.user_groups.all():
+                q = User.objects.filter(
+                    user_groups__in=req.user.user_groups.all()
+                ).distinct().values_list("pk", flat=True)
+            else:
+                q = User.objects.none()
+        else:
+            perm = "screenx.view_projects"
+            perm = Permission.objects.get_by_natural_key(
+                "view_all_projects", "screenx", "project",
+            )
+            q = set(User.objects.filter(
                 Q(groups__permissions=perm) | Q(user_permissions=perm)
-            ).values_list("pk", flat=True)))
+            ).values_list("pk", flat=True))
+        return JsonResponse({
+            "result": list(q)
         })

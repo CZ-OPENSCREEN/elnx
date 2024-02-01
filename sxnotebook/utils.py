@@ -1,4 +1,5 @@
 from PIL import Image, ImageOps
+from typing import BinaryIO
 import cairosvg
 import openpyxl
 import re
@@ -6,10 +7,16 @@ import io
 import quopri
 import base64
 import html2text
+import csv
+import os
 
+from bs4 import BeautifulSoup
+from bs4.element import Tag
+# import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 # import io
-# from collections import defaultdict
+from collections import defaultdict
 
 from xlsx2html.core import (
     render_table, get_cell_id, get_styles_from_cell, images_to_data
@@ -25,10 +32,13 @@ from django.utils.functional import cached_property
 
 
 COLLECTION_FILEDS = [
-    "id", "url", "is_root_node", "is_leaf_node",
+    "id", "url", "is_root_node", "is_leaf_node", "tags",
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
-RECORD_VERSION_FIELDS = ["files", "signed_by", "user"]
+RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags"]
+
+
+unsupported_img = {"tiff"}
 
 
 def create_thumbnails(file, json_data):
@@ -39,9 +49,12 @@ def create_thumbnails(file, json_data):
             f.seek(0)
             bs = f.read()
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                fpath = f"{f.path}_{n}"
+                if os.path.exists(fpath):
+                    continue
                 tn = cairosvg.svg2png(bytestring=bs, output_width=w)
                 img = Image.open(io.BytesIO(tn))
-                img.save(f"{f.path}_{n}", "PNG", optimize=True)
+                img.save(fpath, "PNG", optimize=True)
                 # with open(f"{f.path}_{n}", "wb") as w:
                 #     w.write(tn)
         else:
@@ -51,15 +64,26 @@ def create_thumbnails(file, json_data):
             img = ImageOps.exif_transpose(img)
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                fpath = f"{f.path}_{n}"
+                if os.path.exists(fpath):
+                    continue
                 if img.width > w:
-                    tn_img = img.resize(
-                        (
-                            w,
-                            int(img.height * (w / img.width))
-                        ),
-                        Image.ANTIALIAS
-                    )
-                    tn_img.save(f"{f.path}_{n}", "PNG", optimize=True)
+                    try:
+                        tn_img = img.resize(
+                            (
+                                w,
+                                int(img.height * (w / img.width))
+                            ),
+                            Image.LANCZOS
+                        )
+                        tn_img.save(fpath, "PNG", optimize=True)
+                    except Exception as e:
+                        print(e)
+                        pass
+            if fsubtype in unsupported_img:
+                fpath = f"{f.path}_tn_full"
+                if not os.path.exists(fpath):
+                    img.save(fpath, "PNG", optimize=True)
     if json_data:
         with open(f"{f.path}_json", "w") as w:
             w.write(json_data)
@@ -182,7 +206,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
     return {"rows": data_list, "cols": col_list, "images": images}
 
 
-def preview_xlsx(file, sheet=None):
+def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
     wb = openpyxl.load_workbook(file.file, data_only=True)
     sheets = None
     if sheet is None:
@@ -192,12 +216,84 @@ def preview_xlsx(file, sheet=None):
     data = worksheet_to_data(
         ws, locale="en", default_cell_border="1px solid lightGray"  # , charts=charts  # , fs=fs
     )
+    truncated = False
+    if len(data["rows"]) > 500:
+        data["rows"] = data["rows"][:500]
+        truncated = True
+
     html = render_table(data, lambda x, y: True, lambda x, y: True)
+    if truncated:
+        soup = BeautifulSoup(html, features="lxml")
+        ltr = soup.find_all("tr")[-1]
+        ltr_clone = BeautifulSoup(str(ltr), features="lxml").body.contents[0]
+        span = 0
+        for idx, td in enumerate(ltr_clone.find_all("td")):
+            span_inc = td.attrs.get("colspan") or 1
+            if idx > 0:
+                td.decompose()
+            span += span_inc
+        ftd = ltr_clone.find("td")
+        ftd.attrs["colspan"] = span
+
+        ftd.string = "Table truncated..."
+        ftd["style"] += ";background-color: yellow; font-weight: bold"
+        ltr.parent.append(ltr_clone)
+        html = str(soup)
 
     ret = {"sheet": html}
     if sheets:
         ret["sheets"] = sheets
     return ret
+
+
+def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
+    content = file.file.read().decode("utf-8")
+    sio = io.StringIO(content)
+    sniffer = csv.Sniffer()
+    dialect = sniffer.sniff(sio.getvalue())
+    # file.seek(0)
+    header = sniffer.has_header(sio.read(1024 * 10))
+    sio.seek(0)
+    rows = []
+    thead = ""
+    if header:
+        tds = []
+        reader = csv.DictReader(sio, dialect=dialect)
+        for h in reader.fieldnames:
+            tds.append(f"<td style='font-weight: bold;'>{h}</td>")
+        thead = f"<thead><tr>{''.join(tds)}</tr></thead>"
+
+    else:
+        reader = csv.reader(sio, dialect=dialect)
+
+    def vals(row):
+        if header:
+            for f in reader.fieldnames:
+                yield row[f]
+        else:
+            for r in row:
+                yield r
+
+    for idx, r in enumerate(reader):
+        tds = []
+        for v in vals(r):
+            tds.append(f"""<td
+                style="border: 1px solid lightGray;border-collapse: collapse;"
+            >{v}</td>""")
+
+        rows.append(f"<tr>{''.join(tds)}</tr>")
+        if limit and idx >= limit:
+            rows.append(f"""<tr><td
+                style="border: 1px solid lightGray;border-collapse: collapse;
+                    font-weight: bold;background-color: yellow;"
+                colspan="{len(r)}"
+            >Table truncated...</td><tr>""")
+            break
+
+    table = f"""<table
+        style="border-collapse: collapse" border="0"
+    >{thead}<tbody>{''.join(rows)}</tbody></table>"""
+    return {"sheet": table, "sheets": ["csv"]}
 
 
 uuid_re = re.compile(r"[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}")
@@ -295,6 +391,110 @@ class MHTMLParser(object):
             return quopri.decodestring(body)
         print(f"Unsupported encoding '{encoding}'")
         return body
+
+
+# https://gist.github.com/gmarull/dcc8218385014559c1ca46047457c364
+def tex2svg(formula, fontsize=14, dpi=300):
+    """Render TeX formula to SVG.
+    Args:
+        formula (str): TeX formula.
+        fontsize (int, optional): Font size.
+        dpi (int, optional): DPI.
+    Returns:
+        str: SVG render.
+    """
+    output = io.BytesIO()
+    try:
+        fig = Figure(figsize=(0.01, 0.01))
+        fig.text(0, 0, r'${}$'.format(formula), fontsize=fontsize)
+
+        fig.savefig(output, dpi=dpi, transparent=True, format='svg',
+                    bbox_inches='tight')
+        # plt.close(fig)
+
+    except ValueError as err:
+        fig = Figure(figsize=(0.01, 0.01))
+        fig.text(0, 0, str(f"ValueError:\n{err}"), fontsize=10)
+
+        fig.savefig(output, dpi=dpi, transparent=True, format='svg',
+                    bbox_inches='tight')
+
+    output.seek(0)
+    return output.read()
+
+
+class Html2Fragment(object):
+
+    def __init__(self, soup):
+        self.soup = soup
+
+    def prop_filter(self, prop, val):
+        if prop.startswith("mso-"):
+            return False
+        return True
+
+    def get_properties(self, content):
+        for p, v in re.findall(r"([a-zA-Z-]+)\s*:\s*([ \.#a-zA-Z0-9-\(\)]+)\s*;", content):
+            if self.prop_filter(p, v):
+                yield p, v
+
+    def get_selectors(self, content):
+        res = defaultdict(lambda: defaultdict(defaultdict))
+        for sel, props in re.findall(r"([^{}\s;]+)\s*({.*?})", content, re.S):
+            tp = None
+            if sel.startswith("."):
+                tp = "class"
+                sel = sel[1:]
+            elif re.match("[a-zA-Z]", sel[0]):
+                tp = "element"
+            else:
+                continue
+            # print(sel)
+            for p, v in self.get_properties(props):
+                # print("\t", p, v)
+                res[tp][sel][p] = v
+        return res
+
+    def iter_element(self, el):
+        for e in el.children:
+            if isinstance(e, Tag):
+                estyles = e.get("style")
+                if estyles:
+                    if not estyles.endswith(";"):
+                        estyles = f"{estyles};"
+                    estyles = self.get_properties(estyles)
+
+                else:
+                    estyles = {}
+                styles = {
+                    **self.css["element"][e.name]
+                }
+                for cl in e.get("class") or []:
+                    # print(e.name, cl, self.css["class"][cl])
+                    styles.update(self.css["class"][cl])
+                styles.update(estyles)
+                if styles:
+                    inline_styles = "".join([
+                        f"{k}:{v};" for k, v in styles.items()
+                    ])
+                    # print(e.name, inline_styles)
+                    e.attrs["style"] = inline_styles
+                    # print(e.name, inline_styles)
+                # print(e.name, e.get("class"), estyles)
+                self.iter_element(e)
+
+    def get_fragment(self):
+        # with open("clipboard.html", "r") as html:
+        #     soup = BeautifulSoup(html.read(), "html.parser")
+        scs = []
+        for style in self.soup.find_all("style"):
+            scs.extend(style.contents)
+        # style = self.soup.find("style")
+        sc = "".join(scs)
+        self.css = self.get_selectors(sc)
+        self.iter_element(self.soup)
+        return self.soup.body
+        return "".join([str(c) for c in self.soup.body.contents])
 
 
 #  FAILED attempt to render charts

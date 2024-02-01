@@ -1,9 +1,13 @@
 <template>
-    <q-dialog :model-value="modelValue">
+    <q-dialog :model-value="modelValue" persistent>
         <q-card>
-            <dialog-header>Edit tags</dialog-header>
+            <dialog-header>
+                <slot name="dialogHeader">
+                    Edit tags
+                </slot>
+            </dialog-header>
             <q-card-section>
-                <tag-widget v-model="tags" :model="model" :pk="pk"></tag-widget>
+                <tag-widget v-bind="$attrs" v-model="tags" :model="model" :pk="pk"></tag-widget>
             </q-card-section>
             <q-card-actions>
                 <q-btn color="primary" label="Cancel" v-close-popup></q-btn>

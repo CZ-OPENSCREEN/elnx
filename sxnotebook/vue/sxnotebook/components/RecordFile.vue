@@ -1,46 +1,73 @@
 <template>
-    <div class="wrapper sx-shadow flex justify-center" :style="{height: ftype == 'pdf' ? '100%' : 'fit-content'}" :class="cursorClass">
-        <template v-if="ftype=='img'">
-            <img loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgw=!imgw"/>
-            <div class="filename ellipsis q-px-sm">
+    <div
+        class="wrapper sx-shadow flex justify-center" :style="{
+            height: ftype == 'pdf' ? '100%' : 'fit-content',
+            width: imgw ? 'inherit' : 'fit-content',
+        }" :class="cursorClass" ref="wrapperRef">
+        <template v-if="!fullscreenOnly">
+            <template v-if="ftype=='img'">
+                <img ref="imgRef" loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgClick"/>
+                <div class="filename ellipsis q-px-sm">
+                    <q-tooltip>{{ name }}</q-tooltip>
+                    {{ name }}
+                </div>
+            </template>
+            
+            
+            <a :href="tnUrl" target="_blank" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
                 <q-tooltip>{{ name }}</q-tooltip>
-                {{ name }}
+                <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
+                <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
+                <div class="filename ellipsis q-px-sm text-center">
+                    {{name}}
+                </div>
+            </a>
+
+            <div class="opts flex grid-gap-025" v-if="!noOpts">
+                <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
+                    <q-tooltip>Download file</q-tooltip>
+                </q-btn>
+                <q-btn
+                    v-if="ftype == 'img' || ftype == 'pdf' || ftype == 'video'"
+                    color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm"
+                >
+                    <q-tooltip>Full screen</q-tooltip>
+                </q-btn>
+                <q-btn v-if="isExcel" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
-        
-        
-        <a :href="tnUrl" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
-            <q-tooltip>{{ name }}</q-tooltip>
-            <embed v-if="ftype=='pdf'" :src="tnUrl" type="application/pdf" class="pdf" :style="style" />
-            <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
-            <div class="filename ellipsis q-px-sm text-center">
-                {{name}}
-            </div>
-        </a>
-
-        <div class="opts flex grid-gap-025" v-if="!noOpts">
-            <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="url" class="q-px-sm" size="sm">
-                <q-tooltip>Download file</q-tooltip>
-            </q-btn>
-            <q-btn v-if="ftype == 'img' || ftype == 'pdf'" color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm">
-                <q-tooltip>Full screen</q-tooltip>
-            </q-btn>
-            <q-btn v-if="isExcel" icon="fa fa-search" @click="excelView=true" color="primary" class="q-px-sm" size="sm"></q-btn>
-        </div>
-        <q-dialog v-model="fs" full-width full-height>
+        <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false)">
             <q-card>
-                <dialog-header>View file {{name}}</dialog-header>
-                <q-card-section class="wrapper-card-section">
-                    <record-file :name="name" :type="type" :url="url" full-size no-opts></record-file>
-                </q-card-section>
-            </q-card>
-        </q-dialog>
-
-        <q-dialog v-model="excelView" full-width full-height>
-            <q-card>
-                <dialog-header>View file {{name}}</dialog-header>
-                <q-card-section>
+                <dialog-header>View file {{fileName}}</dialog-header>
+                <q-card-section v-if="isExcel" >
                     <excel-view :fileId="id"></excel-view>
+                </q-card-section>
+                <q-card-section v-if="isVideo" class="flex justify-center">
+                    <video controls autoplay width="640">
+                        <source :src="url" :type="type" @error="videoError">
+                        Your browser does not support the video tag.
+                    </video>
+                </q-card-section>
+                <q-card-section class="wrapper-card-section" v-else>
+                    <q-carousel v-if="imgFiles && imgFiles.length"
+                        v-model="imgId" ref="carousel"
+                        transition-prev="slide-right"
+                        transition-next="slide-left"
+                        animated
+                        swipeable
+                        navigation
+                        padding
+                        arrows
+                        height="100%"
+                        control-color="primary"
+                        class="rounded-borders"
+                    >
+                        <q-carousel-slide v-for="imgFile in imgFiles" :key="imgFile.id" :name="imgFile.id">
+                            <record-file :name="imgFile.name" :type="imgFile.type" :url="imgFile.url" full-size no-opts :thumbnails="imgFile.thumbnails"></record-file>
+                        </q-carousel-slide>
+                        
+                    </q-carousel>
+                    <record-file v-else :name="name" :type="type" :url="url" full-size no-opts :thumbnails="thumbnails"></record-file>
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -48,6 +75,23 @@
 </template>
 
 <style scoped>
+    .q-dialog .img{
+        max-width: unset;
+    }
+
+    .img{
+        max-width: calc(100vw - 176px);
+        overflow-x: auto;
+    }
+
+    @media (min-width: 768px){
+
+        .img{
+            max-width: calc(100vw - 550px);
+            overflow-x: auto;
+        }
+    }
+
     .filename{
         position: absolute;
         bottom: 0px;
@@ -98,7 +142,8 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed} from "vue";
+    import {ref, toRefs, computed, watch, onBeforeUnmount} from "vue";
+    import {Notify} from "quasar";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ExcelView from "./ExcelView";
 
@@ -118,27 +163,43 @@
             },
             thumbnail: String,
             thumbnails: Object,
+            fullscreenOnly: {
+                type: Boolean,
+                default: false,
+            },
+            imgFiles: Array,
         },
         name: "RecordFile",
+        emits: ["fullscreen"],
         inheritAttrs: false,
         components: {DialogHeader, ExcelView},
         setup(props){
-            const {type, fullSize, thumbnail, thumbnails, url} = toRefs(props);
+            const {type, fullSize, thumbnail, thumbnails, url, fullscreenOnly, id, imgFiles, name} = toRefs(props);
             const type2icon = {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
                 "text/csv": "fa-file-csv",
-                "application/pdf": "fa-file-pdf"
+                "application/pdf": "fa-file-pdf",
+                "text/html": "fa-file-code",
             };
 
-            const icon = type2icon[type.value] || "fa-file";
+            let icon = type2icon[type.value] || "fa-file";
             const ftype = ref("other");
+            const mt = type.value.split("/")[0];
             if(type.value == "application/pdf"){
                 ftype.value = "pdf";
             }
-            else if(type.value.split("/")[0] == "image"){
-                ftype.value = "img"
+            else if(mt == "image"){
+                ftype.value = "img";
             }
+            else if(mt == "video"){
+                ftype.value = "video"
+                icon = "fa-video";
+            }
+
+            const isVideo = computed(function(){
+                return mt == "video";
+            });
 
             const imgw = ref(true);
             const style = computed(function(){
@@ -178,29 +239,104 @@
                         return res;
                     }
                 }
-                return url.value;
+                // console.log(thumbnails.value);
+                return thumbnails.value?.full || url.value;
             });
 
-            const fs = ref(false);
+            const fs = ref(fullscreenOnly.value);
 
             const cursorClass = computed(function(){
-                if(fullSize.value && ftype.value == "img"){
+                if(zoomable.value && fullSize.value && ftype.value == "img"){
                     return `cursor-zoom-${imgw.value ? 'in' : 'out'}`;
                 }
                 return "";
             });
 
-            const excelView = ref(false);
+            // const excelView = ref(false);
+            const _preview = new Set([
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "text/csv",
+            ])
             const isExcel = computed(function(){
-                return type.value == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                return _preview.has(type.value);
             });
 
-            function fullScreen(){
-                fs.value = true;
+            const zoomable = ref(false);
+            const wrapperRef = ref(null);
+            const imgRef = ref(null);
+
+            function imgClick(){
+                if(zoomable.value){
+                    imgw.value = !imgw.value;
+                }
             }
 
+            function zoomCheck(){
+                if(imgRef.value.naturalWidth > wrapperRef.value.offsetWidth){
+                    zoomable.value = true;
+                }
+            }
+
+            const watcher = watch(imgRef, function(){
+                if(imgRef.value){
+                    if(imgRef.value.complete){
+                        zoomCheck();
+                    }
+                    else{
+                        imgRef.value.addEventListener("load", zoomCheck, {once: true});
+                    }
+                    watcher();
+                }
+            }, {immediate: true});
+
+            function videoError(){
+                Notify.create({
+                    message: "This video format is not supported by your borowser",
+                    type: "negative",
+                });
+                fs.value = false;
+            }
+
+            const imgId = ref(id.value);
+
+            const fileName = computed(function(){
+                if(imgFiles.value){
+                    for(const f of imgFiles.value){
+                        if(f.id == imgId.value){
+                            return f.name;
+                        }
+                    }
+                }
+                return name.value;
+            });
+
+            const carousel = ref(null);
+
+            function arrowSlide(evt){
+                switch(evt.key){
+                    case "ArrowLeft":
+                        carousel.value.previous();
+                        break;
+                    case "ArrowRight":
+                        carousel.value.next();
+                        break;
+
+                }
+            }
+
+            watch(carousel, function(val){
+                if(val){
+                     window.addEventListener("keydown", arrowSlide);
+                }
+            });
+
+            onBeforeUnmount(function(){
+                window.removeEventListener("keydown", arrowSlide);
+            });
+
             return {
-                ftype, style, fs, imgw, tnUrl, cursorClass, excelView, isExcel, icon, fullScreen
+                ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
+                wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel
             }
         }
     }

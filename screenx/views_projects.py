@@ -1,0 +1,103 @@
+from django.urls import reverse_lazy
+from django.apps import apps
+
+from screenx.api.serializers import ProjectSerializer
+
+from .base import Browse
+from .models import Project
+from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
+from .edit import ProjectEdit
+
+
+def mainproject_filter(value):
+    q = Project.objects.all()
+    q = q.filter(
+        project_parent_id__isnull=value
+    )
+    return q.values_list("pk", flat=True)
+
+
+class ProjectBrowse(Browse):
+    model = Project
+    serializer = ProjectSerializer
+    view_title = "Projects"
+    app_namespace = "projects"
+    actions_links = PROJECT_ACTION_LINKS
+    browse_include = ["roles", "tags", "financing_model", "status"]
+
+    if apps.is_installed("sxnotebook"):
+        browse_include.append('notebook')
+
+    browse_exclude = ["description"]
+
+    detail_include = [
+        "type", "status", "experiments", "financing_model",
+        "external_ids", "funds", "roles", "children", "attachments",
+        "notebook", "tags", "created_by"
+    ]
+    add_redirect = True
+    table = True
+
+    table_fields = [
+        TF["name"], TF.get("notebook"), TF["screener"],
+        TF["type"], TF["finmodel"], "created",
+        Browse.tags_field
+    ]
+    # table_fields_exclude = ["description", "short_name"]
+    on_page = 50
+
+    edit_class = ProjectEdit
+
+    filters = {
+        "people": {
+            "name": "people",
+            "label": "Associated user",
+            "type": "select",
+            "model": "screenx.User",
+            "modelAutocomplete": reverse_lazy("model-autocomplete"),
+            "filter": lambda value, **kwargs: Project.objects.filter(
+                projectrole__user_id__in=value,
+            ).values_list(
+                "pk", flat=True
+            ),
+        },
+        "main_project": {
+            "name": "main_project",
+            "label": "Is main project",
+            "type": "bool",
+            "value": {"value": True},
+            # "public": False,
+            "filter": mainproject_filter,
+        },
+    }
+
+    @classmethod
+    def get_ids(cls):
+        res = cls.model.objects.values_list("pk", flat=True).order_by("pk")
+        return res
+
+    prefilters = [
+        {
+            "name": "main_project",
+            "value": {"value": True},
+            "label": "Hide subprojects",
+            "removable": True,
+        }
+    ]
+
+    def get_prefilters(self):
+        pre = [*self.prefilters]
+        if self.request.user:
+            pre.append({
+                "name": "people",
+                "value": {"value": [self.request.user.id]},
+                "label": "My projects",
+                "removable": True,
+                "active": False,
+            })
+        return pre
+
+    def browse_cfg(self):
+        ret = super().browse_cfg()
+        ret["subprojects"] = True
+        return ret

@@ -334,6 +334,9 @@ class BookingActionsBase(View):
         loc_dt = self.timezone.localize(datetime.datetime.now())
         timezone.activate(loc_dt.tzinfo)
 
+    def custom_filter(self, bookings):
+        return bookings
+
     def get(self, req, key=None, *args, **kwargs):
         if key:
             try:
@@ -366,7 +369,8 @@ class BookingActionsBase(View):
 
             res = utils.month_bookigs(
                 self.model, date, self.resource_id_name,
-                self.booking_extra_fields, self.booking_extra
+                self.booking_extra_fields, self.booking_extra,
+                lambda b: self.custom_filter(b)
             )
         except Exception as e:
             return HttpResponseBadRequest(str(e))
@@ -583,6 +587,7 @@ class BookingActionsBase(View):
         })
 
     def get_email_context(self, booking):
+        print("<<<<<<<<<<<<<<<<<<<<<<<<", "yo")
         req = self.request
         day = (booking.booked_from or booking.dbooked_from).strftime("%Y-%m-%d")
         link = req.build_absolute_uri(
@@ -597,6 +602,7 @@ class BookingActionsBase(View):
             if user.first_name:
                 names.insert(0, user.first_name)
             uname = " ".join(names)
+        print(uname, "<<<<<<<")
 
         return {
             "user": user,
@@ -626,6 +632,7 @@ class BookingActionsBase(View):
         pass
 
     def send_mail(self, to, booking, template_name, extra_context=None, reply_to=None):
+        print("nigga")
         context = self.get_email_context(booking) if booking else {}
         if extra_context:
             context.update(extra_context)

@@ -20,7 +20,7 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
-            <template #after v-if="structureFilter">
+            <template #after v-if="sketcher && structureFilter">
                 <q-btn icon="far fa-hexagon" color="primary" @click="sketcherDialog=true">
                     <q-tooltip>Structure search</q-tooltip>
                 </q-btn>
@@ -39,6 +39,7 @@
                 ghost-class="bg-grey-3"
                 handle=".sort-handle"
             >
+                <!-- :filter-url="cfg.urls.filter" -->
                 <template #item={element}>
                     <filter-wrapper
                         :filter="element"
@@ -51,11 +52,13 @@
                         :sortOrder="sortOrder"
                         :ids2fp="ids2fp"
                         :ref="wrapRefs"
+                        :filter-types="filterTypes"
                     ></filter-wrapper>
                 </template>
+                <!-- :filterComponents="filterComponents" -->
             </draggable>
         </div>
-        <q-dialog v-model="sketcherDialog">
+        <q-dialog v-model="sketcherDialog" v-if="sketcher">
             <component :is="sketcher" class="bg-white" @structure-search="addFilter({...structureFilter, value: $event}); sketcherDialog=false;" />
         </q-dialog>
     </div>
@@ -64,13 +67,16 @@
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref} from "vue";
+    import {ref, reactive, toRefs} from "vue";
+    import {getSettings} from "@screenx/core/utils";
 
-    import structureCfg from "/config/structure";
+    const structureCfg = getSettings().structure;
+    // import structureCfg from "/config/structure";
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
     import {hasKey} from "@screenx/core/utils";
+    import {getClass as getBrowse} from "../../config/browse";
 
     let filterCounter = 0;
 
@@ -93,13 +99,24 @@
             filterSelect: Function,
         },
         emits: ["filtersChanged", "sort", "loaded:filters"],
-        setup(){
+        setup(props){
+            const {cfg} = toRefs(props);
             const filterList = ref([]);
             const structureFilter = ref(null);
             const sketcherDialog = ref(false);
+            // const browse = getBrowse(cfg);
+
+            // const filterComponents = {};
+            // for(const f of Object.keys(browse.filters)){
+            //     filterComponents[f] = defineAsyncComponent(()=>browse.filters[f])
+            // }
+            const browse = getBrowse(cfg.value);
+            const filterTypes = browse.filters;
 
             return {
-                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg.sketcher,
+                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
+                filterTypes,
+                // filterComponents,
             }
         },
         data(){

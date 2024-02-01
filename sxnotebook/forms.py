@@ -1,9 +1,11 @@
 from django import forms
 from django.utils import timezone
+from taggit.models import TaggedItem
+from django.contrib.contenttypes.models import ContentType
 
 from screenx.forms import ModelField
 
-from .models import RecordVersion, Record
+from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
 
 
@@ -18,11 +20,12 @@ class NoChange(Exception):
 class RecordForm(forms.ModelForm):
     class Meta:
         model = RecordVersion
-        fields = ["label", "text"]
+        fields = ["label", "text", "tags"]
 
     def __init__(self, *args, concept=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.concept = concept
+        self.extra_files = set()
         if concept:
             for f in ["label", "text"]:
                 self.fields[f].required = False
@@ -34,12 +37,17 @@ class RecordForm(forms.ModelForm):
         Record.objects.all(), widget=forms.HiddenInput(), required=False
     )
 
+    def get_missing_files(self, obj, files):
+        uuids_text = extract_uuids(obj.text)
+        missing_files = uuids_text - files
+        if missing_files:
+            # raise MissingFile()
+            self.extra_files.update(RecordFile.objects.filter(pk__in=missing_files))
+
     def save(self, project, collection, files, user, concept_version=None):
         obj = self.instance
         concept_record = concept_version.record if concept_version else None
-        uuids_text = extract_uuids(obj.text)
-        if uuids_text - files:
-            raise MissingFile()
+        self.get_missing_files(obj, files)
         obj.user = user
         if self.concept:
             obj.concept = True
@@ -54,6 +62,7 @@ class RecordForm(forms.ModelForm):
         record.save()
         obj.record = record
         obj.save()
+        obj.tags.set(self.cleaned_data["tags"])
         if not self.concept and concept_record:
             concept_version.delete()
             concept_record.delete()
@@ -61,9 +70,10 @@ class RecordForm(forms.ModelForm):
 
     def update(self, record, files, user, concept_version=None):
         obj = self.instance
-        uuids_text = extract_uuids(obj.text)
-        if uuids_text - files:
-            raise MissingFile()
+        # uuids_text = extract_uuids(obj.text)
+        # if uuids_text - files:
+        #     raise MissingFile()
+        self.get_missing_files(obj, files)
 
         if not self.concept:  # check for actual changes
             change = False
@@ -86,6 +96,13 @@ class RecordForm(forms.ModelForm):
                 change = files != lv_files
 
             if not change:
+                ctags = TaggedItem.objects.filter(
+                    content_type=ContentType.objects.get_for_model(RecordVersion),
+                    object_id=last_version["pk"]
+                ).values_list("tag__name", flat=True)
+                change = set(self.cleaned_data["tags"]) != set(ctags)
+
+            if not change:
                 raise NoChange()
 
         obj.user = user
@@ -94,6 +111,7 @@ class RecordForm(forms.ModelForm):
             obj.concept = True
             obj.modified = timezone.now()
         obj.save()
+        obj.tags.set(self.cleaned_data["tags"])
         if not self.concept and concept_version:
             concept_version.delete()
         return obj

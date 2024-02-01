@@ -1,3 +1,5 @@
+from django.apps import apps
+
 from rest_framework import mixins
 from rest_framework.viewsets import ViewSet, GenericViewSet
 from rest_framework.response import Response
@@ -5,7 +7,11 @@ from rest_framework import status
 
 from api.views import ReadOnlyModelViewSet
 
-from ontology import utils
+if apps.is_installed("ontology"):
+    from ontology import utils as ontology_utils
+else:
+    ontology_utils = None
+
 
 from . import serializers, filters
 from .. import models
@@ -45,12 +51,13 @@ class OntologiesViewSet(ViewSet):
 
     def list(self, request):
         res = []
-        for ont in utils.get_ontologies(True):
-            res.append({
-                "value": ont["name"],
-                "name": ont["name"],
-                "label": ont["label"],
-            })
+        if ontology_utils:
+            for ont in ontology_utils.get_ontologies(True):
+                res.append({
+                    "value": ont["name"],
+                    "name": ont["name"],
+                    "label": ont["label"],
+                })
         return Response(res)
 
 

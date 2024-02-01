@@ -1,0 +1,385 @@
+<template>
+    <div class="relative-position q-px-md notebook-entry-right q-py-md q-mb-md">
+        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm q-pb-sm"
+            style="border-bottom: dashed #d2d2d2 1px"
+        >
+            <div class="flex items-center grid-gap-05">
+                <span :draggable="recMove"
+                    @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}" @dragend="$emit('dragend')">
+                    
+                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link">
+                        <q-menu>
+                            <q-list>
+                                <q-item v-close-popup clickable @click="getLink()">
+                                    <q-item-section>
+                                        Link to this record
+                                    </q-item-section>
+                                </q-item>
+                                <q-item v-close-popup clickable @click="getLink(rec.latest.pk)">
+                                    <q-item-section>
+                                        Link to this record version
+                                    </q-item-section>
+                                </q-item>
+                            </q-list>
+                        </q-menu>
+                    </q-btn>
+
+                    <i class="far fa-calendar-alt q-mr-xs"></i>
+                    {{new Date(rec.latest.created).toLocaleString()}}
+                    <span class="text-sx-black">by {{rec.latest.user.fullname}}</span>
+                    
+                </span>
+                
+                <a :href="collectionMap[rec.collection].url" v-if="rec.collection" @click.prevent="$emit('update:collection', rec.collection)">
+                    <q-chip size="sm" :color="collection !== null && collection.id == rec.collection ? 'sx-dark-green' : 'primary'" class="text-sx-white items-center lh-1 q-ma-none">
+                        <i class="far fa-copy q-mr-xs"></i>
+                        {{collectionMap[rec.collection].name}}
+                    </q-chip>
+                    <q-tooltip>Collection</q-tooltip>
+                </a>
+
+                <q-chip v-else size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
+                    <i class="far fa-copy q-mr-xs"></i>
+                    unassigned
+                    <q-tooltip>No collection assigned</q-tooltip>
+                </q-chip>
+
+                <template v-if="rec.deleted">
+                    <q-chip size="sm" color="sx-red" class="text-sx-white items-center lh-1 q-ma-none">
+                        <i class="fas fa-power-off q-mr-xs"></i>
+                        {{new Date(rec.deleted).toLocaleString()}}
+                        <q-tooltip>Hidden</q-tooltip>
+                    </q-chip>
+                </template>
+            </div>
+            
+
+
+            <div class="entry-buttons flex items-center grid-gap-025 no-wrap">
+
+                <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
+                    <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
+                </q-btn>
+                <template v-if="!viewOnly">
+                    <q-btn
+                        flat dense icon="far fa-file-signature" color="sx-blue" @click="$emit('sign', rec)" class="q-px-sm"
+                        v-if="!rec.latest.signed_time && supervisor"
+                    >
+                        <q-tooltip>Sign record</q-tooltip>
+                    </q-btn>
+
+
+                    <q-btn dense flat color="sx-black" icon="far fa-history" v-if="rec.versions > 1" class="relative-position">
+                        <q-badge rounded floating class="fs-08 fw-600" color="sx-dark-black">
+                            {{rec.versions}}
+                        </q-badge>
+                        <q-tooltip>Show history</q-tooltip>
+                        <q-menu @show="getVersions">
+                            <q-list>
+                                <q-item>
+                                    <q-item-section>Previous record versions</q-item-section>
+                                </q-item>
+                                <q-item v-for="(v, index) in versions" clickable @click="oldVersionId=v.id">
+                                    <q-item-section>#{{index + 1}}</q-item-section>
+                                    <q-item-section side>
+                                        <q-item-label>
+                                            {{new Date(v.created).toLocaleString()}}
+                                        </q-item-label>
+                                        <q-item-label caption>
+                                            <span v-if="v.signed">
+                                                <q-icon name="fa fa-check-circle" color="info"></q-icon>
+                                                <q-tooltip>Signed by {{v.signed_by}} on {{new Date(v.signed).toLocaleString()}}</q-tooltip>
+                                            </span>
+                                            {{v.user}}
+                                        </q-item-label>
+                                    </q-item-section>
+                                </q-item>
+                            </q-list>
+                        </q-menu>
+                    </q-btn>
+
+                    <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)" v-if="contributor">
+                        <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
+                        <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
+                    </q-btn>
+
+                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
+                        <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
+                    </q-btn>
+                </template>
+            </div>
+        </div>
+        
+        <div class="fw-600 fs-12 q-pt-sm q-mt-sm flex justify-between q-px-sm"
+            :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
+            :class="{'cursor-grab': recMove}"
+        >
+            <span v-if="recMove">{{ rec.latest.label }}</span>
+            <a v-else :href="latestLink">{{ rec.latest.label }}</a>
+            
+            <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
+                <q-chip
+                    v-for="tag in rec.latest.tags" :key="tag" :color="tagFilters && tagFilters.has(tag) ? 'accent' : 'primary'" clickable text-color="white"
+                    dense class="q-ma-none q-pa-sm fs-07" size="sm" @click="$.emit('toggleTag', tag)"
+                >
+                    <i class="fas fa-tag q-mr-xs fs-07"></i>
+                    {{ tag }}
+                </q-chip>
+                <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
+            </div>
+        </div>
+    
+        <record-inner :no-gallery="viewOnly" :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
+        
+        <q-dialog :model-value="oldVersionId !== null" @hide="hideOldVersions" full-height full-width>
+            <q-card>
+                <dialog-header>
+                    <template v-if="oldVersion !== null">
+                        Record version from {{(new Date(oldVersion.created)).toLocaleString()}}
+                    </template>
+                </dialog-header>
+                <q-card-section style="height: calc(100% - 50px);">
+                    <q-carousel
+                        v-model="oldVersionId" ref="carousel"
+                        transition-prev="slide-right"
+                        transition-next="slide-left"
+                        animated
+                        swipeable
+                        navigation
+                        padding
+                        arrows
+                        height="100%"
+                        control-color="primary"
+                        class="rounded-borders"
+                    >
+                        <q-carousel-slide v-for="ver in versions" :key="ver.pk" :name="ver.id">
+                            <q-inner-loading :showing="oldVersion === null"></q-inner-loading>
+                            <record-wrapper
+                                v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project"
+                                :collection-map="collectionMap" :collection="collection"
+                            />
+                        </q-carousel-slide>
+                    </q-carousel>
+                </q-card-section>
+            </q-card>
+        </q-dialog>
+    </div>
+
+</template>
+
+<style scoped>
+    @media print {
+        #notebook-entries{
+            margin-top: 0rem !important;
+        }
+
+        #notebook-entries .notebook-entry-right{
+            width: 98vw !important;
+            min-width: 98vw !important;
+            max-width: 98vw !important;
+            margin-left: -0.5rem !important;
+            margin-bottom: 1rem !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding-top: 0rem !important;
+        }
+
+        .entry-buttons, .notebook-link, .notebook-entry-files{
+            display: none;
+        }
+    }
+
+    .cursor-grab{
+        cursor: grab;
+    }
+
+    #notebook-entries .notebook-entry-right{
+        border-top: solid var(--sx-gray) 5px;
+        box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+        max-width: calc(100vw - 72px);
+        overflow-x: auto;
+    }
+
+    @media (min-width: 768px){
+
+        #notebook-entries .notebook-entry-right{
+            max-width: calc(100vw - 446px);
+            overflow-x: auto;
+        }
+    }
+
+    .entry-buttons{
+        opacity: 0.7;
+    }
+
+    .entry-buttons:hover{
+        opacity: 1;
+    }
+</style>
+
+<script>
+    import {ref, toRefs, watch, computed} from "vue";
+    import { copyToClipboard, Notify, Dialog } from 'quasar'
+    import axios from "axios";
+
+    import {urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import RecordInner from "./RecordInner";
+
+    export default {
+        name: "RecordWrapper",
+        props: {
+            project: Object,
+            rec: Object,
+            // checkConcept: Function,
+            recMove: Boolean,
+            hideBody: Boolean,
+            showBody: Array,
+            collection: Object,
+            collectionMap: Object,
+            supervisor: Boolean,
+            contributor: Boolean,
+            viewOnly: {
+                type: Boolean,
+                default: false,
+            },
+            tagFilters: Set,
+        },
+        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag"],
+        components: {RecordInner, DialogHeader},
+        setup(props, {emit}){
+            const {rec, project} = toRefs(props);
+
+            const versions = ref([]);
+            const oldVersions = ref({});
+            const oldVersionId = ref(null);
+            const latestLink = ref("");
+            
+            urls("notebook:record", [],
+                {
+                    project: project.value.id,
+                    recid: "0000",
+                    version: "latest",
+                }
+            ).then((lurl)=>{
+                latestLink.value = lurl.replace("0000", rec.value.id);
+            });
+
+            function dragStart(evt, rec){
+                evt.dataTransfer.setData(
+                    "text/plain",
+                    JSON.stringify({
+                        recid: rec.id,
+                    })
+                );
+            }
+
+            function dragOver(evt){
+                evt.preventDefault();
+            }
+
+            async function getVersions(){
+                const res = (await axios.get(
+                    await urls("notebook:record-versions", [rec.value.pk]),
+                )).data.results;
+
+                const lr = rec.value.latest;
+                res.push({
+                    id: lr.id,
+                    created: lr.created,
+                    user: lr.user.fullname,
+                    latest: true,
+                });
+                versions.value = res;
+            }
+
+            async function getVersion(id){
+                return (await axios.get(
+                    await urls("notebook:get-version", [id]),
+                )).data.object;
+            }
+
+            watch(oldVersionId, async function(id){
+                if(id){
+                    window.addEventListener("keydown", keybordSlideControl);
+                    if(!oldVersions.value[id]){
+                        oldVersions.value[id] = await getVersion(id);
+                    }
+                }
+            });
+
+            const carousel = ref(null);
+
+            function keybordSlideControl(evt){
+                switch(evt.key){
+                    case "ArrowLeft":
+                        carousel.value.previous();
+                        break;
+                    case "ArrowRight":
+                        carousel.value.next();
+                        break;
+
+                }
+            }
+
+            const oldVersion = computed(function(){
+                return oldVersions.value[oldVersionId.value] || null;
+            });
+
+            async function getLink(version=null){
+                let ord;
+                if(version !== null){
+                    ord = (await axios.get(
+                        await urls(
+                            "notebook:get-version-ord", [version]
+                        )
+                    )).data.ord;
+                }
+                const url = await urls("notebook:record", [],
+                    {
+                        project: project.value.id,
+                        recid: rec.value.id,
+                        version: version === null ? "latest" : `v${ord}`,
+                    }
+                );
+                const loc = window.location;
+                await copyToClipboard(`${loc.protocol}//${loc.host}${url}`);
+                Notify.create({
+                    message: "Record link coped to clipboard",
+                    type: "positive",
+                });
+            }
+
+            function hideOldVersions(){
+                oldVersionId.value = null;
+                window.removeEventListener("keydown", keybordSlideControl);
+            }
+
+            const author = computed(function(){
+                return rec.value.user == window.USER.pk;
+            });
+
+            function delRec(){
+                Dialog.create({
+                    message: `Are you sure you want to ${rec.value.deleted ? 'restore' : 'hide'} this record?`,
+                    cancel: true,
+                }).onOk(function(){
+                    emit('deleteRecord', rec.value)
+                });
+            }
+
+            async function showVersion(id){
+                if(versions.value.length == 0){
+                    await getVersions();
+                }
+                oldVersionId.value = id;
+
+            }
+
+            return {
+                versions, oldVersions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
+                getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion
+            }
+        }
+    }
+</script>

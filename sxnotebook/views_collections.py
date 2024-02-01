@@ -2,32 +2,43 @@ import json
 
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
-from django.contrib.messages import success
+from taggit.utils import parse_tags
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
 from . import models
 from .utils import COLLECTION_FILEDS
+from .views import project_summary
 
 
 class CollectionsView(View):
 
     @classmethod
     def get_collection_tree(cls, req, **kwargs):
-        all_collections = None
-        try:
-            all_collections = bool(int(req.GET.get("all")))
-        except (ValueError, TypeError):
-            pass
+        # all_collections = None
+        # try:
+        #     all_collections = bool(int(req.GET.get("all")))
+        # except (ValueError, TypeError):
+        #     pass
         proj, collection = dbutils.get_project_collection(kwargs)
-        collections = CollectionSerializer(
-            dbutils.get_collections(proj, collection, all_collections), many=True,
-            allowed=COLLECTION_FILEDS
-        ).data
-
-        return JsonResponse({
-            "collections": collections,
-        })
+        colls = dbutils.get_collections(proj, collection, True)
+        if len(colls):
+            collections = CollectionSerializer(
+                colls, many=True,
+                allowed=COLLECTION_FILEDS
+            )
+            return JsonResponse({
+                "collections": collections.data,
+                "project": {
+                    "summary": collections.child._summary.get(None),
+                    "has_concept": collections.child._has_concept[None],
+                }
+            })
+        else:
+            return JsonResponse({
+                "collections": [],
+                "project": project_summary(proj.pk),
+            })
 
     @classmethod
     def get_child_collections(cls, req, collection):
@@ -43,6 +54,7 @@ class CollectionsView(View):
 
     def post(self, req):
         proj, coll = dbutils.get_project_collection(req.POST)
+        dbutils.perm_check(req.user, proj)
         name = req.POST.get("name")
         if models.Collection.objects.filter(
             project=proj, parent=coll, name__iexact=name
@@ -55,6 +67,9 @@ class CollectionsView(View):
         #     project=proj, parent=coll, name=name
         # )
         new_col = models.Collection.objects.create(project=proj, parent=coll, name=name)
+        tags = req.POST.get("tags")
+        if tags:
+            new_col.tags.add(*parse_tags(tags))
         # new_col.save()
         return JsonResponse({
             "status": True,
@@ -64,6 +79,7 @@ class CollectionsView(View):
     def patch(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
+        dbutils.perm_check(req.user, proj)
         pid = data.get("target")
         new_parent = models.Collection.objects.get(pk=pid) if pid else None
         # col.parent_id = data.get("target") or None
@@ -80,6 +96,7 @@ class CollectionsView(View):
     def put(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
+        dbutils.perm_check(req.user, proj)
         try:
             name = data.get("name")
             if name:
@@ -100,6 +117,7 @@ class CollectionsView(View):
     def delete(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
+        dbutils.perm_check(req.user, proj)
         cols = col.get_descendants()
         del_ids = [c.pk for c in [col, *cols]]
         q = models.Record.objects.filter(collection_id__in=del_ids)
@@ -113,11 +131,6 @@ class CollectionsView(View):
                 )
             })
         dc, _ = col.delete()
-        # print(res)
-        # success(
-        #     req,
-        #     f"Collection {col.name}{f' and {dc - 1} sub-collection(s)' if dc > 1 else ''} deleted"
-        # )
         return JsonResponse({
             "status": True,
             "deleted": del_ids,

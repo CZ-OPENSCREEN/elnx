@@ -46,7 +46,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, watch} from "vue";
     import {modelAutocomplete} from "@screenx/core/composables/autocomplete";
 
     export default{
@@ -94,6 +94,7 @@
                 this.select.toggleOption(this.options[0]);
             },
             async filterFn(val, update, abort){
+                this.nooptsMsg = "";
                 if(this.optionsLocal){
                     update(()=>{
                         this.filterOpts(val);
@@ -115,7 +116,10 @@
                         this.loading = true;
                         await this.filterOpts(val);
                         this.loading = false;
-                        update();
+                        await update();
+                        if(this.options.length == 0){
+                            this.nooptsMsg = "No results found";
+                        }
                     }
                 }
             },

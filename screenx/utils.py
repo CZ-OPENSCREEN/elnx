@@ -191,19 +191,21 @@ def _model_autocomplete(
         q = models.Q()
         pk_obj = None
         if not get_all:
-            fields = []
             id_fields = []
-            for field in model._meta.fields:
-                if field.unique:
-                    try:
-                        field.to_python(query)
-                        id_fields.append(field.attname)
-                    except ValidationError:
-                        pass
-                if field.name in exclude_fields:
-                    continue
-                if isinstance(field, models.CharField):
-                    fields.append(field.attname)
+            fields = getattr(model, "autocomplete_fields", None)
+            if fields is None:
+                fields = []
+                for field in model._meta.fields:
+                    if field.unique:
+                        try:
+                            field.to_python(query)
+                            id_fields.append(field.attname)
+                        except ValidationError:
+                            pass
+                    if field.name in exclude_fields:
+                        continue
+                    if isinstance(field, models.CharField):
+                        fields.append(field.attname)
 
             pk_obj = None
             id_q = models.Q()

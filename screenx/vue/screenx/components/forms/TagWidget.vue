@@ -1,30 +1,62 @@
 <template>
-    <q-select
-        v-bind="$attrs"
-        multiple :options="options" use-input
-        @filter="filterFn" use-chips label="Tags"
-        @new-value="newVal" option-label="name" option-value="name"
-        options-selected-class="text-accent" :model-value="modelValue"
-    >
-        <template #option="scope">
-            <q-item v-bind="scope.itemProps">
-                <q-item-section>
-                    {{scope.opt.name}}
-                </q-item-section>
-                <q-item-section side>{{scope.opt.count}} x</q-item-section>
-            </q-item>
-        </template>
-
-        <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
-            <slot :name="slotName" v-bind="scope || {}"/>
-        </template>
-    </q-select>
-    <input v-if="name" type="hidden" :name="name" :value="formVal">
+    <div>
+        <div class="flex">
+            <q-select
+                :class="{'reset': reset && initValues.length}"
+                class="tag-input"
+                v-bind="$attrs"
+                multiple :options="options" use-input :input-debounce="0"
+                @filter="filterFn" use-chips label="Tags"
+                @new-value="newVal" option-label="name" option-value="name"
+                options-selected-class="text-accent" :model-value="modelValue"
+                @update:model-value="updateModelValue"
+            >
+                <template #option="scope">
+                    <q-item v-bind="scope.itemProps">
+                        <q-item-section>
+                            {{scope.opt.name}}
+                        </q-item-section>
+                        <q-item-section side>{{scope.opt.count}} x</q-item-section>
+                    </q-item>
+                </template>
+            
+                <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
+                    <slot :name="slotName" v-bind="scope || {}"/>
+                </template>
+        
+                
+            </q-select>
+        
+            <template v-if="reset && initValues.length">
+                <q-btn size="sm" color="primary" icon="fa fa-undo" @click="resetValues" style="width: 50px">
+                    <q-tooltip>Restore original tags</q-tooltip>
+                </q-btn>
+            </template>
+        </div>
+        
+        <div class="fs-08 bg-sx-gray text-sx-dark-black q-px-sm q-py-xs fw-400 full-width">
+            <i class="fas fa-info-circle"></i>
+            Confirm tags by pressing enter
+        </div>
+        <input v-if="name" type="hidden" :name="name" :value="formVal">
+    </div>
 </template>
+
+<style scoped>
+    .tag-input{
+        width: 100%;
+    }
+
+    .tag-input.reset{
+        width: calc(100% - 50px);
+    }
+</style>
 
 <script>
 import axios from "axios";
 import {ref, toRefs, computed, onMounted} from "vue";
+import {debounce} from "quasar";
+
 
 import {urls} from "@screenx/core/utils";
 
@@ -47,21 +79,46 @@ export default {
             default: true,
         },
         modelValue: Array,
+        autocompleteFilter: Object,
+        "onUpdate:modelValue": [Function, Array],
+        reset: {
+            type: Boolean,
+            default: false,
+        }
     },
     setup(props, {attrs}){
         const url = ref("");
         const {
-            pk, model, autosave,
-            newValue, modelValue,
+            pk, model, autosave, autocompleteFilter,
+            newValue, modelValue, "onUpdate:modelValue": _updateModelValue,
         } = toRefs(props);
 
-        const updateModelValue = computed(()=>attrs["onUpdate:modelValue"]);
+        function updateModelValue(val){
+            if(Array.isArray(_updateModelValue.value)){
+                for(const umv of _updateModelValue.value){
+                    umv(val);
+                }
+            }
+            else{
+                _updateModelValue.value(val);
+            }
+        }
+
+        // const updateModelValue = computed(()=>attrs["onUpdate:modelValue"]);
+
+        const initValues = [];
+
+        function resetValues(){
+            updateModelValue(initValues);
+        }
 
         onMounted(function(){
             if(modelValue.value && modelValue.value.length && modelValue.value[0].constructor === String){
-                updateModelValue.value(modelValue.value.map(v=>{
+                const val = modelValue.value.map(v=>{
                     return {name: v};
-                }));
+                })
+                initValues.push(...val);
+                updateModelValue(val);
             }
         });
 
@@ -79,17 +136,25 @@ export default {
         urls("tags").then(u=>{
             url.value = u;
         })
-        
-        async function filterFn(val, done){
+
+        const _filterTags = debounce(async function(val, done){
             const res = await axios.get(url.value, {
                 params: {
                     model: model.value,
                     term: val,
                     action: "autocomplete",
+                    filter: autocompleteFilter.value ? JSON.stringify(autocompleteFilter.value) : null,
                 }
             });
             options.value = res.data.tags;
             done();
+        });
+        
+
+        async function filterFn(val, done){
+            options.value = [];
+            done();
+            _filterTags(val, done);
         }
 
 
@@ -114,7 +179,7 @@ export default {
         });
 
         return {
-            options, filterFn, newVal, updateModelValue, formVal
+            options, filterFn, newVal, updateModelValue, formVal, initValues, resetValues,
         }
     },
 }

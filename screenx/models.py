@@ -20,6 +20,7 @@ from django.urls import reverse
 from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
+from django.apps import apps
 
 try:
     from ontology.utils import get_ontology
@@ -70,6 +71,8 @@ class ScreenxModel(models.Model):
         abstract = True
     component = "DefaultForeignKey"
     editable_fields = []
+
+    autocomplete_fields = None
 
     @classmethod
     def fields(cls, include=[], exclude=[]):
@@ -191,7 +194,25 @@ class UserManager(auth_models.UserManager):
         return self.get(username=username)
 
 
+class UserGroup(ScreenxModel):
+
+    name = models.CharField(max_length=128)
+    short_name = models.CharField(max_length=64, blank=True)
+    description = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class UserToGroup(ScreenxModel):
+    user = models.ForeignKey("User", on_delete=models.CASCADE)
+    usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
+    admin = models.BooleanField(default=False)
+
+
 class User(ScreenxModel, auth_models.AbstractUser):
+
+    autocomplete_fields = ["first_name", "last_name", "username"]
 
     objects = UserManager()
 
@@ -231,6 +252,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
         default=TwofaMethods.email,
         verbose_name="Two-factor verification method",
     )
+
+    ldap = models.BooleanField(default=False)
+
+    user_groups = models.ManyToManyField(UserGroup, through=UserToGroup)
 
     @property
     def fullname(self):
@@ -362,7 +387,7 @@ class Role(models.Model):
 
     role = models.CharField(max_length=255, choices=Roles.choices)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True)
 
     def as_json(self, follow_fk=True):
         res = {"pk": self.pk}
@@ -710,8 +735,11 @@ class ProjectRole(Role):
 
     class Roles(models.TextChoices):
         supervisor = "supervisor", "Supervisor"
-        screener = "screener", "Screener"
-        collaborator = "collaborator", "Collaborator"
+        # screener = "screener", "Screener"
+        researcher = "researcher", "Researcher"
+        # collaborator = "collaborator", "Collaborator"
+        external = "external", "External"
+        reader = "reader", "Reader"
 
     role = models.CharField(max_length=255, choices=Roles.choices)
 
@@ -786,8 +814,21 @@ class ProjectManager(models.Manager):
     def get_queryset(self):
         user = get_current_user()
         res = super().get_queryset()
-        if not user.is_anonymous and not user.has_perm("sxassay.view_all_projects"):
-            res = res.filter(projectrole__user_id__in=[user])
+        if not user.is_anonymous and not user.has_perm("screenx.view_all_projects"):
+            utgs = user.usertogroup_set.all()
+            user_groups = [utg.usergroup for utg in utgs]
+            admin_groups = [utg.usergroup for utg in utgs if utg.admin]
+            res = res.filter(
+                models.Q(access="public")
+                | (
+                    models.Q(projectrole__user_id__in=[user])
+                    | models.Q(user_groups__in=admin_groups)
+                )
+                | models.Q(
+                    access="internal",
+                    user_groups__in=user_groups
+                )
+            ).distinct()
         return res
 
 
@@ -845,7 +886,7 @@ class Project(Timestamps, ModelTracker):
 
     funding = models.TextField(verbose_name="Funding", blank=True)
 
-    funds = models.ManyToManyField(Fund, verbose_name="Funds")
+    funds = models.ManyToManyField(Fund, verbose_name="Funds", blank=True)
 
     financing = models.TextField(verbose_name="Financing", blank=True)
 
@@ -855,6 +896,23 @@ class Project(Timestamps, ModelTracker):
         blank=True,
         null=True,
         verbose_name="Financing model"
+    )
+
+    class AccessChoices(models.TextChoices):
+        public = "public", "Public"
+        internal = "internal", "Internal"
+        private = "private", "Private"
+
+    access = models.CharField(
+        verbose_name="Project access", choices=AccessChoices.choices,
+        default=AccessChoices.internal, max_length=64
+    )
+
+    user_groups = models.ManyToManyField(UserGroup)
+
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, default=None,
+        verbose_name="Created by"
     )
 
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
@@ -872,7 +930,7 @@ class Project(Timestamps, ModelTracker):
     def api_url(self):
         return reverse(
             "api:Experiment-detail", kwargs={"pk": self.id}
-        ) if self.id is not None else None
+        ) if apps.is_installed('sxassay') and self.id is not None else None
 
     def as_json(self, follow_fk=True, attachments=True):
         res = super().as_json(follow_fk)

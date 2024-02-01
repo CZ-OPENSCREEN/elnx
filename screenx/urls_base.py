@@ -3,7 +3,7 @@ from django.urls import include, path
 from django_utils.urls import path as ppath
 
 from . import views
-from .views_users import ScreenxPasswordResetView, Login
+from .views_users import ScreenxPasswordResetView  # , Login
 from . import utils
 
 
@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/', include('api.urls')),
     path("get_urls", views.get_urls, name="get-urls"),
 ]
+
 
 def reset_password(cls=ScreenxPasswordResetView):
     return [

@@ -8,6 +8,7 @@ from django.contrib.messages import (
     get_messages, success as msgs, warning as msgw, error as msge, SUCCESS, ERROR, WARNING
 )
 from django.conf import settings
+from screenx.imports import get_imports
 
 
 class NavItem(abc.ABC):
@@ -179,7 +180,7 @@ class Import(NavItem):
 
     @property
     def perm(self):
-        for s in settings.SCREENX_IMPORT:
+        for s in get_imports():
             if not s.permissions or self.user.has_perms(s.permissions):
                 return True
         return False
@@ -233,9 +234,16 @@ def navigation(req):
     }
 
 
+def active_nav_from_url(req):
+    active_nav = req.get_full_path().strip("/").split("/")[0]
+
+    return {
+        "active_nav": active_nav
+    }
+
+
 def common(req):
     user = req.user
-
     messages = defaultdict(list)
     levels = set(['success', 'warning', 'error', 'info'])
 
@@ -243,6 +251,7 @@ def common(req):
         lt = msg.level_tag
         if lt in levels:
             messages[lt].append(msg.message)
+
     return {
         "html_head": getattr(settings, "HTML_HEAD", []),
         "site_title": getattr(settings, "SITE_TITLE", ""),
@@ -252,9 +261,13 @@ def common(req):
                 "last_name": user.last_name,
                 "username": user.username,
                 "pk": user.pk,
+                "superuser": user.is_superuser,
+                "user_groups": [g.pk for g in user.user_groups.all()]
             } if user and not user.is_anonymous else None
         ),
         'messages_js': json.dumps(messages),
         "instance_label": settings.INSTANCE_LABEL,
         'printwes_uri': getattr(settings, 'PRINTWES_URI', None),
+        'START_YEAR': settings.START_YEAR,
+        'CURRENT_YEAR': settings.CURRENT_YEAR
     }

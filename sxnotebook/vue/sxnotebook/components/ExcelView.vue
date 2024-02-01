@@ -1,6 +1,6 @@
 <template>
     <template v-if="sheets">
-        <q-tabs v-model="sheet">
+        <q-tabs v-model="sheet" v-if="!(sheets.length == 1 && sheets[0] == 'csv')">
             <q-tab :name="s" :label="s" v-for="s in sheets" :key="s" ></q-tab>
         </q-tabs>
         <div>

@@ -5,18 +5,26 @@ import os
 from bs4 import BeautifulSoup
 from collections import defaultdict
 import io
+from urllib.parse import urlparse
+from urllib.request import urlopen
+import base64
+import magic
+import json
 
 from django.http import Http404
 from django.db.models import Q
 from django.utils import timezone
 from django.contrib.messages import success, warning
 from django.core.files import File
-from django.urls import reverse
+from django.core.exceptions import PermissionDenied
+from django.urls import reverse, resolve
 
 # from mptt.utils import drilldown_tree_for_node
 
+from screenx.models import UserToGroup
+
 from . import models
-from .utils import create_thumbnails, MHTMLParser
+from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 
 
 def get_project_collection(kwargs):
@@ -36,10 +44,40 @@ def get_project_collection(kwargs):
         raise Http404
 
 
-def is_project_supervisor(user, project):
-    return models.ProjectRole.objects.filter(
-        project=project, role=models.ProjectRole.Roles.supervisor, user=user
+def project_permissions(user, project):
+    contributor = False
+    supervisor = UserToGroup.objects.filter(
+        usergroup__in=project.user_groups.all(),
+        admin=True, user=user
     ).count() > 0
+    if not supervisor:
+        roles = models.ProjectRole.Roles
+        for role in models.ProjectRole.objects.filter(
+            project=project, user=user
+        ).values_list("role", flat=True):
+            rv = roles(role)
+            if rv is roles.supervisor:
+                supervisor = True
+            elif rv in (roles.screener, roles.researcher):
+                contributor = True
+    return contributor or supervisor, supervisor
+
+
+def perm_check(user, project, ptype="contributor"):
+    if not project_permissions(user, project)[1 if ptype == "supervisor" else 0]:
+        raise PermissionDenied()
+
+
+# def is_project_supervisor(user, project):
+#     return models.ProjectRole.objects.filter(
+#         project=project, role=models.ProjectRole.Roles.supervisor, user=user
+#     ).count() > 0
+
+
+# def is_contributor(user, project):
+#     return models.ProjectRole.objects.filter(
+#         project=project, role=models.ProjectRole.Roles.screener, user=user
+#     ).count() > 0
 
 
 def clean_files(ids):
@@ -109,20 +147,25 @@ def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
     return res
 
 
-def search(project, query, collection=None):
+def search(project, query, contributor=False):  # , collection=None):
     res = {}
 
     qobjs = []
     qps = [q for q in re.split(r"\s+", query) if q]
     for qp in qps:
         qobjs.append(Q(plaintext__icontains=qp))
+
+    hidden = {}
+    if not contributor:
+        hidden["record__deleted__isnull"] = True
     for (
-        pk, rec, text, latest, lbl, cr, rcr, col, col_name
+        pk, rec, text, latest, lbl, cr, rcr, col, col_name, dlt
     ) in models.RecordVersion.objects.filter(
-        *qobjs, concept=False
+        *qobjs, **hidden, concept=False, record__project=project
     ).order_by("-created").values_list(
         "pk", "record_id", "plaintext", "latest", "label", "created",
-        "record__created", "record__collection_id", "record__collection__name"
+        "record__created", "record__collection_id", "record__collection__name",
+        "record__deleted"
     ):
         if rec not in res:
             res[rec] = {
@@ -136,6 +179,7 @@ def search(project, query, collection=None):
                 "created": cr.isoformat(),
                 "record_created": rcr.isoformat(),
                 "query": qps,
+                "deleted": dlt,
             }
 
     res_list = list(res.values())
@@ -144,16 +188,31 @@ def search(project, query, collection=None):
     return res_list
 
 
-def get_unsigned(project, collection):
-    return models.RecordVersion.objects.filter(
-        latest=True, concept=False, record__project=project, record__collection=collection,
-        signed_time__isnull=True
-    )
+def get_unsigned(project, collection, current_coll=False):
+    fltr = {
+        "latest": True,
+        "concept": False,
+        "record__project": project,
+        "signed_time__isnull": True
+    }
+    if collection:
+        if current_coll:
+            fltr["record__collection"] = collection
+        else:
+            fltr["record__collection__in"] = [
+                collection.pk, *collection.get_descendants().values_list(
+                    "pk", flat=True
+                )
+            ]
+    else:
+        if current_coll:
+            fltr["record__collection__isnull"] = True
+    return models.RecordVersion.objects.filter(**fltr)
 
 
-def sign_records(project, collection, request, recid=None):
+def sign_records(project, collection, request, recid=None, current_coll=False):
     if recid < 0:
-        recs = get_unsigned(project, collection)
+        recs = get_unsigned(project, collection, current_coll)
         count = recs.count()
         if count > 0:
             recs.update(signed_time=timezone.now(), signed_by=request.user)
@@ -196,7 +255,7 @@ def get_collections(project, collection=None, all_collections=None):
                 current = parent
         else:
             res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
-    res.sort(key=lambda r: r.name.lower())
+    res.sort(key=lambda r: r.pk)
     return res
 
 
@@ -219,15 +278,19 @@ def save_file(f):
     while models.RecordFile.objects.filter(id=fid).count() > 0:
         fid = str(uuid.uuid4())
     md5 = hashlib.md5(f.read()).hexdigest()
+    ct = getattr(f, "content_type", None)
+    if not ct or ct == "application/octet-stream":
+        f.seek(0)
+        ct = magic.from_buffer(f.read(), mime=True)
     try:
-        rf = models.RecordFile.objects.get(md5hash=md5, type=f.content_type)
+        rf = models.RecordFile.objects.get(md5hash=md5, type=ct)
     except models.RecordFile.DoesNotExist:
         f.seek(0)
         rf = models.RecordFile(
             id=fid,
             file=File(f),
             name=os.path.basename(f.name),
-            type=f.content_type,
+            type=ct,
             md5hash=md5,
         )
         rf.save()
@@ -237,6 +300,22 @@ def save_file(f):
         create_thumbnails(rf, jsd)
 
     return rf
+
+
+def set_files(rv, file_ids):
+    # files = data.getlist("file")
+    # for f in extra:
+    #     files.append(f.pk)
+    rv2f = models.RecordVersion.files.through
+    old_files = set(rv2f.objects.filter(
+        recordversion=rv
+    ).values_list("recordfile__pk", flat=True))
+    fobjs = []
+    if file_ids:
+        fobjs = models.RecordFile.objects.filter(id__in=file_ids)
+    rv.files.set(fobjs)
+    deleted = old_files - set(file_ids)
+    clean_files(deleted)
 
 
 class ImportMHTML(object):
@@ -300,6 +379,86 @@ class ImportMHTML(object):
         res, files = self.sub_srcs(body)
         res = "".join(str(t) for t in self.soup.find("body").contents)
         return res, files
+
+
+def sanitize_html(req, html):
+    soup = BeautifulSoup(html, features="html.parser")
+    if soup.body:
+        htf = Html2Fragment(soup)
+        soup = htf.get_fragment()
+
+    img_upload = []
+    # for style in soup.find_all("style"):
+    #     style.clear()
+
+    # if not req:
+    #     print(
+    #         "WARNING: sanitizing without request object, will not recognize local src. "
+    #         "Should happend only in CLI"
+    #     )
+
+    for img in soup.find_all("img"):
+        # local_uri = req.build_absolue_uri("/")
+        # if src.startswith(local_uri):
+        src = img.attrs["src"]
+        # name = img.attrs.get("src")
+        if src.startswith("data:"):  # data src: decode
+            match = re.match(r"^data:image/(.*?);(\w+?),(.*)", src)
+            subtype, encoding, data = match.groups()
+            if encoding == "base64":
+                img_upload.append((io.BytesIO(base64.b64decode(data)), img))
+            continue
+        psrc = urlparse(src)
+        if src.startswith("/") or psrc.netloc == req.get_host():  # local url
+            rslr = resolve(psrc.path)
+
+            # already uploaded image or thumbnail, let it be
+            if rslr.view_name in ("notebook:get-thumbnail", "notebook:get-file"):
+                continue
+        else:  # href: download
+            d_img = io.BytesIO(urlopen(src).read())
+            img_upload.append((d_img, img))
+
+        if "srcset" in img.attrs:
+            del img.attrs["srcset"]
+
+        # print(img)
+
+    res_files = []
+    for idx, (iu, img) in enumerate(img_upload, 1):
+        ct = magic.from_buffer(iu.read(), mime=True)
+        iu.content_type = ct
+        iu.name = f"image_{idx}.{ct.split('/')[1]}"
+        iu.seek(0)
+        sf = save_file(iu)
+        img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
+        res_files.append(sf)
+
+    # print(soup)
+    return {
+        # "html": "<p>Hello world</p>",
+        "html": str(soup),
+        "files": res_files,
+    }
+
+
+def record_tag_filter(project, data, deleted=False):
+    tags = data.get("tags")
+    if tags:
+        try:
+            tags = json.loads(tags)
+            q = models.RecordVersion.objects.filter(
+                record__project=project, latest=True,
+                **({"record__deleted__isnull": True} if not deleted else {})
+            )
+            for tag in tags:
+                q = q.filter(tags__name=tag)
+            return {
+                "pk__in": set(q.values_list("record_id", flat=True))
+            }
+        except Exception as e:
+            print(e)
+    return {}
 
 # def importMHTML(of):
 #     parser = MHTMLParser(of)

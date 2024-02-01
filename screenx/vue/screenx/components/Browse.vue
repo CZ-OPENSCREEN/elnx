@@ -1,5 +1,6 @@
 <template>
-    <component :is="BaseTemplate">
+    <!-- <component :is="BaseTemplate"> -->
+    <screenx-template>
         <template #page>
             <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
@@ -99,80 +100,93 @@
                 :filters="filterList"
             />
         </q-card>
-
-            <q-table
-                v-if="table"
-                class="q-pa-sm"
-                :rows="objectsPage" :columns="tableCols"
-                :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
-                :pagination="{sortBy, descending: sortOrder, page, rowsPerPage: onPage, rowsNumber: records}"
-                @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
-                hide-bottom
-            >
-
-                <template v-slot:[`header-cell-${cp.name}`]="props" v-for="cp in tableCols" :key="cp.name">
-                    <q-th :props="props">
-                        {{cp.label}}
-                        <q-tooltip v-if="cp.tooltip">
-                            {{cp.tooltip}}
-                        </q-tooltip>
-                    </q-th>
-                </template>
-
-
-                <template v-slot:[`body-cell-${name}`]="props" v-for="(cp, name) in tableCells" :key="name">
-                    <component :is="cp" :props="props" @add-filter="addFilter" v-bind="colComponentAttrs[name] || {}" />
-                </template>
-
-                <template v-slot:[`body-cell-${cfg.table.idCol.name}`]="props">
-                    <q-td :props="props">
-                        <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.table.idCol.field])}`">
-                            {{props.row[cfg.table.idCol.field]}}
-                        </a>
-                        <q-btn
-                            class="q-ml-md" size="sm" icon="fa fa-expand-alt" color="primary"
-                            dense flat @click="showDetail(props.row.pk)" v-if="!cfg.table.actionsPosition"
-                        >
-                            <q-tooltip>Expand</q-tooltip>
-                        </q-btn>
-                    </q-td>
-                </template>
-
-                <template #body-cell-actions="props">
-
-                    <q-td :props="props">
-                        <component
-                            :is="ObjectActions" @tag-edit="tagEdit=props.row.pk" @edit="edit"
-                            :cfg="cfg" :object="props.row" type="table" :no-expand="!cfg.table.actionsPosition"
-                            @detail="showDetail(props.row.pk)"
-                        />
-                    </q-td>
-                </template>
-            </q-table>
-            <template v-else>
-                <div id="objects" :data-model="cfg.modelName" class="flex grid-gap-15" v-if="objectsPage.length">
-                    <component
-                        :is="RowComponent" v-for="obj in objectsPage" :key="obj.pk" :object="obj" :filters="filters"
-                        :labels="labels" :cfg="cfg"
-                        @detail="showDetail(obj.pk)" @edit="edit" :config="config"
-                        @add-filter="addFilter" @tag-edit="tagEdit=obj.pk" :object-actions="ObjectActions"
-                    >
-                        <template #actions>
-                            <component
-                                :is="ObjectActions" @tag-edit="tagEdit=obj.pk" @edit="edit"
-                                :cfg="cfg" :object="obj" type="tile"
-                                @detail="showDetail(obj.pk)"
-                            />
-                        </template>
-                    </component>
-                </div>
-                <q-banner v-else-if="init" class="bg-sx-gray q-ma-md">
-                    <template #avatar>
-                        <q-icon name="fa fa-info-circle"></q-icon>
+            <template v-if="objectsPage.length">
+                <q-table
+                    v-if="table"
+                    class="q-pa-sm"
+                    :rows="objectsPage" :columns="tableCols"
+                    :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
+                    :pagination="{sortBy, descending: sortOrder, page, rowsPerPage: onPage, rowsNumber: records}"
+                    @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
+                    hide-bottom
+                >
+                
+                    <template v-slot:[`header-cell-${cp.name}`]="props" v-for="cp in tableCols" :key="cp.name">
+                        <q-th :props="props">
+                            {{cp.label}}
+                            <q-tooltip v-if="cp.tooltip">
+                                {{cp.tooltip}}
+                            </q-tooltip>
+                        </q-th>
                     </template>
-                    No records found
-                </q-banner>
+                
+                
+                    <template v-slot:[`body-cell-${name}`]="props" v-for="(cp, name) in tableCells" :key="name">
+                        <component :is="cp" :props="props" @add-filter="addFilter" v-bind="colComponentAttrs[name] || {}" />
+                    </template>
+                
+                    <template v-slot:[`body-cell-${cfg.table.idCol.name}`]="props">
+                        <q-td :props="props" class="fw-600" style="width: 75px">
+                            <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.table.idCol.field])}`">
+                                {{props.row[cfg.table.idCol.field]}}
+                            </a>
+                            <q-btn
+                                class="q-ml-md" size="sm" icon="fa fa-expand-alt" color="primary"
+                                dense flat @click="showDetail(props.row.pk)" v-if="!cfg.table.actionsPosition"
+                            >
+                                <q-tooltip>Expand</q-tooltip>
+                            </q-btn>
+                        </q-td>
+                    </template>
+                
+                    <template #body-cell-actions="props">
+                
+                        <q-td :props="props" style="width: 120px">
+                            <component
+                                :is="ObjectActions" @tag-edit="tagEdit=props.row.pk" @edit="edit"
+                                :cfg="cfg" :object="props.row" type="table" :no-expand="!cfg.table.actionsPosition"
+                                @detail="showDetail(props.row.pk)"
+                            />
+                        </q-td>
+                    </template>
+                </q-table>
+                <template v-else>
+                    <div id="objects" :data-model="cfg.modelName" class="flex grid-gap-15">
+                        <component
+                            :is="RowComponent" v-for="obj in objectsPage" :key="obj.pk" :object="obj" :filters="filters"
+                            :labels="labels" :cfg="cfg"
+                            @detail="showDetail(obj.pk)" @edit="edit" :config="config"
+                            @add-filter="addFilter" @tag-edit="tagEdit=obj.pk" :object-actions="ObjectActions"
+                        >
+                            <template #actions>
+                                <component
+                                    :is="ObjectActions" @tag-edit="tagEdit=obj.pk" @edit="edit"
+                                    :cfg="cfg" :object="obj" type="tile"
+                                    @detail="showDetail(obj.pk)"
+                                />
+                            </template>
+                        </component>
+                    </div>
+                    
+                </template>
             </template>
+            
+            <q-banner v-else class="sx-hint q-ma-md q-pa-md">
+                <div class="flex items-center grid-gap-05 fs-1">
+                    <i class="fas fa-info-circle fs-2"></i>
+                    <div>There are no <span class="fw-600">{{ cfg.viewTitle.toLowerCase() }}</span> here.</div>
+                    
+                    <div v-if="cfg.addObject && cfg.permissions.add" class="flex grid-gap-1 items-center">
+                        You can start by adding one here
+                        <q-btn icon="fa fa-plus" size="md" stretch dense color="sx-dark-green" unelevated v-bind="addItemCfg()" class="q-px-sm fs-08">
+                            <span class="q-ml-sm">Add new {{ cfg.viewTitle.toLowerCase() }}</span>
+                            <q-tooltip>Add new</q-tooltip>
+                        </q-btn>
+                    </div>
+                </div>
+
+            </q-banner>
+        
             <q-dialog v-model="detailDialog" full-width full-height @hide="configCopy=null">
                 <q-card>
                     <q-inner-loading :showing="detailCfg===null">
@@ -269,7 +283,7 @@
             >
             </filter-component>
         </template>
-    </component>
+    </screenx-template>
 </template>
 
 <style>
@@ -315,21 +329,22 @@
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
-    import browseCfg from "/config/browse";
-    import BatchEditForm from "@screenx/core/components/forms/BatchEditForm";
-    import {decodeHash, encodeHash, browse, fp2idlist} from "@screenx/core/components/browse/composables/browse";
-    import {idFilterSortMap} from "@screenx/core/components/browse/utils";
+    // import browseCfg from "/config/browse";
+    import {getInstance as getBrowse} from "../config/browse";
+    import BatchEditForm from "./forms/BatchEditForm";
+    import {decodeHash, encodeHash, browse, fp2idlist} from "./browse/composables/browse";
+    import {idFilterSortMap} from "./browse/utils";
     // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import FilterComponent from "@screenx/core/components/browse/Filters"
-    import DialogHeader from "@screenx/core/components/DialogHeader"
-    // import EditObject from "@screenx/core/components/forms/EditObject";
-    import TagEditDialog from "@screenx/core/components/TagEditDialog";
-    import {browsePrefilters, removablePrefilters} from "@screenx/core/components/browse/composables/prefilters";
-    import HoverDropdown from "@screenx/core/components/HoverDropdown";
-    import initData from "@screenx/core/initData";
-    import {getSortmap} from "@screenx/core/components/browse/composables/browseComponent";
-    import {hasKey, urls} from "@screenx/core/utils";
-    import StatisticComponent from "@screenx/core/components/browse/StatisticComponent";
+    import FilterComponent from "./browse/Filters"
+    import DialogHeader from "./DialogHeader"
+    // import EditObject from "./forms/EditObject";
+    import TagEditDialog from "./TagEditDialog";
+    import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters";
+    import HoverDropdown from "./HoverDropdown";
+    import initData from "../initData";
+    import {getSortmap} from "./browse/composables/browseComponent";
+    import {hasKey, urls} from "../utils";
+    import StatisticComponent from "./browse/StatisticComponent";
 
     export default {
         components: {
@@ -342,9 +357,9 @@
             TagEditDialog,
             StatisticComponent
         },
-        props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate"],
+        props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
         setup(props){
-            const {cfg} = toRefs(props);
+            const {cfg, module: mdl} = toRefs(props);
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
@@ -396,7 +411,7 @@
             watch(page, eh);
             watch(onPage, eh);
 
-            const bcfg = new browseCfg(cfg.value);
+            const bcfg = getBrowse(cfg.value);
             const RowComponent = bcfg.getComponent('row');
             const BrowseActions = bcfg.getComponent('actions');
             const ObjectActions = bcfg.getComponent('objectActions');
@@ -742,7 +757,6 @@
                     if(hasKey(this.filterMap, name)){
                         filter = this.filterMap[key];
                     }
-                    
                     const col = {
                         name, field: name, 
                         label: label ? label : (filter ? filter.label : name),

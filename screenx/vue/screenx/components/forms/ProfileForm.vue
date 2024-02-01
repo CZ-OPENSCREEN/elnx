@@ -4,7 +4,9 @@
             <q-input
                 v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again']"
                 :key="f" v-bind="fieldCfg(f)"
-            ></q-input>
+            >
+                <q-tooltip v-if="fieldCfg(f).readonly">Read-only</q-tooltip>
+            </q-input>
             
             <template v-if="twofa">
                 <q-btn class="q-pa-none" dense color="primary">
@@ -42,7 +44,7 @@
 </template>
 
 <style scoped>
-    .twofa-method label.q-field[aria-readonly="true"]{
+    label.q-field[aria-readonly="true"]{
         opacity: 0.7;
         background-color: var(--sx-light-gray);
     }

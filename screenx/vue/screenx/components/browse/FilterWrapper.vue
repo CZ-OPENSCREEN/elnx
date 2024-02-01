@@ -42,10 +42,11 @@
             </div>
             <component
                 class="sx-filter-bottom"
+                ref="filterRef"
                 @eval='evaluateFilter'
                 @update-filter="updateFilter"
                 :filter="filter"
-                :is="filterTypes[filterType]"
+                :is="filterComponent"
                 v-bind="filter.filterProps || {}"
             ></component>
                 <!-- :is="filterComponent" -->
@@ -74,15 +75,15 @@
     import axios from "axios";
     import qs from "qs";
     import BitSet from 'bitset';
-    import {ref, toRefs, watch} from "vue";
+    import {ref, toRefs, watch, computed, defineAsyncComponent} from "vue";
 
-    let BROWSE_FILTER_TYPES;
-    try{
-        BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
-    }
-    catch(e){
-        console.error("Loading filter types from /config/filters failed");
-    }
+    // let BROWSE_FILTER_TYPES;
+    // try{
+    //     BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
+    // }
+    // catch(e){
+    //     console.error("Loading filter types from /config/filters failed");
+    // }
 
     let bfp;
 
@@ -94,9 +95,11 @@
             sortFilter: {},
             sortOrder: Boolean,
             ids2fp: Function,
+            // filterComponents: Object,
+            filterTypes: Object,
         },
         setup(props, {emit}){
-            const {filter} = toRefs(props);
+            const {filter, filterTypes} = toRefs(props);
             const sortLoading = ref(false);
             function sortClick(){
                 if(!filter.value.sortMap){
@@ -110,8 +113,14 @@
                 }
                 emit("sort", filter.value);
             }
+            const filterComponent = computed(function(){
+                return defineAsyncComponent(()=>filterTypes.value[filter.value.type]);
+            });
+
+            const filterRef = ref(null);
+
             return {
-                sortClick, sortLoading, filterTypes: BROWSE_FILTER_TYPES
+                sortClick, sortLoading, filterComponent, filterRef, // filterComponents, // filterTypes: BROWSE_FILTER_TYPES
             }
         },
         data(){
@@ -150,6 +159,18 @@
                     this.$emit("updateFilter", this.filter, {bool: nu}, false);
                 }
             },
+            filterRef(val){
+                if(val){
+                    if(!this.filter.bfp){
+                        if(this.filter.value && !this.filter.async){
+                            this.evaluateFilter(this.filter.value, val.postEval || null);
+                        }
+                        else{
+                            this.$emit("addFilter");
+                        }
+                    }
+                }
+            }
         },
         methods: {
             async evaluateFilter(fval, post=null){
@@ -241,16 +262,9 @@
                 }
             }
         },
-        async mounted(){
-            if(!this.filter.bfp){
-                if(this.filter.value && !this.filter.async){
-                    this.evaluateFilter(this.filter.value);
-                }
-                else{
-                    this.$emit("addFilter");
-                }
-            }
-        }
+        // async mounted(){
+            
+        // }
     }
     
 </script>
