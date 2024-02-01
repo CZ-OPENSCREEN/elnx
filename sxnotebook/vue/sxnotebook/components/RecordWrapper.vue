@@ -1,6 +1,6 @@
 <template>
     <div class="relative-position q-px-md notebook-entry-right q-py-md q-mb-md">
-        <div class="fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm q-pb-sm"
+        <div class="notebook-entry-header fs-07 fw-600 text-sx-light-black flex grid-gap-05 items-center justify-between no-wrap q-px-sm q-pb-sm"
             style="border-bottom: dashed #d2d2d2 1px"
         >
             <div class="flex items-center grid-gap-05">

@@ -402,6 +402,11 @@
 
     #notebook-right.notebook-fullscreen .notebook-entry-right{
         max-width: none;
+        padding-top: 0rem;
+    }
+
+    #notebook-right.notebook-fullscreen .notebook-entry-header, #notebook-right.notebook-fullscreen .notebook-entry-files{
+        display: none;
     }
 </style>
 
@@ -548,7 +553,6 @@
                 notebookUrl.value = nurl;
             });
 
-            let notebookRight = null;
             const recIds = ref([]);
             const {page, pages, onPage, objectsPage, sort} = pagination(recIds);
             const order = ref(false);
@@ -632,24 +636,20 @@
 
             watch(fullscreen, async function(val){
                 if(val){
-                    notebookRight = document.getElementById("notebook-right");
                     window.addEventListener("keydown", fullscreenControl);
                 }
                 else{
-                    notebookRight = null;
                     window.removeEventListener("keydown", fullscreenControl);
                 }
             });
 
             function fullscreenControl(evt){
                 switch(evt.key){
-                    case "ArrowUp":
                     case "ArrowLeft":
-                        notebookRight.scrollBy({top: -window.innerHeight/4, behavior: "smooth"});
+                        window.scrollBy({top: -window.innerHeight/4, behavior: "smooth"});
                         break;
-                    case "ArrowDown":
                     case "ArrowRight":
-                        notebookRight.scrollBy({top: window.innerHeight/4, behavior: "smooth"});
+                        window.scrollBy({top: window.innerHeight/4, behavior: "smooth"});
                         break;
                     case "Escape":
                         fullscreen.value = false;
