@@ -84,7 +84,7 @@
             props.object.roles.forEach(role => {
                 if (role.role=="supervisor") {
                     supervisors.value.push(role.user);
-                } else if (role.role=="screener") {
+                } else if (role.role=="researcher") {
                     screeners.value.push(role.user);
                 }
 

@@ -49,7 +49,7 @@ class RecordManager(models.Manager):
             roles = ProjectRole.Roles
             projs = Project.objects.filter(
                 projectrole__user=user,
-                projectrole__role__in=[roles.supervisor, roles.screener]
+                projectrole__role__in=[roles.supervisor, roles.researcher]
             ).values_list("pk", flat=True)
             qs = qs.filter(project_id__in=projs)
         return qs
