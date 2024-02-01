@@ -22,6 +22,10 @@ User = get_user_model()
 
 
 class Collection(ScreenxModel, MPTTModel):
+    class MPTTMeta:
+        # tree_id_attr = "project"
+        order_insertion_by = ["id"]
+
     name = models.CharField(max_length=255)
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)

@@ -14,7 +14,7 @@ import json
 from django.http import Http404
 from django.db.models import Q
 from django.utils import timezone
-from django.contrib.messages import success, warning
+# from django.contrib.messages import success, warning
 from django.core.files import File
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse, resolve
@@ -231,31 +231,38 @@ def sign_records(project, collection, request, recid=None, current_coll=False):
 
 
 def get_collections(project, collection=None, all_collections=None):
-    colls = models.Collection.objects.filter(project=project)
-    if all_collections or (colls.count() <= 30 and all_collections is not False):
-        res = list(colls)
-    else:
-        res = []
-        if collection:
-            res.append(collection)
-            if collection.parent_id:
-                res.extend(collection.get_siblings())
-            else:
-                res.extend(
-                    models.Collection.objects.filter(
-                        project=project, parent_id__isnull=True
-                    ).exclude(pk=collection.pk)
-                )
+    res = []
+    try:
+        root_coll = models.Collection.objects.get(project=project, level=0)
+        res = [*root_coll.get_descendants()]
+    except models.Collection.DoesNotExist:
+        pass
+    # colls = models.Collection.objects.filter(project=project)
+    # # print(colls)
+    # if all_collections or (colls.count() <= 30 and all_collections is not False):
+    #     res = list(colls)
+    # else:
+    #     res = []
+    #     if collection:
+    #         res.append(collection)
+    #         if collection.parent_id:
+    #             res.extend(collection.get_siblings())
+    #         else:
+    #             res.extend(
+    #                 models.Collection.objects.filter(
+    #                     project=project, parent_id__isnull=True
+    #                 ).exclude(pk=collection.pk)
+    #             )
 
-            current = collection
-            while not current.is_root_node():
-                parent = current.parent
-                res.append(parent)
-                res.extend(parent.get_siblings())
-                current = parent
-        else:
-            res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
-    res.sort(key=lambda r: r.pk)
+    #         current = collection
+    #         while not current.is_root_node():
+    #             parent = current.parent
+    #             res.append(parent)
+    #             res.extend(parent.get_siblings())
+    #             current = parent
+    #     else:
+    #         res.extend(models.Collection.objects.filter(project=project, parent__isnull=True))
+    # res.sort(key=lambda r: r.pk)
     return res
 
 
