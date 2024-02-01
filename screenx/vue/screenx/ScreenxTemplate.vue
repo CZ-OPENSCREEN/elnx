@@ -200,7 +200,7 @@
     </q-drawer>
     
 
-    <q-page-container style="padding-top: 53px">
+    <q-page-container style="padding-top: 48px">
         <div v-if="!user && loginOpened" class="flex justify-center q-my-xl q-mx-md">
             <div style="width: clamp(350px, 100%, 450px)">
                 <div class="fw-600 fs-15 flex items-center grid-gap-025">
