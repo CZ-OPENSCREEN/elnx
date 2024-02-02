@@ -105,7 +105,7 @@ class NotebookView(ScreenxView):
             # ret["collectionCount"] = models.Collection.objects.filter(
             #     project=proj, level__gt=0
             # ).count()
-            ret["collectionId"] = collection.pk if collection else None
+            ret["collectionId"] = collection.pk if not collection.is_root_node() else None
             # collection.get_ancestors() if collection else None
             # ret["collectionParents"] = CollectionSerializer(
             #     collection.get_ancestors(), many=True,
@@ -147,7 +147,7 @@ class NotebookView(ScreenxView):
         # dbutils.clean_files(deleted)
 
     @classmethod
-    def _lookup_filed(cls, field, value):
+    def _lookup_field(cls, field, value):
         if isinstance(value, Model):
             return field
         else:
@@ -163,11 +163,18 @@ class NotebookView(ScreenxView):
         }
         if record:  # version concept
             lookup[
-                cls._lookup_filed("record", record)
+                cls._lookup_field("record", record)
             ] = record
         else:  # new record concept
-            lookup[f"record__{cls._lookup_filed('project', project)}"] = project
-            lookup[f"record__{cls._lookup_filed('collection', collection)}"] = collection
+            lookup[f"record__{cls._lookup_field('project', project)}"] = project
+            if not collection:
+                try:
+                    collection = models.Collection.objects.values_list(
+                        "pk", flat=True
+                    ).get(project_id=project, level=0)
+                except models.Collection.DoesNotExist:
+                    return None
+            lookup[f"record__{cls._lookup_field('collection', collection)}"] = collection
             lookup["record__concept"] = True
             if not select_related:
                 select_related = ["record"]
@@ -250,12 +257,13 @@ class NotebookView(ScreenxView):
 
         return JsonResponse(ret)
 
-    def post(self, req, project, collection=None):
-        proj = Project.objects.get(pk=project)
+    def post(self, req, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs)
+        # proj = Project.objects.get(pk=project)
         dbutils.perm_check(req.user, proj)
-        col = None
-        if collection:
-            col = models.Collection.objects.get(pk=collection)
+        # col = None
+        # if collection:
+        #     col = models.Collection.objects.get(pk=collection)
         # c_rv = c_rec = None
         c_rv = None
         try:

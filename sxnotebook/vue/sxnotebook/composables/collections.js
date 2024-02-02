@@ -211,7 +211,7 @@ export default function(project, collectionId, emit){
 
     function getCollectionParents(coll=null){
         let cc = coll === null ? collection.value : coll;
-        let res = [];
+        const res = [];
         if(cc){
             while(cc.parent_id){
                 // cc = id2node[cc.parent_id];

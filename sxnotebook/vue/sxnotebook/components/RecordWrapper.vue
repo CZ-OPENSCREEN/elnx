@@ -30,7 +30,7 @@
                     
                 </span>
                 
-                <q-chip v-if="collectionMap[rec.collection].is_root_node" size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
+                <q-chip v-if="collectionMap[rec.collection]?.is_root_node || false" size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
                     <i class="far fa-copy q-mr-xs"></i>
                     unassigned
                     <q-tooltip>No collection assigned</q-tooltip>

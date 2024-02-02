@@ -441,7 +441,8 @@ export default function(
         }
         else{
             // return hasConcept.value;
-            return projectSummary.value?.has_concept[0];
+            return rootCollection.value?.has_concept[0];
+            // return projectSummary.value?.has_concept[0];
         }
     });
 
