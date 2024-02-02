@@ -1,14 +1,17 @@
 <template>
     <form action="" v-if="status" @submit.prevent="submit" ref="formEl" novalidate>
         <q-input v-bind="fields.email" readonly></q-input>
-        <q-input v-bind="fields.username"></q-input>
-        <q-input type="password" v-bind="fields.password1" bottom-slots>
+        <q-input class="q-mt-sm" v-bind="fields.username"></q-input>
+        <q-input class="q-mt-lg" type="password" v-bind="fields.password1" bottom-slots>
             <template #hint>
                 <div v-html="p1hint"></div>
             </template>
         </q-input>
-        <q-input style="margin-top: 50px;" type="password" v-bind="fields.password2"></q-input>
-        <q-btn type="submit" label="Submit" color="accent" class="q-mt-lg"></q-btn>
+        <q-input style="margin-top: 100px;" type="password" v-bind="fields.password2"></q-input>
+        
+        <div style="border-top: dashed #d2d2d2 1px; margin-top: 2rem" class="q-pt-sm">
+            <q-btn type="submit" label="Submit" color="accent"></q-btn>
+        </div>
     </form>
     <div v-else class="q-pa-md">
         <q-banner class="bg-negative text-white">
