@@ -91,7 +91,20 @@
                 :node="rootCollection" :supervisor="supervisor" :project="project"
                 @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone === null}"
                 @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
-            />
+            >
+                <q-menu touch-position context-menu v-if="contributor && nodes.length > 1">
+                    <q-list>
+                        <q-item
+                            clickable @click="collSort=rootCollection;collSortItems=[...nodes];" v-close-popup
+                        >
+                            <q-item-section avatar>
+                                <q-icon name="fa fa-sort-alt"></q-icon>
+                            </q-item-section>
+                            <q-item-section>Sort collections</q-item-section>
+                        </q-item>
+                    </q-list>
+                </q-menu>
+            </root-collection>
 
             <q-tree
                 id="collections-tree" v-if="nodes"
@@ -126,6 +139,12 @@
                                         <q-icon name="fa fa-tag"></q-icon>
                                     </q-item-section>
                                     <q-item-section>Edit tags</q-item-section>
+                                </q-item>
+                                <q-item clickable @click="collSort=node;collSortItems=[...node.children];" v-close-popup :disable="!node.children || node.children.length < 2">
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-sort-alt"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Sort sub-collections</q-item-section>
                                 </q-item>
                             </q-list>
                         </q-menu>
@@ -207,6 +226,47 @@
                 </q-card-actions>
             </q-card>
         </q-dialog>
+
+        <q-dialog :model-value="collSortItems!==null" persistent @hide="collSort=null;collSortItems=null;" id="coll-sort-dialog" position="left">
+            <q-card>
+                <dialog-header>Sort collections</dialog-header>
+                <q-card-section style="min-width: 400px;">
+                    <v-draggable v-model="collSortItems" item-key="id" :component-data="{dense: true}" tag="QList">
+                        <template #item="{element, index}">
+                            <q-item style="cursor: grab;">
+                                <q-item-section>
+                                    <div class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 node">
+                                        <div class="flex">
+                                            <q-btn :disable="index == 0" dense flat icon="fa fa-arrow-alt-to-top" @click="move(element, 'top')" />
+                                            <q-btn :disable="index == 0" dense flat icon="fa fa-arrow-alt-up" @click="move(element, 'up')" />
+                                            <q-btn :disable="index == collSortItems.length - 1" dense flat icon="fa fa-arrow-alt-down" @click="move(element, 'down')" />
+                                            <q-btn :disable="index == collSortItems.length - 1" dense flat icon="fa fa-arrow-alt-to-bottom" @click="move(element, 'bottom')" />
+                                        </div>
+                                        <div>
+                                            <div class="fw-600">
+                                                {{element.name}}
+                                                <i v-if="element.summary" class="fs-06 fw-400 q-ml-xs edited">
+                                                    <q-tooltip>Last edit: {{new Date(element.summary.edited).toLocaleString()}}</q-tooltip>
+                                                    <i class="far fa-edit"></i>
+                                                    {{ new Date(element.summary.edited).toDateString() }}
+                                                </i>
+                                            </div>
+                                        </div>
+                                        <collection-count :node="element"></collection-count>
+                                    </div>
+                                </q-item-section>
+                            </q-item>
+                        </template>
+                    </v-draggable>
+                    <!-- <q-list>
+                    </q-list> -->
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn v-close-popup label="Cancel" color="secondary"></q-btn>
+                    <q-btn label="Confirm" color="accent" @click="confirmSort"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
     </div>
 </template>
 
@@ -225,17 +285,19 @@
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import CollectionCount from "./CollectionCount";
     import RootCollection from "./RootCollection";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import VDraggable from 'vuedraggable'
 
     export default {
         props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],
         emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection"],
-        components: {TagEditDialog, TagWidget, CollectionCount, RootCollection},
+        components: {TagEditDialog, TagWidget, CollectionCount, RootCollection, DialogHeader, VDraggable},
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection, collectionCount,
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection, collectionCount, sortColections
             } = collectionTree(project, collectionId, emit);
             
             const role2icon = {
@@ -356,9 +418,37 @@
 
             const editColTags = ref(null);
 
-            function updateProjectSummary(summary){
-                projectSummary.value = summary;
-                emit("update:projectSummary", summary);
+            // function updateProjectSummary(summary){
+            //     projectSummary.value = summary;
+            //     emit("update:projectSummary", summary);
+            // }
+
+            const collSort = ref(null);
+            const collSortItems = ref(null);
+
+            function move(element, where){
+                const i = collSortItems.value.indexOf(element);
+                const e = collSortItems.value.splice(i, 1)[0];
+                switch(where){
+                    case "top":
+                        collSortItems.value.unshift(e);
+                        break;
+                    case "up":
+                        collSortItems.value.splice(i - 1, 0, e);
+                        break;
+                    case "down":
+                        collSortItems.value.splice(i + 1, 0, e);
+                        break;
+                    case "bottom":
+                        collSortItems.value.push(e);
+                        break;
+                }
+            }
+
+            async function confirmSort(){
+                await sortColections(collSort.value, collSortItems.value.map(x=>x.id));
+                collSort.value = null;
+                collSortItems.value = null;
             }
 
             return {
@@ -367,7 +457,7 @@
                 /*addCollection,*/ collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
-                updateProjectSummary, collectionCount,
+                /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort
             }
         }
     }

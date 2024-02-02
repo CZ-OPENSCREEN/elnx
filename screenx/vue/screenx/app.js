@@ -1,5 +1,5 @@
 import { createApp, defineAsyncComponent } from 'vue';
-import { Quasar } from 'quasar';
+import { Quasar, QList} from 'quasar';
 import quasarUserOptions from './quasar-user-options';
 import initData from "@screenx/core/initData";
 // require("@screenx/core/assets/fontawesome/css/all.min.css");
@@ -48,6 +48,7 @@ initData().then(props=>{
     app.component(
         "ScreenxTemplate",
         defineAsyncComponent(()=>settings.template),
-    )
+    );
+    app.component("QList", QList);
     app.mount('#app');
 });

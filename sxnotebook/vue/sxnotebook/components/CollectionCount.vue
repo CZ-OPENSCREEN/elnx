@@ -3,8 +3,8 @@
         <q-badge color="blue" rounded floating class="fw-600" v-if="supervisor && node.summary?.to_sign > 0">
             {{node.summary.to_sign < 9 ? node.summary.to_sign : '9+'}}
         </q-badge>
-        <q-badge color="negative" rounded floating v-else-if="node.has_concept[0]" />
-        <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
+        <q-badge color="negative" rounded floating v-else-if="node.has_concept && node.has_concept[0]" />
+        <q-badge color="warning" rounded floating v-else-if="node.has_concept && node.has_concept[1]" />
         <q-tooltip>
             Number of records
             <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} hidden)</template>

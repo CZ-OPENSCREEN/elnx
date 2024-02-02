@@ -56,17 +56,18 @@ class CollectionsView(View):
         proj, coll = dbutils.get_project_collection(req.POST)
         dbutils.perm_check(req.user, proj)
         name = req.POST.get("name")
-        if models.Collection.objects.filter(
-            project=proj, parent=coll, name__iexact=name
-        ).count() > 0:
-            return JsonResponse({
-                "status": False,
-                "message": f"Collection named {name} already exists in this branch"
-            })
+        # if models.Collection.objects.filter(
+        #     project=proj, parent=coll, name__iexact=name
+        # ).count() > 0:
+        #     return JsonResponse({
+        #         "status": False,
+        #         "message": f"Collection named {name} already exists in this branch"
+        #     })
         # new_col = models.Collection(
         #     project=proj, parent=coll, name=name
         # )
         new_col = models.Collection.objects.create(project=proj, parent=coll, name=name)
+        new_col.move_to(coll, "last-child")
         tags = req.POST.get("tags")
         if tags:
             new_col.tags.add(*parse_tags(tags))
@@ -80,6 +81,19 @@ class CollectionsView(View):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
         dbutils.perm_check(req.user, proj)
+
+        action = data.get("action", "move")
+        if action == "sort":
+            order = data["order"]
+            # with models.Collection.objects.delay_mptt_updates():
+            # colls = {c.pk: c for c in models.Collection.objects.filter(parent=col)}
+            for cid in order:
+                # child = colls.get(cid)
+                child = models.Collection.objects.get(pk=cid)
+                if child:
+                    child.move_to(col, "last-child")
+            return JsonResponse({"status": True})
+
         pid = data.get("target")
         new_parent = models.Collection.objects.get(pk=pid) if pid else None
         # col.parent_id = data.get("target") or None
@@ -88,9 +102,9 @@ class CollectionsView(View):
         # success(req, f"Collection {col.name} moved")
         return JsonResponse({
             "status": True,
-            "collection": CollectionSerializer(
-                new_parent, allowed=COLLECTION_FILEDS
-            ).data if pid else None
+            # "collection": CollectionSerializer(
+            #     new_parent, allowed=COLLECTION_FILEDS
+            # ).data if pid else None
         })
 
     def put(self, req):

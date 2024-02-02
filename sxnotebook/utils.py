@@ -433,10 +433,34 @@ class Html2Fragment(object):
             return False
         return True
 
+    def process_border(self, val):
+        try:
+            size, style, color = val.split(" ")
+            if style == "hairline":
+                style = "dotted"
+            if color == "windowtext":
+                color = "black"
+            return f"{size} {style} {color}"
+        except Exception:
+            return val
+
+    PROCESS_PROP = {
+        "border": "process_border",
+        "border-top": "process_border",
+        "border-right": "process_border",
+        "border-bottom": "process_border",
+        "border-left": "process_border",
+    }
+
+    def process_property(self, prop, val):
+        if prop in self.PROCESS_PROP:
+            return getattr(self, self.PROCESS_PROP[prop])(val)
+        return val
+
     def get_properties(self, content):
         for p, v in re.findall(r"([a-zA-Z-]+)\s*:\s*([ \.#a-zA-Z0-9-\(\)]+)\s*;", content):
             if self.prop_filter(p, v):
-                yield p, v
+                yield p, self.process_property(p, v)
 
     def get_selectors(self, content):
         res = defaultdict(lambda: defaultdict(defaultdict))

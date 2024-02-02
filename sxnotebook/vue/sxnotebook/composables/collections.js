@@ -192,8 +192,11 @@ export default function(project, collectionId, emit){
 
     function addCollectionTree(coll){
         collectionMap[coll.id] = coll;
-        if(coll.parent_id){
-            parent = collectionMap[coll.parent_id];
+        parent = collectionMap[coll.parent_id];
+        if(parent.is_root_node){
+            nodes.value.push(coll);
+        }
+        else{
             if(!parent.children){
                 parent.children = [];
             }
@@ -202,9 +205,10 @@ export default function(project, collectionId, emit){
                 nodesExpanded.value.push(parent.id);
             }
         }
-        else{
-            nodes.value.push(coll);
-        }
+        // if(coll.parent_id){
+        // }
+        // else{
+        // }
     }
 
     const selectedNode = ref(colId.value || null);
@@ -332,6 +336,41 @@ export default function(project, collectionId, emit){
         }
     }
 
+    async function sortColections(coll, order){
+        const res = await axios.patch(
+            await urls("notebook:collection"), 
+            {
+                project: project.value.id,
+                collection: coll.id,
+                order,
+                action: "sort",
+            },
+            {
+                headers: {
+                    "X-CSRFToken": Cookies.get("csrftoken"),
+                }
+            }
+        );
+        const rd = res.data;
+        if(rd.status){
+            await initCollections();
+            // if(target && !nodesExpanded.value.includes(target.id)){
+            //     nodesExpanded.value.push(target.id);
+            // }
+            Notify.create({
+                message: coll.is_root_node ? "Root collections were sorted" : `Sub-collection of <b>${coll.name}</b> were sorted`,
+                html: true,
+                type: "positive",
+            })
+        }
+        else{
+            Notify.create({
+                message: rd.message,
+                type: "negative",
+            })
+        }
+    }
+
     async function renameColection(coll, name){
         const res = await axios.put(
             await urls("notebook:collection"), 
@@ -407,7 +446,7 @@ export default function(project, collectionId, emit){
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
         renameColection, deleteCollection, initCollections, projectSummary, rootCollection,
-        addNewCol, newColName, newColTags, newColConfirm, addCollection, collectionCount,
+        addNewCol, newColName, newColTags, newColConfirm, addCollection, collectionCount, sortColections,
     }
 
 }

@@ -35,6 +35,26 @@
                         </template>
                     </q-select>
                 </div>
+                <q-dialog persistent v-model="authWarning">
+                    <q-card>
+                        <dialog-header>
+                            <q-icon name="fa fa-exclamation-triangle" color="warning" class="q-mx-md" /> Important
+                        </dialog-header>
+                        <q-card-section>
+                            <p>You just activated 2 factor authnetication using authenticator app.</p>
+                            <p>
+                                Please scan this QR code with your selected authenticator app right away. Next time you log in, the system will require
+                                one-time password that you will get from your authenticator app. <b>You won't be able to log in otherwise!</b>
+                            </p>
+                            <div class="flex justify-center">
+                                <canvas ref="qrcanvas"></canvas>
+                            </div>
+                        </q-card-section>
+                        <q-card-actions align="right">
+                            <q-btn label="All done" color="accent" v-close-popup></q-btn>
+                        </q-card-actions>
+                    </q-card>
+                </q-dialog>
             </template>
         </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray">
@@ -55,6 +75,7 @@
     import {ref, toRefs, watch} from "vue";
     import axios from "axios";
     import QRCode from "qrcode";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
     
     import {urls} from "@screenx/core/utils";
 
@@ -62,6 +83,7 @@
     let initData;
     export default {
         props: ["form", "twofa"],
+        components: {DialogHeader},
         setup(props){
             const {form: userForm} = toRefs(props);
             function cfgExtend(fname, field, cfg){
@@ -80,9 +102,10 @@
             });
 
             const showQR = ref(false);
+            const authWarning = ref(false);
 
             return {
-                formEl: ref(null), fieldCfg, data, qrcanvas, getData, errors, getErrors, showQR
+                formEl: ref(null), fieldCfg, data, qrcanvas, getData, errors, getErrors, showQR, authWarning
             }
         },
         methods: {
@@ -97,7 +120,8 @@
                         !initData.twofa_enabled || initData.twofa_method != 'auth'
                         && (rfd.twofa_enabled && rfd.twofa_method == 'auth') 
                     ){
-                        this.showQR = true;
+                        // this.showQR = true;
+                        this.authWarning = true;
                     }
                     this.data = this.getData(rfd);
                     initData = {...rfd};

@@ -3,6 +3,7 @@
         class="cursor-pointer flex grid-gap-05 items-center fs-08 fw-600 w-100 bg-sx-black text-sx-white q-ma-xs q-py-sm q-px-sm"
         style="border-radius: 3px;"
     >
+        <slot></slot>
         <div class="flex justify-between no-wrap full-width relative-position">
             <div class="flex grid-gap-05 items-center">
                 <i class="far fa-clipboard-list fs-12 text-sx-green"></i>

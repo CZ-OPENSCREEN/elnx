@@ -380,7 +380,7 @@
         color: var(--sx-light-gray);
     }
 
-    #collections-tree .q-tree__node-header{
+    #collections-tree .q-tree__node-header, #coll-sort-dialog .node{
         padding: 0.25rem;
         padding-left: 0.5rem;
         background-color: var(--sx-light-gray);
