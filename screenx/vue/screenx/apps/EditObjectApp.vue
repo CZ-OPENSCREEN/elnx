@@ -16,6 +16,7 @@
                 <component
                     :is="EditComponent"
                     v-bind="$attrs"
+                    cfg="bfcg"
                     :object-id="objectId"
                     @success="redirect"
                 ></component>
@@ -54,7 +55,7 @@
         setup(props, {attrs}){
             const bcfg = getBrowse(attrs);
             const EditComponent = bcfg.getComponent('edit');
-            return {EditComponent};
+            return {EditComponent, bcfg};
         }
     }
 </script>

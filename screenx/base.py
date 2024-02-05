@@ -226,7 +226,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @abc.abstractmethod
     def serializer(self):
-        """Model REST API serialzier class"""
+        """Model REST API serializer class"""
         pass
 
     @classmethod
