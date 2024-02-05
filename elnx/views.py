@@ -29,11 +29,11 @@ class ElnxUserForm(UserForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance:
-            with ldap.connection() as conn:
-                u = conn.has_user(username=self.instance.username) or self.instance.ldap
-                if u:
-                    for fn in ["first_name", "last_name", "passwd", "passwd_again"]:
-                        self.fields[fn].disabled = True
+            # with ldap.connection() as conn:
+                # u = conn.has_user(username=self.instance.username) or self.instance.ldap
+            if self.instance:
+                for fn in ["first_name", "last_name", "passwd", "passwd_again"]:
+                    self.fields[fn].disabled = True
 
 
 class ElnxLogin(Login):
