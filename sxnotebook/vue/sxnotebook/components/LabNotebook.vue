@@ -9,7 +9,7 @@
                     ref="collections" @select-node="handleSelectNode"
                     :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
                     @update:collection="setCollection" @update:project-summary="projectSummary=$event"
-                    @update:root-collection="rootCollection=$event"
+                    @update:root-collection="rootCollection=$event" @sort="getRecIds(true)"
                 />
                 
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
@@ -173,48 +173,83 @@
                                 
                                 <q-btn icon="fa fa-bars" color="sx-light-black">
                                     <q-tooltip>Records menu</q-tooltip>
-                                    <q-menu id="records-menu" class="fw-500 fs-08" auto-close>
+                                    <q-menu id="records-menu" class="fw-500 fs-08">
                                         <q-list>
-                                            <q-item clickable @click="revSort" class="flex items-center">
+                                            <!-- <q-item clickable @click="revSort" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"></i>
                                                 Reverse record order
                                                 <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
+                                            </q-item> -->
+
+                                            <q-item>
+                                                <q-item-section>
+                                                    <q-item-label overline>Record sorting</q-item-label>
+                                                    <q-item-label>
+                                                        <q-btn-toggle
+                                                            v-model="sortBy"
+                                                            toggle-color="accent"
+                                                            color="sx-dark-blue"
+                                                            dense flat
+                                                            :options="[
+                                                                {   
+                                                                    label: 'Default',
+                                                                    value: 'default',
+                                                                },
+                                                                {   
+                                                                    label: 'Created',
+                                                                    value: 'created',
+                                                                },
+                                                                {   
+                                                                    label: 'Modified',
+                                                                    value: 'modified',
+                                                                },
+                                                            ]"
+                                                        />
+                                                        <q-btn flat dense @click="revSort">
+                                                            <i
+                                                                class="text-sx-dark-blue fs-12 far q-mr-sm"
+                                                                :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"
+                                                            />
+                                                            <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
+                                                        </q-btn>
+                                                    </q-item-label>
+                                                </q-item-section>
                                             </q-item>
 
-                                            <q-item clickable @click="toggleDeleted" class="flex items-center" v-if="contributor">
+                                            <q-item v-close-popup clickable @click="toggleDeleted" class="flex items-center" v-if="contributor">
                                                 <i class="text-sx-dark-blue fs-12 q-mr-sm far fa-power-off"></i>
                                                 {{showDeleted ? 'Hide' : 'Show'}} hidden
                                             </q-item>
 
-                                            <q-item clickable @click="currentCollectionRecord=!currentCollectionRecord" class="flex items-center">
+                                            <q-item v-close-popup clickable @click="currentCollectionRecord=!currentCollectionRecord" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`far fa-copy`"></i>
                                                 Current collection records
                                                 <q-tooltip>Show only records assigned specifically to the current collection, not to its subcollections</q-tooltip>
                                             </q-item>
 
-                                            <q-item clickable @click="recMove=true" class="flex items-center" v-if="contributor">
+                                            <q-item v-close-popup clickable @click="recMove=true" class="flex items-center" v-if="contributor">
                                                 <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                 Move records
                                             </q-item>
                                             
-                                            <q-item clickable @click="hideBody=!hideBody" class="flex items-center">
+                                            <q-item v-close-popup clickable @click="hideBody=!hideBody" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
                                                 Toggle record content
                                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                                             </q-item>
 
-                                            <q-item clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
+                                            <q-item v-close-popup clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
                                                 Sign all
                                                 <q-tooltip>Sign all unsigned records record</q-tooltip>
                                             </q-item>
 
-                                            <q-item clickable @click="fullscreen = !fullscreen" class="flex items-center">
+                                            <q-item v-close-popup clickable @click="fullscreen = !fullscreen" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far fa-expand-wide q-mr-sm"></i>
                                                 Fullscreen mode
                                             </q-item>
 
-                                            <q-item clickable @click="print()" class="flex items-center">
+                                            <q-item v-close-popup clickable @click="print()" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far fa-print q-mr-sm"></i>
                                                 Print
                                                 <q-tooltip>Print notebook</q-tooltip>
@@ -577,7 +612,7 @@
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
-                tags, tagFilters, filterTag, currentCollectionRecord
+                tags, tagFilters, filterTag, currentCollectionRecord, sortBy
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
@@ -665,8 +700,8 @@
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
-                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen
-
+                tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
+                sortBy, getRecIds
             }
         },
     }

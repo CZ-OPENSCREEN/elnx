@@ -36,10 +36,10 @@
                     <q-tooltip>No collection assigned</q-tooltip>
                 </q-chip>
 
-                <a v-else :href="collectionMap[rec.collection].url" @click.prevent="$emit('update:collection', rec.collection)">
+                <a v-else :href="collectionMap[rec.collection]?.url" @click.prevent="$emit('update:collection', rec.collection)">
                     <q-chip size="sm" :color="collection !== null && collection.id == rec.collection ? 'sx-dark-green' : 'primary'" class="text-sx-white items-center lh-1 q-ma-none">
                         <i class="far fa-copy q-mr-xs"></i>
-                        {{collectionMap[rec.collection].name}}
+                        {{collectionMap[rec.collection]?.name}}
                     </q-chip>
                     <q-tooltip>Collection</q-tooltip>
                 </a>

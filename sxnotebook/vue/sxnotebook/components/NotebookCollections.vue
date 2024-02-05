@@ -2,10 +2,8 @@
     <div>
         <div class="bg-sx-black text-sx-white fs-07 q-pa-md">
             <a @click.prevent="$emit('selectNode', -1)" :href="projectUrl" class="text-sx-white q-my-sm fs-08 fw-500">Project: {{project.name}}</a>
-            <!-- <div class="q-mt-sm ellipsis-2-lines" style="max-width: 300px">{{ lproject.description }}</div> -->
             
             <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
-                <!-- <i class="fas fa-info-circle fs-15 q-mr-xs text-sx-black"></i> -->
                 <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Created</q-tooltip>
                     <i class="far fa-file-plus q-mr-xs"></i>
@@ -71,22 +69,6 @@
                 </template>
             </q-input>
 
-            <!-- <div
-                @click.prevent="$emit('selectNode', -1)"
-                class="cursor-pointer flex grid-gap-05 items-center fs-08 fw-600 w-100 bg-sx-black text-sx-white q-ma-xs q-py-sm q-px-sm"
-                style="border-radius: 3px;"
-                :class="{'drop-target': dropzone === null}"
-                @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
-            >
-                <div class="flex justify-between full-width no-wrap relative-position">
-                    <div class="flex grid-gap-05 items-center full-width">
-                        <i class="far fa-clipboard-list fs-12 text-sx-green"></i>
-                        <div class="ellipsis" style="max-width: 75%">{{ project.name }}</div>
-                    </div>
-                    <collection-count v-if="projectSummary" :node="projectSummary" :supervisor="supervisor"></collection-count>
-                </div>
-            </div> -->
-
             <root-collection
                 :node="rootCollection" :supervisor="supervisor" :project="project"
                 @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone === null}"
@@ -146,6 +128,12 @@
                                     </q-item-section>
                                     <q-item-section>Sort sub-collections</q-item-section>
                                 </q-item>
+                                <q-item clickable @click="sortCol=node" v-close-popup>
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-sort-shapes-up"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Custom record sort</q-item-section>
+                                </q-item>
                             </q-list>
                         </q-menu>
                         <div>
@@ -159,22 +147,6 @@
                             </div>
                         </div>
                         <collection-count :node="node" :supervisor="supervisor"></collection-count>
-                        <!-- <div class="sx-count flex no-wrap items-center">
-                            <q-badge color="blue" rounded floating class="fw-600" v-if="supervisor && node.summary?.to_sign > 0">
-                                {{node.summary.to_sign < 9 ? node.summary.to_sign : '9+'}}
-                            </q-badge>
-                            <q-badge color="negative" rounded floating v-else-if="node.has_concept[0]" />
-                            <q-badge color="warning" rounded floating v-else-if="node.has_concept[1]" />
-                            <q-tooltip>
-                                Number of records
-                                <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} hidden)</template>
-                                <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
-                                <template v-if="node.has_concept[0]"> (has concept)</template>
-                                <template v-if="node.has_concept[1]"> (has revision concept)</template>
-                            </q-tooltip>
-                            <i class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
-                            {{ node.summary ? node.summary.record_count : 0}}
-                        </div>-->
                     </div>
                 </template>
             </q-tree>
@@ -267,6 +239,10 @@
                 </q-card-actions>
             </q-card>
         </q-dialog>
+
+        <q-dialog :model-value="sortCol!==null" full-width full-height @hide="sortCol=null">
+            <rec-sort @sort="handleSort" :project="project" :collection="sortCol"></rec-sort>
+        </q-dialog>
     </div>
 </template>
 
@@ -278,7 +254,7 @@
 
 <script>
     import {ref, toRefs} from "vue";
-    import {Dialog} from "quasar";
+    import {Dialog, Cookies} from "quasar";
     import axios from "axios";
     import collectionTree from "../composables/collections";
     import TagEditDialog from "@screenx/core/components/TagEditDialog";
@@ -287,17 +263,20 @@
     import RootCollection from "./RootCollection";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import VDraggable from 'vuedraggable'
+    import RecSort from "./RecSort";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],
-        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection"],
-        components: {TagEditDialog, TagWidget, CollectionCount, RootCollection, DialogHeader, VDraggable},
+        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection", "sort"],
+        components: {TagEditDialog, TagWidget, CollectionCount, RootCollection, DialogHeader, VDraggable, RecSort},
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, updateCollectionTree, getCollectionParents,
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
-                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection, collectionCount, sortColections
+                addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection, collectionCount, sortColections,
+                recSort, initCustomRecSort, recSortCheck, checkToggle, removeFromSort, sortBy, sortedBy, sortColor, sortIcon, sortOrder,
+                sortHistory, sortHistoryIdx, historyBack, historyForth, dragSort
             } = collectionTree(project, collectionId, emit);
             
             const role2icon = {
@@ -451,13 +430,20 @@
                 collSortItems.value = null;
             }
 
+            const sortCol = ref(null);
+
+            function handleSort(){
+                sortCol.value = null;
+                emit("sort");
+            }
+
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
                 /*addCollection,*/ collFilter, initCollections, dragStart, dragEnter, dragEnd, drop,
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
-                /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort
+                /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort, sortCol, handleSort,
             }
         }
     }

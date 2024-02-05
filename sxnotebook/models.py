@@ -5,6 +5,7 @@ from taggit.managers import TaggableManager
 from diff_match_patch import diff_match_patch
 
 from django.db import models
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
@@ -23,16 +24,15 @@ User = get_user_model()
 
 class Collection(ScreenxModel, MPTTModel):
     class MPTTMeta:
-        # tree_id_attr = "project"
         order_insertion_by = ["id"]
 
     name = models.CharField(max_length=255)
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
-    # parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
     tags = TaggableManager(help_text="", blank=True)
+    custom_sort = ArrayField(models.IntegerField(), blank=True, null=True, default=None)
 
     @property
     def url(self):

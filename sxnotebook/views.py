@@ -615,44 +615,76 @@ class NotebookView(ScreenxView):
     def get_record_ids(cls, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         fltr = {
-            "project": proj,
-            "concept": False
+            "record__project": proj,
+            "record__concept": False,
+            "latest": True,
         }
         deleted = bool(int(req.GET.get("deleted", "0")))
         currentCollection = bool(int(req.GET.get("currentCollection", "0")))
+        sort_by = req.GET.get("sortBy") or "default"
         if not deleted:
-            fltr["deleted__isnull"] = True
+            fltr["record__deleted__isnull"] = True
         if currentCollection:
             if col:
-                fltr["collection"] = col
+                fltr["record__collection"] = col
             else:
-                fltr["collection__isnull"] = True
+                fltr["record__collection__isnull"] = True
         else:
             if col:
-                fltr["collection__in"] = [
+                fltr["record__collection__in"] = [
                     col.pk, *col.get_descendants().values_list("pk", flat=True)
                 ]
 
         fltr.update(dbutils.record_tag_filter(proj, req.GET, deleted))
 
-        ids = models.Record.objects.filter(**fltr).order_by(
-            "-created", "-pk"
-        ).values_list("pk", flat=True)
+        ids = models.RecordVersion.objects.filter(**fltr).order_by(
+            "-created" if sort_by == "modified" else "-record__created", "-record__pk"
+        ).values_list("record__pk", flat=True)
+        if sort_by == "default" and col.custom_sort is not None:
+            idset = set(ids)
+            cids = list(filter(lambda x: x in idset, col.custom_sort))
+            cidset = set(cids)
+
+            ids = [
+                *cids,
+                *filter(lambda x: x not in cidset, ids)
+            ]
+
         return JsonResponse({
             "ids": list(ids),
         })
 
     @classmethod
     def get_records(cls, req, **kwargs):
+        data = req.GET if req.method == "GET" else req.POST
         proj, col = dbutils.get_project_collection(kwargs)
         fltr = {
             "project": proj,
             "concept": False
         }
-        # if col:
-        #     fltr["collection"] = col
 
-        ids = [int(i) for i in req.GET.getlist("ids[]")]
+        ids = [int(i) for i in data.getlist("ids[]")]
+        try:
+            if bool(int(data.get("headers", "0"))):
+                res = []
+                for recid, recc, rvc, label in models.RecordVersion.objects.filter(
+                    record__id__in=ids, latest=True
+                ).values_list(
+                    "record__id", "record__created", "created",
+                    "label"
+                ):
+                    res.append({
+                        "id": recid,
+                        "record_created": recc,
+                        "created": rvc,
+                        "label": label
+                    })
+                return JsonResponse({
+                    "results": res,
+                })
+
+        except Exception:
+            pass
         fltr["pk__in"] = ids
 
         id2idx = {rid: idx for idx, rid in enumerate(ids)}

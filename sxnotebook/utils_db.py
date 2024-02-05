@@ -470,7 +470,7 @@ def record_tag_filter(project, data, deleted=False):
             for tag in tags:
                 q = q.filter(tags__name=tag)
             return {
-                "pk__in": set(q.values_list("record_id", flat=True))
+                "record__pk__in": set(q.values_list("record_id", flat=True))
             }
         except Exception as e:
             print(e)

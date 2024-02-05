@@ -251,21 +251,26 @@ export default function(
 
     const currentCollectionRecord = ref(false);
 
-    async function getRecIds(){
-        return (await axios.get(
+    async function getRecIds(set=false){
+        const ret = (await axios.get(
             await urls("notebook:get-record-ids", [], grParams.value),
             {
                 params: {
                     deleted: showDeleted.value ? 1 : 0,
                     tags: tagFilters.value.size ? JSON.stringify([...tagFilters.value]): null,
                     currentCollection: currentCollectionRecord.value ? "1" : "0",
+                    sortBy: sortBy.value,
                 }
             }
         )).data.ids;
+        if(set){
+            recIds.value = ret;
+        }
+        return ret;
     }
 
-    watch(currentCollectionRecord, async function(){
-        recIds.value = await getRecIds();
+    watch(currentCollectionRecord, function(){
+        getRecIds(true);
     });
 
     const recordRefs = ref(null);
@@ -316,7 +321,7 @@ export default function(
         }
         else{
             await setCollection(r.collection_id);
-            recIds.value = await getRecIds();
+            await getRecIds(true);
             page.value = recPage(r.rec_id);
             const timeout = setTimeout(function(){ // backup
                 handle();
@@ -373,7 +378,7 @@ export default function(
             ids, collection, project,
             async function(){
                 await collections.value.initCollections();
-                recIds.value = await getRecIds();
+                await getRecIds(true);
                 for(const id of ids){
                     recCache.delete(id);
                 }
@@ -415,7 +420,7 @@ export default function(
     async function recAdded(rec, ...args){
         // records.value.unshift(rec);
         // recIds.value.unshift(rec.id);
-        recIds.value = await getRecIds();
+        await getRecIds(true);
         addRecord.value = false;
         // hasConcept.value = false;
 
@@ -499,7 +504,7 @@ export default function(
             type: "positive",
         });
         recCache.delete(rec.id);
-        recIds.value = await getRecIds();
+        await getRecIds(true);
         await nextTick();
         const r = await getRecords();
         records.value = r;
@@ -511,7 +516,7 @@ export default function(
     async function toggleDeleted(){
         showDeleted.value = !showDeleted.value;
         getTags();
-        recIds.value = await getRecIds();
+        await getRecIds(true);
     }
 
     async function setCollection(id){
@@ -527,10 +532,9 @@ export default function(
                 }
             }
         }
-        console.log(id);
         collection.value = id;
         _collectionHistory();
-        recIds.value = await getRecIds();
+        await getRecIds(true);
 
     }
 
@@ -574,8 +578,14 @@ export default function(
                 tagFilters.value.add(t);
             }
         }
-        recIds.value = await getRecIds();
+        await getRecIds(true);
     }
+
+    const sortBy = ref("default");
+
+    watch(sortBy, function(){
+        getRecIds(true);
+    })
 
     return {
         checkConcept, recSign, handleConcept, getRecords, search, importChanged,
@@ -584,6 +594,6 @@ export default function(
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
-        tags, getTags, filterTag, tagFilters, currentCollectionRecord,
+        tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy
     }
 }

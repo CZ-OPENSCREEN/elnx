@@ -98,7 +98,12 @@ base_urlpatterns = [
     ),
     path(
         "sanitize-html", views.NotebookView.sanitize_html, name="sanitize-html",
-    )
+    ),
+    # re_path("rec-sort", views_collections.RecSort.as_view(), name="rec-sort"),
+    re_path(
+        r"rec-sort/(?P<project>\d+)(?:/(?P<collection>\d+))?",
+        views_collections.RecSort.as_view(), name="rec-sort"
+    ),
 ]
 
 

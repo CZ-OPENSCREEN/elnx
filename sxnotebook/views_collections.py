@@ -149,3 +149,22 @@ class CollectionsView(View):
             "status": True,
             "deleted": del_ids,
         })
+
+
+class RecSort(View):
+
+    def post(self, req, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs)
+        dbutils.perm_check(req.user, proj)
+        ids = [int(i) for i in req.POST.getlist("ids[]")]
+        col.custom_sort = ids
+        col.save()
+
+        return JsonResponse({"status": True})
+
+    def delete(self, req, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs)
+        dbutils.perm_check(req.user, proj)
+        col.custom_sort = None
+        col.save()
+        return JsonResponse({"status": True})
