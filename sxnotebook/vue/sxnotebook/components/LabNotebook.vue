@@ -452,6 +452,7 @@
         background-color: white;
         position: absolute;
         height: max-content;
+        min-height: calc(100vh - 48px);
         top: 0;
         left: 0;
         right: 0;
