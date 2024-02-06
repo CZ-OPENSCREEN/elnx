@@ -49,5 +49,6 @@ initData().then(props=>{
         "ScreenxTemplate",
         defineAsyncComponent(()=>settings.template),
     );
+    app.component("QList", QList);
     app.mount('#app');
 });
