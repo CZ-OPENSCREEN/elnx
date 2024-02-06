@@ -255,6 +255,9 @@ export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1,
             // continue;
             for(const arg of Object.keys(val)){
                 let v = val[arg];
+                if(v === undefined){
+                    continue;
+                }
                 if(v === null){
                     v = "null";
                 }

@@ -190,18 +190,22 @@
                             "params": JSON.stringify(fval),
                             "csrfmiddlewaretoken": this.$q.cookies.get("csrftoken"),
                         });
-                        res = await axios.post(this.filterUrl.replace("0000", this.filter.name), params);
-                        bfp = new BitSet(res.data.bfp);
+                        res = (await axios.post(this.filterUrl.replace("0000", this.filter.name), params)).data;
+                        if(res.bfp){
+                            bfp = new BitSet(res.bfp);
+                        }
                     }
-                    this.count = bfp.cardinality();
+                    if(bfp){
+                        this.count = bfp.cardinality();
+                    }
                 }
                 else{
                     bfp = null;
                     this.count = "-";
                 }
                 const update = {bfp, value: fval};
-                if(res && res.data.data){
-                    update.data = res.data.data;
+                if(res && res.data){
+                    update.data = res.data;
                 }
                 const idf = this.filter.type == "id";
                 this.$emit("updateFilter", this.filter, update, !idf);

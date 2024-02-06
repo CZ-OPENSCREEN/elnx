@@ -341,11 +341,7 @@ class FilterMixin(object):
         return ids, aux
 
     @classmethod
-    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
-        if mode == "null":
-            return cls.model.objects.filter(
-                **{f"{attr}__isnull": True}
-            ).values_list("pk", flat=True)
+    def process_attr_date(cls, date=None, date2=None, mode="exact", **kwargs):
         fmt = "%Y/%m/%d"
         date = datetime.datetime.strptime(date, fmt)
         date2 = datetime.datetime.strptime(date2, fmt) if date2 else None
@@ -355,8 +351,16 @@ class FilterMixin(object):
         if mode == "range":
             date = datetime.datetime.combine(date, datetime.time.min)
             date2 = datetime.datetime.combine(date2, datetime.time.max)
+        return date, date2, mode
 
-        return cls.filter_attr_num(attr, date, date2, mode, **kwargs)
+    @classmethod
+    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
+        if mode == "null":
+            return cls.model.objects.filter(
+                **{f"{attr}__isnull": True}
+            ).values_list("pk", flat=True)
+
+        return cls.filter_attr_num(attr, *cls.process_attr_date(date, date2, mode), **kwargs)
 
     @classmethod
     def _filter(cls, ids, name, params):
@@ -364,6 +368,8 @@ class FilterMixin(object):
         data = bfp = None
         try:
             res = f["filter"](**params)
+            if res is None:
+                return f, bfp, data
             if isinstance(res, tuple):
                 res, data = res
             res = set(res)

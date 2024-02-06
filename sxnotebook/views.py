@@ -16,7 +16,7 @@ from django.db.models import Model
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project  # , ProjectRole
+# from screenx.models import Project  # , ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
@@ -38,6 +38,30 @@ from .forms import RecordForm, MissingFile, NoChange
 # class NotebookEdit(ProjectBrowse.edit_class):
 #     def success_url(self, obj):
 #         return reverse("notebook:project", args=(obj.pk,))
+
+
+def _filter_project_eln_mod(filters):
+    pids = models.RecordVersion.objects.filter(
+        **filters, latest=True
+    ).order_by("-created").values_list(
+        "record__project_id", flat=True
+    )
+    res = {}
+    for p in pids:
+        res[p] = None
+    return res.keys()
+
+
+def filter_project_eln_mod(date=None, date2=None, mode="exact"):
+    if date:
+        params = ProjectBrowse.process_attr_date(date, date2, mode)
+        nf = ProjectBrowse.num_filter("created", *params)
+        return _filter_project_eln_mod(nf)
+    return None
+
+
+def sort_project_eln_mod():
+    return list(_filter_project_eln_mod({}))
 
 
 class NotebookBrowse(ProjectBrowse):
@@ -62,6 +86,18 @@ class NotebookBrowse(ProjectBrowse):
         Browse.tags_field, "created"
     ]
     on_page = 50
+
+    filters = {
+        **ProjectBrowse.filters,
+        "eln_modified": {
+            "name": "eln_modified",
+            "label": "ELN modified",
+            "type": "date",
+            "filter": filter_project_eln_mod,
+            "sortable": True,
+            "sort": sort_project_eln_mod,
+        }
+    }
 
 
 def project_summary(project_id):

@@ -8,10 +8,10 @@
             @update:modelValue="changed=true;emit();"
             dense
         ></q-select>
+            <!-- :rules="['date']" -->
         <q-input
             v-model="date"
             v-if="mode.value != 'null'"
-            :rules="['date']"
             mask="date"
             :class="mode.value == 'range' ? 'col-4' : 'col-8'"
             :label="mode.value == 'range' ? 'From' :  'Date'"
@@ -68,14 +68,14 @@
 <script>
     import {toRefs} from "vue";
     import {numericModeOptions} from "../composables/filters";
-    const date = new Date();
-    const strDate = `${
-        date.getFullYear()
-    }/${
-        String(date.getMonth() + 1).padStart(2, "0")
-    }/${
-        String(date.getDate()).padStart(2, "0")
-    }`;
+    // const date = new Date();
+    // const strDate = `${
+    //     date.getFullYear()
+    // }/${
+    //     String(date.getMonth() + 1).padStart(2, "0")
+    // }/${
+    //     String(date.getDate()).padStart(2, "0")
+    // }`;
     
     export default {
         emits: ["eval"],
@@ -83,7 +83,7 @@
         setup(props){
             const {filter} = toRefs(props);
             const val = filter.value.value;
-            const md = val ? val.mode || undefined : undefined; 
+            const md = val ? val.mode || "gt" : "gt"; 
             const {options, mode} = numericModeOptions(md == 'null' ? undefined : md);
             if(filter.value.null){
                 const n = {
@@ -101,19 +101,21 @@
             }
         },
         data(){
-            let date = strDate, date2 = strDate;
+            // let date = strDate, date2 = strDate;
+            let date = null, date2 = null;
             const val = this.filter.value;
             if(val){
-                date = val.date || strDate;
-                date2 = val.date2 || strDate;
+                date = val.date;
+                date2 = val.date2;
             }
+            let changed = Boolean(date);
 
             return {
                date,
                date2,
                dateInput1: false,
                dateInput2: false,
-               changed: true,
+               changed,
             }
         },
         methods: {
