@@ -331,8 +331,17 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     # add some extra links in 'Actions' menu
     actions_links = [
-        # (label, href, [optional] icon name), ...
+        # (
+        #     label,
+        #     href or dict {
+        #         name: 'some name',
+        #         permission [optional]: lambda user: user.can_view()
+        #     },
+        #     [optional] icon name
+        # ), ...
     ]
+    # hides actions menu if custom action cpomonent is used and no actions are available
+    actions_empty_hide = True
 
     # whether to redirect for adding new object or use embedded form
     add_redirect = False
@@ -446,20 +455,50 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "permissions": self.permissions,
             "settings": browse_setings,
             "statFields": self.stat_fields,
+            "actionsEmptyHide": self.actions_empty_hide,
         }
         return ret
+
+    @property
+    def _actions_links(self):
+        res = []
+        user = self.request.user
+        for lnk in self.actions_links:
+            if isinstance(lnk, str):
+                if user_view_permission(user, lnk[1]):
+                    res.append(lnk)
+            else:
+                if lnk[1].get("permission", lambda u: True)(user):
+                    llnk = list(lnk)
+                    llnk[1] = lnk[1].get("name")
+                    res.append(tuple(llnk))
+        return res
 
     def init_data(self):
         return {
             **super().init_data(),
             "cfg": self.browse_cfg(),
-            "actionsLinks": filter(
-                lambda lnk: user_view_permission(
-                    self.request.user,
-                    lnk[1]
-                ),
-                self.actions_links,
-            ),
+            "actionsLinks": self._actions_links,
+            # [
+            #     lnk.get("name") if isinstance(lnk, dict) else lnk
+            #     for lnk in self.actions_links
+            #     if (user_view_permission(
+            #         self.request.user,
+            #         lnk[1]
+            #     ) if isinstance(lnk, str) else lnk[1].get(
+            #         "permission", lambda u: True
+            #     )(self.request.user)),
+            # ]
+
+            # filter(
+            #     lambda lnk: user_view_permission(
+            #         self.request.user,
+            #         lnk[1]
+            #     ) if isinstance(lnk, str) else lnk[1].get(
+            #         "permission", lambda u: True
+            #     )(self.request.user),
+            #     self.actions_links,
+            # ),
             "addRedirect": self.add_redirect,
         }
 

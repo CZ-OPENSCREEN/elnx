@@ -220,10 +220,10 @@
 
 <script>
     import {ref, toRefs, watch, computed} from "vue";
-    import { copyToClipboard, Notify, Dialog } from 'quasar'
+    import { Notify, Dialog } from 'quasar'
     import axios from "axios";
 
-    import {urls} from "@screenx/core/utils";
+    import {urls, copyToClipboard} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordInner from "./RecordInner";
 
@@ -344,7 +344,8 @@
                     }
                 );
                 const loc = window.location;
-                await copyToClipboard(`${loc.protocol}//${loc.host}${url}`);
+                const href = `${loc.protocol}//${loc.host}${url}`;
+                copyToClipboard({"text/plain": href, "text/html": `<a href='${href}'>${rec.value.latest.label}</a>`});
                 Notify.create({
                     message: "Record link coped to clipboard",
                     type: "positive",

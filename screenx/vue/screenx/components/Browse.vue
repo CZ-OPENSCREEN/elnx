@@ -12,7 +12,7 @@
                         <q-tooltip>Add new</q-tooltip>
                     </q-btn>
 
-                    <hover-dropdown v-if="actions.length || BrowseActions" icon="fa fa-bars" color="primary">
+                    <hover-dropdown v-if="actions.length || (BrowseActions && !cfg.actionsEmptyHide)" icon="fa fa-bars" color="primary">
                         <template #menu="{events}">
                             <component
                                 :is="BrowseActions" v-if="BrowseActions" :events="events" :actions="actions"

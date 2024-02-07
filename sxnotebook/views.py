@@ -12,7 +12,7 @@ from django.http import (
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
 from django.utils import timezone
-from django.db.models import Model
+from django.db.models import Model, Q, Max
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
@@ -20,6 +20,7 @@ from screenx.views_projects import ProjectBrowse
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
+from screenx.models import UserToGroup
 # from django.urls import reverse
 
 # from screenx import utils
@@ -41,27 +42,49 @@ from .forms import RecordForm, MissingFile, NoChange
 
 
 def _filter_project_eln_mod(filters):
-    pids = models.RecordVersion.objects.filter(
-        **filters, latest=True
-    ).order_by("-created").values_list(
-        "record__project_id", flat=True
+    return models.Project.objects.annotate(
+        eln_modified=Max(
+            "record__recordversion__created",
+            filter=Q(record__recordversion__latest=True)
+        )
+    ).filter(**filters).order_by("eln_modified").values_list(
+        "pk", flat=True
     )
-    res = {}
-    for p in pids:
-        res[p] = None
-    return res.keys()
+
+    # pids = models.RecordVersion.objects.filter(
+    #     latest=True
+    # ).order_by("-created").values_list(
+    #     "record__project_id", "pk"
+    # )
+    # res = {}
+    # rv_ids = []
+    # for pid, pk in pids:
+    #     if pid in res:
+    #         continue
+    #     res[pid] = None
+    #     rv_ids.append(pk)
+
+    # if filters:
+    #     print(filters)
+    #     return models.RecordVersion.objects.filter(
+    #         **filters, latest=True, pk__in=rv_ids
+    #     ).order_by("-created").values_list(
+    #         "record__project_id", flat=True
+    #     )
+
+    # return res.keys()
 
 
 def filter_project_eln_mod(date=None, date2=None, mode="exact"):
     if date:
         params = ProjectBrowse.process_attr_date(date, date2, mode)
-        nf = ProjectBrowse.num_filter("created", *params)
+        nf = ProjectBrowse.num_filter("eln_modified", *params)
         return _filter_project_eln_mod(nf)
     return None
 
 
 def sort_project_eln_mod():
-    return list(_filter_project_eln_mod({}))
+    return list(_filter_project_eln_mod({"eln_modified__isnull": False}))
 
 
 class NotebookBrowse(ProjectBrowse):
@@ -72,6 +95,8 @@ class NotebookBrowse(ProjectBrowse):
     browse_include.append('notebook')
 
     browse_exclude = ["description"]
+
+    module = "sxnotebook"
 
     detail_include = [
         "type", "status", "experiments", "financing_model",
@@ -98,6 +123,19 @@ class NotebookBrowse(ProjectBrowse):
             "sort": sort_project_eln_mod,
         }
     }
+
+    actions_links = [
+        # (
+        #     "Record templates",
+        #     {
+        #         "name": "templates",
+        #         "permission": lambda user: UserToGroup.objects.filter(
+        #             admin=True, user=user
+        #         ).count() > 1
+        #     },
+        #     "fa fa-copy"
+        # )
+    ]
 
 
 def project_summary(project_id):
@@ -774,5 +812,6 @@ class NotebookView(ScreenxView):
             "html": res["html"],
             "files": RecordFileSerializer(
                 res["files"], many=True, include=["thumbnails"]
-            ).data if res["files"] else []
+            ).data if res["files"] else [],
+            "warnings": res["warnings"],
         })

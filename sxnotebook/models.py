@@ -63,13 +63,17 @@ class Record(ScreenxModel):
 
     # objects = RecordManager()
 
-    project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
-    collection = models.ForeignKey(Collection, on_delete=models.PROTECT)
+    # null project and collection = template
+    project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT, null=True, blank=True)
+    collection = models.ForeignKey(Collection, on_delete=models.PROTECT, null=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
     deleted = models.DateTimeField(null=True, blank=True)
+
+    # also just for templates
+    user_groups = models.ManyToManyField("screenx.UserGroup")
 
 
 def content_file_path(instance, filename):

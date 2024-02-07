@@ -401,7 +401,14 @@ export default function(
         fd.set("html", html)
         let res;
         try{
-            res = (await axios.post(await urls("notebook:sanitize-html"), fd)).data
+            res = (await axios.post(await urls("notebook:sanitize-html"), fd)).data;
+            if(res.warnings && res.warnings.length){
+                Notify.create({
+                    message: res.warnings.join("<br>"),
+                    html: true,
+                    type: "warning",
+                });
+            }
         }
         catch(e){
             Notify.create({

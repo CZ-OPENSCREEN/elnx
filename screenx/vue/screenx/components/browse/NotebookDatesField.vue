@@ -1,7 +1,10 @@
 <template>
     <q-td :props="props">
             <div>
-                <q-chip size="sm" color="sx-dark-gray" dense class="fs-07 text-sx-white q-ma-none" v-if="props.row.notebook.modified">
+                <q-chip
+                    v-if="props.row.notebook.modified" size="sm" color="sx-dark-gray" dense class="fs-07 text-sx-white q-ma-none"
+                    clickable @click="modClick(props.row.notebook.modified)"
+                >
                     <div class="flex items-center lh-1 q-px-xs grid-gap-025">
                         <i class="far fa-edit"></i>{{ formatDate(props.row.notebook.modified) }}
                     </div>
@@ -27,12 +30,21 @@
 
     export default {
         props: ["props"],
-        setup(){            
+        emits: ["addFilter"],
+        setup(props, {emit}){            
             function formatDate(d){
                 return date.formatDate(new Date(d), "YYYY-MM-DD HH:mm");
             }
+            function modClick(d){
+                emit(
+                    'addFilter', 'eln_modified',
+                    {
+                        date: date.formatDate(new Date(d), "YYYY/MM/DD")
+                    }
+                );
+            }
             return {
-                formatDate
+                formatDate, modClick
             }
         }
     }

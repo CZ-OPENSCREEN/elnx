@@ -275,14 +275,39 @@ export default function(
 
     const recordRefs = ref(null);
     async function search(r){
-        function handle(){
+        async function handle(){
             const recRef = recordRefs.value.find(ref=>ref.rec.id == r.rec_id);
             const el = recRef.$el;
             const sc = getScrollTarget(el);
-            const offset = el.offsetTop;
-            setTimeout(function(){
-                setVerticalScrollPosition(sc, offset);
-            }, 200);
+            // let offset = el.offsetTop;
+            function scroll(){
+                return new Promise(function(resolve){
+                    setTimeout(function(){
+                        setVerticalScrollPosition(sc, el.offsetTop);
+                        setTimeout(resolve, 50)
+                        // resolve();
+                    }, 50);
+                })
+            }
+
+            // we gotta iterate because of the lazy loaded images above
+            const diffs = []
+            let diff = Math.abs(sc.pageYOffset - el.offsetTop);
+            while(diff > 10){
+                await scroll();
+                diff = Math.abs(sc.pageYOffset - el.offsetTop);
+                diffs.push(diff);
+                if(
+                    diffs.length > 2 &&
+                    Math.abs(diffs[diffs.length - 2] - diff) < 10 &&
+                    Math.abs(diffs[diffs.length - 3] - diff) < 10
+                ){
+                    break;
+                }
+                if(diffs.length > 10){
+                    break;
+                }
+            }
             if(!r.latest){
                 recRef.showVersion(r.version_id);
             }
@@ -328,9 +353,9 @@ export default function(
                 recWatch(); 
             }, 500);
             const recWatch = watch(recordRefs, async function(val){
+                recWatch();
                 await nextTick();
                 handle();
-                recWatch();
                 clearTimeout(timeout);
             }, {deep: true});
             records.value = await getRecords();

@@ -7,6 +7,7 @@ from collections import defaultdict
 import io
 from urllib.parse import urlparse
 from urllib.request import urlopen
+from urllib.error import URLError
 import base64
 import magic
 import json
@@ -412,17 +413,22 @@ def sanitize_html(req, html):
     #         "WARNING: sanitizing without request object, will not recognize local src. "
     #         "Should happend only in CLI"
     #     )
-
+    warnings = []
     for img in soup.find_all("img"):
         # local_uri = req.build_absolue_uri("/")
         # if src.startswith(local_uri):
         src = img.attrs["src"]
         # name = img.attrs.get("src")
+        if "srcset" in img.attrs:
+            del img.attrs["srcset"]
         if src.startswith("data:"):  # data src: decode
             match = re.match(r"^data:image/(.*?);(\w+?),(.*)", src)
             subtype, encoding, data = match.groups()
             if encoding == "base64":
                 img_upload.append((io.BytesIO(base64.b64decode(data)), img))
+            continue
+        elif src.startswith("file://"):
+            warnings.append("HTML contains reference to local file")
             continue
         psrc = urlparse(src)
         if src.startswith("/") or psrc.netloc == req.get_host():  # local url
@@ -432,12 +438,11 @@ def sanitize_html(req, html):
             if rslr.view_name in ("notebook:get-thumbnail", "notebook:get-file"):
                 continue
         else:  # href: download
-            d_img = io.BytesIO(urlopen(src).read())
-            img_upload.append((d_img, img))
-
-        if "srcset" in img.attrs:
-            del img.attrs["srcset"]
-
+            try:
+                d_img = io.BytesIO(urlopen(src).read())
+                img_upload.append((d_img, img))
+            except URLError:
+                warnings.append(f"error opening URL: {src}")
         # print(img)
 
     res_files = []
@@ -455,6 +460,7 @@ def sanitize_html(req, html):
         # "html": "<p>Hello world</p>",
         "html": str(soup),
         "files": res_files,
+        "warnings": warnings,
     }
 
 

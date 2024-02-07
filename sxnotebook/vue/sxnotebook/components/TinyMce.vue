@@ -80,6 +80,7 @@
                     resize: false,
                     removed_menuitems: 'image',
                     relative_urls : false,
+                    remove_script_host: false,
                     image_caption: true,
                     promotion: false,
                     entity_encoding: 'raw',

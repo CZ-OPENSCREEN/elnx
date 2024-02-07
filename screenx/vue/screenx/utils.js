@@ -1,6 +1,6 @@
 import axios from "axios";
 import qs from "qs";
-import { Cookies } from 'quasar';
+import { Cookies, copyToClipboard as QcopyToClipboard } from 'quasar';
 
 export function hasKey(obj, key){
     return Object.prototype.hasOwnProperty.call(obj, key);
@@ -645,6 +645,47 @@ export function keySort(getKey){
         return 0;
     }
     return _sort;
+}
+
+// navigator.clipboard.write([
+//   new ClipboardItem({
+//     'text/plain': new Blob(["That's some cool plain text, isn't it?"], {
+//       type: 'text/plain',
+//     }),
+//     'text/html': new Blob(
+//       [
+//         '<div style="/* some styles */">Oh yeah - text/html!</div>',
+//       ],
+//       {
+//         type: 'text/html',
+//       }
+//     ),
+//   }),
+// ]);
+
+export async function copyToClipboard(content){
+    if(navigator.clipboard !== void 0){
+        if(content.constructor === Object){
+            const ci = {};
+            for(const k of Object.keys(content)){
+                ci[k] = new Blob([content[k]], {type: k})
+            }
+            await navigator.clipboard.write([new ClipboardItem(ci)]);
+        }
+        else{
+            QcopyToClipboard(content);
+        }
+    }
+    else if(content.constructor === Object){
+        if(hasKey(content, "text/plain")){
+            content = content["text/plain"];
+        }
+        else{
+            content = content[Object.keys()[0]];
+        }
+        await QcopyToClipboard(content);
+    }
+
 }
 
 export function getSettings(){
