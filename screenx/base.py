@@ -479,26 +479,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             **super().init_data(),
             "cfg": self.browse_cfg(),
             "actionsLinks": self._actions_links,
-            # [
-            #     lnk.get("name") if isinstance(lnk, dict) else lnk
-            #     for lnk in self.actions_links
-            #     if (user_view_permission(
-            #         self.request.user,
-            #         lnk[1]
-            #     ) if isinstance(lnk, str) else lnk[1].get(
-            #         "permission", lambda u: True
-            #     )(self.request.user)),
-            # ]
-
-            # filter(
-            #     lambda lnk: user_view_permission(
-            #         self.request.user,
-            #         lnk[1]
-            #     ) if isinstance(lnk, str) else lnk[1].get(
-            #         "permission", lambda u: True
-            #     )(self.request.user),
-            #     self.actions_links,
-            # ),
             "addRedirect": self.add_redirect,
         }
 
