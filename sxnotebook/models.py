@@ -5,6 +5,7 @@ from taggit.managers import TaggableManager
 from diff_match_patch import diff_match_patch
 
 from django.db import models
+from django.db.models import Q
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -50,12 +51,22 @@ class RecordManager(models.Manager):
         user = get_current_user()
         qs = super().get_queryset()
         if user and not user.is_superuser and not user.is_anonymous:
+            groups = user.user_groups.all()
             roles = ProjectRole.Roles
             projs = Project.objects.filter(
                 projectrole__user=user,
                 projectrole__role__in=[roles.supervisor, roles.researcher]
             ).values_list("pk", flat=True)
-            qs = qs.filter(project_id__in=projs)
+            qs = qs.filter(
+                Q(project_id__in=projs)
+                | (
+                    Q(project__isnul=True)
+                    & (
+                        Q(user_groups__in=groups)
+                        | Q(user_groups__isnull=True)
+                    )
+                )
+            )
         return qs
 
 

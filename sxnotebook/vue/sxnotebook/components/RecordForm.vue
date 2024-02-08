@@ -2,14 +2,16 @@
     <dialog-header no-bg-class class="bg-sx-black q-pr-none" :close-button="false">
         <div class="flex justify-between">
             <div class="fw-500 q-py-sm text-sx-white fs-12 flex items-center q-pl-sm">
-                <template v-if="revision">
-                    <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
-                    Revise record
-                </template>
-                <template v-else>
-                    <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
-                    New record
-                </template>
+                <slot name="title">
+                    <template v-if="revision">
+                        <q-icon class="q-mr-sm" name="far fa-edit" color="warning"></q-icon>
+                        Revise record
+                    </template>
+                    <template v-else>
+                        <q-icon class="q-mr-sm" name="fas fa-plus-circle" color="sx-dark-green"></q-icon>
+                        New record
+                    </template>
+                </slot>
                 <q-badge v-if="lconcept" class="q-ml-sm" color="sx-dark-green">
                     <q-icon name="fa fa-save"></q-icon>
                     <span class="q-ml-sm">{{conceptSaveTime}}</span>
@@ -19,25 +21,27 @@
             
             <!-- label="Use camera" -->
             <div class="flex grid-gap-05 q-py-xs">
-                <q-btn size="sm" class="q-px-md" color="sx-dark-blue" @click="$refs.cameraInput.$el.click();"
-                    :disable="!cameraCheck || uploaderDisabled">
-                    <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
-                    <q-tooltip v-else>Take a photo</q-tooltip>
-                    <i class="fas fa-camera fs-15"></i>
-                </q-btn>
+                <template v-if="!template">
+                    <q-btn size="sm" class="q-px-md" color="sx-dark-blue" @click="$refs.cameraInput.$el.click();"
+                        :disable="!cameraCheck || uploaderDisabled">
+                        <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
+                        <q-tooltip v-else>Take a photo</q-tooltip>
+                        <i class="fas fa-camera fs-15"></i>
+                    </q-btn>
 
-                <q-file v-model="camera"
-                    bg-color="sx-dark-blue"
-                    label-color="white"
-                    class="hidden"
-                    rounded
-                    :capture="'environment'"
-                    :accept="'image/*'"
-                    :loading="cameraLoading"
-                    ref="cameraInput"
-                    :disable="!cameraCheck || uploaderDisabled"
-                >
-                </q-file>
+                    <q-file v-model="camera"
+                        bg-color="sx-dark-blue"
+                        label-color="white"
+                        class="hidden"
+                        rounded
+                        :capture="'environment'"
+                        :accept="'image/*'"
+                        :loading="cameraLoading"
+                        ref="cameraInput"
+                        :disable="!cameraCheck || uploaderDisabled"
+                    >
+                    </q-file>
+                </template>
 
                 <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()" :disable="savingConcept">
                     <q-tooltip>Delete concept</q-tooltip>
@@ -81,118 +85,32 @@
                 :name="fields.text.name" @ready="editorReady"
                 style="min-height: 350px"
                 ></tiny-mce>
-            <!-- <div  style="min-height: 400px;" class="grid-md-col-span-3">
-                <q-editor
-                    :model-value="fields.text.modelValue" ref="editor"
-                    :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
-                    class="full-width full-height"
-                    :toolbar="editorToolbar" :definitions="editorDefinitions"
-                    toolbar-toggle-color="accent"
-                    @drop.native="evt => dropCapture(evt)"
-                    @dragstart.native="evt => dragStartCapture(evt)"
-                    @dragend.native="evt => dragEndCapture(evt)"
-                    @fullscreen="$emit('editorFullscreen', $event)"
-                    @paste="handlePaste" @contextmenu="imgMenuCheck"
-                    id="notebook-record-editor"
-                >
-                    <template #twoColumns>
-                        <q-btn flat size="sm" dense icon="fas fa-line-columns" @click="insertTwoColumns">
-                            <q-tooltip>Two column layout</q-tooltip>
-                        </q-btn>
-                    </template>
-                    <template #textColor>
-                        <q-btn-dropdown flat dense split icon="fad fa-font" @click="setColor()"
-                            :style="{
-                                '--fa-primary-color': textColor,
-                                '--fa-secondary-opacity': 1
-                            }"
-                        >
-                            <q-color default-view="palette" v-model="textColor"></q-color>
-                        </q-btn-dropdown>
-                    </template>
-                    <template #highlightColor>
-                        <q-btn-dropdown flat dense split icon="fad fa-highlighter" @click="setHighlight()"
-                            :style="{
-                                '--fa-secondary-color': hColor,
-                                '--fa-secondary-opacity': 1
-                            }"
-                        >
-                            <q-color default-view="palette" v-model="hColor"></q-color>
-                        </q-btn-dropdown>
-                    </template>
-                    <template #emoji>
-                        <q-btn icon="far fa-smile" flat dense>
-                            <q-tooltip>Emoji</q-tooltip>
-                            <q-menu>
-                                <emoji-picker @insert="insertHtml"></emoji-picker>
-                            </q-menu>
-                        </q-btn>
-                    </template>
-                </q-editor>
-                <q-menu
-                    no-parent-event touch-position @hide="imgMenuHide"
-                    :target="imgMenu || true" :model-true="imgMenu !== null"
-                    style="z-index: 6001;" ref="imgMenuRef"
-                >
-                    <q-toolbar class="bg-secondary text-white shadow-2">
-                        <q-toolbar-title>Image options</q-toolbar-title>
-                    </q-toolbar>
-                    <q-list style="min-width: 400px;">
-                        <q-item-label header>Resize</q-item-label>
-                        <q-item>
-                            <q-item-section>
-                                <q-slider
-                                    label :min="20" :max="300" v-model="imgWidth" :label-value="`${imgWidth} %`"
-                                    @update:model-value="imgResize"
-                                />
-                            </q-item-section>
-                            <q-item-section side>
-                                <q-btn icon="fa fa-undo" flat v-close-popup @click="resizeRevert"></q-btn>
-                            </q-item-section>
-                        </q-item>
-                        <q-item-label header>Wrap text</q-item-label>
-                        <q-item>
-                            <q-item-section>
-                                <q-btn-group flat>
-                                    <q-btn @click="imgWrap('left')" label="Left"></q-btn>
-                                    <q-btn @click="imgWrap('right')" label="Right"></q-btn>
-                                    <q-btn @click="imgWrap()" label="None"></q-btn>
-                                </q-btn-group>
-                            </q-item-section>
-                        </q-item>
-                        <q-item v-if="imgMenu.classList.contains('TeXFormula')" clickable @click="editTex">
-                            <q-item-section>
-                                Edit formula
-                            </q-item-section>
-                        </q-item>
-                    </q-list>
-                </q-menu>
-            </div> -->
-            <!-- <input type="hidden" :name="fields.text.name" :value="fields.text.modelValue"> -->
             <div>
                 <div class="d-grid grid-gap-05">
-                    <tag-widget
-                        v-bind="fields.tags" :onUpdate:modelValue="saveConcept" reset
-                        :autocomplete-filter="{record__project: project.id, latest: true, record__deleted__isnull: true}"
-                    />
+                    <template v-if="!template">
+                        <tag-widget
+                            v-bind="fields.tags" :onUpdate:modelValue="saveConcept" reset
+                            :autocomplete-filter="{record__project: project.id, latest: true, record__deleted__isnull: true}"
+                        />
 
-                    <q-uploader
-                        v-model="files" ref="uploader"
-                        outlined flat
-                        class="full-width q-mt-sm" label="Drag & drop files here"
-                        style="border: solid #d2d2d2 1px"
-                        auto-upload  multiple batch max-files="5"
-                        :url="uploadUrl"
-                        :form-fields="[{
-                            name: 'csrfmiddlewaretoken',
-                            value: csrf,
-                        }]"
-                        field-name="files"
-                        :max-file-size="25 * (1024**2)"
-                        @rejected="filesRejected"
-                        @uploaded="filesUploaded"
-                        :disable="uploaderDisabled"
-                    />
+                        <q-uploader
+                            v-model="files" ref="uploader"
+                            outlined flat
+                            class="full-width q-mt-sm" label="Drag & drop files here"
+                            style="border: solid #d2d2d2 1px"
+                            auto-upload  multiple batch max-files="5"
+                            :url="uploadUrl"
+                            :form-fields="[{
+                                name: 'csrfmiddlewaretoken',
+                                value: csrf,
+                            }]"
+                            field-name="files"
+                            :max-file-size="25 * (1024**2)"
+                            @rejected="filesRejected"
+                            @uploaded="filesUploaded"
+                            :disable="uploaderDisabled"
+                        />
+                    </template>
 
                     <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
                         <div class="flex grid-gap-05">
@@ -426,7 +344,18 @@
     // console.log(blackTheme);
 
     export default {
-        props: ["form", "project", "collection", "revision", "concept", "defaults"],
+        props: {
+            form: Object,
+            project: Object,
+            collection: Object,
+            revision: Object,
+            concept: Object,
+            defaults: Object,
+            template: {
+                type: Boolean,
+                default: false,
+            }
+        },
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
         components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget, TinyMce},
         inheritAttrs: false,

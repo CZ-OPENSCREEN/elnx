@@ -17,6 +17,7 @@
 
     export default {
         components: {RecordTemplates},
+        inheritAttrs: false,
         setup(){
             const dialog = ref(false);
             return {

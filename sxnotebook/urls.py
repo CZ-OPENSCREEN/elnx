@@ -32,6 +32,9 @@ base_urlpatterns = [
     #     "add-collection", views.NotebookView.add_collection, name="add-collection"
     # ),
     path(
+        "record-form", views.NotebookView.record_form, name="record-form",
+    ),
+    path(
         "record-versions/<int:record>", views.NotebookView.record_versions, name="record-versions"
     ),
     path(

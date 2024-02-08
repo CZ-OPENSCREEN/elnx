@@ -204,6 +204,12 @@ class NotebookView(ScreenxView):
 
         return ret
 
+    @classmethod
+    def record_form(self, req):
+        return JsonResponse({
+            "form": ScreenxSerializer(RecordForm()).get_result()
+        })
+
     def set_files(self, rv, data, extra):
         files = data.getlist("file")
         for f in extra:
