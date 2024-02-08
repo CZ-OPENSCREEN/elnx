@@ -27,7 +27,7 @@ from screenx.models import UserToGroup
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
-    RecordSerializer, CollectionSerializer, RecordVersionSerialzier, RecordFileSerializer,
+    RecordSerializer, CollectionSerializer, RecordVersionSerializer, RecordFileSerializer,
     collection_summary, has_concept,
 )
 from . import models
@@ -368,7 +368,7 @@ class NotebookView(ScreenxView):
                 ).data
             }
             if concept:
-                ret["concept"] = RecordVersionSerialzier(obj, include=RECORD_VERSION_FIELDS).data
+                ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(
                     obj.record, include=["latest", "has_concept"]
@@ -428,7 +428,7 @@ class NotebookView(ScreenxView):
                 ).data
             }
             if concept:
-                ret["concept"] = RecordVersionSerialzier(obj, include=RECORD_VERSION_FIELDS).data
+                ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
                 ret["edited"] = dbutils.project_last_rec(rec.project)
@@ -524,7 +524,7 @@ class NotebookView(ScreenxView):
             except ValueError:
                 print("ERROR in parsing diff")
         return JsonResponse({
-            "object": RecordVersionSerialzier(rv, include=RECORD_VERSION_FIELDS).data
+            "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data
         })
 
     @classmethod
@@ -558,12 +558,10 @@ class NotebookView(ScreenxView):
         concept = cls._get_concept_cls(**lookup)
         if concept:
 
-            ret = RecordVersionSerialzier(
-                # models.RecordVersion.objects.get(
-                #     concept=True, user=req.user, **lookup
-                # ),
-                concept,
-                include=RECORD_VERSION_FIELDS
+            ret = RecordVersionSerializer(
+                models.RecordVersion.objects.get(
+                    concept=True, user=req.user, **lookup
+                ), include=RECORD_VERSION_FIELDS
             ).data
 
         return JsonResponse({
@@ -624,7 +622,7 @@ class NotebookView(ScreenxView):
                     # "reload": res is True,
                     "signed": dbutils.project_signed(proj),
                     "count": count,
-                    "object": RecordVersionSerialzier(
+                    "object": RecordVersionSerializer(
                         obj, include=RECORD_VERSION_FIELDS
                     ).data if obj else None
                     # **(

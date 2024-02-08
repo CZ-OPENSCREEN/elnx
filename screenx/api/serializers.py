@@ -121,7 +121,7 @@ class RoleMixin(serializers.Serializer):
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
     @roles_field: str - name of the filed in connector class that connects to your model
-    @roles_serialzier: Serializer for roles class
+    @roles_serializer: Serializer for roles class
 
     also add _prepare_roles() to __init__ if needed
      """
@@ -138,7 +138,7 @@ class RoleMixin(serializers.Serializer):
         self._roles_cache = res
 
     def get_roles(self, obj):
-        return self.roles_serialzier(
+        return self.roles_serializer(
             self._roles_cache[obj.pk], many=True, exclude=[self.roles_field],
             include=["user", "organization"]
         ).data
@@ -190,7 +190,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
     roles_model = models.ProjectRole
     roles_field = "project"
-    roles_serialzier = ProjectRoleSerializer
+    roles_serializer = ProjectRoleSerializer
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

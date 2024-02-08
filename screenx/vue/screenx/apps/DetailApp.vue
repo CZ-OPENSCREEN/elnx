@@ -5,6 +5,7 @@
                 <component
                     :is="detailComponent" v-bind="$attrs"
                     :object="objectLoc" :cfg="cfg"
+                    @refresh-object="refreshObject"
                 >
                     <template #actions>
                         <div class="flex justify-end">

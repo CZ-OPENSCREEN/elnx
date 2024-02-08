@@ -12,7 +12,7 @@ from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
-class RecordVersionSerialzier(ScreenXSerializer, TagsMixin):
+class RecordVersionSerializer(ScreenXSerializer, TagsMixin):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
@@ -64,7 +64,7 @@ class RecordSerializer(ScreenXSerializer):
         ).values_list("record_id", "pk"))
         version_map = {
             v["id"]: v for v in
-            RecordVersionSerialzier(
+            RecordVersionSerializer(
                 models.RecordVersion.objects.select_related(
                     "user", "signed_by",
                 ).filter(pk__in=rec2version.values()),
@@ -77,7 +77,7 @@ class RecordSerializer(ScreenXSerializer):
 
     def get_latest(self, obj):
         return self._latest[obj.pk]
-        # return RecordVersionSerialzier(
+        # return RecordVersionSerializer(
         #     obj.recordversion_set.get(latest=True),
         #     include=RECORD_VERSION_FIELDS
         # ).data
