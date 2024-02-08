@@ -28,6 +28,8 @@ export default class BrowseBase{
     editDefault = import("@screenx/core/components/forms/EditObject");
     exportDefault = import("@screenx/core/components/BrowseExport");
     actionsDefault = null;
+    topLefttDefault = null;
+    topRightDefault = null;
     objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
 
     components = {}

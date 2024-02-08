@@ -4,8 +4,12 @@ export default class NotebookBrowse extends Browse{
 
     constructor(cfg){
         super(cfg);
-        this.components.projects.actions = import("../browse/NotebookActions");
-        console.log(this.components);
+        // this.components.projects.actions = import("../browse/NotebookActions");
+        this.components.notebooks = {
+            ...this.components.projects,
+            // actions: import("../browse/NotebookActions")
+            topLeft: import("../browse/TemplateBrowseButton"),
+        }
     }
 
     // components = {

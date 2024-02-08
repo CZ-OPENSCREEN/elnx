@@ -29,7 +29,9 @@
                             </q-list>
                         </template>
                     </hover-dropdown>
-                    <slot name="top-left" :add-filter="addFilter"></slot>
+                    <slot name="top-left" :add-filter="addFilter">
+                        <component :is="TopLeftComponent" v-if="TopLeftComponent" :add-filter="addFilter" :cfg="cfg" />
+                    </slot>
                 </div>
                 <div class="flex items-center grid-gap-05">
                     <q-select
@@ -57,7 +59,9 @@
                 </div>
                 
                 <div class="flex grid-gap-025">
-                    <slot name="top-right" :add-filter="addFilter"></slot>
+                    <slot name="top-right" :add-filter="addFilter">
+                        <component :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
+                    </slot>
                     <q-btn
                         :icon="'fas fa-chart-pie'"
                         size="md"
@@ -418,6 +422,8 @@
             const ExportComponent = bcfg.getComponent('export');
             const DetailComponent = bcfg.getComponent('detail');
             const EditComponent = bcfg.getComponent('edit');
+            const TopLeftComponent = bcfg.getComponent('topLeft');
+            const TopRightComponent = bcfg.getComponent('topRight');
 
             const tableCells = {};
             for(const f of cfg.value.table.fields){
@@ -456,6 +462,7 @@
                 queryIds, sortMap, sortOrder, filters, records,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, filtersComp: ref(null), eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
+                TopLeftComponent, TopRightComponent,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, statsFields,
                 objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
                 batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),

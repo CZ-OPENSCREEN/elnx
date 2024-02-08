@@ -464,14 +464,14 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         res = []
         user = self.request.user
         for lnk in self.actions_links:
-            if isinstance(lnk, str):
-                if user_view_permission(user, lnk[1]):
-                    res.append(lnk)
-            else:
+            if isinstance(lnk[1], dict):
                 if lnk[1].get("permission", lambda u: True)(user):
                     llnk = list(lnk)
                     llnk[1] = lnk[1].get("name")
                     res.append(tuple(llnk))
+            else:
+                if user_view_permission(user, lnk[1]):
+                    res.append(lnk)
         return res
 
     def init_data(self):

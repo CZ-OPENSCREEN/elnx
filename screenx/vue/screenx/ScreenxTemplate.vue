@@ -481,7 +481,7 @@ export default {
         },
         navNotebook(){
             for(const n of window.NAVIGATION){
-                if(n.name.endsWith("notebook")){
+                if(n.name == "notebooks_browse"){
                     return n;
                 }
             }

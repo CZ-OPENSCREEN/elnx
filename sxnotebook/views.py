@@ -91,12 +91,12 @@ class NotebookBrowse(ProjectBrowse):
     # edit_class = NotebookEdit
     serializer = ProjectSerializer
     view_title = "Project notebooks"
-    browse_include = ["roles", "tags", "financing_model", "status"]
-    browse_include.append('notebook')
+    browse_include = ["roles", "tags", "financing_model", "status", "notebook"]
+    app_namespace = "notebooks"
+    module = "sxnotebook"
+    batch_edit_enabled = False
 
     browse_exclude = ["description"]
-
-    module = "sxnotebook"
 
     detail_include = [
         "type", "status", "experiments", "financing_model",
@@ -124,18 +124,18 @@ class NotebookBrowse(ProjectBrowse):
         }
     }
 
-    actions_links = [
-        # (
-        #     "Record templates",
-        #     {
-        #         "name": "templates",
-        #         "permission": lambda user: UserToGroup.objects.filter(
-        #             admin=True, user=user
-        #         ).count() > 1
-        #     },
-        #     "fa fa-copy"
-        # )
-    ]
+    # actions_links = [
+    #     (
+    #         "Record templates",
+    #         {
+    #             "name": "templates",
+    #             # "permission": lambda user: UserToGroup.objects.filter(
+    #             #     admin=True, user=user
+    #             # ).count() > 1
+    #         },
+    #         "fa fa-copy",
+    #     )
+    # ]
 
 
 def project_summary(project_id):

@@ -108,6 +108,6 @@ base_urlpatterns = [
 
 
 urlpatterns = [
-    path("", views.NotebookBrowse.as_view(), name="notebook"),
+    path("", include(views.NotebookBrowse.urls())),
     *base_urlpatterns,
 ]

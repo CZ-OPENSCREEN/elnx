@@ -583,7 +583,7 @@
             
             urls([
                 ["notebook:project", [lproject.value.id]],
-                ["notebook:notebook"]
+                ["notebooks:browse"]
             ]).then(([purl, nurl])=>{
                 projectUrl.value = purl;
                 notebookUrl.value = nurl;

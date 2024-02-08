@@ -211,7 +211,7 @@ class Booking(NavItem):
 
 class Notebook(NavItem):
     label = "Notebook"
-    name = "notebook:notebook"
+    name = "notebooks:browse"
     icon = "fad fa-book"
     omit = True
 
