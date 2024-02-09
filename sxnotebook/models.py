@@ -46,28 +46,29 @@ class Collection(ScreenxModel, MPTTModel):
         return f"Collection: {self.name}"
 
 
-class RecordManager(models.Manager):
-    def get_queryset(self):
-        user = get_current_user()
-        qs = super().get_queryset()
-        if user and not user.is_superuser and not user.is_anonymous:
-            groups = user.user_groups.all()
-            roles = ProjectRole.Roles
-            projs = Project.objects.filter(
-                projectrole__user=user,
-                projectrole__role__in=[roles.supervisor, roles.researcher]
-            ).values_list("pk", flat=True)
-            qs = qs.filter(
-                Q(project_id__in=projs)
-                | (
-                    Q(project__isnul=True)
-                    & (
-                        Q(user_groups__in=groups)
-                        | Q(user_groups__isnull=True)
-                    )
-                )
-            )
-        return qs
+# class RecordManager(models.Manager):
+#     def get_queryset(self):
+#         user = get_current_user()
+#         qs = super().get_queryset()
+#         if user and not user.is_superuser and not user.is_anonymous:
+#             groups = user.user_groups.all()
+#             # roles = ProjectRole.Roles
+#             # projs = Project.objects.filter(
+#             #     projectrole__user=user,
+#             #     projectrole__role__in=[roles.supervisor, roles.researcher]
+#             # ).values_list("pk", flat=True)
+#             projs = Project.objects.all().values_list("pk", flat=True)
+#             qs = qs.filter(
+#                 Q(project_id__in=projs)
+#                 | (
+#                     Q(project__isnul=True)
+#                     & (
+#                         Q(user_groups__in=groups)
+#                         | Q(user_groups__isnull=True)
+#                     )
+#                 )
+#             )
+#         return qs
 
 
 class Record(ScreenxModel):
@@ -82,9 +83,6 @@ class Record(ScreenxModel):
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
     deleted = models.DateTimeField(null=True, blank=True)
-
-    # also just for templates
-    user_groups = models.ManyToManyField("screenx.UserGroup")
 
 
 def content_file_path(instance, filename):
@@ -156,6 +154,10 @@ class RecordVersion(ScreenxModel):
         on_delete=models.PROTECT, related_name="signed_records"
     )
     tags = TaggableManager(help_text="", blank=True)
+
+    # just for templates
+    user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
+    public = models.BooleanField(default=False, blank=False)
 
     def save(self, *args, disable_all_processing=False, **kwargs):
         # for extremely rare cases

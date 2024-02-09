@@ -39,7 +39,6 @@
                         ac.itemCfg.onClick = function(evt){
                             evt.stopPropagation();
                             evt.preventDefault();
-                            console.log("nig");
                             dialog.value = true;
                         }
                         delete ac.itemCfg.href;

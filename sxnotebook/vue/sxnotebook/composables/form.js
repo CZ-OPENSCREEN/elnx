@@ -14,7 +14,7 @@ const FILE_VALIDATION_ERRORS = {
 
 export default function(
     emit, frm, project, collection, revision,
-    concept, defaults, editor
+    concept, defaults, editor, template
 ){
     const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
@@ -72,6 +72,9 @@ export default function(
     const csrf = Cookies.get("csrftoken");
 
     const urlName = computed(function(){
+        if(template.value){
+            return ["template", []];
+        }
         let name = "project";
         const params = [project.value.id];
         if(collection.value){

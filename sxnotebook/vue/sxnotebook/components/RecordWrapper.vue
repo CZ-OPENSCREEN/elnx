@@ -7,7 +7,7 @@
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}" @dragend="$emit('dragend')">
                     
-                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link">
+                    <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link" v-if="project">
                         <q-menu>
                             <q-list>
                                 <q-item v-close-popup clickable @click="getLink()">
@@ -30,19 +30,21 @@
                     
                 </span>
                 
-                <q-chip v-if="collectionMap[rec.collection]?.is_root_node || false" size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
-                    <i class="far fa-copy q-mr-xs"></i>
-                    unassigned
-                    <q-tooltip>No collection assigned</q-tooltip>
-                </q-chip>
-
-                <a v-else :href="collectionMap[rec.collection]?.url" @click.prevent="$emit('update:collection', rec.collection)">
-                    <q-chip size="sm" :color="collection !== null && collection.id == rec.collection ? 'sx-dark-green' : 'primary'" class="text-sx-white items-center lh-1 q-ma-none">
+                <template v-if="collectionMap">
+                    <q-chip v-if="collectionMap[rec.collection]?.is_root_node || false" size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
                         <i class="far fa-copy q-mr-xs"></i>
-                        {{collectionMap[rec.collection]?.name}}
+                        unassigned
+                        <q-tooltip>No collection assigned</q-tooltip>
                     </q-chip>
-                    <q-tooltip>Collection</q-tooltip>
-                </a>
+
+                    <a v-else :href="collectionMap[rec.collection]?.url" @click.prevent="$emit('update:collection', rec.collection)">
+                        <q-chip size="sm" :color="collection !== null && collection.id == rec.collection ? 'sx-dark-green' : 'primary'" class="text-sx-white items-center lh-1 q-ma-none">
+                            <i class="far fa-copy q-mr-xs"></i>
+                            {{collectionMap[rec.collection]?.name}}
+                        </q-chip>
+                        <q-tooltip>Collection</q-tooltip>
+                    </a>
+                </template>
 
 
                 <template v-if="rec.deleted">
@@ -104,7 +106,7 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author">
+                    <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author && project">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
                     </q-btn>
                 </template>
@@ -115,7 +117,7 @@
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
         >
-            <span v-if="recMove">{{ rec.latest.label }}</span>
+            <span v-if="recMove || !latestLink">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink">{{ rec.latest.label }}</a>
             
             <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
@@ -138,6 +140,20 @@
                     <template v-if="oldVersion !== null">
                         Record version from {{(new Date(oldVersion.created)).toLocaleString()}}
                     </template>
+                    <template #right>
+                        <q-toggle v-model="showDiff" label="Show diff" left-label></q-toggle>
+
+                        <q-btn-toggle
+                            v-model="diffMode"
+                            toggle-color="accent"
+                            :disable="!showDiff"
+                            :options="[
+                              {label: 'Previous', value: 'prev'},
+                              {label: 'Latest', value: 'latest'},
+                            ]"
+                            class="q-mr-md"
+                        />
+                    </template>
                 </dialog-header>
                 <q-card-section style="height: calc(100% - 50px);">
                     <q-carousel
@@ -157,7 +173,7 @@
                             <q-inner-loading :showing="oldVersion === null"></q-inner-loading>
                             <record-wrapper
                                 v-if="oldVersion !== null" view-only :rec="{...rec, latest: oldVersion}" :project="project"
-                                :collection-map="collectionMap" :collection="collection"
+                                :collection-map="collectionMap" :collection="collection" id="rec-history" class="q-pb-xl"
                             />
                         </q-carousel-slide>
                     </q-carousel>
@@ -218,6 +234,18 @@
     }
 </style>
 
+<style>
+    #rec-history ins, #rec-history ins *{
+        text-decoration: none !important;
+        background-color: var(--q-positive) !important;
+    }
+
+    #rec-history del, #rec-history del *{
+        text-decoration: none !important;
+        background-color: var(--q-negative) !important;
+    }
+</style>
+
 <script>
     import {ref, toRefs, watch, computed} from "vue";
     import { Notify, Dialog } from 'quasar'
@@ -253,18 +281,23 @@
 
             const versions = ref([]);
             const oldVersions = ref({});
+            // const oldVersions = refnew Map();
             const oldVersionId = ref(null);
             const latestLink = ref("");
+            const showDiff = ref(false);
+            const diffMode = ref("prev");
             
-            urls("notebook:record", [],
-                {
-                    project: project.value.id,
-                    recid: "0000",
-                    version: "latest",
-                }
-            ).then((lurl)=>{
-                latestLink.value = lurl.replace("0000", rec.value.id);
-            });
+            if(project.value){
+                urls("notebook:record", [],
+                    {
+                        project: project.value.id,
+                        recid: "0000",
+                        version: "latest",
+                    }
+                ).then((lurl)=>{
+                    latestLink.value = lurl.replace("0000", rec.value.id);
+                });
+            }
 
             function dragStart(evt, rec){
                 evt.dataTransfer.setData(
@@ -294,17 +327,48 @@
                 versions.value = res;
             }
 
-            async function getVersion(id){
-                return (await axios.get(
-                    await urls("notebook:get-version", [id]),
-                )).data.object;
-            }
-
-            watch(oldVersionId, async function(id){
-                if(id){
-                    window.addEventListener("keydown", keybordSlideControl);
+            async function getVersion(id, diffMode=null){
+                try{
+                    return (await axios.get(
+                        await urls("notebook:get-version", [id]),
+                        {
+                            params: {
+                                diff: diffMode
+                            },
+                            timeout: diffMode ? 5000: 0,
+                        }
+                    )).data.object;
+                }
+                catch(e){
+                    console.log(e);
+                    if(e.code == "ECONNABORTED"){
+                        Notify.create({
+                            message: "Diff computing took too long (that may happen if the diff is too complex)",
+                            type: "negative",
+                        });
+                    }
                     if(!oldVersions.value[id]){
                         oldVersions.value[id] = await getVersion(id);
+                    }
+                    return {
+                        ...oldVersions.value[id],
+                        text: "",
+                    }
+                }
+            }
+
+            const oldVersionKey = computed(function(){
+                return `${oldVersionId.value}${showDiff.value ? `_${diffMode.value}` : ''}`;
+            });
+
+            watch([oldVersionId, showDiff, diffMode], async function([id, sd, dm], [oldId, oldSd, oldDm]){
+                if(!oldId){
+                    window.addEventListener("keydown", keybordSlideControl);
+                }
+                if(id){
+                    // const ovKey = `${id}${sd ? `_${dm}` : ''}`;
+                    if(!oldVersions.value[oldVersionKey.value]){
+                        oldVersions.value[oldVersionKey.value] = await getVersion(id, sd ? dm : null);
                     }
                 }
             });
@@ -324,7 +388,7 @@
             }
 
             const oldVersion = computed(function(){
-                return oldVersions.value[oldVersionId.value] || null;
+                return oldVersions.value[oldVersionKey.value] || null;
             });
 
             async function getLink(version=null){
@@ -347,7 +411,7 @@
                 const href = `${loc.protocol}//${loc.host}${url}`;
                 copyToClipboard({"text/plain": href, "text/html": `<a href='${href}'>${rec.value.latest.label}</a>`});
                 Notify.create({
-                    message: "Record link coped to clipboard",
+                    message: "Record link copied to clipboard",
                     type: "positive",
                 });
             }
@@ -379,8 +443,9 @@
             }
 
             return {
-                versions, oldVersions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
-                getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion
+                versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
+                getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
+                showDiff, diffMode,
             }
         }
     }

@@ -5,6 +5,7 @@ import base64
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 from collections import defaultdict
+from html_diff import diff as html_diff
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
@@ -50,29 +51,6 @@ def _filter_project_eln_mod(filters):
     ).filter(**filters).order_by("eln_modified").values_list(
         "pk", flat=True
     )
-
-    # pids = models.RecordVersion.objects.filter(
-    #     latest=True
-    # ).order_by("-created").values_list(
-    #     "record__project_id", "pk"
-    # )
-    # res = {}
-    # rv_ids = []
-    # for pid, pk in pids:
-    #     if pid in res:
-    #         continue
-    #     res[pid] = None
-    #     rv_ids.append(pk)
-
-    # if filters:
-    #     print(filters)
-    #     return models.RecordVersion.objects.filter(
-    #         **filters, latest=True, pk__in=rv_ids
-    #     ).order_by("-created").values_list(
-    #         "record__project_id", flat=True
-    #     )
-
-    # return res.keys()
 
 
 def filter_project_eln_mod(date=None, date2=None, mode="exact"):
@@ -176,15 +154,7 @@ class NotebookView(ScreenxView):
                         latest=True, record_id=recid
                     )
 
-            # ret["collectionCount"] = models.Collection.objects.filter(
-            #     project=proj, level__gt=0
-            # ).count()
             ret["collectionId"] = collection.pk if not collection.is_root_node() else None
-            # collection.get_ancestors() if collection else None
-            # ret["collectionParents"] = CollectionSerializer(
-            #     collection.get_ancestors(), many=True,
-            #     allowed=COLLECTION_FILEDS
-            # ).data if collection else None
 
             ret["project"] = ProjectSerializer(proj, include=["roles"]).data
             ret["project"]["signed"] = dbutils.project_signed(proj)
@@ -195,8 +165,6 @@ class NotebookView(ScreenxView):
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
 
-            # concept = self._get_concept(proj, None)
-            # ret["hasConcept"] = concept is not None
         except Exception as e:
             if isinstance(e, Http404):
                 raise
@@ -215,16 +183,6 @@ class NotebookView(ScreenxView):
         for f in extra:
             files.append(f.pk)
         dbutils.set_files(rv, files)
-        # rv2f = models.RecordVersion.files.through
-        # old_files = set(rv2f.objects.filter(
-        #     recordversion=rv
-        # ).values_list("recordfile__pk", flat=True))
-        # fobjs = []
-        # if files:
-        #     fobjs = models.RecordFile.objects.filter(id__in=files)
-        # rv.files.set(fobjs)
-        # deleted = old_files - set(files)
-        # dbutils.clean_files(deleted)
 
     @classmethod
     def _lookup_field(cls, field, value):
@@ -247,7 +205,7 @@ class NotebookView(ScreenxView):
             ] = record
         else:  # new record concept
             lookup[f"record__{cls._lookup_field('project', project)}"] = project
-            if not collection:
+            if project and not collection:
                 try:
                     collection = models.Collection.objects.values_list(
                         "pk", flat=True
@@ -300,8 +258,11 @@ class NotebookView(ScreenxView):
             rec = models.Record.objects.get(pk=recid)
             if rec.user != req.user:
                 return HttpResponseForbidden(
-                    "Only record author can delte his own record"
+                    "Only record author can delete his own record"
                 )
+            if rec.project_id is None:
+                rec.recordversion_set.all().delete()
+                rec.delete()
             rec.deleted = None if rec.deleted else timezone.now()
             rec.save()
             return JsonResponse({"status": True})
@@ -319,7 +280,12 @@ class NotebookView(ScreenxView):
                 proj, col = dbutils.get_project_collection(kwargs)
                 rv = self._get_concept(proj, col)
                 rec = rv.record
-            dbutils.perm_check(req.user, rv.record.project)
+
+            if proj:
+                dbutils.perm_check(req.user, proj)
+            if kwargs.get("template", False):
+                if rv.rec.user != req.user:
+                    raise PermissionDenied()
             files = set(rv.files.all().values_list("pk", flat=True))
             rv.delete()
             if rec:
@@ -340,7 +306,8 @@ class NotebookView(ScreenxView):
     def post(self, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         # proj = Project.objects.get(pk=project)
-        dbutils.perm_check(req.user, proj)
+        if proj:
+            dbutils.perm_check(req.user, proj)
         # col = None
         # if collection:
         #     col = models.Collection.objects.get(pk=collection)
@@ -383,7 +350,7 @@ class NotebookView(ScreenxView):
 
             if col:
                 ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
-            else:
+            elif proj:
                 ret["project"] = project_summary(proj.pk)
             return JsonResponse(ret)
         else:
@@ -515,6 +482,9 @@ class NotebookView(ScreenxView):
     @classmethod
     def get_version(cls, req, version):
         rv = models.RecordVersion.objects.get(pk=version)
+        diff = req.GET.get("diff")
+        prev_rv = None
+        dmp = None
         if rv.text.startswith("@@"):  # is diff, we gotta recreate the record
             try:
                 rvs = models.RecordVersion.objects.filter(
@@ -527,8 +497,39 @@ class NotebookView(ScreenxView):
                 for r in [*rvs[1:], rv]:
                     text, _ = dmp.patch_apply(dmp.patch_fromText(r.text), text)
                 rv.text = text
+                if diff == "prev":
+                    prev_rv = models.RecordVersion.objects.filter(
+                        record_id=rv.record_id, created__lt=rv.created, concept=False
+                    ).order_by("-created")
+                    if prev_rv.count():
+                        prev_rv = prev_rv[0]
+                        prev_text, _ = dmp.patch_apply(dmp.patch_fromText(prev_rv.text), text)
+                        prev_rv.text = prev_text
+                    else:
+                        prev_rv = False
+
             except ValueError:
                 print("ERROR in parsing diff")
+
+        elif diff == "prev":
+            prev_rv = models.RecordVersion.objects.filter(
+                record_id=rv.record_id, created__lt=rv.created, concept=False
+            ).order_by("-created")
+            if prev_rv.count():
+                prev_rv = prev_rv[0]
+                if prev_rv.text.startswith("@@"):
+                    if not dmp:
+                        dmp = diff_match_patch()
+                    prev_text, _ = dmp.patch_apply(dmp.patch_fromText(prev_rv.text), rv.text)
+                    prev_rv.text = prev_text
+
+        if prev_rv:
+            rv.text = html_diff(prev_rv.text, rv.text)
+
+        if diff == "latest":
+            fv = models.RecordVersion.objects.get(record=rv.record_id, latest=True)
+            rv.text = html_diff(rv.text, fv.text)
+
         return JsonResponse({
             "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data
         })
@@ -718,15 +719,16 @@ class NotebookView(ScreenxView):
         ids = models.RecordVersion.objects.filter(**fltr).order_by(
             "-created" if sort_by == "modified" else "-record__created", "-record__pk"
         ).values_list("record__pk", flat=True)
-        if sort_by == "default" and col.custom_sort is not None:
-            idset = set(ids)
-            cids = list(filter(lambda x: x in idset, col.custom_sort))
-            cidset = set(cids)
+        if col:
+            if sort_by == "default" and col.custom_sort is not None:
+                idset = set(ids)
+                cids = list(filter(lambda x: x in idset, col.custom_sort))
+                cidset = set(cids)
 
-            ids = [
-                *cids,
-                *filter(lambda x: x not in cidset, ids)
-            ]
+                ids = [
+                    *cids,
+                    *filter(lambda x: x not in cidset, ids)
+                ]
 
         return JsonResponse({
             "ids": list(ids),
@@ -819,3 +821,7 @@ class NotebookView(ScreenxView):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
+
+    @classmethod
+    def get_templates(cls, req):
+        recs

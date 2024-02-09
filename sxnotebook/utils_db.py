@@ -30,6 +30,8 @@ from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 
 def get_project_collection(kwargs):
     try:
+        if kwargs.get("template", False):
+            return None, None
         proj = models.Project.objects.get(pk=kwargs["project"])
         collection = None
         if "collection" in kwargs and kwargs["collection"]:

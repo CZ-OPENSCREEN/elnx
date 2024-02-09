@@ -111,6 +111,10 @@
                             :disable="uploaderDisabled"
                         />
                     </template>
+                    <template v-else>
+                        <q-toggle v-bind="fields.public"></q-toggle>
+                        <model-autocomplete v-bind="fields.user_groups"></model-autocomplete>
+                    </template>
 
                     <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
                         <div class="flex grid-gap-05">
@@ -326,6 +330,7 @@
     import {ref, toRefs, watch} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
@@ -357,12 +362,12 @@
             }
         },
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
-        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget, TinyMce},
+        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget, TinyMce, ModelAutocomplete},
         inheritAttrs: false,
         setup(props, {emit}){
             const {
                 form, project, collection, revision,
-                concept, defaults
+                concept, defaults, template
             } = toRefs(props);
 
             const imgFileValue = ref(null);
@@ -391,7 +396,7 @@
 
             const rf = recForm(
                 emit, form, project, collection,
-                revision, concept, defaults, editor //, svgEditor
+                revision, concept, defaults, editor, template //, svgEditor
             )
 
             // const nuDraw = ref(false);

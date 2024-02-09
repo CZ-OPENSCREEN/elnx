@@ -3,7 +3,7 @@ from django.utils import timezone
 from taggit.models import TaggedItem
 from django.contrib.contenttypes.models import ContentType
 
-from screenx.forms import ModelField
+from screenx.forms import ModelField, ModelMultipleField
 
 from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
@@ -20,7 +20,11 @@ class NoChange(Exception):
 class RecordForm(forms.ModelForm):
     class Meta:
         model = RecordVersion
-        fields = ["label", "text", "tags"]
+        fields = ["label", "text", "tags", "user_groups", "public"]
+
+        field_classes = {
+            "user_groups": ModelMultipleField,
+        }
 
     def __init__(self, *args, concept=False, **kwargs):
         super().__init__(*args, **kwargs)

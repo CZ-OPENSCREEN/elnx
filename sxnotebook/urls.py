@@ -13,6 +13,7 @@ base_urlpatterns = [
         "<int:project>/<int:collection>",
         views.NotebookView.as_view(), name="collection"
     ),
+    path("template", views.NotebookView.as_view(), name="template", kwargs={"template": True}),
     re_path(
         r"(?P<project>\d+)/rec-(?P<recid>\d+)/(?P<version>latest|v\d+)",
         views.NotebookView.as_view(), name="record"
@@ -78,9 +79,17 @@ base_urlpatterns = [
         r"get-records/(?P<project>\d+)(?:/(?P<collection>\d+))?", views.NotebookView.get_records,
         name="get-records"
     ),
+    path(
+        "get-templates", views.NotebookView.get_records,
+        name="get-templates", kwargs={"template": True}
+    ),
     re_path(
         r"get-record-ids/(?P<project>\d+)(?:/(?P<collection>\d+))?",
         views.NotebookView.get_record_ids, name="get-record-ids"
+    ),
+    path(
+        "get-template-ids", views.NotebookView.get_record_ids, name="get-template-ids",
+        kwargs={"template": True},
     ),
     path(
         "move-records", views.NotebookView.move_records, name="move-records",
