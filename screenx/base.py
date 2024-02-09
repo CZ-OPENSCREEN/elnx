@@ -51,9 +51,14 @@ class ScreenxView(abc.ABC, TemplateView):
     title = "ScreenX"
 
     def init_data(self):
+        module = self.module
+        if not module:
+            app = apps.get_containing_app_config(self.__module__)
+            module = app.name if app else "screenx"
+
         return {
             "app": self.app,
-            "module": self.module or apps.get_containing_app_config(self.__module__).name,
+            "module": module,
         }
 
     @never_cache
