@@ -181,15 +181,17 @@
                                                 <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                             </q-item> -->
 
-                                            <q-item>
+                                            <q-item class="bg-sx-light-gray">
                                                 <q-item-section>
-                                                    <q-item-label overline>Record sorting</q-item-label>
+                                                    <q-item-label class="text-sx-black" overline>Records order</q-item-label>
                                                     <q-item-label>
                                                         <q-btn-toggle
                                                             v-model="sortBy"
-                                                            toggle-color="accent"
-                                                            color="sx-dark-blue"
-                                                            dense flat
+                                                            toggle-color="sx-dark-green"
+                                                            color="sx-light-black"
+                                                            size="0.7rem"
+                                                            padding="0.25rem 0.5rem"
+                                                            dense
                                                             :options="[
                                                                 {   
                                                                     label: 'Default',
@@ -205,9 +207,9 @@
                                                                 },
                                                             ]"
                                                         />
-                                                        <q-btn flat dense @click="revSort">
+                                                        <q-btn dense flat @click="revSort" color="primary" size="1.2rem">
                                                             <i
-                                                                class="text-sx-dark-blue fs-12 far q-mr-sm"
+                                                                class="text-sx-black far q-px-xs"
                                                                 :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"
                                                             />
                                                             <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
