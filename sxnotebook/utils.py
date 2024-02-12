@@ -35,7 +35,7 @@ COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node", "tags",
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
-RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags"]
+RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags", "user_groups"]
 
 
 unsupported_img = {"tiff"}

@@ -22,6 +22,8 @@ class RecordVersionSerializer(ScreenXSerializer, TagsMixin):
             self._prepare_files()
         if "tags" in self.fields:
             self._prepare_tags()
+        if "user_groups" in self.fields:
+            self._prepare_user_groups()
 
     def _prepare_files(self):
         res = defaultdict(list)
@@ -34,12 +36,25 @@ class RecordVersionSerializer(ScreenXSerializer, TagsMixin):
             )
         self._files = res
 
+    def _prepare_user_groups(self):
+        res = defaultdict(list)
+        Rv2Ug = models.RecordVersion.user_groups.through
+        for rvid, ugid in Rv2Ug.objects.filter(
+            recordversion_id__in=self.instance_ids
+        ).values_list("recordversion_id", "usergroup_id"):
+            res[rvid].append(ugid)
+        self._user_groups = res
+
     files = serializers.SerializerMethodField()
     user = UserSerializer(allowed=["id", "pk", "fullname"])
     signed_by = UserSerializer()
+    user_groups = serializers.SerializerMethodField()
 
     def get_files(self, obj):
         return self._files[obj.pk]
+
+    def get_user_groups(self, obj):
+        return self._user_groups[obj.pk]
 
 
 class RecordSerializer(ScreenXSerializer):

@@ -21,7 +21,7 @@ from screenx.views_projects import ProjectBrowse
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
-from screenx.models import UserToGroup
+# from screenx.models import UserToGroup
 # from django.urls import reverse
 
 # from screenx import utils
@@ -266,31 +266,35 @@ class NotebookView(ScreenxView):
             rec.deleted = None if rec.deleted else timezone.now()
             rec.save()
             return JsonResponse({"status": True})
-        col = None
+        proj = col = None
         try:
-            rec = None
-            if "record" in kwargs:
-                rv = self._get_concept(
-                    record=kwargs["record"], select_related=["record__collection"]
-                )
-                col = rv.record.collection
-                proj = rv.record.project
-                # rv.delete()
-            else:
-                proj, col = dbutils.get_project_collection(kwargs)
-                rv = self._get_concept(proj, col)
-                rec = rv.record
-
-            if proj:
-                dbutils.perm_check(req.user, proj)
-            if kwargs.get("template", False):
-                if rv.rec.user != req.user:
+            if kwargs.get("template", False) and "record" in kwargs:
+                rec = models.Record.objects.get(pk=kwargs["record"])
+                if rec.user != req.user or rec.project:
                     raise PermissionDenied()
-            files = set(rv.files.all().values_list("pk", flat=True))
-            rv.delete()
-            if rec:
+                rec.recordversion_set.all().delete()
                 rec.delete()
-            dbutils.clean_files(files)
+            else:
+                rec = None
+                if "record" in kwargs:
+                    rv = self._get_concept(
+                        record=kwargs["record"], select_related=["record__collection"]
+                    )
+                    col = rv.record.collection
+                    proj = rv.record.project
+                    # rv.delete()
+                else:
+                    proj, col = dbutils.get_project_collection(kwargs)
+                    rv = self._get_concept(proj, col)
+                    rec = rv.record
+
+                if proj:
+                    dbutils.perm_check(req.user, proj)
+                files = set(rv.files.all().values_list("pk", flat=True))
+                rv.delete()
+                if rec:
+                    rec.delete()
+                dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
             pass
         ret = {
@@ -298,8 +302,8 @@ class NotebookView(ScreenxView):
         }
         if col:
             ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
-        else:
-            ret["project"] = project_summary(proj.pk)
+        # elif proj:
+        #     ret["project"] = project_summary(proj.pk)
 
         return JsonResponse(ret)
 
@@ -362,7 +366,11 @@ class NotebookView(ScreenxView):
     def put(self, req, record):
         data, files = parse_request_data(req)
         rec = models.Record.objects.get(pk=record)
-        dbutils.perm_check(req.user, rec.project)
+        if rec.project:
+            dbutils.perm_check(req.user, rec.project)
+        else:
+            if rec.user != req.user:
+                raise PermissionDenied()
         concept = bool(data.get("concept"))
         c_rv = None
         try:
@@ -409,7 +417,7 @@ class NotebookView(ScreenxView):
                 ret["collection"] = CollectionSerializer(
                     rec.collection, allowed=COLLECTION_FILEDS
                 ).data
-            else:
+            elif rec.project_id:
                 ret["project"] = project_summary(rec.project_id)
 
             return JsonResponse(ret)
@@ -553,8 +561,11 @@ class NotebookView(ScreenxView):
             # lookup["record__id"] = recid
             lookup["record"] = recid
         else:
-            lookup["project"] = data.get("project")
-            lookup["collection"] = data.get("collection")
+            if data.get("template"):
+                lookup["project"] = None
+            else:
+                lookup["project"] = data.get("project")
+                lookup["collection"] = data.get("collection")
             # proj_id = data.get("project")
             # coll_id = data.get("collection")
             # lookup["record__project_id"] = proj_id
@@ -564,12 +575,12 @@ class NotebookView(ScreenxView):
         ret = None
         concept = cls._get_concept_cls(**lookup)
         if concept:
-
-            ret = RecordVersionSerializer(
-                models.RecordVersion.objects.get(
-                    concept=True, user=req.user, **lookup
-                ), include=RECORD_VERSION_FIELDS
-            ).data
+            ret = RecordVersionSerializer(concept, include=RECORD_VERSION_FIELDS).data
+            # ret = RecordVersionSerializer(
+            #     models.RecordVersion.objects.get(
+            #         concept=True, **lookup
+            #     ), include=RECORD_VERSION_FIELDS
+            # ).data
 
         return JsonResponse({
             "result": ret,
@@ -698,16 +709,24 @@ class NotebookView(ScreenxView):
             "record__concept": False,
             "latest": True,
         }
+        lfltr = []
         deleted = bool(int(req.GET.get("deleted", "0")))
         currentCollection = bool(int(req.GET.get("currentCollection", "0")))
         sort_by = req.GET.get("sortBy") or "default"
         if not deleted:
             fltr["record__deleted__isnull"] = True
-        if currentCollection:
+        if kwargs.get("template", False):
+            lfltr.append(
+                Q(public=True)
+                | Q(user_groups__in=req.user.user_groups.all())
+                | Q(record__user=req.user)
+            )
+        elif currentCollection:
             if col:
                 fltr["record__collection"] = col
             else:
                 fltr["record__collection__isnull"] = True
+
         else:
             if col:
                 fltr["record__collection__in"] = [
@@ -716,7 +735,7 @@ class NotebookView(ScreenxView):
 
         fltr.update(dbutils.record_tag_filter(proj, req.GET, deleted))
 
-        ids = models.RecordVersion.objects.filter(**fltr).order_by(
+        ids = models.RecordVersion.objects.filter(*lfltr, **fltr).order_by(
             "-created" if sort_by == "modified" else "-record__created", "-record__pk"
         ).values_list("record__pk", flat=True)
         if col:
@@ -821,7 +840,3 @@ class NotebookView(ScreenxView):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
-
-    @classmethod
-    def get_templates(cls, req):
-        recs

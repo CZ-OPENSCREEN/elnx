@@ -4,6 +4,7 @@ from taggit.models import TaggedItem
 from django.contrib.contenttypes.models import ContentType
 
 from screenx.forms import ModelField, ModelMultipleField
+from screenx.models import UserGroup
 
 from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
@@ -67,6 +68,7 @@ class RecordForm(forms.ModelForm):
         obj.record = record
         obj.save()
         obj.tags.set(self.cleaned_data["tags"])
+        obj.user_groups.set(self.cleaned_data["user_groups"])
         if not self.concept and concept_record:
             concept_version.delete()
             concept_record.delete()
@@ -82,12 +84,12 @@ class RecordForm(forms.ModelForm):
         if not self.concept:  # check for actual changes
             change = False
             last_version = RecordVersion.objects.values(
-                "pk", "label", "text"
+                "pk", "label", "text", "public"
             ).get(
                 record=record, latest=True
             )
 
-            for attr in ["label", "text"]:
+            for attr in ["label", "text", "public"]:
                 if last_version[attr] != getattr(obj, attr):
                     change = True
                     break
@@ -107,6 +109,11 @@ class RecordForm(forms.ModelForm):
                 change = set(self.cleaned_data["tags"]) != set(ctags)
 
             if not change:
+                change = set(
+                    UserGroup.objects.filter(recordversion=last_version["pk"])
+                ) != set(self.cleaned_data["user_groups"])
+
+            if not change:
                 raise NoChange()
 
         obj.user = user
@@ -116,6 +123,7 @@ class RecordForm(forms.ModelForm):
             obj.modified = timezone.now()
         obj.save()
         obj.tags.set(self.cleaned_data["tags"])
+        obj.user_groups.set(self.cleaned_data["user_groups"])
         if not self.concept and concept_version:
             concept_version.delete()
         return obj

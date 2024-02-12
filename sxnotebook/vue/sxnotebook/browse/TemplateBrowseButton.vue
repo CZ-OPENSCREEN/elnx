@@ -1,23 +1,17 @@
 <template>
-    <q-btn color="primary" icon="far fa-clone" @click="dialog=true">
+    <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true">
         <q-tooltip>Manage record templates</q-tooltip>
     </q-btn>
-    <q-dialog v-model="dialog">
-        <q-card>
-            <q-card-section>
-                <record-templates></record-templates>
-            </q-card-section>
-        </q-card>
-    </q-dialog>
+    <record-templates-dialog v-model="dialog"></record-templates-dialog>
 </template>
 
 <script>
     import {ref} from "vue";
-    import RecordTemplates  from "../components/RecordTemplates";
+    import RecordTemplatesDialog  from "../components/RecordTemplatesDialog";
 
     export default {
-        components: {RecordTemplates},
         inheritAttrs: false,
+        components: {RecordTemplatesDialog},
         setup(){
             const dialog = ref(false);
             return {

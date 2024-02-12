@@ -23,6 +23,10 @@ base_urlpatterns = [
         name="record-delete", kwargs={"delete_record": True}
     ),
     path(
+        "delete-template/<int:record>", views.NotebookView.as_view(),
+        name="delete-template", kwargs={"template": True}
+    ),
+    path(
         "<int:project>/<slug:collection_slug>",
         views.NotebookView.as_view(), name="collection-slug"
     ),

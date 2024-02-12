@@ -1,6 +1,6 @@
 <template>
     <div>
-        <textarea :name="name" id="tiny" ref="tiny" v-html="modelValueInit"></textarea>
+        <textarea :name="name" ref="tiny" v-html="modelValueInit"></textarea>
     </div>
 </template>
 
@@ -41,24 +41,24 @@
     import {debounce} from "quasar";
 
     export default {
-        props: ["name", "modelValue"],
-        emits: ["update:modelValue", "tex", "ready", "sanitizeContent", "insertImage"],
+        props: {
+            name: String,
+            modelValue: String,
+            templates: {
+                type: Boolean,
+                default: true,
+            }
+        },
+        emits: ["update:modelValue", "tex", "ready", "sanitizeContent", "insertImage", "useTemplate"],
         setup(props, {attrs, emit}){
             const tiny = ref(null);
-            const {modelValue} = toRefs(props);
+            const {modelValue, templates} = toRefs(props);
             const modelValueInit = modelValue.value;
             let editor;
             const w = watch(tiny, async function(val){
 
                 var global = tinymce.util.Tools.resolve('tinymce.PluginManager');
                 global.add('insertImage', editor => {
-                    //  editor.ui.registry.addMenuItem('quaa', {
-                    //     icon: 'image',
-                    //     text: 'Insert image...',
-                    //     onAction(){
-                    //         console.log("yo");
-                    //     }
-                    // });
                     editor.ui.registry.addButton('insertImage', {
                         icon: 'image',
                         tooltip: 'Insert image',
@@ -74,7 +74,7 @@
                     plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink', 'insertImage', // 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
-                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen insertImage',
+                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen insertImage' + (templates.value ? ' template' : ''),
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
@@ -87,9 +87,9 @@
                     setup(editor){
 
                         editor.ui.registry.addButton('tex', {
-                          text: 'TeX',
-                          tooltip: 'insert TeX formatted math expression',
-                          onAction: (_) => {
+                            text: 'TeX',
+                            tooltip: 'insert TeX formatted math expression',
+                            onAction: (_) => {
                                 function isTex(node){
                                     return node.tagName == "IMG" && node.classList.contains('TeXFormula');
                                 }
@@ -109,6 +109,15 @@
                                     }
                                 }
                                 emit("tex", tex);
+                            }
+                        });
+
+                        editor.ui.registry.addButton('template', {
+                            // text: 'Record template',
+                            icon: "template",
+                            tooltip: 'Use record template',
+                            onAction: (_) => {
+                                emit("useTemplate");
                             }
                         });
 
@@ -177,19 +186,6 @@
                                 ];
                                 callback(items);
                             }
-                            // onAction: function(e) {
-                            //     tinyMCE.execCommand(this.value());
-                            // },
-                            // values: [
-                            //     // {icon: 'alignleft', value: 'JustifyLeft'},
-                            //     // {icon: 'alignright', value: 'JustifyRight'},
-                            //     // {icon: 'aligncenter', value: 'JustifyCenter'},
-                            //     // {icon: 'alignjustify', value: 'JustifyFull'},
-                            // ],
-                            // onPostRender: function() {
-                            //     // Select the firts item by default
-                            //     // this.value('JustifyLeft');
-                            // }
                         });
 
 

@@ -80,9 +80,10 @@
                 @dblclick="handleDblClick"
                 @sanitize-content="sanitizeContent"
                 @insert-image="insertImageDialog"
+                @use-template="templateDialog=true"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
-                :name="fields.text.name" @ready="editorReady"
+                :name="fields.text.name" @ready="editorReady" :templates="!template"
                 style="min-height: 350px"
                 ></tiny-mce>
             <div>
@@ -262,6 +263,12 @@
                 </template>
             </tex-edit>
         </q-dialog>
+
+        <!-- <record-templates-dialog v-model="templateDialog" use-button
+        @use-template="insertTemplate" /> -->
+
+        <component :is="RecordTemplatesDialog" v-model="templateDialog" use-button
+            @use-template="insertTemplate" />
     </form>
 </template>
 
@@ -327,7 +334,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch} from "vue";
+    import {ref, toRefs, watch, defineAsyncComponent} from "vue";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -339,15 +346,11 @@
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
-    import EmojiPicker from "./EmojiPicker";
+    // import EmojiPicker from "./EmojiPicker";
     import TinyMce from "./TinyMce";
+    // import RecordTemplatesDialog  from "./RecordTemplatesDialog";
+    // console.log(RecordTemplatesDialog);
     
-    // import ImageEditor from 'tui-image-editor';
-    // import 'tui-image-editor/dist/tui-image-editor.min.css';
-    // import 'tui-color-picker/dist/tui-color-picker.min.css';
-    // const blackTheme = require('./js/theme/black-theme.js');
-    // console.log(blackTheme);
-
     export default {
         props: {
             form: Object,
@@ -359,10 +362,13 @@
             template: {
                 type: Boolean,
                 default: false,
-            }
+            },
         },
         emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
-        components: {RecordFile, DialogHeader, ExcelView, TexEdit, EmojiPicker, TagWidget, TinyMce, ModelAutocomplete},
+        components: {
+            RecordFile, DialogHeader, ExcelView, TexEdit, // EmojiPicker,
+            TagWidget, TinyMce, ModelAutocomplete // , RecordTemplatesDialog
+        },
         inheritAttrs: false,
         setup(props, {emit}){
             const {
@@ -409,13 +415,15 @@
                 miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
             }
 
+            const RecordTemplatesDialog = defineAsyncComponent(()=>import("./RecordTemplatesDialog"))
+
             return {
                 ...rf,
                 // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize, // svgEditor,
                 excelTypes,
-                nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading
+                nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog
             }
             
         },

@@ -24,7 +24,7 @@ export default function(
     const initObj = computed(function(){
         return lconcept.value || revision.value?.latest || {};
     });
-    for(const a of ["label", "text", "tags"]){
+    for(const a of ["label", "text", "tags", "public", "user_groups"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
                 data.value[a] = o.value[a];
@@ -54,6 +54,13 @@ export default function(
     }
 
     async function uploadFiles(files){
+        if(template.value){
+            Notify.create({
+                message: "Uploading files to templates is not possible",
+                type: "info",
+            });
+            return [];
+        }
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", csrf);
         for(const f of files){
@@ -107,11 +114,24 @@ export default function(
         if(concept){
             let change = false;
             for(const [k, v] of fd){
-                if(
-                    removeLbs(initObj.value[k] || '') != removeLbs(v)){
+                let dataVal = data.value[k];
+                const field = frm.value.fields[k];
+                if(field && field.widget == "ModelAutocomplete" && field.multiple){
+                    const init = new ESet(initObj.value[k] || []);
+                    if(dataVal.length && dataVal[0].constructor === Object){
+                        dataVal = dataVal.map(v=>v.value)
+                    }
+                    const cval = new ESet(dataVal);
+                    if(!init.equals(cval)){
+                        change = true;
+                    }
+                }
+                else if(
+                    removeLbs(initObj.value[k] || '') != removeLbs(dataVal)){
                     if(k == "file"){
                         continue;
                     }
+                    // console.log(k, removeLbs(initObj.value[k] || ''), removeLbs(dataVal))
                     change = true;
                 }
             }
@@ -512,7 +532,31 @@ export default function(
             if(cd.files.length == 1 && phtml){
                 // let it through, probably copy & paste from Excel
                 // ... or not, cause Firefox includes style wit root definitions :facepalm:
-                insertSanitizedHTML(phtml);
+                const files = {
+                    files: [...cd.files],
+                }
+                Dialog.create({
+                    title: "Paste options",
+                    message: "How do you want to paste this data as?",
+                    options: {
+                        type: 'radio',
+                        model: null,
+                        isValid: val => val !== null,
+                        items: [
+                            {label: "HTML", value: "html"},
+                            {label: "Image", value: "image"},
+                        ]
+                    },
+                    cancel: true,
+                    persistent: true,
+                }).onOk(data=>{
+                    if(data == "html"){
+                        insertSanitizedHTML(phtml);
+                    }
+                    else{
+                        handleFilesInput(files);            
+                    }
+                });
                 return;
             }
             handleFilesInput(cd);
@@ -530,12 +574,36 @@ export default function(
         insertSanitizedHTML(content, true);
     }
 
+    const templateDialog = ref(false);
+    // function useTemplateDialog(){
+
+    // }
+
+    const fields = fieldsCfg();
+
+    function insertTemplate(template){
+        if(fields.text.modelValue){
+            Dialog.create({
+                title: "Template confirmation",
+                message: "Using template will erase current content. Do you want to continue?",
+                cancel: true,
+            }).onOk(function(){
+                editor.value.runCmd("mceSetContent", template);
+                templateDialog.value = false;    
+            });
+        }
+        else{
+            editor.value.runCmd("mceSetContent", template);
+            templateDialog.value = false;
+        }
+    }
+
     return {
-        fields: fieldsCfg(), camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
+        fields, camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
-        sanitizeContent,
+        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate
     }
 }
