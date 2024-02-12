@@ -337,7 +337,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             from sxassay.api.serializers import ExperimentSerializerBase
             return ExperimentSerializerBase(
                 self._experiments[obj.pk], many=True,
-                include=("roles", "attachments", "stage", "parameters", "type", "detail_url")
+                include=("roles", "attachments", "stage", "parameters", "type", "detail_url", "status")
             ).data
         else:
             return []
