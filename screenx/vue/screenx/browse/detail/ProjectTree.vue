@@ -215,7 +215,8 @@
                     await urls("experiments:get-mae", [id]),
                 );
                 const nodes = [];
-                for(const e of res.data.experiments){
+                for(const h of res.data.hierarchy_child_set){
+                    const e = h.child;
                     const node = {
                         ...e,
                         label: `${e.pk}: ${e.name}`,
