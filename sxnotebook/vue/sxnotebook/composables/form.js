@@ -530,8 +530,6 @@ export default function(
             evt.stopImmediatePropagation();
             const phtml = cd.getData("text/html")
             if(cd.files.length == 1 && phtml){
-                // let it through, probably copy & paste from Excel
-                // ... or not, cause Firefox includes style wit root definitions :facepalm:
                 const files = {
                     files: [...cd.files],
                 }
@@ -582,20 +580,22 @@ export default function(
     const fields = fieldsCfg();
 
     function insertTemplate(template){
-        if(fields.text.modelValue){
-            Dialog.create({
-                title: "Template confirmation",
-                message: "Using template will erase current content. Do you want to continue?",
-                cancel: true,
-            }).onOk(function(){
-                editor.value.runCmd("mceSetContent", template);
-                templateDialog.value = false;    
-            });
-        }
-        else{
-            editor.value.runCmd("mceSetContent", template);
-            templateDialog.value = false;
-        }
+        editor.value.runCmd("mceInsertContent", template);
+        templateDialog.value = false;
+        // if(fields.text.modelValue){
+        //     Dialog.create({
+        //         title: "Template confirmation",
+        //         message: "Using template will erase current content. Do you want to continue?",
+        //         cancel: true,
+        //     }).onOk(function(){
+        //         editor.value.runCmd("mceSetContent", template);
+        //         templateDialog.value = false;    
+        //     });
+        // }
+        // else{
+        //     editor.value.runCmd("mceSetContent", template);
+        //     templateDialog.value = false;
+        // }
     }
 
     return {
