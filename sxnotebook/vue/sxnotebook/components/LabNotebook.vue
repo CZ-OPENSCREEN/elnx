@@ -336,7 +336,7 @@
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
-                            class="q-pa-md" :concept="concept" @concept="handleConcept" :defaults="recDefaults"
+                            class="q-pa-md" :concept="concept" @update:concept="updateConcept" :defaults="recDefaults"
                             :form="form" :project="lproject" :collection="collection"
 
                         ></record-form>
@@ -626,7 +626,7 @@
             }
 
             const {
-                checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+                checkConcept, recSign, updateConcept, getRecords, search, importChanged,
                 importRef, recordRefs, getRecIds, collection, moveRecords,
                 records, /*jumpToRec,*/ addRecord, concept, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
@@ -714,7 +714,7 @@
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
-                checkConcept, concept, recSign, lhasConcept, handleConcept, setCollection,
+                checkConcept, concept, recSign, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,

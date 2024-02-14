@@ -75,6 +75,27 @@ export default function(
     })
     const addRecord = ref(false);
     const concept = ref(null);
+    function updateConcept(value, revision, coll=null /*proj=null*/){
+        if(coll){
+            collections.value.updateCollectionTree(coll);
+        }
+        // if(proj){
+        //     collections.value.updateProjectSummary(proj);
+        // }
+        if(revision){
+            revision.has_concept = concept ? true : false;
+        }
+        concept.value = value
+        // else{
+        //     // const collection = collections.values.collection;
+        //     if(collection.value){
+        //         collection.value.has_concept[0] = added;
+        //     }
+        //     else{
+        //         hasConcept.value = added;
+        //     }
+        // }
+    }
     function recPage(id){
         // on which page the record if `id` is
         const idx = recIds.value.indexOf(id);
@@ -192,28 +213,6 @@ export default function(
             _recSign(rec);
         }
     }
-
-    function handleConcept(added, revision, coll=null, proj=null){
-        if(coll){
-            collections.value.updateCollectionTree(coll);
-        }
-        if(proj){
-            collections.value.updateProjectSummary(proj);
-        }
-        if(revision){
-            revision.has_concept = added;
-        }
-        // else{
-        //     // const collection = collections.values.collection;
-        //     if(collection.value){
-        //         collection.value.has_concept[0] = added;
-        //     }
-        //     else{
-        //         hasConcept.value = added;
-        //     }
-        // }
-    }
-
 
     const grParams = computed(function(){
         const args = {project: project.value.id};
@@ -613,7 +612,7 @@ export default function(
     })
 
     return {
-        checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+        checkConcept, recSign, updateConcept, getRecords, search, importChanged,
         importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
         records, addRecord, concept, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,

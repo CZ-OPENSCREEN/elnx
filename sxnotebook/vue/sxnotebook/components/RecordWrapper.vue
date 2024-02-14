@@ -296,7 +296,6 @@
 
             const versions = ref([]);
             const oldVersions = ref({});
-            // const oldVersions = refnew Map();
             const oldVersionId = ref(null);
             const latestLink = ref("");
             const showDiff = ref(false);
@@ -350,7 +349,7 @@
                             params: {
                                 diff: diffMode
                             },
-                            timeout: diffMode ? 5000: 0,
+                            timeout: diffMode ? 10000 : 0,
                         }
                     )).data.object;
                 }
@@ -424,7 +423,7 @@
                 );
                 const loc = window.location;
                 const href = `${loc.protocol}//${loc.host}${url}`;
-                copyToClipboard({"text/plain": href, "text/html": `<a href='${href}'>${rec.value.latest.label}</a>`});
+                copyToClipboard(href, {"text/html": `<a href='${href}'>${rec.value.latest.label}</a>`});
                 Notify.create({
                     message: "Record link copied to clipboard",
                     type: "positive",
@@ -433,6 +432,7 @@
 
             function hideOldVersions(){
                 oldVersionId.value = null;
+                oldVersions.value = {};
                 window.removeEventListener("keydown", keybordSlideControl);
             }
 

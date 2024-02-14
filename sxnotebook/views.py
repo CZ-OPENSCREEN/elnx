@@ -493,7 +493,8 @@ class NotebookView(ScreenxView):
         diff = req.GET.get("diff")
         prev_rv = None
         dmp = None
-        if rv.text.startswith("@@"):  # is diff, we gotta recreate the record
+        # is diff, we gotta recreate the record
+        if rv.text.startswith("@@") or (rv.text == "" and not rv.latest):
             try:
                 rvs = models.RecordVersion.objects.filter(
                     record_id=rv.record_id, created__gt=rv.created, concept=False
@@ -525,7 +526,7 @@ class NotebookView(ScreenxView):
             ).order_by("-created")
             if prev_rv.count():
                 prev_rv = prev_rv[0]
-                if prev_rv.text.startswith("@@"):
+                if prev_rv.text.startswith("@@") or prev_rv.text == "":
                     if not dmp:
                         dmp = diff_match_patch()
                     prev_text, _ = dmp.patch_apply(dmp.patch_fromText(prev_rv.text), rv.text)
