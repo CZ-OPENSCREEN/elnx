@@ -330,7 +330,7 @@ export default {
         },
         ldStartWidth: {
             type: Number,
-            default: 400,
+            default: 350,
         },
         embedded: {
             type: Boolean,
