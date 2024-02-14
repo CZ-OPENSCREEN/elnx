@@ -127,6 +127,10 @@
                                     color="sx-dark-green" class="fw-600" v-if="contributor"
                                 >  
                                     <q-list class="fw-600 fs-08">
+                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
+                                            Add collection
+                                        </q-item>
                                         
                                         <template v-if="collection">
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
@@ -143,11 +147,24 @@
                                             </q-item>
 
                                         </template>
-
-                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
-                                            Add collection
+                                        
+                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                            v-if="collection"
+                                            @click="collections.collSort=collection;collections.collSortItems=[...collection.children];" v-close-popup :disable="!collection.children || collection.children.length < 2">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-item-section>Sort sub-collections</q-item-section>
                                         </q-item>
+
+                                        <!-- <q-item
+                                            clickable @click="collections.collSort=rootCollection;collSortItems=[...nodes];" v-close-popup
+                                        > -->
+                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                            v-else
+                                            @click="collections.collSort=rootCollection;collections.collSortItems=[...collections.nodes];" v-close-popup :disable="!collections.nodes || collections.nodes.length < 2">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-item-section>Sort collections</q-item-section>
+                                        </q-item>
+
 
                                         <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
@@ -181,15 +198,17 @@
                                                 <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                             </q-item> -->
 
-                                            <q-item>
+                                            <q-item class="bg-sx-light-gray">
                                                 <q-item-section>
-                                                    <q-item-label overline>Record sorting</q-item-label>
+                                                    <q-item-label class="text-sx-black" overline>Records order</q-item-label>
                                                     <q-item-label>
                                                         <q-btn-toggle
                                                             v-model="sortBy"
-                                                            toggle-color="accent"
-                                                            color="sx-dark-blue"
-                                                            dense flat
+                                                            toggle-color="sx-dark-green"
+                                                            color="sx-light-black"
+                                                            size="0.7rem"
+                                                            padding="0.25rem 0.5rem"
+                                                            dense
                                                             :options="[
                                                                 {   
                                                                     label: 'Default',
@@ -205,9 +224,9 @@
                                                                 },
                                                             ]"
                                                         />
-                                                        <q-btn flat dense @click="revSort">
+                                                        <q-btn dense flat @click="revSort" color="primary" size="1.2rem">
                                                             <i
-                                                                class="text-sx-dark-blue fs-12 far q-mr-sm"
+                                                                class="text-sx-black far q-px-xs"
                                                                 :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"
                                                             />
                                                             <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>

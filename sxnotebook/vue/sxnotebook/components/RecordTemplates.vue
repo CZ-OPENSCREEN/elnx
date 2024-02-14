@@ -1,30 +1,37 @@
 <template>
     <div>
-        <q-btn label="New template" color="accent" icon="fa fa-plus-circle" @click="checkConcept()">
+        <q-btn label="New template" color="sx-dark-green" icon="fa fa-plus-circle" class="fs-08" @click="checkConcept()">
             <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
         </q-btn>
-        <q-list v-if="templates.length" dense>
-            <q-item v-for="t in templates">
-                <q-item-section class="flex">
-                    <q-item-label>
+        <q-list v-if="templates.length" separator dense style="border-top: dashed #d2d2d2 1px;" class="q-mt-sm q-pt-sm">
+            <q-item v-for="t in templates" class="bg-sx-light-gray" style="padding: 0.5rem 0.75rem">
+                <q-item-section class="flex grid-gap-025">
+                    <q-item-label class="fw-600 fs-08">
                         {{t.latest.label}}
                     </q-item-label>
-                    <q-item-label caption>
-                        <q-chip size="xs" text-color="white" :color="t.color" :icon="`fa fa-${t.icon}`">{{t.type}}</q-chip>
-                    </q-item-label>
+                    <q-chip size="xs" text-color="white" class="q-ma-none" :color="t.color" :icon="`fa fa-${t.icon}`" style="width: fit-content;">{{t.type}}</q-chip>
                 </q-item-section>
                 <q-item-section side >
-                    <div class="flex">
-                        <q-btn dense flat icon="fa fa-copy" @click="copy(t)" />
-                        <q-btn dense flat icon="fa fa-edit" @click="checkConcept(t)" v-if="t.user==user.pk">
-                            <q-badge floating rounded color="red" v-if="t.has_concept"></q-badge>
+                    <div class="flex grid-gap-025">
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-copy" @click="copy(t)" color="primary">
+                            <q-tooltip>Clone template</q-tooltip>
                         </q-btn>
-                        <q-btn dense flat icon="fa fa-eye" @click="recView=t" />
-                        <q-btn dense flat icon="fa fa-trash" @click="deleteTemplate(t)" v-if="t.user==user.pk" />
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-edit" color="warning" @click="checkConcept(t)" v-if="t.user==user.pk">
+                            <q-badge floating rounded color="red" v-if="t.has_concept"></q-badge>
+                            <q-tooltip>Edit template</q-tooltip>
+                        </q-btn>
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-eye" color="sx-blue" @click="recView=t">
+                            <q-tooltip>Show template</q-tooltip>
+                        </q-btn>
+                        <q-btn dense padding="0.25rem 0.5rem" size="sm" icon="far fa-trash-alt" color="sx-red" @click="deleteTemplate(t)" v-if="t.user==user.pk">
+                            <q-tooltip>Delete template</q-tooltip>
+                        </q-btn>
                         <q-btn
-                            v-if="useButton" dense flat icon="fa fa-check"
+                            v-if="useButton" dense padding="0.25rem 0.5rem" size="sm" color="sx-dark-green" icon="fa fa-check" class="q-ml-sm"
                             @click="$emit('useTemplate', t.latest.text)"
-                        />
+                        >
+                            <q-tooltip>Use template</q-tooltip>
+                        </q-btn>
                     </div>
                 </q-item-section>
             </q-item>
