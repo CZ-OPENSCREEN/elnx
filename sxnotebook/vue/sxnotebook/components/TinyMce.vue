@@ -113,8 +113,8 @@
                         });
 
                         editor.ui.registry.addButton('template', {
-                            // text: 'Record template',
-                            icon: "template",
+                            text: 'Templates',
+                            icon: "copy",
                             tooltip: 'Use record template',
                             onAction: (_) => {
                                 emit("useTemplate");

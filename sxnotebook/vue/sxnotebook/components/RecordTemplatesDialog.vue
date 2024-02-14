@@ -1,6 +1,6 @@
 <template>
     <q-dialog>
-        <q-card style="min-width: 600px;">
+        <q-card style="width: clamp(350px, 600px, 90dvw)">
             <dialog-header>Record templates</dialog-header>
             <q-card-section>
                 <record-templates v-bind="$attrs"></record-templates>

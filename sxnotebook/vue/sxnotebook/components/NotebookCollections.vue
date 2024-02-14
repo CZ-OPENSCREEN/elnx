@@ -199,32 +199,40 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog :model-value="collSortItems!==null" persistent @hide="collSort=null;collSortItems=null;" id="coll-sort-dialog" position="left">
+        <q-dialog :model-value="collSortItems!==null" persistent @hide="collSort=null;collSortItems=null;" id="coll-sort-dialog" position="left"
+            style="width: clamp(350px, 400px, 100dvw)">
             <q-card>
                 <dialog-header>Sort collections</dialog-header>
-                <q-card-section style="min-width: 400px;">
+                <q-card-section style="padding: 0.25rem">
                     <v-draggable v-model="collSortItems" item-key="id" :component-data="{dense: true}" tag="QList">
                         <template #item="{element, index}">
-                            <q-item style="cursor: grab;">
+                            <q-item style="cursor: grab; padding: 0.1rem">
                                 <q-item-section>
-                                    <div class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 node">
-                                        <div class="flex">
-                                            <q-btn :disable="index == 0" dense flat icon="fa fa-arrow-alt-to-top" @click="move(element, 'top')" />
-                                            <q-btn :disable="index == 0" dense flat icon="fa fa-arrow-alt-up" @click="move(element, 'up')" />
-                                            <q-btn :disable="index == collSortItems.length - 1" dense flat icon="fa fa-arrow-alt-down" @click="move(element, 'down')" />
-                                            <q-btn :disable="index == collSortItems.length - 1" dense flat icon="fa fa-arrow-alt-to-bottom" @click="move(element, 'bottom')" />
+                                    <div class="flex justify-between items-center full-width no-wrap grid-gap-05 node">
+                                        <div class="flex no-wrap grid-gap-025">
+                                            <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-to-top" @click="move(element, 'top')">
+                                                <q-tooltip>Move to top</q-tooltip>
+                                            </q-btn>
+
+                                            <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-up" @click="move(element, 'up')">
+                                                <q-tooltip>Move up</q-tooltip>
+                                            </q-btn>
+                                            <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-down" @click="move(element, 'down')">
+                                                <q-tooltip>Move down</q-tooltip>
+                                            </q-btn>
+                                            <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-to-bottom" @click="move(element, 'bottom')">
+                                                <q-tooltip>Move to bottom</q-tooltip>
+                                            </q-btn>
                                         </div>
-                                        <div>
-                                            <div class="fw-600">
-                                                {{element.name}}
-                                                <i v-if="element.summary" class="fs-06 fw-400 q-ml-xs edited">
-                                                    <q-tooltip>Last edit: {{new Date(element.summary.edited).toLocaleString()}}</q-tooltip>
-                                                    <i class="far fa-edit"></i>
-                                                    {{ new Date(element.summary.edited).toDateString() }}
-                                                </i>
-                                            </div>
+                                        <div class="fw-500 text-left full-width fs-08 q-px-md">
+                                            {{element.name}}
+                                            <!-- <i v-if="element.summary" class="fs-06 fw-400 q-ml-xs edited">
+                                                <q-tooltip>Last edit: {{new Date(element.summary.edited).toLocaleString()}}</q-tooltip>
+                                                <i class="far fa-edit"></i>
+                                                {{ new Date(element.summary.edited).toDateString() }}
+                                            </i> -->
                                         </div>
-                                        <collection-count :node="element"></collection-count>
+                                        <!-- <collection-count class="fs-07" :node="element"></collection-count> -->
                                     </div>
                                 </q-item-section>
                             </q-item>
@@ -233,14 +241,14 @@
                     <!-- <q-list>
                     </q-list> -->
                 </q-card-section>
-                <q-card-actions align="right">
-                    <q-btn v-close-popup label="Cancel" color="secondary"></q-btn>
-                    <q-btn label="Confirm" color="accent" @click="confirmSort"></q-btn>
+                <q-card-actions align="right" style="border-top: dashed #d2d2d2 1px" class="q-mx-sm">
+                    <q-btn v-close-popup label="Cancel" color="sx-dark-gray" icon="far fa-times" class="fs-08"></q-btn>
+                    <q-btn label="Confirm" icon="far fa-check" color="sx-dark-green" @click="confirmSort" class="fs-08"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>
 
-        <q-dialog :model-value="sortCol!==null" full-width full-height @hide="sortCol=null">
+        <q-dialog :model-value="sortCol!==null" @hide="sortCol=null">
             <rec-sort @sort="handleSort" :project="project" :collection="sortCol"></rec-sort>
         </q-dialog>
     </div>

@@ -78,17 +78,17 @@
                         </q-badge>
                         <q-tooltip>Show history</q-tooltip>
                         <q-menu @show="getVersions">
-                            <q-list>
+                            <q-list separator style="min-width: 200px">
                                 <q-item>
-                                    <q-item-section>Previous record versions</q-item-section>
+                                    <q-item-section class="fs-08 fw-600">Previous record versions</q-item-section>
                                 </q-item>
-                                <q-item v-for="(v, index) in versions" clickable @click="oldVersionId=v.id">
-                                    <q-item-section>#{{index + 1}}</q-item-section>
+                                <q-item v-for="(v, index) in versions" clickable @click="oldVersionId=v.id" class="flex grid-gap-1">
+                                    <q-item-section><span class="sx-badge" style="width: fit-content;">{{index + 1}}</span></q-item-section>
                                     <q-item-section side>
-                                        <q-item-label>
+                                        <q-item-label class="fs-07">
                                             {{new Date(v.created).toLocaleString()}}
                                         </q-item-label>
-                                        <q-item-label caption>
+                                        <q-item-label caption class="fw-600 text-sx-black">
                                             <span v-if="v.signed">
                                                 <q-icon name="fa fa-check-circle" color="info"></q-icon>
                                                 <q-tooltip>Signed by {{v.signed_by}} on {{new Date(v.signed).toLocaleString()}}</q-tooltip>
@@ -140,19 +140,34 @@
                     <template v-if="oldVersion !== null">
                         Record version from {{(new Date(oldVersion.created)).toLocaleString()}}
                     </template>
+                    
                     <template #right>
-                        <q-toggle v-model="showDiff" label="Show diff" left-label></q-toggle>
+                        <div class="flex grid-gap-025 items-center q-mr-sm">
+                            <!-- <q-toggle v-model="showDiff" label="Show diff" left-label>
+                                <q-tooltip>Show differences with the selected version of the record</q-tooltip>
+                            </q-toggle> -->
 
-                        <q-btn-toggle
-                            v-model="diffMode"
-                            toggle-color="accent"
-                            :disable="!showDiff"
-                            :options="[
-                              {label: 'Previous', value: 'prev'},
-                              {label: 'Latest', value: 'latest'},
-                            ]"
-                            class="q-mr-md"
-                        />
+                            <q-btn dense class="q-pa-none q-pl-sm" color="sx-light-black">
+                                <q-toggle size="xs" left-label label="Show diff" v-model="showDiff" color="sx-green" class="fw-600 fs-08">
+                                    <q-tooltip>Show differences with the selected version of the record</q-tooltip>
+                                </q-toggle>
+                            </q-btn>
+                            
+                            <q-btn-toggle
+                                style="height: fit-content; font-size: 0.7rem"
+                                padding="0.25rem 0.5rem"
+                                v-model="diffMode"
+                                toggle-color="sx-dark-green"
+                                unelevated
+                                dense
+                                color="secondary"
+                                :disable="!showDiff"
+                                :options="[
+                                  {label: 'Prev', value: 'prev'},
+                                  {label: 'Last', value: 'latest'},
+                                ]"
+                            />
+                        </div>
                     </template>
                 </dialog-header>
                 <q-card-section style="height: calc(100% - 50px);">
@@ -237,12 +252,12 @@
 <style>
     #rec-history ins, #rec-history ins *{
         text-decoration: none !important;
-        background-color: var(--q-positive) !important;
+        background-color: var(--sx-light-green) !important;
     }
 
     #rec-history del, #rec-history del *{
         text-decoration: none !important;
-        background-color: var(--q-negative) !important;
+        background-color: var(--sx-light-red) !important;
     }
 </style>
 

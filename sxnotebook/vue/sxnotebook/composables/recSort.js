@@ -85,12 +85,12 @@ export default function(project, collection, emit){
     }
 
     function sortColor(s){
-        return s == sortedBy.value ? "accent" : "primary";
+        return s == sortedBy.value ? "sx-dark-green" : "primary";
     }
 
     function sortIcon(s){
         const alt = s == sortedBy.value && sortOrder.value ? "" : "-alt";
-        return `fa fa-sort-numeric-down${alt}`
+        return `far fa-sort-numeric-down${alt}`
     }
 
     const sort2key = {"created": "record_created", "modified": "created"}
@@ -169,9 +169,28 @@ export default function(project, collection, emit){
         })
     }
 
+    function move(element, where){
+        const i = recSort.value.indexOf(element);
+        const e = recSort.value.splice(i, 1)[0];
+        switch(where){
+            case "top":
+                recSort.value.unshift(e);
+                break;
+            case "up":
+                recSort.value.splice(i - 1, 0, e);
+                break;
+            case "down":
+                recSort.value.splice(i + 1, 0, e);
+                break;
+            case "bottom":
+                recSort.value.push(e);
+                break;
+        }
+    }
+
     return {
         recSort, initCustomRecSort, recSortCheck, checkToggle, removeFromSort, sortColor, sortIcon,
         sortedBy, sortBy, sortHistory, sortHistoryIdx, historyBack, historyForth, dragSort, confirm,
-        del
+        del, move
     }
 }

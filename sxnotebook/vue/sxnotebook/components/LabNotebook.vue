@@ -127,6 +127,10 @@
                                     color="sx-dark-green" class="fw-600" v-if="contributor"
                                 >  
                                     <q-list class="fw-600 fs-08">
+                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
+                                            Add collection
+                                        </q-item>
                                         
                                         <template v-if="collection">
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
@@ -143,11 +147,24 @@
                                             </q-item>
 
                                         </template>
-
-                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
-                                            Add collection
+                                        
+                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                            v-if="collection"
+                                            @click="collections.collSort=collection;collections.collSortItems=[...collection.children];" v-close-popup :disable="!collection.children || collection.children.length < 2">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-item-section>Sort sub-collections</q-item-section>
                                         </q-item>
+
+                                        <!-- <q-item
+                                            clickable @click="collections.collSort=rootCollection;collSortItems=[...nodes];" v-close-popup
+                                        > -->
+                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                            v-else
+                                            @click="collections.collSort=rootCollection;collections.collSortItems=[...collections.nodes];" v-close-popup :disable="!collections.nodes || collections.nodes.length < 2">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-item-section>Sort collections</q-item-section>
+                                        </q-item>
+
 
                                         <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
