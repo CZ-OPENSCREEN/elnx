@@ -16,13 +16,12 @@ export default function(
     emit, frm, project, collection, revision,
     concept, defaults, editor, template
 ){
-    const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
     const savingConcept = ref(false);
     const saving = ref(false);
     const initObj = computed(function(){
-        return lconcept.value || revision.value?.latest || {};
+        return concept.value || revision.value?.latest || {};
     });
     for(const a of ["label", "text", "tags", "public", "user_groups"]){
         for(const o of [initObj, defaults]){
@@ -70,7 +69,6 @@ export default function(
             uploadUrl.value,
             fd
         )).data.files;
-        // recFiles.value.push(...res);
         mergeFiles(res);
         saveConceptNow();
         return res;
@@ -116,10 +114,10 @@ export default function(
             for(const [k, v] of fd){
                 let dataVal = data.value[k];
                 const field = frm.value.fields[k];
-                if(field && field.widget == "ModelAutocomplete" && field.multiple){
+                if(field && ((field.widget == "ModelAutocomplete" && field.multiple) || field.widget == "TagWidget")){
                     const init = new ESet(initObj.value[k] || []);
                     if(dataVal.length && dataVal[0].constructor === Object){
-                        dataVal = dataVal.map(v=>v.value)
+                        dataVal = dataVal.map(v=>v.value || v.name);
                     }
                     const cval = new ESet(dataVal);
                     if(!init.equals(cval)){
@@ -131,7 +129,6 @@ export default function(
                     if(k == "file"){
                         continue;
                     }
-                    // console.log(k, removeLbs(initObj.value[k] || ''), removeLbs(dataVal))
                     change = true;
                 }
             }
@@ -169,7 +166,7 @@ export default function(
         // recFiles.value.push(...(res.extra_files || []));
         mergeFiles(res.extra_files || []);
         if(concept){
-            emit("concept", true, revision.value || false, res.collection || null, res.project || null);
+            emit("update:concept", res.concept, revision.value || false, res.collection || null);
             return res;
         }
         if(res.status){
@@ -266,10 +263,6 @@ export default function(
         savingConcept.value = true;
         const se = (await saveEntry(true));
         savingConcept.value = false;
-        if(se && se.concept){
-            lconcept.value = se.concept;
-            conceptTime();
-        }
     }
 
     const saveConcept = debounce(saveConceptNow, 3000);
@@ -306,16 +299,16 @@ export default function(
             message: "Concept deleted",
             type: "positive",
         });
-        emit("concept", false, revision.value || false, res.collection || null, res.project || null);
+        emit("update:concept", null, revision.value || false, res.collection || null);
         emit('cancel');
     }
 
     const conceptSaveTime = ref("");
 
     function conceptTime(){
-        if(lconcept.value){
+        if(concept.value){
             const now = new Date();
-            const stime = new Date(lconcept.value.modified);
+            const stime = new Date(concept.value.modified);
             const rdif = now - stime;
             let val;
             if(rdif < 15 * 1000){
@@ -337,7 +330,10 @@ export default function(
             conceptSaveTime.value = "";
         }
     }
-    conceptTime();
+    
+    watch(concept, function(){
+        conceptTime();
+    }, {immediate: true});
 
     const interval = setInterval(conceptTime, 5000);
 
@@ -601,7 +597,7 @@ export default function(
     return {
         fields, camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-        cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
+        cameraCheck, deleteConcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
         sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate

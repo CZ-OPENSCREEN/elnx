@@ -142,11 +142,11 @@
             </q-btn>
 
 
-            <q-btn flat :icon="`${user ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1">
+            <q-btn flat :icon="`${luser ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1">
                 <q-popup-proxy>
                     <!-- v-model:model-value="loginOpened"
                     :persistent="loginPersistent" -->
-                    <q-list v-if="user" class="bg-white">
+                    <q-list v-if="luser" class="bg-white">
                         <q-item-label header class="text-no-wrap">
                             {{userName}}
                         </q-item-label>
@@ -308,7 +308,7 @@
 
 <script>
 import axios from 'axios';
-import {ref} from "vue";
+import {ref, provide, toRefs,} from "vue";
 import {QBtn, QBtnDropdown} from "quasar";
 
 import {hoverDropdown} from "@screenx/core/composables/dropdown";
@@ -335,13 +335,16 @@ export default {
         embedded: {
             type: Boolean,
             default: false,
-        }
+        },
+        navigation: Array,
+        user: Object,
     },
     components: {
         LoginForm, QBtn, QBtnDropdown
     },
-    setup(){
+    setup(props){
         const profileUrl = ref("");
+        const {navigation, user} = toRefs(props);
         urls("profile").then(url=>{
             profileUrl.value = url;
         })
@@ -357,36 +360,72 @@ export default {
             )).data.expiration;
         }
         logoutNotify(getExpiration);
-        
 
-        return {profileUrl};
-    },
-    data(){
-        let nav = "home";
-        const navs = this.processNav(window.NAVIGATION);
-        for(const n of navs){
+        const nav = ref("home");
+
+        function processNav(nav){
+            for(const n of nav){
+                if(n.icon.includes("assets")){
+                    n.icon_path = require(`${n.icon}`);
+                    n.icon = `img:${n.icon_path}`;
+                }
+                n.style = "";
+                if(n.icon.startsWith("fad")){
+                    n.style = "--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1;";
+                }
+                if(n.children && n.children.length){
+                    n.menu = false;
+                    n.events = hoverDropdown(null, (val)=>{
+                        for(const nav of navs.value){
+                            if(nav.name == n.name){
+                                nav.menu = val;
+                            }
+                        }
+                    }, 100);
+                    processNav(n.children);
+                }
+                else{
+                    n.events = {};
+                }
+            }
+            return nav;
+        }
+
+        const navs = ref(processNav(navigation.value || window.NAVIGATION));
+        for(const n of navs.value){
             if(n.active){
-                nav = n.name;
+                nav.value = n.name;
                 break
             }
             if(n.children !== undefined && n.children.length > 0){
                 for(const c of n.children){
                     if(c.active){
-                        nav = n.name;
+                        nav.value = n.name;
                         break
                     }
                 }
             }
         }
+
+        const luser = ref(user.value || window.USER);
+
+        provide("user", luser);
+        
+
+        return {profileUrl, nav, navs, luser};
+    },
+    data(){
+        // let nav = "home";
+        
         const loginOpened = window.location.search.startsWith("?next=") || (window.USER == null && window.location.pathname == "/");
         
         return {
             ldOpen: Boolean(this.$slots.left && this.$q.screen.gt.sm),
             ldWidth: this.ldStartWidth,
-            nav,
-            navs,
+            // nav,
+            // navs,
             loginOpened,
-            user: window.USER,
+            // user,
             instanceLabel: window.INSTANCE_LABEL,
             // urls,
             /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
@@ -403,33 +442,6 @@ export default {
             let nv = evt.position.left;
             nv = Math.max(Math.min(nv, 600), 200)
             this.ldWidth = nv;
-        },
-        processNav(nav){
-            for(const n of nav){
-                if(n.icon.includes("assets")){
-                    n.icon_path = require(`${n.icon}`);
-                    n.icon = `img:${n.icon_path}`;
-                }
-                n.style = "";
-                if(n.icon.startsWith("fad")){
-                    n.style = "--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1;";
-                }
-                if(n.children && n.children.length){
-                    n.menu = false;
-                    n.events = hoverDropdown(null, (val)=>{
-                        for(const nav of this.navs){
-                            if(nav.name == n.name){
-                                nav.menu = val;
-                            }
-                        }
-                    }, 100);
-                    this.processNav(n.children);
-                }
-                else{
-                    n.events = {};
-                }
-            }
-            return nav;
         },
         closeMenu(n){
             for(const nav of this.navs){

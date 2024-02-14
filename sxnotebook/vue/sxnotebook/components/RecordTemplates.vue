@@ -1,6 +1,8 @@
 <template>
     <div>
-        <q-btn label="New template" color="accent" icon="fa fa-plus-circle" @click="checkConcept()"></q-btn>
+        <q-btn label="New template" color="accent" icon="fa fa-plus-circle" @click="checkConcept()">
+            <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
+        </q-btn>
         <q-list v-if="templates.length" dense>
             <q-item v-for="t in templates">
                 <q-item-section class="flex">
@@ -14,7 +16,9 @@
                 <q-item-section side >
                     <div class="flex">
                         <q-btn dense flat icon="fa fa-copy" @click="copy(t)" />
-                        <q-btn dense flat icon="fa fa-edit" @click="checkConcept(t)" v-if="t.user==user.pk" />
+                        <q-btn dense flat icon="fa fa-edit" @click="checkConcept(t)" v-if="t.user==user.pk">
+                            <q-badge floating rounded color="red" v-if="t.has_concept"></q-badge>
+                        </q-btn>
                         <q-btn dense flat icon="fa fa-eye" @click="recView=t" />
                         <q-btn dense flat icon="fa fa-trash" @click="deleteTemplate(t)" v-if="t.user==user.pk" />
                         <q-btn
@@ -34,11 +38,12 @@
             </q-card-section>
         </q-card>
     </q-dialog>
-    <q-dialog :model-value="dialog && form !== null" @hide="dialog=false" full-height full-width>
+    <q-dialog persistent :model-value="dialog && form !== null" @hide="dialog=false" full-height full-width>
         <q-card class="bg-sx-light-gray">
+                <!-- :is="RecordForm" -->
             <record-form
-                :form="form" template :revision="revision" :defaults="defaults" :concept="concept"
-                @cancel="closeForm(false)" @added="closeForm(true)" @revised="closeForm(true)"
+                :form="form" template :revision="revision" :defaults="defaults" v-model:concept="concept"
+                @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)" @update:concept="updateConcept"
             >
                 <template #title>
                     <template v-if="revision">Edit</template><template v-else>Create</template> record template
@@ -49,7 +54,7 @@
 </template>
 
 <script>
-    import {ref, watch} from "vue";
+    import {ref, watch, defineAsyncComponent} from "vue";
     import {Dialog, Cookies, Notify} from "quasar";
     import axios from "axios";
     import {urls} from "@screenx/core/utils"
@@ -70,6 +75,7 @@
         setup(props){
             const form = ref(null);
             const dialog = ref(false);
+            const newConcept = ref(false);
 
             watch(dialog, async function(val){
                 if(val && !form.value){
@@ -125,9 +131,6 @@
             const defaults = ref({});
             const concept = ref(null);
             getTemplates();
-            // getTemplates().then(function(t){
-            //     templates.value = t;
-            // });
 
             const recView = ref(null);
 
@@ -137,9 +140,27 @@
             //     // dialog.value = true;
             // }
 
-            function copy(rec){
+            async function _copy(rec){
+                await checkConcept(rec, false);
+                revision.value = null;
                 defaults.value = rec.latest;
                 dialog.value = true;
+            }
+
+            async function copy(rec){
+                await checkConcept(null, false)
+                if(concept.value){
+                    Dialog.create({
+                        title: "Confirm concept overwrite",
+                        message: "You already have new template concept. Do you want to overwrite it with template copy?",
+                        cancel: true,
+                    }).onOk(()=>{
+                        _copy(rec);
+                    });
+                }
+                else{
+                    _copy(rec);
+                }
             }
 
             function closeForm(refresh=true){
@@ -151,22 +172,27 @@
                 }
             }
 
-            async function checkConcept(rec=null){
+            function templateAdded(){
+                closeForm(true);
+                newConcept.value = false;
+            }
+
+            async function checkConcept(rec=null, open=true){
                 const params = {template: true};
                 if(rec){
                     params["record"] = rec.id;
                 }
-                // else{
-                //     params.project = project.value.id;
-                //     params.collection = collection.value?.id;
-                // }
                 const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
                 concept.value = res.result;
-                // addRecord.value = rec;
                 revision.value = rec;
-                dialog.value = true;
+                if(open){
+                    dialog.value = true;
+                }
                 return res.result;
             }
+            checkConcept(null, false).then(function(c){
+                newConcept.value = Boolean(c);
+            });
 
             function deleteTemplate(t){
                 Dialog.create({
@@ -189,11 +215,15 @@
                 });
             }
 
-
+            function updateConcept(val, rec){
+                if(!rec){
+                    newConcept.value = Boolean(val);
+                }
+            }
 
             return {
                 form, dialog, templates, recView, getTemplates, closeForm, revision, defaults, copy, concept, checkConcept,
-                user: window.USER, deleteTemplate
+                user: window.USER, deleteTemplate, newConcept, updateConcept, templateAdded //, RecordForm
             }
         }
     }

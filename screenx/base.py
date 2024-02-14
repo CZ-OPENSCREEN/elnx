@@ -20,6 +20,7 @@ from django.http import HttpResponseForbidden, HttpResponseBadRequest, HttpRespo
 from django.core.exceptions import PermissionDenied
 from django.urls import path
 from django.apps import apps
+from django.conf import settings
 
 from django_utils.urls import path as ppath, user_view_permission
 from taggit.managers import TaggableManager
@@ -51,14 +52,27 @@ class ScreenxView(abc.ABC, TemplateView):
     title = "ScreenX"
 
     def init_data(self):
+        from .navigation import get_navigation
         module = self.module
         if not module:
             app = apps.get_containing_app_config(self.__module__)
             module = app.name if app else "screenx"
 
+        user = self.request.user
+        user = {
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "username": user.username,
+            "pk": user.pk,
+            "superuser": user.is_superuser,
+            "user_groups": [g.pk for g in user.user_groups.all()]
+        } if user and not user.is_anonymous else None
+
         return {
             "app": self.app,
             "module": module,
+            "user": user,
+            "navigation": get_navigation(self.request, getattr(settings, 'NAVIGATION', None))
         }
 
     @never_cache

@@ -14,9 +14,7 @@
         components: {RecordTemplatesDialog},
         setup(){
             const dialog = ref(false);
-            return {
-                dialog
-            }
+            return {dialog}
 
         }
 

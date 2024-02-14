@@ -12,22 +12,23 @@
                         New record
                     </template>
                 </slot>
-                <q-badge v-if="lconcept" class="q-ml-sm" color="sx-dark-green">
+                <q-badge v-if="concept" class="q-ml-sm" color="sx-dark-green">
                     <q-icon name="fa fa-save"></q-icon>
                     <span class="q-ml-sm">{{conceptSaveTime}}</span>
-                    <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
+                    <q-tooltip>Concept saved {{new Date(concept.modified).toLocaleString()}}</q-tooltip>
                 </q-badge>
             </div>
             
             <!-- label="Use camera" -->
             <div class="flex grid-gap-05 q-py-xs">
-                <template v-if="!template">
-                    <q-btn size="sm" class="q-px-md" color="sx-dark-blue" @click="$refs.cameraInput.$el.click();"
-                        :disable="!cameraCheck || uploaderDisabled">
-                        <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
-                        <q-tooltip v-else>Take a photo</q-tooltip>
-                        <i class="fas fa-camera fs-15"></i>
-                    </q-btn>
+                <q-btn
+                    v-show="!template"
+                    size="sm" class="q-px-md" color="sx-dark-blue" @click="$refs.cameraInput.$el.click();"
+                    :disable="!cameraCheck || uploaderDisabled || template"
+                >
+                    <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
+                    <q-tooltip v-else>Take a photo</q-tooltip>
+                    <i class="fas fa-camera fs-15"></i>
 
                     <q-file v-model="camera"
                         bg-color="sx-dark-blue"
@@ -38,12 +39,13 @@
                         :accept="'image/*'"
                         :loading="cameraLoading"
                         ref="cameraInput"
-                        :disable="!cameraCheck || uploaderDisabled"
+                        style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; "
+                        :disable="!cameraCheck || uploaderDisabled || template"
                     >
                     </q-file>
-                </template>
+                </q-btn>
 
-                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()" :disable="savingConcept">
+                <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept">
                     <q-tooltip>Delete concept</q-tooltip>
                     <i class="fas fa-trash-alt fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
@@ -364,7 +366,7 @@
                 default: false,
             },
         },
-        emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
+        emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
             RecordFile, DialogHeader, ExcelView, TexEdit, // EmojiPicker,
             TagWidget, TinyMce, ModelAutocomplete // , RecordTemplatesDialog
