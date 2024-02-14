@@ -1,6 +1,6 @@
 <template>
     <screenx-template>
-        <template #page>
+        <template #page={navs}>
             <div class="sx-container d-grid grid-col-2 grid-md-col-4 q-py-lg" id="page-menu">
                 <a
                     :key="n.label"
@@ -13,7 +13,6 @@
                 {{ n.label }}</a>
             </div>
         </template>
-
     </screenx-template>
 </template>
 
@@ -44,16 +43,18 @@
 </style>
 
 <script>
+    /*import {ref} from "vue";*/
     // import ScreenxTemplate from "/src/ScreenxTemplate";
     
     export default {
         // components: {
         //     ScreenxTemplate,
         // },
-        data(){
+        
+        /*data(){
             return {
                 navs: window.NAVIGATION
             }
-        },
+        },*/
     }
 </script>

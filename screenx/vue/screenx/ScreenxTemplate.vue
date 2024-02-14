@@ -216,7 +216,7 @@
         </div>
 
         <q-page class='relative-position' :class="pageClasses" v-else>
-            <slot name="page">
+            <slot name="page" :navs="navs">
             </slot>
         </q-page>
         
@@ -368,6 +368,7 @@ export default {
                 if(n.icon.includes("assets")){
                     n.icon_path = require(`${n.icon}`);
                     n.icon = `img:${n.icon_path}`;
+                    console.log(n.icon)
                 }
                 n.style = "";
                 if(n.icon.startsWith("fad")){
