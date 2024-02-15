@@ -1,4 +1,4 @@
-import {ref} from "vue";
+import {ref, computed} from "vue";
 import {Dialog, Cookies, Notify} from "quasar";
 import axios from "axios";
 import {urls, keySort} from "@screenx/core/utils";
@@ -122,6 +122,10 @@ export default function(project, collection, emit){
         historyAdd();
     }
 
+    const collectionName = computed(function(){
+        return collection.value.is_root_node ? project.value.name : collection.value.name;
+    });
+
     async function confirm(){
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
@@ -135,7 +139,7 @@ export default function(project, collection, emit){
         }
         await axios.post(await urls("notebook:rec-sort", params), fd);
         Notify.create({
-            message: `Custom record sort set for collection <b>${collection.value.name}</b>`,
+            message: `Custom record sort set for collection <b>${collectionName.value}</b>`,
             html: true,
             type: "positive",
         });
@@ -145,7 +149,7 @@ export default function(project, collection, emit){
     function del(){
         Dialog.create({
             title: "Confirm delete custom sort",
-            message: `Are you sure you want to remove custom record sort in collection <b>${collection.value.name}</b>?`,
+            message: `Are you sure you want to remove custom record sort in collection <b>${collectionName.value}</b>?`,
             html: true,
             cancel: true,
         }).onOk(async ()=>{

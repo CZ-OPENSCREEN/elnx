@@ -51,13 +51,8 @@ class ScreenxView(abc.ABC, TemplateView):
 
     title = "ScreenX"
 
-    def init_data(self):
+    def init_provide(self):
         from .navigation import get_navigation
-        module = self.module
-        if not module:
-            app = apps.get_containing_app_config(self.__module__)
-            module = app.name if app else "screenx"
-
         user = self.request.user
         user = {
             "first_name": user.first_name,
@@ -69,10 +64,19 @@ class ScreenxView(abc.ABC, TemplateView):
         } if user and not user.is_anonymous else None
 
         return {
+            "user": user,
+            "navigation": get_navigation(self.request, getattr(settings, 'NAVIGATION', None)),
+        }
+
+    def init_data(self):
+        module = self.module
+        if not module:
+            app = apps.get_containing_app_config(self.__module__)
+            module = app.name if app else "screenx"
+        return {
             "app": self.app,
             "module": module,
-            "user": user,
-            "navigation": get_navigation(self.request, getattr(settings, 'NAVIGATION', None))
+            "provide": self.init_provide()
         }
 
     @never_cache
@@ -519,6 +523,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "parameters": {k: v for k, v in self.request.GET.items()},
             "cfg": self.browse_cfg(),
             "app": "detail",
+            "provide": self.init_provide(),
             # "detailComponent": cls.detail_component,
         }
 

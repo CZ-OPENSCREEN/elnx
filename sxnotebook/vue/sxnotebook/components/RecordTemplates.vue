@@ -61,7 +61,7 @@
 </template>
 
 <script>
-    import {ref, watch, defineAsyncComponent} from "vue";
+    import {ref, watch, defineAsyncComponent, inject} from "vue";
     import {Dialog, Cookies, Notify} from "quasar";
     import axios from "axios";
     import {urls} from "@screenx/core/utils"
@@ -230,7 +230,7 @@
 
             return {
                 form, dialog, templates, recView, getTemplates, closeForm, revision, defaults, copy, concept, checkConcept,
-                user: window.USER, deleteTemplate, newConcept, updateConcept, templateAdded //, RecordForm
+                user: inject("user"), deleteTemplate, newConcept, updateConcept, templateAdded //, RecordForm
             }
         }
     }

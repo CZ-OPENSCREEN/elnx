@@ -50,7 +50,7 @@
 </template>
 
 <script>
-    import {ref, nextTick, toRefs} from "vue";
+    import {ref, nextTick, toRefs, inject} from "vue";
     import axios from "axios";
     import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
     import BookingForm from "@screenx/sxbooking/BookingForm";
@@ -64,9 +64,10 @@
         setup(props){
             const {permissions} = toRefs(props);
             const resource = ref(null);
+            const user = inject("user");
 
             async function setMyself(fields){
-                fields.resource["onUpdate:modelValue"](window.USER.pk);
+                fields.resource["onUpdate:modelValue"](user.pk);
                 await nextTick();
                 resource.value.mapValue();
             }
@@ -75,7 +76,7 @@
                 if(booking){
                     return booking.type;
                 }
-                const val = fields.resource.modelValue?.value == window.USER.pk ? "booking" : "request";
+                const val = fields.resource.modelValue?.value == user.pk ? "booking" : "request";
                 for(const ch of fields.type.options){
                     if(ch.value == val){
                         fields.type["onUpdate:modelValue"](ch.value);
@@ -115,8 +116,8 @@
                     ...permissions.value,
                 };
                 if(booking){
-                    const iAmResource = booking.resource == window.USER.pk;
-                    const mine = booking.user == window.USER.pk;
+                    const iAmResource = booking.resource == user.pk;
+                    const mine = booking.user == user.pk;
                     ret.approve = iAmResource;
                     ret.modify_others = iAmResource;
                     if(booking.type == "booking"){
@@ -131,7 +132,7 @@
 
             function myConfirmedBooking(booking){
                 if(booking){
-                    return booking.user == window.USER.pk && booking.type == "booking" && booking.resource != window.USER.pk;
+                    return booking.user == user.pk && booking.type == "booking" && booking.resource != user.pk;
                 }
                 return false;
             }

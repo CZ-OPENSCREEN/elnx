@@ -84,6 +84,12 @@
                             </q-item-section>
                             <q-item-section>Sort collections</q-item-section>
                         </q-item>
+                        <q-item clickable @click="sortCol=rootCollection" v-close-popup>
+                            <q-item-section avatar>
+                                <q-icon name="fa fa-sort-shapes-up"></q-icon>
+                            </q-item-section>
+                            <q-item-section>Custom record sort</q-item-section>
+                        </q-item>
                     </q-list>
                 </q-menu>
             </root-collection>

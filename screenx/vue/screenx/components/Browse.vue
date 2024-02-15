@@ -1,6 +1,6 @@
 <template>
     <!-- <component :is="BaseTemplate"> -->
-    <screenx-template v-bind="$attrs">
+    <screenx-template>
         <template #page>
             <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">

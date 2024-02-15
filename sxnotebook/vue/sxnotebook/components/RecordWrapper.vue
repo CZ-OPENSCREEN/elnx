@@ -262,7 +262,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, computed} from "vue";
+    import {ref, toRefs, watch, computed, inject} from "vue";
     import { Notify, Dialog } from 'quasar'
     import axios from "axios";
 
@@ -436,8 +436,9 @@
                 window.removeEventListener("keydown", keybordSlideControl);
             }
 
+            const user = inject("user");
             const author = computed(function(){
-                return rec.value.user == window.USER.pk;
+                return rec.value.user == user.pk;
             });
 
             function delRec(){

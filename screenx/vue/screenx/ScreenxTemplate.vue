@@ -142,11 +142,11 @@
             </q-btn>
 
 
-            <q-btn flat :icon="`${luser ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1">
+            <q-btn flat :icon="`${user ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1">
                 <q-popup-proxy>
                     <!-- v-model:model-value="loginOpened"
                     :persistent="loginPersistent" -->
-                    <q-list v-if="luser" class="bg-white">
+                    <q-list v-if="user" class="bg-white">
                         <q-item-label header class="text-no-wrap">
                             {{userName}}
                         </q-item-label>
@@ -308,7 +308,7 @@
 
 <script>
 import axios from 'axios';
-import {ref, provide, toRefs,} from "vue";
+import {ref, inject, computed} from "vue";
 import {QBtn, QBtnDropdown} from "quasar";
 
 import {hoverDropdown} from "@screenx/core/composables/dropdown";
@@ -336,15 +336,15 @@ export default {
             type: Boolean,
             default: false,
         },
-        navigation: Array,
-        user: Object,
+        // navigation: Array,
+        // user: Object,
     },
     components: {
         LoginForm, QBtn, QBtnDropdown
     },
-    setup(props){
+    setup(){
         const profileUrl = ref("");
-        const {navigation, user} = toRefs(props);
+        // const {navigation, user} = toRefs(props);
         urls("profile").then(url=>{
             profileUrl.value = url;
         })
@@ -368,7 +368,6 @@ export default {
                 if(n.icon.includes("assets")){
                     n.icon_path = require(`${n.icon}`);
                     n.icon = `img:${n.icon_path}`;
-                    console.log(n.icon)
                 }
                 n.style = "";
                 if(n.icon.startsWith("fad")){
@@ -392,7 +391,8 @@ export default {
             return nav;
         }
 
-        const navs = ref(processNav(navigation.value || window.NAVIGATION));
+        const navigation = inject("navigation");
+        const navs = ref(processNav(navigation));
         for(const n of navs.value){
             if(n.active){
                 nav.value = n.name;
@@ -408,12 +408,36 @@ export default {
             }
         }
 
-        const luser = ref(user.value || window.USER);
+        const navImport = computed(()=>{
+            for(const n of navigation){
+                if(n.name == "import"){
+                    return n;
+                }
+            }
+            return null;
+        });
 
-        provide("user", luser);
+        const navBooking = computed(()=>{
+            for(const n of navigation){
+                if(n.name.endsWith("-calendar")){
+                    return n;
+                }
+            }
+            return null;
+        });
+
+        const navNotebook = computed(()=>{
+            for(const n of navigation){
+                if(n.name == "notebooks_browse"){
+                    return n;
+                }
+            }
+            return null;
+        });
+
         
 
-        return {profileUrl, nav, navs, luser};
+        return {profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook};
     },
     data(){
         // let nav = "home";
@@ -423,12 +447,8 @@ export default {
         return {
             ldOpen: Boolean(this.$slots.left && this.$q.screen.gt.sm),
             ldWidth: this.ldStartWidth,
-            // nav,
-            // navs,
             loginOpened,
-            // user,
             instanceLabel: window.INSTANCE_LABEL,
-            // urls,
             /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
             screenxIcon: require("@screenx/core/assets/img/screenx-icon.svg"),
             loginPersistent: false,
@@ -476,30 +496,7 @@ export default {
                 return "left: 0px;bottom: 5px;"
             }
         },*/
-        navImport(){
-            for(const n of window.NAVIGATION){
-                if(n.name == "import"){
-                    return n;
-                }
-            }
-            return null;
-        },
-        navBooking(){
-            for(const n of window.NAVIGATION){
-                if(n.name.endsWith("-calendar")){
-                    return n;
-                }
-            }
-            return null;
-        },
-        navNotebook(){
-            for(const n of window.NAVIGATION){
-                if(n.name == "notebooks_browse"){
-                    return n;
-                }
-            }
-            return null;
-        },
+        
         flatNav(){
             const res = [];
             for(const n of this.navs){

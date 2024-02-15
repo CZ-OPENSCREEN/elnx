@@ -86,7 +86,9 @@ export default function(project, collectionId, emit){
 
         for(const r of tree){
             addChildren(r);
+            recordCount(r);
         }
+        rootCollection.value.record_count_sum = tree.reduce((a, v)=>a + v.record_count_sum, 0);
 
         nodes.value = tree;
 
@@ -99,6 +101,20 @@ export default function(project, collectionId, emit){
             }
         }
         // nodesExpanded.value = [...nes];
+    }
+
+    function recordCount(node){
+        let count = 0;
+        for(const ch of node.children || []){
+            recordCount(ch);
+        }
+        if(node.summary){
+            count += node.summary.record_count;
+        }
+        for(const ch of node.children || []){
+            count += ch.record_count_sum;
+        }
+        node.record_count_sum = count;
     }
 
     initCollections(collectionId.value || 0);

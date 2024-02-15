@@ -13,7 +13,7 @@
     import RoomBookingCalendar from "./RoomBookingCalendar";
 
     export default {
-        props: ["calendars"],
+        props: ["calendars", "user", "navigation"],
         components: {
             // ScreenxTemplate,
             RoomBookingCalendar, BookingSwitch

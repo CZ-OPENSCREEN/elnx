@@ -13,7 +13,7 @@
     import PeopleCalendar from "./PeopleCalendar";
 
     export default {
-        props: ["calendars"],
+        props: ["calendars", "user", "navigation"],
         components: {
             // ScreenxTemplate,
             PeopleCalendar, BookingSwitch
