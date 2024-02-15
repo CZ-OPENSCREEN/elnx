@@ -5,7 +5,7 @@
 </template>
 
 <style>
-    body>.tox{
+    body>.tox-tinymce-aux{
         z-index: 6000 !important;
     }
 </style>

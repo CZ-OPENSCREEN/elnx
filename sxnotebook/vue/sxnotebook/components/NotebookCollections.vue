@@ -216,19 +216,24 @@
                                 <q-item-section>
                                     <div class="flex justify-between items-center full-width no-wrap grid-gap-05 node">
                                         <div class="flex no-wrap grid-gap-025">
-                                            <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-to-top" @click="move(element, 'top')">
+                                            <span>
+                                                <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-to-top" @click="move(element, 'top')" />
                                                 <q-tooltip>Move to top</q-tooltip>
-                                            </q-btn>
+                                            </span>
 
-                                            <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-up" @click="move(element, 'up')">
+                                            <span>
+                                                <q-btn :disable="index == 0" dense color="primary" icon="far fa-arrow-up" @click="move(element, 'up')" />
                                                 <q-tooltip>Move up</q-tooltip>
-                                            </q-btn>
-                                            <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-down" @click="move(element, 'down')">
+                                            </span>
+                                            <span>
+                                                <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-down" @click="move(element, 'down')" />
                                                 <q-tooltip>Move down</q-tooltip>
-                                            </q-btn>
-                                            <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-to-bottom" @click="move(element, 'bottom')">
+                                                
+                                            </span>
+                                            <span>
+                                                <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-to-bottom" @click="move(element, 'bottom')" />
                                                 <q-tooltip>Move to bottom</q-tooltip>
-                                            </q-btn>
+                                            </span>
                                         </div>
                                         <div class="fw-500 text-left full-width fs-08 q-px-md">
                                             {{element.name}}

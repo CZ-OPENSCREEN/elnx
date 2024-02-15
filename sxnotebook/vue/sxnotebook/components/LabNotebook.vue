@@ -335,9 +335,9 @@
                     
                 </q-header>
 
-                <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen">
+                <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen" allow-focus-outside>
 
-                    <q-card class="bg-sx-light-gray">
+                    <q-card class="bg-sx-light-gray" >
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"

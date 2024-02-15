@@ -186,25 +186,43 @@ export default function(
         }
     }   
 
-    let el = document.createElement('input');
+    const el = document.createElement('input');
     const cameraCheck = el.capture != undefined;
     el.remove();
+    // const cameraCheck = false;
+
+    // const files = ref([]);
+    // const camera = ref(null);
+    // const cameraLoading = ref(false);
+    // const cameraInput = ref(null);
+    // const uploader = ref(null);
+
+    // watch(camera, async function(){
+    //     if(camera.value){
+    //         cameraLoading.value = true;
+    //         await uploadFiles([camera.value]);
+    //         camera.value = null;
+    //         cameraLoading.value = false;
+    //         cameraInput.value.blur();
+    //     }
+    // });
 
     const files = ref([]);
-    const camera = ref(null);
+    // const camera = ref(null);
     const cameraLoading = ref(false);
     const cameraInput = ref(null);
     const uploader = ref(null);
 
-    watch(camera, async function(){
-        if(camera.value){
+    async function camera(evt){
+        const files = evt.target.files;
+        if(files.length){
             cameraLoading.value = true;
-            await uploadFiles([camera.value]);
-            camera.value = null;
+            await uploadFiles(files);
+            evt.target.files = null
             cameraLoading.value = false;
-            cameraInput.value.blur();
+            evt.target.blur();
         }
-    });
+    }
 
     function filesRejected(files){
         const msg = [];

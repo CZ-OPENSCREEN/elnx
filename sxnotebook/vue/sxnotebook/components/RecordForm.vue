@@ -22,27 +22,24 @@
             <!-- label="Use camera" -->
             <div class="flex grid-gap-05 q-py-xs">
                 <q-btn
-                    v-show="!template"
-                    size="sm" class="q-px-md" color="sx-dark-blue" @click="$refs.cameraInput.$el.click();"
-                    :disable="!cameraCheck || uploaderDisabled || template"
+                    v-if="!template"
+                    size="sm" class="q-px-md" color="sx-dark-blue"
+                    :loading="cameraLoading"
+                    :disable="!cameraCheck || uploaderDisabled"
                 >
                     <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
                     <q-tooltip v-else>Take a photo</q-tooltip>
                     <i class="fas fa-camera fs-15"></i>
 
-                    <q-file v-model="camera"
-                        bg-color="sx-dark-blue"
-                        label-color="white"
-                        class="hidden"
-                        rounded
-                        :capture="'environment'"
-                        :accept="'image/*'"
-                        :loading="cameraLoading"
+                    <input @change="camera"
+                        type="file"
+                        capture="environment"
+                        accept="image/*"
                         ref="cameraInput"
-                        style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; "
-                        :disable="!cameraCheck || uploaderDisabled || template"
+                        style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
+                        :disabled="!cameraCheck || uploaderDisabled"
                     >
-                    </q-file>
+                    </input>
                 </q-btn>
 
                 <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept">

@@ -45,7 +45,7 @@
             </q-card-section>
         </q-card>
     </q-dialog>
-    <q-dialog persistent :model-value="dialog && form !== null" @hide="dialog=false" full-height full-width>
+    <q-dialog persistent :model-value="dialog && form !== null" @hide="dialog=false" full-height full-width allow-focus-outside>
         <q-card class="bg-sx-light-gray">
                 <!-- :is="RecordForm" -->
             <record-form
