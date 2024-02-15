@@ -1,7 +1,7 @@
 <template>
     <q-card>
         <dialog-header>
-            Custom sort records
+            Custom record sort
             <template #right>
                 <q-btn flat icon="fa fa-undo" @click="historyBack" :disable="sortHistoryIdx >= sortHistory.length - 1"></q-btn>
                 <q-btn flat icon="fa fa-redo" @click="historyForth" :disable="sortHistoryIdx == 0"></q-btn>

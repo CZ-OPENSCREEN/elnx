@@ -78,7 +78,7 @@
                         </q-badge>
                         <q-tooltip>Show history</q-tooltip>
                         <q-menu @show="getVersions">
-                            <q-list separator style="min-width: 200px">
+                            <q-list separator style="width: fit-content;">
                                 <q-item>
                                     <q-item-section class="fs-08 fw-600">Previous record versions</q-item-section>
                                 </q-item>
