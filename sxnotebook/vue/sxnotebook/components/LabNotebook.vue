@@ -250,6 +250,11 @@
                                                 <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                 Move records
                                             </q-item>
+
+                                            <q-item clickable @click="collections.sortCol=collection" class="flex items-center" v-if="collection" v-close-popup>
+                                                <i class="text-sx-dark-blue fs-12 far fa-sort-shapes-up q-mr-sm"></i>
+                                                Custom record sort
+                                            </q-item>
                                             
                                             <q-item v-close-popup clickable @click="hideBody=!hideBody" class="flex items-center">
                                                 <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
