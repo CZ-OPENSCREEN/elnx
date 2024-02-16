@@ -213,23 +213,6 @@
             </q-card>
         </q-dialog>
 
-        <!-- <q-dialog v-model="draw" full-width full-height>
-            <q-card>
-                <dialog-header>Create drawing</dialog-header>
-                <q-card-section style="height: calc(100% - 102px);">
-                    <iframe
-                        class="full-height full-width" src="/static/sxnotebook/svgedit/index.html" frameborder="0"
-                        ref="svgEditor"
-                    ></iframe>
-                </q-card-section>
-                <q-card-actions align="right">
-                    <q-btn color="primary" label="Cancel" @click="draw=false"></q-btn>
-                    <q-btn color="primary" label="Save and insert" @click="saveDrawing(true)"></q-btn>
-                    <q-btn color="primary" label="Save" @click="saveDrawing()"></q-btn>
-                </q-card-actions>
-            </q-card>
-        </q-dialog> -->
-
         <q-dialog v-model="nuDraw" full-width full-height>
             <q-card>
                 <dialog-header>
@@ -341,14 +324,10 @@
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
     import TexEdit from "./TexEdit";
-    // import svgEdit from "../composables/svgedit";
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
-    // import EmojiPicker from "./EmojiPicker";
     import TinyMce from "./TinyMce";
-    // import RecordTemplatesDialog  from "./RecordTemplatesDialog";
-    // console.log(RecordTemplatesDialog);
     
     export default {
         props: {
@@ -418,9 +397,8 @@
 
             return {
                 ...rf,
-                // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
-                imgFileValue, editorToolbar, editor, imgSizes, imgSize, // svgEditor,
+                imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog
             }

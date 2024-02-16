@@ -1,6 +1,7 @@
 from django import forms
 from django.conf import settings
 from django.db import models
+from django.core.exceptions import PermissionDenied
 
 from .base import EditViewBase
 from .models import Project, ExternalID, ProjectRole
@@ -79,6 +80,16 @@ class ProjectEdit(EditViewBase):
 
     def get_object(self, pk):
         super().get_object(pk)
+        if self.object:
+            user = self.request.user
+            perm = self.object.created_by_id == user.pk or user.is_superuser
+            if not perm:
+                perm = self.object.projectrole_set.filter(
+                    user=user, role=ProjectRole.Roles.supervisor
+                ).count() > 0
+                if not perm:
+                    raise PermissionDenied()
+
         pid = self.request.GET.get("parent_project")
         if pid:
             try:

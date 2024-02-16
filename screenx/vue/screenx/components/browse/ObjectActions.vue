@@ -23,6 +23,7 @@
 
 <script>
     import {computed, toRefs, ref} from "vue";
+    import {hasKey} from "@screenx/core/utils";
 
 export default {
     props: {
@@ -80,13 +81,21 @@ export default {
             }
         });
 
+        const editFilter = function(){
+                const res = cfg.value.editObject && cfg.value.permissions.change;
+                if(res){
+                    if(hasKey(object.value, "user_can_edit")){
+                        return object.value.user_can_edit;
+                    }
+                }
+                return res;
+        }
+
         const editBtn = {
             name: "edit",
             label: "Edit",
             icon: "fa fa-edit",
-            filter(){
-                return cfg.value.editObject && cfg.value.permissions.change;
-            }
+            filter: editFilter,
         };
         const editBtnCfg = {};
         if(cfg.value.addRedirect || forceRedirect.value){
@@ -110,9 +119,7 @@ export default {
                         emit('tagEdit');
                     }
                 },
-                filter(){
-                    return cfg.value.tags && cfg.value.permissions.change;
-                },
+                filter: editFilter,
             },
             editBtn,
             {

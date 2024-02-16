@@ -71,8 +71,8 @@
 
             <root-collection
                 :node="rootCollection" :supervisor="supervisor" :project="project"
-                @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone === null}"
-                @dragenter="dragEnter($event, null)" @drop="drop($event, null)" @dragover="dragOver"
+                @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone.id === rootCollection.id}"
+                @dragenter="dragEnter($event, rootCollection)" @drop="drop($event, rootCollection)" @dragover="dragOver"
             >
                 <q-menu touch-position context-menu v-if="contributor && nodes.length > 1">
                     <q-list>
@@ -106,7 +106,7 @@
                         :draggable="contributor" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
                         @drop="drop($event, node)" @dragover="dragOver"
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
-                        :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave"
+                        :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave" @dragend="dragEnd"
                     >   
                         <q-menu touch-position context-menu v-if="contributor">
                             <q-list>
@@ -355,12 +355,13 @@
                 if(droppable(node)){
                     // dropped = true;
                     if(dragItem.value){
+                        const item = dragItem.value;
                         Dialog.create({
-                            message: `Do you rally want to move collection <b>${dragItem.value.name}</b> to <b>${(node || project.value).name}</b>`,
+                            message: `Do you rally want to move collection <b>${item.name}</b> to <b>${(node || project.value).name}</b>`,
                             html: true,
                             cancel: true,
                         }).onOk(function(){
-                            moveColection(dragItem.value, node);
+                            moveColection(item, node);
                         }).onDismiss(function(){
                             dropzone.value = false;
                             dragItem.value = null;
@@ -376,6 +377,7 @@
                     dropzone.value = false;
                     dragItem.value = null;
                 }
+                // console.log("dropped");
             }
 
             function dragOver(evt){
