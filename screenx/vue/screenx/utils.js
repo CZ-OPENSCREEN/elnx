@@ -19,7 +19,7 @@ export function median(arr, inPlace=false){
     let nums = arr.filter((v)=>v!==null);
     const mid = Math.floor(nums.length / 2);
     nums.sort((a, b) => a - b);
-    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid] + nums[mid + 1]) / 2;
+    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
 }
 
 export function medDev(values){ // return median deviation from given list of numbers
