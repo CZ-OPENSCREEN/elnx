@@ -355,7 +355,19 @@ export default function(
 
     const interval = setInterval(conceptTime, 5000);
 
-    function editorReady(){
+    function editorReady(scrollTo){
+        if(scrollTo){
+            const doc = document.getElementsByClassName("tox-edit-area__iframe")[0].contentDocument;
+            const scrollable = doc.getElementsByTagName("html")[0];
+            const height = scrollable.clientHeight;
+            
+            /*if(scrollTo > height){*/
+                doc.getElementsByTagName("html")[0].scroll({
+                    top: scrollTo - 150, 
+                    behavior: "smooth"
+                });
+            /*}*/
+        }
         saveConceptNow();
     }
 
@@ -534,8 +546,6 @@ export default function(
         Loading.hide();
         // recFiles.value.push(...await uploadFiles(dt.files));
     }
-
-
 
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;

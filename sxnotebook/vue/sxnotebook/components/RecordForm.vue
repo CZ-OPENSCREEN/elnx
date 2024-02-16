@@ -82,7 +82,7 @@
                 @use-template="templateDialog=true"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
-                :name="fields.text.name" @ready="editorReady" :templates="!template"
+                :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
                 style="min-height: 350px"
                 ></tiny-mce>
             <div>
@@ -341,6 +341,10 @@
                 type: Boolean,
                 default: false,
             },
+            conceptScrollTo: {
+                type: Number,
+                default: null
+            }
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
@@ -351,7 +355,7 @@
         setup(props, {emit}){
             const {
                 form, project, collection, revision,
-                concept, defaults, template
+                concept, defaults, template, conceptScrollTo
             } = toRefs(props);
 
             const imgFileValue = ref(null);

@@ -132,7 +132,7 @@
             </div>
         </div>
     
-        <record-inner :no-gallery="viewOnly" :record="rec" ref="recordRefs" v-if="!hideBody || showBody.includes(rec.id)" />
+        <record-inner :no-gallery="viewOnly" :record="rec" ref="recordRefs" @reviseRecord="(evt) => $emit('reviseRecord', rec, evt)" v-if="!hideBody || showBody.includes(rec.id)" />
         
         <q-dialog :model-value="oldVersionId !== null" @hide="hideOldVersions" full-height full-width>
             <q-card>

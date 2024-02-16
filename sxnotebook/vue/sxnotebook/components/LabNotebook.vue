@@ -341,7 +341,7 @@
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
-                            class="q-pa-md" :concept="concept" @update:concept="updateConcept" :defaults="recDefaults"
+                            class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
                             :form="form" :project="lproject" :collection="collection"
 
                         ></record-form>
@@ -383,7 +383,7 @@
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
                             :show-body="showBody" :collection="collection" @update:collection="setCollection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
-                            @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
+                            @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs" :view-only="lrec !== null"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
                         />
                     </div>
@@ -633,7 +633,7 @@
             const {
                 checkConcept, recSign, updateConcept, getRecords, search, importChanged,
                 importRef, recordRefs, getRecIds, collection, moveRecords,
-                records, /*jumpToRec,*/ addRecord, concept, recPage, editorFullscreen,
+                records, /*jumpToRec,*/ addRecord, concept, conceptScrollTo, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
@@ -719,7 +719,7 @@
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
-                checkConcept, concept, recSign, lhasConcept, updateConcept, setCollection,
+                checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,

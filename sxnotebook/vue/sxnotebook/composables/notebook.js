@@ -75,6 +75,8 @@ export default function(
     })
     const addRecord = ref(false);
     const concept = ref(null);
+    const conceptScrollTo = ref(null);
+
     function updateConcept(value, revision, coll=null /*proj=null*/){
         if(coll){
             collections.value.updateCollectionTree(coll);
@@ -132,7 +134,7 @@ export default function(
         }
     });
 
-    async function checkConcept(rec=null, openRec=true){
+    async function checkConcept(rec=null, openRec=true, evt=null){
         const params = {};
         if(rec){
             params["record"] = rec.id;
@@ -141,8 +143,11 @@ export default function(
             params.project = project.value.id;
             params.collection = collection.value?.id;
         }
+
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        
         if(openRec){
+            conceptScrollTo.value = evt != null ? evt.target.offsetTop : null;
             concept.value = res.result;
             addRecord.value = rec || true;
         }
@@ -614,7 +619,7 @@ export default function(
     return {
         checkConcept, recSign, updateConcept, getRecords, search, importChanged,
         importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
-        records, addRecord, concept, editorFullscreen,
+        records, addRecord, concept, conceptScrollTo, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
