@@ -75,8 +75,11 @@
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',
-                    relative_urls : false,
-                    remove_script_host: false,
+                    // relative_urls : false,
+                    // // remove_script_host: false,
+                    urlconverter_callback(url){
+                        return url;
+                    },
                     image_caption: true,
                     promotion: false,
                     entity_encoding: 'raw',

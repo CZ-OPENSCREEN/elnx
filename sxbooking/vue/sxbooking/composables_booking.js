@@ -456,9 +456,13 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             // const parent = resMap.value[scope.resource.parent];
             const groupEvents = dayBookings.value[scope.resource.parent] || [];
             for(const ge of groupEvents){
+                if(ge.rejected && !showRejected.value){
+                    continue;
+                }
                 res.push({
                     event: {
                         type: "groupSpan",
+                        rejected: ge.rejected,
                     },
                     color: "secondary",
                     resource: resId,

@@ -81,22 +81,10 @@ export default function(
         if(coll){
             collections.value.updateCollectionTree(coll);
         }
-        // if(proj){
-        //     collections.value.updateProjectSummary(proj);
-        // }
         if(revision){
-            revision.has_concept = concept ? true : false;
+            revision.has_concept = value ? true : false;
         }
         concept.value = value
-        // else{
-        //     // const collection = collections.values.collection;
-        //     if(collection.value){
-        //         collection.value.has_concept[0] = added;
-        //     }
-        //     else{
-        //         hasConcept.value = added;
-        //     }
-        // }
     }
     function recPage(id){
         // on which page the record if `id` is
