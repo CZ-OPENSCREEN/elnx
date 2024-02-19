@@ -361,14 +361,10 @@ export default function(
             const tagName = scrollTarget.target.tagName.toLowerCase() == "b" ? "strong" : scrollTarget.target.tagName;
             const tags = doc.getElementsByTagName("body")[0].querySelectorAll(tagName);
             const scrollable = doc.getElementsByTagName("html")[0];
-            
-            if(tags.length == scrollTarget.targetCount){
-                const scrollTo = tags[scrollTarget.targetIndex];
+            let pxGuess = scrollTarget.pxGuess;
 
-                scrollable.scroll({
-                    top: scrollTo.getBoundingClientRect().top - 60, 
-                    behavior: "smooth"
-                });
+            if(tags.length == scrollTarget.targetCount){
+                pxGuess = tags[scrollTarget.targetIndex].getBoundingClientRect().top;
              
                 /*scrollTo.scrollIntoView({
                     behavior: "smooth",
@@ -377,12 +373,11 @@ export default function(
                 });*/
 
             }
-            else{
-                scrollable.scroll({
-                    top: scrollTarget.pxGuess - 60, 
-                    behavior: "smooth"
-                });
-            }
+            
+            scrollable.scroll({
+                top: pxGuess - 60, 
+                behavior: "smooth"
+            });
 
         }
         saveConceptNow();
