@@ -190,6 +190,8 @@ export default function(project, collection, emit){
                 recSort.value.push(e);
                 break;
         }
+        historyAdd();
+
     }
 
     return {
