@@ -133,26 +133,32 @@ export default function(
         }
 
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        
         if(openRec){
-            const parent = evt.target.closest('.timeline-record-content')
-            evt.target.classList.add("scroll-to-target");
-            const tagMatches = parent.querySelectorAll(evt.target.tagName);
-            let targetIndex = null;
+            if(evt){
+                const parent = evt.target.closest('.timeline-record-content')
+                evt.target.classList.add("scroll-to-target");
+                const tagMatches = parent.querySelectorAll(evt.target.tagName);
+                let targetIndex = null;
 
-            for(let i = 0; i < tagMatches.length; i++){
-                let el = tagMatches[i];
-                if(el.classList.contains("scroll-to-target")){
-                    targetIndex = i;
-                    el.classList.remove("scroll-to-target");
-                    break
+                for(let i = 0; i < tagMatches.length; i++){
+                    let el = tagMatches[i];
+                    if(el.classList.contains("scroll-to-target")){
+                        targetIndex = i;
+                        el.classList.remove("scroll-to-target");
+                        break
+                    }
                 }
+                conceptScrollTo.value = {
+                    target: evt.target,
+                    targetIndex: targetIndex,
+                    targetCount: tagMatches.length,
+                    pxGuess: evt.clientY - parent.getBoundingClientRect().top
+                };
             }
-            conceptScrollTo.value = (evt != null) ? {
-                target: evt.target,
-                targetIndex: targetIndex,
-                targetCount: tagMatches.length,
-                pxGuess: evt.clientY - parent.getBoundingClientRect().top
-            } : null;
+            else{
+                conceptScrollTo.value = null;
+            }
 
             concept.value = res.result;
             addRecord.value = rec || true;
