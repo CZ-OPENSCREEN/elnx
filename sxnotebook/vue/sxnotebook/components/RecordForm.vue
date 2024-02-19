@@ -83,7 +83,7 @@
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
-                style="min-height: 350px"
+                style="min-height: 500px"
                 ></tiny-mce>
             <div>
                 <div class="d-grid grid-gap-05">
@@ -342,7 +342,7 @@
                 default: false,
             },
             conceptScrollTo: {
-                type: Number,
+                type: Object,
                 default: null
             }
         },

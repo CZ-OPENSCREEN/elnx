@@ -355,18 +355,35 @@ export default function(
 
     const interval = setInterval(conceptTime, 5000);
 
-    function editorReady(scrollTo){
-        if(scrollTo){
+    function editorReady(scrollTarget){
+        if(scrollTarget){
             const doc = document.getElementsByClassName("tox-edit-area__iframe")[0].contentDocument;
+            const tagName = scrollTarget.target.tagName.toLowerCase() == "b" ? "strong" : scrollTarget.target.tagName;
+            const tags = doc.getElementsByTagName("body")[0].querySelectorAll(tagName);
             const scrollable = doc.getElementsByTagName("html")[0];
-            const height = scrollable.clientHeight;
             
-            /*if(scrollTo > height){*/
-                doc.getElementsByTagName("html")[0].scroll({
-                    top: scrollTo - 150, 
+            if(tags.length == scrollTarget.targetCount){
+                const scrollTo = tags[scrollTarget.targetIndex];
+
+                scrollable.scroll({
+                    top: scrollTo.getBoundingClientRect().top - 60, 
                     behavior: "smooth"
                 });
-            /*}*/
+             
+                /*scrollTo.scrollIntoView({
+                    behavior: "smooth",
+                    "block": "start",
+                    "inline": "nearest"
+                });*/
+
+            }
+            else{
+                scrollable.scroll({
+                    top: scrollTarget.pxGuess - 60, 
+                    behavior: "smooth"
+                });
+            }
+
         }
         saveConceptNow();
     }
