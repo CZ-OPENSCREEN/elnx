@@ -11,6 +11,8 @@ from screenx.people_booking.views import PeopleBookingView
 from sxnotebook import urls as notebook_urls
 
 from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse  # , Test
+from sxnotebook.views import NotebookBrowse
+from sxnotebook import urls
 # DeviceBookingView,
 
 # def fl(u):
@@ -19,22 +21,23 @@ from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse  # , T
 
 pb_urls = ElnxProjectBrowse.urls()
 
-
 urlpatterns = [
     path("", RedirectView.as_view(url="/projects")),
     ppath(
         "projects/",
         include(
-            (pb_urls, ElnxProjectBrowse.app_namespace)
+            (pb_urls, "projects")
         )
     ),
-    ppath(  # TODO make it better
-        "notebook/",
-        include(([
-            path("", pb_urls[0].callback, name="notebook"),
-            *notebook_urls.base_urlpatterns
-        ], "notebook"))
-    ),
+    path("notebooks/", include((NotebookBrowse.urls(), NotebookBrowse.app_namespace))),
+    path("notebook/", include((urls.base_urlpatterns, urls.app_name))),
+    # ppath(  # TODO make it better
+    #     "notebook/",
+    #     include(([
+    #         path("", pb_urls[0].callback, name="notebook"),
+    #         *notebook_urls.base_urlpatterns
+    #     ], "notebook"))
+    # ),
     path("", include(urls_base.urlpatterns)),
     path("tags", sx_views.TagsView.as_view(), name="tags"),
     path("admin", admin.site.urls),

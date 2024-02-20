@@ -274,3 +274,4 @@ def proj_roles(req):
     }]
 
 PROJECT_ROLES_DEFAULT = proj_roles
+NAVIGATION = []

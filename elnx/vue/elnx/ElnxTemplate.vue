@@ -191,7 +191,7 @@
 </style>
 
 <script>
-    import {ref} from "vue";
+    import {ref, inject} from "vue";
     import {Screen} from "quasar";
 
     import '@screenx/core/assets/css/screenx.css';
@@ -203,7 +203,7 @@
             const ldWidth = ref(400);
             const navs = ref([
                 {'name': 'new', 'href': '/projects/add', 'icon': 'far fa-plus-square', 'label': 'NEW', "active": []},
-                {'name': 'notebook', 'href': '/notebook', 'icon': 'far fa-book', 'label': 'NOTEBOOKS', "active": ["notebook", "projects"]},
+                {'name': 'notebook', 'href': '/notebooks', 'icon': 'far fa-book', 'label': 'NOTEBOOKS', "active": ["notebook", "projects"]},
                 {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking', "active": ["booking"]},
                 {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation', "active": [], target: "_blank"},
                 {'name': 'support', 'href': '***REMOVED***', 'icon': 'far fa-headset', 'label': 'support', "active": [], target: "_blank"},
@@ -217,7 +217,7 @@
             const startYear = window.START_YEAR;
             const currentYear = window.CURRENT_YEAR;
             const navActive = ref(window.ACTIVE_NAV);
-            const user = ref(window.USER);
+            const user = inject("user");
             const _urls = ref({});
             urls(["login", "logout", "profile"]).then(([li, lo, p])=>{
                 _urls.value = {
