@@ -1,5 +1,19 @@
 <template>
     <div>
+
+        <q-btn class="q-pa-sm" label="Custom filters" flat>
+            <q-menu style="display: block">
+                <q-list>
+                    <q-item v-for="(o, index) in customFilterList" :key="index">
+                        <q-item-section @click="test(o)" top>{{ o.name }}</q-item-section>
+                        <q-item-section top side>
+                            <q-btn flat icon="fa fa-trash" @click="deleteCustomFilter(o)" />
+                        </q-item-section>
+                    </q-item>
+                </q-list>
+            </q-menu>
+        </q-btn>
+
         <q-select
             v-model="filterVal"
             use-input
@@ -26,8 +40,28 @@
                 </q-btn>
             </template>
         </q-select>
-        
-        <slot name="preFilters"></slot>
+
+        <div class="q-pa-sm" v-if="true">
+            Current filters <q-btn icon="far fa-save" flat @click="saveCustomFilterPrompt = true" />
+
+            <q-dialog v-model="saveCustomFilterPrompt" persistent>
+              <q-card style="min-width: 350px">
+                <q-card-section>
+                  <div class="text-h6">Custom filter</div>
+                </q-card-section>
+
+                <q-card-section class="q-pt-none">
+                  <q-input dense v-model="customFilterName" autofocus @keyup.enter="saveCustomFilter(); saveCustomFilterPrompt = false;" />
+                </q-card-section>
+
+                <q-card-actions align="right" class="text-primary">
+                  <q-btn flat label="Cancel" v-close-popup />
+                  <q-btn flat label="Add/update filter" @click="saveCustomFilter()" v-close-popup />
+                </q-card-actions>
+              </q-card>
+            </q-dialog>
+        </div>
+        <!--slot name="preFilters"></slot-->
 
         <div>
             <!-- <div v-if="filters.length">Filters:</div> -->
@@ -55,7 +89,6 @@
                         :filter-types="filterTypes"
                     ></filter-wrapper>
                 </template>
-                <!-- :filterComponents="filterComponents" -->
             </draggable>
         </div>
         <q-dialog v-model="sketcherDialog" v-if="sketcher">
@@ -66,12 +99,12 @@
 
 <script>
     import axios from 'axios';
+    import {Cookies} from 'quasar';
     import Draggable from "vuedraggable";
     import {ref, reactive, toRefs} from "vue";
     import {getSettings} from "@screenx/core/utils";
 
     const structureCfg = getSettings().structure;
-    // import structureCfg from "/config/structure";
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
@@ -104,30 +137,52 @@
             const filterList = ref([]);
             const structureFilter = ref(null);
             const sketcherDialog = ref(false);
-            // const browse = getBrowse(cfg);
 
-            // const filterComponents = {};
-            // for(const f of Object.keys(browse.filters)){
-            //     filterComponents[f] = defineAsyncComponent(()=>browse.filters[f])
-            // }
+            const customFilterList = ref([]);
             const browse = getBrowse(cfg.value);
             const filterTypes = browse.filters;
 
+            const filterOptions = ref([]);
+            const filterVal = ref("");
+            const filters =  ref([]);
+            const fwraps = ref([]);
+
+            const saveCustomFilterPrompt = ref(false);
+            const customFilterName = ref("");
+
+            function saveCustomFilter() {
+                const fs = [];
+                for (const f of filters.value) {
+                    let {bfp, ...filter} = f;
+                    fs.push(filter);
+                }
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("name", customFilterName.value);
+                fd.set("filters", JSON.stringify(fs));
+                axios.post('saveCustomFilter', fd);
+            };
+
+            function deleteCustomFilter(filter) {
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("name", filter.name);
+                axios.post('deleteCustomFilter', fd);
+            }
+
             return {
                 select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
-                filterTypes,
-                // filterComponents,
-            }
-        },
-        data(){
-            return {
-               filterOptions: [],
-               filterVal: "",
-               filters: [],
-               fwraps: [],
+                filterTypes, filterOptions, filterVal, filters, fwraps,
+                customFilterList, saveCustomFilter, saveCustomFilterPrompt, customFilterName, deleteCustomFilter,
+                testx: ref(null)
             }
         },
         methods: {
+            test(customFilter) {
+                for (const filter of customFilter.filters) {
+                    this.addFilter(filter);
+                }
+            },
             async enter(val){
 
                 this.filterVal = {
@@ -147,8 +202,10 @@
                 this.select.hidePopup();
             },
             async getFilters(){
-                const res = []
-                for(const f of (await axios.get(this.cfg.urls.getFilters)).data.filters){
+                const res = [];
+                const custom = [];
+                const allFilters = (await axios.get(this.cfg.urls.getFilters)).data;
+                for(const f of allFilters.filters){
                     if(f.type == "structure"){
                         this.structureFilter = f;
                     }
@@ -156,6 +213,12 @@
                         res.push(f);
                     }
                 }
+
+                for(const f of allFilters.custom_filters){
+                    f.filters = JSON.parse(f.filters);
+                    custom.push(f);
+                }
+
                 res.push(...this.localFilters);
                 res.sort((a, b)=>{
                     const al = a.label, bl = b.label;
@@ -169,7 +232,7 @@
                         return 1;
                     }
                 });
-                return res;
+                return [res, custom];
             },
 
             filterDefault(val){
@@ -228,7 +291,6 @@
                 }
                 this.filters.push(filter);
                 return filter;
-                // this.$emit("filtersChanged", this.filters);
             },
             sortByIndex(filterIndex, order=null, refresh=true){
                 return this.sort(this.filters[filterIndex], order, refresh);
@@ -292,7 +354,7 @@
             this.fwraps = [];
         },
         async mounted(){
-            this.filterList = await this.getFilters();
+            [this.filterList, this.customFilterList] = await this.getFilters();
             this.$emit("loaded:filters", [...this.filterList, ...(this.structureFilter ? [this.structureFilter] : [])]);
         },
     }

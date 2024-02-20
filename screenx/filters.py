@@ -9,7 +9,9 @@ from bitarray.util import ba2hex
 from django.http import JsonResponse
 from django.db import models
 from django.urls import reverse
+from django.contrib.contenttypes.models import ContentType
 
+from . import models as sx_models
 
 STRINGS = (models.CharField, models.TextField)
 BOOLS = (models.BooleanField, )
@@ -102,6 +104,17 @@ class FilterMixin(object):
         }
 
     @classmethod
+    def get_custom_filters(cls, req):
+        if req.user.is_anonymous:
+            return []
+        else:
+            filters = sx_models.CustomFilter.objects.filter(
+                objecttype=ContentType.objects.get_for_model(cls.model),
+                user=req.user
+            )
+            return filters
+
+    @classmethod
     def get_filters(cls, req):
         # TODO : unify!
         qdict = req.GET if req.method == "GET" else req.POST
@@ -109,10 +122,12 @@ class FilterMixin(object):
         if action == "list":
             flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
             flist.sort(key=lambda f: f["label"])
+            clist = [f.as_json() for f in cls.get_custom_filters(req)]
             return JsonResponse({
                 "filters": [
                     cls.serialize_filter(f) for f in flist
-                ]
+                ],
+                "custom_filters": clist
             })
         elif action == "filter":
             filters = json.loads(qdict.get("filters", "[]"))

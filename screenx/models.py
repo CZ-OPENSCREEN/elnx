@@ -980,3 +980,29 @@ class ProjectHierarchy(ScreenxModel):
         related_name="hierarchy_parent_set"
     )
     name = models.CharField(max_length=255)
+
+
+class CustomFilter(models.Model):
+
+    class Meta:
+        unique_together = ["user", "objecttype", "name"]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    name = models.CharField(max_length=20)
+
+    objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE)
+
+    filters = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name="Filters"
+    )
+
+    def as_json(self):
+        return {
+            "user": self.user.id,
+            "name": self.name,
+            "objecttype": f"{self.objecttype.app_label}.{self.objecttype.model}",
+            "filters": self.filters
+        }
