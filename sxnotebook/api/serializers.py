@@ -129,6 +129,7 @@ def collection_summary(project_id, instance_ids=None):
         LEFT JOIN {} AS rec ON rv.record_id = rec.id
         LEFT JOIN {} as coll ON rec.collection_id = coll.id
         WHERE rv.latest IS TRUE
+            AND rec.deleted IS NULL
             AND {}
             AND rec.project_id = {}
         GROUP BY rec.collection_id

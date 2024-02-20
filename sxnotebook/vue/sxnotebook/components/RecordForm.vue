@@ -12,38 +12,37 @@
                         New record
                     </template>
                 </slot>
-                <q-badge v-if="lconcept" class="q-ml-sm" color="sx-dark-green">
+                <q-badge v-if="concept" class="q-ml-sm" color="sx-dark-green">
                     <q-icon name="fa fa-save"></q-icon>
                     <span class="q-ml-sm">{{conceptSaveTime}}</span>
-                    <q-tooltip>Concept saved {{new Date(lconcept.modified).toLocaleString()}}</q-tooltip>
+                    <q-tooltip>Concept saved {{new Date(concept.modified).toLocaleString()}}</q-tooltip>
                 </q-badge>
             </div>
             
             <!-- label="Use camera" -->
             <div class="flex grid-gap-05 q-py-xs">
-                <template v-if="!template">
-                    <q-btn size="sm" class="q-px-md" color="sx-dark-blue" @click="$refs.cameraInput.$el.click();"
-                        :disable="!cameraCheck || uploaderDisabled">
-                        <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
-                        <q-tooltip v-else>Take a photo</q-tooltip>
-                        <i class="fas fa-camera fs-15"></i>
-                    </q-btn>
+                <q-btn
+                    v-if="!template"
+                    size="sm" class="q-px-md" color="sx-dark-blue"
+                    :loading="cameraLoading"
+                    :disable="!cameraCheck || uploaderDisabled"
+                >
+                    <q-tooltip v-if="!cameraCheck || uploaderDisabled">Camera not detected</q-tooltip>
+                    <q-tooltip v-else>Take a photo</q-tooltip>
+                    <i class="fas fa-camera fs-15"></i>
 
-                    <q-file v-model="camera"
-                        bg-color="sx-dark-blue"
-                        label-color="white"
-                        class="hidden"
-                        rounded
-                        :capture="'environment'"
-                        :accept="'image/*'"
-                        :loading="cameraLoading"
+                    <input @change="camera"
+                        type="file"
+                        capture="environment"
+                        accept="image/*"
                         ref="cameraInput"
-                        :disable="!cameraCheck || uploaderDisabled"
+                        style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
+                        :disabled="!cameraCheck || uploaderDisabled"
                     >
-                    </q-file>
-                </template>
+                    </input>
+                </q-btn>
 
-                <q-btn size="sm" class="q-px-sm" v-if="lconcept" color="negative" @click="deleteConcept()" :disable="savingConcept">
+                <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept">
                     <q-tooltip>Delete concept</q-tooltip>
                     <i class="fas fa-trash-alt fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
@@ -83,8 +82,8 @@
                 @use-template="templateDialog=true"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
-                :name="fields.text.name" @ready="editorReady" :templates="!template"
-                style="min-height: 350px"
+                :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
+                style="min-height: 500px"
                 ></tiny-mce>
             <div>
                 <div class="d-grid grid-gap-05">
@@ -214,23 +213,6 @@
             </q-card>
         </q-dialog>
 
-        <!-- <q-dialog v-model="draw" full-width full-height>
-            <q-card>
-                <dialog-header>Create drawing</dialog-header>
-                <q-card-section style="height: calc(100% - 102px);">
-                    <iframe
-                        class="full-height full-width" src="/static/sxnotebook/svgedit/index.html" frameborder="0"
-                        ref="svgEditor"
-                    ></iframe>
-                </q-card-section>
-                <q-card-actions align="right">
-                    <q-btn color="primary" label="Cancel" @click="draw=false"></q-btn>
-                    <q-btn color="primary" label="Save and insert" @click="saveDrawing(true)"></q-btn>
-                    <q-btn color="primary" label="Save" @click="saveDrawing()"></q-btn>
-                </q-card-actions>
-            </q-card>
-        </q-dialog> -->
-
         <q-dialog v-model="nuDraw" full-width full-height>
             <q-card>
                 <dialog-header>
@@ -342,14 +324,10 @@
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
     import TexEdit from "./TexEdit";
-    // import svgEdit from "../composables/svgedit";
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
-    // import EmojiPicker from "./EmojiPicker";
     import TinyMce from "./TinyMce";
-    // import RecordTemplatesDialog  from "./RecordTemplatesDialog";
-    // console.log(RecordTemplatesDialog);
     
     export default {
         props: {
@@ -363,8 +341,12 @@
                 type: Boolean,
                 default: false,
             },
+            conceptScrollTo: {
+                type: Object,
+                default: null
+            }
         },
-        emits: ["cancel", "added", "revised", "concept", "editorFullscreen"],
+        emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
             RecordFile, DialogHeader, ExcelView, TexEdit, // EmojiPicker,
             TagWidget, TinyMce, ModelAutocomplete // , RecordTemplatesDialog
@@ -373,7 +355,7 @@
         setup(props, {emit}){
             const {
                 form, project, collection, revision,
-                concept, defaults, template
+                concept, defaults, template, conceptScrollTo
             } = toRefs(props);
 
             const imgFileValue = ref(null);
@@ -419,9 +401,8 @@
 
             return {
                 ...rf,
-                // ...svgEdit(rf.recFiles, svgEditor, rf.insertImage, rf.saveConceptNow),
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
-                imgFileValue, editorToolbar, editor, imgSizes, imgSize, // svgEditor,
+                imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog
             }

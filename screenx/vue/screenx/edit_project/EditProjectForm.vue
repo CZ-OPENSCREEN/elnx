@@ -137,7 +137,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, onMounted} from "vue";
+    import {ref, toRefs, onMounted, inject} from "vue";
     import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
     
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -225,8 +225,9 @@
                 }
 
             }
-            const UserGroupPrefilter = ref({user: window.USER.pk});
-            const UserPrefilter = ref({user_groups__in: window.USER.user_groups});
+            const user = inject("user");
+            const UserGroupPrefilter = ref({user: user.pk});
+            const UserPrefilter = ref({user_groups__in: user.user_groups});
             const siteTitle = window.SITE_TITLE;
             
             return {

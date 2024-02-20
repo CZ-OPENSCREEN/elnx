@@ -16,13 +16,12 @@ export default function(
     emit, frm, project, collection, revision,
     concept, defaults, editor, template
 ){
-    const lconcept = ref(concept.value);
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
     const savingConcept = ref(false);
     const saving = ref(false);
     const initObj = computed(function(){
-        return lconcept.value || revision.value?.latest || {};
+        return concept.value || revision.value?.latest || {};
     });
     for(const a of ["label", "text", "tags", "public", "user_groups"]){
         for(const o of [initObj, defaults]){
@@ -70,7 +69,6 @@ export default function(
             uploadUrl.value,
             fd
         )).data.files;
-        // recFiles.value.push(...res);
         mergeFiles(res);
         saveConceptNow();
         return res;
@@ -116,10 +114,10 @@ export default function(
             for(const [k, v] of fd){
                 let dataVal = data.value[k];
                 const field = frm.value.fields[k];
-                if(field && field.widget == "ModelAutocomplete" && field.multiple){
+                if(field && ((field.widget == "ModelAutocomplete" && field.multiple) || field.widget == "TagWidget")){
                     const init = new ESet(initObj.value[k] || []);
                     if(dataVal.length && dataVal[0].constructor === Object){
-                        dataVal = dataVal.map(v=>v.value)
+                        dataVal = dataVal.map(v=>v.value || v.name);
                     }
                     const cval = new ESet(dataVal);
                     if(!init.equals(cval)){
@@ -131,7 +129,6 @@ export default function(
                     if(k == "file"){
                         continue;
                     }
-                    // console.log(k, removeLbs(initObj.value[k] || ''), removeLbs(dataVal))
                     change = true;
                 }
             }
@@ -169,7 +166,7 @@ export default function(
         // recFiles.value.push(...(res.extra_files || []));
         mergeFiles(res.extra_files || []);
         if(concept){
-            emit("concept", true, revision.value || false, res.collection || null, res.project || null);
+            emit("update:concept", res.concept, revision.value || false, res.collection || null);
             return res;
         }
         if(res.status){
@@ -189,25 +186,43 @@ export default function(
         }
     }   
 
-    let el = document.createElement('input');
+    const el = document.createElement('input');
     const cameraCheck = el.capture != undefined;
     el.remove();
+    // const cameraCheck = false;
+
+    // const files = ref([]);
+    // const camera = ref(null);
+    // const cameraLoading = ref(false);
+    // const cameraInput = ref(null);
+    // const uploader = ref(null);
+
+    // watch(camera, async function(){
+    //     if(camera.value){
+    //         cameraLoading.value = true;
+    //         await uploadFiles([camera.value]);
+    //         camera.value = null;
+    //         cameraLoading.value = false;
+    //         cameraInput.value.blur();
+    //     }
+    // });
 
     const files = ref([]);
-    const camera = ref(null);
+    // const camera = ref(null);
     const cameraLoading = ref(false);
     const cameraInput = ref(null);
     const uploader = ref(null);
 
-    watch(camera, async function(){
-        if(camera.value){
+    async function camera(evt){
+        const files = evt.target.files;
+        if(files.length){
             cameraLoading.value = true;
-            await uploadFiles([camera.value]);
-            camera.value = null;
+            await uploadFiles(files);
+            evt.target.files = null
             cameraLoading.value = false;
-            cameraInput.value.blur();
+            evt.target.blur();
         }
-    });
+    }
 
     function filesRejected(files){
         const msg = [];
@@ -266,10 +281,6 @@ export default function(
         savingConcept.value = true;
         const se = (await saveEntry(true));
         savingConcept.value = false;
-        if(se && se.concept){
-            lconcept.value = se.concept;
-            conceptTime();
-        }
     }
 
     const saveConcept = debounce(saveConceptNow, 3000);
@@ -306,16 +317,16 @@ export default function(
             message: "Concept deleted",
             type: "positive",
         });
-        emit("concept", false, revision.value || false, res.collection || null, res.project || null);
+        emit("update:concept", null, revision.value || false, res.collection || null);
         emit('cancel');
     }
 
     const conceptSaveTime = ref("");
 
     function conceptTime(){
-        if(lconcept.value){
+        if(concept.value){
             const now = new Date();
-            const stime = new Date(lconcept.value.modified);
+            const stime = new Date(concept.value.modified);
             const rdif = now - stime;
             let val;
             if(rdif < 15 * 1000){
@@ -337,11 +348,38 @@ export default function(
             conceptSaveTime.value = "";
         }
     }
-    conceptTime();
+    
+    watch(concept, function(){
+        conceptTime();
+    }, {immediate: true});
 
     const interval = setInterval(conceptTime, 5000);
 
-    function editorReady(){
+    function editorReady(scrollTarget){
+        if(scrollTarget){
+            const doc = document.getElementsByClassName("tox-edit-area__iframe")[0].contentDocument;
+            const tagName = scrollTarget.target.tagName.toLowerCase() == "b" ? "strong" : scrollTarget.target.tagName;
+            const tags = doc.getElementsByTagName("body")[0].querySelectorAll(tagName);
+            const scrollable = doc.getElementsByTagName("html")[0];
+            let pxGuess = scrollTarget.pxGuess;
+
+            if(tags.length == scrollTarget.targetCount){
+                pxGuess = tags[scrollTarget.targetIndex].getBoundingClientRect().top;
+             
+                /*scrollTo.scrollIntoView({
+                    behavior: "smooth",
+                    "block": "start",
+                    "inline": "nearest"
+                });*/
+
+            }
+            
+            scrollable.scroll({
+                top: pxGuess - 60, 
+                behavior: "smooth"
+            });
+
+        }
         saveConceptNow();
     }
 
@@ -521,8 +559,6 @@ export default function(
         // recFiles.value.push(...await uploadFiles(dt.files));
     }
 
-
-
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
         if(cd && cd.files.length){
@@ -530,8 +566,6 @@ export default function(
             evt.stopImmediatePropagation();
             const phtml = cd.getData("text/html")
             if(cd.files.length == 1 && phtml){
-                // let it through, probably copy & paste from Excel
-                // ... or not, cause Firefox includes style wit root definitions :facepalm:
                 const files = {
                     files: [...cd.files],
                 }
@@ -582,26 +616,28 @@ export default function(
     const fields = fieldsCfg();
 
     function insertTemplate(template){
-        if(fields.text.modelValue){
-            Dialog.create({
-                title: "Template confirmation",
-                message: "Using template will erase current content. Do you want to continue?",
-                cancel: true,
-            }).onOk(function(){
-                editor.value.runCmd("mceSetContent", template);
-                templateDialog.value = false;    
-            });
-        }
-        else{
-            editor.value.runCmd("mceSetContent", template);
-            templateDialog.value = false;
-        }
+        editor.value.runCmd("mceInsertContent", template);
+        templateDialog.value = false;
+        // if(fields.text.modelValue){
+        //     Dialog.create({
+        //         title: "Template confirmation",
+        //         message: "Using template will erase current content. Do you want to continue?",
+        //         cancel: true,
+        //     }).onOk(function(){
+        //         editor.value.runCmd("mceSetContent", template);
+        //         templateDialog.value = false;    
+        //     });
+        // }
+        // else{
+        //     editor.value.runCmd("mceSetContent", template);
+        //     templateDialog.value = false;
+        // }
     }
 
     return {
         fields, camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
-        cameraCheck, deleteConcept, lconcept, conceptSaveTime, viewable, viewFile, handleClose,
+        cameraCheck, deleteConcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
         sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate

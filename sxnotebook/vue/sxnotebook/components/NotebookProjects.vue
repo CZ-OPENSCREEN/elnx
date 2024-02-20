@@ -86,7 +86,7 @@
 
 <script>
 	// const icon = require("/src/assets/img/icons/project_icon.svg");
-    import { ref } from 'vue';
+    import { ref, inject } from 'vue';
     import axios from "axios";
     
     import {urls} from "@screenx/core/utils";
@@ -102,6 +102,7 @@
             urls("notebook:notebook").then((nurl)=>{
                     notebookUrl.value = nurl;
             });
+            const user = inject("user");
 
             const projectFormAttrs = ref(null);
 
@@ -122,7 +123,7 @@
                 if(id === null){
                     const d = res.rolesForm.data[0];
                     d.role = "supervisor";
-                    d.user = {value: window.USER.pk};
+                    d.user = {value: user.pk};
                 }
 
                 projectFormAttrs.value = res;

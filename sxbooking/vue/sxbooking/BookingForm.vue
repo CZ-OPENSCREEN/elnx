@@ -37,7 +37,7 @@
                     </template>
                 </date-time-input>
 
-                <div class="row">
+                <div class="d-grid grid-md-col-2">
                     <q-input
                         v-if="!useEndDate" :readonly="readonly" @update:model-value="syncEndTime"
                         v-bind="fields.duration" step="any" class="col-6"

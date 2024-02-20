@@ -32,7 +32,12 @@ initData().then(props=>{
         );
     
     }
+    const provide = props.provide || {};
+    delete props.provide;
     const app = createApp(rootComp, props);
+    for(const p of Object.keys(provide)){
+        app.provide(p, provide[p]);
+    }
     // const settings = require(process.env.VUE_APP_SETTINGS).default;
     // app.provide('settings', settings.default);
     const settings = getSettings();

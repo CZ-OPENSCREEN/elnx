@@ -1,17 +1,13 @@
 <template>
     <div>
-        <textarea :name="name" ref="tiny" v-html="modelValueInit"></textarea>
+        <textarea :name="name" ref="tiny" :value="modelValue"></textarea>
     </div>
 </template>
 
 <style>
-    body>.tox{
-        z-index: 7000 !important;
+    body>.tox-tinymce-aux{
+        z-index: 6000 !important;
     }
-
-/*    .tox-promotion{
-        display: none;
-    }*/
 </style>
 
 <script>
@@ -53,7 +49,7 @@
         setup(props, {attrs, emit}){
             const tiny = ref(null);
             const {modelValue, templates} = toRefs(props);
-            const modelValueInit = modelValue.value;
+            // const modelValueInit = modelValue.value;
             let editor;
             const w = watch(tiny, async function(val){
 
@@ -74,13 +70,16 @@
                     plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink', 'insertImage', // 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
-                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen insertImage' + (templates.value ? ' template' : ''),
+                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' insertImage template' : ''),
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',
-                    relative_urls : false,
-                    remove_script_host: false,
+                    // relative_urls : false,
+                    // // remove_script_host: false,
+                    urlconverter_callback(url){
+                        return url;
+                    },
                     image_caption: true,
                     promotion: false,
                     entity_encoding: 'raw',
@@ -113,8 +112,8 @@
                         });
 
                         editor.ui.registry.addButton('template', {
-                            // text: 'Record template',
-                            icon: "template",
+                            text: 'Templates',
+                            icon: "copy",
                             tooltip: 'Use record template',
                             onAction: (_) => {
                                 emit("useTemplate");
@@ -215,13 +214,15 @@
             }
 
             function save(){ // 'save' means get content to form field, nothing more
-                const val = editor.save();
-                emit("update:modelValue", val);
-                return val;
+                const val = editor.getContent();
+                if(val != modelValue.value){
+                    emit("update:modelValue", val);
+                    return val;
+                }
             }
 
             return {
-                tiny, runCmd, save, modelValueInit
+                tiny, runCmd, save // , modelValueInit
             }
         }
     }

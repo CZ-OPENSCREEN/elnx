@@ -268,7 +268,7 @@
 
 
 <script>
-    import {ref, toRefs, watch} from "vue";
+    import {ref, toRefs, watch, inject} from "vue";
     import {debounce, colors, Cookies} from "quasar";
     import axios from "axios";
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
@@ -295,6 +295,7 @@
             const autoRefresh = ref(getDefault(settings.value, "autoRefresh", true));
             const calendar = ref(null);
             const currentDay = ref(initDay.value || today());
+            const user = inject("user");
 
             const {
                 resources, goToday, goNext, goPrev
@@ -377,7 +378,7 @@
 
             function dragProps(booking, resource, timestamp){
                 return {
-                    draggable: booking.user == window.USER.pk || permissions.value.modify_others ? 'true' : 'false',
+                    draggable: booking.user == user.pk || permissions.value.modify_others ? 'true' : 'false',
                     onDragstart(event){
                         onDragStart(event, booking, resource, timestamp)
                     },
@@ -429,7 +430,7 @@
                 clickTime, calendar, clickDay, monthLabel, // monthOverview,
                 dayResources, resourceSlotScope, contrastColor,
                 addBooking,// fields, 
-                userId: window.USER?.pk, // onWheel: debounce(onWheel, 300, true),
+                userId: user?.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,
                 userMenu: ref([
                     {label: "Show rejected", model: showRejected},

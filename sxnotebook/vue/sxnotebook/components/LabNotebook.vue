@@ -127,6 +127,10 @@
                                     color="sx-dark-green" class="fw-600" v-if="contributor"
                                 >  
                                     <q-list class="fw-600 fs-08">
+                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
+                                            Add collection
+                                        </q-item>
                                         
                                         <template v-if="collection">
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
@@ -143,11 +147,24 @@
                                             </q-item>
 
                                         </template>
-
-                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
-                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
-                                            Add collection
+                                        
+                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                            v-if="collection"
+                                            @click="collections.collSort=collection;collections.collSortItems=[...collection.children];" v-close-popup :disable="!collection.children || collection.children.length < 2">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-item-section>Sort sub-collections</q-item-section>
                                         </q-item>
+
+                                        <!-- <q-item
+                                            clickable @click="collections.collSort=rootCollection;collSortItems=[...nodes];" v-close-popup
+                                        > -->
+                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                            v-else
+                                            @click="collections.collSort=rootCollection;collections.collSortItems=[...collections.nodes];" v-close-popup :disable="!collections.nodes || collections.nodes.length < 2">
+                                            <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
+                                            <q-item-section>Sort collections</q-item-section>
+                                        </q-item>
+
 
                                         <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
@@ -181,15 +198,17 @@
                                                 <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
                                             </q-item> -->
 
-                                            <q-item>
+                                            <q-item class="bg-sx-light-gray">
                                                 <q-item-section>
-                                                    <q-item-label overline>Record sorting</q-item-label>
+                                                    <q-item-label class="text-sx-black" overline>Records order</q-item-label>
                                                     <q-item-label>
                                                         <q-btn-toggle
                                                             v-model="sortBy"
-                                                            toggle-color="accent"
-                                                            color="sx-dark-blue"
-                                                            dense flat
+                                                            toggle-color="sx-dark-green"
+                                                            color="sx-light-black"
+                                                            size="0.7rem"
+                                                            padding="0.25rem 0.5rem"
+                                                            dense
                                                             :options="[
                                                                 {   
                                                                     label: 'Default',
@@ -205,9 +224,9 @@
                                                                 },
                                                             ]"
                                                         />
-                                                        <q-btn flat dense @click="revSort">
+                                                        <q-btn dense flat @click="revSort" color="primary" size="1.2rem">
                                                             <i
-                                                                class="text-sx-dark-blue fs-12 far q-mr-sm"
+                                                                class="text-sx-black far q-px-xs"
                                                                 :class="`fa-sort-numeric-down${order ? '' : '-alt'}`"
                                                             />
                                                             <q-tooltip>Sorted from {{order  ? 'newest to oldest' : 'oldest to newest'}}</q-tooltip>
@@ -230,6 +249,11 @@
                                             <q-item v-close-popup clickable @click="recMove=true" class="flex items-center" v-if="contributor">
                                                 <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
                                                 Move records
+                                            </q-item>
+
+                                            <q-item clickable @click="collections.sortCol= collection || rootCollection" class="flex items-center" v-close-popup>
+                                                <i class="text-sx-dark-blue fs-12 far fa-sort-shapes-up q-mr-sm"></i>
+                                                Custom record sort
                                             </q-item>
                                             
                                             <q-item v-close-popup clickable @click="hideBody=!hideBody" class="flex items-center">
@@ -311,13 +335,13 @@
                     
                 </q-header>
 
-                <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen">
+                <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen" allow-focus-outside>
 
-                    <q-card class="bg-sx-light-gray">
+                    <q-card class="bg-sx-light-gray" >
                         <record-form
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
-                            class="q-pa-md" :concept="concept" @concept="handleConcept" :defaults="recDefaults"
+                            class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
                             :form="form" :project="lproject" :collection="collection"
 
                         ></record-form>
@@ -359,7 +383,7 @@
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
                             :show-body="showBody" :collection="collection" @update:collection="setCollection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
-                            @reviseRecord="checkConcept($event)" ref="recordRefs" :view-only="lrec !== null"
+                            @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs" :view-only="lrec !== null"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
                         />
                     </div>
@@ -607,9 +631,9 @@
             }
 
             const {
-                checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+                checkConcept, recSign, updateConcept, getRecords, search, importChanged,
                 importRef, recordRefs, getRecIds, collection, moveRecords,
-                records, /*jumpToRec,*/ addRecord, concept, recPage, editorFullscreen,
+                records, /*jumpToRec,*/ addRecord, concept, conceptScrollTo, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
@@ -695,7 +719,7 @@
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
-                checkConcept, concept, recSign, lhasConcept, handleConcept, setCollection,
+                checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,

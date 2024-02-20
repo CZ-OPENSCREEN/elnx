@@ -75,6 +75,17 @@ export default function(
     })
     const addRecord = ref(false);
     const concept = ref(null);
+    const conceptScrollTo = ref(null);
+
+    function updateConcept(value, revision, coll=null /*proj=null*/){
+        if(coll){
+            collections.value.updateCollectionTree(coll);
+        }
+        if(revision){
+            revision.has_concept = value ? true : false;
+        }
+        concept.value = value
+    }
     function recPage(id){
         // on which page the record if `id` is
         const idx = recIds.value.indexOf(id);
@@ -111,7 +122,7 @@ export default function(
         }
     });
 
-    async function checkConcept(rec=null, openRec=true){
+    async function checkConcept(rec=null, openRec=true, evt=null){
         const params = {};
         if(rec){
             params["record"] = rec.id;
@@ -120,8 +131,35 @@ export default function(
             params.project = project.value.id;
             params.collection = collection.value?.id;
         }
+
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        
         if(openRec){
+            if(evt){
+                const parent = evt.target.closest('.timeline-record-content')
+                evt.target.classList.add("scroll-to-target");
+                const tagMatches = parent.querySelectorAll(evt.target.tagName);
+                let targetIndex = null;
+
+                for(let i = 0; i < tagMatches.length; i++){
+                    let el = tagMatches[i];
+                    if(el.classList.contains("scroll-to-target")){
+                        targetIndex = i;
+                        el.classList.remove("scroll-to-target");
+                        break
+                    }
+                }
+                conceptScrollTo.value = {
+                    target: evt.target,
+                    targetIndex: targetIndex,
+                    targetCount: tagMatches.length,
+                    pxGuess: evt.clientY - parent.getBoundingClientRect().top
+                };
+            }
+            else{
+                conceptScrollTo.value = null;
+            }
+
             concept.value = res.result;
             addRecord.value = rec || true;
         }
@@ -192,28 +230,6 @@ export default function(
             _recSign(rec);
         }
     }
-
-    function handleConcept(added, revision, coll=null, proj=null){
-        if(coll){
-            collections.value.updateCollectionTree(coll);
-        }
-        if(proj){
-            collections.value.updateProjectSummary(proj);
-        }
-        if(revision){
-            revision.has_concept = added;
-        }
-        // else{
-        //     // const collection = collections.values.collection;
-        //     if(collection.value){
-        //         collection.value.has_concept[0] = added;
-        //     }
-        //     else{
-        //         hasConcept.value = added;
-        //     }
-        // }
-    }
-
 
     const grParams = computed(function(){
         const args = {project: project.value.id};
@@ -613,9 +629,9 @@ export default function(
     })
 
     return {
-        checkConcept, recSign, handleConcept, getRecords, search, importChanged,
+        checkConcept, recSign, updateConcept, getRecords, search, importChanged,
         importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
-        records, addRecord, concept, editorFullscreen,
+        records, addRecord, concept, conceptScrollTo, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,

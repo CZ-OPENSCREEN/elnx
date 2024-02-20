@@ -23,7 +23,7 @@ class ProjectBrowse(Browse):
     view_title = "Projects"
     app_namespace = "projects"
     actions_links = PROJECT_ACTION_LINKS
-    browse_include = ["roles", "tags", "financing_model", "status"]
+    browse_include = ["roles", "tags", "financing_model", "status", "user_can_edit"]
 
     if apps.is_installed("sxnotebook"):
         browse_include.append('notebook')
@@ -33,7 +33,7 @@ class ProjectBrowse(Browse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags", "created_by"
+        "notebook", "tags", "created_by", "user_can_edit"
     ]
     add_redirect = True
     table = True

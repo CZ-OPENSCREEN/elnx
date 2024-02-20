@@ -95,16 +95,14 @@ class CollectionsView(View):
             return JsonResponse({"status": True})
 
         pid = data.get("target")
-        new_parent = models.Collection.objects.get(pk=pid) if pid else None
-        # col.parent_id = data.get("target") or None
+        coll_fltr = {"pk": pid} if pid else {
+            "project": proj,
+            "level": 0
+        }
+        new_parent = models.Collection.objects.get(**coll_fltr)
         col.move_to(new_parent)
-        # col.save()
-        # success(req, f"Collection {col.name} moved")
         return JsonResponse({
             "status": True,
-            # "collection": CollectionSerializer(
-            #     new_parent, allowed=COLLECTION_FILEDS
-            # ).data if pid else None
         })
 
     def put(self, req):

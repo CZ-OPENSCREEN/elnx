@@ -1,6 +1,6 @@
 <template>
     <div class="timeline-record-content-wrapper">
-        <div v-if="record.latest.text.length" class="timeline-record-content q-pa-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml">
+        <div v-if="record.latest.text.length" class="timeline-record-content q-pa-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml" @dblclick="$emit('reviseRecord', $event)">
         </div>
         <q-menu
             anchor="top right" self="top right" :offset="[-10, -10]"
@@ -106,7 +106,8 @@
             }
         },
         components: {RecordFile, FileGallery},
-        setup(props){
+        emits: ['reviseRecord'],
+        setup(props, { emit }){
             const {record, noGallery} = toRefs(props);
 
             const imgFiles = computed(function(){
@@ -181,6 +182,10 @@
             const imgView = ref(null);
             const imgViewButton = ref(null);
 
+            /*function reviseRecord(evt){
+                emit('reviseRecord', evt);
+            }*/
+
             function getImg(src){
                 const uuids = extractUUIDs(src);
                 if(uuids.size){
@@ -232,7 +237,7 @@
 
             return {
                 imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT
-            }
+            };
         }
     }
 </script>

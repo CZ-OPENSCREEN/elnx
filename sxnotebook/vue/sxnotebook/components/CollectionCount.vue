@@ -6,14 +6,15 @@
         <q-badge color="negative" rounded floating v-else-if="node.has_concept && node.has_concept[0]" />
         <q-badge color="warning" rounded floating v-else-if="node.has_concept && node.has_concept[1]" />
         <q-tooltip>
-            Number of records
+            Number of records <template v-if="!node.is_leaf_node"> / records in sub-collections</template>
             <template v-if="node.summary && node.summary.deleted > 0"> ({{node.summary.deleted}} hidden)</template>
             <template v-if="supervisor && node.summary?.to_sign">, {{node.summary.to_sign}} record to be signed</template>
             <template v-if="node.has_concept[0]"> (has concept)</template>
             <template v-if="node.has_concept[1]"> (has revision concept)</template>
         </q-tooltip>
-        <i class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
+        <i v-if="node.is_leaf_node" class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
         {{ node.summary ? node.summary.record_count : 0}}
+        <template v-if="!node.is_leaf_node"> / {{node.record_count_sum}}</template>
     </div>
 </template>
 

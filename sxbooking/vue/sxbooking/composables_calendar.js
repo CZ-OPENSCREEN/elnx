@@ -1,4 +1,4 @@
-import {computed} from "vue";
+import {computed, inject} from "vue";
 import {date} from "quasar";
 
 import {hasKey, keySort} from "@screenx/core/utils";
@@ -218,6 +218,8 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     //     return date.replaceAll("/", "-") > bookingData.value.booked_from;
     // }
 
+    const user = inject("user");
+
     function monthDayResources(timestamp){
         const res = [];
         if(!bookings.value){
@@ -244,7 +246,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                             };
                         }
                         res.push({
-                            resource, booking, time, mine: booking.user == window.USER.pk, color: bookingTypes.value[booking.type].color,
+                            resource, booking, time, mine: booking.user == user.pk, color: bookingTypes.value[booking.type].color,
                         });
                     }
                 }
@@ -283,7 +285,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                     },
                     resource: resourceMap.value[b.booking.resource],
                     props, color,
-                    booking: b.booking, mine: b.booking.user == window.USER.pk,
+                    booking: b.booking, mine: b.booking.user == user.pk,
                     
                 });
             }

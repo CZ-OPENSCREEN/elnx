@@ -6,6 +6,7 @@ from rest_framework import serializers
 from taggit import models as tg_models
 from django.contrib.contenttypes.models import ContentType
 from django.apps import apps
+from django_utils.middleware import get_current_user
 
 from .. import models
 from api.serializers import ScreenXSerializer
@@ -222,6 +223,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
     notebook = serializers.SerializerMethodField()
     user_groups = serializers.SerializerMethodField()
     created_by = UserSerializer()
+    user_can_edit = serializers.SerializerMethodField()
 
     experiments_summary = serializers.SerializerMethodField()
 
@@ -295,6 +297,24 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             res[p2g.project_id].append(p2g.usergroup)
         self._user_groups = res
 
+    def get_user_can_edit(self, obj):
+        user = get_current_user()
+        if user.is_superuser:
+            return True
+        if obj.created_by_id and user.pk == obj.created_by_id:
+            return True
+        rc = getattr(self, "_roles_cache", None)
+        if rc:
+            PR = models.ProjectRole.Roles
+            for role in rc[obj.pk]:
+                if (
+                    role.user_id == user.pk
+                    and PR(role.role) is PR.supervisor
+                ):
+                    return True
+
+        return False
+
     def get_user_groups(self, obj):
         return UserGroupSerializer(self._user_groups[obj.pk], many=True).data
 
@@ -337,42 +357,12 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
             from sxassay.api.serializers import ExperimentSerializerBase
             return ExperimentSerializerBase(
                 self._experiments[obj.pk], many=True,
-                include=("roles", "attachments", "stage", "parameters", "type", "detail_url", "status")
+                include=(
+                    "roles", "attachments", "stage", "parameters", "type", "detail_url", "status"
+                )
             ).data
         else:
             return []
-
-    # def save_related(self, instance, related_data):
-    #     if "external_ids" in related_data:
-    #         eids = related_data.pop("external_ids")
-    #         self.process_m2m(
-    #             eids,
-    #             models.ExternalID,
-    #             instance.external_ids,
-    #             ("eid", "type", "url"),
-    #             ("eid", "type", "url"),
-    #         )
-    #     if "funds" in related_data:
-    #         funds = related_data.pop("funds")
-    #         self.process_m2m(
-    #             funds,
-    #             models.Fund,
-    #             instance.funds,
-    #             ("code", "type", "url"),
-    #             ("code", "type", "url"),
-    #         )
-    #     if "projectrole_set" in related_data:
-    #         roles = related_data.pop("projectrole_set")
-    #         self.process_intermediate_model(
-    #             instance,
-    #             roles,
-    #             models.ProjectRole,
-    #             instance.projectrole_set,
-    #             ("role", "user_id", "organization_id"),
-    #             ("role", "user_id", "organization_id"),
-    #             "project_id"
-    #         )
-    #     return super().save_related(instance, related_data)
 
 
 class ProjectSerializer(ProjectSerializerBase):
@@ -402,11 +392,3 @@ class ProjectSerializer(ProjectSerializerBase):
     # samples = SampleToProjectSerializer(
     #     source="sampletoproject_set", many=True, include=("sample",)
     # )
-
-    # def save_related(self, instance, related_data):
-    #     # 'project_set', 'project_parent', 'sampletoproject_set'
-    #     if "project_set" in related_data:
-    #         print(related_data.pop("project_set"))
-    #     if "sampletoproject_set" in related_data:
-    #         print(related_data.pop("sampletoproject_set"))
-    #     return super().save_related(instance, related_data)

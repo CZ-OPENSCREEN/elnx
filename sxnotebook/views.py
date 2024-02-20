@@ -69,7 +69,9 @@ class NotebookBrowse(ProjectBrowse):
     # edit_class = NotebookEdit
     serializer = ProjectSerializer
     view_title = "Project notebooks"
-    browse_include = ["roles", "tags", "financing_model", "status", "notebook"]
+    browse_include = [
+        "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"
+    ]
     app_namespace = "notebooks"
     module = "sxnotebook"
     batch_edit_enabled = False
@@ -79,7 +81,7 @@ class NotebookBrowse(ProjectBrowse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags", "created_by"
+        "notebook", "tags", "created_by", "user_can_edit"
     ]
     add_redirect = True
     table = True
@@ -493,7 +495,8 @@ class NotebookView(ScreenxView):
         diff = req.GET.get("diff")
         prev_rv = None
         dmp = None
-        if rv.text.startswith("@@"):  # is diff, we gotta recreate the record
+        # is diff, we gotta recreate the record
+        if rv.text.startswith("@@") or (rv.text == "" and not rv.latest):
             try:
                 rvs = models.RecordVersion.objects.filter(
                     record_id=rv.record_id, created__gt=rv.created, concept=False
@@ -525,7 +528,7 @@ class NotebookView(ScreenxView):
             ).order_by("-created")
             if prev_rv.count():
                 prev_rv = prev_rv[0]
-                if prev_rv.text.startswith("@@"):
+                if prev_rv.text.startswith("@@") or prev_rv.text == "":
                     if not dmp:
                         dmp = diff_match_patch()
                     prev_text, _ = dmp.patch_apply(dmp.patch_fromText(prev_rv.text), rv.text)

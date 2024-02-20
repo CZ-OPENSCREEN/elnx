@@ -19,7 +19,7 @@ export function median(arr, inPlace=false){
     let nums = arr.filter((v)=>v!==null);
     const mid = Math.floor(nums.length / 2);
     nums.sort((a, b) => a - b);
-    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid] + nums[mid + 1]) / 2;
+    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
 }
 
 export function medDev(values){ // return median deviation from given list of numbers
@@ -647,43 +647,22 @@ export function keySort(getKey){
     return _sort;
 }
 
-// navigator.clipboard.write([
-//   new ClipboardItem({
-//     'text/plain': new Blob(["That's some cool plain text, isn't it?"], {
-//       type: 'text/plain',
-//     }),
-//     'text/html': new Blob(
-//       [
-//         '<div style="/* some styles */">Oh yeah - text/html!</div>',
-//       ],
-//       {
-//         type: 'text/html',
-//       }
-//     ),
-//   }),
-// ]);
-
-export async function copyToClipboard(content){
+export async function copyToClipboard(text, otherFormats=null){
     if(navigator.clipboard !== void 0){
-        if(content.constructor === Object){
-            const ci = {};
-            for(const k of Object.keys(content)){
-                ci[k] = new Blob([content[k]], {type: k})
+        if(!otherFormats){
+            otherFormats = {}
+        }
+        otherFormats["text/plain"] = text;
+        const ci = {};
+        if(otherFormats){
+            for(const k of Object.keys(otherFormats || {})){
+                ci[k] = new Blob([otherFormats[k]], {type: k})
             }
-            await navigator.clipboard.write([new ClipboardItem(ci)]);
         }
-        else{
-            QcopyToClipboard(content);
-        }
+        await navigator.clipboard.write([new ClipboardItem(ci)]);
     }
-    else if(content.constructor === Object){
-        if(hasKey(content, "text/plain")){
-            content = content["text/plain"];
-        }
-        else{
-            content = content[Object.keys()[0]];
-        }
-        await QcopyToClipboard(content);
+    else{
+        await QcopyToClipboard(text);
     }
 
 }
