@@ -329,7 +329,7 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs} from "vue";
+    import {ref, watch, toRefs, provide} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
@@ -364,6 +364,7 @@
         props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
         setup(props){
             const {cfg, module: mdl} = toRefs(props);
+            provide("browseCfg", cfg);
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,

@@ -88,7 +88,9 @@ export default function(project, collectionId, emit){
             addChildren(r);
             recordCount(r);
         }
-        rootCollection.value.record_count_sum = tree.reduce((a, v)=>a + v.record_count_sum, 0);
+        rootCollection.value.subcollectionRecordCount = tree.reduce((a, v)=>{
+            return a + v.subcollectionRecordCount + (v.summary?.record_count || 0)
+        }, 0);
 
         nodes.value = tree;
 
@@ -108,13 +110,13 @@ export default function(project, collectionId, emit){
         for(const ch of node.children || []){
             recordCount(ch);
         }
-        if(node.summary){
-            count += node.summary.record_count;
-        }
+        // if(node.summary){
+        //     count += node.summary.record_count;
+        // }
         for(const ch of node.children || []){
-            count += ch.record_count_sum;
+            count += ch.subcollectionRecordCount + (ch.summary?.record_count || 0);
         }
-        node.record_count_sum = count;
+        node.subcollectionRecordCount = count;
     }
 
     initCollections(collectionId.value || 0);

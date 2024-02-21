@@ -25,12 +25,13 @@
 </template>
 
 <script>
-    import {computed, toRefs} from "vue";
+    import {computed, toRefs, inject} from "vue";
 
     export default {
         props: ["props"],
         emits: ["addFilter"],
-        setup(props){
+        setup(props, {attrs}){
+            const cfg = inject("browseCfg");
             const status2color = {
                 "In Progress": "sx-dark-green",
                 "Pending": "warning",
@@ -61,7 +62,7 @@
 
 
             const href = computed(function(){
-                return pps.value.value.detail_url || pps.value.row.detail_url
+                return cfg.value.urls.detail.replace("0000", pps.value.row.id)
             });
 
             return {label, href, filter, status2color, access2style};
