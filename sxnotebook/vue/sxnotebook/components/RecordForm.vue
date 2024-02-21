@@ -38,8 +38,7 @@
                         ref="cameraInput"
                         style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
                         :disabled="!cameraCheck || uploaderDisabled"
-                    >
-                    </input>
+                    />
                 </q-btn>
 
                 <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept">

@@ -363,7 +363,28 @@ export default function(
             const scrollable = doc.getElementsByTagName("html")[0];
             let pxGuess = scrollTarget.pxGuess;
 
-            if(tags.length == scrollTarget.targetCount){
+            let elmIdx;
+            if(scrollTarget.elementIndexPath){
+                let e = doc.body;
+                const trc = e.getElementsByClassName("timeline-record-content");
+                if(trc.length){
+                    e = trc[trc.length - 1];
+                }
+                for(const i of scrollTarget.elementIndexPath){
+                    e = e.children[i];
+                    if(!e){
+                        break;
+                    }
+                }
+                if(e){
+                    elmIdx = e;
+                }
+            }
+
+            if(elmIdx){
+                pxGuess = elmIdx.getBoundingClientRect().top;
+            }
+            else if(tags.length == scrollTarget.targetCount){
                 pxGuess = tags[scrollTarget.targetIndex].getBoundingClientRect().top;
              
                 /*scrollTo.scrollIntoView({
