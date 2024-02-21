@@ -112,7 +112,6 @@ class RecordSerializer(ScreenXSerializer):
 
 def collection_summary(project_id, instance_ids=None):
     res = {}
-    print(instance_ids)
     query_models = [models.RecordVersion, models.Record, models.Collection]
     coll_filter = None
     if instance_ids:
