@@ -111,7 +111,7 @@ class RecordSerializer(ScreenXSerializer):
 
 
 def collection_summary(project_id, instance_ids=None):
-    res = {}
+    res = defaultdict(lambda: {"record_count": 0, "to_sign": 0, "edited": None})
     query_models = [models.RecordVersion, models.Record, models.Collection]
     coll_filter = None
     if instance_ids:
@@ -120,7 +120,6 @@ def collection_summary(project_id, instance_ids=None):
         rec_filter = f"({coll_filter} OR rec.collection_id IS NULL)"
     else:
         rec_filter = "rec.collection_id IS NULL"
-
     query = """
         SELECT rec.collection_id AS cid, COUNT(*) AS rec_count,
             MAX(rv.created) AS edited,
@@ -158,8 +157,7 @@ def collection_summary(project_id, instance_ids=None):
         rec_filter, project_id,
     )
     for row in query_to_dicts(del_rec_query):
-        if res.get(row["col_id"]):
-            res[row["col_id"]]["deleted"] = row["count"]
+        res[row["col_id"]]["deleted"] = row["count"]
     return res
 
 
@@ -168,11 +166,13 @@ def has_concept(project_id, instance_ids=None):
     res = defaultdict(lambda: [False, False])
     if project_id:
         user = get_current_user()
-        q = Q(record__collection__isnull=True)
+        # q = Q(record__collection__isnull=True)
+        q = Q()
         if instance_ids:
             q |= Q(record__collection__in=instance_ids)
         for coll_id, rec_c in models.RecordVersion.objects.filter(
-            q, concept=True, user=user, record__project_id=project_id
+            q, concept=True, user=user, record__project_id=project_id,
+            record__deleted__isnull=True
         ).values_list("record__collection_id", "record__concept"):
             res[coll_id][0 if rec_c else 1] = True
     return res
