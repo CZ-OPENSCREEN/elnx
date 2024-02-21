@@ -112,6 +112,7 @@ class RecordSerializer(ScreenXSerializer):
 
 def collection_summary(project_id, instance_ids=None):
     res = {}
+    print(instance_ids)
     query_models = [models.RecordVersion, models.Record, models.Collection]
     coll_filter = None
     if instance_ids:
@@ -158,7 +159,8 @@ def collection_summary(project_id, instance_ids=None):
         rec_filter, project_id,
     )
     for row in query_to_dicts(del_rec_query):
-        res[row["col_id"]]["deleted"] = row["count"]
+        if res.get(row["col_id"]):
+            res[row["col_id"]]["deleted"] = row["count"]
     return res
 
 
