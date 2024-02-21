@@ -273,5 +273,6 @@ def proj_roles(req):
         "user": req.user, "role": "researcher",
     }]
 
+
 PROJECT_ROLES_DEFAULT = proj_roles
-NAVIGATION = []
+NAVIGATION = "elnx.navigation.NAVIGATION"

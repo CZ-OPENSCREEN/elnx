@@ -13,13 +13,13 @@
                     :key="n.name" v-for="n in navs"
                 >                
                     <q-btn
-                        v-if="n.name !== 'new'"
+                        v-if="n.name !== 'projects_add'"
                         class="nav-button q-px-md"
                         flat type="a" :href="n.href"
                         :style="n.style"
-                        :class="{'nav-active-menu': n.active?.indexOf(navActive) > -1}"
+                        :class="{'nav-active-menu': n.active}"
                         style="font-size: 0.8rem;"
-                        :target="n.target ? n.target : ''"
+                        :target="n.target_blank ? '_blank' : ''"
                     >
                         <q-icon class="q-mr-sm fs-11" color="sx-green" :name="n.icon"></q-icon>
                         <span class="nav-label">
@@ -53,7 +53,7 @@
                             :key="n.name" v-for="n in navs"
                             clickable tag="a" :href="n.href"
                             style="border-bottom: solid #d2d2d2 1px"
-                            :class="{'nav-active-menu': n.active?.indexOf(navActive) > -1}"
+                            :class="{'nav-active-menu': n.active}"
                             :style="n.style"
                         >
                             <div class="flex items-center grid-gap-1">
@@ -201,13 +201,8 @@
         setup(props, {slots}){
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);
-            const navs = ref([
-                {'name': 'new', 'href': '/projects/add', 'icon': 'far fa-plus-square', 'label': 'NEW', "active": []},
-                {'name': 'notebook', 'href': '/notebooks', 'icon': 'far fa-book', 'label': 'NOTEBOOKS', "active": ["notebook", "projects"]},
-                {'name': 'booking', 'href': '/booking/absence', 'icon': 'far fa-calendar-alt', 'label': 'booking', "active": ["booking"]},
-                {'name': 'docs', 'href': 'https://elnx-docs.chembio.cz', 'icon': 'far fa-file-alt', 'label': 'documentation', "active": [], target: "_blank"},
-                {'name': 'support', 'href': '***REMOVED***', 'icon': 'far fa-headset', 'label': 'support', "active": [], target: "_blank"},
-            ]);
+
+            const navs = inject("navigation");
             
             function resizeLd(evt){
                 let nv = evt.position.left;
@@ -216,7 +211,6 @@
             }
             const startYear = window.START_YEAR;
             const currentYear = window.CURRENT_YEAR;
-            const navActive = ref(window.ACTIVE_NAV);
             const user = inject("user");
             const _urls = ref({});
             urls(["login", "logout", "profile"]).then(([li, lo, p])=>{
@@ -227,7 +221,7 @@
                 }
             })
             return {
-                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, navActive, currentYear, startYear
+                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, currentYear, startYear
             }
         }
     }
