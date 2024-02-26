@@ -65,11 +65,12 @@ export default function(project, collectionId, emit){
             collectionMap[c.id] = c;
         }
 
+        let rootNode;
+
         for(const c of collections){
             if(c.is_root_node){
                 // tree.push(c);
-                rootCollection.value = c;
-                emit("update:rootCollection", rootCollection.value);
+                rootNode = c;
                 continue
             }
             if(c.parent_id){
@@ -88,11 +89,14 @@ export default function(project, collectionId, emit){
             addChildren(r);
             recordCount(r);
         }
-        rootCollection.value.subcollectionRecordCount = tree.reduce((a, v)=>{
-            return a + v.subcollectionRecordCount + (v.summary?.record_count || 0)
-        }, 0);
-
         nodes.value = tree;
+        if(rootNode){
+            // must be called as last after all other rec count on nodes are computed
+            recordCount(rootNode);
+            rootCollection.value = rootNode;
+            emit("update:rootCollection", rootCollection.value);
+        }
+
 
         if(collection.value){
             let parent = collectionMap[collection.value.id];
@@ -106,6 +110,12 @@ export default function(project, collectionId, emit){
     }
 
     function recordCount(node){
+        if(node.is_root_node){
+            node.subcollectionRecordCount = nodes.value.reduce((a, v)=>{
+                return a + v.subcollectionRecordCount + (v.summary?.record_count || 0)
+            }, 0);
+            return;
+        }
         let count = 0;
         for(const ch of node.children || []){
             recordCount(ch);
@@ -153,6 +163,7 @@ export default function(project, collectionId, emit){
                 (root ? array.value : array)[i] = col;
             }
         }
+        recordCount(col);
     }
 
     async function fetchCollectionTree(colId){
@@ -194,6 +205,7 @@ export default function(project, collectionId, emit){
     function updateCollectionTree(coll){
         collectionMap[coll.id] = addChildren(coll);
         if(coll.is_root_node){
+            recordCount(coll);
             rootCollection.value = coll;
             emit("update:rootCollection", coll);
         }

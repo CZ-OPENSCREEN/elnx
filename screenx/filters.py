@@ -344,6 +344,12 @@ class FilterMixin(object):
     def process_attr_date(cls, date=None, date2=None, mode="exact", **kwargs):
         fmt = "%Y/%m/%d"
         date = datetime.datetime.strptime(date, fmt)
+        if mode == "gt":
+            mode = "gte"
+            date += datetime.timedelta(days=1)
+        elif mode == "lte":
+            mode = "lt"
+            date += datetime.timedelta(days=1)
         date2 = datetime.datetime.strptime(date2, fmt) if date2 else None
         if mode == "exact":
             mode = "range"
