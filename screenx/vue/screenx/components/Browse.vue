@@ -94,16 +94,16 @@
                 />
             </q-card> -->
             
-        <q-card class="q-ma-md" v-if="statsOn">
-            <statistic-component
-                v-if="statsOn && filterList.length > 0"
-                :activeIds="queryIds"
-                :statFields="statsFields"
-                :cfg="cfg"
-                :ids="ids"
-                :filters="filterList"
-            />
-        </q-card>
+            <q-card class="q-ma-md" v-if="statsOn">
+                <statistic-component
+                    v-if="statsOn && filterList.length > 0"
+                    :activeIds="queryIds"
+                    :statFields="statsFields"
+                    :cfg="cfg"
+                    :ids="ids"
+                    :filters="filterList"
+                />
+            </q-card>
             <template v-if="objectsPage.length">
                 <q-table
                     v-if="table"
