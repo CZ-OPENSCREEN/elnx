@@ -218,8 +218,7 @@ NAVIGATION_DEFAULT = [
 
 def get_navigation(req, navigation=None):
     res = []
-
-    for Nav in navigation or NAVIGATION_DEFAULT:
+    for Nav in NAVIGATION_DEFAULT if navigation is None else navigation:
         nav = Nav(req)
         if nav.perm:
             res.append(nav.get_json())

@@ -3,7 +3,7 @@ import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls, DefaultDict, hasKey} from "@screenx/core/utils";
+import {urls, DefaultDict, hasKey/*, scrollToTarget*/} from "@screenx/core/utils";
 import {extractUUIDs} from "../components/utils";
 
 const FILE_VALIDATION_ERRORS = {
@@ -254,6 +254,9 @@ export default function(
     }
 
     function fileIcon(f){
+        if(f.type.split("/")[0] == "image"){
+            return "far fa-file-image";
+        }
         return type2icon[f.type] || "far fa-file";
     }
 
@@ -363,7 +366,29 @@ export default function(
             const scrollable = doc.getElementsByTagName("html")[0];
             let pxGuess = scrollTarget.pxGuess;
 
-            if(tags.length == scrollTarget.targetCount){
+            let elmIdx;
+            if(scrollTarget.elementIndexPath){
+                let e = doc.body;
+                const trc = e.getElementsByClassName("timeline-record-content");
+                if(trc.length){
+                    e = trc[trc.length - 1];
+                }
+                for(const i of scrollTarget.elementIndexPath){
+                    e = e.children[i];
+                    if(!e){
+                        break;
+                    }
+                }
+                if(e){
+                    elmIdx = e;
+                }
+            }
+
+            if(elmIdx){
+                // scrollToTarget(elmIdx, scrollable);
+                pxGuess = elmIdx.getBoundingClientRect().top;
+            }
+            else if(tags.length == scrollTarget.targetCount){
                 pxGuess = tags[scrollTarget.targetIndex].getBoundingClientRect().top;
              
                 /*scrollTo.scrollIntoView({
@@ -400,7 +425,7 @@ export default function(
 
     function viewable(f){
         const [type, subtype] = f.type.split("/");
-        if(type == 'image'){
+        if(type == 'image' && f.thumbnails){
             return true;
         }
 

@@ -38,8 +38,7 @@
                         ref="cameraInput"
                         style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
                         :disabled="!cameraCheck || uploaderDisabled"
-                    >
-                    </input>
+                    />
                 </q-btn>
 
                 <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept">
@@ -122,7 +121,7 @@
                                 class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
                                 <div class="file-buttons">
                                     <q-btn
-                                        v-if="rf.type.split('/')[0] == 'image'"
+                                        v-if="rf.type.split('/')[0] == 'image' && rf.thumbnails"
                                         icon="fa fa-file-edit" size="sm" flat dense
                                         class="view-file-button" @click="editImage(rf, true)"
                                     >

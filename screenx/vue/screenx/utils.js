@@ -1,6 +1,8 @@
 import axios from "axios";
 import qs from "qs";
-import { Cookies, copyToClipboard as QcopyToClipboard } from 'quasar';
+import { Cookies, copyToClipboard as QcopyToClipboard, scroll} from 'quasar';
+
+const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
 export function hasKey(obj, key){
     return Object.prototype.hasOwnProperty.call(obj, key);
@@ -665,6 +667,40 @@ export async function copyToClipboard(text, otherFormats=null){
         await QcopyToClipboard(text);
     }
 
+}
+
+export async function scrollToTarget(target, scrollTarget=null){
+    const sc = scrollTarget === null ? getScrollTarget(target) : scrollTarget;
+    // let offset = el.offsetTop;
+    function scroll(){
+        return new Promise(function(resolve){
+            setTimeout(function(){
+                setVerticalScrollPosition(sc, target.offsetTop);
+                setTimeout(resolve, 50)
+                // resolve();
+            }, 50);
+        })
+    }
+
+    // we gotta iterate because of the lazy loaded images above
+    const diffs = []
+    console.log(sc.pageYOffset || 0, target.offsetTop);
+    let diff = Math.abs((sc.pageYOffset || 0) - target.offsetTop);
+    while(diff > 10){
+        await scroll();
+        diff = Math.abs(sc.pageYOffset - target.offsetTop);
+        diffs.push(diff);
+        if(
+            diffs.length > 2 &&
+            Math.abs(diffs[diffs.length - 2] - diff) < 10 &&
+            Math.abs(diffs[diffs.length - 3] - diff) < 10
+        ){
+            break;
+        }
+        if(diffs.length > 10){
+            break;
+        }
+    }
 }
 
 export function getSettings(){

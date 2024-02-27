@@ -5,17 +5,18 @@ from taggit.managers import TaggableManager
 from diff_match_patch import diff_match_patch
 
 from django.db import models
-from django.db.models import Q
+# from django.db.models import Q
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 # from ModelTracker.Tracker import ModelTracker
-from django_utils.middleware import get_current_user
+# from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 
-from screenx.models import ScreenxModel, Project, ProjectRole
+from screenx.models import ScreenxModel  # , Project, ProjectRole
 
 from .utils import html_text
 
@@ -102,11 +103,19 @@ class RecordFile(ScreenxModel):
     created = models.DateTimeField(auto_now_add=True)
     md5hash = models.CharField(max_length=32)
 
-    @property
+    @cached_property
     def url(self):
         return reverse("notebook:get-file", args=[self.id])
 
-    @property
+    @cached_property
+    def url_thumbnail_none(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_none"):
+                return True
+            return False
+        return True
+
+    @cached_property
     def url_thumbnail_small(self):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_small"):
@@ -114,15 +123,15 @@ class RecordFile(ScreenxModel):
             else:
                 return self.url
 
-    @property
+    @cached_property
     def url_thumbnail_large(self):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_large"):
                 return reverse("notebook:get-thumbnail", args=[self.id, "large"])
             else:
-                return self.url
+                return self.url_thumbnail_full
 
-    @property
+    @cached_property
     def url_thumbnail_full(self):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_full"):
@@ -130,7 +139,7 @@ class RecordFile(ScreenxModel):
             else:
                 return self.url
 
-    @property
+    @cached_property
     def json_data(self):
         if os.path.exists(f"{self.file.path}_json"):
             return reverse("notebook:get-json-data", args=[self.id])

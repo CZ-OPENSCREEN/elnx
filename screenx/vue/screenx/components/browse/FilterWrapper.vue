@@ -162,7 +162,7 @@
             filterRef(val){
                 if(val){
                     if(!this.filter.bfp){
-                        if(this.filter.value && !this.filter.async){
+                        if(this.filter.value && !this.filter.async && this.filter.type != "date"){
                             this.evaluateFilter(this.filter.value, val.postEval || null);
                         }
                         else{

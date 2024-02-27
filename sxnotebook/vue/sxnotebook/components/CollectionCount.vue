@@ -13,8 +13,11 @@
             <template v-if="node.has_concept[1]"> (has revision concept)</template>
         </q-tooltip>
         <i v-if="node.is_leaf_node" class="fas fa-list-alt q-mr-xs" style="line-height: inherit;"></i>
-        {{ node.summary ? node.summary.record_count : 0}}
-        <template v-if="!node.is_leaf_node"> / {{node.record_count_sum}}</template>
+        <span>{{ node.summary ? node.summary.record_count : 0}}</span>
+        <template v-if="!node.is_leaf_node">
+            <span class="q-px-xs">/</span>
+            <span>{{node.subcollectionRecordCount}}</span>
+        </template>
     </div>
 </template>
 

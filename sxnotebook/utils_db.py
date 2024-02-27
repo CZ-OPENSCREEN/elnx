@@ -22,7 +22,7 @@ from django.urls import reverse, resolve
 
 # from mptt.utils import drilldown_tree_for_node
 
-from screenx.models import UserToGroup
+from screenx.models import UserToGroup, Project, ProjectRole
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
@@ -32,7 +32,7 @@ def get_project_collection(kwargs):
     try:
         if kwargs.get("template", False):
             return None, None
-        proj = models.Project.objects.get(pk=kwargs["project"])
+        proj = Project.objects.get(pk=kwargs["project"])
         collection = None
         if "collection" in kwargs and kwargs["collection"]:
             collection = models.Collection.objects.get(
@@ -52,7 +52,7 @@ def get_project_collection(kwargs):
                     project=proj, name=f"ROOT PROJECT {proj.pk}"
                 )
         return proj, collection
-    except (models.Project.DoesNotExist, models.Collection.DoesNotExist):
+    except (Project.DoesNotExist, models.Collection.DoesNotExist):
         raise Http404
 
 
@@ -63,8 +63,8 @@ def project_permissions(user, project):
         admin=True, user=user
     ).count() > 0
     if not supervisor:
-        roles = models.ProjectRole.Roles
-        for role in models.ProjectRole.objects.filter(
+        roles = ProjectRole.Roles
+        for role in ProjectRole.objects.filter(
             project=project, user=user
         ).values_list("role", flat=True):
             rv = roles(role)
