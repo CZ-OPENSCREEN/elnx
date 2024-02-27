@@ -83,7 +83,7 @@
         setup(props){
             const {filter} = toRefs(props);
             const val = filter.value.value;
-            const md = val ? val.mode || "gt" : "gt"; 
+            const md = val ? val.mode || "gte" : "gte"; 
             const {options, mode} = numericModeOptions(md == 'null' ? undefined : md);
             if(filter.value.null){
                 const n = {
@@ -119,34 +119,33 @@
             }
         },
         methods: {
-            emit(){
+            async emit(){
                 if(!this.changed){
                     return;
                 }
-                this.$nextTick(()=>{
-                    let emit = true;
-                    if(this.mode.value == 'null'){
-                        this.$emit("eval", {mode: 'null'});
-                        this.changed = false;
-                        return;
+                await this.$nextTick();
+                let emit = true;
+                if(this.mode.value == 'null'){
+                    this.$emit("eval", {mode: 'null'});
+                    this.changed = false;
+                    return;
+                }
+                emit = this.$refs.d1.validate();
+                if(this.mode.value == 'range'){
+                    const d2 = this.$refs.d2;
+                    emit = emit && d2.validate();
+                }
+                if(emit){
+                    const value = {
+                        date: this.date,
+                        mode: this.mode.value,
                     }
-                    emit = this.$refs.d1.validate();
-                    if(this.mode.value == 'range'){
-                        const d2 = this.$refs.d2;
-                        emit = emit && d2.validate();
+                    if(value.mode == "range"){
+                        value.date2 = this.date2;
                     }
-                    if(emit){
-                        const value = {
-                            date: this.date,
-                            mode: this.mode.value,
-                        }
-                        if(value.mode == "range"){
-                            value.date2 = this.date2;
-                        }
-                        this.$emit("eval", value);
-                        this.changed = false;
-                    }
-                })
+                    this.$emit("eval", value);
+                    this.changed = false;
+                }
             }
         },
         watch: {

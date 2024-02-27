@@ -920,11 +920,11 @@ class Project(Timestamps, ModelTracker):
     def __str__(self):
         return self.short_name or self.name
 
-    @property
-    def detail_url(self):
-        return reverse(
-            "projects:detail", kwargs={"pk": self.id}
-        ) if self.id is not None else reverse("projects:add")
+    # @property
+    # def detail_url(self):
+    #     return reverse(
+    #         "projects:detail", kwargs={"pk": self.id}
+    #     ) if self.id is not None else reverse("projects:add")
 
     @property
     def api_url(self):
@@ -942,7 +942,7 @@ class Project(Timestamps, ModelTracker):
         res["attachments"] = [
             a.as_json() for a in Attachment.get_attachments(self)
         ] if attachments else []
-        res["detail_url"] = self.detail_url
+        # res["detail_url"] = self.detail_url
 
         if self.id:
             if follow_fk:

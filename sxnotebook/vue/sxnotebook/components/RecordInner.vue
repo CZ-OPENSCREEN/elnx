@@ -113,7 +113,7 @@
             const imgFiles = computed(function(){
                 const res = [];
                 for(const f of record.value.latest.files){
-                    if(f.type.startsWith("image")){
+                    if(f.type.startsWith("image") && f.thumbnails){
                         res.push(f);
                     }
                 }

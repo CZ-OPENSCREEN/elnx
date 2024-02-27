@@ -1,4 +1,5 @@
 from PIL import Image, ImageOps
+from wand.image import Image as wima
 from typing import BinaryIO
 import cairosvg
 import openpyxl
@@ -45,6 +46,7 @@ def create_thumbnails(file, json_data):
     ftype, fsubtype = file.type.split("/")
     f = file.file
     if ftype == "image":
+        fallback_conversion = False
         if fsubtype == "svg+xml":
             f.seek(0)
             bs = f.read()
@@ -59,9 +61,25 @@ def create_thumbnails(file, json_data):
                 #     w.write(tn)
         else:
             f.seek(0)
-            img = Image.open(f)
+            try:
+                img = Image.open(f)
+                img = ImageOps.exif_transpose(img)
+            except OSError:
+                # in case of error during opening of transposing image, use wand to convert to PNG
+                # and consider image as unsupported
+                try:
+                    f.seek(0)
+                    bio = io.BytesIO()
+                    wimg = wima(file=f)
+                    wimg.format = "png"
+                    wimg.save(bio)
+                    img = Image.open(bio)
+                    fallback_conversion = True
+                except Exception as e:
+                    with open(os.path.join(f"{f.path}_tn_none"), "w") as w:
+                        w.write(str(e))
+                    return
             # fmt = img.format
-            img = ImageOps.exif_transpose(img)
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
                 fpath = f"{f.path}_{n}"
@@ -80,7 +98,7 @@ def create_thumbnails(file, json_data):
                     except Exception as e:
                         print(e)
                         pass
-            if fsubtype in unsupported_img:
+            if fsubtype in unsupported_img or fallback_conversion:
                 fpath = f"{f.path}_tn_full"
                 if not os.path.exists(fpath):
                     img.save(fpath, "PNG", optimize=True)

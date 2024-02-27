@@ -1,5 +1,8 @@
 <template>
     <div class="flex no-wrap grid-gap-025">
+        <q-btn :key="idx" v-for="(btn, idx) in buttons" class="q-px-xs" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
+            <q-tooltip>{{btn.label}}</q-tooltip>
+        </q-btn>
         <q-btn v-if="menuItems.length" icon="fa fa-bars" dense size="sm" color="primary">
             <q-menu>
                 <q-list>
@@ -15,9 +18,6 @@
         </q-btn>
 
         <slot name="buttons" :btnCfg="{...btnCfg}"></slot>
-        <q-btn :key="idx" v-for="(btn, idx) in buttons" class="q-px-sm" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
-            <q-tooltip>{{btn.label}}</q-tooltip>
-        </q-btn>
     </div>
 </template>
 
@@ -111,18 +111,6 @@ export default {
 
         const defaultActions = ref([
             {
-                name: "tags",
-                label: "Edit tags",
-                icon: `fa${type.value == 'table' ? 'r' : 's'} fa-tag`,
-                cfg: {
-                    onClick(){
-                        emit('tagEdit');
-                    }
-                },
-                filter: editFilter,
-            },
-            editBtn,
-            {
                 name: "expand",
                 label: "View detail",
                 icon: "fa fa-expand-alt",
@@ -135,6 +123,18 @@ export default {
                     return cfg.value.expandObject && !noExpand.value;
                 }
             },
+            {
+                name: "tags",
+                label: "Edit tags",
+                icon: `fa${type.value == 'table' ? 'r' : 's'} fa-tag`,
+                cfg: {
+                    onClick(){
+                        emit('tagEdit');
+                    }
+                },
+                filter: editFilter,
+            },
+            editBtn,
         ]);
 
         const mes = computed(function(){

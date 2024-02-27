@@ -21,6 +21,7 @@ from django.core.exceptions import PermissionDenied
 from django.urls import path
 from django.apps import apps
 from django.conf import settings
+from django.utils.module_loading import import_string
 
 from django_utils.urls import path as ppath, user_view_permission
 from taggit.managers import TaggableManager
@@ -63,9 +64,12 @@ class ScreenxView(abc.ABC, TemplateView):
             "user_groups": [g.pk for g in user.user_groups.all()]
         } if user and not user.is_anonymous else None
 
+        nav = getattr(settings, 'NAVIGATION', None)
+        if isinstance(nav, str):
+            nav = import_string(nav)
         return {
             "user": user,
-            "navigation": get_navigation(self.request, getattr(settings, 'NAVIGATION', None)),
+            "navigation": get_navigation(self.request, nav),
         }
 
     def init_data(self):
