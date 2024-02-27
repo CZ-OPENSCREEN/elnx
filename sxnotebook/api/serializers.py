@@ -247,6 +247,8 @@ class RecordFileSerializer(ScreenXSerializer):
     json_data = serializers.CharField()
 
     def get_thumbnails(self, obj):
+        if obj.url_thumbnail_none:
+            return None
         sm = obj.url_thumbnail_small
         lg = obj.url_thumbnail_large
         if sm or lg:

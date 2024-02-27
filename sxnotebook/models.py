@@ -108,6 +108,14 @@ class RecordFile(ScreenxModel):
         return reverse("notebook:get-file", args=[self.id])
 
     @cached_property
+    def url_thumbnail_none(self):
+        if self.type.split("/")[0] == "image":
+            if os.path.exists(f"{self.file.path}_tn_none"):
+                return True
+            return False
+        return True
+
+    @cached_property
     def url_thumbnail_small(self):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_small"):

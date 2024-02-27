@@ -67,13 +67,18 @@ def create_thumbnails(file, json_data):
             except OSError:
                 # in case of error during opening of transposing image, use wand to convert to PNG
                 # and consider image as unsupported
-                f.seek(0)
-                bio = io.BytesIO()
-                wimg = wima(file=f)
-                wimg.format = "png"
-                wimg.save(bio)
-                img = Image.open(bio)
-                fallback_conversion = True
+                try:
+                    f.seek(0)
+                    bio = io.BytesIO()
+                    wimg = wima(file=f)
+                    wimg.format = "png"
+                    wimg.save(bio)
+                    img = Image.open(bio)
+                    fallback_conversion = True
+                except Exception as e:
+                    with open(os.path.join(f"{f.path}_tn_none"), "w") as w:
+                        w.write(str(e))
+                    return
             # fmt = img.format
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:

@@ -3,9 +3,10 @@
         class="wrapper sx-shadow flex justify-center" :style="{
             height: ftype == 'pdf' ? '100%' : 'fit-content',
             width: imgw ? 'inherit' : 'fit-content',
+            ...wrapperStyle
         }" :class="cursorClass" ref="wrapperRef">
         <template v-if="!fullscreenOnly">
-            <template v-if="ftype=='img'">
+            <template v-if="ftype=='img' && thumbnails">
                 <img ref="imgRef" loading="lazy" :src="tnUrl" :alt="name" class="img q-ma-xs" :style="style" @click="imgClick"/>
                 <div class="filename ellipsis q-px-sm">
                     <q-tooltip>{{ name }}</q-tooltip>
@@ -14,7 +15,11 @@
             </template>
             
             
-            <a :href="tnUrl" target="_blank" class="position-relative flex items-center justify-center bg-sx-light-black full-width" v-else>
+            <a
+                :href="tnUrl" target="_blank"
+                class="position-relative flex items-center justify-center bg-sx-light-black full-width"
+                v-else
+            >
                 <q-tooltip>{{ name }}</q-tooltip>
                 <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
                 <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
@@ -28,7 +33,7 @@
                     <q-tooltip>Download file</q-tooltip>
                 </q-btn>
                 <q-btn
-                    v-if="ftype == 'img' || ftype == 'pdf' || ftype == 'video'"
+                    v-if="(ftype == 'img' && thumbnails) || ftype == 'pdf' || ftype == 'video'"
                     color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm"
                 >
                     <q-tooltip>Full screen</q-tooltip>
@@ -191,6 +196,7 @@
             }
             else if(mt == "image"){
                 ftype.value = "img";
+                icon = "fa-file-image"
             }
             else if(mt == "video"){
                 ftype.value = "video"
@@ -216,6 +222,7 @@
                         ret.width = "100%";
                     }
                     else{
+
                     }
                     return ret;
                 }
@@ -230,6 +237,15 @@
                 //         width: "50%",
                 //     }
                 // }
+            });
+
+            const wrapperStyle = computed(function(){
+                const ret = {};
+                if(mt == "image" && !thumbnails.value){
+                    ret.display = "block";
+                }
+                return ret;
+
             });
 
             const tnUrl = computed(function(){
@@ -336,7 +352,7 @@
 
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
-                wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel
+                wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel, wrapperStyle
             }
         }
     }

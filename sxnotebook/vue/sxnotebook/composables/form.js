@@ -254,6 +254,9 @@ export default function(
     }
 
     function fileIcon(f){
+        if(f.type.split("/")[0] == "image"){
+            return "far fa-file-image";
+        }
         return type2icon[f.type] || "far fa-file";
     }
 
@@ -422,7 +425,7 @@ export default function(
 
     function viewable(f){
         const [type, subtype] = f.type.split("/");
-        if(type == 'image'){
+        if(type == 'image' && f.thumbnails){
             return true;
         }
 
