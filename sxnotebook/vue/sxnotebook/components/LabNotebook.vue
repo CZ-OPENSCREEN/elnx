@@ -251,7 +251,7 @@
                                                 Move records
                                             </q-item>
 
-                                            <q-item clickable @click="collections.sortCol= collection || rootCollection" class="flex items-center" v-close-popup>
+                                            <q-item v-if="contributor" clickable @click="collections.sortCol= collection || rootCollection" class="flex items-center" v-close-popup>
                                                 <i class="text-sx-dark-blue fs-12 far fa-sort-shapes-up q-mr-sm"></i>
                                                 Custom record sort
                                             </q-item>

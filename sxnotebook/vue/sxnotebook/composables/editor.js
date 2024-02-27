@@ -41,7 +41,7 @@ export default function(recFiles, editor, rf){
     const imgFiles = computed(function(){
         const res = [];
         for(const f of recFiles.value){
-            if(f.type.split("/")[0] == "image"){
+            if(f.type.split("/")[0] == "image" && f.thumbnails){
                 res.push(f)
             }
         }

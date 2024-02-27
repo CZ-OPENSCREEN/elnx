@@ -21,16 +21,16 @@
             // ScreenxTemplate,
             EditProjectForm
         },
-        props: ["objectId"],
+        props: ["objectId", "appNamespace"],
         setup(props){
-            const {objectId} = toRefs(props);
+            const {objectId, appNamespace} = toRefs(props);
             return {
                 onSuccess(url){
                     window.location = url;
                 },
                 async onCancel(){
                     const url = (
-                        await (objectId.value ? urls("projects:detail", [objectId.value]) : urls("projects:browse"))
+                        await (objectId.value ? urls(`${appNamespace.value}:detail`, [objectId.value]) : urls(`${appNamespace.value}:browse`))
                     )
                     window.location = url;
                 }

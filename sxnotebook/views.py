@@ -17,7 +17,7 @@ from django.db.models import Model, Q, Max
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-# from screenx.models import Project  # , ProjectRole
+from screenx.models import Project  # , ProjectRole
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data
 from screenx.forms import ScreenxSerializer
@@ -43,7 +43,7 @@ from .forms import RecordForm, MissingFile, NoChange
 
 
 def _filter_project_eln_mod(filters):
-    return models.Project.objects.annotate(
+    return Project.objects.annotate(
         eln_modified=Max(
             "record__recordversion__created",
             filter=Q(record__recordversion__latest=True)
@@ -94,8 +94,8 @@ class NotebookBrowse(ProjectBrowse):
 
     filters = {
         **ProjectBrowse.filters,
-        "eln_modified": {
-            "name": "eln_modified",
+        "notebook_dates": {
+            "name": "notebook_dates",
             "label": "ELN modified",
             "type": "date",
             "filter": filter_project_eln_mod,
@@ -288,15 +288,18 @@ class NotebookView(ScreenxView):
                 else:
                     proj, col = dbutils.get_project_collection(kwargs)
                     rv = self._get_concept(proj, col)
-                    rec = rv.record
+                    rec = rv.record if rv else None
 
                 if proj:
                     dbutils.perm_check(req.user, proj)
-                files = set(rv.files.all().values_list("pk", flat=True))
-                rv.delete()
+                files = None
+                if rv:
+                    files = set(rv.files.all().values_list("pk", flat=True))
+                    rv.delete()
                 if rec:
                     rec.delete()
-                dbutils.clean_files(files)
+                if files:
+                    dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
             pass
         ret = {

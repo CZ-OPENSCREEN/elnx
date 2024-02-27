@@ -136,6 +136,27 @@ export default function(
         
         if(openRec){
             if(evt){
+                const indexArray = [];
+                let ce = evt.target;
+                for(;;){
+                    if(ce === null || (ce && ce.classList.contains("timeline-record-content"))){
+                        break;
+                    }
+
+                    let psc = 0;
+                    for(;;){
+                        if(ce.previousElementSibling){
+                            ce = ce.previousElementSibling;
+                            psc++;
+                        }
+                        else{
+                            ce = ce.parentElement;
+                            indexArray.unshift(psc);
+                            break;
+                        }
+                    }
+                }
+
                 const parent = evt.target.closest('.timeline-record-content')
                 evt.target.classList.add("scroll-to-target");
                 const tagMatches = parent.querySelectorAll(evt.target.tagName);
@@ -153,6 +174,7 @@ export default function(
                     target: evt.target,
                     targetIndex: targetIndex,
                     targetCount: tagMatches.length,
+                    elementIndexPath: indexArray,
                     pxGuess: evt.clientY - parent.getBoundingClientRect().top
                 };
             }
