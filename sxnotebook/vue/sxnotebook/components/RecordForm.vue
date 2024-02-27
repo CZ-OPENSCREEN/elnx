@@ -116,7 +116,7 @@
                     </template>
 
                     <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
-                        <div class="flex grid-gap-05">
+                        <div class="d-grid grid-gap-05 overflow-400" style="grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));">
                             <div :key="rf.id" v-for="(rf, idx) in recFiles"
                                 class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
                                 <div class="file-buttons">
@@ -146,10 +146,10 @@
                                 <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
                                 <q-tooltip>{{rf.name}}</q-tooltip>
                             </div>
-                            <span class="fs-08 bg-sx-blue text-sx-white q-px-sm fw-500 full-width text-center" style="border-radius: 3px">
-                                <i class="fas fa-info-circle"></i>
-                                You can drag-&-drop images into the record's body
-                            </span>
+                        </div>
+                        <div class="fs-08 bg-sx-blue text-sx-white q-px-sm fw-500 full-width text-center" style="border-radius: 3px">
+                            <i class="fas fa-info-circle"></i>
+                            You can drag-&-drop images into the record's body
                         </div>
                     </div>
                 </div>
