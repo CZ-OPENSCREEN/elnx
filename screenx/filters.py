@@ -150,9 +150,23 @@ class FilterMixin(object):
                 "filters": res
             })
 
+    @staticmethod
+    def base_sort():
+        return []
+
+    SORT_MAP = {}
+    @classmethod
+    def get_model_sort(cls, name):
+        if name in cls.SORT_MAP:
+            return cls.SORT_MAP[name]
+        else:
+            return cls.base_sort
+
     @classmethod
     def get_filter(cls, name):
-        if name == "filter":
+        if name == "pk":
+            name = cls.model._meta.pk.name
+        elif name == "filter":
             return {
                 "name": "filter",
                 "label": "Fulltext filter",
@@ -161,11 +175,7 @@ class FilterMixin(object):
                 "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
                 "filterProps": {"noMode": True},
             }
-
-        if name == "pk":
-            name = cls.model._meta.pk.name
-
-        if name == "tags":
+        elif name == "tags":
             return {
                 "name": "tags",
                 "label": "Tags",
@@ -176,19 +186,16 @@ class FilterMixin(object):
                     tags__name__in=value
                 ).values_list("pk", flat=True),
             }
-
-        if name in cls.filters:
+        elif name in cls.filters:
             return cls.filters[name]
+
         field = cls.model._meta.get_field(name)
 
-        def base_sort():
-            return []
-        sort = base_sort
+        sort = cls.base_sort
         ftype, fc, extra = None, None, {}
         if field.unique:
             ftype = "id"
             fc = cls.filter_id
-
             def sort():
                 return []
         elif isinstance(field, STRINGS):
@@ -210,6 +217,7 @@ class FilterMixin(object):
             extra["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
             extra["modelAutocomplete"] = reverse("model-autocomplete")
             fc = cls.filter_fk
+            sort = cls.get_model_sort(name)
         elif isinstance(field, DATES):
             ftype = "date"
             fc = cls.filter_attr_date
@@ -222,7 +230,7 @@ class FilterMixin(object):
             "label": field.verbose_name,
             "type": ftype,
             "sort": sort,
-            "sortable": sort is not base_sort,
+            "sortable": sort is not cls.base_sort,
             "filter": cls.fc_attr_factory(fc, field.name),
             "subtypeAttr": None,  # value attribute that determines filter subtype
         }
@@ -359,6 +367,12 @@ class FilterMixin(object):
     def process_attr_date(cls, date=None, date2=None, mode="exact", **kwargs):
         fmt = "%Y/%m/%d"
         date = datetime.datetime.strptime(date, fmt)
+        if mode == "gt":
+            mode = "gte"
+            date += datetime.timedelta(days=1)
+        elif mode == "lte":
+            mode = "lt"
+            date += datetime.timedelta(days=1)
         date2 = datetime.datetime.strptime(date2, fmt) if date2 else None
         if mode == "exact":
             mode = "range"

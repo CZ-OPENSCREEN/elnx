@@ -37,7 +37,7 @@
             }
             function modClick(d){
                 emit(
-                    'addFilter', 'eln_modified',
+                    'addFilter', 'notebook_dates',
                     {
                         date: date.formatDate(new Date(d), "YYYY/MM/DD")
                     }

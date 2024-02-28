@@ -20,7 +20,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='recordversion',
             name='user_groups',
-            field=models.ManyToManyField(to='screenx.UserGroup'),
+            field=models.ManyToManyField(blank=True, to='screenx.UserGroup'),
         ),
         migrations.AlterField(
             model_name='record',
