@@ -568,10 +568,11 @@
                 fd.set("filters", JSON.stringify(fs));
                 const d = (await axios.post('saveCustomFilter', fd)).data;
                 if (d.created) {
+                    d.filter.filters = JSON.parse(d.filter.filters);
                     customFilterList.value.push(d.filter);
                 } else if (!d.created) {
                     const filter = customFilterList.value.filter(x=>x.name==d.filter.name)[0];
-                    filter.filters = d.filter.filters;
+                    filter.filters = JSON.parse(d.filter.filters);
                 }
                 else {
                     alert("Not saved");

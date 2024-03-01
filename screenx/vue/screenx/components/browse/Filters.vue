@@ -65,9 +65,8 @@
 
 <script>
     import axios from 'axios';
-    import {Cookies} from 'quasar';
     import Draggable from "vuedraggable";
-    import {ref, reactive, toRefs} from "vue";
+    import {ref, toRefs} from "vue";
     import {getSettings} from "@screenx/core/utils";
 
     const structureCfg = getSettings().structure;
@@ -115,7 +114,7 @@
 
             return {
                 select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
-                filterTypes, filterOptions, filterVal, filters, fwraps,
+                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList
             }
         },
         methods: {
