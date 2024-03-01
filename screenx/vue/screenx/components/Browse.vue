@@ -271,25 +271,30 @@
         <template #left>
             <q-select
                 class="q-pa-sm"
-                multiple :options="prefiltersOptions" v-model="prefiltersModel" use-chips
-                options-selected-class="text-accent" v-if="prefiltersOptions.length" label="Prefilters and custom filters"
+                multiple
+                :options="prefilterCustomOptions"
+                :modelValue="prefiltersModel"
+                @update:modelValue="solvePrefilterCustomOption($event)"
+                use-chips
+                options-selected-class="text-accent"
+                v-if="prefiltersOptions.length"
+                label="Prefilters and custom filters"
                 ref="prefRef"
             >
-                <template v-slot:after-options v-if="customFilterList.length">
-
-                    <q-separator></q-separator>
-                    <q-item-label header>Custom filters</q-item-label>
-                    <q-item v-for="f in customFilterList" :key="f.name" clickable>
-                        <q-item-section @click="useCustomFilter(f);">
-                          <q-item-label v-html="f.name" />
+                <template v-slot:option="scope">
+                    <q-item v-bind="scope.itemProps" v-if="scope.opt.group">{{scope.opt.group}}</q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">{{scope.opt.label}}</q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
+                        <q-item-section>
+                          <q-item-label v-html="scope.opt.name" />
                         </q-item-section>
                         <q-item-section side>
-                            <q-btn icon="fa fa-trash" flat size="sm" @click="deleteCustomFilter(f);" />
+                            <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
                         </q-item-section>
                     </q-item>
                 </template>
 
-                <template v-slot:after v-if="filters.length">
+                <template v-slot:after v-if="filters.filter((f)=>hasKey(f,'id')).length">
                     <q-btn icon="far fa-save" flat @click="saveCustomFilterPrompt = true;">
                         <q-tooltip>
                           Save current set of filters as custom filter
@@ -302,12 +307,23 @@
                         </q-card-section>
 
                         <q-card-section class="q-pt-none">
-                          <q-input dense v-model="customFilterName" autofocus @keyup.enter="saveCustomFilter();" v-close-popup/>
+                          <q-select
+                              dense use-input autofocus clearable
+                              option-label="name"
+                              new-value-mode="add-unique"
+                              :options="customFilterList.map((f)=>f.name)"
+                              v-model="customFilterName"
+                          />
                         </q-card-section>
 
                         <q-card-actions align="right" class="text-primary">
                           <q-btn flat label="Cancel" v-close-popup />
-                          <q-btn flat label="Add/update filter" @click="saveCustomFilter()" v-close-popup />
+                          <q-btn flat
+                                 :label="`${customFilterName && customFilterList.map((f)=>f.name).includes(customFilterName)?'Update':'Add'} filter`"
+                                 @click="saveCustomFilter()"
+                                 :disable="customFilterName == null"
+                                 v-close-popup
+                          />
                         </q-card-actions>
                       </q-card>
                     </q-dialog>
@@ -509,6 +525,19 @@
 
             const filtersComp = ref(null);
 
+            const prefilterCustomOptions = computed(
+                () => {
+                    const ret = [];
+                    if (prefiltersOptions.value.length) {
+                        ret.push({group: 'Prefilters', disable: true}, ...prefiltersOptions.value);
+                    }
+                    if (customFilterList.value.length) {
+                        ret.push({group: 'Custom filters', disable: true}, ...customFilterList.value);
+                    }
+                    return ret;
+                }
+            );
+
             function addFilter(name, value=null, bool="and"){
                 filtersComp.value.addFilter({
                     ...filterMap.value[name],
@@ -519,18 +548,17 @@
 
             const prefRef = ref(null);
             function useCustomFilter(customFilter) {
-                prefRef.value.hidePopup();
                 for (const f of customFilter.filters) {
                     addFilter(f.name, f.value, f.bool);
                 }
             }
 
             const saveCustomFilterPrompt = ref(false);
-            const customFilterName = ref("");
+            const customFilterName = ref(null);
 
             async function saveCustomFilter() {
                 const fs = [];
-                for (const f of filters.value) {
+                for (const f of filters.value.filter((x)=>hasKey(x,"id"))) {
                     let {bfp, ...filter} = f;
                     fs.push(filter);
                 }
@@ -563,6 +591,19 @@
                 }
             }
 
+            function solvePrefilterCustomOption(array) {
+                const prefSel = [];
+                for (const value of array) {
+                    if (hasKey(value, "value") && hasKey(value.value, "active")) {
+                        prefSel.push(value);
+                    } else {
+                        useCustomFilter(value);
+                    }
+                }
+                prefiltersModel.value = prefSel;
+                prefRef.value.hidePopup();
+            }
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
@@ -575,7 +616,7 @@
                 filter2sortable: ref({}), filterList, tagEdit: ref(null),
                 DetailComponent, EditComponent, configCopy: ref(null), onPageNV, onPageChoices, onPageFilter,
                 useCustomFilter, customFilterList, prefRef, saveCustomFilterPrompt, saveCustomFilter, deleteCustomFilter, customFilterName,
-                addFilter, filterMap, filtersComp
+                addFilter, filterMap, filtersComp, solvePrefilterCustomOption, hasKey, prefilterCustomOptions
             }
         },
         methods: {
