@@ -57,6 +57,10 @@
         grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     }
 
+    .other-attachments{
+        gap: 0.5rem;
+    }
+
     .pdfs.full embed{
         height: 80vh;
     }

@@ -1,7 +1,7 @@
 <template>
     <div
-        class="wrapper sx-shadow flex justify-center" :style="{
-            height: ftype == 'pdf' ? '100%' : 'fit-content',
+        class="wrapper sx-shadow flex justify-center items-center" :style="{
+            height: ftype == 'pdf' ? '100%' : 'max-content',
             width: imgw ? 'inherit' : 'fit-content',
             ...wrapperStyle
         }" :class="cursorClass" ref="wrapperRef">
@@ -47,12 +47,14 @@
                 <q-card-section v-if="isExcel" >
                     <excel-view :fileId="id"></excel-view>
                 </q-card-section>
-                <q-card-section v-if="isVideo" class="flex justify-center">
+
+                <q-card-section v-else-if="isVideo" class="flex justify-center">
                     <video controls autoplay width="640">
                         <source :src="url" :type="type" @error="videoError">
                         Your browser does not support the video tag.
                     </video>
                 </q-card-section>
+                
                 <q-card-section class="wrapper-card-section" v-else>
                     <q-carousel v-if="imgFiles && imgFiles.length"
                         v-model="imgId" ref="carousel"
