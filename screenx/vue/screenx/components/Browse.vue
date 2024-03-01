@@ -271,9 +271,65 @@
         <template #left>
             <q-select
                 class="q-pa-sm"
-                multiple :options="prefiltersOptions" v-model="prefiltersModel" use-chips
-                options-selected-class="text-accent" v-if="prefiltersOptions.length" label="Prefilters"
-            ></q-select>
+                multiple
+                :options="prefilterCustomOptions"
+                :modelValue="prefiltersModel"
+                @update:modelValue="solvePrefilterCustomOption($event)"
+                use-chips
+                options-selected-class="text-accent"
+                v-if="prefiltersOptions.length"
+                label="Prefilters and custom filters"
+                ref="prefRef"
+            >
+                <template v-slot:option="scope">
+                    <q-item v-bind="scope.itemProps" v-if="scope.opt.group">{{scope.opt.group}}</q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">{{scope.opt.label}}</q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
+                        <q-item-section>
+                          <q-item-label v-html="scope.opt.name" />
+                        </q-item-section>
+                        <q-item-section side>
+                            <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
+                        </q-item-section>
+                    </q-item>
+                </template>
+
+                <template v-slot:after v-if="filters.filter((f)=>hasKey(f,'id')).length">
+                    <q-btn icon="far fa-save" flat @click="saveCustomFilterPrompt = true;">
+                        <q-tooltip>
+                          Save current set of filters as custom filter
+                        </q-tooltip>
+                    </q-btn>
+                    <q-dialog v-model="saveCustomFilterPrompt" persistent>
+                      <q-card style="min-width: 350px">
+                        <q-card-section>
+                          <div class="text-h6">Custom filter</div>
+                        </q-card-section>
+
+                        <q-card-section class="q-pt-none">
+                          <q-select
+                              dense use-input autofocus clearable
+                              option-label="name"
+                              new-value-mode="add-unique"
+                              :options="customFilterList.map((f)=>f.name)"
+                              v-model="customFilterName"
+                          />
+                        </q-card-section>
+
+                        <q-card-actions align="right" class="text-primary">
+                          <q-btn flat label="Cancel" v-close-popup />
+                          <q-btn flat
+                                 :label="`${customFilterName && customFilterList.map((f)=>f.name).includes(customFilterName)?'Update':'Add'} filter`"
+                                 @click="saveCustomFilter()"
+                                 :disable="customFilterName == null"
+                                 v-close-popup
+                          />
+                        </q-card-actions>
+                      </q-card>
+                    </q-dialog>
+                </template>
+            </q-select>
+
 
             <filter-component
                 ref="filtersComp"
@@ -329,7 +385,7 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs, provide} from "vue";
+    import {ref, watch, toRefs, provide, computed} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
@@ -412,6 +468,7 @@
             }
 
             const filterList = ref([]);
+            const customFilterList = ref([]);
 
             watch(page, eh);
             watch(onPage, eh);
@@ -458,17 +515,109 @@
                 update();
             }
 
+            const filterMap = computed(() => {
+                const res = {};
+                for(const f of filterList.value){
+                    res[f.name] = f;
+                }
+                return res;
+            });
+
+            const filtersComp = ref(null);
+
+            const prefilterCustomOptions = computed(
+                () => {
+                    const ret = [];
+                    if (prefiltersOptions.value.length) {
+                        ret.push({group: 'Prefilters', disable: true}, ...prefiltersOptions.value);
+                    }
+                    if (customFilterList.value.length) {
+                        ret.push({group: 'Custom filters', disable: true}, ...customFilterList.value);
+                    }
+                    return ret;
+                }
+            );
+
+            function addFilter(name, value=null, bool="and"){
+                filtersComp.value.addFilter({
+                    ...filterMap.value[name],
+                    value: value,
+                    bool: bool
+                });
+            };
+
+            const prefRef = ref(null);
+            function useCustomFilter(customFilter) {
+                for (const f of customFilter.filters) {
+                    addFilter(f.name, f.value, f.bool);
+                }
+            }
+
+            const saveCustomFilterPrompt = ref(false);
+            const customFilterName = ref(null);
+
+            async function saveCustomFilter() {
+                const fs = [];
+                for (const f of filters.value.filter((x)=>hasKey(x,"id"))) {
+                    let {bfp, ...filter} = f;
+                    fs.push(filter);
+                }
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("name", customFilterName.value);
+                fd.set("filters", JSON.stringify(fs));
+                const d = (await axios.post('saveCustomFilter', fd)).data;
+                if (d.created) {
+                    d.filter.filters = JSON.parse(d.filter.filters);
+                    customFilterList.value.push(d.filter);
+                } else if (!d.created) {
+                    const filter = customFilterList.value.filter(x=>x.name==d.filter.name)[0];
+                    filter.filters = JSON.parse(d.filter.filters);
+                }
+                else {
+                    alert("Not saved");
+                }
+
+            };
+
+            async function deleteCustomFilter(filter) {
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("name", filter.name);
+                const d = (await axios.post('deleteCustomFilter', fd)).data;
+                if (d.deleted) {
+                    customFilterList.value.splice(customFilterList.value.indexOf(filter), 1);
+                } else {
+                    alert("Not deleted");
+                }
+            }
+
+            function solvePrefilterCustomOption(array) {
+                const prefSel = [];
+                for (const value of array) {
+                    if (hasKey(value, "value") && hasKey(value.value, "active")) {
+                        prefSel.push(value);
+                    } else {
+                        useCustomFilter(value);
+                    }
+                }
+                prefiltersModel.value = prefSel;
+                prefRef.value.hidePopup();
+            }
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
                 filtersChanged, prefiltersModel, prefiltersOptions,
-                sortBy, filtersComp: ref(null), eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
+                sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, statsFields,
                 objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
                 batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
                 filter2sortable: ref({}), filterList, tagEdit: ref(null),
-                DetailComponent, EditComponent, configCopy: ref(null), onPageNV, onPageChoices, onPageFilter
+                DetailComponent, EditComponent, configCopy: ref(null), onPageNV, onPageChoices, onPageFilter,
+                useCustomFilter, customFilterList, prefRef, saveCustomFilterPrompt, saveCustomFilter, deleteCustomFilter, customFilterName,
+                addFilter, filterMap, filtersComp, solvePrefilterCustomOption, hasKey, prefilterCustomOptions
             }
         },
         methods: {
@@ -633,9 +782,10 @@
                 }
 
             },
-            async filtersLoaded(filters){
+            async filtersLoaded(filters, customFilters){
                 const dh = decodeHash();
                 this.filterList = filters;
+                this.customFilterList = customFilters;
                 await this.idsPromise;
                 if(dh.filters.length || dh.page){
                     const res = await axios.get(this.cfg.urls.getFilters, {
@@ -703,12 +853,6 @@
                 this.sortBy = sb;
                 this.refreshPage();
             },
-            addFilter(name, value=null){
-                this.filtersComp.addFilter({
-                    ...this.filterMap[name],
-                    value: value,
-                });
-            },
             objectsUpdated(){
                 this.getObjectsPage();
                 if(this.detailCfg){
@@ -717,13 +861,6 @@
             }
         },
         computed: {
-            filterMap(){
-                const res = {};
-                for(const f of this.filterList){
-                    res[f.name] = f;
-                }
-                return res;
-            },
             colComponentAttrs(){
                 const res = {};
                 for(const f of this.cfg.table.fields){

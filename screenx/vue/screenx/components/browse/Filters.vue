@@ -1,19 +1,5 @@
 <template>
     <div>
-
-        <q-btn class="q-pa-sm" label="Custom filters" flat>
-            <q-menu style="display: block">
-                <q-list>
-                    <q-item v-for="(o, index) in customFilterList" :key="index">
-                        <q-item-section @click="test(o)" top>{{ o.name }}</q-item-section>
-                        <q-item-section top side>
-                            <q-btn flat icon="fa fa-trash" @click="deleteCustomFilter(o)" />
-                        </q-item-section>
-                    </q-item>
-                </q-list>
-            </q-menu>
-        </q-btn>
-
         <q-select
             v-model="filterVal"
             use-input
@@ -41,26 +27,6 @@
             </template>
         </q-select>
 
-        <div class="q-pa-sm" v-if="true">
-            Current filters <q-btn icon="far fa-save" flat @click="saveCustomFilterPrompt = true" />
-
-            <q-dialog v-model="saveCustomFilterPrompt" persistent>
-              <q-card style="min-width: 350px">
-                <q-card-section>
-                  <div class="text-h6">Custom filter</div>
-                </q-card-section>
-
-                <q-card-section class="q-pt-none">
-                  <q-input dense v-model="customFilterName" autofocus @keyup.enter="saveCustomFilter(); saveCustomFilterPrompt = false;" />
-                </q-card-section>
-
-                <q-card-actions align="right" class="text-primary">
-                  <q-btn flat label="Cancel" v-close-popup />
-                  <q-btn flat label="Add/update filter" @click="saveCustomFilter()" v-close-popup />
-                </q-card-actions>
-              </q-card>
-            </q-dialog>
-        </div>
         <!--slot name="preFilters"></slot-->
 
         <div>
@@ -99,9 +65,8 @@
 
 <script>
     import axios from 'axios';
-    import {Cookies} from 'quasar';
     import Draggable from "vuedraggable";
-    import {ref, reactive, toRefs} from "vue";
+    import {ref, toRefs} from "vue";
     import {getSettings} from "@screenx/core/utils";
 
     const structureCfg = getSettings().structure;
@@ -147,42 +112,12 @@
             const filters =  ref([]);
             const fwraps = ref([]);
 
-            const saveCustomFilterPrompt = ref(false);
-            const customFilterName = ref("");
-
-            function saveCustomFilter() {
-                const fs = [];
-                for (const f of filters.value) {
-                    let {bfp, ...filter} = f;
-                    fs.push(filter);
-                }
-                const fd = new FormData();
-                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("name", customFilterName.value);
-                fd.set("filters", JSON.stringify(fs));
-                axios.post('saveCustomFilter', fd);
-            };
-
-            function deleteCustomFilter(filter) {
-                const fd = new FormData();
-                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("name", filter.name);
-                axios.post('deleteCustomFilter', fd);
-            }
-
             return {
                 select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
-                filterTypes, filterOptions, filterVal, filters, fwraps,
-                customFilterList, saveCustomFilter, saveCustomFilterPrompt, customFilterName, deleteCustomFilter,
-                testx: ref(null)
+                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList
             }
         },
         methods: {
-            test(customFilter) {
-                for (const filter of customFilter.filters) {
-                    this.addFilter(filter);
-                }
-            },
             async enter(val){
 
                 this.filterVal = {
@@ -355,7 +290,7 @@
         },
         async mounted(){
             [this.filterList, this.customFilterList] = await this.getFilters();
-            this.$emit("loaded:filters", [...this.filterList, ...(this.structureFilter ? [this.structureFilter] : [])]);
+            this.$emit("loaded:filters", [...this.filterList, ...(this.structureFilter ? [this.structureFilter] : [])],  [...this.customFilterList]);
         },
     }
 </script>

@@ -863,7 +863,7 @@ class Project(Timestamps, ModelTracker):
         max_length=50,
         blank=True,
         null=True,
-        unique=True
+        # unique=True
     )
 
     description = models.TextField(
