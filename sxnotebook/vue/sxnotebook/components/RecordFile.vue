@@ -14,7 +14,6 @@
                 </div>
             </template>
             
-            
             <a
                 :href="tnUrl" target="_blank"
                 class="position-relative flex items-center justify-center bg-sx-light-black full-width"
