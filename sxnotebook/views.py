@@ -606,8 +606,11 @@ class NotebookView(ScreenxView):
                     content_type = "application/json"
                     f = open(f"{obj.file.path}_json", "r")
                 else:
-                    content_type = "image/png"
                     f = open(f"{obj.file.path}_tn_{type}", "rb")
+                    content_type = (
+                        "image/png" if f.read(8).startswith(b'\x89PNG') else "image/jpeg"
+                    )
+                    f.seek(0)
                 # if obj.type == "image/svg+xml":
             else:
                 f = obj.file

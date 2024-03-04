@@ -44,7 +44,7 @@
         overflow-x: auto;
     }
 
-    #notebook-entries .timeline-record-content img{
+    #notebook-entries .timeline-record-content img:not([width]):not([height]){
         max-width: 100% !important;
         height: auto !important;
     }
