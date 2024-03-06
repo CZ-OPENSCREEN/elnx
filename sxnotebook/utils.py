@@ -56,7 +56,8 @@ def create_thumbnails(file, json_data):
                     continue
                 tn = cairosvg.svg2png(bytestring=bs, output_width=w)
                 img = Image.open(io.BytesIO(tn))
-                img.save(fpath, "PNG", optimize=True)
+                img = img.convert("RGB")
+                img.save(fpath, "JPEG", optimize=True)
                 # with open(f"{f.path}_{n}", "wb") as w:
                 #     w.write(tn)
         else:
@@ -64,6 +65,7 @@ def create_thumbnails(file, json_data):
             try:
                 img = Image.open(f)
                 img = ImageOps.exif_transpose(img)
+                img = img.convert("RGB")
             except OSError:
                 # in case of error during opening of transposing image, use wand to convert to PNG
                 # and consider image as unsupported
@@ -74,6 +76,8 @@ def create_thumbnails(file, json_data):
                     wimg.format = "png"
                     wimg.save(bio)
                     img = Image.open(bio)
+                    img = ImageOps.exif_transpose(img)
+                    img = img.convert("RGB")
                     fallback_conversion = True
                 except Exception as e:
                     with open(os.path.join(f"{f.path}_tn_none"), "w") as w:
@@ -94,14 +98,14 @@ def create_thumbnails(file, json_data):
                             ),
                             Image.LANCZOS
                         )
-                        tn_img.save(fpath, "PNG", optimize=True)
+                        tn_img.save(fpath, "JPEG", optimize=True)
                     except Exception as e:
                         print(e)
                         pass
             if fsubtype in unsupported_img or fallback_conversion:
                 fpath = f"{f.path}_tn_full"
                 if not os.path.exists(fpath):
-                    img.save(fpath, "PNG", optimize=True)
+                    img.save(fpath, "JPEG", optimize=True)
     if json_data:
         with open(f"{f.path}_json", "w") as w:
             w.write(json_data)

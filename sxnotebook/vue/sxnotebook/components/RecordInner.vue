@@ -44,7 +44,7 @@
         overflow-x: auto;
     }
 
-    #notebook-entries .timeline-record-content img{
+    #notebook-entries .timeline-record-content img:not([width]):not([height]){
         max-width: 100% !important;
         height: auto !important;
     }
@@ -55,6 +55,10 @@
 
     .gallery-images.small, .other-attachments, .pdfs.small{
         grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    .other-attachments{
+        gap: 0.5rem;
     }
 
     .pdfs.full embed{
