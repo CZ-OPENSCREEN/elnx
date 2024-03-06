@@ -607,8 +607,11 @@ class NotebookView(ScreenxView):
                     f = open(f"{obj.file.path}_json", "r")
                 else:
                     f = open(f"{obj.file.path}_tn_{type}", "rb")
+                    # http://www.libpng.org/pub/png/spec/1.2/PNG-Structure.html
+                    PNG_singnature = [137, 80, 78, 71, 13, 10, 26, 10]
+                    fs = [b for b in f.read(8)]
                     content_type = (
-                        "image/png" if f.read(8).startswith(b'\x89PNG') else "image/jpeg"
+                        "image/png" if fs == PNG_singnature else "image/jpeg"
                     )
                     f.seek(0)
                 # if obj.type == "image/svg+xml":

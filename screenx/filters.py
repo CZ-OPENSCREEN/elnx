@@ -213,6 +213,7 @@ class FilterMixin(object):
         }
         if field.choices:
             fr["choices"] = field.choices
+            fr["type"] = "select"
 
         if field.null:
             fr["null"] = True

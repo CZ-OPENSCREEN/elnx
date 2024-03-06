@@ -117,6 +117,9 @@ class BookingFormBase(forms.ModelForm):
 
     def check_resource_available(self, tfrom, tto, exclude=None, user=None, return_query=False):
         resource = self.cleaned_data.get("resource")
+        # missing duration, error already reported
+        if not tto:
+            return True
         if resource:
             if tfrom.__class__ is datetime.date:
                 wd_tfrom = tfrom
@@ -181,6 +184,7 @@ class BookingFormBase(forms.ModelForm):
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             else:
                 booked_to = d["dbooked_to"] if wd else d["booked_to"]
+            print(booked_to)
             if not booked_to:
                 for f in ["duration", "booked_to"]:
                     self.add_error(f, self.fields[f].error_messages["required"])
@@ -283,6 +287,9 @@ class BookingFormBase(forms.ModelForm):
             bt = d["booked_to"]
         user = d["user"]
         if self.instance.pk:
+            # if editing only one of repeating events
+            if self.repeat == "this":
+                return
             #  no change in times or periodicity, we dont have to check
             if self.repeat_time_changed:
                 if self.orig_instance.parent:
@@ -290,8 +297,6 @@ class BookingFormBase(forms.ModelForm):
                         Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
                         parent=self.orig_instance.parent,
                     )
-                # else:
-                #     to_del = self._meta.model.objects.filter(pk=self.orig_instance.pk)
                     check_exclude["pk__in"] = [o.pk for o in to_del]
                     self.edit_repeat = {
                         "type": "replace",
