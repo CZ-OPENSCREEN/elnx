@@ -14,14 +14,14 @@
                 </div>
             </template>
             
+            <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
             <a
                 :href="tnUrl" target="_blank"
                 class="position-relative flex items-center justify-center bg-sx-light-black full-width"
                 v-else
             >
                 <q-tooltip>{{ name }}</q-tooltip>
-                <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
-                <i class="file-icon fal text-sx-white q-my-lg" :class="icon" v-else></i>
+                <i class="file-icon fal text-sx-white q-my-lg" :class="icon"></i>
                 <div class="filename ellipsis q-px-sm text-center">
                     {{name}}
                 </div>
