@@ -150,7 +150,7 @@
                 }
 
                 for(const f of allFilters.custom_filters){
-                    f.filters = JSON.parse(f.filters);
+                    f.filters = f.filters;
                     custom.push(f);
                 }
 

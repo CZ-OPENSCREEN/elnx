@@ -31,7 +31,7 @@ from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
 
 from . import forms
-from .models import UserSetting, CustomFilter
+from .models import UserSetting
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .utils import tag_update, _model_autocomplete
@@ -404,38 +404,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             )
         return ret
 
-    @classmethod
-    def save_custom_filter(cls, request):
-        filters = request.POST.get("filters")
-        name = request.POST.get("name")
-        if name and filters and not request.user.is_anonymous:
-            filter, created = CustomFilter.objects.get_or_create(
-                name=name,
-                user=request.user,
-                objecttype=ctt_models.ContentType.objects.get_for_model(cls.model)
-            )
-            filter.filters = filters
-            filter.save()
-            return JsonResponse({"created": created, "filter": filter.as_json()})
-        else:
-            return HttpResponseBadRequest("Nothing to save")
-
-    @classmethod
-    def delete_custom_filter(cls, request):
-        name = request.POST.get("name")
-        if name and not request.user.is_anonymous:
-            try:
-                CustomFilter.objects.get(
-                    name=name,
-                    user=request.user,
-                    objecttype=ctt_models.ContentType.objects.get_for_model(cls.model)
-                ).delete()
-                return JsonResponse({"deleted": True})
-            except CustomFilter.DoesNotExist:
-                return JsonResponse({"deleted": False})
-        else:
-            return JsonResponse({"deleted": False})
-
     stat_fields = []
 
     def get_prefilters(self):
@@ -469,6 +437,12 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 "edit": reverse(
                     f"{self.app_namespace}:edit", args=("0000", )
                 ),
+                "saveCustomFilter": reverse(
+                    f"{self.app_namespace}:save-custom-filter"
+                ),
+                "deleteCustomFilter": reverse(
+                    f"{self.app_namespace}:delete-custom-filter"
+                )
             },
             "include": self.browse_include,
             "exclude": self.browse_exclude,

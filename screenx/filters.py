@@ -6,10 +6,11 @@ import json
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseBadRequest
 from django.db import models
 from django.urls import reverse
 from django.contrib.contenttypes.models import ContentType
+from .models import CustomFilter
 
 from . import models as sx_models
 
@@ -141,6 +142,8 @@ class FilterMixin(object):
                     if data:
                         f["data"] = data
                     f["value"] = jsf.get("value", {})
+                    if "bool" in jsf:
+                        f["bool"] = jsf["bool"]
                     res.append(f)
                 except Exception as e:
                     print(e)
@@ -155,6 +158,7 @@ class FilterMixin(object):
         return []
 
     SORT_MAP = {}
+
     @classmethod
     def get_model_sort(cls, name):
         if name in cls.SORT_MAP:
@@ -196,6 +200,7 @@ class FilterMixin(object):
         if field.unique:
             ftype = "id"
             fc = cls.filter_id
+
             def sort():
                 return []
         elif isinstance(field, STRINGS):
@@ -426,3 +431,35 @@ class FilterMixin(object):
             res["data"] = data
 
         return JsonResponse(res)
+
+    @classmethod
+    def save_custom_filter(cls, request):
+        filters = request.POST.get("filters")
+        name = request.POST.get("name")
+        if name and filters and not request.user.is_anonymous:
+            fltr, created = CustomFilter.objects.get_or_create(
+                name=name,
+                user=request.user,
+                objecttype=ContentType.objects.get_for_model(cls.model)
+            )
+            fltr.filters = json.loads(filters)
+            fltr.save()
+            return JsonResponse({"created": created, "filter": fltr.as_json()})
+        else:
+            return HttpResponseBadRequest("Nothing to save")
+
+    @classmethod
+    def delete_custom_filter(cls, request):
+        name = request.POST.get("name")
+        if name and not request.user.is_anonymous:
+            try:
+                CustomFilter.objects.get(
+                    name=name,
+                    user=request.user,
+                    objecttype=ContentType.objects.get_for_model(cls.model)
+                ).delete()
+                return JsonResponse({"deleted": True})
+            except CustomFilter.DoesNotExist:
+                return JsonResponse({"deleted": False})
+        else:
+            return JsonResponse({"deleted": False})

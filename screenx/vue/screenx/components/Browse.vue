@@ -1,5 +1,4 @@
 <template>
-    <!-- <component :is="BaseTemplate"> -->
     <screenx-template>
         <template #page>
             <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
@@ -274,7 +273,7 @@
                 multiple
                 :options="prefilterCustomOptions"
                 :modelValue="prefiltersModel"
-                @update:modelValue="solvePrefilterCustomOption($event)"
+                @update:modelValue="prefilterSelect"
                 use-chips
                 options-selected-class="text-accent"
                 v-if="prefiltersOptions.length"
@@ -282,8 +281,16 @@
                 ref="prefRef"
             >
                 <template v-slot:option="scope">
-                    <q-item v-bind="scope.itemProps" v-if="scope.opt.group">{{scope.opt.group}}</q-item>
-                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">{{scope.opt.label}}</q-item>
+                    <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-sx-black text-white">
+                        <q-item-section>
+                            {{scope.opt.group}}
+                        </q-item-section>
+                    </q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">
+                        <q-item-section>
+                            {{scope.opt.label}}
+                        </q-item-section>
+                    </q-item>
                     <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
                         <q-item-section>
                           <q-item-label v-html="scope.opt.name" />
@@ -294,39 +301,8 @@
                     </q-item>
                 </template>
 
-                <template v-slot:after v-if="filters.filter((f)=>hasKey(f,'id')).length">
-                    <q-btn icon="far fa-save" flat @click="saveCustomFilterPrompt = true;">
-                        <q-tooltip>
-                          Save current set of filters as custom filter
-                        </q-tooltip>
-                    </q-btn>
-                    <q-dialog v-model="saveCustomFilterPrompt" persistent>
-                      <q-card style="min-width: 350px">
-                        <q-card-section>
-                          <div class="text-h6">Custom filter</div>
-                        </q-card-section>
-
-                        <q-card-section class="q-pt-none">
-                          <q-select
-                              dense use-input autofocus clearable
-                              option-label="name"
-                              new-value-mode="add-unique"
-                              :options="customFilterList.map((f)=>f.name)"
-                              v-model="customFilterName"
-                          />
-                        </q-card-section>
-
-                        <q-card-actions align="right" class="text-primary">
-                          <q-btn flat label="Cancel" v-close-popup />
-                          <q-btn flat
-                                 :label="`${customFilterName && customFilterList.map((f)=>f.name).includes(customFilterName)?'Update':'Add'} filter`"
-                                 @click="saveCustomFilter()"
-                                 :disable="customFilterName == null"
-                                 v-close-popup
-                          />
-                        </q-card-actions>
-                      </q-card>
-                    </q-dialog>
+                <template #after v-if="hasFilters">
+                    <custom-filters :cfg="cfg" :filters="filters" v-model:custom-filters="customFilterList"></custom-filters>
                 </template>
             </q-select>
 
@@ -389,15 +365,12 @@
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
-    // import browseCfg from "/config/browse";
     import {getInstance as getBrowse} from "../config/browse";
     import BatchEditForm from "./forms/BatchEditForm";
     import {decodeHash, encodeHash, browse, fp2idlist} from "./browse/composables/browse";
     import {idFilterSortMap} from "./browse/utils";
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
     import FilterComponent from "./browse/Filters"
     import DialogHeader from "./DialogHeader"
-    // import EditObject from "./forms/EditObject";
     import TagEditDialog from "./TagEditDialog";
     import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters";
     import HoverDropdown from "./HoverDropdown";
@@ -405,17 +378,18 @@
     import {getSortmap} from "./browse/composables/browseComponent";
     import {hasKey, urls} from "../utils";
     import StatisticComponent from "./browse/StatisticComponent";
+    import CustomFilters from "./CustomFilters";
+    import customFilters from "../composables/customFilters";
 
     export default {
         components: {
-            // ScreenxTemplate,
             FilterComponent,
             BatchEditForm,
-            // EditObject,
             DialogHeader,
             HoverDropdown,
             TagEditDialog,
-            StatisticComponent
+            StatisticComponent,
+            CustomFilters
         },
         props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
         setup(props){
@@ -443,7 +417,6 @@
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                 fd.set("settings", JSON.stringify(val));
                 fd.set("key", `browse.${cfg.value.appNamespace}`);
-                // axios.post(await urls(`${cfg.value.appNamespace}:save-settings`), fd);
                 axios.post(await urls("settings"), fd);
             }, {deep: true});
 
@@ -525,19 +498,6 @@
 
             const filtersComp = ref(null);
 
-            const prefilterCustomOptions = computed(
-                () => {
-                    const ret = [];
-                    if (prefiltersOptions.value.length) {
-                        ret.push({group: 'Prefilters', disable: true}, ...prefiltersOptions.value);
-                    }
-                    if (customFilterList.value.length) {
-                        ret.push({group: 'Custom filters', disable: true}, ...customFilterList.value);
-                    }
-                    return ret;
-                }
-            );
-
             function addFilter(name, value=null, bool="and"){
                 filtersComp.value.addFilter({
                     ...filterMap.value[name],
@@ -547,52 +507,27 @@
             };
 
             const prefRef = ref(null);
-            function useCustomFilter(customFilter) {
-                for (const f of customFilter.filters) {
-                    addFilter(f.name, f.value, f.bool);
+            async function useCustomFilter(customFilter){
+                const res = await axios.get(cfg.value.urls.getFilters, {
+                    params: {
+                        action: "filter",
+                        filters: JSON.stringify(customFilter.filters),
+                    }
+                });
+                for(const f of res.data.filters){
+
+                    filtersComp.value.addFilter(f);
                 }
+                filtersChanged(filtersComp.value.filters);
             }
 
-            const saveCustomFilterPrompt = ref(false);
-            const customFilterName = ref(null);
+            const hasFilters = computed(function(){
+                return filters.value.filter(f=>hasKey(f,'id')).length > 0;
+            });
 
-            async function saveCustomFilter() {
-                const fs = [];
-                for (const f of filters.value.filter((x)=>hasKey(x,"id"))) {
-                    let {bfp, ...filter} = f;
-                    fs.push(filter);
-                }
-                const fd = new FormData();
-                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("name", customFilterName.value);
-                fd.set("filters", JSON.stringify(fs));
-                const d = (await axios.post('saveCustomFilter', fd)).data;
-                if (d.created) {
-                    d.filter.filters = JSON.parse(d.filter.filters);
-                    customFilterList.value.push(d.filter);
-                } else if (!d.created) {
-                    const filter = customFilterList.value.filter(x=>x.name==d.filter.name)[0];
-                    filter.filters = JSON.parse(d.filter.filters);
-                }
-                else {
-                    alert("Not saved");
-                }
+            const {deleteCustomFilter, prefilterCustomOptions} = customFilters(cfg, customFilterList, prefiltersOptions);
 
-            };
-
-            async function deleteCustomFilter(filter) {
-                const fd = new FormData();
-                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("name", filter.name);
-                const d = (await axios.post('deleteCustomFilter', fd)).data;
-                if (d.deleted) {
-                    customFilterList.value.splice(customFilterList.value.indexOf(filter), 1);
-                } else {
-                    alert("Not deleted");
-                }
-            }
-
-            function solvePrefilterCustomOption(array) {
+            function prefilterSelect(array) {
                 const prefSel = [];
                 for (const value of array) {
                     if (hasKey(value, "value") && hasKey(value.value, "active")) {
@@ -616,8 +551,8 @@
                 batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
                 filter2sortable: ref({}), filterList, tagEdit: ref(null),
                 DetailComponent, EditComponent, configCopy: ref(null), onPageNV, onPageChoices, onPageFilter,
-                useCustomFilter, customFilterList, prefRef, saveCustomFilterPrompt, saveCustomFilter, deleteCustomFilter, customFilterName,
-                addFilter, filterMap, filtersComp, solvePrefilterCustomOption, hasKey, prefilterCustomOptions
+                useCustomFilter, customFilterList, prefRef, deleteCustomFilter,
+                addFilter, filterMap, filtersComp, prefilterSelect, prefilterCustomOptions, hasFilters,
             }
         },
         methods: {
