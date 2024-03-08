@@ -20,17 +20,14 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
-            <template #after v-if="sketcher && structureFilter">
-                <q-btn icon="far fa-hexagon" color="primary" @click="sketcherDialog=true">
-                    <q-tooltip>Structure search</q-tooltip>
-                </q-btn>
+            <template #after v-if="$slots.afterFilters">
+                <slot name="afterFilters" :add-filter="addFilter" :filters="filterList"></slot>
             </template>
         </q-select>
 
         <!--slot name="preFilters"></slot-->
 
         <div>
-            <!-- <div v-if="filters.length">Filters:</div> -->
             <draggable
                 v-model="filters"
                 item-key="id"
@@ -57,9 +54,6 @@
                 </template>
             </draggable>
         </div>
-        <q-dialog v-model="sketcherDialog" v-if="sketcher">
-            <component :is="sketcher" class="bg-white" @structure-search="addFilter({...structureFilter, value: $event}); sketcherDialog=false;" />
-        </q-dialog>
     </div>
 </template>
 
@@ -67,9 +61,6 @@
     import axios from 'axios';
     import Draggable from "vuedraggable";
     import {ref, toRefs} from "vue";
-    import {getSettings} from "@screenx/core/utils";
-
-    const structureCfg = getSettings().structure;
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
@@ -100,8 +91,6 @@
         setup(props){
             const {cfg} = toRefs(props);
             const filterList = ref([]);
-            const structureFilter = ref(null);
-            const sketcherDialog = ref(false);
 
             const customFilterList = ref([]);
             const browse = getBrowse(cfg.value);
@@ -113,8 +102,8 @@
             const fwraps = ref([]);
 
             return {
-                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
-                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList
+                select: ref(null), filterList, 
+                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList,
             }
         },
         methods: {
@@ -137,17 +126,10 @@
                 this.select.hidePopup();
             },
             async getFilters(){
-                const res = [];
+                // const res = [];
                 const custom = [];
                 const allFilters = (await axios.get(this.cfg.urls.getFilters)).data;
-                for(const f of allFilters.filters){
-                    if(f.type == "structure"){
-                        this.structureFilter = f;
-                    }
-                    else{
-                        res.push(f);
-                    }
-                }
+                const res = allFilters.filters;
 
                 for(const f of allFilters.custom_filters){
                     f.filters = f.filters;
@@ -290,7 +272,7 @@
         },
         async mounted(){
             [this.filterList, this.customFilterList] = await this.getFilters();
-            this.$emit("loaded:filters", [...this.filterList, ...(this.structureFilter ? [this.structureFilter] : [])],  [...this.customFilterList]);
+            this.$emit("loaded:filters", [...this.filterList], [...this.customFilterList]);
         },
     }
 </script>

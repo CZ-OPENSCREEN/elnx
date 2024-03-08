@@ -1,13 +1,19 @@
-import {ref, nextTick, computed} from "vue";
-import {Loading, Notify} from "quasar";
+import {ref, nextTick, computed, watch, onMounted} from "vue";
+import {Loading, Notify, date} from "quasar";
 import axios from "axios";
 import initData from "@screenx/core/initData";
+import {hasKey} from "@screenx/core/utils";
+
+import customFilters from "./customFilters";
+import {decodeHash, fp2idlist} from "./browse";
+import {getSortmap} from "./browseComponent";
 
 
 export default function(
     cfg, idsPage, setIds, getQueryIds,
     sortBy, sortMap, sortOrder,
-    eh, filtersChanged, filtersComp,
+    eh, filtersChanged, filtersComp, actionsLinks,
+    prefiltersOptions, browseCfg
 ){
     const labels = ref({});
     const init = ref(false);
@@ -22,6 +28,23 @@ export default function(
     const configCopy = ref(null);
     const filterList = ref([]);
     const customFilterList = ref([]);
+    let idsPromise;
+
+    const filterMap = computed(() => {
+        const res = {};
+        for(const f of filterList.value){
+            res[f.name] = f;
+        }
+        return res;
+    });
+
+    function addFilter(name, value=null, bool="and"){
+        filtersComp.value.addFilter({
+            ...filterMap.value[name],
+            value: value,
+            bool: bool
+        });
+    };
 
     function addItemCfg(){
         if(cfg.value.addRedirect){
@@ -54,10 +77,10 @@ export default function(
         Loading.show();
 
         // we gotta be sure we still work with the same numbers (since the array is reactive and all)
-        const idsPage = [...idsPage.value];
+        const ids = [...idsPage.value];
         const params = {
             params: {
-                ids: idsPage,
+                ids,
                 field_labels: 1,
             }
         };
@@ -69,7 +92,7 @@ export default function(
         if(exclude.length){
             params.params.exclude = exclude;
         }
-        if(idsPage.length){
+        if(ids.length){
             const req = (await axios.get(cfg.value.urls.getObjects, params)).data;
             objectsPage.value = req.results;
             if(req.labels){
@@ -116,16 +139,16 @@ export default function(
         if(configCopy.value === null){
             configCopy.value = {...config.value};
         }
-        _showDetail.value(pk);
+        _showDetail(pk);
     }
 
     async function _showDetail(pk){
         detailCfg.value = await initData(cfg.value.urls.detail.replace("0000", pk));
     }
 
-    async function edit(pk=null, cfg=null){
-        if(cfg){
-            editCfg.value = cfg;    
+    async function edit(pk=null, ecfg=null){
+        if(ecfg){
+            editCfg.value = ecfg;    
         }
         else{
             const url = pk ? cfg.value.urls.edit.replace("0000", pk) : cfg.value.urls.add;
@@ -240,7 +263,7 @@ export default function(
                 }
             }
 
-            filtersChanged(this.filtersComp.filters);
+            filtersChanged(filtersComp.value.filters);
             // this.refreshPage();
         }
         else{
@@ -272,143 +295,140 @@ export default function(
         }
     }
 
+    const colComponentAttrs = computed(function(){
+        const res = {};
+        for(const f of cfg.value.table.fields){
+            if(f.componentAttrs){
+                res[f.name] = f.componentAttrs
+            }
+        }
+        return res;
+    });
+
+    const tableCols = computed(function(){
+
+        const res = [
+            cfg.value.table.idCol,
+        ];
+        for(const f of cfg.value.table.fields){
+            let label = f, name, filter;
+            let key = f;
+
+            if(label.constructor === String){
+                name = label;
+            }
+            else if(label.constructor === Array){
+                name = label.join("/");
+                label = label.join("/");
+                key = label[0];
+            }
+            else{
+                name = label.name;
+                label = label.label;
+                key = name;
+            }
+
+            if(hasKey(filterMap.value, name)){
+                filter = filterMap.value[key];
+            }
+            const col = {
+                name, field: name, 
+                label: label ? label : (filter ? filter.label : name),
+                align: "left", sortable: filter && filter.sortable,
+                style: browseCfg.getTableColStyle(cfg.value.appNamespace, name),
+            };
+
+            if (f.tooltip) {
+                col.tooltip = f.tooltip;
+            }
+
+            if(filter && filter.type == "date"){
+                col.format = function(val){
+                    if(val){
+                        return date.formatDate(val, 'DD-MM-YYYY');
+                    }
+                    return "";
+                }
+            }
+            res.push(col);
+        }
+
+
+        const pos = cfg.value.table.actionsPosition ? 'unshift' : 'push';
+        res[pos]({
+            label: "",
+            name: "actions",
+            field: "action",
+        });
+
+        return res;
+    });
+
+    const actions = computed(function(){
+        const res = [];
+        if(cfg.value.permissions.change && cfg.value.batchEdit){
+            res.push({
+                icon: "fa fa-edit",
+                label: "Batch edit",
+                itemCfg: {
+                    onClick: ()=>{
+                        openBatchEdit();
+                    },
+                    clickable: true
+                }
+            });
+        }
+
+        for(const [label, href, icon] of actionsLinks.value){
+            res.push({
+                label, icon,
+                itemCfg: {
+                    type: "a",
+                    clickable: true,
+                    href
+                }
+            })
+        }
+
+        return res
+
+    });
+
+    watch(idsPage, function(nu, old){
+        let change = false;
+        if(nu.length != old.length){
+            change = true;
+        }
+        else{
+            for(let i=0; i<nu.length; i++){
+                if(nu[i] != old[i]){
+                    change = true;
+                    break;
+                }
+            }
+        }
+        if(change){
+            getObjectsPage();
+        }
+    });
+
+    onMounted(function(){
+        idsPromise = loadIds();
+        window.addEventListener("beforeunload", (evt)=>{
+            if(batchEditForm.value || editCfg.value){
+                evt.preventDefault();
+                evt.returnValue = "";
+            }
+        });
+
+    });
+
+    const {deleteCustomFilter, prefilterCustomOptions} = customFilters(cfg, customFilterList, prefiltersOptions);
+
     return {
         labels, init, objectsPage, detailCfg, detailDialog, batchEditForm, editCfg, config, filter2sortable, tagEdit, configCopy,
         addItemCfg, loadIds, getObjectsPage, sort, editSuccess, edit, showDetail, exportIds, refreshPage, openBatchEdit,
-        filterList, customFilterList, onRequest, filtersLoaded, recomputeFilters
+        filterList, customFilterList, onRequest, filtersLoaded, recomputeFilters, objectsUpdated,
+        colComponentAttrs, tableCols, actions, filterMap, addFilter, deleteCustomFilter, prefilterCustomOptions
     }
 }
-
-// computed: {
-//     colComponentAttrs(){
-//         const res = {};
-//         for(const f of this.cfg.table.fields){
-//             if(f.componentAttrs){
-//                 res[f.name] = f.componentAttrs
-//             }
-//         }
-//         return res;
-//     },
-//     tableCols(){
-//         const field2style = {
-//             "name": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-//             "project": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-//             "description": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-//             "label": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-//         };
-
-//         const res = [
-//             this.cfg.table.idCol,
-//         ];
-//         for(const f of this.cfg.table.fields){
-//             let label = f, name, filter;
-//             let key = f;
-
-//             if(label.constructor === String){
-//                 name = label;
-//             }
-//             else if(label.constructor === Array){
-//                 name = label.join("/");
-//                 label = label.join("/");
-//                 key = label[0];
-//             }
-//             else{
-//                 name = label.name;
-//                 label = label.label;
-//                 key = name;
-//             }
-
-//             if(hasKey(this.filterMap, name)){
-//                 filter = this.filterMap[key];
-//             }
-//             const col = {
-//                 name, field: name, 
-//                 label: label ? label : (filter ? filter.label : name),
-//                 align: "left", sortable: filter && filter.sortable,
-//                 style: field2style[name],
-//             };
-
-//             if (f.tooltip) {
-//                 col.tooltip = f.tooltip;
-//             }
-
-//             if(filter && filter.type == "date"){
-//                 col.format = function(val){
-//                     if(val){
-//                         return date.formatDate(val, 'DD-MM-YYYY');
-//                     }
-//                     return "";
-//                 }
-//             }
-//             res.push(col);
-//         }
-
-
-//         const pos = this.cfg.table.actionsPosition ? 'unshift' : 'push';
-//         res[pos]({
-//             label: "",
-//             name: "actions",
-//             field: "action",
-//         });
-
-//         return res;
-//     },
-//     actions(){
-//         const res = [];
-//         if(this.cfg.permissions.change && this.cfg.batchEdit){
-//             res.push({
-//                 icon: "fa fa-edit",
-//                 label: "Batch edit",
-//                 itemCfg: {
-//                     onClick: ()=>{
-//                         this.openBatchEdit();
-//                     },
-//                     clickable: true
-//                 }
-//             });
-//         }
-
-//         for(const [label, href, icon] of this.actionsLinks){
-//             res.push({
-//                 label, icon,
-//                 itemCfg: {
-//                     type: "a",
-//                     clickable: true,
-//                     href
-//                 }
-//             })
-//         }
-
-//         return res
-
-//     }
-// },
-// watch: {
-//     idsPage(nu, old){
-//         let change = false;
-//         if(nu.length != old.length){
-//             change = true;
-//         }
-//         else{
-//             for(let i=0; i<nu.length; i++){
-//                 if(nu[i] != old[i]){
-//                     change = true;
-//                     break;
-//                 }
-//             }
-//         }
-//         if(change){
-//             this.getObjectsPage();
-//         }
-//     }
-// },
-// mounted(){
-//     // const dh = decodeHash();
-//     this.idsPromise = this.loadIds();
-//     window.addEventListener("beforeunload", (evt)=>{
-//         if(this.batchEditForm || this.editCfg){
-//             evt.preventDefault();
-//             evt.returnValue = "";
-//         }
-//     });
-// }
