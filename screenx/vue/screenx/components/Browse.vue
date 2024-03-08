@@ -556,9 +556,6 @@
             }
         },
         methods: {
-            /*formatedDate(date_str){
-                return date.formatDate(date_str, 'DD-MM-YYYY')
-            },*/
             addItemCfg(){
                 if(this.cfg.addRedirect){
                     return {
