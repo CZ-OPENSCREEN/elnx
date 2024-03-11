@@ -32,20 +32,29 @@
                     <q-tooltip>Download file</q-tooltip>
                 </q-btn>
                 <q-btn
-                    v-if="(ftype == 'img' && thumbnails) || ftype == 'pdf' || ftype == 'video'"
+                    v-if="(ftype == 'img' && thumbnails) || ftype == 'pdf' || ftype == 'video'" 
                     color="primary" icon="fa fa-expand-alt" @click="fs=true" class="q-px-sm" size="sm"
                 >
                     <q-tooltip>Full screen</q-tooltip>
                 </q-btn>
                 <q-btn v-if="isExcel" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
+                <q-btn v-if="isOffice" icon="fa fa-search" @click="previewOffice" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
-        <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false)">
+        <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false); officePreviewLoaded=false">
             <q-card>
                 <dialog-header>View file {{fileName}}</dialog-header>
-                <q-card-section v-if="isExcel" >
+                <q-card-section v-if="isExcel">
                     <excel-view :fileId="id"></excel-view>
                 </q-card-section>
+                <q-card-section v-else-if="isOffice" class="wrapper-card-section">
+                    <embed
+                        v-if="officePreviewUrl" :src="officePreviewUrl+'#view=FitV'"
+                        type="application/pdf" class="pdf" :style="style" @load="officePreviewLoaded=true"
+                    />
+                    <q-inner-loading :showing="!officePreviewLoaded" label="Generating office document preview..."></q-inner-loading>
+                </q-card-section>
+
 
                 <q-card-section v-else-if="isVideo" class="flex justify-center">
                     <video controls autoplay width="640">
@@ -151,6 +160,7 @@
     import {ref, toRefs, computed, watch, onBeforeUnmount} from "vue";
     import {Notify} from "quasar";
     import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {urls} from "@screenx/core/utils";
     import ExcelView from "./ExcelView";
 
     export default {
@@ -211,6 +221,12 @@
 
             const imgw = ref(true);
             const style = computed(function(){
+                if(fs.value && isOffice.value){
+                    return {
+                        height: "100%",
+                        width: "100%",
+                    }
+                }
                 if(fullSize.value){
                     const ret = {};
                     if(imgw.value){
@@ -275,9 +291,29 @@
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "text/csv",
             ])
+            const _preview_office = new Set([
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            ])
+
             const isExcel = computed(function(){
                 return _preview.has(type.value);
             });
+
+            const isOffice = computed(function(){
+                return _preview_office.has(type.value);
+            });
+
+            const officePreviewUrl = ref("");
+
+            async function previewOffice(){
+                fs.value = true;
+                if(!officePreviewUrl.value){
+                    officePreviewUrl.value = await urls("notebook:preview-office", [id.value]);
+                }
+            }
+            const officePreviewLoaded = ref(false);
+
 
             const zoomable = ref(false);
             const wrapperRef = ref(null);
@@ -344,7 +380,7 @@
 
             watch(carousel, function(val){
                 if(val){
-                     window.addEventListener("keydown", arrowSlide);
+                    window.addEventListener("keydown", arrowSlide);
                 }
             });
 
@@ -354,7 +390,8 @@
 
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
-                wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel, wrapperStyle
+                wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel, wrapperStyle,
+                officePreviewUrl, isOffice, previewOffice, officePreviewLoaded
             }
         }
     }

@@ -10,6 +10,8 @@ import base64
 import html2text
 import csv
 import os
+from tempfile import TemporaryDirectory
+import subprocess
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -542,6 +544,17 @@ class Html2Fragment(object):
         return self.soup.body
         return "".join([str(c) for c in self.soup.body.contents])
 
+
+def libre_convert(f, convert_to="pdf"):
+    with TemporaryDirectory() as rd:
+        subprocess.run([
+            "libreoffice", "--convert-to", "pdf", "--outdir", rd,
+            f.path
+        ])
+        _, fname = os.path.split(f.name)
+        fn, _ = os.path.splitext(fname)
+        with open(os.path.join(rd, f"{fn}.{convert_to}"), "rb") as o:
+            return o.read()
 
 #  FAILED attempt to render charts
 
