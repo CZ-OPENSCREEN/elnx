@@ -14,7 +14,7 @@
                 </div>
             </template>
             
-            <embed v-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
+            <embed v-else-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
             <a
                 :href="tnUrl" target="_blank"
                 class="position-relative flex items-center justify-center bg-sx-light-black full-width"
@@ -184,6 +184,7 @@
             const type2icon = {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation": "fa-file-powerpoint",
                 "text/csv": "fa-file-csv",
                 "application/pdf": "fa-file-pdf",
                 "text/html": "fa-file-code",
