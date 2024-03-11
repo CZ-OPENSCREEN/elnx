@@ -70,6 +70,9 @@ base_urlpatterns = [
     path(
         "preview-xls/<uuid:file>", views.NotebookView.preview_xlsx, name="preview-xls"
     ),
+    path(
+        "preview-office/<uuid:file>", views.NotebookView.preview_office, name="preview-office"
+    ),
     path("import", views.NotebookView.import_file, name="import"),
     path(
         "preview-xls/<uuid:file>/<str:sheet>", views.NotebookView.preview_xlsx,
