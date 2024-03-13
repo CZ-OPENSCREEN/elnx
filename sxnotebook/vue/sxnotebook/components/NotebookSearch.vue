@@ -1,6 +1,27 @@
 <template>
     <div>
-        <q-input
+        <sx-autocomplete
+            v-model="model" dense borderless label="ELN search" outlined
+            :loading="loading" bg-color="white" :search="searchNew"
+            @select="confirmSearch" @confirm="enterNew" id="eln-search"
+        >
+            <template #append>
+                <q-icon class="fs-1" name="fa fa-search"></q-icon>
+            </template>
+            <template #result="{props, item}">
+                <q-item v-bind="props">
+                    <q-item-section>
+                        <q-item-label overline>
+                            {{item.label}}
+                            <b v-if="item.collection_name">({{item.collection_name}})</b>
+                            <b class="text-negative" v-if="item.deleted">HIDDEN</b>
+                        </q-item-label>
+                        <q-item-label class="search-menu-item" v-html="hl(item.matches[0], item.query)" />
+                    </q-item-section>
+                </q-item>
+            </template>
+        </sx-autocomplete>
+        <!-- <q-input
             v-model="model" class="search" dense borderless @focus="focus"
             label="ELN search" outlined @update:model-value="autocomplete"
             :loading="loading" @keydown.enter="enter" @keydown.up="move($event, -1)" @keydown.down="move($event, 1)"
@@ -29,7 +50,7 @@
                     </q-item>
                 </q-list>
             </q-menu>
-        </q-input>
+        </q-input> -->
         <q-dialog no-refocus v-model="dialog" @hide="results=null" full-height full-width>
             <q-card>
                 <dialog-header>Search results</dialog-header>
@@ -99,12 +120,16 @@
 </template>
 
 <style>
-    #search-entries .highlight, #results-menu .highlight{
+    #search-entries .highlight, #results-menu .highlight, .search-menu-item .highlight{
         background-color: yellow;
     }
 
     .search.q-field--dense .q-field__control, .q-field--dense .q-field__marginal{
         height: 36px;
+    }
+
+    #eln-search{
+        width: 215px;
     }
 
 </style>
@@ -132,27 +157,46 @@
     import {ref, toRefs, nextTick, computed} from "vue";
     import {Notify, debounce} from "quasar";
     import axios from "axios";
+    import SxAutocomplete from "@screenx/core/components/Autocomplete";
     import {urls, highlight} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
 
     export default {
         props: ["project", "collection"],
         emits: ["searchSelect"],
-        components: {DialogHeader},
+        components: {DialogHeader, SxAutocomplete},
         setup(props, {emit}){
             const {project, collection} = toRefs(props);
             const model = ref("");
             const results = ref([]);
             const loading = ref(false);
             const dialog = ref(false);
-            const select = ref(null);
-            const searchVal = ref('');
-            const autocompleteMenu = ref(false);
+            // const select = ref(null);
+            // const searchVal = ref('');
+            // const autocompleteMenu = ref(false);
 
-            async function search(val){
+            // async function search(val){
+            //     loading.value = true;
+            //     if(val && val.length > 1){
+            //         const res = (await axios(
+            //             await urls("notebook:search"), {
+            //                 params: {
+            //                     project: project.value.pk,
+            //                     collection: collection.value?.pk,
+            //                     q: val,
+            //                 }
+            //             }
+            //         )).data.result;
+            //         results.value = res;
+            //     }
+            //     loading.value = false;
+            // }
+
+            async function searchNew(val){
                 loading.value = true;
+                let res = null;
                 if(val && val.length > 1){
-                    const res = (await axios(
+                    res = (await axios(
                         await urls("notebook:search"), {
                             params: {
                                 project: project.value.pk,
@@ -161,94 +205,107 @@
                             }
                         }
                     )).data.result;
-                    results.value = res;
                 }
                 loading.value = false;
+                return res;
             }
 
-            async function autocomplete(val){
-                if(val.length > 1){
-                    await search(val);
-                    if(results.value.length > 0){
-                        autocompleteMenu.value = true;
-                    }
-                }
-                else{
-                    results.value = [];
-                }
-            }
+            // async function autocomplete(val){
+            //     if(val.length > 1){
+            //         await search(val);
+            //         if(results.value.length > 0){
+            //             autocompleteMenu.value = true;
+            //         }
+            //     }
+            //     else{
+            //         results.value = [];
+            //     }
+            // }
 
             function hl(m, query){
                 return highlight(m, query);
             }
 
-            async function enter(){
-                if(focusedIdx.value != null){
-                    confirmSearch(results.value[focusedIdx.value])
-                    // Notify.create({
-                    //     message: "Go to record or whatever",
-                    //     type: "info",
-                    // });
+            // async function enter(){
+            //     if(focusedIdx.value != null){
+            //         confirmSearch(results.value[focusedIdx.value])
+            //         // Notify.create({
+            //         //     message: "Go to record or whatever",
+            //         //     type: "info",
+            //         // });
+            //     }
+            //     else{
+            //         await search(model.value);
+            //         if(results.value.length){
+            //             dialog.value = true;
+            //         }
+            //         else{
+            //             Notify.create({
+            //                 message: "No results",
+            //                 type: "info",
+            //             });
+            //         }
+            //     }
+            // }
+
+            function enterNew(res){
+                if(res.length){
+                    results.value = res;
+                    dialog.value = true;
+                    model.value = "";
                 }
                 else{
-                    await search(model.value);
-                    if(results.value.length){
-                        dialog.value = true;
-                    }
-                    else{
-                        Notify.create({
-                            message: "No results",
-                            type: "info",
-                        });
-                    }
+                    Notify.create({
+                        message: "No results",
+                        type: "info",
+                    });
                 }
             }
 
-            function focus(){
-                autocomplete(model.value);
-            }
+            // function focus(){
+            //     autocomplete(model.value);
+            // }
 
-            const focusedIdx = ref(null);
-            const focusedMouse = ref(new Set());
-            const focusedAll = computed(function(){
-                const res = new Set([...focusedMouse.value, ]);
-                if(focusedIdx.value !== null && focusedIdx.value < results.value.length){
-                    res.add(results.value[focusedIdx.value]);
-                }
-                return res;
-            });
+            // const focusedIdx = ref(null);
+            // const focusedMouse = ref(new Set());
+            // const focusedAll = computed(function(){
+            //     const res = new Set([...focusedMouse.value, ]);
+            //     if(focusedIdx.value !== null && focusedIdx.value < results.value.length){
+            //         res.add(results.value[focusedIdx.value]);
+            //     }
+            //     return res;
+            // });
 
 
-            function move(evt, d){
-                if(results.value.length){
-                    evt.preventDefault();
-                    if(focusedIdx.value === null){
-                        focusedIdx.value = d == 1 ? 0 : results.value.length - 1;
-                    }
-                    else{
-                        let nv = focusedIdx.value + d;
-                        if(nv < 0 || nv >= results.value.length){
-                            nv = null
-                        }
-                        focusedIdx.value = nv;
-                    }
-                }
-            }
+            // function move(evt, d){
+            //     if(results.value.length){
+            //         evt.preventDefault();
+            //         if(focusedIdx.value === null){
+            //             focusedIdx.value = d == 1 ? 0 : results.value.length - 1;
+            //         }
+            //         else{
+            //             let nv = focusedIdx.value + d;
+            //             if(nv < 0 || nv >= results.value.length){
+            //                 nv = null
+            //             }
+            //             focusedIdx.value = nv;
+            //         }
+            //     }
+            // }
 
-            const input = ref(null);
+            // const input = ref(null);
 
             function confirmSearch(r){
-                input.value.blur();
-                model.value = "";
                 emit("searchSelect", r);
-                autocompleteMenu.value = false;
-                dialog.value = false;
+                // input.value.blur();
+                model.value = "";
+                // autocompleteMenu.value = false;
+                // dialog.value = false;
             }
 
             return {
-                model, search, results, hl, loading, dialog, enter, select, focus,  // blur, // , autocomplete
-                autocomplete: debounce(autocomplete), autocompleteMenu, focusedMouse, focusedAll, move, confirmSearch,
-                input,
+                model, searchNew, enterNew, results, hl, loading, dialog, confirmSearch,
+                // input, search, enter, autocomplete: debounce(autocomplete), autocompleteMenu, focusedMouse, focusedAll, move, select, focus, 
             }
         }
     }

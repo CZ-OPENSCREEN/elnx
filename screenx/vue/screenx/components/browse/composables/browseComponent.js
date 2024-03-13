@@ -91,9 +91,9 @@ export function browseComponent(cfg, prefilters, autoInit=true){
         }
     }
 
-    function filtersLoaded(val){
+    function filtersLoaded(filters, customFilters){
         const fm = {};
-        for(const f of val){
+        for(const f of filters){
             fm[f.name] = f;
         }
         filterMap.value = fm;

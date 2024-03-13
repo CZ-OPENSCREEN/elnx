@@ -32,7 +32,9 @@ from .api.serializers import (
     collection_summary, has_concept,
 )
 from . import models
-from .utils import preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg
+from .utils import (
+    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg, libre_convert
+)
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 
@@ -676,6 +678,14 @@ class NotebookView(ScreenxView):
         else:
             res = preview_xlsx(fobj, sheet)
         return JsonResponse(res)
+
+    @classmethod
+    def preview_office(cls, req, file):
+        fobj = models.RecordFile.objects.get(pk=file)
+        return HttpResponse(
+            libre_convert(fobj.file),
+            content_type="application/pdf"
+        )
 
     @classmethod
     def search(cls, req):

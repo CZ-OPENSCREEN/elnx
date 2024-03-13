@@ -30,6 +30,7 @@ export default class BrowseBase{
     actionsDefault = null;
     topLefttDefault = null;
     topRightDefault = null;
+    afterFiltersDefault = null;
     objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
 
     components = {}
@@ -51,6 +52,10 @@ export default class BrowseBase{
         return defineAsyncComponent({
             loader: ()=>this.tableFields[name],
         })
+    }
+
+    getTableColStyle(ns, name){
+        return "";
     }
 
     getComponent(name){

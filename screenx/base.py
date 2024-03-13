@@ -437,6 +437,12 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 "edit": reverse(
                     f"{self.app_namespace}:edit", args=("0000", )
                 ),
+                "saveCustomFilter": reverse(
+                    f"{self.app_namespace}:save-custom-filter"
+                ),
+                "deleteCustomFilter": reverse(
+                    f"{self.app_namespace}:delete-custom-filter"
+                )
             },
             "include": self.browse_include,
             "exclude": self.browse_exclude,
@@ -560,6 +566,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("save_settings", cls.save_settings, name="save-settings"),
             upath("data/<str:name>", cls.get_full_data, name="get-full-data"),
             upath("options/<str:name>", cls.get_full_options_sets, name="get-options-sets"),
+            upath("saveCustomFilter", cls.save_custom_filter, name="save-custom-filter"),
+            upath("deleteCustomFilter", cls.delete_custom_filter, name="delete-custom-filter"),
         ]
 
     def get_cfg(self):
