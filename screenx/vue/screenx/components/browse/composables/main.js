@@ -10,7 +10,7 @@ import {getSortmap} from "./browseComponent";
 
 
 export default function(
-    cfg, idsPage, setIds, getQueryIds,
+    cfg, idsPage, queryIds, setIds, getQueryIds,
     sortBy, sortMap, sortOrder,
     eh, filtersChanged, filtersComp, actionsLinks,
     prefiltersOptions, browseCfg

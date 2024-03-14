@@ -48,8 +48,14 @@
                     <excel-view :fileId="id"></excel-view>
                 </q-card-section>
                 <q-card-section v-else-if="isOffice" class="wrapper-card-section">
+                    <!-- q-banner class="bg-sx-light-gray" v-if="previewError">
+                        <template #avatar>
+                            <q-icon name="fa fa-exclamation-triangle" color="negative"></q-icon>
+                        </template>
+                        {{previewError}}
+                    </q-banner> -->
                     <embed
-                        v-if="officePreviewUrl" :src="officePreviewUrl+'#view=FitV'"
+                        v-if="officePreviewUrl" :src="officePreviewUrl+'#view=FitV'" 
                         type="application/pdf" class="pdf" :style="style" @load="officePreviewLoaded=true"
                     />
                     <q-inner-loading :showing="!officePreviewLoaded" label="Generating office document preview..."></q-inner-loading>
@@ -388,10 +394,24 @@
                 window.removeEventListener("keydown", arrowSlide);
             });
 
+            // function officePreviewError(evt){
+            //     previewError.value = "Error vole";
+            //     console.log("yo");
+            // }
+
+            // const previewError = ref(null);
+            // const previewEmbed = ref(null);
+
+            // function test(evt){
+            //     console.log(previewEmbed.value);
+            //     officePreviewLoaded.value = true;
+            // }
+
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
                 wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel, wrapperStyle,
-                officePreviewUrl, isOffice, previewOffice, officePreviewLoaded
+                officePreviewUrl, isOffice, previewOffice, officePreviewLoaded,
+                // officePreviewError, previewError, test, previewEmbed,
             }
         }
     }
