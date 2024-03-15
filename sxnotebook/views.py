@@ -1,6 +1,6 @@
 import io
 import json
-# import os
+import os
 import base64
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
@@ -682,8 +682,17 @@ class NotebookView(ScreenxView):
     @classmethod
     def preview_office(cls, req, file):
         fobj = models.RecordFile.objects.get(pk=file)
+        preview_name = f"{fobj.file.path}_preview"
+
+        if os.path.exists(preview_name):
+            with open(preview_name, "rb") as r:
+                preview = r.read()
+        else:
+            preview = libre_convert(fobj.file)
+            with open(preview_name, "wb") as w:
+                w.write(preview)
         return HttpResponse(
-            libre_convert(fobj.file),
+            preview,
             content_type="application/pdf"
         )
 

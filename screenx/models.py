@@ -91,7 +91,7 @@ class ScreenxModel(models.Model):
                 }
         return labels
 
-    def as_json(self, follow_fk=True, attachments=True):
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
         res = {}
         labels = {}
         for field in self._meta.fields:
@@ -128,7 +128,8 @@ class ScreenxModel(models.Model):
             if add:
                 labels[field.name] = str(field.verbose_name)
         res["_label"] = str(self)
-        res["_labels"] = labels
+        if include_labels:
+            res["_labels"] = labels
         res["pk"] = self.pk
         if attachments:
             res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
