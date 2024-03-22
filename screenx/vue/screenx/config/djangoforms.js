@@ -22,8 +22,8 @@ class ScreenxFormConfig extends QuasarFormConfig{
 
     nativeAttrs = ["required", "readonly", "min", "max", "step", "placeholder"]
     
-    fieldCfg(fname){
-        const res = super.fieldCfg(fname);
+    fieldCfg(fname, ...args){
+        const res = super.fieldCfg(fname, ...args);
         const field = this.getField(fname);
         if(field.required){
             res["class"] = ["field-required"];

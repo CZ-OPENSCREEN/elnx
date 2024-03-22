@@ -500,3 +500,7 @@ class InviteView(views_users.ScreenxInviteView):
         ret["component"] = "invite"
         ret["label"] = "invite user"
         return ret
+
+
+class ShreadSheetTest(ScreenxView):
+    app = "spreadsheetTest"

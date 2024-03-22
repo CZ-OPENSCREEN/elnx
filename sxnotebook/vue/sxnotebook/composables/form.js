@@ -3,7 +3,7 @@ import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls, DefaultDict, hasKey/*, scrollToTarget*/} from "@screenx/core/utils";
+import {urls /*, scrollToTarget*/} from "@screenx/core/utils";
 import {extractUUIDs} from "../components/utils";
 
 const FILE_VALIDATION_ERRORS = {

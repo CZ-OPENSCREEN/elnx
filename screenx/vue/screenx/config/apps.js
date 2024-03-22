@@ -6,6 +6,7 @@ export default {
     import: import("../apps/Import"),
     profile: import("../apps/ProfileApp"),
     simpleForm: import("../apps/SimpleForm"),
+    spreadsheetTest: import("../apps/SpreadSheet"),
 
     // sxcm
     // echo: import("@screenx/sxcm/echo/App"),
