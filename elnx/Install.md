@@ -1,0 +1,122 @@
+# Prerequisites
+
+The ELNX system will use these system tools
+
+- Python 3.9+
+- PostgreSQL database
+- uWsgi application server
+- (python) virtualenv (not necessary but highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
+- NodeJS v16
+- GIT
+
+# Installation
+
+1. Create virtal environment
+```bash
+mkvirtualenv elnx
+cdvirtualenv
+nano bin/postactivate
+```
+In postactivate script setup `DJANGO_SETTINGS_MODULE` env var and deploy script
+```bash
+export DJANGO_SETTINGS_MODULE=elnx.settings_local
+
+deploy (){
+        CURDIR=`pwd`;
+        cdproject;
+        cd elnx/frontend;
+        npm run build && touch ../../cfg/*.ini &&
+        cdproject && cd elnx/static/vue/js && find -name "*.js" -exec gzip -k {} \; &&
+        cd ../css && find -name "*.css" -exec gzip -k {} \;  ;
+        cd $CURDIR;
+}
+```
+and cleanup in `bin/postdeactivate`
+```bash
+unset DJANGO_SETTINGS_MODULE
+unset -f deploy
+```
+and re-activate to take effect
+
+```bash
+deactivate
+workon elnx
+```
+
+2. clone ScreenX repository `git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx`
+3. clone ELNX repository inside ScreenX repository as ELNX is django app overtaking the role of main app:
+
+```bash
+cd elnx
+git clone git@github.com:CZ-OPENSCREEN/elnx.git
+echo `pwd` > ~/.virtualenvs/elnx/.project  # set project dir
+```
+4. Create local settings with server specific values:
+```bash
+cd elnx
+nano setting_local.py
+```
+e.g.
+```python
+from .settings import *
+
+DATABASES = {
+    'default': {
+        'NAME': 'elnx',
+        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'ATOMIC_REQUESTS': True,
+    }
+}
+
+DEBUG = False
+
+ADMINS = (
+    (u'Admin name', 'admin.mail@img.cas.cz'),
+)
+
+
+ALLOWED_HOSTS = ["elnx.org"]
+X_FRAME_OPTIONS = 'SAMEORIGIN'
+```
+5. Install python dependencies `pip install -r requirements.txt`
+6. Install JS dependencies
+```bash
+cd frontend
+npm i
+```
+7. Create server configs
+```bash
+cdproject
+mkdir log
+mkdir cfg
+cd cfg
+nano elnx.ini  # uwsgi config
+```
+
+```ini
+[uwsgi]
+projectname = elnx
+projectdomain = elnx.org
+base = /home/elnx/elnx
+
+pidfile = /run/uwsgi/%(projectname).pid
+chdir = %(base)
+env = DJANGO_SETTINGS_MODULE=elnx.settings_local
+virtualenv = /home/elnx/.virtualenvs/elnx
+pythonpath = %(virtualenv)/lib/python3.9:%(virtualenv)/lib/python3.9/site-packages
+master = true
+module = screenx.wsgi
+socket = /run/uwsgi/%(projectname).sock
+uid = elnx
+gid = elnx
+touch-reload = %p
+
+chmod-socket = 666
+umask = 0007
+
+processes = 2
+threads = 4
+
+daemonize = %(base)/log/%(projectname)_uwsgi_@(exec://date +%%Y-%%m-%%d).log
+log-reopen = true
+```
