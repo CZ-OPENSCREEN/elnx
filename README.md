@@ -1,15 +1,17 @@
-# Prerequisites
+# Installation
+
+## Prerequisites
 
 The ELNX system will use these system tools
 
 - Python 3.9+
-- PostgreSQL database
-- uWsgi application server
+- [PostgreSQL database](https://git.example/czos/server-install/-/blob/master/general/install_postgres.md)
+- [uWsgi application server](https://git.example/czos/server-install/-/blob/master/general/setup_uwsgi.md)
 - (python) virtualenv (not necessary but highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
-- NodeJS v16
+- [NodeJS v16](https://nodejs.org/en/download/package-manager)
 - GIT
 
-# Installation
+## App installation
 
 1. Create virtal environment
 ```bash
@@ -119,4 +121,19 @@ threads = 4
 
 daemonize = %(base)/log/%(projectname)_uwsgi_@(exec://date +%%Y-%%m-%%d).log
 log-reopen = true
+```
+
+# Update
+
+```bash
+workon elnx
+git pull origin master
+cd elnx
+git pull origin master
+cd ..
+python manage.py migrate
+python manage.py link_frontend -d elnx/frontend
+cd elnx/frontend
+npm i
+deploy
 ```
