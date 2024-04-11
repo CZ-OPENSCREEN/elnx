@@ -212,6 +212,9 @@ class EditViewBase(ScreenxView):
         else:
             return self.form_valid(form)
 
+    def get_result_object(self):
+        return self.object.as_json(False, False),
+
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
@@ -231,7 +234,7 @@ class EditViewBase(ScreenxView):
             self.on_success(pk is None)
             return JsonResponse({
                 "url": self.success_url(self.object),
-                "object": self.object.as_json(False, False),
+                "object": self.get_result_object(),
                 "status": True,
             })
         except Exception as e:

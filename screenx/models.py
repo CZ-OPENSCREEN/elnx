@@ -104,7 +104,7 @@ class ScreenxModel(models.Model):
                 elif follow_fk and fobj:
                     if hasattr(fobj, "as_json"):
                         add = True
-                        res[field.name] = fobj.as_json(False)
+                        res[field.name] = fobj.as_json(False, attachments, include_labels)
                     else:
                         add = True
                         res[field.name] = {"pk": fobj.pk}
