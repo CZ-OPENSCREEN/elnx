@@ -456,6 +456,15 @@
 
         #notebook-entries .notebook-entry-right{
             width: 100%;
+            padding: 0.5rem !important;
+        }
+
+        #notebook-entries{
+            padding-top: 0px !important;
+        }
+
+        .q-page-container{
+            padding-top: 0px !important;
         }
     }
 

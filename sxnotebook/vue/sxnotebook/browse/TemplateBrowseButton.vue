@@ -1,12 +1,12 @@
 <template>
-    <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true">
+    <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true" v-if="cfg.permissions.add">
         <q-tooltip>Manage record templates</q-tooltip>
     </q-btn>
     <record-templates-dialog v-model="dialog"></record-templates-dialog>
 </template>
 
 <script>
-    import {ref} from "vue";
+    import {ref, inject} from "vue";
     import RecordTemplatesDialog  from "../components/RecordTemplatesDialog";
 
     export default {
@@ -14,8 +14,8 @@
         components: {RecordTemplatesDialog},
         setup(){
             const dialog = ref(false);
-            return {dialog}
-
+            const cfg = inject("browseCfg");
+            return {dialog, cfg}
         }
 
     }
