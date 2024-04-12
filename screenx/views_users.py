@@ -207,6 +207,11 @@ class ScreenxActivationView(ScreenxView):
             try:
                 av = ActivationView(request=self.request)
                 user = av.activate(activation_key=activation_key)
+                if not user.has_usable_password() or user.ldap:
+                    return JsonResponse({
+                        "status": False,
+                        "message": "This user cannot be activated",
+                    })
                 user.username = form.cleaned_data["username"]
                 user.set_password(form.cleaned_data["password1"])
                 user.save()
