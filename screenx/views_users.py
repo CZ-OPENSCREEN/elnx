@@ -314,6 +314,11 @@ class ScreenxPasswordResetView(ScreenxView):
             email = req.POST["email"]
             try:
                 user = User.objects.get(email=email)
+                if not user.has_usable_password() or user.ldap:
+                    return JsonResponse({
+                        "status": False,
+                        "error": "Cannot change password for this user",
+                    })
                 key = signing.dumps(obj=user.get_username(), salt=REGISTRATION_SALT)
                 lnk = req.build_absolute_uri(reverse('reset-password-key', args=[key]))
                 send_mail(
@@ -346,13 +351,15 @@ class ScreenxPasswordResetView(ScreenxView):
                         error = "This user account is disabled"
                     elif password != password_again:
                         error = "Passwords must match"
+                    elif not user.has_usable_password() or user.ldap:
+                        error = "Cannot change password for this user"
                     else:
                         validate_password(password)
                         user.set_password(password)
                         user.save()
 
                 except User.DoesNotExist:
-                    error = "Ths user no longer exist"
+                    error = "This user no longer exist"
                 except ValidationError as ve:
                     error = "  ".join(ve.messages)
             except signing.SignatureExpired:
