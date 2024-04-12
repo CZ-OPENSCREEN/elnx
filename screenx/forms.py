@@ -529,25 +529,27 @@ class UserForm(forms.ModelForm):
                     for error in errors:
                         self.add_error("passwd", error)
 
-        if (self.cleaned_data["twofa_enabled"]
+        if (
+            self.cleaned_data["twofa_enabled"]
             and self.cleaned_data["twofa_method"] == 'email'
             and not self.instance.email
         ):
             self.add_error("twofa_method", "Cannost set 2FA via E-mail when E-mail is not set.")
 
     def save(self, commit=True):
-        obj = super().save(commit=False)
+        user = super().save(commit=False)
 
-        if self.cleaned_data["passwd"]:
-            obj.set_password(self.cleaned_data["passwd"])
+        if not user.ldap and user.has_usable_password():
+            if self.cleaned_data["passwd"]:
+                user.set_password(self.cleaned_data["passwd"])
         if self.cleaned_data.get("twofa_enabled"):
-            if not obj.twofa:
-                obj.twofa = pyotp.random_base32()
+            if not user.twofa:
+                user.twofa = pyotp.random_base32()
         else:
-            obj.twofa = None
+            user.twofa = None
         if commit:
-            obj.save()
-        return obj
+            user.save()
+        return user
 
 
 class UserChangeForm(auth_forms.UserChangeForm):
