@@ -1,0 +1,25 @@
+[uwsgi]
+projectname = elnx
+projectdomain = elnx.yourdomain.com
+base = /home/elnx/elnx
+
+pidfile = /run/uwsgi/%(projectname).pid
+chdir = %(base)
+env = DJANGO_SETTINGS_MODULE=elnx.settings_local
+virtualenv = /home/elnx/.virtualenvs/elnx
+pythonpath = %(virtualenv)/lib/python3.9:%(virtualenv)/lib/python3.9/site-packages
+master = true
+module = screenx.wsgi
+socket = /run/uwsgi/%(projectname).sock
+uid = elnx
+gid = elnx
+touch-reload = %p
+
+chmod-socket = 666
+umask = 0007
+
+processes = 2
+threads = 4
+
+daemonize = %(base)/log/%(projectname)_uwsgi_@(exec://date +%%Y-%%m-%%d).log
+log-reopen = true

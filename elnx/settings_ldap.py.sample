@@ -1,0 +1,22 @@
+# https://github.com/etianen/django-python3-ldap?tab=readme-ov-file#available-settings
+
+AUTH_LDAP_SERVER_URI = "ldap://ldap.yourdomain.com:389"
+AUTH_LDAP_START_TLS = True
+
+AUTH_LDAP_USER_ATTR_MAP = {"first_name": "givenName", "last_name": "sn", "email": "l"}
+AUTH_LDAP_BIND_AS_AUTHENTICATING_USER = True
+AUTH_LDAP_USER_DN_TEMPLATE = "uid=%(user)s,cn=users,cn=accounts,dc=yourinstitute,dc=local"
+AUTH_LDAP_ALWAYS_UPDATE_USER = True
+
+import ldap
+from django_auth_ldap.config import LDAPSearch, NestedMemberDNGroupType
+
+AUTH_LDAP_GROUP_SEARCH = LDAPSearch("cn=groups,cn=accounts,dc=yourinstitute,dc=local", ldap.SCOPE_SUBTREE, "(&(objectClass=posixGroup))")
+AUTH_LDAP_GROUP_TYPE = NestedMemberDNGroupType(name_attr='cn', member_attr="member")
+AUTH_LDAP_REQUIRE_GROUP = "cn=your_ldpag_roup,cn=groups,cn=accounts,dc=yourinstitute,dc=local"
+
+AUTHENTICATION_BACKENDS = [
+    "django_auth_ldap.backend.LDAPBackend",
+    'screenx.auth_backends.ScreenxModelBackend',
+    'screenx.auth_backends.PasswordlessAuthBackend',
+]
