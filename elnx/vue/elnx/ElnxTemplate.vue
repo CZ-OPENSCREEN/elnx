@@ -124,7 +124,7 @@
         </slot>
     </q-drawer>
 
-    <q-page-container>
+    <q-page-container style="padding-top: 48px">
         <q-page class='relative-position'>
             <slot name="page"></slot>
         </q-page>
