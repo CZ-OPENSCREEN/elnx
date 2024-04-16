@@ -14,6 +14,7 @@ from django.template.response import TemplateResponse
 from django import forms as django_forms
 from django.core import exceptions
 from django.views.decorators.cache import never_cache
+from django.utils.decorators import method_decorator
 from django.views.generic import TemplateView
 from django.utils.functional import cached_property
 from django.http import HttpResponseForbidden, HttpResponseBadRequest, HttpResponseNotAllowed
@@ -83,7 +84,7 @@ class ScreenxView(abc.ABC, TemplateView):
             "provide": self.init_provide()
         }
 
-    @never_cache
+    @method_decorator(never_cache)
     def get(self, req, *args, **kwargs):
         if len(req.accepted_types) == 1 and req.accepts("application/json"):
             return JsonResponse(self.init_data(), encoder=ScreenxJSONEncoder)
@@ -591,7 +592,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def method_view(cls, method, data_method=None):
-        @never_cache
+        @method_decorator(never_cache)
         def view(request, **kwargs):
             self = cls()
             self.request = request
