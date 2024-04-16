@@ -5,6 +5,7 @@
 The ELNX system will use these system tools
 
 - Python 3.9+
+- [NGINX](https://www.nginx.com/)
 - [PostgreSQL database](https://git.example/czos/server-install/-/blob/master/general/install_postgres.md)
 - [uWsgi application server](https://git.example/czos/server-install/-/blob/master/general/setup_uwsgi.md)
 - (python) virtualenv (not necessary but highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
