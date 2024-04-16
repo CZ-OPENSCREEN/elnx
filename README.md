@@ -153,7 +153,7 @@ To pre-load current IMG groups, you can use the user groups fixture (elnx/fixtur
 ```bash
 python manage.py loaddata elnx/fixtures/usergroups.json
 ```
-After the users are prepared and asigned to their respective groups, the group admins (lab PIs) should be manually set up through the admin interface (elnx.instance.url/admin) in the user edit.
+After the users are prepared and assigned to their respective groups, the group admins (lab PIs) should be manually set up through the admin interface (elnx.instance.url/admin) in the user edit.
 
 To disable LDAP users based on the LDAP endpoint, you can use the update_ldap_users Django command:
 ```bash
