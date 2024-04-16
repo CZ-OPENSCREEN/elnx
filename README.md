@@ -140,7 +140,7 @@ deploy
 
 ## LDAP users
 
-1. To pre-load users from LDAP, the prepare_img_users command can be used. To do that, the AUTH_LDAP_ENDPOINT Django settings variable has to be set up pointing to the csv endpoint with the list of active LDAP users in format: username,firstname,surname,group number,email (e.g., novakp,Petr,Novák,22,novakp@img.cas.cz).
+To pre-load users from LDAP, the prepare_img_users command can be used. To do that, the AUTH_LDAP_ENDPOINT Django settings variable has to be set up pointing to the csv endpoint with the list of active LDAP users in format: username,firstname,surname,group number,email (e.g., novakp,Petr,Novák,22,novakp@img.cas.cz).
 
 ```bash
 python manage.py prepare_img_users
