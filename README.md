@@ -137,3 +137,29 @@ cd elnx/frontend
 npm i
 deploy
 ```
+
+## LDAP users
+
+1. To pre-load users from LDAP, the prepare_img_users command can be used. To do that, the AUTH_LDAP_ENDPOINT Django settings variable has to be set up pointing to the csv endpoint with the list of active LDAP users in format: username,firstname,surname,group number,email (e.g., novakp,Petr,Novák,22,novakp@img.cas.cz).
+
+```bash
+python manage.py prepare_img_users
+```
+
+If the user group with the group number provided by the LDAP endpoint does exist in the database, the user is automatically assigned to this group. If not, the user is saved without the group membership which can be updated later through the Django admin interface (elnx.instance.url/admin).
+
+To pre-load current IMG groups, you can use the user groups fixture (elnx/fixtures/usergroups.json) and load it using the Django loaddata command:
+
+```bash
+python manage.py loaddata elnx/fixtures/usergroups.json
+}
+```
+After the users are prepared and asigned to their respective groups, the group admins (lab PIs) should be manually set up through the admin interface (elnx.instance.url/admin) in the user edit.
+
+To disable LDAP users based on the LDAP endpoint, you can use the update_ldap_users Django command:
+```bash
+python manage.py update_ldap_users
+```
+Such users will be set as inactive and won't be able to log into the system.
+
+To automatically add/update/disable LDAP users, you can use cron to periodically call the prepare_img_users and update_ldap_users commands.
