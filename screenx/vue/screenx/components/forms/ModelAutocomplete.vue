@@ -173,7 +173,7 @@
             }
 
             watch(modelValue, function(val){
-                if(val && val.constructor !== Object){
+                if(val && val.constructor !== (attrs.multiple ? Array : Object)){
                     mapValue();
                 }
             });
