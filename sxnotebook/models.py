@@ -89,7 +89,7 @@ class Record(ScreenxModel):
 def content_file_path(instance, filename):
     now = timezone.now()
     return os.path.join(
-        'notebook', now.strftime("%Y"), now.strftime("%m"), instance.pk
+        'notebook', now.strftime("%Y"), now.strftime("%m"), now.strftime("%d"), instance.pk
     )
 
 

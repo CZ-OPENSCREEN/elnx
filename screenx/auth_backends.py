@@ -1,6 +1,7 @@
 from django.contrib.auth.backends import ModelBackend
 from django.contrib import auth
 from django.db.models import Q
+from django.conf import settings
 
 User = auth.get_user_model()
 
@@ -24,8 +25,12 @@ class ScreenxModelBackend(ModelBackend):
         # possibly even for different users, so we'll query for all matching
         # records and test each one.
         users = user_model._default_manager.filter(
-            Q(**{user_model.USERNAME_FIELD: username}) | Q(email__iexact=username)
+            Q(**{user_model.USERNAME_FIELD: username})
         )
+
+        if getattr(settings, "LOGIN_EMAIL", False):
+            users |= user_model._default_manager.filter(email__iexact=username)
+
         # Test whether any matched user has the provided password:
 
         for user in users:
