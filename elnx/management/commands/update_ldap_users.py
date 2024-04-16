@@ -2,21 +2,16 @@ import csv
 import requests
 # import os
 
-# from django.conf import settings
+from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.contrib.auth import get_user_model  # , models as auth_models
-
-# from django_python3_ldap import ldap
-
-# from screenx import utils, models as sx_models
-
+from django.contrib.auth import get_user_model
 
 class Command(BaseCommand):
 
     def handle(self, *args, **options):
         ldap_lines = [
             line.decode("utf-8") for line in requests.get(
-                "ldap2.example/sync/"
+                settings.AUTH_LDAP_ENDPOINT
             ).iter_lines()
         ]
 
