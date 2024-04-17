@@ -6,6 +6,10 @@ from .models import Device
 from screenx.models import Manufacturer, UserGroup, UserToGroup
 from screenx.admin_utils import ScreenxUserActions
 
+from taggit.models import Tag
+
+admin.site.unregister(Tag)
+
 User = get_user_model()
 
 # Register your models here.
