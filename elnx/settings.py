@@ -12,11 +12,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 
 from pathlib import Path
 import os
-import ssl
 import datetime
-# from .settings_ontology import *
-
-# from .settings_ontology import ONTOLOGIES
 
 START_YEAR = 2023
 CURRENT_YEAR = datetime.datetime.now().year
@@ -42,32 +38,22 @@ ALLOWED_HOSTS = []
 INSTALLED_APPS = [
     'screenx',
     'django.contrib.admin',
-    # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
-    # 'django_better_admin_arrayfield',
     'webpack_loader',
     "sxbooking",
     "sxnotebook",
     "elnx",
     'taggit',
-    # 'sxassay.apps.AssayConfig',
-    # 'sxcm.apps.CompoundManagementConfig',
-    # 'sxqc.apps.QCManagementConfig',
-    # 'sxactivity.apps.SxactivityConfig',
-    # 'proxidrugs',
-    # 'sxbooking.apps.SxbookingConfig',  # TEMP
     'screenx.absence',
     'screenx.people_booking',
     'ontology',
     'rest_framework',
     'django_filters',
-    # 'ontodemo',
-    # 'screenx_migrate',
     'ModelTracker',
 ]
 
@@ -126,7 +112,6 @@ DATABASES = {
 AUTH_USER_MODEL = 'screenx.User'
 
 AUTHENTICATION_BACKENDS = [
-#    "django_auth_ldap.backend.LDAPBackend",
     'screenx.auth_backends.ScreenxModelBackend',
     'screenx.auth_backends.PasswordlessAuthBackend',
 ]
@@ -246,8 +231,6 @@ ROOT_URLCONF = "elnx.urls"
 
 SITE_TITLE = "ELNX"
 
-# SXCM_SAMPLE_MODEL = "proxidrugs.Compound"
-
 INSTANCE_LABEL = ""
 
 ACCOUNT_ACTIVATION_DAYS = 30
@@ -276,3 +259,5 @@ def proj_roles(req):
 
 PROJECT_ROLES_DEFAULT = proj_roles
 NAVIGATION = "elnx.navigation.NAVIGATION"
+
+VUE_BUILD_DIR = "elnx/static/vue"

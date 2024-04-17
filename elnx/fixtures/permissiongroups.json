@@ -1,0 +1,25 @@
+[
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "elnx",
+    "permissions": [
+      [
+        "add_project",
+        "screenx",
+        "project"
+      ],
+      [
+        "change_project",
+        "screenx",
+        "project"
+      ],
+      [
+        "view_project",
+        "screenx",
+        "project"
+      ]
+    ]
+  }
+}
+]

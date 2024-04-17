@@ -8,9 +8,12 @@ The ELNX system will use these system tools
 - [NGINX](https://www.nginx.com/)
 - [PostgreSQL database](https://git.example/czos/server-install/-/blob/master/general/install_postgres.md)
 - [uWsgi application server](https://git.example/czos/server-install/-/blob/master/general/setup_uwsgi.md)
-- (python) virtualenv (not necessary but highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
 - [NodeJS v16](https://nodejs.org/en/download/package-manager)
 - GIT
+
+### Optional
+- (python) virtualenv (highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
+- Libre office for office documents preview `sudo yum install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core`
 
 ## App installation
 
@@ -26,10 +29,11 @@ export DJANGO_SETTINGS_MODULE=elnx.settings_local
 
 deploy (){
         CURDIR=`pwd`;
-        cdproject;
+        PROJ_DIR=`cat $VIRTUAL_ENV/.project`
+        cd $PROJ_DIR;
         cd elnx/frontend;
         npm run build && touch ../../cfg/*.ini &&
-        cdproject && cd elnx/static/vue/js && find -name "*.js" -exec gzip -k {} \; &&
+        cd $PROJ_DIR && cd elnx/static/vue/js && find -name "*.js" -exec gzip -k {} \; &&
         cd ../css && find -name "*.css" -exec gzip -k {} \;  ;
         cd $CURDIR;
 }
@@ -47,39 +51,21 @@ workon elnx
 ```
 
 2. clone ScreenX repository `git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx`
-3. clone ELNX repository inside ScreenX repository as ELNX is django app overtaking the role of main app:
+3. clone ELNX and django_utils repositories inside ScreenX repository as ELNX is django app overtaking the role of main app:
 
 ```bash
 cd elnx
 git clone git@github.com:CZ-OPENSCREEN/elnx.git
+git clone git@git.example/czos/django_utils.git
 echo `pwd` > ~/.virtualenvs/elnx/.project  # set project dir
 ```
 4. Create local settings with server specific values:
 ```bash
 cd elnx
+cp setting_local.py.sample setting_local.py
+cp setting_ldap.py.sample setting_ldap.py
 nano setting_local.py
-```
-e.g.
-```python
-from .settings import *
-
-DATABASES = {
-    'default': {
-        'NAME': 'elnx',
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'ATOMIC_REQUESTS': True,
-    }
-}
-
-DEBUG = False
-
-ADMINS = (
-    (u'Admin name', 'admin.mail@img.cas.cz'),
-)
-
-
-ALLOWED_HOSTS = ["elnx.org"]
-X_FRAME_OPTIONS = 'SAMEORIGIN'
+nano setting_ldap.py
 ```
 5. Install python dependencies `pip install -r requirements.txt`
 6. Install JS dependencies
@@ -90,38 +76,19 @@ npm i
 7. Create server configs
 ```bash
 cdproject
-mkdir log
-mkdir cfg
 cd cfg
-nano elnx.ini  # uwsgi config
+cp elnx_uwsgi.ini.sample elnx_uwsgi.ini  # uwsgi config
+cp elnx_nginx.conf.sample elnx_nginx.conf  # nginx config
+nano elnx_uwsgi.ini
+nano elnx_nginx.conf
 ```
-
-```ini
-[uwsgi]
-projectname = elnx
-projectdomain = elnx.org
-base = /home/elnx/elnx
-
-pidfile = /run/uwsgi/%(projectname).pid
-chdir = %(base)
-env = DJANGO_SETTINGS_MODULE=elnx.settings_local
-virtualenv = /home/elnx/.virtualenvs/elnx
-pythonpath = %(virtualenv)/lib/python3.9:%(virtualenv)/lib/python3.9/site-packages
-master = true
-module = screenx.wsgi
-socket = /run/uwsgi/%(projectname).sock
-uid = elnx
-gid = elnx
-touch-reload = %p
-
-chmod-socket = 666
-umask = 0007
-
-processes = 2
-threads = 4
-
-daemonize = %(base)/log/%(projectname)_uwsgi_@(exec://date +%%Y-%%m-%%d).log
-log-reopen = true
+8. Create database structure and populate it with initial data, link statics
+```bash
+cdproject
+python manage.py migrate
+python manage.py loaddata elnx/fixtures/usergroups.json
+python manage.py loaddata elnx/fixtures/permissiongroups.json
+python manage.py link_static
 ```
 
 # Update

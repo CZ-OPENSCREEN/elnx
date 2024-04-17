@@ -11,7 +11,7 @@ User = get_user_model()
 # Register your models here.
 # admin.site.register(Device)
 
-admin.site.register(Manufacturer)
+# admin.site.register(Manufacturer)
 admin.site.register(UserGroup)
 # admin.site.register(User, UserAdmin)
 
@@ -40,6 +40,6 @@ class UserAdmin(ScreenxUserActions):
 # admin.site.register(auth_models.Group, GroupAdmin)
 
 
-@admin.register(Device)
-class DeviceAdmin(admin.ModelAdmin):
-    pass
+# @admin.register(Device)
+# class DeviceAdmin(admin.ModelAdmin):
+#     pass

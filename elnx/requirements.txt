@@ -26,3 +26,5 @@ Owlready2==0.18
 requests
 wandpip
 html_diff
+
+git+git@git.example/czos/modeltracker.git
