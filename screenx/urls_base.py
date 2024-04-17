@@ -14,7 +14,7 @@ urlpatterns = [
     ppath("bigrequest", views.BigRequest.as_view(), name="bigrequest"),
     ppath("userdata", views.UserData.as_view(), name="userdata"),
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
-    path('api/', include('api.urls')),
+    ppath('api/', include('api.urls')),
     path("get_urls", views.get_urls, name="get-urls"),
 ]
 
