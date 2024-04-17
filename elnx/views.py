@@ -4,7 +4,7 @@ from django.http import HttpResponseRedirect  # , JsonResponse
 # from django.utils.functional import cached_property
 # from django import forms
 
-from django_python3_ldap import ldap
+# from django_python3_ldap import ldap
 
 # from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 # from screenx.base import ScreenxView
@@ -28,12 +28,11 @@ class ElnxUserForm(UserForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance:
+        if self.instance and (self.instance.ldap or not self.instance.has_usable_password()):
             # with ldap.connection() as conn:
                 # u = conn.has_user(username=self.instance.username) or self.instance.ldap
-            if self.instance:
-                for fn in ["first_name", "last_name", "passwd", "passwd_again"]:
-                    self.fields[fn].disabled = True
+            for fn in ["first_name", "last_name", "passwd", "passwd_again"]:
+                self.fields[fn].disabled = True
 
 
 class ElnxLogin(Login):

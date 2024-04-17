@@ -1,7 +1,7 @@
-django==3.2.20
+django==4.2.11
 psycopg2-binary
 django_better_admin_arrayfield
-django-rest-framework
+djangorestframework<3.15
 django-webpack-loader===1.1.0
 django-taggit
 django-mptt
@@ -24,3 +24,5 @@ xlsx2html
 django-filter
 Owlready2==0.18
 requests
+wandpip
+html_diff
