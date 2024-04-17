@@ -307,6 +307,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
         if rc:
             PR = models.ProjectRole.Roles
             for role in rc[obj.pk]:
+                print(role.role, role.user)
                 if (
                     role.user_id == user.pk
                     and PR(role.role) is PR.supervisor

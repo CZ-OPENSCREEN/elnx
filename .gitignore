@@ -10,16 +10,17 @@ __pycache__
 
 /sxcm/static/sxcm/structures
 
-/ontology
 
 .idea/*
 */management/commands/debug*.py
 */management/commands/local_*.py
 
+/static/*
+
+/ontology
 /ModelTracker
 /proxidrugs
-
-/proxidrugs
+/elnx
 
 # temp
 /vue_frontend_OLD
