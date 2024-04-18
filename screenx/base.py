@@ -581,7 +581,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     @classmethod
     def method_view(cls, method, data_method=None):
-        @method_decorator(never_cache)
+        @never_cache
         def view(request, **kwargs):
             self = cls()
             self.request = request
