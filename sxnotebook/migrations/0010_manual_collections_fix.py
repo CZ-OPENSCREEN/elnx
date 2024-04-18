@@ -2,7 +2,7 @@
 
 from django.db import migrations
 
-from sxnotebook.models import Collection as _Collection
+# from sxnotebook.models import Collection as _Collectio
 
 
 def add_proper_root_nodes(apps, schema_editor):
@@ -22,7 +22,7 @@ def add_proper_root_nodes(apps, schema_editor):
         for exroot in exroots:
             exroot.parent = root
             exroot.save()
-    _Collection.objects.rebuild()
+    # Collection.objects.rebuild()
 
 
 class Migration(migrations.Migration):
