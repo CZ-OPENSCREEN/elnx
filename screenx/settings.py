@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'sxnotebook.apps.SxnotebookConfig',
     'ontology',
     'rest_framework',
+    'rest_framework.authtoken',
     'django_filters',
     # 'ontodemo',
     'screenx_migrate',
@@ -126,6 +127,7 @@ AUTH_USER_MODEL = 'screenx.User'
 AUTHENTICATION_BACKENDS = [
     'screenx.auth_backends.ScreenxModelBackend',
     'screenx.auth_backends.PasswordlessAuthBackend',
+
 ]
 
 # Password validation
@@ -154,7 +156,12 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.BrowsableAPIRenderer'
     ],
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
+        'screenx.api.permissions.ScreenxModelPermissions',
+    ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.BasicAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication'
     ],
     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
     'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
