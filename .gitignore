@@ -5,7 +5,6 @@
 
 /screenx/static/vue
 /db.sqlite3
-/django_utils
 __pycache__
 
 /sxcm/static/sxcm/structures
@@ -17,10 +16,6 @@ __pycache__
 
 /static/*
 
-/ontology
-/ModelTracker
+/ontologies
 /proxidrugs
 /elnx
-
-# temp
-/vue_frontend_OLD
