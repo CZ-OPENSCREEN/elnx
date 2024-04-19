@@ -7,5 +7,7 @@ management/commands/debug_*
 management/commands/local_*
 
 cfg/*
+!cfg/*.sample
+
 settings_local.py
 settings_ldap.py
