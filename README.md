@@ -51,12 +51,11 @@ workon elnx
 ```
 
 2. clone ScreenX repository `git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx`
-3. clone ELNX and django_utils repositories inside ScreenX repository as ELNX is django app overtaking the role of main app:
+3. clone ELNX inside ScreenX repository as ELNX is django app overtaking the role of main app:
 
 ```bash
 cd elnx
 git clone git@github.com:CZ-OPENSCREEN/elnx.git
-git clone git@git.example/czos/django_utils.git
 echo `pwd` > ~/.virtualenvs/elnx/.project  # set project dir
 ```
 4. Create local settings with server specific values:

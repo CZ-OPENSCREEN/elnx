@@ -24,7 +24,9 @@ xlsx2html
 django-filter
 Owlready2==0.18
 requests
-wandpip
+wand
 html_diff
 
-git+git@git.example/czos/modeltracker.git
+django-model-tracker @ git+git@git.example/czos/modeltracker.git
+django-utils @ git+git@git.example/czos/django_utils.git
+django-ontology @ git+git@git.example/czos/ontology.git
