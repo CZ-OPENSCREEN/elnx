@@ -70,12 +70,6 @@ class PeopleBookingActions(BookingActionsBase):
             return bookings.filter(user__user_groups__in=user.user_groups.all()).distinct()
         return bookings
 
-    # def get_email_context(self, booking):
-    #     ret = super().get_email_context(booking)
-    #     ret["project"] = booking.project
-    #     print(ret, "niggaaaaa")
-    #     return ret
-
     def get_email_template(self, name, type):
         return f"people_booking/email/{name}_{type}.txt"
 

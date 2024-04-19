@@ -196,7 +196,7 @@ class Import(ScreenxView):
         #         "files": i.get_all(),
         #     })
 
-    def upload_file(self, user, obj, of):
+    def upload_file(self, user, obj, of, params):
         try:
             if of.name.endswith("zip") and obj.extract_archive:
                 directory = None
@@ -221,7 +221,7 @@ class Import(ScreenxView):
                         #     (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
                         #     for fn in os.listdir(directory)
                         # ]
-                        status, f_msg = obj.file_check(files, i)
+                        status, f_msg = obj.file_check(files, i, params)
                     msg = {
                         "extracted": True,
                         **f_msg
@@ -237,9 +237,9 @@ class Import(ScreenxView):
                     if os.path.exists(directory):
                         shutil.rmtree(directory)
             elif not obj.separate_files:
-                status, msg = obj.file_check([(of.name, of)])
+                status, msg = obj.file_check([(of.name, of)], params)
             else:
-                status, msg = obj.file_check(of)
+                status, msg = obj.file_check(of, params)
         except Exception as e:
             print(e)
             raise
@@ -279,11 +279,11 @@ class Import(ScreenxView):
             return HttpResponseBadRequest(f"Invalid import type '{itype}'")
         import_obj = importCls()
 
+        params = json.loads(req.POST.get("params", "{}"))
         if req.POST.get("import"):
-            params = json.loads(req.POST.get("params", "{}"))
             return self.import_files(req.user, import_obj, params)
         else:
-            return self.upload_file(req.user, import_obj, req.FILES["file"])
+            return self.upload_file(req.user, import_obj, req.FILES["file"], params)
 
     def delete(self, req):
         data = json.loads(req.body)
