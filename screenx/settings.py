@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
+    'sxcellario',
     'screenx.absence',
     'sxassay.device_booking',
     'screenx.room_booking',
