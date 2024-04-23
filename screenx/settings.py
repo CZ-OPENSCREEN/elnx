@@ -128,7 +128,6 @@ AUTH_USER_MODEL = 'screenx.User'
 AUTHENTICATION_BACKENDS = [
     'screenx.auth_backends.ScreenxModelBackend',
     'screenx.auth_backends.PasswordlessAuthBackend',
-
 ]
 
 # Password validation
@@ -160,7 +159,7 @@ REST_FRAMEWORK = {
         'screenx.api.permissions.ScreenxModelPermissions',
     ],
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.BasicAuthentication',
+        # 'rest_framework.authentication.BasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.TokenAuthentication'
     ],
