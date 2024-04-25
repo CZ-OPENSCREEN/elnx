@@ -377,6 +377,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     # by default taken from model
     viewset_name = None
 
+    # add object ID in detail page title
+    id_detail_title = False
+
     exports = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
@@ -600,7 +603,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
-            "title": f"{obj} detail"
+            "title": f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
         })
 
     @classmethod

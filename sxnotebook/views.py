@@ -2,6 +2,7 @@ import io
 import json
 # import os
 import base64
+import shutil
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 from collections import defaultdict
@@ -19,7 +20,7 @@ from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
 from screenx.models import Project  # , ProjectRole
 from screenx.api.serializers import ProjectSerializer
-from screenx.utils import parse_request_data
+from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
 # from screenx.models import UserToGroup
 # from django.urls import reverse
@@ -33,7 +34,8 @@ from .api.serializers import (
 )
 from . import models
 from .utils import (
-    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg, libre_convert
+    preview_xlsx, preview_csv, COLLECTION_FILEDS,
+    RECORD_VERSION_FIELDS, tex2svg, libre_convert, convert_videos
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
@@ -132,6 +134,13 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
+    def get_context_data(self, **kwargs):
+        ret = super().get_context_data(**kwargs)
+        pid = kwargs["project"]
+        name = Project.objects.values_list("name", flat=True).get(pk=pid)
+        ret["title"] = f"{pid}: {name} {ret['title']}"
+        return ret
+
     def init_data(self):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
@@ -168,6 +177,7 @@ class NotebookView(ScreenxView):
             contributor, supervisor = dbutils.project_permissions(self.request.user, proj)
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
+            ret["ffmpeg"] = shutil.which("ffmpeg") is not None
 
         except Exception as e:
             if isinstance(e, Http404):
@@ -460,13 +470,17 @@ class NotebookView(ScreenxView):
             # bio.content_type = "image/png"
 
         # if req.FILES and "files" in req.FILES:
+        errors = []
+        if req.POST.get("convert"):
+            files, errors = convert_videos(files)
         for f in files:
             rf = dbutils.save_file(f)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
         if res:
             return JsonResponse({
-                "files": res
+                "files": res,
+                "errors": errors,
             })
         return HttpResponseBadRequest()
 
@@ -622,6 +636,8 @@ class NotebookView(ScreenxView):
                 # if obj.type == "image/svg+xml":
             else:
                 f = obj.file
+            if obj.type.split("/")[0] == "video":
+                return stream_video(obj.file.path, req, obj.type)
             resp = HttpResponse(f.read())
             resp["Content-Type"] = "application/octet-stream" if download else content_type
             resp["Content-Disposition"] = f"inline; filename={obj.name}"

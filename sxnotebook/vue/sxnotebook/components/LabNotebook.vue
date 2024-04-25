@@ -342,7 +342,7 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection"
+                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg"
 
                         ></record-form>
                     </q-card>
@@ -596,7 +596,7 @@
         },
         props: [
             "project", "collectionId", /*"collectionCount",*/ "contributor",
-            "form", "supervisor", "hasConcept", "record", "recordVersion",
+            "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
         ],
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion} = toRefs(props);

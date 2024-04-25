@@ -10,8 +10,9 @@ import base64
 import html2text
 import csv
 import os
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, NamedTemporaryFile
 import subprocess
+import ffmpeg
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -555,6 +556,29 @@ def libre_convert(f, convert_to="pdf"):
         fn, _ = os.path.splitext(fname)
         with open(os.path.join(rd, f"{fn}.{convert_to}"), "rb") as o:
             return o.read()
+
+
+def convert_videos(files):
+    res = []
+    for f in files:
+        print(f.name)
+        name, ext = os.path.splitext(f.name)
+        with NamedTemporaryFile(suffix=ext) as tf, NamedTemporaryFile(suffix=".mp4") as tfres:
+            tf.write(f.read())
+            (
+                ffmpeg
+                .input(tf.name)
+                .output(tfres.name)
+                .global_args("-y")
+                .run(quiet=True)
+            )
+            tfres.seek(0)
+            iores = io.BytesIO(tfres.read())
+            iores.name = f"{name}.mp4"
+            iores.content_type = "video/mp4"
+            res.append(iores)
+    return res, []
+
 
 #  FAILED attempt to render charts
 
