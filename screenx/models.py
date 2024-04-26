@@ -817,7 +817,9 @@ class ProjectManager(models.Manager):
     def get_queryset(self):
         user = get_current_user()
         res = super().get_queryset()
-        if not user.is_anonymous and not user.has_perm("screenx.view_all_projects"):
+        if user.is_anonymous:
+            return res.filter(access="public")
+        if not user.has_perm("screenx.view_all_projects"):
             utgs = user.usertogroup_set.all()
             user_groups = [utg.usergroup for utg in utgs]
             admin_groups = [utg.usergroup for utg in utgs if utg.admin]

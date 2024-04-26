@@ -65,13 +65,25 @@ export default function(
         for(const f of files){
             fd.append("files", f);
         }
-        const res = (await axios.post(
-            uploadUrl.value,
-            fd
-        )).data.files;
-        mergeFiles(res);
-        saveConceptNow();
-        return res;
+        try{
+            const res = (await axios.post(
+                uploadUrl.value,
+                fd,
+                {
+                    timeout: 5000,
+                }
+            )).data.files;
+            mergeFiles(res);
+            saveConceptNow();
+            return res;
+        }
+        catch(e){
+            Notify.create({
+                message: `Network error: ${e.message}`,
+                type: "negative",
+            });
+            return false;
+        }
     }
 
     const csrf = Cookies.get("csrftoken");
@@ -136,7 +148,7 @@ export default function(
                 const initFiles = new ESet((initObj.value.files || []).map(f=>f.id));
                 const currentFiels = new ESet(recFiles.value.map(f=>f.id));
                 if(initFiles.equals(currentFiels)){
-                    return;
+                    return true;
                 }
             }
             fd.set("concept", true);
@@ -146,44 +158,58 @@ export default function(
         if(!concept){
             saving.value = true;
         }
-        if(revision.value){
-            res = (await axios.put(
-                await urls(`notebook:revision`, [revision.value.id]), fd,
-                {
-                    headers: {
-                        "X-CSRFToken": csrf,
+        try{
+
+            if(revision.value){
+                res = (await axios.put(
+                    await urls(`notebook:revision`, [revision.value.id]), fd,
+                    {
+                        headers: {
+                            "X-CSRFToken": csrf,
+                        },
+                        timeout: 5000,
                     }
+                )).data;
+            }
+            else{
+                fd.set("csrfmiddlewaretoken", csrf);
+                const [name, params] = urlName.value;
+                res = (await axios.post(
+                    await urls(`notebook:${name}`, params), fd, {
+                        timeout: 5000,
+                    }
+                )).data;
+            }
+            // recFiles.value.push(...(res.extra_files || []));
+            mergeFiles(res.extra_files || []);
+            if(concept){
+                emit("update:concept", res.concept, revision.value || false, res.collection || null);
+                return res;
+            }
+            if(res.status){
+                emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
+            }
+            else{
+                if(res.form){
+                    errors.value = getErrors(res.form.errors);
                 }
-            )).data;
+                else if(res.message){
+                    Notify.create({
+                        message: res.message,
+                        type: res.type || "negative",
+                    });
+                }
+            }
         }
-        else{
-            fd.set("csrfmiddlewaretoken", csrf);
-            const [name, params] = urlName.value;
-            res = (await axios.post(
-                await urls(`notebook:${name}`, params), fd
-            )).data;
-        }
-        // recFiles.value.push(...(res.extra_files || []));
-        mergeFiles(res.extra_files || []);
-        if(concept){
-            emit("update:concept", res.concept, revision.value || false, res.collection || null);
-            return res;
-        }
-        if(res.status){
-            emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
-        }
-        else{
+        catch(e){
+            Notify.create({
+                message: `Network error: ${e.message}`,
+                type: "negative",
+            });
             saving.value = false;
-            if(res.form){
-                errors.value = getErrors(res.form.errors);
-            }
-            else if(res.message){
-                Notify.create({
-                    message: res.message,
-                    type: res.type || "negative",
-                });
-            }
+            return false;
         }
+        saving.value = false;
     }   
 
     const el = document.createElement('input');
@@ -305,23 +331,35 @@ export default function(
         else{
             [name, params] = urlName.value;
         }
-        const res = (await axios.delete(
-            await urls(`notebook:${name}`, params),
-            {
-                headers: {
-                    "X-CSRFToken": csrf,
-                },
-                data: revision.value ? {
-                    revision: true
-                } : null,
-            }
-        )).data;
-        Notify.create({
-            message: "Concept deleted",
-            type: "positive",
-        });
-        emit("update:concept", null, revision.value || false, res.collection || null);
-        emit('cancel');
+        savingConcept.value = true;
+        try{
+
+            const res = (await axios.delete(
+                await urls(`notebook:${name}`, params),
+                {
+                    headers: {
+                        "X-CSRFToken": csrf,
+                    },
+                    data: revision.value ? {
+                        revision: true
+                    } : null,
+                    timeout: 5000,
+                }
+            )).data;
+            Notify.create({
+                message: "Concept deleted",
+                type: "positive",
+            });
+            emit("update:concept", null, revision.value || false, res.collection || null);
+            emit('cancel');
+        }
+        catch(e){
+            Notify.create({
+                message: `Network error: ${e.message}`,
+                type: "negative",
+            });
+        }
+        savingConcept.value = false;
     }
 
     const conceptSaveTime = ref("");
@@ -439,8 +477,11 @@ export default function(
     const viewFile = ref(null);
 
     async function handleClose(){
-        await saveEntry(true);
-        emit('cancel');
+        if(!saving.value || !savingConcept.value){
+            if(await saveEntry(true)){
+                emit('cancel');
+            }
+        }
     }
 
     const uploaderDisabled = ref(false);
@@ -487,7 +528,10 @@ export default function(
         fd.set("html", html)
         let res;
         try{
-            res = (await axios.post(await urls("notebook:sanitize-html"), fd)).data;
+            res = (await axios.post(
+                await urls("notebook:sanitize-html"),
+                fd, {timeout: 20000}
+            )).data;
             if(res.warnings && res.warnings.length){
                 Notify.create({
                     message: res.warnings.join("<br>"),
@@ -498,7 +542,7 @@ export default function(
         }
         catch(e){
             Notify.create({
-                message: "Error in HTML processing",
+                message: `Error in HTML processing: ${e.message}`,
                 type: "negative",
             });
             res = {html, files: []};
@@ -575,9 +619,11 @@ export default function(
             message: "Uploading files...",
         })
         const files = await uploadFiles(dt.files);
-        for(const f of files){
-            if(f.type.split("/")[0] == "image"){
-                insertImage(f);
+        if(files){
+            for(const f of files){
+                if(f.type.split("/")[0] == "image"){
+                    insertImage(f);
+                }
             }
         }
         Loading.hide();
