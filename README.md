@@ -85,6 +85,7 @@ nano elnx_nginx.conf
 ```bash
 cdproject
 python manage.py migrate
+python manage.py loaddata screenx/fixtures/PESettings.json
 python manage.py loaddata elnx/fixtures/usergroups.json
 python manage.py loaddata elnx/fixtures/permissiongroups.json
 python manage.py link_static
