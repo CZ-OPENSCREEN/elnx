@@ -1,8 +1,9 @@
-from django import forms
+# from django import forms
 
-from sxbooking.forms import BookingFormBase, BOOKING_TYPES
+from sxbooking.forms import BookingFormBase  # , BOOKING_TYPES
 from screenx.forms import ModelField
 from .models import PeopleBooking
+from screenx.models import Project
 
 
 def get_permissions(user, booking=None):
@@ -33,6 +34,7 @@ class PeopleBookingForm(BookingFormBase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial["resource"] = self.user.pk
+        self.fields["project"].queryset = Project.objects.all()
         # tf = self.fields['type']
         # tf.choices = [PeopleBooking.BookingTypes.RQ]
 

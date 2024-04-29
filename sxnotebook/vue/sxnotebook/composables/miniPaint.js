@@ -1,5 +1,5 @@
 import {ref, watch, nextTick} from "vue";
-import {Cookies} from "quasar";
+import {Cookies, Notify} from "quasar";
 
 import {Buffer} from 'buffer';
 import axios from "axios";
@@ -117,23 +117,31 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
 
     async function saveImage(insert=false){
         saveImageLoading.value = true;
-        const fd = new FormData();
-        const editor = await getEditor();
-        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-        fd.set("image", await getImage());
-        fd.set("json", editor.FileSave.export_as_json());
+        try{
+            const fd = new FormData();
+            const editor = await getEditor();
+            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+            fd.set("image", await getImage());
+            fd.set("json", editor.FileSave.export_as_json());
 
-        // if(f){
-        //     fd.set("name", `annotation_${f.id}.svg`);
-        // }
-        const res = (await axios.post(await urls("notebook:upload-file"), fd)).data;
-        recFiles.value.push(...res.files);
-        draw.value = false;
-        if(insert){
-            insertImage(res.files[0]);
+            // if(f){
+            //     fd.set("name", `annotation_${f.id}.svg`);
+            // }
+            const res = (await axios.post(await urls("notebook:upload-file"), fd)).data;
+            recFiles.value.push(...res.files);
+            draw.value = false;
+            if(insert){
+                insertImage(res.files[0]);
+            }
+            await nextTick();
+            saveConcept();
         }
-        await nextTick();
-        saveConcept();
+        catch(e){
+            Notify.create({
+                message: `Network error: ${e.message}`,
+                type: "negative",
+            });
+        }
         saveImageLoading.value = false;
     }
 

@@ -5,21 +5,17 @@
 
 /screenx/static/vue
 /db.sqlite3
-/django_utils
 __pycache__
 
 /sxcm/static/sxcm/structures
 
-/ontology
 
 .idea/*
 */management/commands/debug*.py
 */management/commands/local_*.py
 
-/ModelTracker
-/proxidrugs
+/static/*
 
+/ontologies
 /proxidrugs
-
-# temp
-/vue_frontend_OLD
+/elnx

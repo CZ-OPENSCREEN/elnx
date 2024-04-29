@@ -41,12 +41,12 @@
                     />
                 </q-btn>
 
-                <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept">
+                <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept || saving">
                     <q-tooltip>Delete concept</q-tooltip>
                     <i class="fas fa-trash-alt fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
                 </q-btn>
-                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose">
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose" :disable="savingConcept || saving">
                     <q-tooltip>Close</q-tooltip>
                     <i class="fas fa-times-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>

@@ -265,3 +265,4 @@ BOOKING_CALENDARS = [
 ]
 
 # ABSENCE_USER_GROUP = "img internal"
+VUE_BUILD_DIR = "screenx/static/vue"
