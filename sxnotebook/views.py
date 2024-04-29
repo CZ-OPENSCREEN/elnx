@@ -477,12 +477,11 @@ class NotebookView(ScreenxView):
             rf = dbutils.save_file(f)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
-        if res:
-            return JsonResponse({
-                "files": res,
-                "errors": errors,
-            })
-        return HttpResponseBadRequest()
+        return JsonResponse({
+            "files": res,
+            "errors": errors,
+        })
+        # return HttpResponseBadRequest()
 
     @classmethod
     def record_versions(cls, req, record):

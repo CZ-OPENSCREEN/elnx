@@ -75,8 +75,15 @@ export default function(
                 {
                     timeout: (video ? 60 : 5) * 1000,
                 }
-            )).data.files;
-            mergeFiles(res);
+            )).data;
+            if(res.errors?.length){
+                Notify.create({
+                    message: res.errors.join("<br>"),
+                    html: true,
+                    type: "warning",
+                });
+            }
+            mergeFiles(res.files);
             saveConceptNow();
             return res;
         }
@@ -258,6 +265,22 @@ export default function(
     const videoLoading = ref(false);
     async function videoInputChange(evt){
         const files = evt.target.files;
+        if(files.length > 5){
+            Notify.create({
+                message: FILE_VALIDATION_ERRORS["max-files"],
+                type: "negative",
+            }); 
+            evt.target.value = "";
+            return;
+        }
+        if([...files].filter(f=>f.size > 1024**2 * 100).length){
+            Notify.create({
+                message: "Maximum file size for conversion is 100 MB",
+                type: "negative",
+            }); 
+            evt.target.value = "";
+            return;
+        }
         if(files.length){
             videoLoading.value = true;
             Loading.show({
