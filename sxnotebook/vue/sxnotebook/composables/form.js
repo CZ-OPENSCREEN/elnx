@@ -679,8 +679,8 @@ export default function(
             message: "Uploading files...",
         })
         const files = await uploadFiles(dt.files);
-        if(files){
-            for(const f of files){
+        if(files?.files){
+            for(const f of files.files){
                 if(f.type.split("/")[0] == "image"){
                     insertImage(f);
                 }
