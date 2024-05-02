@@ -284,6 +284,8 @@ class NotebookView(ScreenxView):
                     rv = self._get_concept(
                         record=kwargs["record"], select_related=["record__collection"]
                     )
+                    if not rv:
+                        raise models.RecordVersion.DoesNotExist()
                     col = rv.record.collection
                     proj = rv.record.project
                     # rv.delete()
