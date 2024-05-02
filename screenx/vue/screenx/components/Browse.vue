@@ -230,7 +230,7 @@
             </q-dialog>
 
             <q-dialog :modelValue="batchEditForm !== null" persistent>
-                <q-card style="min-width: 800px;">
+                <q-card :style="editDialogWidth">
                     <dialog-header :close-button="false">
                         Batch edit {{queryIds.length}} records
                         <template #right>
@@ -247,7 +247,7 @@
             </q-dialog>
 
             <q-dialog :modelValue="editCfg !== null" persistent>
-                <q-card style="min-width: 450px; max-width: unset;">
+                <q-card :style="editDialogWidth">
                     <dialog-header :close-button="false">
                         {{ editCfg.objectId ? `Edit ${editCfg.objectLabel}` : `Create new ${editCfg.modelName}`}}
                         <template #right>
@@ -825,6 +825,19 @@
 
                 return res
 
+            },
+            editDialogWidth(){
+                if(this.$q.screen.width > 1000){
+                    return {
+                        "min-width": "800px",
+                    }
+                }
+                else{
+                    return {
+                        width: "100%",
+                        "max-width": "inherit",
+                    }
+                }
             }
         },
         watch: {
