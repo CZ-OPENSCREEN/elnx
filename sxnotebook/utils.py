@@ -258,9 +258,16 @@ def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
                 td.decompose()
             span += span_inc
         ftd = ltr_clone.find("td")
+        if not ftd:
+            ftd = soup.new_tag("td")
+            print(type(ftd))
+            ltr_clone.append(ftd)
+        # print(ftd, ltr_clone)
         ftd.attrs["colspan"] = span
 
         ftd.string = "Table truncated..."
+        if "style" not in ftd.attrs:
+            ftd.attrs["style"] = ""
         ftd["style"] += ";background-color: yellow; font-weight: bold"
         ltr.parent.append(ltr_clone)
         html = str(soup)

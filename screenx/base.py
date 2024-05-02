@@ -627,6 +627,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         widgets = {}
         field_classes = {}
         exclude = set(exclude or [])
+        bfs = []
         for f in cls.model._meta.fields:
             if f.primary_key or not f.editable:
                 continue
@@ -635,6 +636,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             fields.append(f.name)
             if isinstance(f, models.ForeignKey):
                 field_classes[f.name] = forms.ModelField
+            elif isinstance(f, models.BooleanField):
+                bfs.append(f.name)
 
         for m2m in cls.model._meta.many_to_many:
             if m2m.name not in exclude:
@@ -652,9 +655,23 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "widgets": widgets,
         })
 
-        EditForm = type("EditForm", (django_forms.ModelForm, ), {
+        false_values = {"off", "0", "false"}
+
+        def clean_checkbox(name):
+            def ret(self):
+                value = self.data.get(name)
+                if not value or str(value).lower() in false_values:
+                    return False
+                return True
+            return ret
+
+        body = {
             "Meta": Meta,
-        })
+        }
+        for bf in bfs:
+            body[f"clean_{bf}"] = clean_checkbox(bf)
+
+        EditForm = type("EditForm", (django_forms.ModelForm, ), body)
 
         return EditForm
 

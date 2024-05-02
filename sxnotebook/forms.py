@@ -83,11 +83,15 @@ class RecordForm(forms.ModelForm):
 
         if not self.concept:  # check for actual changes
             change = False
-            last_version = RecordVersion.objects.values(
-                "pk", "label", "text", "public"
-            ).get(
-                record=record, latest=True
-            )
+            try:
+                last_version = RecordVersion.objects.values(
+                    "pk", "label", "text", "public"
+                ).get(
+                    record=record, latest=True
+                )
+            except RecordVersion.MultipleObjectsReturned:
+                # NEED TO BE HANDLED WITH ACTUAL DATA!!!
+                raise
 
             for attr in ["label", "text", "public"]:
                 if last_version[attr] != getattr(obj, attr):
