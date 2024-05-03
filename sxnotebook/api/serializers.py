@@ -2,7 +2,7 @@ from collections import defaultdict
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
-from django.db.models import Q
+from django.db.models import Q, Count
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer, TagsMixin
@@ -69,8 +69,12 @@ class RecordSerializer(ScreenXSerializer):
         if "has_concept" in self.fields:
             self._prepare_has_concept()
 
+        if "comments" in self.fields:
+            self._prepare_comments()
+
     latest = serializers.SerializerMethodField()
     has_concept = serializers.SerializerMethodField()
+    comments = serializers.SerializerMethodField()
 
     def _prepare_latest(self):
         res = {}
@@ -108,6 +112,18 @@ class RecordSerializer(ScreenXSerializer):
 
     def get_has_concept(self, obj):
         return self._has_concept[obj.pk]
+
+    def _prepare_comments(self):
+        res = defaultdict(int)
+        for pk, count in models.Record.objects.filter(pk__in=self.instance_ids).annotate(
+            count=Count("comment")
+        ).values_list("pk", "count"):
+            print(pk, count)
+            res[pk] = count or 0
+        self._comments = res
+
+    def get_comments(self, obj):
+        return self._comments[obj.pk]
 
 
 def collection_summary(project_id, instance_ids=None):
@@ -257,3 +273,27 @@ class RecordFileSerializer(ScreenXSerializer):
                 "large": lg or sm,
                 "full": obj.url_thumbnail_full
             }
+
+
+class CommentSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.Comment
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "replies" in self.fields:
+            self._prepare_replies()
+
+    user = UserSerializer(allowed=["id", "pk", "fullname"])
+    replies = serializers.SerializerMethodField()
+
+    def _prepare_replies(self):
+        res = defaultdict(int)
+        for pk, replies in models.Comment.objects.filter(pk__in=self.instance_ids).annotate(
+            replies=Count("comment")
+        ).values_list("pk", "replies"):
+            res[pk] = replies or 0
+        self._replies = res
+
+    def get_replies(self, obj):
+        return self._replies[obj.pk]

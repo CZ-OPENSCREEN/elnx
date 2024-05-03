@@ -39,6 +39,7 @@ COLLECTION_FILEDS = [
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
 RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags", "user_groups"]
+RECORD_FIELDS = ["latest", "has_concept", "comments"]
 
 
 unsupported_img = {"tiff"}

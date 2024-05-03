@@ -33,7 +33,8 @@ from .api.serializers import (
 )
 from . import models
 from .utils import (
-    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg, libre_convert
+    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, RECORD_FIELDS,
+    tex2svg, libre_convert
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
@@ -360,7 +361,7 @@ class NotebookView(ScreenxView):
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(
-                    obj.record, include=["latest", "has_concept"]
+                    obj.record, include=RECORD_FIELDS
                 ).data
                 ret["edited"] = dbutils.project_last_rec(proj)
 
@@ -423,7 +424,7 @@ class NotebookView(ScreenxView):
             if concept:
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
-                ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
+                ret["object"] = RecordSerializer(rec, include=RECORD_FIELDS).data
                 ret["edited"] = dbutils.project_last_rec(rec.project)
             if rec.collection:
                 ret["collection"] = CollectionSerializer(
@@ -829,7 +830,7 @@ class NotebookView(ScreenxView):
 
         return JsonResponse({
             "results": RecordSerializer(
-                records, include=["latest", "has_concept"], many=True
+                records, include=RECORD_FIELDS, many=True
             ).data
         })
 

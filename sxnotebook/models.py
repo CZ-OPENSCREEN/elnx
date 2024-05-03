@@ -194,3 +194,14 @@ class RecordVersion(ScreenxModel):
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
+
+
+class Comment(ScreenxModel):
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    record = models.ForeignKey(Record, on_delete=models.PROTECT)
+    version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    text = models.TextField()
+    parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)

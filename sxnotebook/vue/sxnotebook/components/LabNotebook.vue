@@ -385,6 +385,7 @@
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs" :view-only="lrec !== null"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
+                            @refresh="refreshRecord(rec)"
                         />
                     </div>
                 </div>
@@ -646,7 +647,7 @@
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
-                tags, tagFilters, filterTag, currentCollectionRecord, sortBy
+                tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
@@ -735,7 +736,7 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds
+                sortBy, getRecIds, refreshRecord
             }
         },
     }

@@ -4,6 +4,7 @@ from django_utils.urls import path, re_path
 
 from . import views
 from . import views_collections
+from . import views_comments
 
 app_name = "notebook"
 base_urlpatterns = [
@@ -123,6 +124,8 @@ base_urlpatterns = [
         r"rec-sort/(?P<project>\d+)(?:/(?P<collection>\d+))?",
         views_collections.RecSort.as_view(), name="rec-sort"
     ),
+    path("comment", views_comments.CommentView.as_view(), name="comment"),
+    path("comment/rec-<int:recid>", views_comments.CommentView.as_view(), name="comment-rec"),
 ]
 
 
