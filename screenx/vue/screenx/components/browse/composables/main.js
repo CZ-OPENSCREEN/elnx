@@ -1,5 +1,5 @@
 import {ref, nextTick, computed, watch, onMounted} from "vue";
-import {Loading, Notify, date} from "quasar";
+import {Loading, Notify, date, Screen} from "quasar";
 import axios from "axios";
 import initData from "@screenx/core/initData";
 import {hasKey} from "@screenx/core/utils";
@@ -412,6 +412,20 @@ export default function(
         }
     });
 
+    const editDialogWidth = computed(function (){
+        if(Screen.width > 1000){
+            return {
+                "min-width": "800px",
+            }
+        }
+        else{
+            return {
+                width: "100%",
+                "max-width": "inherit",
+            }
+        }
+    });
+
     onMounted(function(){
         idsPromise = loadIds();
         window.addEventListener("beforeunload", (evt)=>{
@@ -429,6 +443,7 @@ export default function(
         labels, init, objectsPage, detailCfg, detailDialog, batchEditForm, editCfg, config, filter2sortable, tagEdit, configCopy,
         addItemCfg, loadIds, getObjectsPage, sort, editSuccess, edit, showDetail, exportIds, refreshPage, openBatchEdit,
         filterList, customFilterList, onRequest, filtersLoaded, recomputeFilters, objectsUpdated,
-        colComponentAttrs, tableCols, actions, filterMap, addFilter, deleteCustomFilter, prefilterCustomOptions
+        colComponentAttrs, tableCols, actions, filterMap, addFilter, deleteCustomFilter, prefilterCustomOptions,
+        editDialogWidth
     }
 }

@@ -1,5 +1,5 @@
 <template>
-    <div class="sx-container q-mt-md">
+    <div class="sx-container q-pt-md">
         <div class="sx-view-title text-uppercase" style="font-size: 1.25rem;">
             <i class="fad fa-file-upload q-mr-sm"></i>
             Data import
