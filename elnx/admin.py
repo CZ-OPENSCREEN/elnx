@@ -16,13 +16,16 @@ User = get_user_model()
 # admin.site.register(Device)
 
 # admin.site.register(Manufacturer)
-admin.site.register(UserGroup)
 # admin.site.register(User, UserAdmin)
 
+@admin.register(UserGroup)
+class UserGroupAdmin(admin.ModelAdmin):
+    list_display = ("name", "short_name", "description")
+    search_fields = ["name"]
+    ordering = ('name',)
 
 class UserGroupInline(admin.TabularInline):
     model = UserToGroup
-
 
 @admin.register(User)
 class UserAdmin(ScreenxUserActions):

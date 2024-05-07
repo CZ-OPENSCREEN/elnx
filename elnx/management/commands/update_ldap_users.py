@@ -8,17 +8,23 @@ from django.contrib.auth import get_user_model
 
 class Command(BaseCommand):
     help = "Deactivates current LDAP users not found on the LDAP endpoint..."
+    missing_args_message = """
+        Missing mode argument. 
+        Possible values: 
+            1) dry - command simulation with no changes in the database
+            2) execute - executes the command"""
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--dry-run",
-            action="store_true",
+            "mode",
+            type=str,
             default=False,
-            help="Dry run of the command (not making changes in the database)",
+            help="Mode of the command (dry - not making changes in the database, execute - executes the command)",
         )
 
     def handle(self, *args, **options):
-        dry_run = options["dry_run"]
+        mode = options["mode"]
+        print(f"{mode.upper()} MODE...")
 
         ldap_lines = [
             line.decode("utf-8") for line in requests.get(
@@ -26,14 +32,14 @@ class Command(BaseCommand):
             ).iter_lines()
         ]
 
-        email2ldap = {line[-1]: line for line in csv.reader(ldap_lines, delimiter=',')}
+        username2ldap = {line[0]: line for line in csv.reader(ldap_lines, delimiter=',')}
         User = get_user_model()
         ldap_users = User.objects.filter(ldap=True)
 
         for user in ldap_users:
-            if user.email not in email2ldap:
-                if dry_run:
-                    print(f"[DR] Deactivating user {user.username}")
-                else:
+            if user.username not in username2ldap:
+                print(f"[{mode.upper()}] Deactivating user {user.username}")
+                
+                if mode == "execute":
                     user.is_active = False
                     user.save()

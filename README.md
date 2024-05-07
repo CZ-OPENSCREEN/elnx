@@ -108,10 +108,12 @@ deploy
 
 ## LDAP users
 
+Following custom commands require positional argument 'mode' with possible values: 1) dry - command simulation with no changes in the database; 2) execute - executes the command. 
+
 To pre-load users from LDAP, the prepare_img_users command can be used. To do that, the AUTH_LDAP_ENDPOINT Django settings variable has to be set up pointing to the csv endpoint with the list of active LDAP users in format: username,firstname,surname,group number,email (e.g., novakp,Petr,Novák,22,novakp@img.cas.cz).
 
 ```bash
-python manage.py prepare_img_users
+python manage.py prepare_img_users execute
 ```
 
 If the user group with the group number provided by the LDAP endpoint does exist in the database, the user is automatically assigned to this group. If not, the user is saved without the group membership which can be updated later through the Django admin interface (elnx.instance.url/admin).
@@ -125,7 +127,7 @@ After the users are prepared and assigned to their respective groups, the group 
 
 To disable LDAP users based on the LDAP endpoint, you can use the update_ldap_users Django command:
 ```bash
-python manage.py update_ldap_users
+python manage.py update_ldap_users execute
 ```
 Such users will be set as inactive and won't be able to log into the system.
 

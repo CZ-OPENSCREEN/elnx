@@ -70,6 +70,7 @@
             <template v-if="user">
                 <q-btn
                     color="sx-blue"
+                    class="q-px-sm"
                     icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser"
                 >   
                     <q-tooltip>Admin</q-tooltip>
@@ -86,16 +87,26 @@
                 >   
                     <q-tooltip>Booking</q-tooltip>
                 </q-btn> -->
-
-                <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''">
+                
+                <q-btn color="sx-dark-green" type="a" :href="urls.profile || ''" class="q-py-none q-px-sm">
                     <div class="flex items-center no-wrap grid-gap-05">
                         <i class="far fa-user fs-15"></i>
-                        <div class="fs-07 lh-1 text-left" v-show="$q.screen.gt.sm" v-if="user.first_name"> 
-                            <div>{{user.first_name}}</div>
-                            <div>{{user.last_name}}</div>
+                        <div class="fs-15 fw-400 lh-1 text-left flex no-wrap" v-show="$q.screen.gt.sm" v-if="user.first_name"> 
+                            <span style="border-right: solid white 2px;" class="q-mr-sm q-pr-sm">{{user.first_name[0]}}{{user.last_name[0]}}</span>
+                            <div class="flex no-wrap grid-gap-025">
+                                <q-badge color="white" text-color="sx-dark-green" rounded class="fw-600" v-for="ug in user.user_groups" :key="ug">
+                                    <span v-if="user.group2label[ug].short_name">{{ user.group2label[ug].short_name }}</span>
+                                    <span class="ellipsis" style="max-width: 2rem" v-else>{{ user.group2label[ug].name }}</span>
+                                </q-badge>
+                            </div>
                         </div>
                     </div>
-                    <q-tooltip>Profile</q-tooltip>
+                    <q-tooltip>
+                        {{user.first_name}} {{user.last_name}}
+                        <div v-for="ug in user.user_groups">
+                            {{ user.group2label[ug].name }}
+                        </div>
+                    </q-tooltip>
                 </q-btn>
                 <q-btn color="sx-dark-gray" type="a" :href="urls.logout || ''" icon="fa fa-sign-out">
                     <q-tooltip>Log out</q-tooltip>
