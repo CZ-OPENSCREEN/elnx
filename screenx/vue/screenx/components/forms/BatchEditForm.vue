@@ -57,12 +57,13 @@
 <script>
     import axios from "axios";
     import {ref, toRefs} from "vue";
-    import {QCheckbox, QInput, QSelect, QToggle} from "quasar";
+    import {QInput, QSelect, QToggle} from "quasar";
 
     import DateTimeInput from "./DateTimeInput";
     import ModelAutocomplete from "./ModelAutocomplete";
     import BatchManyToManyManager from "./BatchManyToManyManager";
     import BatchTagWidget from "./BatchTagWidget";
+    import QToggleExplicit from "./QToggleExplicit";
 
     import {form} from "@maddogcz/djangoforms";
 
@@ -70,8 +71,8 @@
         props: ["url", "pks", "form"],
         emits: ["success"],
         components: {
-            QCheckbox, DateTimeInput, QInput, QSelect, QToggle, ModelAutocomplete,
-            BatchManyToManyManager, BatchTagWidget,
+            /*QCheckbox, */DateTimeInput, QInput, QSelect, QToggle, ModelAutocomplete,
+            BatchManyToManyManager, BatchTagWidget, QToggleExplicit,
         },
         setup(props){
             const {form: f, pks} = toRefs(props);
@@ -86,6 +87,9 @@
                 }
                 else if(f.widget == "TagWidget"){
                     return "BatchTagWidget";
+                }
+                else if(f.widget == "CheckboxInput"){
+                    return "QToggleExplicit";
                 }
 
                 return ft(name);
@@ -175,6 +179,7 @@
                 const res = {};
                 for(const f of Object.keys(this.form.fields)){
                     let sv = this.submitData.get(f);
+                    const field = this.form.fields[f];
                     if(sv !== null){
                         let val = this.data[f];
                         if(val.constructor === Object && val.label){
@@ -185,10 +190,10 @@
                                 val = val.label;
                             }
                         }
-                        if(val == ""){
+                        if(val === ""){
                             val = "-- EMPTY --";
                         }
-                        res[f] = val;
+                        res[field.label] = val;
                     }
                 }
                 return res;
