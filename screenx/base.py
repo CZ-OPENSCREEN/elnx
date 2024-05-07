@@ -62,7 +62,8 @@ class ScreenxView(abc.ABC, TemplateView):
             "username": user.username,
             "pk": user.pk,
             "superuser": user.is_superuser,
-            "user_groups": [g.pk for g in user.user_groups.all()]
+            "user_groups": [g.pk for g in user.user_groups.all()],
+            "group2label": {g.pk: {"short_name": g.short_name, "name": g.name} for g in user.user_groups.all()},
         } if user and not user.is_anonymous else None
 
         nav = getattr(settings, 'NAVIGATION', None)
