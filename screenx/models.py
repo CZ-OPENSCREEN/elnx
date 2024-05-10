@@ -203,6 +203,9 @@ class UserGroup(ScreenxModel):
     def __str__(self):
         return self.name
 
+    def natural_key(self):
+        return (self.name,)
+
 
 class UserToGroup(ScreenxModel):
     user = models.ForeignKey("User", on_delete=models.CASCADE)
