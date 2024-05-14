@@ -1,12 +1,17 @@
 from django.urls import reverse_lazy
 from django.apps import apps
+from django.http import JsonResponse
 
 from screenx.api.serializers import ProjectSerializer
+from screenx.forms import ScreenxSerializer
+
+from django_utils.urls import path as ppath
 
 from .base import Browse
-from .models import Project
+from .models import Project, UserGroup
 from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
-from .edit import ProjectEdit
+from .edit import ProjectEdit, OntoDefinition
+from .forms_edit import get_project_form
 
 
 def mainproject_filter(value):
@@ -100,4 +105,22 @@ class ProjectBrowse(Browse):
     def browse_cfg(self):
         ret = super().browse_cfg()
         ret["subprojects"] = True
+        return ret
+
+    @classmethod
+    def get_project_onto_fields(cls, req, grp):
+        form = get_project_form(usergroup=UserGroup.objects.get(pk=grp))()
+        ser = ScreenxSerializer(form)
+        return JsonResponse({
+            "fields": {fn: f for fn, f in ser.get_fields().items() if fn.startswith("parameter_")}
+        })
+
+    @classmethod
+    def urls(cls):
+        ret = super().urls()
+        ret.extend([
+            ppath("onto-fields/<int:grp>", cls.get_project_onto_fields, name="onto-fields"),
+            ppath("onto-definition/<int:grp>", OntoDefinition.as_view(), name="onto-definiton"),
+        ])
+
         return ret

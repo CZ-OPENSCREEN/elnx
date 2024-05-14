@@ -43,6 +43,7 @@
             const {props:ps, roles, clickAction} = toRefs(props);
             const role2icon = {
                 "supervisor": "far fa-user-crown",
+                "owner": "far fa-user-crown",
                 "external": "far fa-id-card-alt",
                 "screener": "far fa-user-cog",
                 "researcher": "far fa-user-cog",

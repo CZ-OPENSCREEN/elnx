@@ -1,9 +1,9 @@
 <template>
-    <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit">
+    <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit" novalidate>
         <div class="sx-container q-my-lg">
             <div
                 class="flex items-center justify-between q-pa-sm bg-sx-black text-sx-white grid-gap-05"
-                :style="{position: 'sticky', top: headerTop, 'z-index': 10,}"
+                :style="{position: 'sticky', top: `${headerTop}px`, 'z-index': 10,}"
             >
                 <div class="q-ml-sm sx-title fs-1">
                     <img class="icon invert" :src="icon" alt="" />
@@ -41,8 +41,22 @@
                     <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
                     <q-select v-if="fields.access" v-bind="fields.access"></q-select>
                     <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
-                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups" :prefilter="UserGroupPrefilter"></model-autocomplete>
+                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups" :prefilter="UserGroupPrefilter">
+                        <template #selected-item="scope">
+                            <q-chip @remove="scope.removeAtIndex(scope.index)" :tablindex="scope.tabindex" removable
+                                :color="scope.opt.value == data.main_group ? 'accent' : null" clickable
+                                @click.stop.prevent="data.main_group=scope.opt.value"
+                            >
+                                {{scope.opt.label}}
+                                <q-tooltip>
+                                    {{data.main_group == scope.opt.value ? 'Main group' : 'Set as main group'}}
+                                </q-tooltip>
+                            </q-chip>
+                        </template>
+                    </model-autocomplete>
+                    <input type="hidden" :name="fields.main_group.name" :value="data.main_group">
                     <q-input v-bind="fields.description" class="grid-md-col-span-2"></q-input>
+                    <ontology-select v-for="of in ontoFields" v-bind="fields[of]"></ontology-select>
                     <slot name="mainSection"></slot>
                 </div>
                 <div class="q-mt-md">
@@ -137,7 +151,8 @@
 </style>
 
 <script>
-    import {ref, toRefs, onMounted, inject} from "vue";
+    import {ref, toRefs, onMounted, inject, watch, watchEffect, computed, nextTick} from "vue";
+    import axios from "axios";
     import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
     
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -146,6 +161,7 @@
     import {editFormSubmit} from "@screenx/core/components/forms/composables";
     import {urls} from "@screenx/core/utils";
     import unloadCheck from "@screenx/core/unload";
+    import OntologySelect from "@screenx/ontology/components/OntologySelect";
 
     export default {
         components: {
@@ -153,7 +169,8 @@
             RemoveForm,
             // Draggable,
             ModelAutocomplete,
-            AttachmentManager
+            AttachmentManager,
+            OntologySelect,
         },
         props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId"],
         emits: ["success", "cancel"],
@@ -161,10 +178,68 @@
             // const form = ref(document.form);
             const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit} = toRefs(props);
 
-            const {fieldsCfg, errors, data, fieldType} = frm(form);
+            const {fieldsCfg, errors, data, fieldType, cfg} = frm(form);
             if (!data.value.funds) {
                 data.value.funds = [];
             }
+            const fields = fieldsCfg();
+
+            const mainGroup = computed(()=>data.value.main_group);
+            watchEffect(function(){ // sync main group
+                if(data.value.user_groups.length == 0){
+                    data.value.main_group = null;
+                }
+                else if(data.value.user_groups.findIndex(ug=>{
+                    let val;
+                    if(ug.constructor === Object){
+                        val = ug.value;
+                    }
+                    else{
+                        val = ug;
+                    }
+                    return val == data.value.main_group;
+                }) < 0){
+                    data.value.main_group = data.value.user_groups[0].value;
+                }
+            });
+
+            watch(mainGroup, async function(val){
+                for(const f of Object.keys(fields)){
+                    if(f.startsWith("parameter_")){
+                        delete form.value.fields[f];
+                        delete fields[f];
+                        delete data.value[f];
+                        delete errors.value[f];
+                    }
+                }
+                if(!val){
+                    return;
+                }
+                const resp = await axios.get(
+                    await urls("projects:onto-fields", [val])
+                );
+
+
+                const nfs = resp.data.fields;
+                for(const nf of Object.keys(nfs)){
+                    form.value.fields[nf] = nfs[nf];
+                    fields[nf] = cfg.fieldCfg(nf);
+                    data.value[nf] = [];
+                    errors.value[nf] = [];
+                }
+
+            });
+
+            const ontoFields = computed(function(){
+                const res = [];
+                for(const fn of Object.keys(fields)){
+                    const f = form.value.fields[fn];
+                    if(f.widget == "OntologySelect"){
+                        res.push(fn);
+                    }
+                }
+                return res;
+            });
 
             // const eForm = ref(document.eid_form);
             const {
@@ -196,9 +271,9 @@
             // });
             const htmlForm = ref(null);
             const { register, unregister } = unloadCheck();
-            let headerTop = ref(0);
-            onMounted(()=> {
-                register(htmlForm),
+            const headerTop = ref(0);
+            onMounted(async ()=> {
+                register(htmlForm);
                 headerTop.value = document.getElementsByTagName("header")[0].offsetHeight;
             });
 
@@ -233,7 +308,7 @@
             return {
                 icon: require("@screenx/core/assets/img/icons/project_icon.svg"),
 
-                fields: fieldsCfg(), data, errors, fieldType, htmlForm,
+                fields, data, errors, fieldType, htmlForm,
 
                 eErrors, eData, addEmptyEid,
 
@@ -247,7 +322,8 @@
                 UserPrefilter,
                 headerTop,
                 siteTitle,
-                parentPrefilter: {project_parent__isnull: true}
+                parentPrefilter: {project_parent__isnull: true},
+                ontoFields,
             }
         },
     }

@@ -310,7 +310,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
                 print(role.role, role.user)
                 if (
                     role.user_id == user.pk
-                    and PR(role.role) is PR.supervisor
+                    and PR(role.role) in (PR.supervisor, PR.owner)
                 ):
                     return True
 

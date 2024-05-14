@@ -168,13 +168,14 @@ class EditViewBase(ScreenxView):
             f"{self.object.pk}: {str(self.object)} {'created' if pk_is_none else 'modified'}"
         )
 
-    def get_object(self, pk):
+    def get_object(self, pk, raise_err=True):
         self.object = None
         if pk:
             try:
                 self.object = self.model.objects.get(**{self.pk_field: pk})
             except self.model.DoesNotExist:
-                raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
+                if raise_err:
+                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
     def check_permission(self, pk):
         perm = self.perm_name("change" if pk else "add")
@@ -218,9 +219,9 @@ class EditViewBase(ScreenxView):
         self.check_permission(pk)
         obj = None
         if pk:
-            try:
-                obj = self.model.objects.get(**{self.pk_field: pk})
-            except self.model.DoesNotExist:
+            self.get_object(pk, False)
+            obj = self.object
+            if not obj:
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)

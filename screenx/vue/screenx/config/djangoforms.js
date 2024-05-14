@@ -46,7 +46,8 @@ class ScreenxFormConfig extends QuasarFormConfig{
             res.placeholder = `Search for ${field.label}`;
             res.subset = field.subset;
             res.ontologyLabel = field.ontologyLabel;
-            res.defaultValues = field.defaultValues;
+            // res.defaultValues = field.defaultValues;
+            res.service = field.service;
         }
 
         else if(field.widget == "ProteinSelect"){

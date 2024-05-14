@@ -60,8 +60,9 @@ class ScreenxSerializer(FormSerializer):
             "subset": field.subset,
             "maxValues": field.max_values,
             "group": field.group,
-            "defaultValues": field.default_values,
-            "searchUrl": reverse("ontology:search", args=(field.ontology,)),
+            "service": field.service,
+            # "defaultValues": field.default_values,
+            # "searchUrl": reverse("ontology:search", args=(field.ontology,)),
             "multiple": True,
         }
 
