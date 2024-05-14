@@ -1,0 +1,225 @@
+import axios from "axios";
+import {ref,computed} from "vue";
+import {scroll, Cookies, Notify} from 'quasar'
+const {getScrollTarget, setVerticalScrollPosition} = scroll;
+
+import {highlight, urls} from "@screenx/core/utils";
+
+
+function processNodes(nodes){
+    for(const node of nodes){
+        if(node.children === true){
+            delete node.children;
+            node.lazy = true;
+        }
+        else if(node.children && node.children.constructor === Array){
+            processNodes(node.children);
+        }
+    }
+    return nodes;
+}
+
+
+export const ontologyLabels = new Map();
+
+
+export function onotlogySearch(ontology, activeOntology, subset, tree, defaultValues, name, suggestion, service){
+
+    const options = ref([]);
+    const overflow = ref(0);
+    let rt = null;
+    // const labels = ref({});
+
+    (async function(){
+        let val = ontology.value;
+        if(val.constructor !== Array){
+            val = [val];
+        }
+        // val = val.join(",");
+        const fval = [];
+        for(const v of val){
+            if(!ontologyLabels.has(v)){
+                ontologyLabels.set(v, null);
+                fval.push(v);
+            }
+        }
+        if(fval.length){
+
+            const resp = await axios(await urls("ontology:ols-ontology"), {
+                params: {
+                    ontology: fval.join(","),
+                }
+            });
+            const res = resp.data.ontologies;
+            for(const o of Object.keys(res)){
+                ontologyLabels.set(o, res[o]["title"]);
+            }
+        }
+    }())
+
+
+    const ontologyVals = computed(function(){
+        const ontVal = ontology.value;
+        return ontVal.constructor === String ? ontVal : ontVal.join(",")
+    });
+
+    async function searchLocal(val){
+        // const res = await axios(`/ontology/${ontology.value}/search`, {
+        const res = await axios(await urls("ontology:search", [ontologyVals.value]), {
+            params: {
+                term: val,
+                subset: subset.value || null,
+                limit: 100,
+            }
+        });
+        const opts = [];
+        for(const {name, label, iri: value} of res.data.results){
+            const highlightLabel = highlight(name, val.split(/\s+/));
+            opts.push({
+                highlightLabel, value, label
+            });
+        }
+        overflow.value = res.data.overflow || 0;
+        return opts;
+        // options.value = opts;
+        // update();
+    }
+
+    async function searchOls(val){
+        const ontVal = ontology.value;
+        const resp = await axios.get(await urls("ontology:ols-search"), {
+            params: {
+                ontology: ontologyVals.value,
+                q: val,
+                childrenOf: subset.value,
+                service: service.value,
+            }
+        });
+        const res = [];
+        for(const r of resp.data.results){
+            res.push({
+                value: r.iri,
+                highlightLabel: r.label,
+                label: r.label,
+                ontology: r.ontology_name,
+                obo_id: r.obo_id,
+            });
+        }
+
+        return res;
+    }
+
+    async function filterFn(val, update, abort){
+        // if(val == "" && defaultValues && defaultValues.value){
+        //     const res = await axios(`/ontology/${ontology.value}/search`, {
+        //         params: {
+        //             node_ids: defaultValues.value,
+        //             subset: subset.value || null,
+        //         }
+        //     });
+        //     const opts = [];
+        //     for(const {iri: value, label} of res.data.results){
+        //         opts.push({
+        //             value, label, highlightLabel: label
+        //         });
+        //     }
+        //     options.value = opts;
+        //     update();
+        //     return;
+        // }
+        if(val == ""){
+            if(suggestion && suggestion.value){
+                const res = await suggestion.value(name.value);
+                options.value = res;
+                update();
+                return;
+            }
+            else{
+                abort();
+            }
+        }
+        if(val.length < 2){
+            abort();
+            return;
+        }
+
+        const t = Date.now();
+        rt = t;
+
+
+        // // const res = await axios(`/ontology/${ontology.value}/search`, {
+        // const res = await axios(await urls("ontology:search", [ontology.value]), {
+        //     params: {
+        //         term: val,
+        //         subset: subset.value || null,
+        //         limit: 100,
+        //     }
+        // });
+        const opts = await(service.value ? searchOls(val) : searchLocal(val));
+        if(rt != t){
+            return;
+        }
+        // const opts = [];
+        // for(const {name, label, iri: value} of res.data.results){
+        //     const highlightLabel = highlight(name, val.split(/\s+/));
+        //     opts.push({
+        //         highlightLabel, value, label
+        //     });
+        // }
+        // overflow.value = res.data.overflow || 0;
+        update(function(){
+            options.value = opts;
+        });
+        // update();
+    }
+
+    async function getNode(node_id=null, ontology=null){
+        const res = await axios.get(
+            // `/ontology/${ontology.value}/node`,
+            await urls("ontology:node", [ontology || activeOntology.value]),
+            {
+                params: {
+                    node_id,
+                    subset: subset.value || null,
+                }
+            }
+        );
+        return processNodes(res.data.children);
+    }
+
+    async function getTree(node_id=null, ontology){
+        // const res = await axios.get(`/ontology/${ontology.value}/tree`, {
+        const res = await axios.get(
+            await urls("ontology:tree", [ontology || activeOntology.value]),
+            {
+                params: {
+                    node_id: node_id,
+                    subset: subset.value || null,
+                }
+            }
+        );
+        return processNodes(res.data.tree);
+    }
+
+    async function scrollToSelectedNode(){
+        await this.$nextTick();
+        if(!tree || !tree.value){
+            return;
+        }
+        this.treeComponent.expandAll();
+        await this.$nextTick();
+        const elm = document.getElementsByClassName("q-tree__node--selected")[0];
+        setTimeout(()=>{
+            const target = getScrollTarget(elm);
+            setVerticalScrollPosition(
+                target,
+                elm.getBoundingClientRect().y - window.innerHeight / 2,
+                100
+            );
+        }, 1500);
+    }
+
+    return {
+        filterFn, options, getNode, scrollToSelectedNode, getTree, overflow
+    }
+}

@@ -5,6 +5,14 @@ from django.core.exceptions import MultipleObjectsReturned
 
 from . import utils
 from . import models
+from . import utils_ols
+
+from screenx.views import ScreenxView
+
+
+class Test(ScreenxView):
+
+    app = "ontoTest"
 
 
 def list_ontologies(req):
@@ -49,9 +57,9 @@ def get_term(req, name):
 
 
 def search_ontology(req, name):
-
-    ont = utils.get_ontology(name)
-    ontology = ont["ontology"]
+    names = name.split(",")
+    # ont = utils.get_ontology(name)
+    # ontology = ont["ontology"]
     term = req.GET.get("term", "").strip()
     node_ids = req.GET.getlist("node_ids[]")
     subset = req.GET.get("subset")
@@ -74,17 +82,24 @@ def search_ontology(req, name):
     if node_ids:
         rcs = {
             oc: {"label": None, "synonym": None} for oc in
-            models.Oclass.objects.filter(Q(cid__in=node_ids) | Q(iri__in=node_ids), ontology=name)
+            models.Oclass.objects.filter(
+                Q(cid__in=node_ids) | Q(iri__in=node_ids), ontology__in=names
+            )
         }
     else:
         id_hit = None
         try:
-            q = Q(ontology=name)
+            q = Q(ontology__in=names)
             if subset:
                 q &= Q(subsets__contains=[subset])
             tq = Q(cid=term) | Q(iri=term)
             idh = models.Oclass.objects.get(tq, q)
-            id_hit = ontology[idh.iri]
+            for n in names:
+                ont = utils.get_ontology(name)
+                ontology = ont["ontology"]
+                id_hit = ontology[idh.iri]
+                if id_hit:
+                    break
         except models.Oclass.DoesNotExist:
             pass
         except MultipleObjectsReturned:
@@ -104,7 +119,7 @@ def search_ontology(req, name):
         term_split = [x.lower() for x in re.split(r"\s+", term)]
 
         base_queryset_args = {
-            "oclass__ontology": name,
+            "oclass__ontology__in": names,
         }
         if subset:
             base_queryset_args["oclass__subsets__contains"] = [subset]
@@ -181,4 +196,27 @@ def search_ontology(req, name):
     return JsonResponse({
         "results": res,
         "overflow": overflow,
+    })
+
+
+def ols_search(req):
+
+    return JsonResponse(
+        utils_ols.search_term(
+            req.GET.get("ontology"),
+            req.GET.get("q"),
+            req.GET.getlist("childrenOf[]")
+        )
+    )
+
+
+def ols_ontology(req):
+    names = req.GET.get("ontology").split(",")
+    res = {}
+    for n in names:
+        resp = utils_ols.get_ontology(n)
+        if resp:
+            res[n] = {"title": resp["config"]["title"]}
+    return JsonResponse({
+        "ontologies": res
     })

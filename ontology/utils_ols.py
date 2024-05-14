@@ -1,0 +1,112 @@
+import json
+import os
+from urllib import parse
+
+import requests
+
+
+BASE_URL = "http://www.ebi.ac.uk/ols4/api/"
+
+
+def get_params(page=0, size=20):
+    return {
+        "includeObsoletes": "false",
+        "lang": "en",
+        "page": page,
+        "size": size,
+        "sort": "string",
+        "forceFirstAndLastRels": "true",
+    }
+
+
+def get_root(ontology):
+    url = os.path.join(BASE_URL, "ontologies", ontology, "terms", "roots")
+    req = requests.get(url, params=get_params())
+    resp = json.loads(req.text)
+    terms = resp["_embedded"]["terms"]
+    res = []
+    for t in terms:
+        res.append({
+            "name": t["label"],
+            "children": t["has_children"],
+            "opened": False,
+            "checked": False,
+            "selected": False,
+            "node_id": t["iri"],
+        })
+    # print(res)
+    return res
+
+
+def search_term(ontology, q, children_of=None):
+    url = os.path.join(BASE_URL, "select")
+    # url = os.path.join("https://www.ebi.ac.uk/ols4/api/v2", "entities")
+    # params = {
+    #     "ontologyId": ontology,
+    #     "search": q, "exactMatch": "false", "lang": "en", "includeObsoleteEntities": "false"
+    # }
+    params = {
+        "ontology": ontology, "type": "class", "queryFields": "label,synonym", "rows": 20,
+        "q": q, "exact": "false"
+    }
+    if children_of:
+        params["childrenOf"] = children_of
+        # ",".join([
+        #     parse.quote_plus(ch) for ch in children_of
+        # ])
+    resp = requests.get(url, params=params, headers={"Accept": "application/json"})
+    print(resp.url)
+    if resp.status_code == 200:
+        res = json.loads(resp.text)
+        return {
+            "results": res["response"]["docs"],
+            "count": res["response"]["numFound"],
+            "q": res["responseHeader"]["params"]["q"]
+        }
+
+
+def get_term(ontology, iri=None):
+    url = os.path.join(
+        BASE_URL, "ontologies", ontology, "terms",
+        parse.quote(parse.quote_plus(
+            "http://www.bioassayontology.org/bao#BAO_0140011"
+        ))  # WTF?
+    )
+    resp = requests.get(
+        url, headers={"Accept": "application/json"}
+    )
+    res = None
+    if resp.status_code == 200:
+        res = json.loads(resp.text)
+    return res
+    # if node_id is None:
+    #     return get_root()
+    # else:
+
+    #     node = ontology[node_id]
+    #     children = []
+    #     for c in get_children(node):
+    #         children.append(c)
+    # res = []
+    # for child in children:
+    #     has_children = node_has_children(child)
+    #     res.append(serialize_node(child, has_children))
+    # res.sort(key=lambda x: x["name"])
+
+    # return {
+    #     "children": res,
+    # }
+
+
+def get_ontology(name):
+    url = os.path.join(
+        BASE_URL, "ontologies", name,
+    )
+    print(url)
+    resp = requests.get(
+        url, headers={"Accept": "application/json"}
+    )
+    res = None
+    if resp.status_code == 200:
+        res = json.loads(resp.text)
+    return res
