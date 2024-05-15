@@ -1,3 +1,5 @@
+import json
+
 from django import forms
 
 from django_utils.middleware import get_current_user
@@ -145,10 +147,38 @@ def get_project_form(usergroup=None):
     )
 
 
-# class ProjectOntoForm(forms.ModelForm):
-#     class Meta:
-#         model = ProjectParameterTypes
-#         fields = ["name", "label", "status", "many", "ontology", "subset", "num"]
+class ArrayWidget(forms.Widget):
+
+    def format_value(self, value):
+        print("yo")
+        return json.dumps(value or [])
 
 
-# class ProjectOntoFormSet()
+class ArrayField(forms.CharField):
+
+    widget = ArrayWidget
+
+    def __init__(self, *args, base_field, **kwargs):
+        print(args, kwargs)
+        super().__init__(*args, **kwargs)
+
+    # def prepare_value(self, value):
+    #     print(value, "pv")
+    #     return json.dumps(value or [])
+
+    def to_python(self, value):
+        print(value, "tp")
+        return json.loads(value or "[]")
+
+    def serialize_value(self, value):
+        return json.dumps(value or [])
+
+
+class ProjectOntoForm(forms.ModelForm):
+    class Meta:
+        model = ProjectParameterTypes
+        fields = ["name", "label", "status", "many", "ontology", "children_of", "num", "service"]
+        field_classes = {
+            "ontology": ArrayField,
+            "children_of": ArrayField,
+        }

@@ -120,7 +120,7 @@ class ProjectBrowse(Browse):
         ret = super().urls()
         ret.extend([
             ppath("onto-fields/<int:grp>", cls.get_project_onto_fields, name="onto-fields"),
-            ppath("onto-definition/<int:grp>", OntoDefinition.as_view(), name="onto-definiton"),
+            ppath("onto-definition/<int:grp>", OntoDefinition.as_view(), name="onto-definition"),
         ])
 
         return ret

@@ -1,34 +1,32 @@
 <template>
-    <screenx-template :page-classes="['row', 'justify-center', 'bg-grey-2']">
+    <screenx-template>
         <template #page>
             <div>
-                <div class="bg-white q-px-md" :style="{width: '800px'}">
+                <div class="bg-white q-px-md">
                     <div class="text-h3">
                         Edit project ontology definition for group {{group.name}}
                     </div>
                     <div>
-                        <form-set :form="form" :data="data" :errors="errors">
-                            <template #forms="formCfg">
-                                <v-draggable
-                                    v-model="data"
-                                    item-key="_djangoformid"
-                                    ghost-class="bg-grey-4"
-                                >
-                                    <template #item="{index}">
-                                        
-                                        <onto-def-form :cfg="formCfg" :index="idx"></onto-def-form>
-                                    </template>
-                                </v-draggable>
-                                <div v-for="(d, idx) in data">
-                                </div>
-                                <div class="flex">
-                                    <!-- <q-input v-bind="formCfg.fieldsCfg.name"></q-input>
-                                    <q-input v-bind="formCfg.fieldsCfg.label"></q-input>
-                                    <q-select v-bind="formCfg.fieldsCfg.status"></q-select>
-                                    <q-toggle v-bind="formCfg.fieldsCfg.many"></q-toggle> -->
-                                </div>
-                            </template>
-                        </form-set>
+                        <form @submit.prevent="submit" ref="formRef">
+                            
+                            <form-set :form="form" :data="data" :errors="errors">
+                                <template #forms="{formCfg}">
+                                    <v-draggable
+                                        handle=".num"
+                                        v-model="data"
+                                        item-key="_djangoformid"
+                                        ghost-class="bg-grey-4"
+                                    >
+                                        <template #item="{index}">
+                                            <onto-def-form :fields="formCfg(index).fieldsCfg" :index="index" @remove="remove(index)"></onto-def-form>
+                                        </template>
+                                    </v-draggable>
+                                </template>
+                            </form-set>
+                            <q-btn flat icon="fa fa-plus" @click="add"></q-btn>
+                            <q-btn @click="log" label="LOG"></q-btn>
+                            <q-btn type="submit" label="submit" color="accent"></q-btn>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -37,7 +35,10 @@
 </template>
 
 <script>
-    import {toRefs, computed} from "vue";
+    import {ref, toRefs, computed} from "vue";
+    import {Cookies} from "quasar";
+    import {urls} from "@screenx/core/utils";
+    import axios from "axios";
     import {formsetValues, DjangoFormSet as FormSet} from "@maddogcz/djangoforms";
     import OntoDefForm from "../edit_project/OntoDefForm";
     import VDraggable from "vuedraggable";
@@ -46,11 +47,35 @@
         props: ["group", "form"],
         components: {FormSet, OntoDefForm, VDraggable},
         setup(props){
-            const {form} = toRefs(props);
+            const {form, group} = toRefs(props);
             const {data, errors, getData, getErrors} = formsetValues(form);
 
+            const initData = {...data.value[data.value.length - 1]};
+
+            function add(){
+                errors.value.push(getErrors());
+                data.value.push(getData(initData));
+            }
+
+            function remove(idx){
+                errors.value.splice(idx, 1);
+                data.value.splice(idx, 1);
+            }
+
+            function log(){
+                console.log(data.value);
+            }
+
+            const formRef = ref(null);
+
+            async function submit(){
+                const fd = new FormData(formRef.value);
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                axios.post(await urls("projects:onto-definition", [group.value.pk]), fd);
+            }
+
             return {
-                data, errors
+                data, errors, add, remove, log, submit, formRef
             }
         }
     }

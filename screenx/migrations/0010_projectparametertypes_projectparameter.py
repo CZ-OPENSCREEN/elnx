@@ -22,6 +22,7 @@ class Migration(migrations.Migration):
                 ('many', models.BooleanField(default=False)),
                 ('ontology', django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=64), size=None)),
                 ('subset', models.CharField(blank=True, help_text='One of predefined subset of the ontology', max_length=64, null=True)),
+                ('children_of', django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=256), blank=True, null=True, size=None)),
                 ('group', models.CharField(blank=True, default='', max_length=255)),
                 ('service', models.CharField(blank=True, default=None, null=True)),
                 ('usergroup', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='screenx.usergroup')),

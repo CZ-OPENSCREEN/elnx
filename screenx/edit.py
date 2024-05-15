@@ -1,12 +1,12 @@
 from django import forms
 from django.conf import settings
 from django.db import models
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.core.exceptions import PermissionDenied
 
 from .base import EditViewBase, ScreenxView
 from .models import Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes
-from .forms_edit import ProjectRoleForm, get_project_form
+from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm
 from .forms import ScreenxSerializer, ObjectInlineFormSet
 from .models import Attachment, UserGroup, UserToGroup
 
@@ -152,7 +152,8 @@ class OntoDefinition(ScreenxView):
         UserGroup,
         ProjectParameterTypes,
         formset=ObjectInlineFormSet,
-        fields=["name", "label", "status", "many", "ontology", "subset", "num"],
+        form=ProjectOntoForm,
+        # fields=["name", "label", "status", "many", "ontology", "subset", "num"],
         extra=1,
     )
 
@@ -166,21 +167,31 @@ class OntoDefinition(ScreenxView):
             "name": self.group.name,
         }
         ret["form"] = ScreenxSerializer(
-            self.formset(instance=self.group)
+            self.formset(instance=self.group, initial=[{"service": "ols"}])
         ).get_result()
         return ret
 
-    def get(self, req, grp):
+    def get_group(self, grp):
         try:
             self.group = UserGroup.objects.get(pk=grp)
             try:
-                UserToGroup.objects.get(user=req.user, usergroup=self.group, head=True)
+                UserToGroup.objects.get(user=self.request.user, usergroup=self.group, head=True)
             except UserToGroup.DoesNotExist:
                 raise PermissionDenied()
 
         except UserGroup.DoesNotExist:
             return Http404(f"Usergroup with ID {grp} does not exist")
+
+    def get(self, req, grp):
+        self.get_group(grp)
         return super().get(req, grp)
 
-    def post(self, req):
-        pass
+    def post(self, req, grp):
+        self.get_group(grp)
+        form = self.formset(req.POST, instance=self.group)
+        form.is_valid()
+        import ipdb; ipdb.set_trace()  # breakpoint 774cf1d9 //
+
+        return JsonResponse({
+            "yo": "heya"
+        })
