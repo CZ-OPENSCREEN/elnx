@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from urllib import parse
 
 import requests
@@ -102,11 +103,54 @@ def get_ontology(name):
     url = os.path.join(
         BASE_URL, "ontologies", name,
     )
-    print(url)
     resp = requests.get(
         url, headers={"Accept": "application/json"}
     )
     res = None
     if resp.status_code == 200:
         res = json.loads(resp.text)
+    return res
+
+
+def search_ontology(q):
+    url = os.path.join(
+        BASE_URL, "v2", "ontologies"
+    )
+
+    params = {
+        # "search": f"*{q}*",
+        "size": 20,
+        "lang": "en",
+        "exactMatch": "false",
+        "includeObsoleteEntities": "false",
+    }
+
+    resp = requests.get(
+        url,
+        params={**params, **{"exactMatch": "true", "search": q}},
+        headers={"Accept": "application/json"}
+    )
+
+    elms = []
+    if resp.status_code == 200:
+        elms = json.loads(resp.text)["elements"]
+
+    if not elms:
+        q = q.strip()
+        q = re.sub(r"\s+", " ", q)
+        q = q.replace(" ", "*")
+        params["search"] = f"*{q}*"
+
+        resp = requests.get(
+            url, params=params, headers={"Accept": "application/json"}
+        )
+        if resp.status_code == 200:
+            elms = json.loads(resp.text)["elements"]
+    res = []
+    for ont in elms:
+        res.append({
+            "label": ont["title"],
+            "value": ont["ontologyId"],
+            "description": ont["description"],
+        })
     return res

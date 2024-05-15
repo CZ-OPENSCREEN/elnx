@@ -9,7 +9,8 @@ urlpatterns = [
     path(r"<str:name>/node", views.get_node, name="node"),
     path(r"<str:name>/tree", views.get_tree, name="tree"),
     path(r"<str:name>/term", views.get_term, name="term"),
-    path("test", views.Test.as_view()),
+    # path("test", views.Test.as_view()),
     path("ols-search", views.ols_search, name="ols-search"),
     path("ols-ontology", views.ols_ontology, name="ols-ontology"),
+    path("ols-ontology-search", views.ols_ontology_search, name="ols-ontology-search"),
 ]

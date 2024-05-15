@@ -39,6 +39,11 @@ class ParameterTypeBase(models.Model):
         help_text="One of predefined subset of the ontology"
     )
 
+    children_of = ArrayField(
+        models.CharField(max_length=256),
+        null=True, blank=True
+    )
+
     group = models.CharField(
         max_length=255,
         default="",

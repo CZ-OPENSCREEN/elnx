@@ -220,3 +220,10 @@ def ols_ontology(req):
     return JsonResponse({
         "ontologies": res
     })
+
+
+def ols_ontology_search(req):
+    res = utils_ols.search_ontology(req.GET.get("q"))
+    return JsonResponse({
+        "results": res or [],
+    })
