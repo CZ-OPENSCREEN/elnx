@@ -33,10 +33,8 @@ import StatPlot from "@screenx/core/components/browse/stats/StatPlot";
 import Histogram from "@screenx/core/components/browse/stats/Histogram";
 import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent";
 
-
 export default {
     name: "StatisticComponent",
-    // components: {StatPlot, Histogram},
     props: [
         "activeIds",
         "statFields",
@@ -53,17 +51,6 @@ export default {
         const sIds = computed(() => {
             return new Set(ids.value)
         });
-        // const filters = ref({});
-
-        // function intersection(mySet1, mySet2) {
-        //   const intersection = new Set();
-        //   for (const x of mySet1) {
-        //       if (mySet2.has(x)) {
-        //           intersection.add(x);
-        //       }
-        //   }
-        //   return intersection;
-        // }
 
         const filterMap = computed(function(){
             const res = new Map();
@@ -78,72 +65,8 @@ export default {
             if(sf.filter && filterMap.value.has(sf.filter)){
                 sf = {...filterMap.value.get(sf.filter), ...sf};
                 statFields.value[index] = sf;
-                // sf.choices = [];
-                // getFilter(sf.filter).then((res) => {
-                //     sf.choices = res.choices;
-                // });
             }
         }
-
-        // async function getBitset(filtername, value) {
-        //     console.log("yo");
-        //     const params = qs.stringify({
-        //         "params": JSON.stringify({value: value}),
-        //         "csrfmiddlewaretoken": Cookies.get("csrftoken"),
-        //     });
-        //     const res = await axios.post(`${cfg.value.urls.filter.replace("0000", filtername)}`, params);
-        //     const bfp = new BitSet(res.data.bfp);
-        //     return {"bfp": bfp};
-        // }
-
-        // function getQueryIds(bfp){
-        //     console.log("yo");
-        //     const q = new Set();
-        //     let queryFp = bfp.clone();
-
-        //     let idx = 0;
-        //     for(const b of queryFp){
-        //         if(b){
-        //             q.add(ids.value[idx]);
-        //         }
-        //         idx++;
-        //     }
-        //     return q;
-        // }
-
-        // async function getFilter(filter){
-        //     const choices = [];
-
-        //     if(filter.type === "select"){
-        //         const res = await axios.get(filter.modelAutocomplete, {
-        //             params: {
-        //                 model: filter.model,
-        //                 q: "__GET__",
-        //                 get_all: true
-        //             }
-        //         });
-        //         if(res.data){
-        //             for(const obj of res.data.results){
-        //                 choices.push({
-        //                     label: obj._label,
-        //                     value: obj.pk,
-        //                 });
-        //             }
-        //         }
-        //     }
-
-        //     const promises = [];
-        //     for (const choice of choices) {
-        //         promises.push(
-        //             getBitset(filter.name, [choice.value]).then((res) => {
-        //                 choice.ids = getQueryIds(res.bfp)})
-        //         );
-        //     }
-
-        //     await Promise.all(promises);
-
-        //     return {choices};
-        // }
 
         const expanded = ref(statFields.value.map(()=>false));
 
@@ -157,8 +80,7 @@ export default {
                 component: computed(function(){
                     if(sf.filter){
                         return StatPlot;
-                    }
-                    else if(sf.type == "histogram"){
+                    } else if(sf.type == "histogram"){
                         return Histogram;
                     } else if (sf.type == "chemspace") {
                         return ChemSpaceComponent;
@@ -178,13 +100,8 @@ export default {
         }
 
         return {
-            /*updateFilters, getFilter, getQueryIds, intersection, */ sActiveIds, sIds, expanded,
-            fields: ref(fields),
+            sActiveIds, sIds, expanded, fields: ref(fields),
         };
     },
-    // async mounted() {
-    //     window.sc = this;
-    //     await this.updateFilters();
-    // }
 }
 </script>
