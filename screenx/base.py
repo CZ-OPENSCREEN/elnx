@@ -800,5 +800,16 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "label": opt["_label"],
                     "value": opt["pk"],
                 })
-
+        elif isinstance(field, models.BooleanField):
+            data = {}
+            for d in cls.model.objects.all().values_list(field.name, "id"):
+                if d[0] in data:
+                    data[d[0]]["ids"].append(d[1])
+                else:
+                    data[d[0]] = {
+                        "ids": [d[1]],
+                        "label": str(d[0]),
+                        "value": str(d[0]),
+                    }
+            res.extend(data.values())
         return JsonResponse({"options": res})

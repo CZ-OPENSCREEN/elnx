@@ -296,8 +296,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
         return (self.username, )
     # natural_key.dependencies = ['users.organization']
 
-    def as_json(self, follow_fk=True):
-        res = super().as_json()
+    def as_json(self, follow_fk=True, attachments=False, include_labels=True):
+        res = super().as_json(attachments, include_labels)
         del res["_labels"]["password"]
         del res["password"]
         res["fullname"] = self.fullname
@@ -532,8 +532,8 @@ class Event(ScreenxModel):
         events = cls.objects.filter(**filters)
         return events
 
-    def as_json(self):
-        res = super().as_json(follow_fk=True)
+    def as_json(self, follow_fk=True, attachments=False, include_labels=False):
+        res = super().as_json(follow_fk, attachments, include_labels)
         res.update({
             "type": self.type,
             "name": self.name,
@@ -935,16 +935,16 @@ class Project(Timestamps, ModelTracker):
             "api:Experiment-detail", kwargs={"pk": self.id}
         ) if apps.is_installed('sxassay') and self.id is not None else None
 
-    def as_json(self, follow_fk=True, attachments=True):
-        res = super().as_json(follow_fk)
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
+        res = super().as_json(follow_fk, attachments, include_labels)
         res["experiments"] = []
         res["external_ids"] = []
         res["supervisors"] = []
         res["screeners"] = []
         res["funds"] = []
-        res["attachments"] = [
-            a.as_json() for a in Attachment.get_attachments(self)
-        ] if attachments else []
+        # res["attachments"] = [
+        #     a.as_json() for a in Attachment.get_attachments(self)
+        # ] if attachments else []
         # res["detail_url"] = self.detail_url
 
         if self.id:

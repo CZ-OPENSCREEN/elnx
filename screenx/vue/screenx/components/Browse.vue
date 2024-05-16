@@ -276,10 +276,16 @@
                 @update:modelValue="prefilterSelect"
                 use-chips
                 options-selected-class="text-accent"
-                v-if="prefiltersOptions.length"
-                label="Prefilters and custom filters"
+                :label="prefilterCustomOptions.length==0?'Do you want to create own filter?':'Prefilters and custom filters'"
                 ref="prefRef"
             >
+                <template v-slot:no-option>
+                    <q-item>
+                        <q-item-section class="text-grey">
+                          First, select at least one filter, then save it as custom filter.
+                        </q-item-section>
+                    </q-item>
+                </template>
                 <template v-slot:option="scope">
                     <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-sx-black text-white">
                         <q-item-section>

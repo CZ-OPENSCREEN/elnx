@@ -31,15 +31,16 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
             )
         if param in request.query_params:
             val = request.query_params.get(param)
-            try:
-                val = json.loads(val)
-            except ValueError:
-                val = val.split(",")
-            if not isinstance(val, list):
-                val = [val]
-            values.update(
-                OrderedDict([(v, None) for v in val])
-            )
+            if val:
+                try:
+                    val = json.loads(val)
+                except ValueError:
+                    val = val.split(",")
+                if not isinstance(val, list):
+                    val = [val]
+                values.update(
+                    OrderedDict([(v, None) for v in val])
+                )
         return list(values.keys())
 
     def get_model(self):
