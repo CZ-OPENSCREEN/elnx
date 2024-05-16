@@ -3,6 +3,7 @@ from collections import defaultdict
 import pyotp
 
 from django import forms
+from django.forms.models import model_to_dict
 from django.contrib.contenttypes import forms as generic_forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth import forms as auth_forms
@@ -206,7 +207,9 @@ class ObjectInlineFormSet(forms.BaseInlineFormSet):
         form = super()._construct_form(i, **kwargs)
         pk = self._get_pk_value(i)
         if self.is_bound and pk and not form.instance.pk:
-            form.instance = self._existing_object(pk)
+            instance = self._existing_object(pk)
+            form.instance = instance
+            form.initial = model_to_dict(instance, form._meta.fields, form._meta.exclude)
         return form
 
     @property

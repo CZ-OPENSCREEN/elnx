@@ -1,4 +1,5 @@
 import json
+import re
 
 from django import forms
 
@@ -147,19 +148,9 @@ def get_project_form(usergroup=None):
     )
 
 
-class ArrayWidget(forms.Widget):
-
-    def format_value(self, value):
-        print("yo")
-        return json.dumps(value or [])
-
-
 class ArrayField(forms.CharField):
 
-    widget = ArrayWidget
-
     def __init__(self, *args, base_field, **kwargs):
-        print(args, kwargs)
         super().__init__(*args, **kwargs)
 
     # def prepare_value(self, value):
@@ -167,18 +158,60 @@ class ArrayField(forms.CharField):
     #     return json.dumps(value or [])
 
     def to_python(self, value):
-        print(value, "tp")
         return json.loads(value or "[]")
 
     def serialize_value(self, value):
         return json.dumps(value or [])
 
+    def has_changed(self, initial, data):
+        if self.disabled:
+            return False
+        initial = initial or []
+        data = self.to_python(data)
+        return initial != data
+
 
 class ProjectOntoForm(forms.ModelForm):
     class Meta:
         model = ProjectParameterTypes
-        fields = ["name", "label", "status", "many", "ontology", "children_of", "num", "service"]
+        fields = [
+            "id", "name", "label", "status", "many", "ontology",
+            "children_of", "num", "service"
+        ]
         field_classes = {
             "ontology": ArrayField,
             "children_of": ArrayField,
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.setdefault("service", "ols")
+
+    def has_changed(self):
+        if not bool(self.changed_data):
+            return False
+        elif not self.instance.pk:
+            return set(self.changed_data) != {"num"}
+        return True
+
+    def clean_name(self):
+        val = self.cleaned_data["name"]
+        if re.match(r"^\d.*", val):
+            self.add_error("name", "Name must not start with number")
+        elif not re.match("^[a-z0-9_]+$", val):
+            self.add_error("name", "Please use only characters a-z, 0-9 and _")
+        return val
+
+
+class ProjectOntologyFormSet(sx_forms.ObjectInlineFormSet):
+
+    def clean(self):
+        vals = set()
+        for form in self.forms:
+            val = form.instance.name
+            if val in vals:
+                form.add_error("name", "Duplicated name")
+            vals.add(val)
+
+    def get_queryset(self):
+        return super().get_queryset().order_by("num")

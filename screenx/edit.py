@@ -3,10 +3,11 @@ from django.conf import settings
 from django.db import models
 from django.http import Http404, JsonResponse
 from django.core.exceptions import PermissionDenied
+from django.contrib.messages import success
 
 from .base import EditViewBase, ScreenxView
 from .models import Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes
-from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm
+from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
 from .forms import ScreenxSerializer, ObjectInlineFormSet
 from .models import Attachment, UserGroup, UserToGroup
 
@@ -151,9 +152,8 @@ class OntoDefinition(ScreenxView):
     formset = forms.inlineformset_factory(
         UserGroup,
         ProjectParameterTypes,
-        formset=ObjectInlineFormSet,
+        formset=ProjectOntologyFormSet,
         form=ProjectOntoForm,
-        # fields=["name", "label", "status", "many", "ontology", "subset", "num"],
         extra=1,
     )
 
@@ -167,7 +167,7 @@ class OntoDefinition(ScreenxView):
             "name": self.group.name,
         }
         ret["form"] = ScreenxSerializer(
-            self.formset(instance=self.group, initial=[{"service": "ols"}])
+            self.formset(instance=self.group)
         ).get_result()
         return ret
 
@@ -189,9 +189,14 @@ class OntoDefinition(ScreenxView):
     def post(self, req, grp):
         self.get_group(grp)
         form = self.formset(req.POST, instance=self.group)
-        form.is_valid()
-        import ipdb; ipdb.set_trace()  # breakpoint 774cf1d9 //
-
-        return JsonResponse({
-            "yo": "heya"
-        })
+        if form.is_valid():
+            form.save()
+            success(req, f"Ontology definition for group {self.group.name} updated")
+            return JsonResponse({
+                "status": True,
+            })
+        else:
+            return JsonResponse({
+                "status": False,
+                "form": ScreenxSerializer(form).get_result()
+            })

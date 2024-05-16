@@ -1,16 +1,17 @@
 <template>
     <div class="flex items-center">
         <div class="num"># {{index + 1}}</div>
-        <input type="hidden" name="id" :value="fields.id.modelValue">
-        <input type="hidden" :name="fields.num.name" :value="index + 1">
-        <q-input v-bind="fields.name"></q-input>
-        <q-input v-bind="fields.label"></q-input>
-        <q-select v-bind="fields.status"></q-select>
-        <q-toggle v-bind="fields.many"></q-toggle>
-        <input type="hidden" :name="fields.ontology.name" :value="fields.ontology.modelValue">
-        <q-select redaonly v-bind="fields.service"></q-select>
+        <input type="hidden" :name="fieldsCfg.id.name" :value="fieldsCfg.id.value" v-if="fieldsCfg.id.value">
+        <input type="hidden" :name="fieldsCfg.num.name" :value="index + 1">
+        <q-input v-bind="fieldsCfg.name"></q-input>
+        <q-input v-bind="fieldsCfg.label"></q-input>
+        <q-select v-bind="fieldsCfg.status"></q-select>
+        <q-toggle v-bind="fieldsCfg.many"></q-toggle>
+        <input type="hidden" :name="fieldsCfg.ontology.name" :value="fieldsCfg.ontology.modelValue">
+        <!-- <q-select redaonly v-bind="fieldsCfg.service"></q-select> -->
+        <input type="hidden" :name="fieldsCfg.service.name" :value="fieldsCfg.service.modelValue">
         <q-select
-            use-input :label="fields.ontology.label" :options="ontOpt" @filter="searchOntology"
+            use-input :label="fieldsCfg.ontology.label" :options="ontOpt" @filter="searchOntology" class="onto-select"
             multiple use-chips :model-value="ontVal" @update:model-value="updateOntVal" :option-label="ontologyLabel"
         >
             <template #option="scope">
@@ -31,9 +32,9 @@
                 </q-chip>
             </template>
         </q-select>
-        <input type="hidden" :name="fields.children_of.name" :value="fields.children_of.modelValue">
+        <input type="hidden" :name="fieldsCfg.children_of.name" :value="fieldsCfg.children_of.modelValue">
         <q-select
-            :disable="ontVal.length==0" multiple use-input use-chips :label="fields.children_of.label"
+            :disable="ontVal.length==0" multiple use-input use-chips :label="fieldsCfg.children_of.label" class="onto-select"
             :model-value="choVal" @update:model-value="updateChildrenOf" @filter="searchChildren" :options="choOpts"
         >
              <template #option="{itemProps, label, opt}">
@@ -50,7 +51,10 @@
             </template>
 
         </q-select>
-        <q-btn flat round icon="fa fa-times" @click="$emit('remove')">
+
+        <slot :prefix="prefix" :to-delete="toDelete"></slot>
+
+        <q-btn flat round icon="fa fa-times" :color="toDelete ? 'negative' : null" @click="$emit('remove');">
             <q-tooltip>Remove</q-tooltip>
         </q-btn>
     </div>
@@ -70,6 +74,10 @@
     .onta{
         text-decoration: none;
     }
+
+    .onto-select{
+        max-width: 300px;
+    }
 </style>
 
 <script>
@@ -80,14 +88,15 @@
     const ontologyNames = ref(new Map());
 
     export default {
-        props: ["fields", "index"],
+        props: ["cfg", "index", "toDelete", "prefix", "fieldsCfg"],
         emits: ["remove"],
+        inheritAttrs: false,
         setup(props){
-            const {fields} = toRefs(props);
+            const {fieldsCfg} = toRefs(props);
+            // const fields = cfg.value.fieldsCfg;
             const ontOpt = ref([]);
-            const ovs = fields.value.ontology.modelValue;
+            const ovs = fieldsCfg.value.ontology.modelValue;
             const ontVal = ref([...JSON.parse(ovs || "[]")]);
-
             const toGet = [];
             for(const ov of ontVal.value){
                 if(!ontologyNames.value.has(ov)){
@@ -110,7 +119,7 @@
                 })()
             }
 
-            const chv = fields.value.children_of.modelValue;
+            const chv = fieldsCfg.value.children_of.modelValue;
             const choVal = ref([]);
             if(chv){
                 const chvres = [];
@@ -126,7 +135,7 @@
             const choOpts = ref([]);
 
             watch(function(){
-                return fields.value.ontology.modelValue;
+                return fieldsCfg.value.ontology.modelValue;
             }, function(val){
             })
 
@@ -159,12 +168,12 @@
                     }
                     return v;
                 });
-                fields.value.ontology["onUpdate:modelValue"](JSON.stringify(val.map(v=>v.value)));
+                fieldsCfg.value.ontology["onUpdate:modelValue"](JSON.stringify(val.map(v=>v.value)));
             }
 
             function updateChildrenOf(val){
                 choVal.value = val;
-                fields.value.children_of["onUpdate:modelValue"](JSON.stringify(
+                fieldsCfg.value.children_of["onUpdate:modelValue"](JSON.stringify(
                     val.map(v=>`${v.value}|${v.label}`)
                 ));
             }
@@ -176,7 +185,7 @@
                 }
                 const res = await axios.get(await urls("ontology:ols-search"), {
                     params: {
-                        ontology: ontVal.value.map(o=>o.value).join(","),
+                        ontology: ontVal.value.join(","),
                         q: val,
                         service: "ols",
                     }

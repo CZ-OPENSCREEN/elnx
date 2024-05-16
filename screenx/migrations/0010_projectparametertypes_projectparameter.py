@@ -16,8 +16,8 @@ class Migration(migrations.Migration):
             name='ProjectParameterTypes',
             fields=[
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.SlugField(blank=True, max_length=255, null=True, unique=True)),
-                ('label', models.CharField(blank=True, max_length=255)),
+                ('name', models.SlugField(blank=False, max_length=255, null=True)),
+                ('label', models.CharField(blank=False, max_length=255)),
                 ('status', models.CharField(choices=[('RQ', 'Required'), ('RD', 'Recommended'), ('FR', 'Free')], default='RQ', max_length=2)),
                 ('many', models.BooleanField(default=False)),
                 ('ontology', django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=64), size=None)),

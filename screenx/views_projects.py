@@ -1,4 +1,4 @@
-from django.urls import reverse_lazy
+from django.urls import reverse_lazy, reverse
 from django.apps import apps
 from django.http import JsonResponse
 
@@ -8,7 +8,7 @@ from screenx.forms import ScreenxSerializer
 from django_utils.urls import path as ppath
 
 from .base import Browse
-from .models import Project, UserGroup
+from .models import Project, UserGroup, UserToGroup
 from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
 from .edit import ProjectEdit, OntoDefinition
 from .forms_edit import get_project_form
@@ -105,6 +105,23 @@ class ProjectBrowse(Browse):
     def browse_cfg(self):
         ret = super().browse_cfg()
         ret["subprojects"] = True
+        return ret
+
+    def init_data(self):
+        ret = super().init_data()
+        # group_head = []
+        for ugid, name in UserToGroup.objects.filter(
+            user=self.request.user, head=True
+        ).values_list(
+            "usergroup_id", "usergroup__name"
+        ):
+            ret["actionsLinks"].append({
+                reverse("projects:onto-definition", args=(ugid,)),
+                f"Edit {name} ontology description",
+            })
+
+        #     group_head.append({"pk": ugid, "name": name})
+        # ret["group_head"] = group_head
         return ret
 
     @classmethod
