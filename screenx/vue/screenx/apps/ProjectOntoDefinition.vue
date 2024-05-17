@@ -22,7 +22,7 @@
                                             <div>
                                                 <onto-def-form
                                                     :to-delete="getDel(index)" :index="index" @remove="remove(index)"
-                                                    :fieldsCfg="formCfg(index).fieldsCfg"
+                                                    v-bind="formCfg(index)"
                                                 >
                                                     <template #default="{prefix, toDelete}">
                                                         <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete">
@@ -34,7 +34,7 @@
                                 </template>
                             </form-set>
                             <q-btn flat icon="fa fa-plus" @click="add"></q-btn>
-                            <q-btn @click="log" label="LOG"></q-btn>
+                            <!-- <q-btn @click="log" label="LOG"></q-btn> -->
                             <q-btn type="submit" label="submit" color="accent"></q-btn>
                         </form>
                     </div>
@@ -83,7 +83,6 @@
                     errors.value.splice(idx, 1);
                     data.value.splice(idx, 1);
                 }
-                console.log(toDel.value);
             }
 
             function getDel(idx){
@@ -100,10 +99,6 @@
                 errs.splice(oldIndex, 1);
                 errs.splice(newIndex, 0, err);
                 errors.value = errs;
-            }
-
-            function log(){
-                console.log(data.value);
             }
 
             const formRef = ref(null);
@@ -129,7 +124,7 @@
             }
 
             return {
-                data, errors, add, remove, log, submit, formRef, sorted, getDel
+                data, errors, add, remove, submit, formRef, sorted, getDel
             }
         }
     }

@@ -57,7 +57,7 @@ class ProjectRoleForm(forms.ModelForm):
 def get_project_form(usergroup=None):
     param_fields = []
     if usergroup:
-        param_fields = ProjectParameterTypes.objects.filter(usergroup=usergroup)
+        param_fields = ProjectParameterTypes.objects.filter(usergroup=usergroup).order_by("num")
     prefix = sx_forms.OntologyModelForm.parameter_prefix
 
     meta = type(
@@ -139,6 +139,7 @@ def get_project_form(usergroup=None):
             subset=pt.subset,
             group=pt.group,
             service=pt.service,
+            children_of=pt.children_of,
         )
 
     return type(

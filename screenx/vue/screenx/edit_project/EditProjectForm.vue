@@ -159,7 +159,7 @@
     import RemoveForm from "@screenx/core/components/forms/RemoveForm";
     import AttachmentManager from "@screenx/core/components/AttachmentManager";
     import {editFormSubmit} from "@screenx/core/components/forms/composables";
-    import {urls} from "@screenx/core/utils";
+    import {urls, hasKey} from "@screenx/core/utils";
     import unloadCheck from "@screenx/core/unload";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
 
@@ -208,8 +208,8 @@
                     if(f.startsWith("parameter_")){
                         delete form.value.fields[f];
                         delete fields[f];
-                        delete data.value[f];
-                        delete errors.value[f];
+                        // delete data.value[f];
+                        // delete errors.value[f];
                     }
                 }
                 if(!val){
@@ -221,11 +221,13 @@
 
 
                 const nfs = resp.data.fields;
-                for(const nf of Object.keys(nfs)){
-                    form.value.fields[nf] = nfs[nf];
-                    fields[nf] = cfg.fieldCfg(nf);
-                    data.value[nf] = [];
-                    errors.value[nf] = [];
+                for(const {name, field} of nfs){
+                    form.value.fields[name] = field;
+                    fields[name] = cfg.fieldCfg(name);
+                    if(!hasKey(data.value, name)){
+                        data.value[name] = [];
+                        errors.value[name] = [];
+                    }
                 }
 
             });

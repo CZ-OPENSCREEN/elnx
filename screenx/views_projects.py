@@ -115,10 +115,10 @@ class ProjectBrowse(Browse):
         ).values_list(
             "usergroup_id", "usergroup__name"
         ):
-            ret["actionsLinks"].append({
-                reverse("projects:onto-definition", args=(ugid,)),
+            ret["actionsLinks"].append((
                 f"Edit {name} ontology description",
-            })
+                reverse("projects:onto-definition", args=(ugid,)),
+            ))
 
         #     group_head.append({"pk": ugid, "name": name})
         # ret["group_head"] = group_head
@@ -129,7 +129,10 @@ class ProjectBrowse(Browse):
         form = get_project_form(usergroup=UserGroup.objects.get(pk=grp))()
         ser = ScreenxSerializer(form)
         return JsonResponse({
-            "fields": {fn: f for fn, f in ser.get_fields().items() if fn.startswith("parameter_")}
+            "fields": [
+                {"name": fn, "field": f}
+                for fn, f in ser.get_fields().items() if f["widget"] == "OntologySelect"
+            ]
         })
 
     @classmethod

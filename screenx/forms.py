@@ -54,18 +54,18 @@ class ScreenxSerializer(FormSerializer):
         res["extra"] = getattr(self.form, "extra", {})
         return res
 
-    def field_OntologySelect(self, field):
-        return {
-            "ontology": field.ontology,
-            "ontologyLabel": field.ontology_label,
-            "subset": field.subset,
-            "maxValues": field.max_values,
-            "group": field.group,
-            "service": field.service,
-            # "defaultValues": field.default_values,
-            # "searchUrl": reverse("ontology:search", args=(field.ontology,)),
-            "multiple": True,
-        }
+    # def field_OntologySelect(self, field):
+    #     return {
+    #         "ontology": field.ontology,
+    #         "ontologyLabel": field.ontology_label,
+    #         "subset": field.subset,
+    #         "maxValues": field.max_values,
+    #         "group": field.group,
+    #         "service": field.service,
+    #         # "defaultValues": field.default_values,
+    #         # "searchUrl": reverse("ontology:search", args=(field.ontology,)),
+    #         "multiple": True,
+    #     }
 
     def field_ProteinSelect(self, field):
         return {
