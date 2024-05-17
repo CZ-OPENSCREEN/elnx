@@ -52,7 +52,7 @@ export default function(
         );
     }
 
-    async function uploadFiles(files){
+    async function uploadFiles(files, video=false){
         if(template.value){
             Notify.create({
                 message: "Uploading files to templates is not possible",
@@ -65,15 +65,25 @@ export default function(
         for(const f of files){
             fd.append("files", f);
         }
+        if(video){
+            fd.set("convert", "1");
+        }
         try{
             const res = (await axios.post(
                 uploadUrl.value,
                 fd,
                 {
-                    timeout: 5000,
+                    timeout: (video ? 60 : 5) * 1000,
                 }
-            )).data.files;
-            mergeFiles(res);
+            )).data;
+            if(res.errors?.length){
+                Notify.create({
+                    message: res.errors.join("<br>"),
+                    html: true,
+                    type: "warning",
+                });
+            }
+            mergeFiles(res.files);
             saveConceptNow();
             return res;
         }
@@ -244,11 +254,46 @@ export default function(
         if(files.length){
             cameraLoading.value = true;
             await uploadFiles(files);
-            evt.target.files = null
+            evt.target.value = "";
             cameraLoading.value = false;
             evt.target.blur();
         }
     }
+
+
+    const videoInput = ref(null);
+    const videoLoading = ref(false);
+    async function videoInputChange(evt){
+        const files = evt.target.files;
+        if(files.length > 5){
+            Notify.create({
+                message: FILE_VALIDATION_ERRORS["max-files"],
+                type: "negative",
+            }); 
+            evt.target.value = "";
+            return;
+        }
+        if([...files].filter(f=>f.size > 1024**2 * 100).length){
+            Notify.create({
+                message: "Maximum file size for conversion is 100 MB",
+                type: "negative",
+            }); 
+            evt.target.value = "";
+            return;
+        }
+        if(files.length){
+            videoLoading.value = true;
+            Loading.show({
+                message: "Converting video files..."
+            });
+            await uploadFiles(files, true);
+            Loading.hide();
+            evt.target.value = "";
+            videoLoading.value = false;
+            evt.target.blur();
+        }
+    }
+
 
     function filesRejected(files){
         const msg = [];
@@ -279,12 +324,13 @@ export default function(
         "image/png": "far fa-file-image",
     }
 
-    function fileIcon(f){
-        if(f.type.split("/")[0] == "image"){
-            return "far fa-file-image";
-        }
-        return type2icon[f.type] || "far fa-file";
-    }
+    // function fileIcon(f){
+
+    //     if(f.type.split("/")[0] == "image"){
+    //         return "far fa-file-image";
+    //     }
+    //     return type2icon[f.type] || "far fa-file";
+    // }
 
     function removeFile(i){
         const uuids = extractUUIDs(data.value.text);
@@ -566,11 +612,25 @@ export default function(
             return;
         }
         const img = evt.dataTransfer.getData("img");
+        const video = evt.dataTransfer.getData("video");
         if(img){
             const data = JSON.parse(img);
             evt.preventDefault();
             evt.stopImmediatePropagation();
             insertImage(data, !evt.ctrlKey);
+        }
+        else if(video){
+            const data = JSON.parse(video);
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            editor.value.runCmd(
+                "insertHTML",
+                `<video controls width="320" height="">
+                    <source src="${data.url}" type="${data.type}">
+                    Your browser does not support the video tag.
+                </video>
+                `
+            );
         }
         else if(evt.dataTransfer.files.length > 0){
             handleFilesInput(evt.dataTransfer);
@@ -619,8 +679,8 @@ export default function(
             message: "Uploading files...",
         })
         const files = await uploadFiles(dt.files);
-        if(files){
-            for(const f of files){
+        if(files?.files){
+            for(const f of files.files){
                 if(f.type.split("/")[0] == "image"){
                     insertImage(f);
                 }
@@ -707,10 +767,10 @@ export default function(
 
     return {
         fields, camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
-        filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
+        filesRejected, filesUploaded, uploader, recFiles, /*fileIcon,*/ removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
-        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate
+        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading
     }
 }

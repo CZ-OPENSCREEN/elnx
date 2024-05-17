@@ -62,7 +62,8 @@ class ScreenxView(abc.ABC, TemplateView):
             "username": user.username,
             "pk": user.pk,
             "superuser": user.is_superuser,
-            "user_groups": [g.pk for g in user.user_groups.all()]
+            "user_groups": [g.pk for g in user.user_groups.all()],
+            "group2label": {g.pk: {"short_name": g.short_name, "name": g.name} for g in user.user_groups.all()},
         } if user and not user.is_anonymous else None
 
         nav = getattr(settings, 'NAVIGATION', None)
@@ -380,6 +381,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
     # by default taken from model
     viewset_name = None
 
+    # add object ID in detail page title
+    id_detail_title = False
+
     exports = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
@@ -611,7 +615,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
-            "title": f"{obj} detail"
+            "title": f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
         })
 
     @classmethod
