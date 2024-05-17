@@ -17,7 +17,7 @@ class OntologyField(forms.Field):
 
     def __init__(
         self, ontology, name, subset=None, max_values=None,
-        group=None, service=None, *args, **kwargs
+        group=None, service=None, children_of=None, *args, **kwargs
     ):
         super().__init__(*args, **kwargs)
         self.name = name
@@ -32,6 +32,7 @@ class OntologyField(forms.Field):
         self.subset = subset
         self.max_values = max_values
         self.group = group
+        self.children_of = children_of
 
     def prepare_value(self, value):
         return json.dumps(value)
@@ -58,6 +59,21 @@ class OntologyField(forms.Field):
 
     def has_changed(self, init_value, data_value):
         return super().has_changed(init_value or [], data_value)
+
+    def serialize_field(self):
+        cho = None
+        if self.children_of:
+            cho = [ch.split("|")[0] for ch in self.children_of]
+        return {
+            "ontology": self.ontology,
+            "ontologyLabel": self.ontology_label,
+            "subset": self.subset or cho,
+            "maxValues": self.max_values,
+            "group": self.group,
+            "service": self.service,
+            # "children_of": cho,
+            "multiple": True,
+        }
 
 
 class OntologyModelForm(forms.ModelForm):

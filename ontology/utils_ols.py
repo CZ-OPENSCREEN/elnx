@@ -56,7 +56,6 @@ def search_term(ontology, q, children_of=None):
         #     parse.quote_plus(ch) for ch in children_of
         # ])
     resp = requests.get(url, params=params, headers={"Accept": "application/json"})
-    print(resp.url)
     if resp.status_code == 200:
         res = json.loads(resp.text)
         return {
@@ -151,6 +150,6 @@ def search_ontology(q):
         res.append({
             "label": ont["title"],
             "value": ont["ontologyId"],
-            "description": ont["description"],
+            "description": ont.get("description", ""),
         })
     return res

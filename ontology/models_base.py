@@ -14,9 +14,9 @@ class ParameterTypeBase(models.Model):
         RECOMMENDED = 'RD', 'Recommended'
         FREE = 'FR', 'Free'
 
-    name = models.SlugField(max_length=255, unique=True, null=True, blank=True)
+    name = models.SlugField(max_length=255, null=True, blank=False)
 
-    label = models.CharField(max_length=255, blank=True)
+    label = models.CharField(max_length=255, blank=False)
 
     status = models.CharField(
         max_length=2,
@@ -55,7 +55,7 @@ class ParameterTypeBase(models.Model):
     )
 
     def __str__(self):
-        return self.name
+        return self.name or ""
 
 
 class ParameterBase(models.Model):

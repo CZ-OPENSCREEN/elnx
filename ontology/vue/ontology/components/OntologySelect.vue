@@ -63,7 +63,7 @@
                 >
                     <a
                         class="ellipsis chip-a" @click.stop="$emit('click', $event)" target="_blank" :href="serviceTermHref(opt)"
-                        v-if="service && !opt.custom">
+                        v-if="service && !opt.custom && opt.value !== false">
                         {{opt.label}}
                         <q-tooltip v-if="opt.label.length > 20">{{opt.label}}</q-tooltip>
                     </a>
