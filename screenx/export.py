@@ -212,12 +212,14 @@ class ExportMixin(object):
         bs = cls.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
+        print(batches, cls.export_batch_size)
         buffer = []
         # cfg_obj = cfg()
         include, exclude = cls.get_include_exclude(export_obj)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
+            print(id_slice)
             # query = cls.get_object(id_slice)
             query = cls.export_objects(id_slice)
             objects = query.count()
