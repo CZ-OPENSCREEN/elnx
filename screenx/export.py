@@ -212,14 +212,12 @@ class ExportMixin(object):
         bs = cls.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
-        print(batches, cls.export_batch_size)
         buffer = []
         # cfg_obj = cfg()
         include, exclude = cls.get_include_exclude(export_obj)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
-            print(id_slice)
             # query = cls.get_object(id_slice)
             query = cls.export_objects(id_slice)
             objects = query.count()
@@ -231,7 +229,6 @@ class ExportMixin(object):
                     exclude=exclude,
                 ).data
             ):
-                export_obj.batch(d)
                 if export_obj.serialize_many:
                     objs.append(d)
                 else:
@@ -241,7 +238,10 @@ class ExportMixin(object):
                         )
                     )
             if objs:
+                export_obj.batch(objs)
                 buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
+            else:
+                export_obj.batch(buffer)
             yield export_obj.join.join(buffer)
             buffer = []
 
