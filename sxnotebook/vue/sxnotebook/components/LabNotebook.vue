@@ -348,7 +348,8 @@
                     </q-card>
                 </q-dialog>
             
-                <div v-if="records.length" id="notebook-entries" class="d-grid q-pt-lg full-width" style="max-width: 100%">
+                <div v-if="records.length" id="notebook-entries" class="d-grid q-pt-lg full-width" style="max-width: 100%" ref="entries_ref"
+                    @error.native.capture="handleError">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
                         :key="`${rec.id}_${rec.latest.id}_${rec.has_concept}`"
@@ -726,6 +727,30 @@
                 }
             }
 
+            // fallback for cases when some images just wont load the first time
+            const entries_ref = ref(null);
+            watch(entries_ref, function(){
+                entries_ref.value.addEventListener("error", function(evt){
+                    if(evt.target.nodeName == "IMG"){
+                        let retryCount = 0;
+                        const match = evt.target.src.match(/^(.*)\?retry=(\d)$/);
+                        let src = evt.target.src;
+                        if(match){
+                            const [_, s, r] = match;
+                            retryCount = parseInt(r);
+                            if(retryCount >= 5){
+                                return;
+                            }
+                            src = s;
+                        }
+                        setTimeout(function(){
+                            console.log("retry");
+                            evt.target.src = `${src}?retry=${++retryCount}`;
+                        }, 300);
+                    }
+                }, true);
+            });
+
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
                 checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
@@ -735,7 +760,7 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds
+                sortBy, getRecIds, entries_ref,
             }
         },
     }
