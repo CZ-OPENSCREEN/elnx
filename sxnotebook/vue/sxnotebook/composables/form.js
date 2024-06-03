@@ -73,7 +73,7 @@ export default function(
                 uploadUrl.value,
                 fd,
                 {
-                    timeout: (video ? 60 : 5) * 1000,
+                    timeout: (video ? 90 : 5) * 1000,
                 }
             )).data;
             if(res.errors?.length){
@@ -273,9 +273,9 @@ export default function(
             evt.target.value = "";
             return;
         }
-        if([...files].filter(f=>f.size > 1024**2 * 100).length){
+        if([...files].filter(f=>f.size > 1024**2 * 200).length){
             Notify.create({
-                message: "Maximum file size for conversion is 100 MB",
+                message: "Maximum file size for conversion is 200 MB",
                 type: "negative",
             }); 
             evt.target.value = "";
