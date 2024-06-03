@@ -158,7 +158,7 @@ class RecordVersion(ScreenxModel):
             ),
             models.UniqueConstraint(
                 name="single_record_concept",
-                fields=("record", "concept"),
+                fields=("record", "concept", "user"),
                 condition=models.Q(concept=True),
                 violation_error_message="Multiple record concept violation prevented"
                 # deferrable=models.deferrable.DEFERRED

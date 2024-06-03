@@ -110,7 +110,6 @@ class Command(BaseCommand):
                                 repo.git.checkout(commit_id)
                                 meta["commit_id"] = commit_id
                             pkg_path = self.process_src_dir(td, vue_frontend, meta)
-                            print(pkg_path)
 
             else:
                 pkg_path = os.path.join(cfg.path, "vue", name)
