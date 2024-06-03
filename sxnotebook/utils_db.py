@@ -301,9 +301,10 @@ def save_file(f):
     if not ct or ct == "application/octet-stream":
         f.seek(0)
         ct = magic.from_buffer(f.read(), mime=True)
-    try:
-        rf = models.RecordFile.objects.get(md5hash=md5, type=ct)
-    except models.RecordFile.DoesNotExist:
+    rfs = models.RecordFile.objects.filter(md5hash=md5, type=ct).order_by("created")
+    if rfs.count():
+        rf = rfs[0]
+    else:
         f.seek(0)
         rf = models.RecordFile(
             id=fid,

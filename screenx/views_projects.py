@@ -48,6 +48,8 @@ class ProjectBrowse(Browse):
 
     edit_class = ProjectEdit
 
+    id_detail_title = True
+
     filters = {
         "people": {
             "name": "people",

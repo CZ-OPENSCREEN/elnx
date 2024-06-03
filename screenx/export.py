@@ -231,7 +231,6 @@ class ExportMixin(object):
                     exclude=exclude,
                 ).data
             ):
-                export_obj.batch(d)
                 if export_obj.serialize_many:
                     objs.append(d)
                 else:
@@ -241,7 +240,10 @@ class ExportMixin(object):
                         )
                     )
             if objs:
+                export_obj.batch(objs)
                 buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
+            else:
+                export_obj.batch(buffer)
             yield export_obj.join.join(buffer)
             buffer = []
 

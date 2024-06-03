@@ -1,9 +1,14 @@
 import os
 import json
 import subprocess
+import importlib_metadata
+import tempfile
+import pathlib
+import shutil
+from git import Repo
 
 from django.core.management.base import BaseCommand
-# from django.conf import settings
+from django.conf import settings
 from django.apps import apps
 
 
@@ -27,6 +32,17 @@ class Command(BaseCommand):
             "--unlink-old", dest="unlink_old", default=False, action="store_true"
         )
 
+    _pd = None
+
+    @property
+    def pd(self):
+        if self._pd is None:
+            self._pd = importlib_metadata.packages_distributions()
+        return self._pd
+
+    def get_distribution(self, pkg_name):
+        return importlib_metadata.distribution(self.pd[pkg_name][0])
+
     def handle(self, *args, **options):
         if options["unlink_old"]:
             dpath, nm_path = options["directory"]
@@ -36,18 +52,71 @@ class Command(BaseCommand):
                 if os.path.islink(ip):
                     os.unlink(ip)
                     print(f"{i} unlinked")
-            return
+
         if options["old"]:
             self.link_old(options["directory"])
         else:
             self.link_local(options["directory"])
         # self.link_new(options["directory"])
 
+    def process_src_dir(self, src_dir, vue_path, meta):
+        vue_dir = os.path.join(settings.BASE_DIR, "vue")
+        if not os.path.exists(vue_dir):
+            os.mkdir(vue_dir)
+        src_dir = os.path.join(src_dir, vue_path)
+        tgt_dir_name = os.path.split(vue_path)[1]
+        tgt_dir = os.path.join(vue_dir, tgt_dir_name)
+        if os.path.exists(tgt_dir):
+            mfpath = os.path.join(tgt_dir, "_meta.json")
+            if os.path.exists(mfpath):
+                with open(mfpath) as mf:
+                    cmeta = json.load(mf)
+                    if "commit_id" in meta:
+                        if meta["commit_id"] == cmeta.get("commit_id"):
+                            return tgt_dir
+
+                    elif meta.get("version", False) == cmeta.get("version"):
+                        return tgt_dir
+            shutil.rmtree(tgt_dir)
+        shutil.copytree(src_dir, tgt_dir)
+        with open(os.path.join(tgt_dir, "_meta.json"), "w") as mf:
+            json.dump(meta, mf)
+        return tgt_dir
+
     def link_local(self, d):
         fe_apps = {}
         for name, cfg in apps.app_configs.items():
-            pkg_path = os.path.join(cfg.path, "vue", name)
+            # django app must contain __vue_frontend var in __init__.py
+            # that contain relative path to vue src
+            vue_frontend = getattr(cfg.module, "__vue_frontend", None)
+            pkg_path = None
+            # if django app is not a direct part od ScreenX, get corresponding vue
+            # part (from git or local direcotry) on the side and copy it to vue dir
+            if vue_frontend and not cfg.path.startswith(str(settings.BASE_DIR)):
+                dist = self.get_distribution(cfg.module.__name__)
+                origin = dist.origin
+                meta = {"version": dist.metadata.get("version")}
+                pth = pathlib.Path(origin.url)
+                if pth.as_posix().startswith("file:"):
+                    ldir = pth.as_posix().lstrip("file:")
+                    pkg_path = self.process_src_dir(ldir, vue_frontend, meta)
+                elif hasattr(origin, "vcs_info"):
+                    if origin.vcs_info.vcs == "git":
+                        meta["vcs"] = "git"
+                        with tempfile.TemporaryDirectory() as td:
+                            repo = Repo.clone_from(origin.url, td)
+                            if hasattr(origin.vcs_info, "commit_id"):
+                                commit_id = origin.vcs_info.commit_id
+                                repo.git.checkout(commit_id)
+                                meta["commit_id"] = commit_id
+                            pkg_path = self.process_src_dir(td, vue_frontend, meta)
+
+            else:
+                pkg_path = os.path.join(cfg.path, "vue", name)
+            if not pkg_path:
+                continue
             pkg_file = os.path.join(pkg_path, "package.json")
+            # print(pkg_path, pkg_file)
             if os.path.exists(pkg_file):
                 with open(pkg_file) as of:
                     try:

@@ -14,6 +14,7 @@ import math
 # import codecs
 import csv
 import pandas
+from wsgiref.util import FileWrapper
 
 from django.apps import apps
 from django.http import JsonResponse
@@ -25,6 +26,7 @@ from django.utils.module_loading import import_string
 from django.core.exceptions import ValidationError
 from taggit import models as tg_models
 from charset_normalizer import from_bytes
+from django.http import StreamingHttpResponse
 
 from api.renderers import ScreenxJSONEncoder
 
@@ -582,3 +584,58 @@ def iter_csv_or_excel(of, type):
         df = xl_file.parse(xl_file.sheet_names[0])
         for idx, row in df.iterrows():
             yield row
+
+
+# https://www.djangotricks.com/tricks/Jw4jNwFziSXD/
+
+RANGE_RE = re.compile(r"bytes\s*=\s*(\d+)\s*-\s*(\d*)", re.I)
+
+
+def file_iterator(file_path, chunk_size=8192, offset=0, length=None):
+    with open(file_path, "rb") as f:
+        f.seek(offset, os.SEEK_SET)
+        remaining = length
+        while True:
+            bytes_length = (
+                chunk_size
+                if remaining is None
+                else min(remaining, chunk_size)
+            )
+            data = f.read(bytes_length)
+            if not data:
+                break
+            if remaining:
+                remaining -= len(data)
+            yield data
+
+
+def stream_video(path, request, content_type):
+    # path = str(settings.BASE_DIR / "data" / "earth.mp4")
+    # content_type = "video/mp4"
+
+    range_header = request.META.get("HTTP_RANGE", "").strip()
+    range_match = RANGE_RE.match(range_header)
+    size = os.path.getsize(path)
+
+    if range_match:
+        first_byte, last_byte = range_match.groups()
+        first_byte = int(first_byte) if first_byte else 0
+        last_byte = (
+            first_byte + 1024 * 1024 * 8
+        )  # The max volume of the response body is 8M per piece
+        if last_byte >= size:
+            last_byte = size - 1
+        length = last_byte - first_byte + 1
+        response = StreamingHttpResponse(
+            file_iterator(path, offset=first_byte, length=length),
+            status=206,
+            content_type=content_type,
+        )
+        response["Content-Range"] = f"bytes {first_byte}-{last_byte}/{size}"
+
+    else:
+        response = StreamingHttpResponse(
+            FileWrapper(open(path, "rb")), content_type=content_type
+        )
+    response["Accept-Ranges"] = "bytes"
+    return response

@@ -10,8 +10,9 @@ import base64
 import html2text
 import csv
 import os
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, NamedTemporaryFile
 import subprocess
+import ffmpeg
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -563,6 +564,39 @@ def libre_convert(f, convert_to="pdf"):
         fn, _ = os.path.splitext(fname)
         with open(os.path.join(rd, f"{fn}.{convert_to}"), "rb") as o:
             return o.read()
+
+
+def convert_videos(files):
+    res = []
+    errors = []
+    for f in files:
+        name, ext = os.path.splitext(f.name)
+        with NamedTemporaryFile(
+            prefix="screenx-video-convert-input_", suffix=ext
+        ) as tf, NamedTemporaryFile(
+            prefix="screenx-video-convert-output_", suffix=".mp4"
+        ) as tfres:
+            tf.write(f.read())
+            (
+                ffmpeg
+                .input(tf.name)
+                .output(tfres.name)
+                .global_args("-y")
+                .run(quiet=True)
+            )
+            tfres.seek(0)
+            res_size = os.path.getsize(tfres.name)
+            if res_size > 1024**2 * 25:
+                errors.append(
+                    f"File {f.name} after conversion still exceeds file size limit of 25 MB"
+                )
+            else:
+                iores = io.BytesIO(tfres.read())
+                iores.name = f"{name}.mp4"
+                iores.content_type = "video/mp4"
+                res.append(iores)
+    return res, errors
+
 
 #  FAILED attempt to render charts
 
