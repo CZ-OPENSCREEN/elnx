@@ -210,7 +210,7 @@ WEBPACK_LOADER = {
     }
 }
 
-# this dict wil be filled in app configs
+# this dict will be filled in app configs
 SCREENX_IMPORT = []
 
 # order and/or filter imports
