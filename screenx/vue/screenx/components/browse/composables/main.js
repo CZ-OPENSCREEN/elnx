@@ -4,6 +4,7 @@ import axios from "axios";
 import initData from "@screenx/core/initData";
 import {hasKey} from "@screenx/core/utils";
 
+import {idFilterSortMap} from "../utils";
 import customFilters from "./customFilters";
 import {decodeHash, fp2idlist} from "./browse";
 import {getSortmap} from "./browseComponent";

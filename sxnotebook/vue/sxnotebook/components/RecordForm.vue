@@ -238,7 +238,7 @@
                 <q-card-section style="height: calc(100% - 102px);">
                     <q-inner-loading :showing="saveImageLoading"></q-inner-loading>
                     <iframe
-                        class="full-height full-width" src="/static/sxnotebook/miniPaint/index.html" frameborder="0"
+                        class="full-height full-width" src="/static/miniPaint/index.html" frameborder="0"
                         ref="miniPaintRef"
                     ></iframe>
                 </q-card-section>

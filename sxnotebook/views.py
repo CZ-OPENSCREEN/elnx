@@ -637,7 +637,7 @@ class NotebookView(ScreenxView):
                 # if obj.type == "image/svg+xml":
             else:
                 f = obj.file
-            if obj.type.split("/")[0] == "video":
+            if obj.type.split("/")[0] == "video" and not download:
                 return stream_video(obj.file.path, req, obj.type)
             resp = HttpResponse(f.read())
             resp["Content-Type"] = "application/octet-stream" if download else content_type

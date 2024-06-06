@@ -266,3 +266,13 @@ BOOKING_CALENDARS = [
 
 # ABSENCE_USER_GROUP = "img internal"
 VUE_BUILD_DIR = "screenx/static/vue"
+
+KETCHER_URL = (
+    "https://lifescience.opensource.epam.com"
+    "/downloads/ketcher/ketcher-v2.20.0/ketcher-standalone-2.20.0.zip"
+)
+MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2.zip"
+
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, "static"),
+]

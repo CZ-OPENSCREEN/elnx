@@ -28,7 +28,7 @@
             </a>
 
             <div class="opts flex grid-gap-025" v-if="!noOpts">
-                <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
+                <q-btn v-if="ftype == 'img' || ftype == 'video'" color="primary" icon="fa fa-download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
                     <q-tooltip>Download file</q-tooltip>
                 </q-btn>
                 <q-btn
