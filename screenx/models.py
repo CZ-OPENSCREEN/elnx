@@ -22,11 +22,13 @@ from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 from django.apps import apps
 
-try:
-    from ontology.utils import get_ontology
-except ImportError:
-    def get_ontology(*args, **kwargs):
-        raise Exception("Ontology is not installed")
+from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
+
+# try:
+#     from ontology.utils import get_ontology
+# except ImportError:
+#     def get_ontology(*args, **kwargs):
+#         raise Exception("Ontology is not installed")
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
@@ -211,7 +213,7 @@ class UserGroup(ScreenxModel):
 class UserToGroup(ScreenxModel):
     user = models.ForeignKey("User", on_delete=models.CASCADE)
     usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
-    admin = models.BooleanField(default=False)
+    head = models.BooleanField(default=False)
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
@@ -365,6 +367,7 @@ class ParameterBase(models.Model):
     )
 
     def as_json(self):
+        from ontology.utils import get_ontology
         res = {}
         for n in ["id", "name", "ontology", "iri", "label"]:
             res[n] = getattr(self, n)
@@ -740,6 +743,7 @@ class ProjectRole(Role):
     class Roles(models.TextChoices):
         supervisor = "supervisor", "Supervisor"
         # screener = "screener", "Screener"
+        owner = "owner", "Project owner"
         researcher = "researcher", "Researcher"
         # collaborator = "collaborator", "Collaborator"
         external = "external", "External"
@@ -823,7 +827,7 @@ class ProjectManager(models.Manager):
         if not user.has_perm("screenx.view_all_projects"):
             utgs = user.usertogroup_set.all()
             user_groups = [utg.usergroup for utg in utgs]
-            admin_groups = [utg.usergroup for utg in utgs if utg.admin]
+            admin_groups = [utg.usergroup for utg in utgs if utg.head]
             res = res.filter(
                 models.Q(access="public")
                 | (
@@ -836,6 +840,24 @@ class ProjectManager(models.Manager):
                 )
             ).distinct()
         return res
+
+
+class ProjectToGroup(models.Model):
+    class Meta:
+        db_table = "screenx_project_user_groups"
+        constraints = [
+            models.UniqueConstraint(
+                name="single_main_project_group",
+                fields=("project", "main"),
+                condition=models.Q(main=True),
+                violation_error_message="Project can have only one main group",
+                # deferrable=models.deferrable.DEFERRED
+            )
+        ]
+
+    project = models.ForeignKey("screenx.Project", on_delete=models.CASCADE)
+    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
+    main = models.BooleanField(default=False)
 
 
 class Project(Timestamps, ModelTracker):
@@ -914,7 +936,7 @@ class Project(Timestamps, ModelTracker):
         default=AccessChoices.internal, max_length=64
     )
 
-    user_groups = models.ManyToManyField(UserGroup)
+    user_groups = models.ManyToManyField(UserGroup, through=ProjectToGroup)
 
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, default=None,
@@ -1012,3 +1034,15 @@ class CustomFilter(models.Model):
             "objecttype": f"{self.objecttype.app_label}.{self.objecttype.model}",
             "filters": self.filters
         }
+
+
+class ProjectParameterTypes(ParameterTypeBase):
+
+    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
+
+    num = models.IntegerField(blank=True, default=1)
+
+
+class ProjectParameter(OntologyParameterBase):
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")

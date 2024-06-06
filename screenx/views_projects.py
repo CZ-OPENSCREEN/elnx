@@ -1,12 +1,17 @@
-from django.urls import reverse_lazy
+from django.urls import reverse_lazy, reverse
 from django.apps import apps
+from django.http import JsonResponse
 
 from screenx.api.serializers import ProjectSerializer
+from screenx.forms import ScreenxSerializer
+
+from django_utils.urls import path as ppath
 
 from .base import Browse
-from .models import Project
+from .models import Project, UserGroup, UserToGroup
 from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
-from .edit import ProjectEdit
+from .edit import ProjectEdit, OntoDefinition
+from .forms_edit import get_project_form
 
 
 def mainproject_filter(value):
@@ -102,4 +107,42 @@ class ProjectBrowse(Browse):
     def browse_cfg(self):
         ret = super().browse_cfg()
         ret["subprojects"] = True
+        return ret
+
+    def init_data(self):
+        ret = super().init_data()
+        # group_head = []
+        for ugid, name in UserToGroup.objects.filter(
+            user=self.request.user, head=True
+        ).values_list(
+            "usergroup_id", "usergroup__name"
+        ):
+            ret["actionsLinks"].append((
+                f"Edit {name} ontology description",
+                reverse("projects:onto-definition", args=(ugid,)),
+            ))
+
+        #     group_head.append({"pk": ugid, "name": name})
+        # ret["group_head"] = group_head
+        return ret
+
+    @classmethod
+    def get_project_onto_fields(cls, req, grp):
+        form = get_project_form(usergroup=UserGroup.objects.get(pk=grp))()
+        ser = ScreenxSerializer(form)
+        return JsonResponse({
+            "fields": [
+                {"name": fn, "field": f}
+                for fn, f in ser.get_fields().items() if f["widget"] == "OntologySelect"
+            ]
+        })
+
+    @classmethod
+    def urls(cls):
+        ret = super().urls()
+        ret.extend([
+            ppath("onto-fields/<int:grp>", cls.get_project_onto_fields, name="onto-fields"),
+            ppath("onto-definition/<int:grp>", OntoDefinition.as_view(), name="onto-definition"),
+        ])
+
         return ret

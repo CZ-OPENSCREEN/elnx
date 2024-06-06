@@ -60,7 +60,7 @@ def project_permissions(user, project):
     contributor = False
     supervisor = UserToGroup.objects.filter(
         usergroup__in=project.user_groups.all(),
-        admin=True, user=user
+        head=True, user=user
     ).count() > 0
     if not supervisor:
         roles = ProjectRole.Roles

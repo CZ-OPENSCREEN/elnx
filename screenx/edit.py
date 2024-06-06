@@ -1,18 +1,31 @@
 from django import forms
 from django.conf import settings
 from django.db import models
+from django.http import Http404, JsonResponse
 from django.core.exceptions import PermissionDenied
+from django.contrib.messages import success
 
-from .base import EditViewBase
-from .models import Project, ExternalID, ProjectRole
-from .forms_edit import ProjectForm, ProjectRoleForm
+from .base import EditViewBase, ScreenxView
+from .models import Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes
+from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
 from .forms import ScreenxSerializer, ObjectInlineFormSet
-from .models import Attachment
+from .models import Attachment, UserGroup, UserToGroup
 
 
 class ProjectEdit(EditViewBase):
+
+    @property
+    def form(self):
+        grp = None
+        if self.object:
+            try:
+                grp = ProjectToGroup.objects.get(project=self.object, main=True).usergroup
+            except ProjectToGroup.DoesNotExist:
+                pass
+        return get_project_form(grp)
+
     model = Project
-    form = ProjectForm
+    # form = ProjectForm
     # eid_form = forms.modelformset_factory(models.ExternalID, fields="__all__")
     eid_form = forms.inlineformset_factory(
         Project,
@@ -78,14 +91,17 @@ class ProjectEdit(EditViewBase):
             })
         return ret
 
-    def get_object(self, pk):
-        super().get_object(pk)
+    def get_object(self, pk, raise_err=True):
+        super().get_object(pk, raise_err)
         if self.object:
             user = self.request.user
             perm = self.object.created_by_id == user.pk or user.is_superuser
             if not perm:
                 perm = self.object.projectrole_set.filter(
-                    user=user, role=ProjectRole.Roles.supervisor
+                    user=user, role__in=[
+                        ProjectRole.Roles.supervisor,
+                        ProjectRole.Roles.owner,
+                    ]
                 ).count() > 0
                 if not perm:
                     raise PermissionDenied()
@@ -127,3 +143,60 @@ class ProjectEdit(EditViewBase):
         self.eids.save()
 
         return obj
+
+
+class OntoDefinition(ScreenxView):
+
+    app = "projectOnto"
+
+    formset = forms.inlineformset_factory(
+        UserGroup,
+        ProjectParameterTypes,
+        formset=ProjectOntologyFormSet,
+        form=ProjectOntoForm,
+        extra=1,
+    )
+
+    # def get_formset(self):
+    #     return self.formset(self.group)
+
+    def init_data(self):
+        ret = super().init_data()
+        ret["group"] = {
+            "pk": self.group.pk,
+            "name": self.group.name,
+        }
+        ret["form"] = ScreenxSerializer(
+            self.formset(instance=self.group)
+        ).get_result()
+        return ret
+
+    def get_group(self, grp):
+        try:
+            self.group = UserGroup.objects.get(pk=grp)
+            try:
+                UserToGroup.objects.get(user=self.request.user, usergroup=self.group, head=True)
+            except UserToGroup.DoesNotExist:
+                raise PermissionDenied()
+
+        except UserGroup.DoesNotExist:
+            return Http404(f"Usergroup with ID {grp} does not exist")
+
+    def get(self, req, grp):
+        self.get_group(grp)
+        return super().get(req, grp)
+
+    def post(self, req, grp):
+        self.get_group(grp)
+        form = self.formset(req.POST, instance=self.group)
+        if form.is_valid():
+            form.save()
+            success(req, f"Ontology definition for group {self.group.name} updated")
+            return JsonResponse({
+                "status": True,
+            })
+        else:
+            return JsonResponse({
+                "status": False,
+                "form": ScreenxSerializer(form).get_result()
+            })
