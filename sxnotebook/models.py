@@ -33,7 +33,6 @@ class Collection(ScreenxModel, MPTTModel):
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
-    tags = TaggableManager(help_text="", blank=True)
     custom_sort = ArrayField(models.IntegerField(), blank=True, null=True, default=None)
 
     @property
@@ -180,7 +179,6 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
-    tags = TaggableManager(help_text="", blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)

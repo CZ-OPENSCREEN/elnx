@@ -5,14 +5,14 @@ from django_utils.db import query_to_dicts
 from django.db.models import Q, Count
 
 from api.serializers import ScreenXSerializer
-from screenx.api.serializers import UserSerializer, TagsMixin
+from screenx.api.serializers import UserSerializer
 # from screenx import utils
 
 from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
-class RecordVersionSerializer(ScreenXSerializer, TagsMixin):
+class RecordVersionSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
@@ -20,8 +20,6 @@ class RecordVersionSerializer(ScreenXSerializer, TagsMixin):
         super().__init__(*args, **kwargs)
         if "files" in self.fields:
             self._prepare_files()
-        if "tags" in self.fields:
-            self._prepare_tags()
         if "user_groups" in self.fields:
             self._prepare_user_groups()
 
@@ -194,7 +192,7 @@ def has_concept(project_id, instance_ids=None):
     return res
 
 
-class CollectionSerializer(ScreenXSerializer, TagsMixin):
+class CollectionSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Collection
 
@@ -204,8 +202,6 @@ class CollectionSerializer(ScreenXSerializer, TagsMixin):
             self._prepare_summary()
         if "has_concept" in self.fields:
             self._prepare_has_concept()
-        if "tags" in self.fields:
-            self._prepare_tags()
 
     url = serializers.CharField()
     summary = serializers.SerializerMethodField()
