@@ -99,8 +99,10 @@ git pull origin master
 cd elnx
 git pull origin master
 cd ..
+pip install -r elnx/requirements.txt
 python manage.py migrate
 python manage.py link_frontend -d elnx/frontend
+python manage.py link_static
 cd elnx/frontend
 npm i
 deploy

@@ -14,7 +14,9 @@ from pathlib import Path
 import os
 import datetime
 
-START_YEAR = 2023
+from screenx.settings import *
+
+# START_YEAR = 2023
 CURRENT_YEAR = datetime.datetime.now().year
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
