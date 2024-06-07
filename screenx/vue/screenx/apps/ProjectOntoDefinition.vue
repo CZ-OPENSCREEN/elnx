@@ -76,8 +76,8 @@
             const initData = {...data.value[data.value.length - 1]};
 
             function add(){
-                errors.value.push(getErrors());
-                data.value.push(getData(initData));
+                errors.value.push({...getErrors()});
+                data.value.push({...getData(initData)});
             }
 
             const toDel = ref(new Set());

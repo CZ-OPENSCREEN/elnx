@@ -123,7 +123,7 @@ class ProjectBrowse(Browse):
                 "far fa-sitemap"
             ))
 
-        print(ret["actionsLinks"])
+        # print(ret["actionsLinks"])
 
         #     group_head.append({"pk": ugid, "name": name})
         # ret["group_head"] = group_head

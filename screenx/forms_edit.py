@@ -2,6 +2,7 @@ import json
 import re
 
 from django import forms
+from django.utils.text import slugify
 
 from django_utils.middleware import get_current_user
 
@@ -58,7 +59,7 @@ def get_project_form(usergroup=None):
     param_fields = []
     if usergroup:
         param_fields = ProjectParameterTypes.objects.filter(usergroup=usergroup).order_by("num")
-    prefix = sx_forms.OntologyModelForm.parameter_prefix
+    prefix = OntologyModelForm.parameter_prefix
 
     meta = type(
         "Meta",
@@ -176,7 +177,7 @@ class ProjectOntoForm(forms.ModelForm):
     class Meta:
         model = ProjectParameterTypes
         fields = [
-            "id", "name", "label", "status", "many", "ontology",
+            "id", "label", "name", "status", "many", "ontology",
             "children_of", "num", "service"
         ]
         field_classes = {
@@ -192,18 +193,18 @@ class ProjectOntoForm(forms.ModelForm):
         if not bool(self.changed_data):
             return False
         elif not self.instance.pk:
-            return set(self.changed_data) != {"num"}
+            return set(self.changed_data) - {"num", "name"}
         return True
 
     def clean_name(self):
-        val = self.cleaned_data["name"]
+        val = self.cleaned_data["label"]
 
         if val is not None:
             if re.match(r"^\d.*", val):
-                self.add_error("name", "Name must not start with number")
-            elif not re.match("^[a-z0-9_]+$", val):
-                self.add_error("name", "Please use only characters a-z, 0-9 and _")
-        return val
+                self.add_error("label", "Name must not start with number")
+            # elif not re.match("^[a-z0-9_]+$", val):
+            #     self.add_error("name", "Please use only characters a-z, 0-9 and _")
+        return slugify(val).replace("-", "_").lower()
 
 
 class ProjectOntologyFormSet(sx_forms.ObjectInlineFormSet):
@@ -211,9 +212,11 @@ class ProjectOntologyFormSet(sx_forms.ObjectInlineFormSet):
     def clean(self):
         vals = set()
         for form in self.forms:
+            if not form.instance.pk and not form.has_changed():
+                continue
             val = form.instance.name
             if val in vals:
-                form.add_error("name", "Duplicated name")
+                form.add_error("label", "Duplicated name")
             vals.add(val)
 
     def get_queryset(self):
