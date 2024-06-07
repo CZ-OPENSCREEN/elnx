@@ -1,60 +1,69 @@
 <template>
-    <div class="flex items-center">
-        <div class="num"># {{index + 1}}</div>
-        <input type="hidden" :name="fieldsCfg.id.name" :value="fieldsCfg.id.value" v-if="fieldsCfg.id.value">
-        <input type="hidden" :name="fieldsCfg.num.name" :value="index + 1">
-        <q-input v-bind="fieldsCfg.name"></q-input>
-        <q-input v-bind="fieldsCfg.label"></q-input>
-        <q-select v-bind="fieldsCfg.status"></q-select>
-        <q-toggle v-bind="fieldsCfg.many"></q-toggle>
-        <input type="hidden" :name="fieldsCfg.ontology.name" :value="fieldsCfg.ontology.modelValue">
-        <!-- <q-select redaonly v-bind="fieldsCfg.service"></q-select> -->
-        <input type="hidden" :name="fieldsCfg.service.name" :value="fieldsCfg.service.modelValue">
-        <q-select
-            use-input :label="fieldsCfg.ontology.label" :options="ontOpt" @filter="searchOntology" class="onto-select"
-            multiple use-chips :model-value="ontVal" @update:model-value="updateOntVal" :option-label="ontologyLabel"
-        >
-            <template #option="scope">
-                <q-item v-bind="scope.itemProps">
-                    <q-item-section>
-                        <q-item-label>{{scope.opt.label}}</q-item-label>
-                        <q-item-label caption class="ellipsis-3-lines">{{scope.opt.description}}</q-item-label>
-                    </q-item-section>
-                </q-item>
-            </template>
+    <div class="flex items-center justify-between grid-gap-05 no-wrap">
+        <div class="flex grid-gap-05 items-center">
+            <!-- <div class="num"># {{index + 1}}</div> -->
+            <q-avatar color="primary" size="md" class="fw-600 text-white">{{index+1}}</q-avatar>
+            <input type="hidden" :name="fieldsCfg.id.name" :value="fieldsCfg.id.value" v-if="fieldsCfg.id.value">
+            <input type="hidden" :name="fieldsCfg.num.name" :value="index + 1">
+            <!-- <q-input dense v-bind="fieldsCfg.name"></q-input> -->
+            <q-input dense v-bind="fieldsCfg.label"></q-input>
+            <q-select dense v-bind="fieldsCfg.status"></q-select>
+            <input type="hidden" :name="fieldsCfg.ontology.name" :value="fieldsCfg.ontology.modelValue">
+            <!-- <q-select redaonly v-bind="fieldsCfg.service"></q-select> -->
+            <input type="hidden" :name="fieldsCfg.service.name" :value="fieldsCfg.service.modelValue">
+            <q-select
+                dense
+                use-input :label="fieldsCfg.ontology.label" :options="ontOpt" @filter="searchOntology" class="onto-select"
+                multiple use-chips :model-value="ontVal" @update:model-value="updateOntVal" :option-label="ontologyLabel"
+            >
+                <template #option="scope">
+                    <q-item v-bind="scope.itemProps">
+                        <q-item-section>
+                            <q-item-label>{{scope.opt.label}}</q-item-label>
+                            <!-- <q-item-label caption class="ellipsis-3-lines">{{scope.opt.description}}</q-item-label> -->
+                        </q-item-section>
+                    </q-item>
+                </template>
+            
+                <template #selected-item="{opt, index, removeAtIndex}">
+                    <q-chip
+                        dense @remove="removeAtIndex(index)"
+                        removable
+                    >      
+                        <a @click.stop="$emit('click', $event)" class="onta" :href="ontoHref(opt)" target="_blank">{{ontologyLabel(opt)}}</a>
+                    </q-chip>
+                </template>
+            </q-select>
+            <input type="hidden" :name="fieldsCfg.children_of.name" :value="fieldsCfg.children_of.modelValue">
+            <q-select
+                dense
+                :disable="ontVal.length==0" multiple use-input use-chips :label="fieldsCfg.children_of.label" class="onto-select"
+                :model-value="choVal" @update:model-value="updateChildrenOf" @filter="searchChildren" :options="choOpts"
+            >
+                 <template #option="{itemProps, label, opt}">
+                    <q-item v-bind="itemProps">
+                        <q-item-section>
+                            <div v-html="label"></div>
+                        </q-item-section>
+                        <q-item-section side top class="q-gutter-y-xs">
+                            <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>
+                            <q-badge color="accent" v-if="opt.ontology">{{opt.ontology}}</q-badge>
+                            <q-badge color="secondary" v-if="opt.obo_id">{{opt.obo_id}}</q-badge>
+                        </q-item-section>
+                    </q-item>
+                </template>
+            
+            </q-select>
+            <q-btn class="q-py-none q-pl-xs" color="primary">
+                <!-- <q-toggle v-bind="fields.take_all" class="fs-08 q-pr-md" color="sx-green"></q-toggle> -->
+                <q-toggle v-bind="fieldsCfg.many" color="sx-green"></q-toggle>
+            </q-btn>
 
-            <template #selected-item="{opt, index, removeAtIndex}">
-                <q-chip
-                    dense @remove="removeAtIndex(index)"
-                    removable
-                >      
-                    <a @click.stop="$emit('click', $event)" class="onta" :href="ontoHref(opt)" target="_blank">{{ontologyLabel(opt)}}</a>
-                </q-chip>
-            </template>
-        </q-select>
-        <input type="hidden" :name="fieldsCfg.children_of.name" :value="fieldsCfg.children_of.modelValue">
-        <q-select
-            :disable="ontVal.length==0" multiple use-input use-chips :label="fieldsCfg.children_of.label" class="onto-select"
-            :model-value="choVal" @update:model-value="updateChildrenOf" @filter="searchChildren" :options="choOpts"
-        >
-             <template #option="{itemProps, label, opt}">
-                <q-item v-bind="itemProps">
-                    <q-item-section>
-                        <div v-html="label"></div>
-                    </q-item-section>
-                    <q-item-section side top class="q-gutter-y-xs">
-                        <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>
-                        <q-badge color="accent" v-if="opt.ontology">{{opt.ontology}}</q-badge>
-                        <q-badge color="secondary" v-if="opt.obo_id">{{opt.obo_id}}</q-badge>
-                    </q-item-section>
-                </q-item>
-            </template>
-
-        </q-select>
+        </div>
 
         <slot :prefix="prefix" :to-delete="toDelete"></slot>
 
-        <q-btn flat round icon="fa fa-times" :color="toDelete ? 'negative' : null" @click="$emit('remove');">
+        <q-btn icon="fa fa-times" dense :color="toDelete ? 'negative' : 'sx-red'" @click="$emit('remove');">
             <q-tooltip>Remove</q-tooltip>
         </q-btn>
     </div>

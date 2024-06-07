@@ -197,10 +197,12 @@ class ProjectOntoForm(forms.ModelForm):
 
     def clean_name(self):
         val = self.cleaned_data["name"]
-        if re.match(r"^\d.*", val):
-            self.add_error("name", "Name must not start with number")
-        elif not re.match("^[a-z0-9_]+$", val):
-            self.add_error("name", "Please use only characters a-z, 0-9 and _")
+
+        if val is not None:
+            if re.match(r"^\d.*", val):
+                self.add_error("name", "Name must not start with number")
+            elif not re.match("^[a-z0-9_]+$", val):
+                self.add_error("name", "Please use only characters a-z, 0-9 and _")
         return val
 
 

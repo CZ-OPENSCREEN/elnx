@@ -1,48 +1,61 @@
 <template>
     <screenx-template>
         <template #page>
-            <div>
-                <div class="bg-white q-px-md">
-                    <div class="text-h3">
-                        Edit project ontology definition for group {{group.name}}
-                    </div>
-                    <div>
-                        <form @submit.prevent="submit" ref="formRef">
-                            
-                            <form-set :form="form" :data="data" :errors="errors">
-                                <template #forms="{formCfg}">
-                                    <vue-draggable
-                                        handle=".num"
-                                        v-model="data"
-                                        item-key="_djangoformid"
-                                        ghost-class="bg-grey-4"
-                                        @update="sorted"
-                                    >
-                                        <template #item="{index}">
-                                            <div>
-                                                <onto-def-form
-                                                    :to-delete="getDel(index)" :index="index" @remove="remove(index)"
-                                                    v-bind="formCfg(index)"
-                                                >
-                                                    <template #default="{prefix, toDelete}">
-                                                        <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete">
-                                                    </template>
-                                                </onto-def-form>
-                                            </div>
-                                        </template>
-                                    </vue-draggable>
-                                </template>
-                            </form-set>
-                            <q-btn flat icon="fa fa-plus" @click="add"></q-btn>
-                            <!-- <q-btn @click="log" label="LOG"></q-btn> -->
-                            <q-btn type="submit" label="submit" color="accent"></q-btn>
-                        </form>
-                    </div>
+            <div class="sx-container q-pt-lg q-pa-md">
+                <div class="sx-title fs-15 q-pb-xs grid-gap-05">
+                    <i class="far fa-sitemap text-sx-dark-green"></i>
+                    Ontology settings for {{group.name}}
                 </div>
+                <form @submit.prevent="submit" ref="formRef" class="sx-form">
+                    <q-card>
+                        
+                        <form-set :form="form" :data="data" :errors="errors">
+                            <template #forms="{formCfg}">
+                                <vue-draggable
+                                    handle=".num"
+                                    v-model="data"
+                                    item-key="_djangoformid"
+                                    ghost-class="bg-grey-4"
+                                    class="d-grid"
+                                    @update="sorted"
+                                >
+                                    <template #item="{index}">
+                                        <div class="onto-row q-pa-md">
+                                            <onto-def-form
+                                                :to-delete="getDel(index)" :index="index" @remove="remove(index)"
+                                                v-bind="formCfg(index)"
+                                            >
+                                                <template #default="{prefix, toDelete}">
+                                                    <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete">
+                                                </template>
+                                            </onto-def-form>
+                                        </div>
+                                    </template>
+                                </vue-draggable>
+                            </template>
+                        </form-set>
+
+                        <div class="bg-grey-3 q-pa-sm flex justify-between grid-gap-05">
+                            <q-btn icon="fa fa-plus" color="grey-7" @click="add" label="Add field"></q-btn>
+                            <q-btn type="submit" label="Update" color="sx-dark-green" icon="fas fa-check-circle"></q-btn>
+                        </div>
+                    </q-card>
+
+                </form>
             </div>
         </template>
     </screenx-template>
 </template>
+
+<style scoped>
+    .onto-row:hover{
+        background-color: #f5f5f5;
+    }
+    .onto-row + .onto-row{
+        border-top: dashed #d2d2d2 1px;
+        padding-top: 0.5rem;
+    }
+</style>
 
 <script>
     import {ref, toRefs, computed} from "vue";

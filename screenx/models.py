@@ -1042,6 +1042,10 @@ class ProjectParameterTypes(ParameterTypeBase):
 
     num = models.IntegerField(blank=True, default=1)
 
+    def save(self, *args, **kwargs):
+        self.name = self.label
+        super().save(*args, **kwargs)
+
 
 class ProjectParameter(OntologyParameterBase):
 

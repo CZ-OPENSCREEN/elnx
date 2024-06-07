@@ -118,9 +118,12 @@ class ProjectBrowse(Browse):
             "usergroup_id", "usergroup__name"
         ):
             ret["actionsLinks"].append((
-                f"Edit {name} ontology description",
+                f"{name} ontology settings",
                 reverse("projects:onto-definition", args=(ugid,)),
+                "far fa-sitemap"
             ))
+
+        print(ret["actionsLinks"])
 
         #     group_head.append({"pk": ugid, "name": name})
         # ret["group_head"] = group_head
