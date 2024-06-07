@@ -14,7 +14,7 @@ class ParameterTypeBase(models.Model):
         RECOMMENDED = 'RD', 'Recommended'
         FREE = 'FR', 'Free'
 
-    name = models.SlugField(max_length=255, null=True, blank=False)
+    name = models.SlugField(max_length=255, null=True, blank=True)
 
     label = models.CharField(max_length=255, blank=False)
 
