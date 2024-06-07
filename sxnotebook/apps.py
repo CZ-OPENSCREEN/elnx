@@ -12,6 +12,10 @@ class SxnotebookConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'sxnotebook'
 
+    def ready(self):
+        from . import imports
+        settings.SCREENX_IMPORT.extend([imports.NotebookImport])
+
     def link_static_hook(self):
         mpu = getattr(settings, "MINIPAINT_URL", None)
         mppath = os.path.join(settings.BASE_DIR, "static", "miniPaint")

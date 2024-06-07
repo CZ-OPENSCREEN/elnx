@@ -1,0 +1,150 @@
+import json
+import os
+import zipfile
+import re
+
+from screenx.api import serializers as s_serializers
+from screenx import export
+from .api import serializers as n_serializers
+from django.utils.text import slugify
+
+INDENT = 2
+
+def isdir(z, name):
+    return any(x.startswith("%s/" % name.rstrip("/")) for x in z.namelist())
+
+def checkdir(z, path):
+    if isdir(z, path):
+        m = re.match(r'(.*)(\d+)$', path)
+        if m:
+            n = int(m.group(2)) + 1
+            return checkdir(z, f"{m.group(1)}{n}")
+        else:
+            return checkdir(z, f"{path}1")
+    else:
+        return path
+
+def isfile(z, path):
+    return path in z.namelist()
+
+def checkpath(z, path):
+    if isfile(z, path):
+        m = re.match(r'(.*)(\d+)(\.[A-z0-9]{1-4})?$', path)
+        if m:
+            n = int(m.group(2)) + 1
+            return checkpath(z, f"{m.group(1)}{n}{m.group(3)}")
+        else:
+            return checkpath(z, f"{path}1{m.group(3)}")
+    elif isdir(z, path):
+        m = re.match(r'(.*)(\d+)$', path)
+        if m:
+            n = int(m.group(2)) + 1
+            return checkpath(z, f"{m.group(1)}{n}")
+        else:
+            return checkpath(z, f"{path}1")
+    else:
+        return path
+
+class NotebookExport(export.ExportFormat):
+
+    def __init__(self):
+        super().__init__(None)
+    def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
+        pass
+
+    name = "zip"
+    label = "Archive notebooks"
+    extension = ".zip"
+    streaming = False
+    join = "\n"
+    content_type = "application/zip"
+
+    def write_record(self, zf, record, root_path):
+        latest = record.recordversion_set.get(latest=True)
+        latest_dict = n_serializers.RecordVersionSerializer(
+            latest,
+            allowed=["label", "text", "plaintext", "created", "files", "tags"],
+        ).data
+        latest_dict["user"] = {"username": latest.user.username}
+        path = checkdir(zf, os.path.join(root_path, f"{slugify(latest_dict['label'])}"))
+        filepath2path = {}
+        files_list = []
+        for file in latest.files.all():
+            file_json = n_serializers.RecordFileSerializer(file, allowed=["id", "created", "name", "type", "md5hash"]).data
+            files_list.append(file_json)
+            basefilepath = file.file.file.name
+            filename_split = file.name.split(".")
+            if len(filename_split) > 1:
+                fnbase = '.'.join(filename_split[:-1])
+                suffix = filename_split[-1]
+            else:
+                fnbase = filename_split[0]
+                suffix = ""
+            timestamp = str(int(file.created.timestamp()))
+            with open(basefilepath, "rb") as f:
+                zf.writestr(f"{path}/files/{fnbase}_{timestamp}.{suffix}", f.read())
+            file_json["name"] = f"{fnbase}_{timestamp}.{suffix}"
+            if file.type.startswith("image"):
+                filepath2path[file.url] = f"./files/{fnbase}_{timestamp}.{suffix}"
+                if file.json_data:
+                    filepath2path[file.json_data] = f"./files/{fnbase}_{timestamp}.json"
+                    with open(f"{basefilepath}_json", "rb") as f:
+                        zf.writestr(f"{path}/files/{fnbase}_{timestamp}.json", f.read())
+                if file.url_thumbnail_large:
+                    p = f"{basefilepath}_tn_large"
+                    if os.path.exists(p):
+                        filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}_tn_large.png"
+                        with open(f"{basefilepath}_tn_large", "rb") as f:
+                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_large.png", f.read())
+                    else:
+                        filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}.{suffix}"
+                if file.url_thumbnail_small:
+                    p = f"{basefilepath}_tn_small"
+                    if os.path.exists(p):
+                        filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}_tn_small.png"
+                        with open(f"{basefilepath}_tn_small", "rb") as f:
+                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_small.png", f.read())
+                    else:
+                        filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}.{suffix}"
+        latest_dict["files"] = files_list
+        for old, new in filepath2path.items():
+            latest_dict["text"] = latest_dict["text"].replace(old, new)
+        zf.writestr(f"{path}/record.json", json.dumps(latest_dict, indent=INDENT))
+        zf.writestr(f"{path}/record.html", latest_dict["text"])
+
+    def write_collection(self, zf, collection, root_path, root=False):
+        c_data = n_serializers.CollectionSerializer(
+            collection,
+            #exclude=["id", "pk", "_label", "url", ],
+            allowed=["name", "slug", "created", "custom_sort", "tags"]
+        ).data
+        if root:
+            path = root_path
+        else:
+            path = checkdir(zf, os.path.join(root_path, f"{slugify(collection.name)}"))
+
+        zf.writestr(f"{path}/collection.json", json.dumps(c_data, indent=INDENT))
+        for record in collection.record_set.filter(concept=False):
+            self.write_record(zf, record, path)
+        for col in collection.children.all():
+            self.write_collection(zf, col, path)
+
+    def write2zip(self, zf, project):
+        s = s_serializers.ProjectSerializer(project,
+            exclude=["id", "pk", "_label", "api_url", "project_parent_id", "funding", "financing", "public"],
+            include=["access", "type", "status", "created_by", "financing_model", "roles", "tags"]
+        )
+        p_data = s.data
+        p_data["type"] = {key: value for key, value in p_data["type"].items() if key in ("name",)}
+        p_data["status"] = {key: value for key, value in p_data["status"].items() if key in ("name",)}
+        p_data["created_by"] = {key: value for key, value in p_data["created_by"].items() if key in ("username",)}
+        p_data["financing_model"] = {key: value for key, value in p_data["financing_model"].items() if key in ("name",)}
+        p_data["roles"] = [{"role": role["role"], "user": {"username": role["user"]["username"]}} for role in p_data["roles"]]
+        p_data["parameters"] = [{"label": p.label, "ontology": p.ontology, "parameter_name": p.name, "iri": p.iri} for p in project.parameters.all()]
+        s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
+        root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
+        # zf.mkdir(root_path) for Python 3.11
+        zf.writestr(f"{root_path}/project.json", json.dumps(p_data, indent=INDENT))
+        root_collection = project.collection_set.filter(parent__isnull=True)
+        if root_collection:
+            self.write_collection(zf, root_collection.first(), root_path, root=True)
