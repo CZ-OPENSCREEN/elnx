@@ -76,6 +76,8 @@ class ScreenxModel(models.Model):
 
     autocomplete_fields = None
 
+    tags = TaggableManager(help_text="", blank=True)
+
     @classmethod
     def fields(cls, include=[], exclude=[]):
         labels = {}
@@ -876,8 +878,6 @@ class Project(Timestamps, ModelTracker):
         "funds", "external_ids",
         "attachments", "roles",
     ]
-
-    tags = TaggableManager(help_text="", blank=True)
 
     name = models.CharField(
         verbose_name="Name",
