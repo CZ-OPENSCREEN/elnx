@@ -13,8 +13,9 @@ from django.http import (
     HttpResponseNotFound, HttpResponseForbidden
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
-from django.utils import timezone
+from django.utils import timezone, decorators
 from django.db.models import Model, Q, Max
+from django.db.transaction import non_atomic_requests
 
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
@@ -129,6 +130,7 @@ def project_summary(project_id):
     }
 
 
+@decorators.method_decorator(non_atomic_requests, name="get_file")
 class NotebookView(ScreenxView):
 
     title = "Notebook"
@@ -612,8 +614,8 @@ class NotebookView(ScreenxView):
             "result": ret,
         })
 
-    @classmethod
-    def get_file(self, req, fid, type=None):
+    @staticmethod
+    def get_file(req, fid, type=None):
         try:
             obj = models.RecordFile.objects.get(id=fid)
             content_type = obj.type

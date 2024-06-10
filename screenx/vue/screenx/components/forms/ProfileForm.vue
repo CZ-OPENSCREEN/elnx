@@ -117,7 +117,7 @@
                     this.errors = this.getErrors();
                     const rfd = res.form.data;
                     if(
-                        !initData.twofa_enabled || initData.twofa_method != 'auth'
+                        (!initData.twofa_enabled || initData.twofa_method != 'auth')
                         && (rfd.twofa_enabled && rfd.twofa_method == 'auth') 
                     ){
                         // this.showQR = true;
