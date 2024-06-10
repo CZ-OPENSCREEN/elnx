@@ -2,46 +2,89 @@
     <screenx-template>
         <template #page>
             <div class="sx-container q-pt-lg q-pa-md">
-                <div class="sx-title fs-15 q-pb-xs grid-gap-05">
-                    <i class="far fa-sitemap text-sx-dark-green"></i>
-                    Ontology settings for {{group.name}}
+                <div class="flex justify-between q-pb-xs grid-gap-05">
+                    <div class="sx-title grid-gap-05">
+                        <i class="far fa-sitemap text-sx-dark-green"></i>
+                        Ontology settings for {{group.name}}
+                    </div>
+                    <q-btn href="https://www.ebi.ac.uk/ols4" target="_blank" type="a" icon="far fa-external-link" size="sm" dense class="fs-08 q-px-sm" color="primary" label="Ontology Lookup Service">
+                        <q-tooltip>Our system is using the EBI's Ontology Lookup Service (OLS)</q-tooltip>
+                    </q-btn>
                 </div>
-                <form @submit.prevent="submit" ref="formRef" class="sx-form">
-                    <q-card>
-                        
-                        <form-set :form="form" :data="data" :errors="errors">
-                            <template #forms="{formCfg}">
-                                <vue-draggable
-                                    handle=".num"
-                                    v-model="data"
-                                    item-key="_djangoformid"
-                                    ghost-class="bg-grey-4"
-                                    class="d-grid"
-                                    @update="sorted"
-                                >
-                                    <template #item="{index}">
-                                        <div class="onto-row q-pa-md">
-                                            <onto-def-form
-                                                :to-delete="getDel(index)" :index="index" @remove="remove(index)"
-                                                v-bind="formCfg(index)"
-                                            >
-                                                <template #default="{prefix, toDelete}">
-                                                    <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete">
-                                                </template>
-                                            </onto-def-form>
-                                        </div>
+                <q-card>
+                    <div class="bg-sx-light-gray q-pa-xs">
+                        <q-tabs
+                            id="ontology-tabs"
+                            spread
+                            class="sx-tabs"
+                            active-bg-color='primary' 
+                            indicator-color="transparent" 
+                            content-class="bg-sx-light-gray d-grid grid-md-col-2"
+                            v-model="tab"
+                        >
+                            <q-tab content-class="row flex items-center q-pa-xs full-width fs-08 grid-gap-05" 
+                                name="project_desc">
+                                <div class="flex items-center grid-gap-05 fs-09 fw-500">
+                                    <q-icon name="far fa-clipboard-list" class="fs-11"></q-icon>
+                                    <span class="fs-09">Project description</span>
+                                </div>
+                            </q-tab>
+
+                            <q-tab content-class="row flex items-center full-width fs-08 grid-gap-05" 
+                                name="ontologies">
+                                <div class="flex items-center grid-gap-05 fw-500">
+                                    <q-icon name="far fa-sitemap" class="fs-11"></q-icon>
+                                    <span class="fs-09">Ontologies settings</span>
+                                </div>
+                            </q-tab>
+                        </q-tabs>
+                    </div>
+                    <q-tab-panels v-model="tab" animated>
+                        <q-tab-panel name="project_desc" class="q-pa-none">
+                            
+                            <div class="sx-hint flex no-wrap items-center q-ma-xs q-pr-xs q-py-sm q-pl-sm fw-500 fs-08 grid-gap-05 shadow-0">
+                                <i class="far fa-info-circle fs-1"></i>
+                                The selected fields/terms will be used for the project description and can be filled when creating/editing a project.
+                            </div>
+
+                            <form @submit.prevent="submit" ref="formRef" class="sx-form">
+                                <form-set :form="form" :data="data" :errors="errors">
+                                    <template #forms="{formCfg}">
+                                        <vue-draggable
+                                            handle=".num"
+                                            v-model="data"
+                                            item-key="_djangoformid"
+                                            ghost-class="bg-grey-4"
+                                            class="d-grid"
+                                            @update="sorted"
+                                        >
+                                            <template #item="{index}">
+                                                <div class="onto-row br-2">
+                                                    <onto-def-form
+                                                        :to-delete="getDel(index)" :index="index" @remove="remove(index)"
+                                                        v-bind="formCfg(index)"
+                                                    >
+                                                        <template #default="{prefix, toDelete}">
+                                                            <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete">
+                                                        </template>
+                                                    </onto-def-form>
+                                                </div>
+                                            </template>
+                                        </vue-draggable>
                                     </template>
-                                </vue-draggable>
-                            </template>
-                        </form-set>
+                                </form-set>
 
-                        <div class="bg-grey-3 q-pa-sm flex justify-between grid-gap-05">
-                            <q-btn icon="fa fa-plus" color="grey-7" @click="add" label="Add field"></q-btn>
-                            <q-btn type="submit" label="Update" color="sx-dark-green" icon="fas fa-check-circle"></q-btn>
-                        </div>
-                    </q-card>
-
-                </form>
+                                <div class="bg-grey-3 q-pa-sm q-mt-sm flex justify-between grid-gap-05" style="border-top: solid #d2d2d2 1px">
+                                    <q-btn icon="fa fa-plus" color="sx-blue" @click="add" label="Add field"></q-btn>
+                                    <q-btn type="submit" label="Update" color="sx-dark-green" icon="fas fa-check-circle"></q-btn>
+                                </div>
+                            </form>
+                        </q-tab-panel>
+                        <q-tab-panel name="ontologies">
+                            TBD
+                        </q-tab-panel>
+                    </q-tab-panels>
+                </q-card>
             </div>
         </template>
     </screenx-template>
@@ -72,6 +115,7 @@
         setup(props){
             const {form, group} = toRefs(props);
             const {data, errors, getData, getErrors} = formsetValues(form);
+            const tab = ref('project_desc');
 
             const initData = {...data.value[data.value.length - 1]};
 
@@ -137,7 +181,7 @@
             }
 
             return {
-                data, errors, add, remove, submit, formRef, sorted, getDel
+                data, errors, add, remove, submit, formRef, sorted, getDel, tab
             }
         }
     }

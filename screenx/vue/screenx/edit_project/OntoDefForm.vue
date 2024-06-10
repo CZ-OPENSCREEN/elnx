@@ -1,5 +1,5 @@
 <template>
-    <div class="flex items-center justify-between grid-gap-05 no-wrap">
+    <div class="flex items-center justify-between grid-gap-05 no-wrap q-pa-md" :class="{'bg-sx-light-red': toDelete}">
         <div class="flex grid-gap-05 items-center">
             <!-- <div class="num"># {{index + 1}}</div> -->
             <q-avatar color="primary" size="md" class="fw-600 text-white">{{index+1}}</q-avatar>
@@ -52,18 +52,19 @@
                         </q-item-section>
                     </q-item>
                 </template>
-            
+                <q-tooltip>Select only from specified branches of the ontologies</q-tooltip>
             </q-select>
             <q-btn class="q-py-none q-pl-xs" color="primary">
                 <!-- <q-toggle v-bind="fields.take_all" class="fs-08 q-pr-md" color="sx-green"></q-toggle> -->
                 <q-toggle v-bind="fieldsCfg.many" color="sx-green"></q-toggle>
+                <q-tooltip>Multiple values can be selected</q-tooltip>
             </q-btn>
 
         </div>
 
         <slot :prefix="prefix" :to-delete="toDelete"></slot>
 
-        <q-btn icon="fa fa-times" dense :color="toDelete ? 'negative' : 'sx-red'" @click="$emit('remove');">
+        <q-btn icon="fa fa-times" dense :color="'sx-red'" @click="$emit('remove');">
             <q-tooltip>Remove</q-tooltip>
         </q-btn>
     </div>
