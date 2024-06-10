@@ -84,7 +84,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'screenx.context_processors.common',
-                'screenx.context_processors.active_nav_from_url',
+                # 'screenx.context_processors.active_nav_from_url',
                 # 'screenx.context_processors.navigation',
                 # 'proxidrugs.context_processor.navigation'
             ],

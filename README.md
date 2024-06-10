@@ -14,6 +14,7 @@ The ELNX system will use these system tools
 ### Optional
 - (python) virtualenv (highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
 - Libre office for office documents preview `sudo yum install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core`
+- [FFmpeg](https://ffmpeg.org/) for converting video files to web compatible format
 
 ## App installation
 
@@ -29,10 +30,10 @@ export DJANGO_SETTINGS_MODULE=elnx.settings_local
 
 deploy (){
         CURDIR=`pwd`;
-        PROJ_DIR=`cat $VIRTUAL_ENV/.project`
+        PROJ_DIR=`cat $VIRTUAL_ENV/.project`;
         cd $PROJ_DIR;
         cd elnx/frontend;
-        npm run build && touch ../../cfg/*.ini &&
+        npm run build && touch ../cfg/*.ini &&
         cd $PROJ_DIR && cd elnx/static/vue/js && find -name "*.js" -exec gzip -k {} \; &&
         cd ../css && find -name "*.css" -exec gzip -k {} \;  ;
         cd $CURDIR;
@@ -56,7 +57,7 @@ workon elnx
 ```bash
 cd elnx
 git clone git@github.com:CZ-OPENSCREEN/elnx.git
-echo `pwd` > ~/.virtualenvs/elnx/.project  # set project dir
+echo `pwd` > $VIRTUAL_ENV/.project  # set project dir
 ```
 4. Create local settings with server specific values:
 ```bash
@@ -75,7 +76,7 @@ npm i
 7. Create server configs
 ```bash
 cdproject
-cd cfg
+cd elnx/cfg
 cp elnx_uwsgi.ini.sample elnx_uwsgi.ini  # uwsgi config
 cp elnx_nginx.conf.sample elnx_nginx.conf  # nginx config
 nano elnx_uwsgi.ini

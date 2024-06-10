@@ -173,10 +173,10 @@ class ElnxProjectEdit(ProjectEdit):
 
     def __init__(self, *args, **kwargs):
         rf = self.roles_form.form.base_fields["role"]
-        rf.choices = filter(
-            lambda x: x[0] in {'', 'supervisor', 'researcher', 'reader'},
-            rf.choices
-        )
+        # rf.choices = filter(
+        #     lambda x: x[0] in {'', 'supervisor', 'researcher', 'reader'},
+        #     rf.choices
+        # )
         super().__init__(*args, **kwargs)
 
     def success_url(self, obj):

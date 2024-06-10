@@ -11,7 +11,7 @@ from screenx.people_booking.views import PeopleBookingView
 from sxnotebook import urls as notebook_urls
 
 from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse  # , Test
-from sxnotebook.views import NotebookBrowse
+# from sxnotebook.views import NotebookBrowse
 from sxnotebook import urls
 # DeviceBookingView,
 
@@ -22,14 +22,14 @@ from sxnotebook import urls
 pb_urls = ElnxProjectBrowse.urls()
 
 urlpatterns = [
-    path("", RedirectView.as_view(url="/projects")),
+    path("", RedirectView.as_view(url="/notebooks")),
     ppath(
         "projects/",
         include(
             (pb_urls, "projects")
         )
     ),
-    path("notebooks/", include((NotebookBrowse.urls(), NotebookBrowse.app_namespace))),
+    path("notebooks/", include((ElnxProjectBrowse.urls(), ElnxProjectBrowse.app_namespace))),
     path("notebook/", include((urls.base_urlpatterns, urls.app_name))),
     # ppath(  # TODO make it better
     #     "notebook/",
