@@ -680,9 +680,50 @@ export default function(
         })
         const files = await uploadFiles(dt.files);
         if(files?.files){
+            const images = [];
+            let ask = false;
             for(const f of files.files){
                 if(f.type.split("/")[0] == "image"){
-                    insertImage(f);
+                    images.push(f);
+                    if(!ask){
+                        ask = f.thumbnails.full != f.thumbnails.large;
+                    }
+                    // insertImage(f);
+                }
+            }
+            if(ask){
+                const d = Dialog.create({
+                    title: "Image insert options",
+                    message: "How do you want to insert the images?",
+                    options: {
+                        type: 'radio',
+                        model: true,
+                        items: [
+                            {label: "Thumbnail (recommended)", value: true},
+                            {label: "Full size", value: false},
+                        ]
+                    },
+                    ok: {
+                        class: "insert-dialog-ok",
+                    },
+                    cancel: true,
+                    persistent: true,
+                }).onOk(data=>{
+                    for(const img of images){
+                        insertImage(img, data);
+                    }
+                });
+                setTimeout(function(){
+                    const el = document.getElementsByClassName("insert-dialog-ok");
+                    if(el.length){
+                        el[0].focus();
+                    }
+                }, 100);
+
+            }
+            else if(images.length){
+                for(const img of images){
+                    insertImage(img);
                 }
             }
         }
