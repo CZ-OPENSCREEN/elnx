@@ -65,8 +65,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_filters',
     # 'ontodemo',
-    'screenx_migrate',
+    # 'screenx_migrate',
     'ModelTracker',
+    'reset_migrations',
 ]
 
 MIDDLEWARE = [

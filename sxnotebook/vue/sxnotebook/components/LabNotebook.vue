@@ -730,8 +730,11 @@
 
             // fallback for cases when some images just wont load the first time
             const entriesRef = ref(null);
-            watch(entriesRef, function(){
-                entriesRef.value.addEventListener("error", function(evt){
+            watch(entriesRef, function(val){
+                if(!val){
+                    return;
+                }
+                val.addEventListener("error", function(evt){
                     if(evt.target.nodeName == "IMG"){
                         let retryCount = 0;
                         const match = evt.target.src.match(/^(.*)\?retry=(\d)$/);
