@@ -55,7 +55,7 @@ class ProjectRoleForm(forms.ModelForm):
 #             self.initial["user_groups"] = user.user_groups.all()
 
 
-def get_project_form(usergroup=None):
+def get_project_form(usergroup=None, fields=None):
     param_fields = []
     if usergroup:
         param_fields = ProjectParameterTypes.objects.filter(usergroup=usergroup).order_by("num")
@@ -66,11 +66,7 @@ def get_project_form(usergroup=None):
         (),
         {
             "model": Project,
-            "fields": [
-                "id", "name", "short_name", "description", "project_parent",
-                "type", "status", "financing_model", "funds", "user_groups", "access",
-                # *[f"{prefix}{p.name.replace(' ', '_')}" for p in param_fields]
-            ],
+            "fields": fields or [],
             "field_classes": {
                 "funds": sx_forms.ModelMultipleField,
                 "user_groups": sx_forms.ModelMultipleField,
