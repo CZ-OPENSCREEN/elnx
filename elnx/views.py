@@ -158,26 +158,30 @@ class ElnxProfile(ProfileUpdate):
 # class Test(ScreenxView):
 #     app = "test"
 
+# class ElnxProjectForm(NotebookBrowse.edit_class.form):
 
-class ElnxProjectForm(NotebookBrowse.edit_class.form):
-
-    class Meta(NotebookBrowse.edit_class.form.Meta):
-        fields = (
-            "id", "name", "short_name", "description",
-            "status", "access", "user_groups"
-        )
+#     class Meta(NotebookBrowse.edit_class.form.Meta):
+#         fields = (
+#             "id", "name", "short_name", "description",
+#             "status", "access", "user_groups"
+#         )
 
 
 class ElnxProjectEdit(ProjectEdit):
-    form = ElnxProjectForm
 
-    def __init__(self, *args, **kwargs):
-        rf = self.roles_form.form.base_fields["role"]
-        # rf.choices = filter(
-        #     lambda x: x[0] in {'', 'supervisor', 'researcher', 'reader'},
-        #     rf.choices
-        # )
-        super().__init__(*args, **kwargs)
+    form_fields = (
+        "id", "name", "short_name", "description",
+        "status", "access", "user_groups"
+    )
+    # form = ElnxProjectForm
+
+    # def __init__(self, *args, **kwargs):
+    #     rf = self.roles_form.form.base_fields["role"]
+    #     # rf.choices = filter(
+    #     #     lambda x: x[0] in {'', 'supervisor', 'researcher', 'reader'},
+    #     #     rf.choices
+    #     # )
+    #     super().__init__(*args, **kwargs)
 
     def success_url(self, obj):
         return reverse("notebook:project", args=(obj.pk,))

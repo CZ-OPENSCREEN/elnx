@@ -16,6 +16,7 @@
     "@screenx/absence": "file:../../screenx/absence/vue/absence",
     "@screenx/core": "file:../../screenx/vue/screenx",
     "@screenx/elnx": "file:../vue/elnx",
+    "@screenx/ontology": "file:../../vue/ontology",
     "@screenx/peopleBooking": "file:../../screenx/people_booking/vue/people_booking",
     "@screenx/sxbooking": "file:../../sxbooking/vue/sxbooking",
     "@screenx/sxnotebook": "file:../../sxnotebook/vue/sxnotebook",

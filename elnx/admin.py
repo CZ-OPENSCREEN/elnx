@@ -1,9 +1,9 @@
 from django.contrib import admin
 # from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth import get_user_model, models as auth_models
+from django.contrib.auth import get_user_model  # , models as auth_models
 
-from .models import Device
-from screenx.models import Manufacturer, UserGroup, UserToGroup
+# from .models import Device
+from screenx.models import UserGroup, UserToGroup  # , Manufacturer
 from screenx.admin_utils import ScreenxUserActions
 
 from taggit.models import Tag
@@ -18,18 +18,21 @@ User = get_user_model()
 # admin.site.register(Manufacturer)
 # admin.site.register(User, UserAdmin)
 
+
 @admin.register(UserGroup)
 class UserGroupAdmin(admin.ModelAdmin):
     list_display = ("name", "short_name", "description")
     search_fields = ["name"]
     ordering = ('name',)
 
+
 class UserGroupInline(admin.TabularInline):
     model = UserToGroup
 
     def get_formset(self, request, obj=None, **kwargs):
-        kwargs["fields"] = ["usergroup", "admin"]
+        kwargs["fields"] = ["usergroup", "head"]
         return super().get_formset(request, obj, **kwargs)
+
 
 @admin.register(User)
 class UserAdmin(ScreenxUserActions):
@@ -62,7 +65,10 @@ class UserAdmin(ScreenxUserActions):
 
     fieldsets = (
         (None, {'fields': ('username', 'password', 'ldap')}),
-        (('Personal info'), {'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')}),
+        (
+            ('Personal info'),
+            {'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')}
+        ),
         # (('Organizations'), {'fields': ('organizations',)}),
         (('Permissions'), {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
