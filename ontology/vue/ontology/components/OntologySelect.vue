@@ -314,7 +314,12 @@
 
             function serviceOntologyHref(val){
                 if(service.value == "ols"){
-                    return `https://www.ebi.ac.uk/ols4/ontologies/${val}`
+                    let url = `https://www.ebi.ac.uk/ols4/ontologies/${val}`;
+                    
+                    if(subset.value !== null){
+                        url = `${url}/classes/${encodeURIComponent(subset.value[0])}`
+                    }
+                    return url;
                 }
 
             }
