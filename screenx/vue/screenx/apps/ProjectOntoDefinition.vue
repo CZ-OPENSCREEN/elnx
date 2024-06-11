@@ -7,12 +7,12 @@
                         <i class="far fa-sitemap text-sx-dark-green"></i>
                         Ontology settings for {{group.name}}
                     </div>
-                    <q-btn href="https://www.ebi.ac.uk/ols4" target="_blank" type="a" icon="far fa-external-link" size="sm" dense class="fs-08 q-px-sm" color="primary" label="Ontology Lookup Service">
+                    <q-btn href="https://www.ebi.ac.uk/ols4" target="_blank" type="a" icon="far fa-external-link" size="sm" class="fs-08 q-px-sm" color="sx-blue" label="Ontology Lookup Service">
                         <q-tooltip>Our system is using the EBI's Ontology Lookup Service (OLS)</q-tooltip>
                     </q-btn>
                 </div>
                 <q-card>
-                    <div class="bg-sx-light-gray q-pa-xs">
+                    <div class="bg-sx-light-gray q-pa-sm">
                         <q-tabs
                             id="ontology-tabs"
                             spread
@@ -42,7 +42,7 @@
                     <q-tab-panels v-model="tab" animated>
                         <q-tab-panel name="project_desc" class="q-pa-none">
                             
-                            <div class="sx-hint flex no-wrap items-center q-ma-xs q-pr-xs q-py-sm q-pl-sm fw-500 fs-08 grid-gap-05 shadow-0">
+                            <div class="sx-hint flex no-wrap items-center q-ma-sm q-pr-xs q-py-sm q-pl-sm fw-500 fs-08 grid-gap-05 shadow-0">
                                 <i class="far fa-info-circle fs-1"></i>
                                 The selected fields/terms will be used for the project description and can be filled when creating/editing a project.
                             </div>
@@ -75,13 +75,17 @@
                                 </form-set>
 
                                 <div class="bg-grey-3 q-pa-sm q-mt-sm flex justify-between grid-gap-05" style="border-top: solid #d2d2d2 1px">
-                                    <q-btn icon="fa fa-plus" color="sx-blue" @click="add" label="Add field"></q-btn>
+                                    <q-btn icon="fa fa-plus" color="primary" @click="add" label="Add field"></q-btn>
                                     <q-btn type="submit" label="Update" color="sx-dark-green" icon="fas fa-check-circle"></q-btn>
                                 </div>
                             </form>
                         </q-tab-panel>
-                        <q-tab-panel name="ontologies">
-                            TBD
+                        <q-tab-panel name="ontologies" class="q-pa-sm">
+                            <div class="sx-hint flex no-wrap items-center q-ma-sm q-pr-xs q-py-sm q-pl-sm fw-500 fs-08 grid-gap-05 shadow-0">
+                                <i class="far fa-info-circle fs-1"></i>
+                                For now, you can browse the full list of ontologies at the EBI's Ontology Lookup Service portal. In the upcoming versions of our system, you will be able to browse them here and select a subset of ontologies for your group used within the system by default.
+                            </div>
+                            <q-btn class="q-ma-sm" size="md" target="_blank" icon="far fa-external-link" color="sx-blue" type="a" href="https://www.ebi.ac.uk/ols4/ontologies" label="Show full list of ontologies (EBI OLS)"></q-btn>
                         </q-tab-panel>
                     </q-tab-panels>
                 </q-card>
