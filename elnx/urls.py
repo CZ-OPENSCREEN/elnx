@@ -8,11 +8,12 @@ from screenx import urls_base, views as sx_views
 from screenx.absence.views import AbsenceView
 from screenx.people_booking.views import PeopleBookingView
 # from sxnotebook import views as ntb_views
-from sxnotebook import urls as notebook_urls
+# from sxnotebook import urls as notebook_urls
 
 from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse  # , Test
 # from sxnotebook.views import NotebookBrowse
 from sxnotebook import urls
+from ontology import urls as onto_urls
 # DeviceBookingView,
 
 # def fl(u):
@@ -29,7 +30,7 @@ urlpatterns = [
             (pb_urls, "projects")
         )
     ),
-    path("notebooks/", include((ElnxProjectBrowse.urls(), ElnxProjectBrowse.app_namespace))),
+    path("notebooks/", include((pb_urls, ElnxProjectBrowse.app_namespace))),
     path("notebook/", include((urls.base_urlpatterns, urls.app_name))),
     # ppath(  # TODO make it better
     #     "notebook/",
@@ -46,5 +47,6 @@ urlpatterns = [
     ppath("profile", ElnxProfile.as_view(), name="profile"),
     path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
     path("booking/people/", include(PeopleBookingView.get_urls())),
+    ppath("ontology", include(onto_urls)),
     # path("test", Test.as_view()),
 ]
