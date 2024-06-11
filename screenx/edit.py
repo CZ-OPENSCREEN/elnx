@@ -14,6 +14,11 @@ from .models import Attachment, UserGroup, UserToGroup
 
 class ProjectEdit(EditViewBase):
 
+    form_fields = [
+        "id", "name", "short_name", "description", "project_parent",
+        "type", "status", "financing_model", "funds", "user_groups", "access",
+    ]
+
     @property
     def form(self):
         grp = None
@@ -22,7 +27,7 @@ class ProjectEdit(EditViewBase):
                 grp = ProjectToGroup.objects.get(project=self.object, main=True).usergroup
             except ProjectToGroup.DoesNotExist:
                 pass
-        return get_project_form(grp)
+        return get_project_form(grp, self.form_fields)
 
     model = Project
     # form = ProjectForm
