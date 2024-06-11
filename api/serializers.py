@@ -18,6 +18,7 @@ from django.contrib.contenttypes.models import ContentType
 from collections import defaultdict
 from taggit import models as tg_models
 
+
 class TagsMixin(serializers.Serializer):
     tags = serializers.SerializerMethodField()
 
@@ -25,7 +26,8 @@ class TagsMixin(serializers.Serializer):
         if hasattr(self, "object_tags"):
             return self.object_tags.get(obj.pk) or []
         else:
-            return obj.tags.names()
+            return []
+            # return obj.tags.names()
 
     def _prepare_tags(self):
         obj2tags = defaultdict(list)
@@ -52,14 +54,18 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin):
         foreign=False, include_params=None, **kwargs
     ):
         super().__init__(instance, **kwargs)
-        if "tags" in self.fields:
+        Model = self.Meta.model
+        if (
+            "tags" in self.fields
+            and getattr(Model, "tags", None)
+        ):
             self._prepare_tags()
         self.foreign = foreign
         self.nested = not foreign
         all_fields = set(self.fields.keys())
         model_fks = set()
         model_m2m = set()
-        for field in self.Meta.model._meta.get_fields():
+        for field in Model._meta.get_fields():
             if isinstance(field, ForeignKey):
                 model_fks.add(field.name)
             elif isinstance(field, ManyToManyField):

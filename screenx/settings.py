@@ -67,7 +67,6 @@ INSTALLED_APPS = [
     # 'ontodemo',
     # 'screenx_migrate',
     'ModelTracker',
-    'reset_migrations',
 ]
 
 MIDDLEWARE = [

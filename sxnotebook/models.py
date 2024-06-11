@@ -102,6 +102,8 @@ class RecordFile(ScreenxModel):
     created = models.DateTimeField(auto_now_add=True)
     md5hash = models.CharField(max_length=32)
 
+    tags = None
+
     @cached_property
     def url(self):
         return reverse("notebook:get-file", args=[self.id])
