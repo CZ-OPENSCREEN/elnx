@@ -1,5 +1,4 @@
 <template>
-    <!-- <component :is="BaseTemplate"> -->
     <screenx-template>
         <template #page>
             <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
@@ -94,16 +93,16 @@
                 />
             </q-card> -->
             
-        <q-card class="q-ma-md" v-if="statsOn">
-            <statistic-component
-                v-if="statsOn && filterList.length > 0"
-                :activeIds="queryIds"
-                :statFields="statsFields"
-                :cfg="cfg"
-                :ids="ids"
-                :filters="filterList"
-            />
-        </q-card>
+            <q-card class="q-ma-md" v-if="statsOn">
+                <statistic-component
+                    v-if="statsOn && filterList.length > 0"
+                    :activeIds="queryIds"
+                    :statFields="statsFields"
+                    :cfg="cfg"
+                    :ids="ids"
+                    :filters="filterList"
+                />
+            </q-card>
             <template v-if="objectsPage.length">
                 <q-table
                     v-if="table"
@@ -271,9 +270,48 @@
         <template #left>
             <q-select
                 class="q-pa-sm"
-                multiple :options="prefiltersOptions" v-model="prefiltersModel" use-chips
-                options-selected-class="text-accent" v-if="prefiltersOptions.length" label="Prefilters"
-            ></q-select>
+                multiple
+                :options="prefilterCustomOptions"
+                :modelValue="prefiltersModel"
+                @update:modelValue="prefilterSelect"
+                use-chips
+                options-selected-class="text-accent"
+                :label="prefilterCustomOptions.length==0?'Do you want to create own filter?':'Prefilters and custom filters'"
+                ref="prefRef"
+            >
+                <template v-slot:no-option>
+                    <q-item>
+                        <q-item-section class="text-grey">
+                          First, select at least one filter, then save it as custom filter.
+                        </q-item-section>
+                    </q-item>
+                </template>
+                <template v-slot:option="scope">
+                    <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-sx-black text-white">
+                        <q-item-section>
+                            {{scope.opt.group}}
+                        </q-item-section>
+                    </q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">
+                        <q-item-section>
+                            {{scope.opt.label}}
+                        </q-item-section>
+                    </q-item>
+                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
+                        <q-item-section>
+                          <q-item-label v-html="scope.opt.name" />
+                        </q-item-section>
+                        <q-item-section side>
+                            <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
+                        </q-item-section>
+                    </q-item>
+                </template>
+
+                <template #after v-if="hasFilters">
+                    <custom-filters :cfg="cfg" :filters="filters" v-model:custom-filters="customFilterList"></custom-filters>
+                </template>
+            </q-select>
+
 
             <filter-component
                 ref="filtersComp"
@@ -285,6 +323,9 @@
                 @loaded:filters="filtersLoaded"
                 :filter-select="browseCfg.filterSearch()"
             >
+                <template #afterFilters="props" v-if="AfterFiltersComponent">
+                    <component :is="AfterFiltersComponent" v-bind="props" />
+                </template>
             </filter-component>
         </template>
     </screenx-template>
@@ -329,41 +370,36 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs, provide} from "vue";
+    import {ref, watch, toRefs, provide, computed} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
-    // import browseCfg from "/config/browse";
     import {getInstance as getBrowse} from "../config/browse";
     import BatchEditForm from "./forms/BatchEditForm";
-    import {decodeHash, encodeHash, browse, fp2idlist} from "./browse/composables/browse";
-    import {idFilterSortMap} from "./browse/utils";
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
+    import {encodeHash, browse} from "./browse/composables/browse";
     import FilterComponent from "./browse/Filters"
     import DialogHeader from "./DialogHeader"
-    // import EditObject from "./forms/EditObject";
     import TagEditDialog from "./TagEditDialog";
     import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters";
     import HoverDropdown from "./HoverDropdown";
-    import initData from "../initData";
-    import {getSortmap} from "./browse/composables/browseComponent";
     import {hasKey, urls} from "../utils";
     import StatisticComponent from "./browse/StatisticComponent";
+    import CustomFilters from "./CustomFilters";
+    import main from "./browse/composables/main";
 
     export default {
         components: {
-            // ScreenxTemplate,
             FilterComponent,
             BatchEditForm,
-            // EditObject,
             DialogHeader,
             HoverDropdown,
             TagEditDialog,
-            StatisticComponent
+            StatisticComponent,
+            CustomFilters
         },
         props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
         setup(props){
-            const {cfg, module: mdl} = toRefs(props);
+            const {cfg, module: mdl, actionsLinks} = toRefs(props);
             provide("browseCfg", cfg);
             const table = ref(cfg.value.table.default);
             const {
@@ -387,7 +423,6 @@
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                 fd.set("settings", JSON.stringify(val));
                 fd.set("key", `browse.${cfg.value.appNamespace}`);
-                // axios.post(await urls(`${cfg.value.appNamespace}:save-settings`), fd);
                 axios.post(await urls("settings"), fd);
             }, {deep: true});
 
@@ -411,8 +446,6 @@
                 eh();
             }
 
-            const filterList = ref([]);
-
             watch(page, eh);
             watch(onPage, eh);
 
@@ -425,6 +458,7 @@
             const EditComponent = bcfg.getComponent('edit');
             const TopLeftComponent = bcfg.getComponent('topLeft');
             const TopRightComponent = bcfg.getComponent('topRight');
+            const AfterFiltersComponent = bcfg.getComponent('afterFilters');
 
             const tableCells = {};
             for(const f of cfg.value.table.fields){
@@ -458,418 +492,58 @@
                 update();
             }
 
+            const filtersComp = ref(null);
+
+            const prefRef = ref(null);
+            async function useCustomFilter(customFilter){
+                const res = await axios.get(cfg.value.urls.getFilters, {
+                    params: {
+                        action: "filter",
+                        filters: JSON.stringify(customFilter.filters),
+                    }
+                });
+                for(const f of res.data.filters){
+
+                    filtersComp.value.addFilter(f);
+                }
+                filtersChanged(filtersComp.value.filters);
+            }
+
+            const hasFilters = computed(function(){
+                return filters.value.filter(f=>hasKey(f,'id')).length > 0;
+            });
+
+            function prefilterSelect(array) {
+                const prefSel = [];
+                for (const value of array) {
+                    if (hasKey(value, "value") && hasKey(value.value, "active")) {
+                        prefSel.push(value);
+                    } else {
+                        useCustomFilter(value);
+                    }
+                }
+                prefiltersModel.value = prefSel;
+                prefRef.value.hidePopup();
+            }
+
+            const browseMain = main(
+                cfg, idsPage, queryIds, setIds, getQueryIds,
+                sortBy, sortMap, sortOrder,
+                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg
+            );
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
                 filtersChanged, prefiltersModel, prefiltersOptions,
-                sortBy, filtersComp: ref(null), eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
-                TopLeftComponent, TopRightComponent,
+                sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
+                TopLeftComponent, TopRightComponent, AfterFiltersComponent,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, statsFields,
-                objectsPage: ref([]), labels: ref({}), detailCfg: ref(null), detailDialog: ref(false),
-                batchEditForm: ref(null), editCfg: ref(null), config: ref({}), init: ref(false),
-                filter2sortable: ref({}), filterList, tagEdit: ref(null),
-                DetailComponent, EditComponent, configCopy: ref(null), onPageNV, onPageChoices, onPageFilter
+                useCustomFilter, prefRef,
+                DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
+                filtersComp, prefilterSelect, hasFilters,
+                ...browseMain,
             }
         },
-        methods: {
-            /*formatedDate(date_str){
-                return date.formatDate(date_str, 'DD-MM-YYYY')
-            },*/
-            addItemCfg(){
-                if(this.cfg.addRedirect){
-                    return {
-                        type: "a",
-                        href: this.cfg.urls.add,
-                    }
-                }
-                else{
-                    return {
-                        clickable: true,
-                        onClick: ()=>{
-                            this.edit();
-                        }
-                    }
-                }
-            },
-            async loadIds(){
-                const res = (await axios.get(this.cfg.urls.idlist)).data;
-                if(res.ids){
-                    this.setIds(res.ids);
-                }
-                else{
-                    this.setIds(fp2idlist(res.fp, res.from));
-                }
-            },
-            async getObjectsPage(){
-                this.$q.loading.show();
-
-                // we gotta be sure we still work with the same numbers (since the array is reactive and all)
-                const idsPage = [...this.idsPage];
-                const params = {
-                    params: {
-                        ids: idsPage,
-                        field_labels: 1,
-                    }
-                };
-                const include = this.cfg.include;
-                if(include.length){
-                    params.params.include = include;
-                }
-                const exclude = this.cfg.exclude;
-                if(exclude.length){
-                    params.params.exclude = exclude;
-                }
-                if(idsPage.length){
-                    const req = (await axios.get(this.cfg.urls.getObjects, params)).data;
-                    this.objectsPage = req.results;
-                    if(req.labels){
-                        this.labels = req.labels;
-                    }
-                } else {
-                    this.objectsPage = [];
-                }
-                
-                this.$q.loading.hide();
-                this.init = true;
-            },
-            
-            sort(filter, order=false, refresh=true){
-                if(filter && filter.sortMap){
-                    this.sortBy = filter;
-                    this.sortMap = filter.sortMap;
-                    this.sortOrder = order;
-                }
-                else{
-                    this.sortBy = null;
-                    this.sortMap = null;
-                    this.sortOrder = true;
-                }
-                if(refresh){
-                    this.refreshPage();
-                }
-            },
-            async refreshPage(){
-                this.eh();
-                await this.getQueryIds();
-            },
-            exportIds(){
-                return [...this.queryIds]; 
-            },
-            showDetail(pk, keepCfg=false){
-                this.detailDialog = true;
-                if(!keepCfg){
-                    this.detailCfg = null;
-                }
-                if(this.configCopy === null){
-                    this.configCopy = {...this.config};
-                }
-                this._showDetail(pk);
-            },
-            async _showDetail(pk){
-                this.detailCfg = await initData(this.cfg.urls.detail.replace("0000", pk));
-            },
-            async edit(pk=null, cfg=null){
-                if(cfg){
-                    this.editCfg = cfg;    
-                }
-                else{
-                    const url = pk ? this.cfg.urls.edit.replace("0000", pk) : this.cfg.urls.add;
-                    this.editCfg = await initData(url);
-                }
-            },
-            async editSuccess(){
-                this.$q.notify({
-                    message: (
-                        this.editObject ? `Object ${this.editObject._label} successfully edited`
-                        : "Object successfully added"
-                    ),
-                    type: "positive",
-                });
-                if(this.editCfg.objectId){
-                    this.objectsUpdated();
-                }
-                else{
-                    await this.loadIds();
-                    this.recomputeFilters();
-                    this.filtersChanged(this.filtersComp.filters);
-                    this.refreshPage();
-                }
-                this.editCfg = null;
-            },
-            async openBatchEdit(){
-                this.batchEditForm = (await axios.get(this.cfg.urls.batchEdit)).data.form;
-            },
-            async recomputeFilters(){
-                const filters = [];
-                for(const f of this.filtersComp.filters){
-                    filters.push({
-                        name: f.name,
-                        bool: f.bool,
-                        value: f.value,
-                    });
-                }
-
-                const res = await axios.get(this.cfg.urls.getFilters, {
-                    params: {
-                        action: "filter",
-                        filters: JSON.stringify(filters),
-                    }
-                });
-
-                let sfIdx = null;
-                if(this.filtersComp.sortFilter){
-                    sfIdx = this.filtersComp.filters.indexOf(this.filtersComp.sortFilter);
-                }
-                this.filtersComp.filters = [];
-                for(const filter of res.data.filters){
-                    this.filtersComp.addFilter(filter);
-                }
-                if(sfIdx && sfIdx >= 0){
-                    await this.filtersComp.sortByIndex(
-                        sfIdx,
-                        this.filtersComp.sortOrder,
-                        false
-                    );
-                }
-
-            },
-            async filtersLoaded(filters){
-                const dh = decodeHash();
-                this.filterList = filters;
-                await this.idsPromise;
-                if(dh.filters.length || dh.page){
-                    const res = await axios.get(this.cfg.urls.getFilters, {
-                        params: {
-                            action: "filter",
-                            filters: JSON.stringify(dh.filters),
-                        }
-                    });
-                    const filters = res.data.filters;
-                    await this.$nextTick();
-                    for(let i=0; i<dh.filters.length; i++){
-                        const dhf = dh.filters[i]
-                        const filter = filters[i];
-                        filter.bool = dhf.bool;
-                        if(filter.type == "id"){
-                            const sm = idFilterSortMap(filter);
-                            if(sm){
-                                filter.sortMap = sm;
-                                filter.sortable = true;   
-                            }
-                        }
-                        this.filtersComp.addFilter(filter);
-                    }
-                    if(dh.sortBy.index !== null){
-                        await this.filtersComp.sortByIndex(
-                            dh.sortBy.index,
-                            dh.sortBy.order,
-                            false
-                        );
-                    }
-
-                    if(dh.page){
-                        const page = parseInt(dh.page);
-                        if(page && page > 0){
-                            this.page = page;
-                        }
-                    }
-                    if(dh.onPage){
-                        const onPage = parseInt(dh.onPage);
-                        if(this.cfg.onPageChoices.indexOf(onPage) > -1){
-                            this.onPage = onPage;
-                        }
-                    }
-
-                    this.filtersChanged(this.filtersComp.filters);
-                    // this.refreshPage();
-                }
-                else{
-                    await this.filtersChanged([]);
-                }
-            },
-            async onRequest({pagination}){
-                const {sortBy: sb, descending: desc} = pagination;
-                this.sortOrder = desc;
-                if(!sb){
-                    this.sortMap = null;
-                }
-                else if(sb != this.sortBy){
-                    this.$q.loading.show({
-                        delay: 200,
-                    });
-                    this.sortMap = await getSortmap(this.cfg, sb);
-                    this.$q.loading.hide();
-                }
-                this.sortBy = sb;
-                this.refreshPage();
-            },
-            addFilter(name, value=null){
-                this.filtersComp.addFilter({
-                    ...this.filterMap[name],
-                    value: value,
-                });
-            },
-            objectsUpdated(){
-                this.getObjectsPage();
-                if(this.detailCfg){
-                    this._showDetail(this.detailCfg.object.pk);
-                }
-            }
-        },
-        computed: {
-            filterMap(){
-                const res = {};
-                for(const f of this.filterList){
-                    res[f.name] = f;
-                }
-                return res;
-            },
-            colComponentAttrs(){
-                const res = {};
-                for(const f of this.cfg.table.fields){
-                    if(f.componentAttrs){
-                        res[f.name] = f.componentAttrs
-                    }
-                }
-                return res;
-            },
-            tableCols(){
-                const field2style = {
-                    "name": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-                    "project": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-                    "description": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-                    "label": "max-width: 250px; white-space: pre-wrap; word-break: break-word;",
-                };
-
-                const res = [
-                    this.cfg.table.idCol,
-                ];
-                for(const f of this.cfg.table.fields){
-                    let label = f, name, filter;
-                    let key = f;
-
-                    if(label.constructor === String){
-                        name = label;
-                    }
-                    else if(label.constructor === Array){
-                        name = label.join("/");
-                        label = label.join("/");
-                        key = label[0];
-                    }
-                    else{
-                        name = label.name;
-                        label = label.label;
-                        key = name;
-                    }
-
-                    if(hasKey(this.filterMap, name)){
-                        filter = this.filterMap[key];
-                    }
-                    const col = {
-                        name, field: name, 
-                        label: label ? label : (filter ? filter.label : name),
-                        align: "left", sortable: filter && filter.sortable,
-                        style: field2style[name],
-                    };
-
-                    if (f.tooltip) {
-                        col.tooltip = f.tooltip;
-                    }
-
-                    if(filter && filter.type == "date"){
-                        col.format = function(val){
-                            if(val){
-                                return date.formatDate(val, 'DD-MM-YYYY');
-                            }
-                            return "";
-                        }
-                    }
-                    res.push(col);
-                }
-
-
-                const pos = this.cfg.table.actionsPosition ? 'unshift' : 'push';
-                res[pos]({
-                    label: "",
-                    name: "actions",
-                    field: "action",
-                });
-
-                return res;
-            },
-            actions(){
-                const res = [];
-                if(this.cfg.permissions.change && this.cfg.batchEdit){
-                    res.push({
-                        icon: "fa fa-edit",
-                        label: "Batch edit",
-                        itemCfg: {
-                            onClick: ()=>{
-                                this.openBatchEdit();
-                            },
-                            clickable: true
-                        }
-                    });
-                }
-
-                for(const [label, href, icon] of this.actionsLinks){
-                    res.push({
-                        label, icon,
-                        itemCfg: {
-                            type: "a",
-                            clickable: true,
-                            href
-                        }
-                    })
-                }
-
-                return res
-
-            },
-            editDialogWidth(){
-                if(this.$q.screen.width > 1000){
-                    return {
-                        "min-width": "800px",
-                    }
-                }
-                else{
-                    return {
-                        width: "100%",
-                        "max-width": "inherit",
-                    }
-                }
-            }
-        },
-        watch: {
-            idsPage(nu, old){
-                let change = false;
-                if(nu.length != old.length){
-                    change = true;
-                }
-                else{
-                    for(let i=0; i<nu.length; i++){
-                        if(nu[i] != old[i]){
-                            change = true;
-                            break;
-                        }
-                    }
-                }
-                if(change){
-                    this.getObjectsPage();
-                }
-            }
-        },
-        mounted(){
-            // const dh = decodeHash();
-            this.idsPromise = this.loadIds();
-            window.addEventListener("beforeunload", (evt)=>{
-                if(this.batchEditForm || this.editCfg){
-                    evt.preventDefault();
-                    evt.returnValue = "";
-                }
-            });
-        }
     }
-
-    
 </script>

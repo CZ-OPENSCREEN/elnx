@@ -65,7 +65,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_filters',
     # 'ontodemo',
-    'screenx_migrate',
+    # 'screenx_migrate',
     'ModelTracker',
 ]
 
@@ -201,7 +201,7 @@ WEBPACK_LOADER = {
         'BUNDLE_DIR_NAME': 'vue/',  # must end with slash
         # 'STATS_FILE': os.path.join(VUE_FRONTEND_DIR, 'webpack-stats.json'),
         'STATS_FILE': os.path.join(
-            BASE_DIR, "vue_frontend", "webpack-stats.json"
+            BASE_DIR, "frontend", "webpack-stats.json"
         ),
         'POLL_INTERVAL': 0.5,
         'TIMEOUT': None,
@@ -210,7 +210,7 @@ WEBPACK_LOADER = {
     }
 }
 
-# this dict wil be filled in app configs
+# this dict will be filled in app configs
 SCREENX_IMPORT = []
 
 # order and/or filter imports
@@ -266,3 +266,13 @@ BOOKING_CALENDARS = [
 
 # ABSENCE_USER_GROUP = "img internal"
 VUE_BUILD_DIR = "screenx/static/vue"
+
+KETCHER_URL = (
+    "https://lifescience.opensource.epam.com"
+    "/downloads/ketcher/ketcher-v2.20.0/ketcher-standalone-2.20.0.zip"
+)
+MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2.zip"
+
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, "static"),
+]

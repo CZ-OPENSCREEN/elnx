@@ -16,6 +16,8 @@ class Command(BaseCommand):
             app_static_dir = os.path.join(app.path, "static", app.label)
             link_dest = os.path.join(settings.BASE_DIR, "static", app.label)
             links.append((app_static_dir, link_dest))
+            if hasattr(app, "link_static_hook"):
+                app.link_static_hook()
 
         for src, dest in links:
             if os.path.exists(src) and not os.path.exists(dest):

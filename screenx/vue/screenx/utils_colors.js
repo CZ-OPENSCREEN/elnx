@@ -260,6 +260,24 @@ export class RGBColor{
         return `hsl(${H},${S * 100},${L * 100})`;
     }
 
+    blend(cf){
+        /*
+            @cf: color fron either in String or RGBColor instance
+
+            calculates color blend of cf as fron color and current instance as bacground color
+        */
+        if(cf.constructor === String){
+            cf = new RGBColor(cf);
+        }
+        const res = {};
+        for(const ch of ["r", "g", "b"]){
+            res[ch] = cf[ch] * cf.a + (1 - cf.a) * this.a * this[ch]
+        }
+        res.a = cf.a + (1 - cf.a) * this.a;
+        return new RGBColor(`rgba(${Math.floor(res.r)},${Math.floor(res.g)},${Math.floor(res.b)},${res.a})`);
+    }
+
+
 }
 
 

@@ -14,10 +14,34 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from collections.abc import Mapping
 from rest_framework.fields import get_error_detail, set_value
 
+from django.contrib.contenttypes.models import ContentType
+from collections import defaultdict
+from taggit import models as tg_models
+
+
+class TagsMixin(serializers.Serializer):
+    tags = serializers.SerializerMethodField()
+
+    def get_tags(self, obj):
+        if hasattr(self, "object_tags"):
+            return self.object_tags.get(obj.pk) or []
+        else:
+            return []
+            # return obj.tags.names()
+
+    def _prepare_tags(self):
+        obj2tags = defaultdict(list)
+
+        ct = ContentType.objects.get_for_model(self.Meta.model)
+        for oid, tag in tg_models.TaggedItem.objects.filter(
+            object_id__in=self.instance_ids, content_type=ct
+        ).values_list("object_id", "tag__name"):
+            obj2tags[oid].append(tag)
+        self.object_tags = obj2tags
 # import os
 
 
-class ScreenXSerializer(serializers.ModelSerializer):
+class ScreenXSerializer(serializers.ModelSerializer, TagsMixin):
 
     class Meta:
         exclude = []
@@ -30,12 +54,18 @@ class ScreenXSerializer(serializers.ModelSerializer):
         foreign=False, include_params=None, **kwargs
     ):
         super().__init__(instance, **kwargs)
+        Model = self.Meta.model
+        if (
+            "tags" in self.fields
+            and getattr(Model, "tags", None)
+        ):
+            self._prepare_tags()
         self.foreign = foreign
         self.nested = not foreign
         all_fields = set(self.fields.keys())
         model_fks = set()
         model_m2m = set()
-        for field in self.Meta.model._meta.get_fields():
+        for field in Model._meta.get_fields():
             if isinstance(field, ForeignKey):
                 model_fks.add(field.name)
             elif isinstance(field, ManyToManyField):

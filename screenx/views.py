@@ -362,7 +362,9 @@ class TagsView(View):
             params["taggit_taggeditem_items__object_id__in"] = ids
         res = tg_models.Tag.objects.filter(
             **params
-        ).annotate(count=Count("taggit_taggeditem_items")).values_list("name", "count")
+        ).annotate(count=Count("taggit_taggeditem_items")).values_list("name", "count").order_by(
+            "name"
+        )
         tags = []
         for name, count in res:
             tags.append({
@@ -500,3 +502,7 @@ class InviteView(views_users.ScreenxInviteView):
         ret["component"] = "invite"
         ret["label"] = "invite user"
         return ret
+
+
+class ShreadSheetTest(ScreenxView):
+    app = "spreadsheetTest"

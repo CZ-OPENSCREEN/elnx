@@ -22,11 +22,13 @@ from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 from django.apps import apps
 
-try:
-    from ontology.utils import get_ontology
-except ImportError:
-    def get_ontology(*args, **kwargs):
-        raise Exception("Ontology is not installed")
+from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
+
+# try:
+#     from ontology.utils import get_ontology
+# except ImportError:
+#     def get_ontology(*args, **kwargs):
+#         raise Exception("Ontology is not installed")
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
@@ -74,6 +76,8 @@ class ScreenxModel(models.Model):
 
     autocomplete_fields = None
 
+    tags = TaggableManager(help_text="", blank=True)
+
     @classmethod
     def fields(cls, include=[], exclude=[]):
         labels = {}
@@ -91,7 +95,7 @@ class ScreenxModel(models.Model):
                 }
         return labels
 
-    def as_json(self, follow_fk=True, attachments=True):
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
         res = {}
         labels = {}
         for field in self._meta.fields:
@@ -104,7 +108,7 @@ class ScreenxModel(models.Model):
                 elif follow_fk and fobj:
                     if hasattr(fobj, "as_json"):
                         add = True
-                        res[field.name] = fobj.as_json(False)
+                        res[field.name] = fobj.as_json(False, attachments, include_labels)
                     else:
                         add = True
                         res[field.name] = {"pk": fobj.pk}
@@ -128,7 +132,8 @@ class ScreenxModel(models.Model):
             if add:
                 labels[field.name] = str(field.verbose_name)
         res["_label"] = str(self)
-        res["_labels"] = labels
+        if include_labels:
+            res["_labels"] = labels
         res["pk"] = self.pk
         if attachments:
             res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
@@ -210,7 +215,7 @@ class UserGroup(ScreenxModel):
 class UserToGroup(ScreenxModel):
     user = models.ForeignKey("User", on_delete=models.CASCADE)
     usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
-    admin = models.BooleanField(default=False)
+    head = models.BooleanField(default=False)
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
@@ -298,8 +303,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
         return (self.username, )
     # natural_key.dependencies = ['users.organization']
 
-    def as_json(self, follow_fk=True):
-        res = super().as_json()
+    def as_json(self, follow_fk=True, attachments=False, include_labels=True):
+        res = super().as_json(attachments, include_labels)
         del res["_labels"]["password"]
         del res["password"]
         res["fullname"] = self.fullname
@@ -364,6 +369,7 @@ class ParameterBase(models.Model):
     )
 
     def as_json(self):
+        from ontology.utils import get_ontology
         res = {}
         for n in ["id", "name", "ontology", "iri", "label"]:
             res[n] = getattr(self, n)
@@ -534,8 +540,8 @@ class Event(ScreenxModel):
         events = cls.objects.filter(**filters)
         return events
 
-    def as_json(self):
-        res = super().as_json(follow_fk=True)
+    def as_json(self, follow_fk=True, attachments=False, include_labels=False):
+        res = super().as_json(follow_fk, attachments, include_labels)
         res.update({
             "type": self.type,
             "name": self.name,
@@ -739,6 +745,7 @@ class ProjectRole(Role):
     class Roles(models.TextChoices):
         supervisor = "supervisor", "Supervisor"
         # screener = "screener", "Screener"
+        owner = "owner", "Project owner"
         researcher = "researcher", "Researcher"
         # collaborator = "collaborator", "Collaborator"
         external = "external", "External"
@@ -822,7 +829,7 @@ class ProjectManager(models.Manager):
         if not user.has_perm("screenx.view_all_projects"):
             utgs = user.usertogroup_set.all()
             user_groups = [utg.usergroup for utg in utgs]
-            admin_groups = [utg.usergroup for utg in utgs if utg.admin]
+            admin_groups = [utg.usergroup for utg in utgs if utg.head]
             res = res.filter(
                 models.Q(access="public")
                 | (
@@ -835,6 +842,24 @@ class ProjectManager(models.Manager):
                 )
             ).distinct()
         return res
+
+
+class ProjectToGroup(models.Model):
+    class Meta:
+        db_table = "screenx_project_user_groups"
+        constraints = [
+            models.UniqueConstraint(
+                name="single_main_project_group",
+                fields=("project", "main"),
+                condition=models.Q(main=True),
+                violation_error_message="Project can have only one main group",
+                # deferrable=models.deferrable.DEFERRED
+            )
+        ]
+
+    project = models.ForeignKey("screenx.Project", on_delete=models.CASCADE)
+    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
+    main = models.BooleanField(default=False)
 
 
 class Project(Timestamps, ModelTracker):
@@ -853,8 +878,6 @@ class Project(Timestamps, ModelTracker):
         "funds", "external_ids",
         "attachments", "roles",
     ]
-
-    tags = TaggableManager(help_text="", blank=True)
 
     name = models.CharField(
         verbose_name="Name",
@@ -913,7 +936,7 @@ class Project(Timestamps, ModelTracker):
         default=AccessChoices.internal, max_length=64
     )
 
-    user_groups = models.ManyToManyField(UserGroup)
+    user_groups = models.ManyToManyField(UserGroup, through=ProjectToGroup)
 
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, default=None,
@@ -937,16 +960,16 @@ class Project(Timestamps, ModelTracker):
             "api:Experiment-detail", kwargs={"pk": self.id}
         ) if apps.is_installed('sxassay') and self.id is not None else None
 
-    def as_json(self, follow_fk=True, attachments=True):
-        res = super().as_json(follow_fk)
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
+        res = super().as_json(follow_fk, attachments, include_labels)
         res["experiments"] = []
         res["external_ids"] = []
         res["supervisors"] = []
         res["screeners"] = []
         res["funds"] = []
-        res["attachments"] = [
-            a.as_json() for a in Attachment.get_attachments(self)
-        ] if attachments else []
+        # res["attachments"] = [
+        #     a.as_json() for a in Attachment.get_attachments(self)
+        # ] if attachments else []
         # res["detail_url"] = self.detail_url
 
         if self.id:
@@ -985,3 +1008,41 @@ class ProjectHierarchy(ScreenxModel):
         related_name="hierarchy_parent_set"
     )
     name = models.CharField(max_length=255)
+
+
+class CustomFilter(models.Model):
+
+    class Meta:
+        unique_together = ["user", "objecttype", "name"]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    name = models.CharField(max_length=20)
+
+    objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE)
+
+    filters = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name="Filters"
+    )
+
+    def as_json(self):
+        return {
+            "user": self.user.id,
+            "name": self.name,
+            "objecttype": f"{self.objecttype.app_label}.{self.objecttype.model}",
+            "filters": self.filters
+        }
+
+
+class ProjectParameterTypes(ParameterTypeBase):
+
+    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
+
+    num = models.IntegerField(blank=True, default=1)
+
+
+class ProjectParameter(OntologyParameterBase):
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")

@@ -172,6 +172,12 @@
                 }
             }
 
+            watch(modelValue, function(val){
+                if(val && val.constructor !== (attrs.multiple ? Array : Object)){
+                    mapValue();
+                }
+            });
+
             function visibilityChanged(entry){
                 if(entry.isIntersecting){
                     visible.value = true;

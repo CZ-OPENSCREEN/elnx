@@ -173,8 +173,8 @@
             const fval = this.filter.value;
 
             if(fval && fval.value && fval.value.constructor === Array){
-                // Gte proper value if value is set - from local options or from server
-                const val = new Set([...fval.value]);
+                // Get proper value if value is set - from local options or from server
+                const val = new Set([...fval.value.map(v=>String(v))]);
                 if(this.optionsLocal && this.optionsLocal.length){
                     const res = [];
                     for(const ol of this.optionsLocal){

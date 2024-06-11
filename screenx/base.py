@@ -168,13 +168,14 @@ class EditViewBase(ScreenxView):
             f"{self.object.pk}: {str(self.object)} {'created' if pk_is_none else 'modified'}"
         )
 
-    def get_object(self, pk):
+    def get_object(self, pk, raise_err=True):
         self.object = None
         if pk:
             try:
                 self.object = self.model.objects.get(**{self.pk_field: pk})
             except self.model.DoesNotExist:
-                raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
+                if raise_err:
+                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
     def check_permission(self, pk):
         perm = self.perm_name("change" if pk else "add")
@@ -214,13 +215,16 @@ class EditViewBase(ScreenxView):
         else:
             return self.form_valid(form)
 
+    def get_result_object(self):
+        return self.object.as_json(False, False),
+
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
         if pk:
-            try:
-                obj = self.model.objects.get(**{self.pk_field: pk})
-            except self.model.DoesNotExist:
+            self.get_object(pk, False)
+            obj = self.object
+            if not obj:
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
@@ -233,7 +237,7 @@ class EditViewBase(ScreenxView):
             self.on_success(pk is None)
             return JsonResponse({
                 "url": self.success_url(self.object),
-                "object": self.object.as_json(False, False),
+                "object": self.get_result_object(),
                 "status": True,
             })
         except Exception as e:
@@ -442,6 +446,12 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 "edit": reverse(
                     f"{self.app_namespace}:edit", args=("0000", )
                 ),
+                "saveCustomFilter": reverse(
+                    f"{self.app_namespace}:save-custom-filter"
+                ),
+                "deleteCustomFilter": reverse(
+                    f"{self.app_namespace}:delete-custom-filter"
+                )
             },
             "include": self.browse_include,
             "exclude": self.browse_exclude,
@@ -565,6 +575,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("save_settings", cls.save_settings, name="save-settings"),
             upath("data/<str:name>", cls.get_full_data, name="get-full-data"),
             upath("options/<str:name>", cls.get_full_options_sets, name="get-options-sets"),
+            upath("saveCustomFilter", cls.save_custom_filter, name="save-custom-filter"),
+            upath("deleteCustomFilter", cls.delete_custom_filter, name="delete-custom-filter"),
         ]
 
     def get_cfg(self):
@@ -793,5 +805,16 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "label": opt["_label"],
                     "value": opt["pk"],
                 })
-
+        elif isinstance(field, models.BooleanField):
+            data = {}
+            for d in cls.model.objects.all().values_list(field.name, "id"):
+                if d[0] in data:
+                    data[d[0]]["ids"].append(d[1])
+                else:
+                    data[d[0]] = {
+                        "ids": [d[1]],
+                        "label": str(d[0]),
+                        "value": str(d[0]),
+                    }
+            res.extend(data.values())
         return JsonResponse({"options": res})

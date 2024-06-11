@@ -33,7 +33,6 @@ class Collection(ScreenxModel, MPTTModel):
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
-    tags = TaggableManager(help_text="", blank=True)
     custom_sort = ArrayField(models.IntegerField(), blank=True, null=True, default=None)
 
     @property
@@ -102,6 +101,8 @@ class RecordFile(ScreenxModel):
     type = models.CharField(max_length=128)
     created = models.DateTimeField(auto_now_add=True)
     md5hash = models.CharField(max_length=32)
+
+    tags = None
 
     @cached_property
     def url(self):
@@ -180,7 +181,6 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
-    tags = TaggableManager(help_text="", blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
@@ -210,3 +210,14 @@ class RecordVersion(ScreenxModel):
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
+
+
+class Comment(ScreenxModel):
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    record = models.ForeignKey(Record, on_delete=models.PROTECT)
+    version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    text = models.TextField()
+    parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)

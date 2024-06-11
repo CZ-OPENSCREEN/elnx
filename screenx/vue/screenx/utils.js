@@ -418,7 +418,14 @@ export class DefaultDict{
                 }
                 else{
                     if(typeof defaultInit === 'function'){
-                        return target[name] = new defaultInit().valueOf();
+                        let iv;
+                        if(defaultInit.constructor === Function){
+                            iv = defaultInit();
+                        }
+                        else{
+                            iv = new defaultInit().valueOf();
+                        }
+                        return target[name] = iv;
                     }
                     else{
                         return defaultInit;

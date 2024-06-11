@@ -3,7 +3,6 @@ from collections import defaultdict
 
 from django.urls import reverse
 from rest_framework import serializers
-from taggit import models as tg_models
 from django.contrib.contenttypes.models import ContentType
 from django.apps import apps
 from django_utils.middleware import get_current_user
@@ -98,26 +97,6 @@ class AttachmentMixin(serializers.Serializer):
         return instance
 
 
-class TagsMixin(serializers.Serializer):
-    tags = serializers.SerializerMethodField()
-
-    def get_tags(self, obj):
-        if hasattr(self, "object_tags"):
-            return self.object_tags.get(obj.pk) or []
-        else:
-            return obj.tags.names()
-
-    def _prepare_tags(self):
-        obj2tags = defaultdict(list)
-
-        ct = ContentType.objects.get_for_model(self.Meta.model)
-        for oid, tag in tg_models.TaggedItem.objects.filter(
-            object_id__in=self.instance_ids, content_type=ct
-        ).values_list("object_id", "tag__name"):
-            obj2tags[oid].append(tag)
-        self.object_tags = obj2tags
-
-
 class RoleMixin(serializers.Serializer):
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
@@ -185,7 +164,7 @@ class ProjectStatusSerializer(ScreenXSerializer):
         model = models.ProjectStatus
 
 
-class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleMixin):
+class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     class Meta(ScreenXSerializer.Meta):
         model = models.Project
 
@@ -195,8 +174,6 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if "tags" in self.fields:
-            self._prepare_tags()
         if "experiments" in self.fields:
             self._prepare_experiments()
         if "roles" in self.fields:
@@ -310,7 +287,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
                 print(role.role, role.user)
                 if (
                     role.user_id == user.pk
-                    and PR(role.role) is PR.supervisor
+                    and PR(role.role) in (PR.supervisor, PR.owner)
                 ):
                     return True
 

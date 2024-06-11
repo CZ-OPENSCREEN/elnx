@@ -23,7 +23,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "-d", "--directory=", type=dir_type, dest="directory", default="vue_frontend"
+            "-d", "--directory=", type=dir_type, dest="directory", default="frontend"
         )
         parser.add_argument(
             "--old", dest="old", default=False, action="store_true"

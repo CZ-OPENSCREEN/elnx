@@ -22,8 +22,8 @@ class ScreenxFormConfig extends QuasarFormConfig{
 
     nativeAttrs = ["required", "readonly", "min", "max", "step", "placeholder"]
     
-    fieldCfg(fname){
-        const res = super.fieldCfg(fname);
+    fieldCfg(fname, ...args){
+        const res = super.fieldCfg(fname, ...args);
         const field = this.getField(fname);
         if(field.required){
             res["class"] = ["field-required"];
@@ -46,7 +46,8 @@ class ScreenxFormConfig extends QuasarFormConfig{
             res.placeholder = `Search for ${field.label}`;
             res.subset = field.subset;
             res.ontologyLabel = field.ontologyLabel;
-            res.defaultValues = field.defaultValues;
+            // res.defaultValues = field.defaultValues;
+            res.service = field.service;
         }
 
         else if(field.widget == "ProteinSelect"){

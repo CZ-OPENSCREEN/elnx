@@ -1,11 +1,12 @@
 import io
 import json
-# import os
+import os
 import base64
 import shutil
+import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 
 from django.http import (
@@ -17,26 +18,24 @@ from django.utils import timezone, decorators
 from django.db.models import Model, Q, Max
 from django.db.transaction import non_atomic_requests
 
+from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project  # , ProjectRole
+from screenx.models import Project, User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
-# from screenx.models import UserToGroup
-# from django.urls import reverse
 
-# from screenx import utils
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerializer, RecordFileSerializer,
     collection_summary, has_concept,
 )
-from . import models
+from . import models, export as n_export
 from .utils import (
-    preview_xlsx, preview_csv, COLLECTION_FILEDS,
-    RECORD_VERSION_FIELDS, tex2svg, libre_convert, convert_videos
+    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, RECORD_FIELDS,
+    tex2svg, libre_convert, convert_videos
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
@@ -71,8 +70,8 @@ def sort_project_eln_mod():
 
 
 class NotebookBrowse(ProjectBrowse):
-    # edit_class = NotebookEdit
-    serializer = ProjectSerializer
+    exports = OrderedDict()  # ProjectBrowse.exports.copy()
+    exports["zip"] = n_export.NotebookExport
     view_title = "Project notebooks"
     browse_include = [
         "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"
@@ -121,6 +120,24 @@ class NotebookBrowse(ProjectBrowse):
     #         "fa fa-copy",
     #     )
     # ]
+
+    @classmethod
+    def export(cls, req):
+
+        frm = req.POST.get("format", "csv")
+        if frm != "zip":
+            return super().export(req)
+        ids = cls.export_ids(req.POST)
+        export_cls = cls.exports.get(frm)()
+
+        zip_io = io.BytesIO()
+        with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
+            for project in Project.objects.filter(id__in=ids):
+                export_cls.write2zip(backup_zip, project)
+        response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
+        response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
+        response['Content-Length'] = zip_io.tell()
+        return response
 
 
 def project_summary(project_id):
@@ -372,7 +389,7 @@ class NotebookView(ScreenxView):
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(
-                    obj.record, include=["latest", "has_concept"]
+                    obj.record, include=RECORD_FIELDS
                 ).data
                 ret["edited"] = dbutils.project_last_rec(proj)
 
@@ -435,7 +452,7 @@ class NotebookView(ScreenxView):
             if concept:
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
-                ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
+                ret["object"] = RecordSerializer(rec, include=RECORD_FIELDS).data
                 ret["edited"] = dbutils.project_last_rec(rec.project)
             if rec.collection:
                 ret["collection"] = CollectionSerializer(
@@ -639,7 +656,7 @@ class NotebookView(ScreenxView):
                 # if obj.type == "image/svg+xml":
             else:
                 f = obj.file
-            if obj.type.split("/")[0] == "video":
+            if obj.type.split("/")[0] == "video" and not download:
                 return stream_video(obj.file.path, req, obj.type)
             resp = HttpResponse(f.read())
             resp["Content-Type"] = "application/octet-stream" if download else content_type
@@ -704,8 +721,17 @@ class NotebookView(ScreenxView):
     @classmethod
     def preview_office(cls, req, file):
         fobj = models.RecordFile.objects.get(pk=file)
+        preview_name = f"{fobj.file.path}_preview"
+
+        if os.path.exists(preview_name):
+            with open(preview_name, "rb") as r:
+                preview = r.read()
+        else:
+            preview = libre_convert(fobj.file)
+            with open(preview_name, "wb") as w:
+                w.write(preview)
         return HttpResponse(
-            libre_convert(fobj.file),
+            preview,
             content_type="application/pdf"
         )
 
@@ -837,7 +863,7 @@ class NotebookView(ScreenxView):
 
         return JsonResponse({
             "results": RecordSerializer(
-                records, include=["latest", "has_concept"], many=True
+                records, include=RECORD_FIELDS, many=True
             ).data
         })
 

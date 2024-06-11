@@ -40,6 +40,7 @@ COLLECTION_FILEDS = [
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
 RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags", "user_groups"]
+RECORD_FIELDS = ["latest", "has_concept", "comments"]
 
 
 unsupported_img = {"tiff"}
@@ -576,10 +577,15 @@ def convert_videos(files):
             prefix="screenx-video-convert-output_", suffix=".mp4"
         ) as tfres:
             tf.write(f.read())
+            probe = ffmpeg.probe(tf.name)
+            duration = float(probe["format"]["duration"])
             (
                 ffmpeg
                 .input(tf.name)
-                .output(tfres.name)
+                .output(
+                    tfres.name,
+                    **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
+                )
                 .global_args("-y")
                 .run(quiet=True)
             )
@@ -589,11 +595,11 @@ def convert_videos(files):
                 errors.append(
                     f"File {f.name} after conversion still exceeds file size limit of 25 MB"
                 )
-            else:
-                iores = io.BytesIO(tfres.read())
-                iores.name = f"{name}.mp4"
-                iores.content_type = "video/mp4"
-                res.append(iores)
+            # else:
+            iores = io.BytesIO(tfres.read())
+            iores.name = f"{name}.mp4"
+            iores.content_type = "video/mp4"
+            res.append(iores)
     return res, errors
 
 

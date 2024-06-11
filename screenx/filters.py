@@ -6,10 +6,13 @@ import json
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseBadRequest
 from django.db import models
 from django.urls import reverse
+from django.contrib.contenttypes.models import ContentType
+from .models import CustomFilter
 
+from . import models as sx_models
 
 STRINGS = (models.CharField, models.TextField)
 BOOLS = (models.BooleanField, )
@@ -102,6 +105,17 @@ class FilterMixin(object):
         }
 
     @classmethod
+    def get_custom_filters(cls, req):
+        if req.user.is_anonymous:
+            return []
+        else:
+            filters = sx_models.CustomFilter.objects.filter(
+                objecttype=ContentType.objects.get_for_model(cls.model),
+                user=req.user
+            )
+            return filters
+
+    @classmethod
     def get_filters(cls, req):
         # TODO : unify!
         qdict = req.GET if req.method == "GET" else req.POST
@@ -109,10 +123,12 @@ class FilterMixin(object):
         if action == "list":
             flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
             flist.sort(key=lambda f: f["label"])
+            clist = [f.as_json() for f in cls.get_custom_filters(req)]
             return JsonResponse({
                 "filters": [
                     cls.serialize_filter(f) for f in flist
-                ]
+                ],
+                "custom_filters": clist
             })
         elif action == "filter":
             filters = json.loads(qdict.get("filters", "[]"))
@@ -126,6 +142,8 @@ class FilterMixin(object):
                     if data:
                         f["data"] = data
                     f["value"] = jsf.get("value", {})
+                    if "bool" in jsf:
+                        f["bool"] = jsf["bool"]
                     res.append(f)
                 except Exception as e:
                     print(e)
@@ -135,9 +153,24 @@ class FilterMixin(object):
                 "filters": res
             })
 
+    @staticmethod
+    def base_sort():
+        return []
+
+    SORT_MAP = {}
+
+    @classmethod
+    def get_model_sort(cls, name):
+        if name in cls.SORT_MAP:
+            return cls.SORT_MAP[name]
+        else:
+            return cls.base_sort
+
     @classmethod
     def get_filter(cls, name):
-        if name == "filter":
+        if name == "pk":
+            name = cls.model._meta.pk.name
+        elif name == "filter":
             return {
                 "name": "filter",
                 "label": "Fulltext filter",
@@ -146,11 +179,7 @@ class FilterMixin(object):
                 "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
                 "filterProps": {"noMode": True},
             }
-
-        if name == "pk":
-            name = cls.model._meta.pk.name
-
-        if name == "tags":
+        elif name == "tags":
             return {
                 "name": "tags",
                 "label": "Tags",
@@ -161,14 +190,12 @@ class FilterMixin(object):
                     tags__name__in=value
                 ).values_list("pk", flat=True),
             }
-
-        if name in cls.filters:
+        elif name in cls.filters:
             return cls.filters[name]
+
         field = cls.model._meta.get_field(name)
 
-        def base_sort():
-            return []
-        sort = base_sort
+        sort = cls.base_sort
         ftype, fc, extra = None, None, {}
         if field.unique:
             ftype = "id"
@@ -195,6 +222,7 @@ class FilterMixin(object):
             extra["model"] = f"{model._meta.app_label}.{model._meta.model_name}"
             extra["modelAutocomplete"] = reverse("model-autocomplete")
             fc = cls.filter_fk
+            sort = cls.get_model_sort(name)
         elif isinstance(field, DATES):
             ftype = "date"
             fc = cls.filter_attr_date
@@ -207,7 +235,7 @@ class FilterMixin(object):
             "label": field.verbose_name,
             "type": ftype,
             "sort": sort,
-            "sortable": sort is not base_sort,
+            "sortable": sort is not cls.base_sort,
             "filter": cls.fc_attr_factory(fc, field.name),
             "subtypeAttr": None,  # value attribute that determines filter subtype
         }
@@ -403,3 +431,35 @@ class FilterMixin(object):
             res["data"] = data
 
         return JsonResponse(res)
+
+    @classmethod
+    def save_custom_filter(cls, request):
+        filters = request.POST.get("filters")
+        name = request.POST.get("name")
+        if name and filters and not request.user.is_anonymous:
+            fltr, created = CustomFilter.objects.get_or_create(
+                name=name,
+                user=request.user,
+                objecttype=ContentType.objects.get_for_model(cls.model)
+            )
+            fltr.filters = json.loads(filters)
+            fltr.save()
+            return JsonResponse({"created": created, "filter": fltr.as_json()})
+        else:
+            return HttpResponseBadRequest("Nothing to save")
+
+    @classmethod
+    def delete_custom_filter(cls, request):
+        name = request.POST.get("name")
+        if name and not request.user.is_anonymous:
+            try:
+                CustomFilter.objects.get(
+                    name=name,
+                    user=request.user,
+                    objecttype=ContentType.objects.get_for_model(cls.model)
+                ).delete()
+                return JsonResponse({"deleted": True})
+            except CustomFilter.DoesNotExist:
+                return JsonResponse({"deleted": False})
+        else:
+            return JsonResponse({"deleted": False})

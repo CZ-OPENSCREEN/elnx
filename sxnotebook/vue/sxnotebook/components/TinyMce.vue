@@ -145,6 +145,10 @@
                         });
 
 
+                        editor.on("Change", debounce(function(){
+                            save();
+                        }, 300));
+
                         editor.on("input", debounce(function(){
                             save();
                         }, 300));

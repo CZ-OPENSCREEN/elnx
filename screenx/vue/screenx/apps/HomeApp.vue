@@ -43,18 +43,6 @@
 </style>
 
 <script>
-    /*import {ref} from "vue";*/
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    
     export default {
-        // components: {
-        //     ScreenxTemplate,
-        // },
-        
-        /*data(){
-            return {
-                navs: window.NAVIGATION
-            }
-        },*/
     }
 </script>

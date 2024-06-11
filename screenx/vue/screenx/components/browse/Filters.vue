@@ -20,17 +20,14 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
-            <template #after v-if="sketcher && structureFilter">
-                <q-btn icon="far fa-hexagon" color="primary" @click="sketcherDialog=true">
-                    <q-tooltip>Structure search</q-tooltip>
-                </q-btn>
+            <template #after v-if="$slots.afterFilters">
+                <slot name="afterFilters" :add-filter="addFilter" :filters="filterList"></slot>
             </template>
         </q-select>
-        
-        <slot name="preFilters"></slot>
+
+        <!--slot name="preFilters"></slot-->
 
         <div>
-            <!-- <div v-if="filters.length">Filters:</div> -->
             <draggable
                 v-model="filters"
                 item-key="id"
@@ -55,23 +52,15 @@
                         :filter-types="filterTypes"
                     ></filter-wrapper>
                 </template>
-                <!-- :filterComponents="filterComponents" -->
             </draggable>
         </div>
-        <q-dialog v-model="sketcherDialog" v-if="sketcher">
-            <component :is="sketcher" class="bg-white" @structure-search="addFilter({...structureFilter, value: $event}); sketcherDialog=false;" />
-        </q-dialog>
     </div>
 </template>
 
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref, reactive, toRefs} from "vue";
-    import {getSettings} from "@screenx/core/utils";
-
-    const structureCfg = getSettings().structure;
-    // import structureCfg from "/config/structure";
+    import {ref, toRefs} from "vue";
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
@@ -102,29 +91,19 @@
         setup(props){
             const {cfg} = toRefs(props);
             const filterList = ref([]);
-            const structureFilter = ref(null);
-            const sketcherDialog = ref(false);
-            // const browse = getBrowse(cfg);
 
-            // const filterComponents = {};
-            // for(const f of Object.keys(browse.filters)){
-            //     filterComponents[f] = defineAsyncComponent(()=>browse.filters[f])
-            // }
+            const customFilterList = ref([]);
             const browse = getBrowse(cfg.value);
             const filterTypes = browse.filters;
 
+            const filterOptions = ref([]);
+            const filterVal = ref("");
+            const filters =  ref([]);
+            const fwraps = ref([]);
+
             return {
-                select: ref(null), filterList, structureFilter, sketcherDialog, sketcher: structureCfg?.sketcher,
-                filterTypes,
-                // filterComponents,
-            }
-        },
-        data(){
-            return {
-               filterOptions: [],
-               filterVal: "",
-               filters: [],
-               fwraps: [],
+                select: ref(null), filterList, 
+                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList,
             }
         },
         methods: {
@@ -147,15 +126,16 @@
                 this.select.hidePopup();
             },
             async getFilters(){
-                const res = []
-                for(const f of (await axios.get(this.cfg.urls.getFilters)).data.filters){
-                    if(f.type == "structure"){
-                        this.structureFilter = f;
-                    }
-                    else{
-                        res.push(f);
-                    }
+                // const res = [];
+                const custom = [];
+                const allFilters = (await axios.get(this.cfg.urls.getFilters)).data;
+                const res = allFilters.filters;
+
+                for(const f of allFilters.custom_filters){
+                    f.filters = f.filters;
+                    custom.push(f);
                 }
+
                 res.push(...this.localFilters);
                 res.sort((a, b)=>{
                     const al = a.label, bl = b.label;
@@ -169,7 +149,7 @@
                         return 1;
                     }
                 });
-                return res;
+                return [res, custom];
             },
 
             filterDefault(val){
@@ -228,7 +208,6 @@
                 }
                 this.filters.push(filter);
                 return filter;
-                // this.$emit("filtersChanged", this.filters);
             },
             sortByIndex(filterIndex, order=null, refresh=true){
                 return this.sort(this.filters[filterIndex], order, refresh);
@@ -292,8 +271,8 @@
             this.fwraps = [];
         },
         async mounted(){
-            this.filterList = await this.getFilters();
-            this.$emit("loaded:filters", [...this.filterList, ...(this.structureFilter ? [this.structureFilter] : [])]);
+            [this.filterList, this.customFilterList] = await this.getFilters();
+            this.$emit("loaded:filters", [...this.filterList], [...this.customFilterList]);
         },
     }
 </script>

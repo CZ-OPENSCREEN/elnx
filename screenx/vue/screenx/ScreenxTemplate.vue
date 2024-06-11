@@ -3,11 +3,10 @@
     <q-header v-if="$slots.header">
         <slot name="header"></slot>
     </q-header>
-    <q-header elevated class="bg-dark" v-else-if="!embedded">
+    <q-header elevated :class="{'bg-dark': !instanceLabel, 'dev': instanceLabel.toUpperCase() == 'DEV'}" v-else-if="!embedded">
       <q-toolbar id="menu" class="justify-between">
-
         <div v-if="$q.screen.gt.md" class="flex text-weight-bold">
-            <q-btn flat type="a" href="/" :class="{'bg-sx-dark-black': nav=='home'}">
+            <q-btn flat type="a" href="/" id="home-button" :class="{'active': nav=='home'}">
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo"/>
                 <!-- <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div> -->
             </q-btn>
@@ -115,7 +114,7 @@
         </div>
 
         <div class="flex no-wrap items-center">
-            <span v-if="instanceLabel" class="text-accent instance-label q-pa-none">{{instanceLabel}}</span>
+            <span v-if="instanceLabel" class="text-white instance-label q-pa-none">{{instanceLabel}}</span>
             <q-btn
                 flat icon="far fa-calendar-alt" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
                 :class="{'nav-menu-active': navBooking.active}"
@@ -275,6 +274,18 @@
 
     .nav-button .nav-label{
         font-size: 0.8rem !important;
+    }
+    
+    header.dev{
+        background-color: #0d47a1;
+    }
+
+    .dev .nav-buttons .q-btn.active, .dev #home-button.active{
+        background-color: #1976d2 !important;
+    }
+
+    #home-button.active{
+        background-color: var(--q-dark);
     }
     
     .nav-menu-active{
