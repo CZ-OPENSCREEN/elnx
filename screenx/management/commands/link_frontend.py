@@ -86,13 +86,15 @@ class Command(BaseCommand):
     def link_local(self, d):
         fe_apps = {}
         for name, cfg in apps.app_configs.items():
+
             # django app must contain __vue_frontend var in __init__.py
             # that contain relative path to vue src
             vue_frontend = getattr(cfg.module, "__vue_frontend", None)
+
             pkg_path = None
             # if django app is not a direct part od ScreenX, get corresponding vue
             # part (from git or local direcotry) on the side and copy it to vue dir
-            if vue_frontend and not cfg.path.startswith(str(settings.BASE_DIR)):
+            if vue_frontend and (not cfg.path.startswith(str(settings.BASE_DIR)) or not os.path.exists(os.path.join(cfg.path, vue_frontend))):
                 dist = self.get_distribution(cfg.module.__name__)
                 origin = dist.origin
                 meta = {"version": dist.metadata.get("version")}

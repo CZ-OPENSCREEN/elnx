@@ -45,6 +45,13 @@ def checkpath(z, path):
     else:
         return path
 
+
+def get_dict_name(d, k):
+    if d.get(k):
+        return {"name": d.get(k)["name"]}
+    else:
+        return {"name": "undefined"}
+
 class NotebookExport(export.ExportFormat):
 
     def __init__(self):
@@ -93,17 +100,17 @@ class NotebookExport(export.ExportFormat):
                 if file.url_thumbnail_large:
                     p = f"{basefilepath}_tn_large"
                     if os.path.exists(p):
-                        filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}_tn_large.png"
+                        filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}_tn_large.jpg"
                         with open(f"{basefilepath}_tn_large", "rb") as f:
-                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_large.png", f.read())
+                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_large.jpg", f.read())
                     else:
                         filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}.{suffix}"
                 if file.url_thumbnail_small:
                     p = f"{basefilepath}_tn_small"
                     if os.path.exists(p):
-                        filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}_tn_small.png"
+                        filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}_tn_small.jpg"
                         with open(f"{basefilepath}_tn_small", "rb") as f:
-                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_small.png", f.read())
+                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_small.jpg", f.read())
                     else:
                         filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}.{suffix}"
         latest_dict["files"] = files_list
@@ -135,10 +142,11 @@ class NotebookExport(export.ExportFormat):
             include=["access", "type", "status", "created_by", "financing_model", "roles", "tags"]
         )
         p_data = s.data
-        p_data["type"] = {key: value for key, value in p_data["type"].items() if key in ("name",)}
-        p_data["status"] = {key: value for key, value in p_data["status"].items() if key in ("name",)}
-        p_data["created_by"] = {key: value for key, value in p_data["created_by"].items() if key in ("username",)}
-        p_data["financing_model"] = {key: value for key, value in p_data["financing_model"].items() if key in ("name",)}
+        p_data["type"] = get_dict_name(p_data, "type")
+        p_data["status"] = get_dict_name(p_data, "status")
+        # p_data["access"] = get_dict_name(p_data, "access")
+        p_data["financing_model"] = get_dict_name(p_data, "financing_model")
+        p_data["created_by"] = {key: value for key, value in p_data["created_by"].items() if key in ("username",)} if p_data["created_by"] else {"username": "undefined"}
         p_data["roles"] = [{"role": role["role"], "user": {"username": role["user"]["username"]}} for role in p_data["roles"]]
         p_data["parameters"] = [{"label": p.label, "ontology": p.ontology, "parameter_name": p.name, "iri": p.iri} for p in project.parameters.all()]
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")

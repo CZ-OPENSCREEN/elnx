@@ -8,6 +8,7 @@ from screenx.models import Project, ProjectRole, ProjectType, ProjectStatus, Pro
 from .models import Collection, Record, RecordFile, RecordVersion
 from django.utils.dateparse import parse_datetime
 from django.conf import settings
+from django.utils.timezone import now
 
 
 def assure_in_hierarchy(hierarchy, h):
@@ -23,12 +24,13 @@ def content_file_path(date):
 
 
 def create_record(record_data, project, collection, path):
-    rollback = []
+    filemoves = []
     record_json = record_data["record.json"]
     user = User.objects.get(username=record_json["user"]["username"])
     record = Record(
         project=project, collection=collection,
-        created=record_json["created"], user=user
+        created=record_json["created"], user=user,
+        imported=now()
     )
     record.save()
     version = RecordVersion(
@@ -66,7 +68,8 @@ def create_record(record_data, project, collection, path):
             filename = str(rf.id)
             new_file_path = os.path.join(file_directory, filename)
             os.makedirs(os.path.join(settings.MEDIA_ROOT, file_directory), exist_ok=True)
-            os.replace(original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path))
+            # os.replace(original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path))
+            filemoves.append((original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path)))
             rf.file = new_file_path
             rf.save()
             rf_created = True
@@ -84,12 +87,13 @@ def create_record(record_data, project, collection, path):
                 if os.path.exists(os.path.join(original_file_directory, thumbnailfilename)):
                     image_urls[f"./files/{thumbnailfilename}"] = getattr(rf, url)
                     if rf_created:
-                        os.replace(os.path.join(original_file_directory, thumbnailfilename), os.path.join(settings.MEDIA_ROOT, f"{new_file_path}{tn}"))
+
+                        filemoves.append((os.path.join(original_file_directory, thumbnailfilename), os.path.join(settings.MEDIA_ROOT, f"{new_file_path}{tn}")))
             for suffix in ("json",):
                 thumbnailfilename = ".".join([*splited_name[0:-1], suffix])
                 thumbnailpath = os.path.join(path, "files", thumbnailfilename)
                 if os.path.exists(f"{original_file_path}_{suffix}") and rf_created:
-                    os.replace(f"{original_file_path}_{suffix}", os.path.join(settings.MEDIA_ROOT,f"{new_file_path}{suffix}"))
+                    filemoves.append((f"{original_file_path}_{suffix}", os.path.join(settings.MEDIA_ROOT,f"{new_file_path}{suffix}")))
         version.files.add(rf)
 
     for old_url, new_url in image_urls.items():
@@ -99,10 +103,10 @@ def create_record(record_data, project, collection, path):
     for tag in record_json["tags"]:
         version.tags.add(tag)
 
-    return rollback
+    return filemoves
 
 def create_collection(collection_data, project, parent, path):
-    print(path)
+    filemoves = []
     collection_json = collection_data["collection.json"]
     collection = Collection(name=collection_json["name"], slug=collection_json["slug"], project=project,
                             parent=parent, created=collection_json["created"])
@@ -112,12 +116,12 @@ def create_collection(collection_data, project, parent, path):
     for k, c in collection_data.items():
         if k not in ("project.json", "collection.json", "record.json"):
             if "collection.json" in c:
-                create_collection(c, project, collection, f"{path}/{k}")
+                filemoves.extend(create_collection(c, project, collection, f"{path}/{k}"))
             if "record.json" in c:
-                create_record(c, project, collection, f"{path}/{k}")
+                filemoves.extend(create_record(c, project, collection, f"{path}/{k}"))
         elif k == "record.json":
-            create_record(c, project, collection, f"{path}/{k}")
-
+            filemoves.extend(create_record(c, project, collection, f"{path}/{k}"))
+    return filemoves
 
 class NotebookImport(ScreenxImport):
 
@@ -155,6 +159,7 @@ class NotebookImport(ScreenxImport):
         return True, ds
 
     def run_with_fileimport(self, fileimport, **params):
+        filemoves = []
         for filename, project_path in fileimport.get_files(self.name):
             data = fileimport.get_meta(self.name, filename)
             projects = data["check"]["projects"]
@@ -183,7 +188,10 @@ class NotebookImport(ScreenxImport):
                         label=parameter["label"]
                     ))
                 ProjectParameter.objects.bulk_create(pars)
-                create_collection({k: v for k, v in project_structure.items() if k != "project.json"}, m_project, None, f"{project_path}/{path}")
+                filemoves.extend(create_collection({k: v for k, v in project_structure.items() if k != "project.json"}, m_project, None, f"{project_path}/{path}"))
+
+        for old, new in filemoves:
+            os.replace(old, new)
 
         ds = {
             "messages": ["ALL GOOD"],
