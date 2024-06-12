@@ -61,6 +61,7 @@
             <div class="entry-buttons flex items-center grid-gap-025 no-wrap">
                 <q-btn icon="fa fa-comments" dense flat @click="commentsDialog=true">
                     <q-badge floating>{{rec.comments}}</q-badge>
+                    <q-tooltip>Comments</q-tooltip>
                 </q-btn>
                 <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>

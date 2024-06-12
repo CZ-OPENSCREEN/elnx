@@ -16,7 +16,7 @@
                         <q-tabs
                             id="ontology-tabs"
                             spread
-                            class="sx-tabs"
+                            class="sx-tabs full-width"
                             active-bg-color='primary' 
                             indicator-color="transparent" 
                             content-class="bg-sx-light-gray d-grid grid-md-col-2"

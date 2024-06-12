@@ -1,36 +1,41 @@
 <template>
     <record-comment-input :record="record" @sent="processResponse" />
-    <div class="comments-tree">
+    
+    <div class="comments-tree q-py-xs q-px-sm">
         <q-inner-loading :showing="comments === null"></q-inner-loading>
         <q-tree
             @update:expanded="updateExpanded" :expanded="expanded" icon="none"
             no-connectors node-key="id" v-if="comments && comments.length" :nodes="comments"
+            class="fs-07"
         >
             <template #default-body="prop">
-                <div>{{prop.node.text}}</div>
-                <div>
-                    <q-btn :color="prop.node === reply ? 'accent' : null" dense flat size="sm" icon="fa fa-reply"
-                        @click="reply=prop.node; editComment=null;"
-                    >
-                        <q-tooltip>Reply to this comment</q-tooltip>
-                    </q-btn>
-                    <q-btn
-                        dense flat size="sm" v-if="user.pk == prop.node.user.id"
-                        icon="fa fa-edit" @click="editComment=prop.node; reply=null;"
-                        :color="prop.node === editComment ? 'accent' : null"
-                    >
-                        <q-tooltip>Edit comment</q-tooltip>
-                    </q-btn>
-                    <q-btn
-                        v-if="prop.node.replies > 0" dense flat size="sm" icon="far fa-comments"
-                        @click="getReplies(prop.node)" :label="prop.node.replies"
-                    >
-                        <q-tooltip>See replies</q-tooltip>
-                    </q-btn>
-                    <record-comment-input
-                        v-if="reply===prop.node || editComment===prop.node" :reply="reply" @cancel="reply=null; editComment=null;"
-                        @sent="processResponse" :record="record" :edit="editComment"
-                    />
+                <div class="q-pa-sm q-pb-xs">
+                    <div class="text-dark" style="font-size: 0.9rem !important">{{prop.node.text}}</div>
+                    
+                    <div class="flex grid-gap-025 q-mt-sm text-primary">
+                        <q-btn :color="prop.node === reply ? 'accent' : null" dense flat size="sm" icon="fa fa-reply"
+                            @click="reply=prop.node; editComment=null;"
+                        >
+                            <q-tooltip>Reply to this comment</q-tooltip>
+                        </q-btn>
+                        <q-btn
+                            dense flat size="sm" v-if="user.pk == prop.node.user.id"
+                            icon="fa fa-edit" @click="editComment=prop.node; reply=null;"
+                            :color="prop.node === editComment ? 'accent' : null"
+                        >
+                            <q-tooltip>Edit comment</q-tooltip>
+                        </q-btn>
+                        <q-btn
+                            v-if="prop.node.replies > 0" dense flat size="sm" icon="far fa-comments"
+                            @click="getReplies(prop.node)" :label="prop.node.replies"
+                        >
+                            <q-tooltip>See replies</q-tooltip>
+                        </q-btn>
+                        <record-comment-input
+                            v-if="reply===prop.node || editComment===prop.node" :reply="reply" @cancel="reply=null; editComment=null;"
+                            @sent="processResponse" :record="record" :edit="editComment"
+                        />
+                    </div>
                 </div>
             </template>
         </q-tree>
@@ -50,11 +55,17 @@
 
 <style>
     .comments-tree .q-tree__node-header{
-        padding-left: 0px !important;
+        padding-left: 0.1rem !important;
+        margin-top: 0.5rem;
     }
 
     .comments-tree .q-tree__arrow{
         display: none !important;
+    }
+
+    .comments-tree .q-tree__node-header-content{
+        color: #666;
+        font-style: italic;
     }
 
     .comments-tree .q-tree__node--parent > .q-tree__node-collapsible > .q-tree__node-body{
@@ -66,7 +77,11 @@
     }
 
     .comments-tree .q-tree__node-body{
-        white-space: pre;
+/*        white-space: pre;*/
+        word-break: break-all;
+        padding: 0rem;
+        background-color: #f5f5f5;
+        border-top: dashed #d2d2d2 1px;
     }
 </style>
 
