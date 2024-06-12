@@ -216,6 +216,7 @@ class UserToGroup(ScreenxModel):
     user = models.ForeignKey("User", on_delete=models.CASCADE)
     usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
     head = models.BooleanField(default=False)
+    tags = None
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
@@ -906,17 +907,15 @@ class Project(Timestamps, ModelTracker):
         ProjectStatus, on_delete=models.SET_NULL, blank=True, null=True, verbose_name="Status"
     )
 
-    public = models.BooleanField(default=False, verbose_name="Public")
-
     type = models.ForeignKey(
         ProjectType, on_delete=models.SET_NULL, blank=True, null=True, verbose_name="Type"
     )
 
-    funding = models.TextField(verbose_name="Funding", blank=True)
+    # funding = models.TextField(verbose_name="Funding", blank=True)
 
     funds = models.ManyToManyField(Fund, verbose_name="Funds", blank=True)
 
-    financing = models.TextField(verbose_name="Financing", blank=True)
+    # financing = models.TextField(verbose_name="Financing", blank=True)
 
     financing_model = models.ForeignKey(
         FinancingModel,
