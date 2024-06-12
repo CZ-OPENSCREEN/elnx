@@ -216,6 +216,7 @@ class UserToGroup(ScreenxModel):
     user = models.ForeignKey("User", on_delete=models.CASCADE)
     usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
     head = models.BooleanField(default=False)
+    tags = None
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
