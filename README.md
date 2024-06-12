@@ -90,6 +90,7 @@ python manage.py loaddata screenx/fixtures/PESettings.json
 python manage.py loaddata elnx/fixtures/usergroups.json
 python manage.py loaddata elnx/fixtures/permissiongroups.json
 python manage.py link_static
+python manage.py link_frontend -d elnx/frontend
 ```
 
 # Update
