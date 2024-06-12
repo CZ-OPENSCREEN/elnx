@@ -3,6 +3,7 @@
 from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
+import taggit.managers
 
 
 class Migration(migrations.Migration):
@@ -21,6 +22,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=64)),
                 ('manufacturer', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='screenx.manufacturer')),
+                ('tags', taggit.managers.TaggableManager(blank=True, help_text='A comma-separated list of tags.', through='taggit.TaggedItem', to='taggit.Tag', verbose_name='Tags')),
             ],
             options={
                 'abstract': False,
@@ -46,6 +48,7 @@ class Migration(migrations.Migration):
                 ('parent', models.ForeignKey(default=None, null=True, on_delete=django.db.models.deletion.CASCADE, to='elnx.devicebooking')),
                 ('resource', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='elnx.device', verbose_name='Device')),
                 ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                ('tags', taggit.managers.TaggableManager(blank=True, help_text='A comma-separated list of tags.', through='taggit.TaggedItem', to='taggit.Tag', verbose_name='Tags')),
             ],
             options={
                 'permissions': [('create_booking', 'Can create booking'), ('request_booking', 'Can request booking'), ('administerate_booking', 'Can administrate booking'), ('modify_others_booking', 'Can modify others booking'), ('change_booking_user', 'Can change booking user'), ('approve_booking', 'Can approve any booking')],

@@ -29,10 +29,6 @@ class UserGroupAdmin(admin.ModelAdmin):
 class UserGroupInline(admin.TabularInline):
     model = UserToGroup
 
-    def get_formset(self, request, obj=None, **kwargs):
-        kwargs["fields"] = ["usergroup", "head"]
-        return super().get_formset(request, obj, **kwargs)
-
 
 @admin.register(User)
 class UserAdmin(ScreenxUserActions):
