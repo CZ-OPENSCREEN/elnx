@@ -83,6 +83,8 @@ class Record(ScreenxModel):
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
     deleted = models.DateTimeField(null=True, blank=True)
+    imported = models.DateTimeField(null=True, blank=True)
+    locked = models.DateTimeField(null=True, blank=True)
 
 
 def content_file_path(instance, filename):
