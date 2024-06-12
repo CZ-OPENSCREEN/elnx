@@ -22,9 +22,4 @@ class Migration(migrations.Migration):
             model_name='project',
             name='public',
         ),
-        migrations.AlterField(
-            model_name='projectparametertypes',
-            name='name',
-            field=models.SlugField(max_length=255, null=True),
-        ),
     ]
