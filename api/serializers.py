@@ -56,7 +56,7 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin):
         super().__init__(instance, **kwargs)
         Model = self.Meta.model
         if (
-            "tags" in self.fields
+            self.instance and "tags" in self.fields
             and getattr(Model, "tags", None)
         ):
             self._prepare_tags()
