@@ -877,7 +877,7 @@ a:hover .sx-title{
 }
 
 .d-grid{
-    display: grid;
+    display: grid !important;
 }
 
 .grid-gap-1{
