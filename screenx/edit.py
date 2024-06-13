@@ -22,11 +22,18 @@ class ProjectEdit(EditViewBase):
     @property
     def form(self):
         grp = None
-        if self.object:
+        post_grp = self.request.POST.get("main_group")
+        if post_grp:
+            try:
+                grp = UserGroup.objects.get(pk=post_grp)
+            except UserGroup.DoesNotExist:
+                pass
+        elif self.object:
             try:
                 grp = ProjectToGroup.objects.get(project=self.object, main=True).usergroup
             except ProjectToGroup.DoesNotExist:
                 pass
+
         return get_project_form(grp, self.form_fields)
 
     model = Project

@@ -1041,6 +1041,8 @@ class ProjectParameterTypes(ParameterTypeBase):
 
     num = models.IntegerField(blank=True, default=1)
 
+    deleted = models.DateTimeField(blank=True, null=True, default=None)
+
 
 class ProjectParameter(OntologyParameterBase):
 
