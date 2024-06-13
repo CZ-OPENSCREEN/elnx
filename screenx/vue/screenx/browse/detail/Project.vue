@@ -88,35 +88,6 @@
                         </div>
                     </div>
                 </q-card>
-
-                <div class="sx-object-section q-mt-lg" v-if="parameters.length">
-                    <div class="sx-object-title">
-                        <div class="left">
-                            <i class="far fa-sitemap q-mr-sm"></i>
-                            <div>Parameters</div>
-                        </div>
-                    </div>
-
-                    <q-card class="q-pb-sm">
-                        <div id="main-table" class="sx-table">
-                            <template v-for="param in parameters" :key="param.name">
-                                <div class="sx-row" v-if="param.parameters">
-                                    <div class="sx-label">{{param.label}}</div>
-                                    <div class="sx-value">
-                                        <q-chip dense v-for="pval in param.parameters" :key="pval.id">
-                                            <a :href="serviceHref(param, pval)" class="onto-href" target="_blank" v-if="param.service">
-                                                <q-icon name="far fa-external-link"></q-icon>
-                                                {{pval.label}}
-                                            </a>
-                                            <span v-else>{{pval.label}}</span>
-                                        </q-chip>
-                                            
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </q-card>
-                </div>
                 
                 <div class="sx-object-section q-mt-lg">
                     <div class="sx-object-title">
@@ -133,6 +104,38 @@
                         </div>
                     </q-card>
             
+                </div>
+
+                <div class="sx-object-section q-mt-lg" v-if="parameters.length">
+                    <div class="sx-object-title">
+                        <div class="left">
+                            <i class="far fa-sitemap q-mr-sm"></i>
+                            <div>Ontological description</div>
+                        </div>
+                        <div class="sx-count">{{parameters.length}}</div>
+                    </div>
+
+                    <q-card class="q-pb-sm">
+                        <div id="main-table" class="sx-table">
+                            <template v-for="param in parameters" :key="param.name">
+                                <div class="sx-row">
+                                    <div class="sx-label">{{param.label}}</div>
+                                    <div class="sx-value">
+                                        <template v-if="param.parameters">
+                                            <q-chip dense size="md" v-for="pval in param.parameters" :key="pval.id" class="q-px-sm">
+                                                <a :href="serviceHref(param, pval)" class="onto-href" target="_blank" v-if="param.service">
+                                                    <q-icon name="far fa-external-link q-mr-xs"></q-icon>
+                                                    {{pval.label}}
+                                                </a>
+                                                <span v-else>{{pval.label}}</span>
+                                            </q-chip>
+                                        </template>
+                                        <template v-else>-</template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </q-card>
                 </div>
             </div>
                 
