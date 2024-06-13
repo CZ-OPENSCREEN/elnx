@@ -1,7 +1,7 @@
 <template>
     <div>
         <div class="bg-sx-black text-sx-white fs-07 q-pa-md">
-            <a :href="projectUrl" class="text-sx-white q-my-sm fs-08 fw-500">Project: {{project.name}}</a>
+            <a :href="projectDetailUrl" class="text-sx-white q-my-sm fs-08 fw-500">Project: {{project.name}}</a>
             
             <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
                 <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-06 q-ma-none">
@@ -275,13 +275,14 @@
     import {ref, toRefs} from "vue";
     import {Dialog, Cookies} from "quasar";
     import axios from "axios";
-    import collectionTree from "../composables/collections";
+    import VDraggable from 'vuedraggable'
     import TagEditDialog from "@screenx/core/components/TagEditDialog";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {urls} from "@screenx/core/utils";
     import CollectionCount from "./CollectionCount";
     import RootCollection from "./RootCollection";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import VDraggable from 'vuedraggable'
+    import collectionTree from "../composables/collections";
     import RecSort from "./RecSort";
 
     export default {
@@ -458,6 +459,9 @@
                 emit("sort");
             }
 
+            const projectDetailUrl = ref("");
+            urls("notebooks:detail", [project.value.pk]).then(u=>projectDetailUrl.value = u);
+
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
@@ -465,6 +469,7 @@
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
                 /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort, sortCol, handleSort,
+                projectDetailUrl,
             }
         }
     }

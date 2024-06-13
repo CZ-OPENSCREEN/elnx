@@ -65,7 +65,8 @@
                                                         v-bind="formCfg(index)"
                                                     >
                                                         <template #default="{prefix, toDelete}">
-                                                            <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete">
+                                                            <input type="hidden" :name="`${prefix}-removed`" value="1" v-if="toDelete">
+                                                            <!-- <input type="hidden" :name="`${prefix}-DELETE`" value="1" v-if="toDelete"> -->
                                                         </template>
                                                     </onto-def-form>
                                                 </div>

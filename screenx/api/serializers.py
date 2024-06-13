@@ -164,6 +164,16 @@ class ProjectStatusSerializer(ScreenXSerializer):
         model = models.ProjectStatus
 
 
+class ProjectParameterSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectParameter
+
+
+class ProjectParameterTypeSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectParameterTypes
+
+
 class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     class Meta(ScreenXSerializer.Meta):
         model = models.Project
@@ -203,6 +213,23 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     user_can_edit = serializers.SerializerMethodField()
 
     experiments_summary = serializers.SerializerMethodField()
+
+    parameters = ProjectParameterSerializer(many=True, exclude=["project"], include=[])
+    parameter_types = serializers.SerializerMethodField()
+
+    def get_parameter_types(self, obj):
+        main_grps = models.ProjectToGroup.objects.filter(
+            main=True, project=obj
+        ).values_list("usergroup_id")
+        main_grp = None
+        if len(main_grps):
+            main_grp = main_grps[0]
+        if main_grp:
+            return ProjectParameterTypeSerializer(
+                models.ProjectParameterTypes.objects.filter(usergroup=main_grp),
+                many=True
+            ).data
+        return None
 
     def get_experiments_summary(self, obj):
         if apps.is_installed("sxassay"):
