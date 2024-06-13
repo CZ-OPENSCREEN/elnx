@@ -122,10 +122,11 @@
                                     <div class="sx-label">{{param.label}}</div>
                                     <div class="sx-value">
                                         <template v-if="param.parameters">
-                                            <q-chip dense size="md" v-for="pval in param.parameters" :key="pval.id" class="q-px-sm">
+                                            <q-chip dense size="md" v-for="pval in param.parameters" :key="pval.id" class="q-px-sm fs-08">
                                                 <a :href="serviceHref(param, pval)" class="onto-href" target="_blank" v-if="param.service">
                                                     <q-icon name="far fa-external-link q-mr-xs"></q-icon>
                                                     {{pval.label}}
+                                                    <q-tooltip>Go to ontology</q-tooltip>
                                                 </a>
                                                 <span v-else>{{pval.label}}</span>
                                             </q-chip>
