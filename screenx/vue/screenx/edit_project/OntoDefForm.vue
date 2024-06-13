@@ -2,15 +2,16 @@
     <div class="flex items-center justify-between grid-gap-05 no-wrap q-pa-md" :class="{'bg-sx-light-red': toDelete}">
         <div class="flex grid-gap-05 items-center">
             <!-- <div class="num"># {{index + 1}}</div> -->
-            <q-avatar color="primary" size="md" class="fw-600 text-white">{{index+1}}</q-avatar>
+            <q-avatar color="primary" size="md" class="fw-600 text-white num">{{index+1}}</q-avatar>
             <input type="hidden" :name="fieldsCfg.id.name" :value="fieldsCfg.id.value" v-if="fieldsCfg.id.value">
             <input type="hidden" :name="fieldsCfg.num.name" :value="index + 1">
-            <!-- <q-input dense v-bind="fieldsCfg.name"></q-input> -->
+            
             <q-input dense v-bind="fieldsCfg.label"></q-input>
             <q-select dense v-bind="fieldsCfg.status"></q-select>
-            <input type="hidden" :name="fieldsCfg.ontology.name" :value="fieldsCfg.ontology.modelValue">
-            <!-- <q-select redaonly v-bind="fieldsCfg.service"></q-select> -->
+
             <input type="hidden" :name="fieldsCfg.service.name" :value="fieldsCfg.service.modelValue">
+            
+            <input type="hidden" :name="fieldsCfg.ontology.name" :value="fieldsCfg.ontology.modelValue">
             <q-select
                 dense
                 use-input :label="fieldsCfg.ontology.label" :options="ontOpt" @filter="searchOntology" class="onto-select"
@@ -72,8 +73,8 @@
 
 <style scoped>
     .num{
-        font-size: 2em;
-        margin-right: 1em;
+        /*font-size: 2em;
+        margin-right: 1em;*/
         cursor: n-resize;
     }
 
@@ -178,7 +179,11 @@
                     }
                     return v;
                 });
-                fieldsCfg.value.ontology["onUpdate:modelValue"](JSON.stringify(val.map(v=>v.value)));
+                fieldsCfg.value.ontology["onUpdate:modelValue"](
+                    JSON.stringify(val.map(v=>{
+                        return v.constructor === String ? v : v.value;
+                    }))
+                );
             }
 
             function updateChildrenOf(val){

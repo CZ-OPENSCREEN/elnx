@@ -85,7 +85,8 @@ class NotebookBrowse(ProjectBrowse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags", "created_by", "user_can_edit"
+        "notebook", "tags", "created_by", "user_can_edit", "parameters",
+        "parameter_types"
     ]
     add_redirect = True
     table = True

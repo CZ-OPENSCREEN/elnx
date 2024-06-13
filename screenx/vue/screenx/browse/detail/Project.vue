@@ -88,6 +88,35 @@
                         </div>
                     </div>
                 </q-card>
+
+                <div class="sx-object-section q-mt-lg" v-if="parameters.length">
+                    <div class="sx-object-title">
+                        <div class="left">
+                            <i class="far fa-sitemap q-mr-sm"></i>
+                            <div>Parameters</div>
+                        </div>
+                    </div>
+
+                    <q-card class="q-pb-sm">
+                        <div id="main-table" class="sx-table">
+                            <template v-for="param in parameters" :key="param.name">
+                                <div class="sx-row" v-if="param.parameters">
+                                    <div class="sx-label">{{param.label}}</div>
+                                    <div class="sx-value">
+                                        <q-chip dense v-for="pval in param.parameters" :key="pval.id">
+                                            <a :href="serviceHref(param, pval)" class="onto-href" target="_blank" v-if="param.service">
+                                                <q-icon name="far fa-external-link"></q-icon>
+                                                {{pval.label}}
+                                            </a>
+                                            <span v-else>{{pval.label}}</span>
+                                        </q-chip>
+                                            
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </q-card>
+                </div>
                 
                 <div class="sx-object-section q-mt-lg">
                     <div class="sx-object-title">
@@ -276,6 +305,10 @@
     #main-table .sx-row{
         grid-template-columns: 140px auto;
     }
+
+    .onto-href{
+        text-decoration: none;
+    }
 </style>
 
 <script>
@@ -287,6 +320,7 @@ const {capitalize} = format
 import ProjectTree from "./ProjectTree";
 
 import AttachmentList from "@screenx/core/components/AttachmentList";
+import {hasKey} from "@screenx/core/utils";
 //import AddAttachment from "@screenx/core/components/add/AddAttachment";
 
 const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
@@ -371,6 +405,43 @@ export default {
 
         const hrefEdit = ref(cfg.value.urls.edit.replace("0000", object.value.id));
 
+        const parameters = computed(function(){
+            if(!object.value.parameters){
+                return [];
+            }
+            const params = [...(object.value.parameter_types || [])];
+            params.sort((a, b)=>a.num - b.num);
+            const name2idx = new Map();
+            for(let i=0; i<params.length; i++){
+                name2idx.set(params[i].name, i);
+            }
+            for(const p of object.value.parameters){
+                if(!name2idx.has(p.name)){
+                    params.push({
+                        name: p.name, label: p.name.replace("_", " "),
+                        parameters: [],
+                    });
+                    name2idx.set(p.name, params.length - 1);
+                }
+                const idx = name2idx.get(p.name);
+                const param = params[idx];
+                if(!hasKey(param, "parameters")){
+                    param.parameters = [];
+                }
+                param.parameters.push(p);
+            }
+            return params;
+
+        });
+
+        function serviceHref(type, val){
+            if(type.service == "ols" && val.iri){
+                const iri = encodeURIComponent(encodeURIComponent(val.iri));
+                return `https://www.ebi.ac.uk/ols4/ontologies/${val.ontology}/classes/${iri}`;
+            }
+            return "";
+        }
+
         return {
             stages,
             summary,
@@ -378,7 +449,7 @@ export default {
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
-            projectFields
+            projectFields, parameters, serviceHref
         }
     },
 
