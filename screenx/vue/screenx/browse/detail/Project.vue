@@ -118,7 +118,7 @@
                     <q-card class="q-pb-sm">
                         <div id="main-table" class="sx-table">
                             <template v-for="param in parameters" :key="param.name">
-                                <div class="sx-row">
+                                <div class="sx-row" v-if="!param.deleted || param.parameters?.length">
                                     <div class="sx-label">{{param.label}}</div>
                                     <div class="sx-value">
                                         <template v-if="param.parameters">
