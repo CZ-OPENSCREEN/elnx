@@ -2,7 +2,7 @@ import json
 import re
 
 from django import forms
-from django.utils.text import slugify
+# from django.utils.text import slugify
 from django.utils import timezone
 
 from django_utils.middleware import get_current_user
@@ -59,7 +59,9 @@ class ProjectRoleForm(forms.ModelForm):
 def get_project_form(usergroup=None, fields=None):
     param_fields = []
     if usergroup:
-        param_fields = ProjectParameterTypes.objects.filter(usergroup=usergroup).order_by("num")
+        param_fields = ProjectParameterTypes.objects.filter(
+            usergroup=usergroup, deleted__isnull=True
+        ).order_by("num")
     prefix = OntologyModelForm.parameter_prefix
 
     meta = type(
