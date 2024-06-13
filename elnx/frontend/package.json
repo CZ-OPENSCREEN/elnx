@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@datastructures-js/set": "^4.2.1",
-    "@maddogcz/djangoforms": "^0.0.18",
+    "@maddogcz/djangoforms": "^0.0.19",
     "@maddogcz/pagination": "^0.0.8",
     "@quasar/extras": "^1.0.0",
     "@quasar/quasar-ui-qcalendar": "^4.0.0-beta.16",
