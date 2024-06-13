@@ -124,11 +124,11 @@ class NotebookBrowse(ProjectBrowse):
 
     @classmethod
     def export(cls, req):
-
-        frm = req.POST.get("format", "csv")
+        data = req.POST or req.GET
+        frm = data.get("format", "zip")
         if frm != "zip":
             return super().export(req)
-        ids = cls.export_ids(req.POST)
+        ids = cls.export_ids(data)
         export_cls = cls.exports.get(frm)()
 
         zip_io = io.BytesIO()

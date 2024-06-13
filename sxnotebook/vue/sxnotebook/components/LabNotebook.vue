@@ -278,6 +278,12 @@
                                                 Print
                                                 <q-tooltip>Print notebook</q-tooltip>
                                             </q-item>
+
+                                            <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
+                                                <i class="text-sx-dark-blue fs-12 far fa-download q-mr-sm"></i>
+                                                Archive notebook
+                                                <!--q-tooltip>Print notebook</q-tooltip-->
+                                            </q-item>
                                         </q-list>
                                     </q-menu>
                                 </q-btn>
@@ -613,15 +619,18 @@
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
+            const exportUrl = ref("");
             const collections = ref(null);
             const fullscreen = ref(false);
             
             urls([
                 ["notebook:project", [lproject.value.id]],
-                ["notebooks:browse"]
-            ]).then(([purl, nurl])=>{
+                ["notebooks:browse"],
+                ["notebooks:export"]
+            ]).then(([purl, nurl, eurl])=>{
                 projectUrl.value = purl;
                 notebookUrl.value = nurl;
+                exportUrl.value = `${eurl}?ids=${lproject.value.id}`
             });
 
             const recIds = ref([]);
@@ -756,7 +765,7 @@
             });
 
             return {
-                records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
+                records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
                 checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
