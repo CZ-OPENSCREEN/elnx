@@ -86,13 +86,14 @@ export function getWeeks(month){
 }
 
 
-export function common(calendar, urlName){
+export function common(calendar, urlName, emit){
     const resources = ref([]);
     // const dayEvents = ref([]);
 
     urls(`${urlName.value}-resources`).then(url=>{
         axios.get(url).then(({data})=>{
             resources.value = data.resources;
+            emit("resources", resources.value);
         });
     });
 
@@ -367,7 +368,7 @@ export function month(modelValue, initDay, urlName, autoRefresh){
 }
 
 
-export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes, showRejected){
+export function day(modelValue, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingColor, filter){
     const events = ref([]);
     const moveMenu = ref(false);
     const moveMenuTarget = ref(null);
@@ -448,15 +449,17 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
     function getEvents(scope){
         const res = [];
         const resId = scope.resource.id;
-        const resourceEvents = (dayBookings.value[resId] || []).filter(function(evt){
-            return !evt.rejected || showRejected.value;
-        });
+        // const resourceEvents = (dayBookings.value[resId] || []).filter(function(evt){
+        //     return !evt.rejected || showRejected.value;
+        // });
+        const resourceEvents = (dayBookings.value[resId] || []).filter(filter);
         const date = timestamp2date(modelValue.value);
         if(scope.resource.parent){
             // const parent = resMap.value[scope.resource.parent];
             const groupEvents = dayBookings.value[scope.resource.parent] || [];
             for(const ge of groupEvents){
-                if(ge.rejected && !showRejected.value){
+                // if(ge.rejected && !showRejected.value){
+                if(!filter(ge)){
                     continue;
                 }
                 res.push({
@@ -479,7 +482,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             for(const evt of resourceEvents){
                 res.push({
                     event: evt,
-                    color: bookingTypes.value[evt.type].color,
+                    color: bookingColor(evt),
                     resource: resId,
                     ...processEvent(evt, date, scope, stackMap[evt.id])
                 });

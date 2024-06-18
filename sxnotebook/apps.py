@@ -1,11 +1,13 @@
 import os
-import zipfile
-import shutil
-import io
-import tempfile
-import requests
+# import zipfile
+# import shutil
+# import io
+# import tempfile
+# import requests
 from django.apps import AppConfig
 from django.conf import settings
+
+from screenx.utils_static import get_static_project
 
 
 class SxnotebookConfig(AppConfig):
@@ -18,23 +20,15 @@ class SxnotebookConfig(AppConfig):
 
     def link_static_hook(self):
         mpu = getattr(settings, "MINIPAINT_URL", None)
-        mppath = os.path.join(settings.BASE_DIR, "static", "miniPaint")
-        if not mpu:
-            return
-        if os.path.exists(mppath):
-            return
-        with tempfile.TemporaryDirectory() as tmpdir:
-            resp = requests.get(mpu, stream=True)
-            if resp.status_code == 200:
-                bio = io.BytesIO(resp.raw.read())
 
-                zf = zipfile.ZipFile(bio)
-                zf.extractall(tmpdir)
-                mpd = os.listdir(tmpdir)[0]
-                emp = os.path.join(tmpdir, mpd)
-                os.mkdir(mppath)
-                shutil.move(os.path.join(emp, "dist"), mppath)
-                shutil.move(os.path.join(emp, "images"), mppath)
-                shutil.move(os.path.join(emp, "index.html"), mppath)
-            else:
-                raise Exception("Cannot download miniPaint")
+        def copy_map(d):
+            bd = os.listdir(d)[0]
+            res = []
+            for tgt in ["dist", "images", "index.html"]:
+                res.append((os.path.join(bd, tgt), ""))
+            return res
+
+        if mpu:
+            get_static_project(
+                "miniPaint", mpu, "miniPaint", copy_map
+            )

@@ -73,12 +73,15 @@ class Command(BaseCommand):
                     cmeta = json.load(mf)
                     if "commit_id" in meta:
                         if meta["commit_id"] == cmeta.get("commit_id"):
+                            print(" matching commit")
                             return tgt_dir
 
                     elif meta.get("version", False) == cmeta.get("version"):
+                        print(" matching version")
                         return tgt_dir
             shutil.rmtree(tgt_dir)
         shutil.copytree(src_dir, tgt_dir)
+        print(" install new frontend")
         with open(os.path.join(tgt_dir, "_meta.json"), "w") as mf:
             json.dump(meta, mf)
         return tgt_dir
@@ -94,16 +97,28 @@ class Command(BaseCommand):
             pkg_path = None
             # if django app is not a direct part od ScreenX, get corresponding vue
             # part (from git or local direcotry) on the side and copy it to vue dir
-            if vue_frontend and (not cfg.path.startswith(str(settings.BASE_DIR)) or not os.path.exists(os.path.join(cfg.path, vue_frontend))):
+            if (
+                vue_frontend
+                and (
+                    # is not inside project
+                    not cfg.path.startswith(str(settings.BASE_DIR))
+                    # is inside project but does not contain VUE folder
+                    # e.g. when venv is inside project
+                    or not os.path.exists(os.path.join(cfg.path, vue_frontend))
+                )
+            ):
+                print(f"Check {name} frontend...", end="")
                 dist = self.get_distribution(cfg.module.__name__)
                 origin = dist.origin
                 meta = {"version": dist.metadata.get("version")}
                 pth = pathlib.Path(origin.url)
                 if pth.as_posix().startswith("file:"):
+                    print(" file source...", end="")
                     ldir = pth.as_posix().lstrip("file:")
                     pkg_path = self.process_src_dir(ldir, vue_frontend, meta)
                 elif hasattr(origin, "vcs_info"):
                     if origin.vcs_info.vcs == "git":
+                        print(" GIT source...", end="")
                         meta["vcs"] = "git"
                         with tempfile.TemporaryDirectory() as td:
                             repo = Repo.clone_from(origin.url, td)
@@ -112,6 +127,10 @@ class Command(BaseCommand):
                                 repo.git.checkout(commit_id)
                                 meta["commit_id"] = commit_id
                             pkg_path = self.process_src_dir(td, vue_frontend, meta)
+                    else:
+                        print(f"Unknown VCS '{origin.vcs_info.vcs}'")
+                else:
+                    print(" unknown origin")
 
             else:
                 pkg_path = os.path.join(cfg.path, "vue", name)

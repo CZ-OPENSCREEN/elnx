@@ -1,4 +1,4 @@
-import datetime
+from collections import defaultdict
 
 from django.contrib.auth.models import Permission
 from django.contrib.auth import get_user_model
@@ -9,9 +9,12 @@ from django.conf import settings
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
+from screenx.models import UserToGroup
+
+from django_utils.middleware import get_current_user
 
 from .forms import PeopleBookingForm, get_permissions
-from .models import PeopleBooking
+from .models import PeopleBooking, Subject
 
 User = get_user_model()
 
@@ -126,20 +129,34 @@ class PeopleBookingView(BookingViewBase):
     def init_data(self):
         ret = super().init_data()
         ret["bookSelf"] = self.request.user.has_perm("sxassay.view_all_projects")
+        ret["bookingColors"] = {
+            label: color for label, color in Subject.objects.all().values_list("label", "color")
+        }
         return ret
 
     @staticmethod
     def get_resources():
         res = []
-        for pk, uname, fn, ln in User.objects.all().values_list(
+        query = User.objects.all()
+        user = get_current_user()
+        if getattr(settings, "PEOPLE_BOOKING_FILTER_USERGROUP", False):
+            query = query.filter(user_groups__in=user.user_groups.all())
+        user2groups = defaultdict(list)
+        for uid, gid in UserToGroup.objects.filter(
+            usergroup__in=user.user_groups.all()
+        ).values_list("user__pk", "usergroup__pk"):
+            user2groups[uid].append(gid)
+        for pk, uname, fn, ln in query.distinct().values_list(
             "pk", "username", "first_name", "last_name"
         ):
+
             n = [fn, ln]
             label = " ".join([x for x in n if x])
             res.append(
                 {
                     "id": pk,
                     "label": label or uname,
+                    "groups": user2groups[pk],
                 }
             )
         return res

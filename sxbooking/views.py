@@ -587,7 +587,6 @@ class BookingActionsBase(View):
         })
 
     def get_email_context(self, booking):
-        print("<<<<<<<<<<<<<<<<<<<<<<<<", "yo")
         req = self.request
         day = (booking.booked_from or booking.dbooked_from).strftime("%Y-%m-%d")
         link = req.build_absolute_uri(

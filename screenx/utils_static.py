@@ -14,7 +14,6 @@ def get_static_project(label, url, target_dir, copy_map):
     Download and extract static project a copy it to static directory
     """
     td = os.path.join(settings.BASE_DIR, "static", target_dir)
-    print(td)
     if os.path.exists(td):
         rm = False
         mf = os.path.join(td, "_meta.json")

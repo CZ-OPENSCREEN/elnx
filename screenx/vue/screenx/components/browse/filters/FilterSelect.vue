@@ -68,7 +68,7 @@
                 options, filter: filterOpts, overflow, totalCount, optionsLocal, refreshLocalOptions
             } = modelAutocomplete(
                 ref(filter.value.model),
-                ref(filter.value.modelAutocomplete),
+                // ref(filter.value.modelAutocomplete),
                 choices
             );
             refreshLocalOptions();

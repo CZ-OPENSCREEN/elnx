@@ -54,7 +54,7 @@ export function periodLabel(form){
     }
 }
 
-export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingTypes, showRejected){
+export default function(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, form, bookingColor, filter){
     const multidayBookings = computed(function(){
         const res = new Set();
         for(const day of Object.keys(bookingsWeek.value)){
@@ -105,7 +105,8 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function getStackMapWeek(week){
         const evts = [];
         for(const {booking} of bookingsWeek.value[week] || []){
-            if(booking.rejected && !showRejected.value){
+            // if(booking.rejected && !showRejected.value){
+            if(!filter(booking)){
                 continue;
             }
             // WHOLE DAY 2 TIME CONVERSION
@@ -178,7 +179,8 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
             const dbs = bookings.value[currentDay.value];
             if(dbs){
                 for(const rid of Object.keys(dbs)){
-                    const bs = dbs[rid].filter(b=>!b.rejected || showRejected.value);
+                    // const bs = dbs[rid].filter(b=>!b.rejected || showRejected.value);
+                    const bs = dbs[rid].filter(filter);
                     if(bs.length){
                         dayBookings[rid] = bs;
                     }
@@ -235,7 +237,8 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                         if(multidayBookings.value.has(booking.id)){
                             continue;
                         }
-                        if(booking.rejected && !showRejected.value){
+                        // if(booking.rejected && !showRejected.value){
+                        if(!filter(booking)){
                             continue;
                         }
                         let time = null;
@@ -246,7 +249,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                             };
                         }
                         res.push({
-                            resource, booking, time, mine: booking.user == user.pk, color: bookingTypes.value[booking.type].color,
+                            resource, booking, time, mine: booking.user == user.pk, color: bookingColor(booking),
                         });
                     }
                 }
@@ -265,11 +268,12 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         if(bookings){
             const res = [];
             for(const b of bookings){
-                if(b.booking.rejected && !showRejected.value){
+                // if(b.booking.rejected && !showRejected.value){
+                if(!filter(b.booking)){
                     continue;
                 }
                 const stack = stackMap.value[w][b.booking.id];
-                const color = bookingTypes.value[b.booking.type].color
+                const color = bookingColor(b.booking);
                 const props = {color};
                 if(b.prev){
                     props.icon = "fa fa-chevron-left";

@@ -6,6 +6,7 @@
                     <q-icon name="fas fa-plus-circle" color="accent"></q-icon>
                     <div>Add booking</div>
                 </div>
+                <slot name="topLeft"></slot>
             </q-btn>
             <div class="flex grid-gap-025">
                 <q-btn color="sx-dark-gray" unelevated @click="goPrev" icon="fa fa-chevron-left">
@@ -22,6 +23,7 @@
                 </q-btn>
             </div>
             <div class="flex grid-gap-025">
+                <slot name="topRight"></slot>
                 <q-btn color="sx-blue" class="text-weight-bold" @click="goToday" label="Today" />
                 <q-btn icon="fa fa-bars" flat color="primary">
                     <q-menu>
@@ -288,9 +290,16 @@
         components: {
             QCalendarMonth, ResourcePlanner, // BookingForm
         },
-        props: ["bookingForm", "permissions", "initDay", "initEvent", "urlName", "bookingTypes", "rejected", "settingsKey", "settings"],
-        setup(props){
-            const {bookingForm, permissions, initDay, initEvent, urlName, bookingTypes, rejected, settingsKey, settings} = toRefs(props);
+        props: [
+            "bookingForm", "permissions", "initDay", "initEvent", "urlName",
+            "bookingTypes", "rejected", "settingsKey", "settings", "filter", "bookingColor"
+        ],
+        emits: ["resources"],
+        setup(props, {emit}){
+            const {
+                bookingForm, permissions, initDay, initEvent, urlName, bookingTypes,
+                rejected, settingsKey, settings, filter, bookingColor
+            } = toRefs(props);
             const showRejected = ref(rejected.value !== undefined ? Boolean(rejected.value) : getDefault(settings.value, "showRejected", false));
             const autoRefresh = ref(getDefault(settings.value, "autoRefresh", true));
             const calendar = ref(null);
@@ -299,25 +308,47 @@
 
             const {
                 resources, goToday, goNext, goPrev
-            } = common(calendar, urlName);
+            } = common(calendar, urlName, emit);
 
             const {
                 bookings, bookingsWeek, getBookings, // dayPadding
             } = month(currentDay, initDay, urlName, autoRefresh);
+
+            function _filter(booking){
+                if(booking.rejected && !showRejected.value){
+                    return false;
+                }
+                if(filter.value && !filter.value(booking)){
+                    return false;
+                }
+                return true;
+            }
+
+            function _bookingColor(booking){
+                let color;
+                if(bookingColor.value){
+                    color = bookingColor.value(booking)
+                }
+                if(!color){
+                    color = bookingTypes.value[booking.type].color;
+                }
+                return color || "primary";
+            }
+
             const {
                 addBooking, clickTime, modifyEvent,
                 bookingData, bookingObject,
                 getStyle: dayEventStyle, getEvents: getDayEvents,
                 resourceMap, onDrop, onDragStart,
                 onDragEnter, onDragOver, onDragEnd, dragging, moveMenu, moveMenuTarget, move, clone, canMove, canClone
-            } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, bookingTypes, showRejected);
+            } = day(currentDay, bookingForm, resources, permissions, getBookings, bookings, initEvent, urlName, _bookingColor, _filter);
 
             // const fields = fieldsCfg();
 
             const {
                 dayResources, monthLabel, monthDayResources, monthWeekResources,
                 durationTooltip, repTooltip, getDayClass, dayPadding,
-            } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, bookingTypes, showRejected);
+            } = calendarUtils(currentDay, bookings, bookingsWeek, resources, resourceMap, dragging, bookingForm, _bookingColor, _filter);
 
             // if(initDay.value){
             //     currentDay.value = initDay.value;

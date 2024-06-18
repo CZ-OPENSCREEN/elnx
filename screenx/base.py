@@ -32,7 +32,7 @@ from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
 
 from . import forms
-from .models import UserSetting
+from .models import UserSetting, UserToGroup
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .utils import tag_update, _model_autocomplete
@@ -56,14 +56,24 @@ class ScreenxView(abc.ABC, TemplateView):
     def init_provide(self):
         from .navigation import get_navigation
         user = self.request.user
+        groups = []
+        for head, pk, sn, name in UserToGroup.objects.filter(user=user).values_list(
+            "head", "usergroup__pk", "usergroup__short_name", "usergroup__name"
+        ):
+            groups.append({"id": pk, "head": head, "name": name, "short_name": sn})
         user = {
             "first_name": user.first_name,
             "last_name": user.last_name,
             "username": user.username,
             "pk": user.pk,
             "superuser": user.is_superuser,
-            "user_groups": [g.pk for g in user.user_groups.all()],
-            "group2label": {g.pk: {"short_name": g.short_name, "name": g.name} for g in user.user_groups.all()},
+            "groups": groups,
+            # these 2 for backwards compatibility
+            "user_groups": [*map(lambda x: x["id"], groups)],
+            "group2label": {
+                g['id']: {"short_name": g['short_name'], "name": g['name']}
+                for g in groups
+            }
         } if user and not user.is_anonymous else None
 
         nav = getattr(settings, 'NAVIGATION', None)
