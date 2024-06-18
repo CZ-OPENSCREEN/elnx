@@ -57,10 +57,11 @@ class ScreenxView(abc.ABC, TemplateView):
         from .navigation import get_navigation
         user = self.request.user
         groups = []
-        for head, pk, sn, name in UserToGroup.objects.filter(user=user).values_list(
-            "head", "usergroup__pk", "usergroup__short_name", "usergroup__name"
-        ):
-            groups.append({"id": pk, "head": head, "name": name, "short_name": sn})
+        if not user.is_anonymous:
+            for head, pk, sn, name in UserToGroup.objects.filter(user=user).values_list(
+                "head", "usergroup__pk", "usergroup__short_name", "usergroup__name"
+            ):
+                groups.append({"id": pk, "head": head, "name": name, "short_name": sn})
         user = {
             "first_name": user.first_name,
             "last_name": user.last_name,
