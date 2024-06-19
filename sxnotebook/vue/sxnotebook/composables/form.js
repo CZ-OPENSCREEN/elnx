@@ -564,14 +564,18 @@ export default function(
     let _localDrag = false;
 
 
-    async function sanitizeHTML(html){
+    async function sanitizeHTML(html, stripStyle=false){
         Loading.show({
             delay: 200,
             message: "Processing pasted HTML...",
         });
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-        fd.set("html", html)
+        fd.set("html", html);
+        if(stripStyle){
+            fd.set("stripStyle", "1");
+        }
+
         let res;
         try{
             res = (await axios.post(
@@ -597,9 +601,9 @@ export default function(
         return res;
     }
 
-    async function insertSanitizedHTML(phtml, clear=false){
-        const {html, files} = await sanitizeHTML(phtml);
-        recFiles.value.push(...(files || []));
+    async function insertSanitizedHTML(phtml, clear=false, stripStyle=false){
+        const {html, files} = await sanitizeHTML(phtml, stripStyle);
+        // recFiles.value.push(...(files || []));
         mergeFiles(files || []);
         editor.value.runCmd(clear ? "mceSetContent" : "mceInsertContent", html);
         // editor.value.runCmd(
@@ -733,46 +737,75 @@ export default function(
 
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
-        if(cd && cd.files.length){
-            evt.preventDefault();
-            evt.stopImmediatePropagation();
-            const phtml = cd.getData("text/html")
-            if(cd.files.length == 1 && phtml){
-                const files = {
-                    files: [...cd.files],
-                }
-                Dialog.create({
-                    title: "Paste options",
-                    message: "How do you want to paste this data as?",
-                    options: {
-                        type: 'radio',
-                        model: null,
-                        isValid: val => val !== null,
-                        items: [
-                            {label: "HTML", value: "html"},
-                            {label: "Image", value: "image"},
-                        ]
-                    },
-                    cancel: true,
-                    persistent: true,
-                }).onOk(data=>{
-                    if(data == "html"){
-                        insertSanitizedHTML(phtml);
-                    }
-                    else{
-                        handleFilesInput(files);            
-                    }
-                });
-                return;
-            }
-            handleFilesInput(cd);
+        if(!cd){
+            return;
         }
         const phtml = cd.getData("text/html");
+        const fileCount = cd.files.length;
+        if(!phtml && fileCount){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            handleFilesInput(cd);
+        }
+
         if(phtml){
             evt.preventDefault();
             evt.stopImmediatePropagation();
-            insertSanitizedHTML(phtml);
+            const files = {
+                files: [...cd.files],
+            }
+            const items = [
+                {label: "HTML", value: "html"},
+                {label: "HTML without styles", value: "html-nostyle"},
+            ]
+            if(fileCount){
+                items.push({label: "Image", value: "image"})
+            }
+            Dialog.create({
+                title: "Paste options",
+                message: "How do you want to paste this data as?",
+                options: {
+                    type: 'radio',
+                    model: 'html',
+                    isValid: val => val !== null,
+                    items,
+                },
+                ok: {
+                        class: "paste-dialog-ok",
+                    },
+                cancel: true,
+                persistent: true,
+            }).onOk(data=>{
+                if(data == "html"){
+                    insertSanitizedHTML(phtml);
+                }
+                else if(data == "html-nostyle"){
+                    insertSanitizedHTML(phtml, false, true);
+                }
+                else{
+                    handleFilesInput(files);            
+                }
+            });
+            setTimeout(function(){
+                const el = document.getElementsByClassName("paste-dialog-ok");
+                if(el.length){
+                    el[0].focus();
+                }
+            }, 100);
+            return;
         }
+
+        // if(cd && cd.files.length){
+        //     if(cd.files.length == 1 && phtml){
+        //     }
+        //     handleFilesInput(cd);
+        // }
+        // const phtml = cd.getData("text/html");
+        // if(phtml){
+        //     evt.preventDefault();
+        //     evt.stopImmediatePropagation();
+        //     insertSanitizedHTML(phtml);
+        // }
         // return false;
     }
 

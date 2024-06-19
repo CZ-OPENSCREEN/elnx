@@ -529,7 +529,7 @@
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
                 sortBy, sortMap, sortOrder,
-                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg
+                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
             );
 
             return {

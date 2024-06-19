@@ -193,21 +193,23 @@
                     <q-card class="q-pb-sm">
                         <div class="sx-table">
                             <div class="sx-row" v-for="(role, role_name) in roles" :key="role_name">
-                                <div class="sx-label">{{capitalize(role_name) + 's'}}</div>
-                                <div class="sx-value grid-gap-05">
-                                    <span class="clickable" v-for="p in role" :key="p.id" style="cursor: pointer;">
-                                        <i class="far fa-user"></i>
-                                        {{p.user.fullname}}
-                                      <q-popup-proxy>
-                                        <q-banner>
-                                          <span class="row">{{p.user.fullname}}</span>
-                                          <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
-                                          <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
-                                          <span class="row">{{ p.organization.name }}</span>
-                                        </q-banner>
-                                      </q-popup-proxy>
-                                    </span>
-                                </div>
+                                <template v-if="role && role.length">
+                                    <div class="sx-label">{{capitalize(role_name) + 's'}}</div>
+                                    <div class="sx-value grid-gap-05">
+                                        <span class="clickable" v-for="p in role" :key="p.id" style="cursor: pointer;">
+                                            <i class="far fa-user"></i>
+                                            {{p.user.fullname}}
+                                          <q-popup-proxy>
+                                            <q-banner>
+                                              <span class="row">{{p.user.fullname}}</span>
+                                              <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
+                                              <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
+                                              <span class="row">{{ p.organization.name }}</span>
+                                            </q-banner>
+                                          </q-popup-proxy>
+                                        </span>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </q-card>

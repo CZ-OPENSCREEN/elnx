@@ -903,7 +903,7 @@ class NotebookView(ScreenxView):
     def sanitize_html(cls, req):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
-        res = dbutils.sanitize_html(req, req.POST.get("html"))
+        res = dbutils.sanitize_html(req, req.POST.get("html"), bool(req.POST.get("stripStyle")))
         return JsonResponse({
             "html": res["html"],
             "files": RecordFileSerializer(

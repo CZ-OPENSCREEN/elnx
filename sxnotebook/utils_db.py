@@ -3,6 +3,7 @@ import uuid
 import hashlib
 import os
 from bs4 import BeautifulSoup
+from bs4.element import Tag
 from collections import defaultdict
 import io
 from urllib.parse import urlparse
@@ -401,11 +402,25 @@ class ImportMHTML(object):
         return res, files
 
 
-def sanitize_html(req, html):
+def sanitize_html(req, html, strip_styles=False):
     soup = BeautifulSoup(html, features="html.parser")
     if soup.body:
         htf = Html2Fragment(soup)
         soup = htf.get_fragment()
+
+    attrs = set(["style", "bgcolor", "fontcolor", "color"])
+
+    def _strip_styles(elements):
+        for e in elements:
+            if not isinstance(e, Tag):
+                continue
+            for attr in attrs:
+                if attr in e.attrs:
+                    del e.attrs[attr]
+            if e.children:
+                _strip_styles(e.children)
+    if strip_styles:
+        _strip_styles(soup.children)
 
     img_upload = []
     # for style in soup.find_all("style"):

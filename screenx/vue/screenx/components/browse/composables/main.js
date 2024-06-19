@@ -14,7 +14,7 @@ export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
     sortBy, sortMap, sortOrder,
     eh, filtersChanged, filtersComp, actionsLinks,
-    prefiltersOptions, browseCfg
+    prefiltersOptions, browseCfg, page, onPage
 ){
     const labels = ref({});
     const init = ref(false);
@@ -252,15 +252,15 @@ export default function(
             }
 
             if(dh.page){
-                const page = parseInt(dh.page);
-                if(page && page > 0){
-                    page.value = page;
+                const pg = parseInt(dh.page);
+                if(pg && pg > 0){
+                    page.value = pg;
                 }
             }
             if(dh.onPage){
-                const onPage = parseInt(dh.onPage);
-                if(cfg.value.onPageChoices.indexOf(onPage) > -1){
-                    onPage.value = onPage;
+                const onPg = parseInt(dh.onPage);
+                if(cfg.value.onPageChoices.indexOf(onPg) > -1){
+                    onPage.value = onPg;
                 }
             }
 
