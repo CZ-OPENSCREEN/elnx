@@ -9,6 +9,7 @@ export default class NotebookBrowse extends Browse{
             ...this.components.projects,
             // actions: import("../browse/NotebookActions")
             topLeft: import("../browse/TemplateBrowseButton"),
+            objectActions: import("../browse/NotebookObjectActions.vue"),
         }
     }
 
