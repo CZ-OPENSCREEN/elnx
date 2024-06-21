@@ -25,6 +25,39 @@ def content_file_path(date):
     )
 
 
+def _get_users(path):
+    d = set(os.listdir(path))
+    res = set()
+    if "project.json" in d:
+        with open(os.path.join(path, "project.json")) as j:
+            data = json.load(j)
+            for role in data.get("roles") or []:
+                username = (role.get("user") or {}).get("username")
+                if username:
+                    res.add(username)
+            cb = (data.get("created_by") or {}).get("username")
+            if cb:
+                res.add(cb)
+    elif "record.json" in res:
+        with open(os.path.join(path, "record.json")) as j:
+            data = json.load(j)
+            username = (data.get("user") or {}).get("username")
+            if username:
+                res.add(username)
+
+    for item in d:
+        pth = os.path.join(path, item)
+        if os.path.isdir(pth):
+            res.update(_get_users(pth))
+    return res
+
+
+def check_users(path):
+    users = _get_users(path)
+    cusers = set(User.objects.filters(username__in=users).values_list("usernae", flat=True))
+    return users - cusers
+
+
 def create_record(record_data, project, collection, path):
     filemoves = []
     record_json = record_data["record.json"]
@@ -166,6 +199,10 @@ class NotebookImport(ScreenxImport):
                 for h in hs[3:-1]:
                     hier = assure_in_hierarchy(hier, h)
                 hier[hs[-1]] = f
+
+        # missing_users = check_users(ofs)
+        # if missing_users:
+        #     return False, [f"Missing user(s): {', '.join(missing_users)}"]
 
         ds = {
             "messages": [f"Found {len(hierarchy)} projects/notebooks."],
