@@ -1,6 +1,6 @@
 import json
 import os
-import zipfile
+# import zipfile
 import re
 
 from screenx.api import serializers as s_serializers
@@ -10,8 +10,10 @@ from django.utils.text import slugify
 
 INDENT = 2
 
+
 def isdir(z, name):
     return any(x.startswith("%s/" % name.rstrip("/")) for x in z.namelist())
+
 
 def checkdir(z, path):
     if isdir(z, path):
@@ -24,8 +26,10 @@ def checkdir(z, path):
     else:
         return path
 
+
 def isfile(z, path):
     return path in z.namelist()
+
 
 def checkpath(z, path):
     if isfile(z, path):
@@ -50,12 +54,14 @@ def get_dict_name(d, k):
     if d.get(k):
         return {"name": d.get(k)["name"]}
     else:
-        return {"name": "undefined"}
+        return {"name": None}
+
 
 class NotebookExport(export.ExportFormat):
 
     def __init__(self):
         super().__init__(None)
+
     def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
         pass
 
@@ -77,7 +83,9 @@ class NotebookExport(export.ExportFormat):
         filepath2path = {}
         files_list = []
         for file in latest.files.all():
-            file_json = n_serializers.RecordFileSerializer(file, allowed=["id", "created", "name", "type", "md5hash"]).data
+            file_json = n_serializers.RecordFileSerializer(
+                file, allowed=["id", "created", "name", "type", "md5hash"]
+            ).data
             files_list.append(file_json)
             basefilepath = file.file.file.name
             filename_split = file.name.split(".")
@@ -97,22 +105,28 @@ class NotebookExport(export.ExportFormat):
                     filepath2path[file.json_data] = f"./files/{fnbase}_{timestamp}.json"
                     with open(f"{basefilepath}_json", "rb") as f:
                         zf.writestr(f"{path}/files/{fnbase}_{timestamp}.json", f.read())
-                if file.url_thumbnail_large:
+                ltn = file.url_thumbnail_large
+                if ltn:
                     p = f"{basefilepath}_tn_large"
                     if os.path.exists(p):
-                        filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}_tn_large.jpg"
+                        filepath2path[ltn] = f"./files/{fnbase}_{timestamp}_tn_large.jpg"
                         with open(f"{basefilepath}_tn_large", "rb") as f:
-                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_large.jpg", f.read())
+                            zf.writestr(
+                                f"{path}/files/{fnbase}_{timestamp}_tn_large.jpg", f.read()
+                            )
                     else:
-                        filepath2path[file.url_thumbnail_large] = f"./files/{fnbase}_{timestamp}.{suffix}"
-                if file.url_thumbnail_small:
+                        filepath2path[ltn] = f"./files/{fnbase}_{timestamp}.{suffix}"
+                stn = file.url_thumbnail_small
+                if stn:
                     p = f"{basefilepath}_tn_small"
                     if os.path.exists(p):
-                        filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}_tn_small.jpg"
+                        filepath2path[stn] = f"./files/{fnbase}_{timestamp}_tn_small.jpg"
                         with open(f"{basefilepath}_tn_small", "rb") as f:
-                            zf.writestr(f"{path}/files/{fnbase}_{timestamp}_tn_small.jpg", f.read())
+                            zf.writestr(
+                                f"{path}/files/{fnbase}_{timestamp}_tn_small.jpg", f.read()
+                            )
                     else:
-                        filepath2path[file.url_thumbnail_small] = f"./files/{fnbase}_{timestamp}.{suffix}"
+                        filepath2path[stn] = f"./files/{fnbase}_{timestamp}.{suffix}"
         latest_dict["files"] = files_list
         for old, new in filepath2path.items():
             latest_dict["text"] = latest_dict["text"].replace(old, new)
@@ -122,7 +136,7 @@ class NotebookExport(export.ExportFormat):
     def write_collection(self, zf, collection, root_path, root=False):
         c_data = n_serializers.CollectionSerializer(
             collection,
-            #exclude=["id", "pk", "_label", "url", ],
+            # exclude=["id", "pk", "_label", "url", ],
             allowed=["name", "slug", "created", "custom_sort", "tags"]
         ).data
         if root:
@@ -137,8 +151,12 @@ class NotebookExport(export.ExportFormat):
             self.write_collection(zf, col, path)
 
     def write2zip(self, zf, project):
-        s = s_serializers.ProjectSerializer(project,
-            exclude=["id", "pk", "_label", "api_url", "project_parent_id", "funding", "financing", "public"],
+        s = s_serializers.ProjectSerializer(
+            project,
+            exclude=[
+                "id", "pk", "_label", "api_url", "project_parent_id",
+                "funding", "financing", "public"
+            ],
             include=["access", "type", "status", "created_by", "financing_model", "roles", "tags"]
         )
         p_data = s.data
@@ -146,9 +164,19 @@ class NotebookExport(export.ExportFormat):
         p_data["status"] = get_dict_name(p_data, "status")
         # p_data["access"] = get_dict_name(p_data, "access")
         p_data["financing_model"] = get_dict_name(p_data, "financing_model")
-        p_data["created_by"] = {key: value for key, value in p_data["created_by"].items() if key in ("username",)} if p_data["created_by"] else {"username": "undefined"}
-        p_data["roles"] = [{"role": role["role"], "user": {"username": role["user"]["username"]}} for role in p_data["roles"]]
-        p_data["parameters"] = [{"label": p.label, "ontology": p.ontology, "parameter_name": p.name, "iri": p.iri} for p in project.parameters.all()]
+        p_data["created_by"] = {
+            key: value for key, value
+            in p_data["created_by"].items()
+            if key in ("username",)
+        } if p_data["created_by"] else {"username": None}
+        p_data["roles"] = [
+            {"role": role["role"], "user": {"username": role["user"]["username"]}}
+            for role in p_data["roles"]
+        ]
+        p_data["parameters"] = [
+            {"label": p.label, "ontology": p.ontology, "parameter_name": p.name, "iri": p.iri}
+            for p in project.parameters.all()
+        ]
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
         root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
         # zf.mkdir(root_path) for Python 3.11
