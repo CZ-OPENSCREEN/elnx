@@ -1,15 +1,41 @@
 from django import forms
+from django.conf import settings
 
 from sxbooking.forms import BookingFormBase, BOOKING_TYPES
 from screenx.forms import ModelField
 from .models import Absence
+from screenx.models import UserToGroup
 
 
 def get_permissions(user, booking=None):
+    approve = False
+
+    # has permission
+    approve_perm = user.has_perm("absence.approve")
+
+    # set of groups wher user is head
+    groups_head = set(UserToGroup.objects.filter(user=user, head=True).values_list(
+        "usergroup_id", flat=True
+    ))
+
+    if booking:
+        # resource's group
+        res_groups = set(booking.resource.user_groups.all().values_list("pk", flat=True))
+        approve = len(res_groups & groups_head) > 0
+        if not approve:
+            # group intersection of user and resource
+            group_is = True
+            if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
+                all_groups = set(user.user_groups.all().values_list("pk", flat=True))
+                group_is = len(all_groups & res_groups) > 0
+            approve = approve_perm and group_is
+    else:
+        approve = len(groups_head) > 0 or approve_perm
+
     return {
         "book": True,
         "request": True,
-        "approve": user.has_perm("absence.approve"),
+        "approve": approve,
         "administrate": False,
         "modify_others": False,
         "change_user": False,

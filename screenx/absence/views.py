@@ -13,6 +13,7 @@ from django.db.models import Q
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
+from screenx.models import UserToGroup
 
 from .forms import AbsenceForm, get_permissions
 from .models import Absence
@@ -105,13 +106,24 @@ class AbsenceActions(BookingActionsBase):
         perm = Permission.objects.get_by_natural_key(
             "approve", "absence", "absence",
         )
-        ret = [
-            email for email in
-            set(User.objects.filter(
-                Q(groups__permissions=perm) | Q(user_permissions=perm)
-            ).values_list("email", flat=True))
-            if email
-        ]
+        # filter useres with approve permission
+        req = User.objects.filter(
+            Q(groups__permissions=perm) | Q(user_permissions=perm)
+        )
+        extra = []
+
+        # if groups are active
+        if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
+            # narrow approvers by resources group(s)
+            rugs = self.booking.resource.user_groups.all()
+            req = req.filter(user_groups__in=rugs)
+
+            # also add group heads
+            extra = UserToGroup.objects.filter(
+                usergroup__in=rugs, head=True
+            ).values_list("user__email", flat=True)
+
+        ret = set([*req.values_list("email", flat=True), *extra])
 
         if not ret:
             ret = [
@@ -131,8 +143,9 @@ class AbsenceActions(BookingActionsBase):
 
     def booking_added(self, type, forms, objects):
         if type.type == BOOKING_TYPES["request"]:
-            apps = self.approvers
             obj = objects[0]
+            self.booking = obj
+            apps = self.approvers
             if apps:
                 self.send_mail(
                     apps, obj, "absence_request",
