@@ -311,7 +311,6 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
         if rc:
             PR = models.ProjectRole.Roles
             for role in rc[obj.pk]:
-                print(role.role, role.user)
                 if (
                     role.user_id == user.pk
                     and PR(role.role) in (PR.supervisor, PR.owner)

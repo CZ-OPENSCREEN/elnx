@@ -71,7 +71,7 @@ def project_permissions(user, project):
             rv = roles(role)
             if rv is roles.supervisor:
                 supervisor = True
-            elif rv == roles.researcher:
+            elif rv in (roles.researcher, roles.owner):
                 contributor = True
     return contributor or supervisor, supervisor
 
