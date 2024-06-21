@@ -87,10 +87,15 @@ nano elnx_nginx.conf
 cdproject
 python manage.py migrate
 python manage.py loaddata screenx/fixtures/PESettings.json
-python manage.py loaddata elnx/fixtures/usergroups.json
 python manage.py loaddata elnx/fixtures/permissiongroups.json
 python manage.py link_static
 python manage.py link_frontend -d elnx/frontend
+```
+
+9. User groups import (optional)
+```bash
+cdproject
+python manage.py loaddata elnx/fixtures/usergroups.json
 ```
 
 # Update
