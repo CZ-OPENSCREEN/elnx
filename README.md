@@ -122,10 +122,6 @@ python manage.py prepare_img_users execute
 
 If the user group with the group number provided by the LDAP endpoint does exist in the database, the user is automatically assigned to this group. If not, the user is saved without the group membership which can be updated later through the Django admin interface (elnx.instance.url/admin).
 
-To pre-load current IMG groups, you can use the user groups fixture (elnx/fixtures/usergroups.json) and load it using the Django loaddata command:
-
-```bash
-python manage.py loaddata elnx/fixtures/usergroups.json
 ```
 After the users are prepared and assigned to their respective groups, the group admins (lab PIs) should be manually set up through the admin interface (elnx.instance.url/admin) in the user edit.
 
@@ -136,3 +132,9 @@ python manage.py update_ldap_users execute
 Such users will be set as inactive and won't be able to log into the system.
 
 To automatically add/update/disable LDAP users, you can use cron to periodically call the prepare_img_users and update_ldap_users commands.
+
+## User groups
+To pre-load current IMG groups (optional), you can use the user groups fixture (elnx/fixtures/usergroups.json) and load it using the Django loaddata command:
+
+```bash
+python manage.py loaddata elnx/fixtures/usergroups.json
