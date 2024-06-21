@@ -193,13 +193,15 @@ class Organization(ScreenxModel):
         return self.name
 
 
-class UserManager(auth_models.UserManager):
+class UserGroupManager(models.Manager):
 
-    def get_by_natural_key(self, username):
-        return self.get(username=username)
+    def get_by_natural_key(self, name):
+        return self.get(name=name)
 
 
 class UserGroup(ScreenxModel):
+
+    objects = UserGroupManager()
 
     name = models.CharField(max_length=128)
     short_name = models.CharField(max_length=64, blank=True)
@@ -217,6 +219,12 @@ class UserToGroup(ScreenxModel):
     usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
     head = models.BooleanField(default=False)
     tags = None
+
+
+class UserManager(auth_models.UserManager):
+
+    def get_by_natural_key(self, username):
+        return self.get(username=username)
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
