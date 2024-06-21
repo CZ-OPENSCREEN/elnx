@@ -9,6 +9,7 @@ from screenx.absence.views import AbsenceView
 from screenx.people_booking.views import PeopleBookingView
 # from sxnotebook import views as ntb_views
 # from sxnotebook import urls as notebook_urls
+from screenx.imports import Import
 
 from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse  # , Test
 # from sxnotebook.views import NotebookBrowse
@@ -48,5 +49,6 @@ urlpatterns = [
     path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
     path("booking/people/", include(PeopleBookingView.get_urls())),
     ppath("ontology", include(onto_urls)),
+    ppath("import", Import.as_view(), name="import"),
     # path("test", Test.as_view()),
 ]

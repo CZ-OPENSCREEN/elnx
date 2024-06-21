@@ -1,6 +1,6 @@
 from django.conf import settings
 
-from screenx.navigation import Notebook, Booking, NavItem
+from screenx.navigation import Notebook, Booking, NavItem, Import
 
 
 class New(NavItem):
@@ -48,9 +48,8 @@ class BookingElnx(Booking):
     icon = "far fa-calendar-alt"
 
 
-NAVIGATION = [New, NotebookProj, BookingElnx]
+NAVIGATION = [New, NotebookProj, BookingElnx, Import]
 
 for nav in [("DOCS_URL", Doc), ("SUPPORT_URL", Support)]:
     if getattr(settings, nav[0], False):
         NAVIGATION.append(nav[1])
-

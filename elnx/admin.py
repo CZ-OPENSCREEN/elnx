@@ -1,6 +1,9 @@
+from collections import defaultdict
+
 from django.contrib import admin
 # from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth import get_user_model  # , models as auth_models
+from django.utils.safestring import mark_safe
 
 # from .models import Device
 from screenx.models import UserGroup, UserToGroup  # , Manufacturer
@@ -43,9 +46,12 @@ class UserAdmin(ScreenxUserActions):
     @admin.display(description="User groups")
     def ugrps(self, obj):
         vals = []
-        for grp in obj.user_groups.all():
-            vals.append(grp.short_name or f"ID:{grp.pk}")
-        return ", ".join(vals) or "None"
+        for sn, pk, head in self._usergroups[obj.pk]:
+            val = sn or f"ID:{pk}"
+            if head:
+                val = f"<b>{val}*</b>"
+            vals.append(val)
+        return mark_safe(", ".join(vals) or "None")
 
     @admin.display(description="Staff", boolean=True)
     def my_is_staff(self, obj):
@@ -56,7 +62,14 @@ class UserAdmin(ScreenxUserActions):
         return obj.is_superuser
 
     def get_queryset(self, request):
-        ret = super().get_queryset(request).prefetch_related("user_groups")
+        groups = defaultdict(list)
+        ret = super().get_queryset(request)
+        for uid, sn, pk, head in UserToGroup.objects.filter(user__in=ret).values_list(
+            "user__pk", "usergroup__short_name", "usergroup__pk", "head"
+        ):
+            groups[uid].append((sn, pk, head))
+        self._usergroups = groups
+
         return ret
 
     fieldsets = (
