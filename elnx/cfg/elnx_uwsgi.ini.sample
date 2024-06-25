@@ -6,6 +6,7 @@ base = /home/elnx/elnx
 pidfile = /run/uwsgi/%(projectname).pid
 chdir = %(base)
 env = DJANGO_SETTINGS_MODULE=elnx.settings_local
+env = REQUESTS_CA_BUNDLE=/path/to/ssl/certificate/bundle.crt
 virtualenv = /home/elnx/.virtualenvs/elnx
 pythonpath = %(virtualenv)/lib/python3.9:%(virtualenv)/lib/python3.9/site-packages
 master = true
