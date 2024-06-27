@@ -5,9 +5,20 @@ from urllib import parse
 
 import requests
 
-
 BASE_URL = "http://www.ebi.ac.uk/ols4/api/"
+PROXIES = {}
 
+try:
+    from django.conf import settings
+
+    if getattr(settings, "HTTP_PROXY"):
+        PROXIES["http"] = getattr(settings, "HTTP_PROXY")
+
+    if getattr(settings, "HTTPS_PROXY"):
+        PROXIES["https"] = getattr(settings, "HTTPS_PROXY")
+
+except Exception as e:
+    print(e)
 
 def get_params(page=0, size=20):
     return {
@@ -22,7 +33,7 @@ def get_params(page=0, size=20):
 
 def get_root(ontology):
     url = os.path.join(BASE_URL, "ontologies", ontology, "terms", "roots")
-    req = requests.get(url, params=get_params())
+    req = requests.get(url, params=get_params(), proxies=PROXIES)
     resp = json.loads(req.text)
     terms = resp["_embedded"]["terms"]
     res = []
@@ -55,7 +66,10 @@ def search_term(ontology, q, children_of=None):
         # ",".join([
         #     parse.quote_plus(ch) for ch in children_of
         # ])
-    resp = requests.get(url, params=params, headers={"Accept": "application/json"})
+
+    resp = requests.get(url, params=params, headers={"Accept": "application/json"}, 
+        proxies=PROXIES
+    )
     if resp.status_code == 200:
         res = json.loads(resp.text)
         return {
@@ -73,7 +87,7 @@ def get_term(ontology, iri=None):
         ))  # WTF?
     )
     resp = requests.get(
-        url, headers={"Accept": "application/json"}
+        url, headers={"Accept": "application/json"}, proxies=PROXIES
     )
     res = None
     if resp.status_code == 200:
@@ -102,8 +116,10 @@ def get_ontology(name):
     url = os.path.join(
         BASE_URL, "ontologies", name,
     )
+
     resp = requests.get(
-        url, headers={"Accept": "application/json"}
+        url, headers={"Accept": "application/json"}, 
+        proxies=PROXIES
     )
     res = None
     if resp.status_code == 200:
@@ -127,7 +143,8 @@ def search_ontology(q):
     resp = requests.get(
         url,
         params={**params, **{"exactMatch": "true", "search": q}},
-        headers={"Accept": "application/json"}
+        headers={"Accept": "application/json"},
+        proxies=PROXIES
     )
 
     elms = []
@@ -141,7 +158,8 @@ def search_ontology(q):
         params["search"] = f"*{q}*"
 
         resp = requests.get(
-            url, params=params, headers={"Accept": "application/json"}
+            url, params=params, headers={"Accept": "application/json"},
+            proxies=PROXIES
         )
         if resp.status_code == 200:
             elms = json.loads(resp.text)["elements"]
