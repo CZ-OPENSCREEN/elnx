@@ -11,7 +11,7 @@ The ELNX system will use these system tools
 - [NodeJS v16](https://nodejs.org/en/download/package-manager)
 - GIT
 
-ELNX also uses [the EBI's Ontology Lookup Service](https://www.ebi.ac.uk/ols4) for the ontological description of projects/notebook records and needs to have access to its API at [https://www.ebi.ac.uk/ols4/api/](https://www.ebi.ac.uk/ols4/api/).
+ELNX also uses [the EBI's Ontology Lookup Service](https://www.ebi.ac.uk/ols4) for the ontological description of projects/notebook records and needs to have access to its API at [https://www.ebi.ac.uk/ols4/api/](https://www.ebi.ac.uk/ols4/api/). If the server uses a proxy, the HTTP_PROXY and HTTPS_PROXY variables need to be set up in the Django ELNX settings_local.py configuration file.
 
 ### Optional
 - (python) virtualenv (highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)

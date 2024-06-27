@@ -33,3 +33,6 @@ EMAIL_USE_SSL = False
 
 DOCS_URL = "elnx.docs.url"
 SUPPORT_URL = "elnx.support.url"
+
+HTTP_PROXY = "http/proxy/url"
+HTTPS_PROXY = "https/proxy/url"
