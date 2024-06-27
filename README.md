@@ -11,6 +11,8 @@ The ELNX system will use these system tools
 - [NodeJS v16](https://nodejs.org/en/download/package-manager)
 - GIT
 
+ELNX also uses [the EBI's Ontology Lookup Service](https://www.ebi.ac.uk/ols4) for the ontological description of projects/notebook records and needs to have access to its API at [https://www.ebi.ac.uk/ols4/api/](https://www.ebi.ac.uk/ols4/api/).
+
 ### Optional
 - (python) virtualenv (highly recommended), in this document will be used [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
 - Libre office for office documents preview `sudo yum install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core`
