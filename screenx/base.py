@@ -227,7 +227,7 @@ class EditViewBase(ScreenxView):
             return self.form_valid(form)
 
     def get_result_object(self):
-        return self.object.as_json(False, False),
+        return self.object.as_json(False, False)
 
     def post(self, req, pk=None):
         self.check_permission(pk)
