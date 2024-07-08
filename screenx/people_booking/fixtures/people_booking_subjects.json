@@ -78,5 +78,13 @@
     "label": "personal",
     "color": "brown-5"
   }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 11,
+  "fields": {
+    "label": "maintenance",
+    "color": "negative"
+  }
 }
 ]
