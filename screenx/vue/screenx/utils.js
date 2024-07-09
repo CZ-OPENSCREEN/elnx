@@ -299,30 +299,45 @@ export class BigRequest{
 
     async send(data, userdata=null){
         await this.urlPomise;
-        let dir, cfg;
+        let dir, cfg = userdata || {};
         const csrfmiddlewaretoken = Cookies.get("csrftoken");
-        if(userdata){
-            cfg = userdata;
-            await axios.post(this.url, qs.stringify({
-                ...cfg,
-                csrfmiddlewaretoken,
-                init: 1,
-            }))
-        }
-        else{
-            dir = (await axios.get(this.url)).data.dir;
-            cfg = {dir};
-        }
+        // if(userdata){
+        //     cfg = userdata;
+        //     try{
+        //         await axios.post(this.url, qs.stringify({
+        //             ...cfg,
+        //             csrfmiddlewaretoken,
+        //             init: 1,
+        //             timeout: 5000,
+        //         }))
+        //     }
+        //     catch(e){
+        //         return null;
+        //     }
+        // }
+        // else{
+        // }
+        dir = (await axios.get(this.url, {
+            params: {
+                ...(cfg || {}), init: 1,
+            },
+            timeout: 5000,
+        })).data.dir;
+        cfg.dir = dir;
+        // cfg = {dir};
         // const dir = (await axios.get(url)).data.dir;
         const promises = [];
 
         const sendBatch = (arr, idx, key)=>{
-            return axios.post(this.url, qs.stringify({
-                csrfmiddlewaretoken,
-                key: `_list_${idx}_${key}`,
-                data: JSON.stringify(arr),
-                ...cfg,
-            }));
+            return axios.post(
+                this.url,
+                qs.stringify({
+                    csrfmiddlewaretoken,
+                    key: `_list_${idx}_${key}`,
+                    data: JSON.stringify(arr),
+                    ...cfg
+                }), {timeout: 10000}
+            );
         }
 
         for(const key of Object.keys(data)){
@@ -343,15 +358,77 @@ export class BigRequest{
                 }
             }
             else{
-                promises.push(axios.post(this.url, qs.stringify({
-                    csrfmiddlewaretoken,
-                    key,
-                    data: JSON.stringify(val),
-                    ...cfg,
-                })));
+                promises.push(
+                    axios.post(
+                        this.url,
+                        qs.stringify({
+                            csrfmiddlewaretoken,
+                            key,
+                            data: JSON.stringify(val),
+                            
+                            ...cfg,
+                        }), {timeout: 10000}
+                    )
+                );
             }
         }
-        await Promise.all(promises);
+        const ret = await Promise.allSettled(promises);
+
+        const revert = async ()=>{
+            const _revert = ()=>{
+                return axios.delete(this.url, {
+                    headers: {
+                        "X-CSRFToken": csrfmiddlewaretoken
+                    },
+                    data: {
+                        dir
+                    },
+                    timeout: 10000,
+                });
+            }
+            try{
+                const res = await _revert();
+            }
+            catch(e){
+                let i = 0; 
+                const interval = setInterval(async function(){
+                    if(i >= 10){
+                        clearInterval(interval);
+                    }
+                    try{
+                        await _revert();
+                        clearInterval(interval);
+                    }
+                    catch(e){
+
+                    }
+                }, 1000)
+            }
+        }
+
+        if(ret.filter(p=>p.status != "fulfilled").length > 0){
+            // an error in some request(s) -> revert
+            await revert();
+            throw "Data integrity error";
+            // return null;
+        }
+        if(userdata){
+            try{
+                await axios.post(
+                    this.url,
+                    qs.stringify({
+                        csrfmiddlewaretoken,
+                        finish: 1,
+                        ...cfg,
+                        
+                    }), {timeout: 5000,}
+                )
+            }
+            catch(e){
+                await revert();
+                throw "Data integrity error";
+            }
+        }
         return dir;
     }
 
@@ -376,33 +453,35 @@ export class BigRequest{
             )
         }
 
-        await Promise.all(promises).then((resps)=>{
-            for(const resp of resps){
-                const key = resp.config.params.key;
-                const value = resp.data.data;
-                const amatch = key.match(array_re);
-                if(amatch){
-                    const [, idx, name] = amatch;
-                    arrays[name].push({
-                        idx, value
-                    });
-                }
-                else{
-                    res[key] = value;
-                }
-            }
-            for(const arrayKey of Object.keys(arrays)){
-                const arrayParts = arrays[arrayKey];
-                arrayParts.sort((a, b)=>{
-                    return a.idx - b.idx;
+        const resps = await Promise.allSettled(promises);
+        if(resps.filter(r=>r.status != "fulfilled").length > 0){
+            return null;
+        }
+        for(const resp of resps){
+            const key = resp.config.params.key;
+            const value = resp.data.data;
+            const amatch = key.match(array_re);
+            if(amatch){
+                const [, idx, name] = amatch;
+                arrays[name].push({
+                    idx, value
                 });
-                const resArray = [];
-                for(const arrayPart of arrayParts){
-                    resArray.push(...arrayPart.value);
-                }
-                res[arrayKey] = resArray;
             }
-        });
+            else{
+                res[key] = value;
+            }
+        }
+        for(const arrayKey of Object.keys(arrays)){
+            const arrayParts = arrays[arrayKey];
+            arrayParts.sort((a, b)=>{
+                return a.idx - b.idx;
+            });
+            const resArray = [];
+            for(const arrayPart of arrayParts){
+                resArray.push(...arrayPart.value);
+            }
+            res[arrayKey] = resArray;
+        }
         return res
     }
 }
@@ -691,7 +770,6 @@ export async function scrollToTarget(target, scrollTarget=null){
 
     // we gotta iterate because of the lazy loaded images above
     const diffs = []
-    console.log(sc.pageYOffset || 0, target.offsetTop);
     let diff = Math.abs((sc.pageYOffset || 0) - target.offsetTop);
     while(diff > 10){
         await scroll();

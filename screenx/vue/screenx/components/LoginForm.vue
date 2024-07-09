@@ -180,6 +180,7 @@
                 else if(res.status){
                     this.loginSuccess = true;
                     this.error = false;
+                    this.otpError = null;
                     setTimeout(()=>{
                         if(window.location.search.startsWith("?next=")){
                             window.location = window.location.search.substr(6) + window.location.hash;

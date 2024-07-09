@@ -38,7 +38,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'screenx',
+    'screenx.apps.ScreenxConfig',
     'django.contrib.admin',
     # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
@@ -211,7 +211,7 @@ WEBPACK_LOADER = {
 }
 
 # this dict will be filled in app configs
-SCREENX_IMPORT = []
+# SCREENX_IMPORT = []
 
 # order and/or filter imports
 SCREENX_IMPORT_LIST = []
