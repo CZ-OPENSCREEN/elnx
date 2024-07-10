@@ -18,7 +18,10 @@ export function getDefault(obj, key, def){
 }
 
 export function median(arr, inPlace=false){
-    let nums = arr.filter((v)=>v!==null);
+    let nums = arr.filter(v=>v !== null);
+    if(nums.length == 0){
+        return null;
+    }
     const mid = Math.floor(nums.length / 2);
     nums.sort((a, b) => a - b);
     return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
@@ -26,6 +29,9 @@ export function median(arr, inPlace=false){
 
 export function medDev(values){ // return median deviation from given list of numbers
     const med = median(values);
+    if(med === null){
+        return null;
+    }
     const devs = [];
 
     for(const val of values){
@@ -36,11 +42,17 @@ export function medDev(values){ // return median deviation from given list of nu
 
 export function average(values){
     values = values.filter((v)=>v!==null);
+    if(values.length == 0){
+        return null;
+    }
     return values.reduce(function(x, y){return x + y;}) / values.length;
 }
 
 export function stDev(values){
-    var avg = average(values);
+    const avg = average(values);
+    if(avg === null){
+        return null;
+    }
     return Math.sqrt(values.reduce(function(x, y){
         return x + Math.pow(avg - y, 2);
     }, 0) / values.length);
@@ -73,8 +85,8 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         return num;
     }
 
+    let abbr = "";
     if(abbr_hn){
-        var abbr = "";
         if(Math.abs(num) >= abbr_ord * 1e6){
             num /= 1e6;
             abbr = " M";
@@ -105,7 +117,7 @@ export function transpose(arr){
 
     http://stackoverflow.com/questions/17428587/transposing-a-2d-array-in-javascript
     */
-    var newArray = arr[0].map(function(col, i) { 
+    const newArray = arr[0].map(function(col, i) { 
         return arr.map(function(row) { 
             return row[i] 
         })
