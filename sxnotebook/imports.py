@@ -3,7 +3,7 @@ import os
 import uuid
 import hashlib
 
-from screenx.imports import ScreenxImport
+from screenx.imports import ImportBase, register_import
 from screenx.models import (
     Project, ProjectRole, ProjectType, ProjectStatus, ProjectParameter, FinancingModel, User
 )
@@ -11,12 +11,6 @@ from .models import Collection, Record, RecordFile, RecordVersion
 from django.utils.dateparse import parse_datetime
 from django.conf import settings
 from django.utils.timezone import now
-
-
-def assure_in_hierarchy(hierarchy, h):
-    if h not in hierarchy:
-        hierarchy[h] = {}
-    return hierarchy[h]
 
 
 def content_file_path(date):
@@ -54,13 +48,14 @@ def _get_users(path):
 
 def check_users(path):
     users = _get_users(path)
-    cusers = set(User.objects.filters(username__in=users).values_list("usernae", flat=True))
+    cusers = set(User.objects.filter(username__in=users).values_list("username", flat=True))
     return users - cusers
 
 
-def create_record(record_data, project, collection, path):
+def create_record(path, project, collection):
     filemoves = []
-    record_json = record_data["record.json"]
+    with open(os.path.join(path, "record.json")) as o:
+        record_json = json.load(o)
     user = User.objects.get(username=record_json["user"]["username"])
     record = Record(
         project=project, collection=collection,
@@ -152,9 +147,12 @@ def create_record(record_data, project, collection, path):
     return filemoves
 
 
-def create_collection(collection_data, project, parent, path):
+def create_collection(path, project, parent):
     filemoves = []
-    collection_json = collection_data["collection.json"]
+    with open(os.path.join(path, "collection.json")) as o:
+        # collection_json = collection_data["collection.json"]
+        collection_json = json.load(o)
+
     collection = Collection(
         name=collection_json["name"], slug=collection_json["slug"], project=project,
         parent=parent, created=collection_json["created"]
@@ -162,63 +160,97 @@ def create_collection(collection_data, project, parent, path):
     collection.save()
     for tag in collection_json["tags"]:
         collection.tags.add(tag)
-    for k, c in collection_data.items():
-        if k not in ("project.json", "collection.json", "record.json"):
-            if "collection.json" in c:
-                filemoves.extend(create_collection(c, project, collection, f"{path}/{k}"))
-            if "record.json" in c:
-                filemoves.extend(create_record(c, project, collection, f"{path}/{k}"))
-        elif k == "record.json":
-            filemoves.extend(create_record(c, project, collection, f"{path}/{k}"))
+    for i in os.listdir(path):
+        ipath = os.path.join(path, i)
+        if os.path.isdir(ipath):
+            if os.path.exists(os.path.join(ipath, "collection.json")):
+                filemoves.extend(create_collection(ipath, project, collection))
+            elif os.path.exists(os.path.join(ipath, "record.json")):
+                filemoves.extend(create_record(ipath, project, collection))
     return filemoves
 
 
-class NotebookImport(ScreenxImport):
+@register_import
+class NotebookImport(ImportBase):
 
     name = "notebooks"
     label = "Notebooks"
     component = "Notebooks"
     permissions = ('sxnotebook.import_notebook', )
     extract_archive = True
-    import_from_fileimport = True
 
-    def file_check(self, ofs, importfiles, *args):
-        hierarchy = {}
-
-        for f, i in ofs:
-            if f.lower() in ("project.json", "collection.json", "record.json"):
-                data = json.load(i)
-                hs = i.name.split("/")
-                hier = hierarchy
-                for h in hs[3:-1]:
-                    hier = assure_in_hierarchy(hier, h)
-                hier[hs[-1]] = data
+    def check_hierarchy(self, directory, depth=0):
+        errors = []
+        pth = os.path.join(self.basedir, directory)
+        items = os.listdir(pth)
+        isrec = False
+        if depth == 0:
+            for f in ["project.json", "collection.json"]:
+                if f not in items:
+                    errors.append(f"File '{f}' missing in notebook root")
+        else:
+            if "project.json" in items:
+                errors.append(f"File 'project.json' outside root in {directory}")
+            if "collection.json" in items:
+                if "record.json" in items:
+                    errors.append(
+                        f"Directory {directory} marked both as collection and record"
+                    )
+            elif "record.json" in items:
+                isrec = True
             else:
-                hs = i.name.split("/")
-                hier = hierarchy
-                for h in hs[3:-1]:
-                    hier = assure_in_hierarchy(hier, h)
-                hier[hs[-1]] = f
+                errors.append(f"Unmarked directory {directory}")
+        if not isrec:
+            for i in items:
+                ipath = os.path.join(pth, i)
+                if os.path.isdir(ipath):
+                    errors.extend(self.check_hierarchy(os.path.join(directory, i), depth + 1))
+        return errors
 
-        # missing_users = check_users(ofs)
-        # if missing_users:
-        #     return False, [f"Missing user(s): {', '.join(missing_users)}"]
+    def file_check(self, directory, *args):
+        if not os.path.isdir(directory):
+            return False, ["Unsupported format"]
+
+        # hierarchy = {}
+
+        # self.herrors = []
+        errors = []
+        self.basedir = directory
+        projects = []
+        for ld in os.listdir(directory):
+            if os.path.isdir(os.path.join(directory, ld)):
+                errs = self.check_hierarchy(ld)
+                if not errs:
+                    projects.append(ld)
+                errors.extend(errs)
+
+        missing_users = check_users(directory)
+        if missing_users:
+            errors.append(f"Missing user(s): {', '.join(missing_users)}")
+            # return False, [f"Missing user(s): {', '.join(missing_users)}"]
+        if errors:
+            return False, errors
 
         ds = {
-            "messages": [f"Found {len(hierarchy)} projects/notebooks."],
+            "messages": [f"Found {len(projects)} projects/notebooks."],
             "warnings": [],
-            "projects": hierarchy
+            "projects": projects
         }
 
         return True, ds
 
-    def run_with_fileimport(self, fileimport, **params):
+    def run(self, directory, **params):
         filemoves = []
-        for filename, project_path in fileimport.get_files(self.name):
-            data = fileimport.get_meta(self.name, filename)
+        res = []
+        for dp, dn, id_dir in self.get_files(directory):
+            data = self.import_files.get_meta(directory, dn)
             projects = data["check"]["projects"]
-            for path, project_structure in projects.items():
-                project_json = project_structure["project.json"]
+            # for path, project_structure in projects.items():
+            for proj in projects:
+                proj_path = os.path.join(directory, dn, proj)
+                with open(os.path.join(proj_path, "project.json")) as o:
+                    project_json = json.load(o)
+                # project_json = project_structure["project.json"]
                 m_project = Project(**{
                     k: v for k, v in project_json.items()
                     if k not in {
@@ -254,18 +286,20 @@ class NotebookImport(ScreenxImport):
                 ProjectParameter.objects.bulk_create(pars)
                 filemoves.extend(
                     create_collection(
-                        {k: v for k, v in project_structure.items() if k != "project.json"},
-                        m_project, None, f"{project_path}/{path}"
+                        proj_path,
+                        m_project, None,
                     )
                 )
 
-        for old, new in filemoves:
-            os.replace(old, new)
+            for old, new in filemoves:
+                os.replace(old, new)
 
-        ds = {
-            "messages": ["ALL GOOD"],
-            "warnings": [],
-            "files": [*fileimport.get_files(self.name)]
-        }
+            ds = {
+                "messages": ["ALL GOOD"],
+                "warnings": [],
+                "trash": True
+                # "files": [*fileimport.get_files(self.name)]
+            }
 
-        return True, ds
+            res.append((True, dn, ds))
+        return {}, res
