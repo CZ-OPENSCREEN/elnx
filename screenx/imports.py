@@ -403,6 +403,7 @@ class Import(ScreenxView):
                 finally:
                     if os.path.exists(directory):
                         shutil.rmtree(directory)
+            # TODO separate_files doesn't work with archives, file check will get two types of "of"
             elif getattr(obj, "separate_files", None) is False:
                 status, msg = obj.file_check([(of.name, of)], params)
             else:
