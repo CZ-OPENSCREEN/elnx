@@ -91,17 +91,17 @@ class ImportBase(abc.ABC):
         self.now = timezone.now()
 
     @abc.abstractmethod
-    def name(self) -> str:
+    def name(self):  # -> str:
         """Unique import name"""
         pass
 
     @abc.abstractmethod
-    def label(self) -> str:
+    def label(self):  # -> str:
         """Import label to display"""
         pass
 
     @abc.abstractmethod
-    def component(self) -> str:
+    def component(self):  # -> str:
         """Import VUE component to use"""
         pass
 
@@ -109,7 +109,7 @@ class ImportBase(abc.ABC):
     extract_archive = False  # automatically extract archive files
     import_files = None  # ImportFiles instance
 
-    def file_check(self, file, *args) -> tuple[bool, dict | list]:
+    def file_check(self, file, *args):  # -> tuple[bool, dict | list]:
         """
         Check each imported file separately
         @file - OpenedFile instance
@@ -128,12 +128,13 @@ class ImportBase(abc.ABC):
 
     def run(
         self, directory: str, **params
-    ) -> tuple[
-        dict,
-        list[
-            tuple[bool, str, dict]
-        ]
-    ]:
+    ):
+    #         -> tuple[
+    #     dict,
+    #     list[
+    #         tuple[bool, str, dict]
+    #     ]
+    # ]:
         """
         Main method that should actually import the data.
         !!! Please use self.get_files method(directory) to iterate the import files
@@ -167,9 +168,10 @@ class ImportBase(abc.ABC):
         """
         return self.import_files.get_meta(self.name, fn)
 
-    def get_files(self, directory: str) -> Iterator[
-        tuple[BinaryIO | str, str, bool]
-    ]:
+    def get_files(self, directory: str):
+    # -> Iterator[
+    #     tuple[BinaryIO | str, str, bool]
+    # ]:
         """
         Utility function to iterate over imported files and directories
 
@@ -195,7 +197,7 @@ class ImportBase(abc.ABC):
         #         with open(fp, "rb") as r:
         #             yield r, f, False
 
-    def flat_files(self, directory: str) -> list[str]:
+    def flat_files(self, directory: str):  # -> list[str]:
         """Returns all files from directory as flat list"""
         return walk_dir(directory)
 
