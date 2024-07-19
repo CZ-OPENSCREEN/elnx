@@ -166,6 +166,7 @@
                                     :is="ObjectActions" @tag-edit="tagEdit=obj.pk" @edit="edit"
                                     :cfg="cfg" :object="obj" type="tile"
                                     @detail="showDetail(obj.pk)"
+                                    @success="refreshPage();"
                                 />
                             </template>
                         </component>
