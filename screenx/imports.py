@@ -6,13 +6,13 @@ import json
 import os
 import tempfile
 from typing import Iterator, BinaryIO
-from contextlib import ExitStack
+# from contextlib import ExitStack
 
 from django.apps import apps
 from django.utils import timezone
 # from django.views.generic import TemplateView
 from django.http import HttpResponseBadRequest, JsonResponse
-from django.conf import settings
+# from django.conf import settings
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
 
@@ -39,50 +39,50 @@ def register_import(i):
     return i
 
 
-class ScreenxImport(abc.ABC):
+# class ScreenxImport(abc.ABC):
 
-    @abc.abstractmethod
-    def name(self):
-        pass
+#     @abc.abstractmethod
+#     def name(self):
+#         pass
 
-    @abc.abstractmethod
-    def label(self):
-        pass
+#     @abc.abstractmethod
+#     def label(self):
+#         pass
 
-    @abc.abstractmethod
-    def component(self):
-        pass
+#     @abc.abstractmethod
+#     def component(self):
+#         pass
 
-    permissions = None
-    separate_files = True
-    extract_archive = False
-    archive_file_used = None
-    ignore_subfolders = False
-    import_from_fileimport = False
+#     permissions = None
+#     separate_files = True
+#     extract_archive = False
+#     archive_file_used = None
+#     ignore_subfolders = False
+#     import_from_fileimport = False
 
-    def __init__(self):
-        self.now = timezone.now()
+#     def __init__(self):
+#         self.now = timezone.now()
 
-    def file_check(self, of, *args):
-        return True, {}
+#     def file_check(self, of, *args):
+#         return True, {}
 
-    def post_import_check(self):
-        return True, []
+#     def post_import_check(self):
+#         return True, []
 
-    def run(self, file, **params):
-        raise NotImplementedError()
+#     def run(self, file, **params):
+#         raise NotImplementedError()
 
-    def run_with_fileimport(self, fileimport, **params):
-        raise NotImplementedError()
+#     def run_with_fileimport(self, fileimport, **params):
+#         raise NotImplementedError()
 
-    @classmethod
-    def config(cls):
-        return {
-            "name": cls.name,
-            "label": cls.label,
-            "component": cls.component,
-            "app": apps.get_containing_app_config(cls.__module__).name,
-        }
+#     @classmethod
+#     def config(cls):
+#         return {
+#             "name": cls.name,
+#             "label": cls.label,
+#             "component": cls.component,
+#             "app": apps.get_containing_app_config(cls.__module__).name,
+#         }
 
 
 class ImportBase(abc.ABC):
@@ -202,13 +202,13 @@ class ImportBase(abc.ABC):
 
 def get_imports():
     imports = IMPORTS
-    import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
-    if import_list:
-        imports = []
-        name_map = {i.name: i for i in IMPORTS}
-        for i in settings.SCREENX_IMPORT_LIST:
-            if i in name_map:
-                imports.append(name_map[i])
+    # import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
+    # if import_list:
+    #     imports = []
+    #     name_map = {i.name: i for i in IMPORTS}
+    #     for i in settings.SCREENX_IMPORT_LIST:
+    #         if i in name_map:
+    #             imports.append(name_map[i])
     return imports
 
 
@@ -247,97 +247,97 @@ class Import(ScreenxView):
         errors = []
         i.update_meta(obj.name, data={"importing": True})
 
-        if isinstance(obj, ImportBase):
-            obj.import_files = i
-            try:
-                msgs, results = obj.run(i.type_dir(obj.name), **params)
-                msgs = msgs if isinstance(msgs, dict) else {}
-                messages = msgs.get("messages") or []
-                errors = msgs.get("errors") or []
-                for status, fn, res in results:
-                    if status:
-                        imported.append((fn, res))
-                        if isinstance(res, list):
-                            res = {"messages": res}
-                        imported_res.append({
-                            "filename": fn,
-                            "messages": res.get('messages') or [],
-                            "warnings": res.get('warnings') or [],
-                        })
-                    else:
-                        if isinstance(res, dict):
-                            res = res.get("errors") or []
-                        i.update_meta(
-                            obj.name,
-                            fn,
-                            {"import": {"errors": res or []}}
-                        )
-            except Exception as e:
-                raise
-                errors = [f"Error: {str(e)}"]
-                imported_res = []
-                messages = []
-            finally:
-                i.update_meta(obj.name, data={"importing": False})
-        else:
-
-            try:
-                if obj.import_from_fileimport:
-                    status, res = obj.run_with_fileimport(i, **params)
-                    if status:
-                        messages = res.get("messages") or []
-                        i.complete(obj.name, res["files"], obj.archive_file_used)
-                        # imported_res.extend(res["files"])
-                    else:
-                        errors = res.get("errors") or []
-                elif obj.separate_files:
-                    for fn, fp in i.get_files(obj.name):
-                        meta = i.get_meta(obj.name, fn)
-                        with open(fp, "rb") as o:
-                            o.content_type = meta.get("content_type")
-                            status, msg = obj.run(o, **params)
-                            if status:
-                                imported.append((fn, {"messages": msg}))
-                                imported_res.append({
-                                    "filename": fn,
-                                    "messages": msg,
-                                })
-                            else:
-                                i.update_meta(obj.name, fn, {"import": {"errors": msg}})
+        # if isinstance(obj, ImportBase):
+        obj.import_files = i
+        try:
+            msgs, results = obj.run(i.type_dir(obj.name), **params)
+            msgs = msgs if isinstance(msgs, dict) else {}
+            messages = msgs.get("messages") or []
+            errors = msgs.get("errors") or []
+            for status, fn, res in results:
+                if status:
+                    imported.append((fn, res))
+                    if isinstance(res, list):
+                        res = {"messages": res}
+                    imported_res.append({
+                        "filename": fn,
+                        "messages": res.get('messages') or [],
+                        "warnings": res.get('warnings') or [],
+                    })
                 else:
-                    with ExitStack() as stack:
-                        files = [
-                            (fn, stack.enter_context(open(fp, "rb")))
-                            for fn, fp in i.get_files(obj.name)
-                        ]
-                        status, res = obj.run(files, **params)
+                    if isinstance(res, dict):
+                        res = res.get("errors") or []
+                    i.update_meta(
+                        obj.name,
+                        fn,
+                        {"import": {"errors": res or []}}
+                    )
+        except Exception as e:
+            # raise
+            errors = [f"Error: {str(e)}"]
+            imported_res = []
+            messages = []
+        finally:
+            i.update_meta(obj.name, data={"importing": False})
+        # else:
 
-                        if status:
-                            messages = res.get("messages") or []
-                            for f in res["files"]:
-                                fn = f["filename"]
-                                msg = f.get("messages") or []
-                                imported.append((fn, {"messages": msg}))
-                                imported_res.append({
-                                    "filename": fn,
-                                    "messages": msg,
-                                })
+        #     try:
+        #         if obj.import_from_fileimport:
+        #             status, res = obj.run_with_fileimport(i, **params)
+        #             if status:
+        #                 messages = res.get("messages") or []
+        #                 i.complete(obj.name, res["files"], obj.archive_file_used)
+        #                 # imported_res.extend(res["files"])
+        #             else:
+        #                 errors = res.get("errors") or []
+        #         elif obj.separate_files:
+        #             for fn, fp in i.get_files(obj.name):
+        #                 meta = i.get_meta(obj.name, fn)
+        #                 with open(fp, "rb") as o:
+        #                     o.content_type = meta.get("content_type")
+        #                     status, msg = obj.run(o, **params)
+        #                     if status:
+        #                         imported.append((fn, {"messages": msg}))
+        #                         imported_res.append({
+        #                             "filename": fn,
+        #                             "messages": msg,
+        #                         })
+        #                     else:
+        #                         i.update_meta(obj.name, fn, {"import": {"errors": msg}})
+        #         else:
+        #             with ExitStack() as stack:
+        #                 files = [
+        #                     (fn, stack.enter_context(open(fp, "rb")))
+        #                     for fn, fp in i.get_files(obj.name)
+        #                 ]
+        #                 status, res = obj.run(files, **params)
 
-                        else:
-                            errors = res.get("errors") or []
-                            for f in res["files"]:
-                                if not f["status"]:
-                                    i.update_meta(
-                                        obj.name,
-                                        f["filename"],
-                                        {"import": {"errors": f.get("errors") or []}}
-                                    )
-            except Exception as e:
-                errors = [f"Error: {str(e)}"]
-                imported_res = []
-                messages = []
-            finally:
-                i.update_meta(obj.name, data={"importing": False})
+        #                 if status:
+        #                     messages = res.get("messages") or []
+        #                     for f in res["files"]:
+        #                         fn = f["filename"]
+        #                         msg = f.get("messages") or []
+        #                         imported.append((fn, {"messages": msg}))
+        #                         imported_res.append({
+        #                             "filename": fn,
+        #                             "messages": msg,
+        #                         })
+
+        #                 else:
+        #                     errors = res.get("errors") or []
+        #                     for f in res["files"]:
+        #                         if not f["status"]:
+        #                             i.update_meta(
+        #                                 obj.name,
+        #                                 f["filename"],
+        #                                 {"import": {"errors": f.get("errors") or []}}
+        #                             )
+        #     except Exception as e:
+        #         errors = [f"Error: {str(e)}"]
+        #         imported_res = []
+        #         messages = []
+        #     finally:
+        #         i.update_meta(obj.name, data={"importing": False})
         if imported:
             i.complete(obj.name, imported)
 
@@ -373,20 +373,20 @@ class Import(ScreenxView):
                     # if len(ld) == 1 and os.path.isdir(ld[0]):
                     #     directory = os.path.join(directory, ld[0])
                     i = ImportFiles(user)
-                    if isinstance(obj, ImportBase):
-                        status, f_msg = obj.file_check(directory, params)
-                    else:
-                        with ExitStack() as stack:
-                            flat_files = walk_dir(directory)
-                            files = []
-                            for f in flat_files:
-                                fn = os.path.split(f)[1]
-                                files.append((fn, stack.enter_context(open(f, "rb"))))
-                            # files = [
-                            #     (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
-                            #     for fn in os.listdir(directory)
-                            # ]
-                            status, f_msg = obj.file_check(files, i, params)
+                    # if isinstance(obj, ImportBase):
+                    status, f_msg = obj.file_check(directory, params)
+                    # else:
+                    #     with ExitStack() as stack:
+                    #         flat_files = walk_dir(directory)
+                    #         files = []
+                    #         for f in flat_files:
+                    #             fn = os.path.split(f)[1]
+                    #             files.append((fn, stack.enter_context(open(f, "rb"))))
+                    #         # files = [
+                    #         #     (fn, stack.enter_context(open(os.path.join(directory, fn), "rb")))
+                    #         #     for fn in os.listdir(directory)
+                    #         # ]
+                    #         status, f_msg = obj.file_check(files, i, params)
                     if isinstance(f_msg, list):
                         f_msg = {"messages" if status else "errors": f_msg}
                     msg = {
@@ -403,13 +403,13 @@ class Import(ScreenxView):
                 finally:
                     if os.path.exists(directory):
                         shutil.rmtree(directory)
-            # TODO separate_files doesn't work with archives, file check will get two types of "of"
-            elif getattr(obj, "separate_files", None) is False:
-                status, msg = obj.file_check([(of.name, of)], params)
-            else:
-                status, msg = obj.file_check(of, params)
+            # # TODO separate_files doesn't work with archives, file check will get two types of "of"
+            # elif getattr(obj, "separate_files", None) is False:
+            #     status, msg = obj.file_check([(of.name, of)], params)
+            # else:
+            status, msg = obj.file_check(of, params)
         except Exception as e:
-            raise
+            # raise
             status = False
             msg = [str(e)]
         if status:
