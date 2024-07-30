@@ -201,7 +201,7 @@ WEBPACK_LOADER = {
         'BUNDLE_DIR_NAME': 'vue/',  # must end with slash
         # 'STATS_FILE': os.path.join(VUE_FRONTEND_DIR, 'webpack-stats.json'),
         'STATS_FILE': os.path.join(
-            BASE_DIR, "frontend", "webpack-stats.json"
+            BASE_DIR, "webpack-stats.json"
         ),
         'POLL_INTERVAL': 0.5,
         'TIMEOUT': None,

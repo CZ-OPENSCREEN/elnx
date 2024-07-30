@@ -1,44 +1,85 @@
 [
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "tag",
-      "description": ""
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "name",
-      "description": "Structure name"
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "external_id",
-      "description": "ID to external source"
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "attribute",
-      "description": "General attribute"
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "cas",
-      "description": "CAS RN"
-    }
-  },
-  {
-    "model": "screenx.AttributeType",
-    "fields": {
-      "type": "category",
-      "description": "Category"
-    }
+{
+  "model": "screenx.attributetype",
+  "pk": "attribute",
+  "fields": {
+    "description": "General attribute"
   }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "cas",
+  "fields": {
+    "description": "CAS RN"
+  }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "drug_tag",
+  "fields": {
+    "description": "tag specific for drugs"
+  }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "external_id",
+  "fields": {
+    "description": "ID to external source"
+  }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "name",
+  "fields": {
+    "description": "Structure name"
+  }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "probe_tag",
+  "fields": {
+    "description": "tag specific for probes"
+  }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "special",
+  "fields": {
+    "description": "Special numeric sortable attributes (number of targets/pathways, scaffold count, sibling count etc.,)"
+  }
+},
+{
+  "model": "screenx.attributetype",
+  "pk": "tag",
+  "fields": {
+    "description": ""
+  }
+},
+{
+  "model": "screenx.attribute",
+  "fields": {
+    "name": "name",
+    "description": "",
+    "sortable": false,
+    "type": "name"
+  }
+},
+{
+  "model": "screenx.attribute",
+  "fields": {
+    "name": "iupac",
+    "description": "",
+    "sortable": false,
+    "type": "name"
+  }
+},
+{
+  "model": "screenx.attribute",
+  "fields": {
+    "name": "cas",
+    "description": "",
+    "sortable": false,
+    "type": "cas"
+  }
+}
 ]

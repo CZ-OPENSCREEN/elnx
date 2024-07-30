@@ -612,7 +612,16 @@ class AttributeType(models.Model):
         return self.type
 
 
+class AttributeManager(models.Manager):
+
+    def get_by_natural_key(self, name):
+        return self.get(name=name)
+
+
 class Attribute(models.Model):
+
+    objects = AttributeManager()
+
     name = models.TextField(db_index=True)
     description = models.TextField(
         blank=True,
@@ -628,6 +637,9 @@ class Attribute(models.Model):
 
     class Meta:
         unique_together = ("name", "type")
+
+    def natural_key(self):
+        return (self.name, )
 
     def __str__(self):
         return "{} ({})".format(self.name, self.type)
