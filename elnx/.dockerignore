@@ -1,0 +1,10 @@
+Dockerfile
+.env
+.git
+/media
+/ontologies
+/sxcm/static/sxcm/structures
+/frontend/node_modules
+/frontend/elnx/node_modules
+/static/*
+/screenx/static/vue

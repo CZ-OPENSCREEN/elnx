@@ -66,7 +66,7 @@ module.exports = defineConfig({
         }
 
         config.plugin('BundleTracker').use(
-            BundleTracker, [{filename: './webpack-stats.json'}]
+            BundleTracker, [{filename: './../webpack-stats.json'}]
         );
 
         // Uncomment below to analyze bundle sizes
