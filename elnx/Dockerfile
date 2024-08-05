@@ -71,6 +71,7 @@ RUN apt autoremove -yf
 
 RUN useradd -D -s /bin/bash
 RUN useradd -m elnx
+ENV HOME=/home/elnx
 RUN chown -R elnx.elnx /opt/elnx/
 RUN chown -R elnx.elnx /opt/run
 RUN usermod -aG elnx www-data
