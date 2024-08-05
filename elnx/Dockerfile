@@ -11,6 +11,9 @@ RUN apt install -y git openssh-client gcc g++ curl \
 
 # node
 WORKDIR /opt
+ENV NVM_NODEJS_ORG_MIRROR=http://nodejs.org/dist
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
 RUN source ~/.bashrc && nvm install 16
 
@@ -25,8 +28,11 @@ RUN --mount=type=ssh pip install --no-cache-dir -r requirements.txt
 RUN rm requirements.txt
 
 RUN --mount=type=ssh git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx
-
+ARG SCREENX_BRANCH=master
+ARG SCREENX_TAG
 WORKDIR /opt/elnx/elnx
+RUN if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
+
 COPY . .
 
 
@@ -59,6 +65,7 @@ EXPOSE 80
 
 RUN rm -rf frontend/
 RUN rm -rf elnx/frontend/
+RUN rm -rf ./git
 RUN apt remove -yf gcc g++
 RUN apt autoremove -yf
 
@@ -69,4 +76,5 @@ RUN chown -R elnx.elnx /opt/run
 RUN usermod -aG elnx www-data
 RUN chmod 700 ./elnx/docker-run.sh
 VOLUME /opt/log
+VOLUME /opt/media
 CMD ./elnx/docker-run.sh
