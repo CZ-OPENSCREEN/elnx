@@ -282,6 +282,12 @@ export function fakeTo(wrapper, dx, dy, width, height){
         offsetWidth: width,
         offsetHeight: height,
         offsetParent: wrapper.offsetParent,
+        closest(selectors){
+            return wrapper.closest(selectors);
+        },
+        contains(target){
+            return false
+        },
         getBoundingClientRect(){
             const rect = wrapper.getBoundingClientRect();
             return {
