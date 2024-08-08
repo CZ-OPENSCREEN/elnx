@@ -12,7 +12,7 @@ export default class BrowseBase{
             edit: ...,
             export: ...,
             actions: ...,
-            objectAcrtions: ...,
+            objectActions: ...,
         }
     }
 

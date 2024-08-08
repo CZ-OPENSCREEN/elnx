@@ -33,7 +33,6 @@ class Collection(ScreenxModel, MPTTModel):
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
-    tags = TaggableManager(help_text="", blank=True)
     custom_sort = ArrayField(models.IntegerField(), blank=True, null=True, default=None)
 
     @property
@@ -84,6 +83,8 @@ class Record(ScreenxModel):
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
     deleted = models.DateTimeField(null=True, blank=True)
+    imported = models.DateTimeField(null=True, blank=True)
+    locked = models.DateTimeField(null=True, blank=True)
 
 
 def content_file_path(instance, filename):
@@ -102,6 +103,8 @@ class RecordFile(ScreenxModel):
     type = models.CharField(max_length=128)
     created = models.DateTimeField(auto_now_add=True)
     md5hash = models.CharField(max_length=32)
+
+    tags = None
 
     @cached_property
     def url(self):
@@ -147,6 +150,24 @@ class RecordFile(ScreenxModel):
 
 class RecordVersion(ScreenxModel):
 
+    class Meta(ScreenxModel.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                name="single_latest_version",
+                fields=("record", "latest"),
+                condition=models.Q(latest=True),
+                violation_error_message="Record version duplication prevented",
+                # deferrable=models.deferrable.DEFERRED
+            ),
+            models.UniqueConstraint(
+                name="single_record_concept",
+                fields=("record", "concept", "user"),
+                condition=models.Q(concept=True),
+                violation_error_message="Multiple record concept violation prevented"
+                # deferrable=models.deferrable.DEFERRED
+            ),
+        ]
+
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
     label = models.CharField(max_length=255)
     text = models.TextField(default="", blank=True)
@@ -162,7 +183,6 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
-    tags = TaggableManager(help_text="", blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
@@ -176,21 +196,30 @@ class RecordVersion(ScreenxModel):
             self.latest = False
         elif not self.pk:
             self.plaintext = f"{self.label} {html_text(self.text)}"
-        super().save(*args, **kwargs)
-        if self.latest and not self.concept:
-            pv = RecordVersion.objects.filter(
-                record=self.record, latest=True
-            ).exclude(pk=self.pk)
-            pvc = pv.count()
-            if pvc > 1:
-                raise Exception("Whoops")
-            elif pvc == 1:
-                pv = pv[0]
+        pv = None
+        if self.latest:
+            try:
+                pv = RecordVersion.objects.get(
+                    record=self.record, latest=True
+                )
                 pv.latest = False
                 dmp = diff_match_patch()
                 pv.text = dmp.patch_toText(dmp.patch_make(self.text, pv.text))
-                pv.save()
-            # .update(latest=False)
+                pv.save(disable_all_processing=True)
+            except self.DoesNotExist:
+                pass
+        super().save(*args, **kwargs)
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
+
+
+class Comment(ScreenxModel):
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    record = models.ForeignKey(Record, on_delete=models.PROTECT)
+    version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    text = models.TextField()
+    parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)

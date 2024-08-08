@@ -252,10 +252,17 @@
                 });
             },
             err(e){
-                // all handled errors should be of type HTTP 400
+                // all handled errors should be of type HTTP 400 or text
+                let msg;
                 if(e.isAxiosError && e.response.status == 400){
+                    msg = e.response.data;
+                }
+                else if(e.constructor === String){
+                    msg = e;
+                }
+                if(msg){
                     this.$q.notify({
-                        message: e.response.data,
+                        message: msg,
                         type: "negative",
                     });
                 }

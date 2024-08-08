@@ -31,6 +31,7 @@
     import 'tinymce/plugins/lists';
     import 'tinymce/plugins/link';
     import 'tinymce/plugins/autolink';
+    import 'tinymce/plugins/media';
     // import '../tinymce-powerpaste-plugin';
     // import '../tinymce-wordimport-plugin';
     import {ref, watch, onBeforeUnmount, toRefs} from "vue";
@@ -67,7 +68,9 @@
 
                 const inst = await tinymce.init({
                     target: val,
-                    plugins: ['table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap', 'lists', 'link', 'autolink', 'insertImage', // 'powerpaste'
+                    plugins: [
+                        'table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap',
+                        'lists', 'link', 'autolink', 'insertImage', 'media', // 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' insertImage template' : ''),
@@ -83,6 +86,9 @@
                     image_caption: true,
                     promotion: false,
                     entity_encoding: 'raw',
+                    // video_template_callback: (data) => `<video controls="controls">
+                    //     <source src="${data.source}"${data.sourcemime ? ` type="${data.sourcemime}"` : ''} />
+                    // </video>`,
                     setup(editor){
 
                         editor.ui.registry.addButton('tex', {
@@ -138,6 +144,10 @@
                             codeEdit = false;
                         });
 
+
+                        editor.on("Change", debounce(function(){
+                            save();
+                        }, 300));
 
                         editor.on("input", debounce(function(){
                             save();

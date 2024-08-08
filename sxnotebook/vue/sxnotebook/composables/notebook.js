@@ -467,10 +467,18 @@ export default function(
     }
 
 
-    async function recRevised(rec, ...args){
+    async function refreshRecord(rec){
         recCache.delete(rec.id);
         await nextTick();
         records.value = await getRecords();
+    }
+
+
+    async function recRevised(rec, ...args){
+        // recCache.delete(rec.id);
+        // await nextTick();
+        // records.value = await getRecords();
+        await refreshRecord(rec);
         postSave(...args);
 
         addRecord.value = false;
@@ -657,6 +665,7 @@ export default function(
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
-        tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy
+        tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy,
+        refreshRecord
     }
 }

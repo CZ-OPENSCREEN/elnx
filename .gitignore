@@ -19,3 +19,9 @@ __pycache__
 /ontologies
 /proxidrugs
 /elnx
+
+/vue
+
+webpack-stats.json
+
+.env

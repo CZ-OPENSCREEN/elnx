@@ -2,23 +2,6 @@
     <div class="plot-section">
         <e-charts :option="options" v-if="options !== null"></e-charts>
     </div>
-    <!-- 
-    <div>
-        <q-expansion-item
-            expand-separator
-            :label="name"
-            class="full-width"
-            @show="open"
-            @after-show="expanded=true"
-            @hide="expanded=false"
-        >
-            <q-card v-if="">
-                <q-card-section class="full-width">
-                </q-card-section>
-            </q-card>
-        </q-expansion-item>
-    </div> -->
-
 </template>
 
 <style scoped>
@@ -57,7 +40,6 @@ use([
     TitleComponent
 ])
 
-
 import {ref, toRefs, computed} from "vue";
 import axios from "axios";
 import {urls} from "@screenx/core/utils";
@@ -80,7 +62,6 @@ export default {
             }
             const values = [];
             for (const choice of choices.value) {
-                // const inter = intersection(choice.ids, activeESet.value).size
                 const inter = new ESet(choice.ids).intersect(activeESet.value).size;
                 if (inter > 0) {
                     values.push({
@@ -92,15 +73,9 @@ export default {
 
 
             return {
-              /*title: {
-              },*/
               tooltip: {
 
               },
-              /*legend: {
-                orient: 'vertical',
-                left: 'left'
-              },*/
               series: [
                 {
 

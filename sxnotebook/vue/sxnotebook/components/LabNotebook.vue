@@ -278,6 +278,12 @@
                                                 Print
                                                 <q-tooltip>Print notebook</q-tooltip>
                                             </q-item>
+
+                                            <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
+                                                <i class="text-sx-dark-blue fs-12 far fa-download q-mr-sm"></i>
+                                                Archive notebook
+                                                <!--q-tooltip>Print notebook</q-tooltip-->
+                                            </q-item>
                                         </q-list>
                                     </q-menu>
                                 </q-btn>
@@ -342,13 +348,14 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection"
+                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg"
 
                         ></record-form>
                     </q-card>
                 </q-dialog>
             
-                <div v-if="records.length" id="notebook-entries" class="d-grid q-pt-lg full-width" style="max-width: 100%">
+                <div v-if="records.length" id="notebook-entries" class="d-grid q-pt-lg full-width" style="max-width: 100%" ref="entriesRef"
+                    @error.native.capture="handleError">
                     <div class="d-grid grid-gap-05 notebook-entry"
                         v-for="(rec, idx) in records"
                         :key="`${rec.id}_${rec.latest.id}_${rec.has_concept}`"
@@ -385,6 +392,7 @@
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs" :view-only="lrec !== null"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
+                            @refresh="refreshRecord(rec)"
                         />
                     </div>
                 </div>
@@ -596,7 +604,7 @@
         },
         props: [
             "project", "collectionId", /*"collectionCount",*/ "contributor",
-            "form", "supervisor", "hasConcept", "record", "recordVersion",
+            "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
         ],
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion} = toRefs(props);
@@ -611,15 +619,18 @@
 
             const projectUrl = ref("");
             const notebookUrl = ref("");
+            const exportUrl = ref("");
             const collections = ref(null);
             const fullscreen = ref(false);
             
             urls([
                 ["notebook:project", [lproject.value.id]],
-                ["notebooks:browse"]
-            ]).then(([purl, nurl])=>{
+                ["notebooks:browse"],
+                ["notebooks:export"]
+            ]).then(([purl, nurl, eurl])=>{
                 projectUrl.value = purl;
                 notebookUrl.value = nurl;
+                exportUrl.value = `${eurl}?ids=${lproject.value.id}`
             });
 
             const recIds = ref([]);
@@ -646,7 +657,7 @@
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
-                tags, tagFilters, filterTag, currentCollectionRecord, sortBy
+                tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
@@ -726,8 +737,35 @@
                 }
             }
 
+            // fallback for cases when some images just wont load the first time
+            const entriesRef = ref(null);
+            watch(entriesRef, function(val){
+                if(!val){
+                    return;
+                }
+                val.addEventListener("error", function(evt){
+                    if(evt.target.nodeName == "IMG"){
+                        let retryCount = 0;
+                        const match = evt.target.src.match(/^(.*)\?retry=(\d)$/);
+                        let src = evt.target.src;
+                        if(match){
+                            const [_, s, r] = match;
+                            retryCount = parseInt(r);
+                            if(retryCount >= 5){
+                                return;
+                            }
+                            src = s;
+                        }
+                        setTimeout(function(){
+                            console.log("retry");
+                            evt.target.src = `${src}?retry=${++retryCount}`;
+                        }, 300);
+                    }
+                }, true);
+            });
+
             return {
-                records, addRecord, recRevised, recAdded, notebookUrl, projectUrl,
+                records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
                 checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
                 lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
@@ -735,7 +773,7 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds
+                sortBy, getRecIds, refreshRecord, entriesRef,
             }
         },
     }

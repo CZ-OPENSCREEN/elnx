@@ -52,7 +52,7 @@ export default function(
         );
     }
 
-    async function uploadFiles(files){
+    async function uploadFiles(files, video=false){
         if(template.value){
             Notify.create({
                 message: "Uploading files to templates is not possible",
@@ -65,15 +65,25 @@ export default function(
         for(const f of files){
             fd.append("files", f);
         }
+        if(video){
+            fd.set("convert", "1");
+        }
         try{
             const res = (await axios.post(
                 uploadUrl.value,
                 fd,
                 {
-                    timeout: 5000,
+                    timeout: (video ? 90 : 5) * 1000,
                 }
-            )).data.files;
-            mergeFiles(res);
+            )).data;
+            if(res.errors?.length){
+                Notify.create({
+                    message: res.errors.join("<br>"),
+                    html: true,
+                    type: "warning",
+                });
+            }
+            mergeFiles(res.files);
             saveConceptNow();
             return res;
         }
@@ -244,11 +254,46 @@ export default function(
         if(files.length){
             cameraLoading.value = true;
             await uploadFiles(files);
-            evt.target.files = null
+            evt.target.value = "";
             cameraLoading.value = false;
             evt.target.blur();
         }
     }
+
+
+    const videoInput = ref(null);
+    const videoLoading = ref(false);
+    async function videoInputChange(evt){
+        const files = evt.target.files;
+        if(files.length > 5){
+            Notify.create({
+                message: FILE_VALIDATION_ERRORS["max-files"],
+                type: "negative",
+            }); 
+            evt.target.value = "";
+            return;
+        }
+        if([...files].filter(f=>f.size > 1024**2 * 200).length){
+            Notify.create({
+                message: "Maximum file size for conversion is 200 MB",
+                type: "negative",
+            }); 
+            evt.target.value = "";
+            return;
+        }
+        if(files.length){
+            videoLoading.value = true;
+            Loading.show({
+                message: "Converting video files..."
+            });
+            await uploadFiles(files, true);
+            Loading.hide();
+            evt.target.value = "";
+            videoLoading.value = false;
+            evt.target.blur();
+        }
+    }
+
 
     function filesRejected(files){
         const msg = [];
@@ -279,12 +324,13 @@ export default function(
         "image/png": "far fa-file-image",
     }
 
-    function fileIcon(f){
-        if(f.type.split("/")[0] == "image"){
-            return "far fa-file-image";
-        }
-        return type2icon[f.type] || "far fa-file";
-    }
+    // function fileIcon(f){
+
+    //     if(f.type.split("/")[0] == "image"){
+    //         return "far fa-file-image";
+    //     }
+    //     return type2icon[f.type] || "far fa-file";
+    // }
 
     function removeFile(i){
         const uuids = extractUUIDs(data.value.text);
@@ -518,14 +564,18 @@ export default function(
     let _localDrag = false;
 
 
-    async function sanitizeHTML(html){
+    async function sanitizeHTML(html, stripStyle=false){
         Loading.show({
             delay: 200,
             message: "Processing pasted HTML...",
         });
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-        fd.set("html", html)
+        fd.set("html", html);
+        if(stripStyle){
+            fd.set("stripStyle", "1");
+        }
+
         let res;
         try{
             res = (await axios.post(
@@ -551,9 +601,9 @@ export default function(
         return res;
     }
 
-    async function insertSanitizedHTML(phtml, clear=false){
-        const {html, files} = await sanitizeHTML(phtml);
-        recFiles.value.push(...(files || []));
+    async function insertSanitizedHTML(phtml, clear=false, stripStyle=false){
+        const {html, files} = await sanitizeHTML(phtml, stripStyle);
+        // recFiles.value.push(...(files || []));
         mergeFiles(files || []);
         editor.value.runCmd(clear ? "mceSetContent" : "mceInsertContent", html);
         // editor.value.runCmd(
@@ -566,11 +616,25 @@ export default function(
             return;
         }
         const img = evt.dataTransfer.getData("img");
+        const video = evt.dataTransfer.getData("video");
         if(img){
             const data = JSON.parse(img);
             evt.preventDefault();
             evt.stopImmediatePropagation();
             insertImage(data, !evt.ctrlKey);
+        }
+        else if(video){
+            const data = JSON.parse(video);
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            editor.value.runCmd(
+                "insertHTML",
+                `<video controls width="320" height="">
+                    <source src="${data.url}" type="${data.type}">
+                    Your browser does not support the video tag.
+                </video>
+                `
+            );
         }
         else if(evt.dataTransfer.files.length > 0){
             handleFilesInput(evt.dataTransfer);
@@ -619,10 +683,51 @@ export default function(
             message: "Uploading files...",
         })
         const files = await uploadFiles(dt.files);
-        if(files){
-            for(const f of files){
+        if(files?.files){
+            const images = [];
+            let ask = false;
+            for(const f of files.files){
                 if(f.type.split("/")[0] == "image"){
-                    insertImage(f);
+                    images.push(f);
+                    if(!ask){
+                        ask = f.thumbnails.full != f.thumbnails.large;
+                    }
+                    // insertImage(f);
+                }
+            }
+            if(ask){
+                const d = Dialog.create({
+                    title: "Image insert options",
+                    message: "How do you want to insert the images?",
+                    options: {
+                        type: 'radio',
+                        model: true,
+                        items: [
+                            {label: "Thumbnail (recommended)", value: true},
+                            {label: "Full size", value: false},
+                        ]
+                    },
+                    ok: {
+                        class: "insert-dialog-ok",
+                    },
+                    cancel: true,
+                    persistent: true,
+                }).onOk(data=>{
+                    for(const img of images){
+                        insertImage(img, data);
+                    }
+                });
+                setTimeout(function(){
+                    const el = document.getElementsByClassName("insert-dialog-ok");
+                    if(el.length){
+                        el[0].focus();
+                    }
+                }, 100);
+
+            }
+            else if(images.length){
+                for(const img of images){
+                    insertImage(img);
                 }
             }
         }
@@ -632,46 +737,75 @@ export default function(
 
     function handlePaste(evt){
         const cd = evt.clipboardData || evt.originalEvent?.clipboardData;
-        if(cd && cd.files.length){
-            evt.preventDefault();
-            evt.stopImmediatePropagation();
-            const phtml = cd.getData("text/html")
-            if(cd.files.length == 1 && phtml){
-                const files = {
-                    files: [...cd.files],
-                }
-                Dialog.create({
-                    title: "Paste options",
-                    message: "How do you want to paste this data as?",
-                    options: {
-                        type: 'radio',
-                        model: null,
-                        isValid: val => val !== null,
-                        items: [
-                            {label: "HTML", value: "html"},
-                            {label: "Image", value: "image"},
-                        ]
-                    },
-                    cancel: true,
-                    persistent: true,
-                }).onOk(data=>{
-                    if(data == "html"){
-                        insertSanitizedHTML(phtml);
-                    }
-                    else{
-                        handleFilesInput(files);            
-                    }
-                });
-                return;
-            }
-            handleFilesInput(cd);
+        if(!cd){
+            return;
         }
         const phtml = cd.getData("text/html");
+        const fileCount = cd.files.length;
+        if(!phtml && fileCount){
+            evt.preventDefault();
+            evt.stopImmediatePropagation();
+            handleFilesInput(cd);
+        }
+
         if(phtml){
             evt.preventDefault();
             evt.stopImmediatePropagation();
-            insertSanitizedHTML(phtml);
+            const files = {
+                files: [...cd.files],
+            }
+            const items = [
+                {label: "HTML", value: "html"},
+                {label: "HTML without styles", value: "html-nostyle"},
+            ]
+            if(fileCount){
+                items.push({label: "Image", value: "image"})
+            }
+            Dialog.create({
+                title: "Paste options",
+                message: "How do you want to paste this data as?",
+                options: {
+                    type: 'radio',
+                    model: 'html',
+                    isValid: val => val !== null,
+                    items,
+                },
+                ok: {
+                        class: "paste-dialog-ok",
+                    },
+                cancel: true,
+                persistent: true,
+            }).onOk(data=>{
+                if(data == "html"){
+                    insertSanitizedHTML(phtml);
+                }
+                else if(data == "html-nostyle"){
+                    insertSanitizedHTML(phtml, false, true);
+                }
+                else{
+                    handleFilesInput(files);            
+                }
+            });
+            setTimeout(function(){
+                const el = document.getElementsByClassName("paste-dialog-ok");
+                if(el.length){
+                    el[0].focus();
+                }
+            }, 100);
+            return;
         }
+
+        // if(cd && cd.files.length){
+        //     if(cd.files.length == 1 && phtml){
+        //     }
+        //     handleFilesInput(cd);
+        // }
+        // const phtml = cd.getData("text/html");
+        // if(phtml){
+        //     evt.preventDefault();
+        //     evt.stopImmediatePropagation();
+        //     insertSanitizedHTML(phtml);
+        // }
         // return false;
     }
 
@@ -707,10 +841,10 @@ export default function(
 
     return {
         fields, camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
-        filesRejected, filesUploaded, uploader, recFiles, fileIcon, removeFile, updateConcept, saveConcept,
+        filesRejected, filesUploaded, uploader, recFiles, /*fileIcon,*/ removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
-        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate
+        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading
     }
 }

@@ -39,6 +39,17 @@
                         style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
                         :disabled="!cameraCheck || uploaderDisabled"
                     />
+
+                </q-btn>
+                <q-btn
+                    v-if="!template && ffmpeg" size="sm" class="q-px-md" color="sx-dark-blue" :loading="videoLoading"
+                >
+                    <q-tooltip>Upload and convert video</q-tooltip>
+                    <i class="fas fa-video-plus fs-15"></i>
+                    <input
+                        type="file" accept="video/*" ref="videoInput" @change="videoInputChange" multiple
+                        style="overflow: hidden; position: absolute; top: 0; bottom: 0; left: 0; right: 0; opacity: 0; cursor: pointer;"
+                    >
                 </q-btn>
 
                 <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept || saving">
@@ -118,7 +129,9 @@
                     <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
                         <div class="d-grid grid-gap-05 overflow-400" style="grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));">
                             <div :key="rf.id" v-for="(rf, idx) in recFiles"
-                                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders">
+                                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders"
+                                v-bind="tileProps(rf)"
+                            >
                                 <div class="file-buttons">
                                     <q-btn
                                         v-if="rf.type.split('/')[0] == 'image' && rf.thumbnails"
@@ -142,7 +155,7 @@
                                     @dragend="uploaderDisabled=false"
                                     :src="rf.thumbnails.small" :alt="rf.name"
                                 >
-                                <q-icon size="2rem" :name="fileIcon(rf)" v-else />
+                                <q-icon size="2rem" :name="fileType2icon(rf.type)" v-else />
                                 <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
                                 <q-tooltip>{{rf.name}}</q-tooltip>
                             </div>
@@ -225,7 +238,7 @@
                 <q-card-section style="height: calc(100% - 102px);">
                     <q-inner-loading :showing="saveImageLoading"></q-inner-loading>
                     <iframe
-                        class="full-height full-width" src="/static/sxnotebook/miniPaint/index.html" frameborder="0"
+                        class="full-height full-width" src="/static/miniPaint/index.html" frameborder="0"
                         ref="miniPaintRef"
                     ></iframe>
                 </q-card-section>
@@ -327,6 +340,7 @@
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
     import TinyMce from "./TinyMce";
+    import {fileType2icon} from "./utils";
     
     export default {
         props: {
@@ -343,6 +357,10 @@
             conceptScrollTo: {
                 type: Object,
                 default: null
+            },
+            ffmpeg: {
+                type: Boolean,
+                default: false,
             }
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
@@ -398,12 +416,30 @@
 
             const RecordTemplatesDialog = defineAsyncComponent(()=>import("./RecordTemplatesDialog"))
 
+            function tileProps(tile){
+                const ret = {};
+                if(tile.type.split("/")[0] == "video"){
+                    ret.draggable = true;
+                    ret.onDragstart = function(evt){
+                        evt.dataTransfer.setData("video", JSON.stringify(tile));
+                        rf.uploaderDisabled.value = true;
+                    }
+                    ret.onDragend = function(){
+                        rf.uploaderDisabled.value = false;
+                    }
+                }
+                return ret;
+            }
+
+            
+
             return {
                 ...rf,
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
-                nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog
+                nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
+                fileType2icon, tileProps
             }
             
         },

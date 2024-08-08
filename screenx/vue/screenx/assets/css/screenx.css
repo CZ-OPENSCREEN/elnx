@@ -554,7 +554,7 @@ a:hover .sx-title{
     display: flex;
     align-items: center;
     font-size: 1.2rem;
-    word-break: break-all;
+    word-break: auto-phrase;
     font-weight: 600;
     text-transform: uppercase;
     line-height: 1.1;
@@ -660,7 +660,7 @@ a:hover .sx-title{
     justify-content: right;
     font-weight: 500;
     padding: 0.25rem 0.75rem;
-    word-break: break-all;
+    word-break: auto-phrase; /*break-all;*/
     text-align: right;
 }
 
@@ -877,7 +877,7 @@ a:hover .sx-title{
 }
 
 .d-grid{
-    display: grid;
+    display: grid !important;
 }
 
 .grid-gap-1{

@@ -3,11 +3,10 @@
     <q-header v-if="$slots.header">
         <slot name="header"></slot>
     </q-header>
-    <q-header elevated class="bg-dark" v-else-if="!embedded">
+    <q-header elevated :class="{'bg-dark': !instanceLabel, 'dev': instanceLabel.toUpperCase() == 'DEV'}" v-else-if="!embedded">
       <q-toolbar id="menu" class="justify-between">
-
         <div v-if="$q.screen.gt.md" class="flex text-weight-bold">
-            <q-btn flat type="a" href="/" :class="{'bg-sx-dark-black': nav=='home'}">
+            <q-btn flat type="a" href="/" id="home-button" :class="{'active': nav=='home'}">
                 <img height="40" src="./assets/img/screenx-logo-light-2.svg" id="screenx-logo"/>
                 <!-- <div v-if="nav=='home'" class="absolute-bottom active-indicator"></div> -->
             </q-btn>
@@ -115,7 +114,7 @@
         </div>
 
         <div class="flex no-wrap items-center">
-            <span v-if="instanceLabel" class="text-accent instance-label q-pa-none">{{instanceLabel}}</span>
+            <span v-if="instanceLabel" class="text-white instance-label q-pa-none">{{instanceLabel}}</span>
             <q-btn
                 flat icon="far fa-calendar-alt" v-if="navBooking && $q.screen.gt.md" type="a" :href="navBooking.href"
                 :class="{'nav-menu-active': navBooking.active}"
@@ -191,11 +190,30 @@
       :overlay="$q.screen.lt.lg"
       behavior="desktop"
       style="padding-bottom: 5rem;"
+      side="left"
     >
         <div id="leftDrawerResize"
             v-touch-pan.horizontal.prevent.mouse="resizeLd"
         ></div>
         <slot name="left">
+        </slot>
+    </q-drawer>
+
+    <q-drawer
+      v-if="$slots.right"
+      v-model="rdOpen"
+      bordered
+      class="bg-grey-2 relative-position"
+      :width="rdWidth"
+      :overlay="$q.screen.lt.lg"
+      behavior="desktop"
+      style="padding-bottom: 5rem;"
+      side="right"
+    >
+        <div id="rightDrawerResize"
+            v-touch-pan.horizontal.prevent.mouse="resizeRd"
+        ></div>
+        <slot name="right">
         </slot>
     </q-drawer>
     
@@ -277,12 +295,33 @@
         font-size: 0.8rem !important;
     }
     
+    header.dev{
+        background-color: #0d47a1;
+    }
+
+    .dev .nav-buttons .q-btn.active, .dev #home-button.active{
+        background-color: #1976d2 !important;
+    }
+
+    #home-button.active{
+        background-color: var(--q-dark);
+    }
+    
     .nav-menu-active{
         color: var(--q-accent);
     }
 
     #leftDrawerResize{
         right: -4px;
+        position: fixed;
+        width: 8px;
+        height: 100%;
+        z-index: 1000;
+        cursor: ew-resize;
+    }
+
+    #rightDrawerResize{
+        left: -4px;
         position: fixed;
         width: 8px;
         height: 100%;
@@ -329,6 +368,10 @@ export default {
             }
         },
         ldStartWidth: {
+            type: Number,
+            default: 350,
+        },
+        rdStartWidth: {
             type: Number,
             default: 350,
         },
@@ -446,7 +489,9 @@ export default {
         
         return {
             ldOpen: Boolean(this.$slots.left && this.$q.screen.gt.sm),
+            rdOpen: true,
             ldWidth: this.ldStartWidth,
+            rdWidth: this.rdStartWidth,
             loginOpened,
             instanceLabel: window.INSTANCE_LABEL,
             /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
@@ -461,8 +506,13 @@ export default {
         },
         resizeLd(evt){
             let nv = evt.position.left;
-            nv = Math.max(Math.min(nv, 600), 200)
+            nv = Math.max(Math.min(nv, 800), 200)
             this.ldWidth = nv;
+        },
+        resizeRd(evt){
+            let nv = window.innerWidth - evt.position.left;
+            nv = Math.max(Math.min(nv, 800), 200)
+            this.rdWidth = nv;
         },
         closeMenu(n){
             for(const nav of this.navs){

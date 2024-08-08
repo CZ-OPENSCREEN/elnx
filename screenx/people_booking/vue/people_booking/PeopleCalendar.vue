@@ -1,5 +1,8 @@
 <template>
-    <booking-calendar :booking-types="bookingTypes" :permissions="permissions">
+    <booking-calendar
+        :booking-types="bookingTypes" :permissions="permissions" @resources="getPeople"
+        :filter="eventFilter" :booking-color="bookingColor"
+    >
         <template #bookingForm="props">
             <booking-form v-bind="props" :time-toggle="false" :permissions="perms(props.booking)">
                 <template #bookingObject="{fields}">
@@ -26,16 +29,59 @@
                 </template>
             </booking-form>
         </template>
+        <template #day="{event, resource, durationLabel}">
+            {{dayLabel(event, resource)}} {{durationLabel(event)}}
+            <q-tooltip>
+                {{dayTooltip(event, resource)}} {{durationLabel(event)}}
+                
+            </q-tooltip>
+        </template>
         <template #resource="{event, durationLabel}">
             {{event.project_name}} {{event.subject_label}} {{durationLabel(event)}}
             <q-tooltip>
-                {{event.project_name || 'no experiment'}}<br>
+                {{event.project_name || 'no project'}}<br>
                 {{event.subject_label}}<br>
                 {{durationLabel(event)}}
             </q-tooltip>
         </template>
         <template #resourceNarrow="{event, durationLabel}">
             {{event.project_name}} {{event.subject_label}} {{durationLabel(event)}}
+        </template>
+        <template #topRight>
+            <q-btn flat icon="fa fa-filter">
+                <q-menu>
+                    <q-card>
+                        <q-card-section>
+                            <q-input dense placeholder="Filter users..." v-model="peopleFilterValue" clearable>
+                                <template #append>
+                                    <q-icon name="fa fa-search"></q-icon>
+                                </template>
+                            </q-input>
+                        </q-card-section>
+                        <q-card-section horizontal class="q-gutter-x-md">
+                            <div v-for="pgs in peopleGroupsFitered" :key="pgs.id">
+                                <div class="nowrap">
+                                    <q-btn @click="usersFilterAll(pgs.id, true)" dense flat icon="fa fa-check-square">
+                                        <q-tooltip>Select all</q-tooltip>
+                                    </q-btn>
+                                    <q-btn @click="usersFilterAll(pgs.id, false)" dense flat icon="far fa-square">
+                                        <q-tooltip>Select none</q-tooltip>
+                                    </q-btn>
+                                    <span class="group-hedaer">{{pgs.label}}</span>
+                                </div>
+                                <div>
+                                    <div v-for="p in pgs.people" :key="p.id">
+                                        <q-checkbox
+                                            :label="p.label" :model-value="filteredUsers.has(p.id)"
+                                            @update:model-value="updateFilteredUser(p.id)"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </q-card-section>
+                    </q-card>
+                </q-menu>
+            </q-btn>
         </template>
 
 
@@ -49,20 +95,28 @@
     </booking-calendar>
 </template>
 
+<style>
+    .group-hedaer{
+        font-weight: bold;
+        font-size: 1.3em;
+    }
+</style>
+
 <script>
-    import {ref, nextTick, toRefs, inject} from "vue";
+    import {ref, nextTick, toRefs, computed, inject} from "vue";
     import axios from "axios";
     import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
+    import {keySort} from "@screenx/core/utils";
     import BookingForm from "@screenx/sxbooking/BookingForm";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
     import {urls} from "@screenx/core/utils";
 
 
     export default {
-        props: ["bookingTypes", "permissions"],
+        props: ["bookingTypes", "permissions", "bookingColors"],
         components: {BookingCalendar, BookingForm, ModelAutocomplete},
         setup(props){
-            const {permissions} = toRefs(props);
+            const {permissions, bookingColors} = toRefs(props);
             const resource = ref(null);
             const user = inject("user");
 
@@ -137,8 +191,99 @@
                 return false;
             }
 
+            const people = ref([]);
+            const peopleFilterValue = ref("");
+
+            function getPeople(ppl){
+                people.value = ppl;
+            }
+
+            const peopleGroups = computed(function(){
+                const grps = [];
+                const ppl = [...people.value];
+                ppl.sort(keySort(u=>u.label));
+                for(const ug of user.groups){
+                    const grp = {label: ug.name, id: ug.id, people: []};
+                    for(const p of ppl){
+                        if(p.groups.includes(ug.id)){
+                            grp.people.push(p);
+                        }
+                    }
+                    grps.push(grp);
+                }
+                return grps;
+            });
+
+            const peopleGroupsFitered = computed(function(){
+                const res = [];
+                for(const {label, id, people} of peopleGroups.value){
+                    res.push({
+                        label, id,
+                        people: peopleFilterValue.value?.trim() ? people.filter(function(u){
+                            return u.label.toLowerCase().includes(peopleFilterValue.value.toLowerCase());
+                        }) : people,
+                    })
+                }
+                return res;
+            });
+
+            const filteredUsers = ref(new Set([user.pk]));
+            function updateFilteredUser(val){
+                if(filteredUsers.value.has(val)){
+                    filteredUsers.value.delete(val);
+                }
+                else{
+                    filteredUsers.value.add(val);
+                }
+            }
+
+            function usersFilterAll(grp, val){
+                for(const pg of peopleGroups.value){
+                    if(pg.id == grp){
+                        for(const p of pg.people){
+                            if(val){
+                                filteredUsers.value.add(p.id);
+                            }
+                            else{
+                                filteredUsers.value.delete(p.id);
+                            }
+                        }
+                        return;
+                    }
+                }
+            }
+
+            function eventFilter(evt){
+                return filteredUsers.value.has(evt.user);
+            }
+
+            function initials(name){
+                const r = [];
+                for(const n of name.split(/ +/)){
+                    r.push(n[0]);
+                }
+                return r.join("").toUpperCase();
+            }
+
+            function dayLabel(evt, res){
+                const self = evt.user == res.id;
+                return `${initials(evt.userLabel)} ${evt.subject_label || ''}${self ? '' : ` with ${initials(res.label)}`}`;
+            }
+
+            function dayTooltip(evt, res){
+                const self = evt.user == res.id;
+                return `${evt.userLabel} ${evt.subject_label || ''}${self ? '' : ` with ${res.label}`}
+                ${evt.project_name ? ` for ${evt.project_name}` : ''}`;
+            }
+
+            function bookingColor(booking){
+                return bookingColors.value ? bookingColors.value[booking.subject_label] : null;
+            }
+
             return {
-                setMyself, resource, typeValue, peoplePrefilter, projectPrefilter, clearProject, perms, myConfirmedBooking
+                setMyself, resource, typeValue, peoplePrefilter, projectPrefilter, clearProject, perms, myConfirmedBooking,
+                getPeople, peopleGroups, peopleGroupsFitered, filteredUsers, updateFilteredUser, usersFilterAll, eventFilter, dayLabel, dayTooltip,
+                bookingColor, peopleFilterValue
             }
         }
     }

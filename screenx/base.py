@@ -32,7 +32,7 @@ from api.renderers import ScreenxJSONEncoder
 # from screenx.forms import TagsField
 
 from . import forms
-from .models import UserSetting
+from .models import UserSetting, UserToGroup
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .utils import tag_update, _model_autocomplete
@@ -56,13 +56,25 @@ class ScreenxView(abc.ABC, TemplateView):
     def init_provide(self):
         from .navigation import get_navigation
         user = self.request.user
+        groups = []
+        if not user.is_anonymous:
+            for head, pk, sn, name in UserToGroup.objects.filter(user=user).values_list(
+                "head", "usergroup__pk", "usergroup__short_name", "usergroup__name"
+            ):
+                groups.append({"id": pk, "head": head, "name": name, "short_name": sn})
         user = {
             "first_name": user.first_name,
             "last_name": user.last_name,
             "username": user.username,
             "pk": user.pk,
             "superuser": user.is_superuser,
-            "user_groups": [g.pk for g in user.user_groups.all()]
+            "groups": groups,
+            # these 2 for backwards compatibility
+            "user_groups": [*map(lambda x: x["id"], groups)],
+            "group2label": {
+                g['id']: {"short_name": g['short_name'], "name": g['name']}
+                for g in groups
+            }
         } if user and not user.is_anonymous else None
 
         nav = getattr(settings, 'NAVIGATION', None)
@@ -167,13 +179,14 @@ class EditViewBase(ScreenxView):
             f"{self.object.pk}: {str(self.object)} {'created' if pk_is_none else 'modified'}"
         )
 
-    def get_object(self, pk):
+    def get_object(self, pk, raise_err=True):
         self.object = None
         if pk:
             try:
                 self.object = self.model.objects.get(**{self.pk_field: pk})
             except self.model.DoesNotExist:
-                raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
+                if raise_err:
+                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
     def check_permission(self, pk):
         perm = self.perm_name("change" if pk else "add")
@@ -214,15 +227,15 @@ class EditViewBase(ScreenxView):
             return self.form_valid(form)
 
     def get_result_object(self):
-        return self.object.as_json(False, False),
+        return self.object.as_json(False, False)
 
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
         if pk:
-            try:
-                obj = self.model.objects.get(**{self.pk_field: pk})
-            except self.model.DoesNotExist:
+            self.get_object(pk, False)
+            obj = self.object
+            if not obj:
                 return JsonResponse({
                     "errors": [f"{self.model._meta.model_name} {pk} does not exist"]
                 }, encoder=ScreenxJSONEncoder)
@@ -379,6 +392,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
     # by default taken from model
     viewset_name = None
+
+    # add object ID in detail page title
+    id_detail_title = False
 
     exports = OrderedDict([
         ("csv", ExportCSV),
@@ -611,7 +627,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
 
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
-            "title": f"{obj} detail"
+            "title": f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
         })
 
     @classmethod
@@ -635,6 +651,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         widgets = {}
         field_classes = {}
         exclude = set(exclude or [])
+        bfs = []
         for f in cls.model._meta.fields:
             if f.primary_key or not f.editable:
                 continue
@@ -643,6 +660,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             fields.append(f.name)
             if isinstance(f, models.ForeignKey):
                 field_classes[f.name] = forms.ModelField
+            elif isinstance(f, models.BooleanField):
+                bfs.append(f.name)
 
         for m2m in cls.model._meta.many_to_many:
             if m2m.name not in exclude:
@@ -660,9 +679,23 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "widgets": widgets,
         })
 
-        EditForm = type("EditForm", (django_forms.ModelForm, ), {
+        false_values = {"off", "0", "false"}
+
+        def clean_checkbox(name):
+            def ret(self):
+                value = self.data.get(name)
+                if not value or str(value).lower() in false_values:
+                    return False
+                return True
+            return ret
+
+        body = {
             "Meta": Meta,
-        })
+        }
+        for bf in bfs:
+            body[f"clean_{bf}"] = clean_checkbox(bf)
+
+        EditForm = type("EditForm", (django_forms.ModelForm, ), body)
 
         return EditForm
 
@@ -783,5 +816,16 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "label": opt["_label"],
                     "value": opt["pk"],
                 })
-
+        elif isinstance(field, models.BooleanField):
+            data = {}
+            for d in cls.model.objects.all().values_list(field.name, "id"):
+                if d[0] in data:
+                    data[d[0]]["ids"].append(d[1])
+                else:
+                    data[d[0]] = {
+                        "ids": [d[1]],
+                        "label": str(d[0]),
+                        "value": str(d[0]),
+                    }
+            res.extend(data.values())
         return JsonResponse({"options": res})

@@ -21,14 +21,14 @@
                 v-else
             >
                 <q-tooltip>{{ name }}</q-tooltip>
-                <i class="file-icon fal text-sx-white q-my-lg" :class="icon"></i>
+                <i class="file-icon text-sx-white q-my-lg" :class="icon"></i>
                 <div class="filename ellipsis q-px-sm text-center">
                     {{name}}
                 </div>
             </a>
 
             <div class="opts flex grid-gap-025" v-if="!noOpts">
-                <q-btn v-if="ftype == 'img'" color="primary" icon="fa fa-download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
+                <q-btn v-if="ftype == 'img' || ftype == 'video'" color="primary" icon="fa fa-download" type="a" :href="`${url}?download=1`" class="q-px-sm" size="sm">
                     <q-tooltip>Download file</q-tooltip>
                 </q-btn>
                 <q-btn
@@ -168,6 +168,7 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import {urls} from "@screenx/core/utils";
     import ExcelView from "./ExcelView";
+    import {fileType2icon} from "./utils";
 
     export default {
         props: {
@@ -197,16 +198,17 @@
         components: {DialogHeader, ExcelView},
         setup(props){
             const {type, fullSize, thumbnail, thumbnails, url, fullscreenOnly, id, imgFiles, name} = toRefs(props);
-            const type2icon = {
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
-                "application/vnd.openxmlformats-officedocument.presentationml.presentation": "fa-file-powerpoint",
-                "text/csv": "fa-file-csv",
-                "application/pdf": "fa-file-pdf",
-                "text/html": "fa-file-code",
-            };
+            // const type2icon = {
+            //     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "fa-file-excel",
+            //     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "fa-file-word",
+            //     "application/vnd.openxmlformats-officedocument.presentationml.presentation": "fa-file-powerpoint",
+            //     "text/csv": "fa-file-csv",
+            //     "application/pdf": "fa-file-pdf",
+            //     "text/html": "fa-file-code",
+            // };
 
-            let icon = type2icon[type.value] || "fa-file";
+            // let icon = type2icon[type.value] || "fa-file";
+            const icon = fileType2icon(type.value, "fal");
             const ftype = ref("other");
             const mt = type.value.split("/")[0];
             if(type.value == "application/pdf"){
@@ -214,11 +216,11 @@
             }
             else if(mt == "image"){
                 ftype.value = "img";
-                icon = "fa-file-image"
+                // icon = "fa-file-image"
             }
             else if(mt == "video"){
                 ftype.value = "video"
-                icon = "fa-video";
+                // icon = "fa-video";
             }
 
             const isVideo = computed(function(){

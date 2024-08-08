@@ -3,6 +3,7 @@ import uuid
 import hashlib
 import os
 from bs4 import BeautifulSoup
+from bs4.element import Tag
 from collections import defaultdict
 import io
 from urllib.parse import urlparse
@@ -60,7 +61,7 @@ def project_permissions(user, project):
     contributor = False
     supervisor = UserToGroup.objects.filter(
         usergroup__in=project.user_groups.all(),
-        admin=True, user=user
+        head=True, user=user
     ).count() > 0
     if not supervisor:
         roles = ProjectRole.Roles
@@ -70,7 +71,7 @@ def project_permissions(user, project):
             rv = roles(role)
             if rv is roles.supervisor:
                 supervisor = True
-            elif rv == roles.researcher:
+            elif rv in (roles.researcher, roles.owner):
                 contributor = True
     return contributor or supervisor, supervisor
 
@@ -301,9 +302,10 @@ def save_file(f):
     if not ct or ct == "application/octet-stream":
         f.seek(0)
         ct = magic.from_buffer(f.read(), mime=True)
-    try:
-        rf = models.RecordFile.objects.get(md5hash=md5, type=ct)
-    except models.RecordFile.DoesNotExist:
+    rfs = models.RecordFile.objects.filter(md5hash=md5, type=ct).order_by("created")
+    if rfs.count():
+        rf = rfs[0]
+    else:
         f.seek(0)
         rf = models.RecordFile(
             id=fid,
@@ -400,11 +402,25 @@ class ImportMHTML(object):
         return res, files
 
 
-def sanitize_html(req, html):
+def sanitize_html(req, html, strip_styles=False):
     soup = BeautifulSoup(html, features="html.parser")
     if soup.body:
         htf = Html2Fragment(soup)
         soup = htf.get_fragment()
+
+    attrs = set(["style", "bgcolor", "fontcolor", "color"])
+
+    def _strip_styles(elements):
+        for e in elements:
+            if not isinstance(e, Tag):
+                continue
+            for attr in attrs:
+                if attr in e.attrs:
+                    del e.attrs[attr]
+            if e.children:
+                _strip_styles(e.children)
+    if strip_styles:
+        _strip_styles(soup.children)
 
     img_upload = []
     # for style in soup.find_all("style"):

@@ -587,7 +587,6 @@ class BookingActionsBase(View):
         })
 
     def get_email_context(self, booking):
-        print("<<<<<<<<<<<<<<<<<<<<<<<<", "yo")
         req = self.request
         day = (booking.booked_from or booking.dbooked_from).strftime("%Y-%m-%d")
         link = req.build_absolute_uri(
@@ -602,7 +601,6 @@ class BookingActionsBase(View):
             if user.first_name:
                 names.insert(0, user.first_name)
             uname = " ".join(names)
-        print(uname, "<<<<<<<")
 
         return {
             "user": user,
@@ -632,7 +630,6 @@ class BookingActionsBase(View):
         pass
 
     def send_mail(self, to, booking, template_name, extra_context=None, reply_to=None):
-        print("nigga")
         context = self.get_email_context(booking) if booking else {}
         if extra_context:
             context.update(extra_context)

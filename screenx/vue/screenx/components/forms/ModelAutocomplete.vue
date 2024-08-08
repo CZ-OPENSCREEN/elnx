@@ -54,14 +54,14 @@
         },
         setup(props, {attrs}){
             const {
-                model, url, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend,
+                model, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend,
                 autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue,
             } = toRefs(props);
             const visible = ref(false);
             const {
                 options, filter, optionsLocal, refreshLocalOptions, filterServer, init
             } = modelAutocomplete(
-                model, url, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra, visible
+                model, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra, visible
             );
 
             watch(prefilter, function(){

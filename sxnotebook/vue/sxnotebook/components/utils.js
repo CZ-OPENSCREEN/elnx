@@ -8,6 +8,35 @@ export function extractUUIDs(text){
     return res;
 }
 
+const type2icon = new Map([
+    ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "fa-file-excel"],
+    ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "fa-file-word"],
+    ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "fa-file-powerpoint"],
+    ["text/csv", "fa-file-csv"],
+    ["application/pdf", "fa-file-pdf"],
+    ["text/html", "fa-file-code"],
+]);
+
+const mt2icon = new Map([
+    ["image", "fa-image"],
+    ["video", "fa-video"],
+])
+
+
+export function fileType2icon(ft, namespace="fa"){
+    let res;
+    if(type2icon.has(ft)){
+        res = type2icon.get(ft);
+    }
+    else{
+        const mt = ft.split("/")[0];
+        if(mt2icon.has(mt)){
+            res = mt2icon.get(mt);
+        }
+    }
+    return `${namespace} ${res || 'fa-file'}`;
+}
+
 // export function getClipboardData(evt, ct=null){
 //     console.log(ct);
 //     if(evt.originalEvent && evt.originalEvent.clipboardData.getData){

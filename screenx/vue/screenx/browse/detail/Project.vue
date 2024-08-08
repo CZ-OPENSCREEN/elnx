@@ -105,6 +105,39 @@
                     </q-card>
             
                 </div>
+
+                <div class="sx-object-section q-mt-lg" v-if="parameters.length">
+                    <div class="sx-object-title">
+                        <div class="left">
+                            <i class="far fa-sitemap q-mr-sm"></i>
+                            <div>Ontological description</div>
+                        </div>
+                        <div class="sx-count">{{parameters.length}}</div>
+                    </div>
+
+                    <q-card class="q-pb-sm">
+                        <div id="main-table" class="sx-table">
+                            <template v-for="param in parameters" :key="param.name">
+                                <div class="sx-row" v-if="!param.deleted || param.parameters?.length">
+                                    <div class="sx-label">{{param.label}}</div>
+                                    <div class="sx-value">
+                                        <template v-if="param.parameters">
+                                            <q-chip dense size="md" v-for="pval in param.parameters" :key="pval.id" class="q-px-sm fs-08">
+                                                <a :href="serviceHref(param, pval)" class="onto-href" target="_blank" v-if="param.service">
+                                                    <q-icon name="far fa-external-link q-mr-xs"></q-icon>
+                                                    {{pval.label}}
+                                                    <q-tooltip>Go to ontology</q-tooltip>
+                                                </a>
+                                                <span v-else>{{pval.label}}</span>
+                                            </q-chip>
+                                        </template>
+                                        <template v-else>-</template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </q-card>
+                </div>
             </div>
                 
             <div>
@@ -160,21 +193,23 @@
                     <q-card class="q-pb-sm">
                         <div class="sx-table">
                             <div class="sx-row" v-for="(role, role_name) in roles" :key="role_name">
-                                <div class="sx-label">{{capitalize(role_name) + 's'}}</div>
-                                <div class="sx-value grid-gap-05">
-                                    <span class="clickable" v-for="p in role" :key="p.id" style="cursor: pointer;">
-                                        <i class="far fa-user"></i>
-                                        {{p.user.fullname}}
-                                      <q-popup-proxy>
-                                        <q-banner>
-                                          <span class="row">{{p.user.fullname}}</span>
-                                          <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
-                                          <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
-                                          <span class="row">{{ p.organization.name }}</span>
-                                        </q-banner>
-                                      </q-popup-proxy>
-                                    </span>
-                                </div>
+                                <template v-if="role && role.length">
+                                    <div class="sx-label">{{capitalize(role_name) + 's'}}</div>
+                                    <div class="sx-value grid-gap-05">
+                                        <span class="clickable" v-for="p in role" :key="p.id" style="cursor: pointer;">
+                                            <i class="far fa-user"></i>
+                                            {{p.user.fullname}}
+                                          <q-popup-proxy>
+                                            <q-banner>
+                                              <span class="row">{{p.user.fullname}}</span>
+                                              <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
+                                              <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
+                                              <span class="row">{{ p.organization.name }}</span>
+                                            </q-banner>
+                                          </q-popup-proxy>
+                                        </span>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </q-card>
@@ -276,6 +311,10 @@
     #main-table .sx-row{
         grid-template-columns: 140px auto;
     }
+
+    .onto-href{
+        text-decoration: none;
+    }
 </style>
 
 <script>
@@ -287,6 +326,7 @@ const {capitalize} = format
 import ProjectTree from "./ProjectTree";
 
 import AttachmentList from "@screenx/core/components/AttachmentList";
+import {hasKey} from "@screenx/core/utils";
 //import AddAttachment from "@screenx/core/components/add/AddAttachment";
 
 const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
@@ -371,6 +411,43 @@ export default {
 
         const hrefEdit = ref(cfg.value.urls.edit.replace("0000", object.value.id));
 
+        const parameters = computed(function(){
+            if(!object.value.parameters){
+                return [];
+            }
+            const params = [...(object.value.parameter_types || [])];
+            params.sort((a, b)=>a.num - b.num);
+            const name2idx = new Map();
+            for(let i=0; i<params.length; i++){
+                name2idx.set(params[i].name, i);
+            }
+            for(const p of object.value.parameters){
+                if(!name2idx.has(p.name)){
+                    params.push({
+                        name: p.name, label: p.name.replace("_", " "),
+                        parameters: [],
+                    });
+                    name2idx.set(p.name, params.length - 1);
+                }
+                const idx = name2idx.get(p.name);
+                const param = params[idx];
+                if(!hasKey(param, "parameters")){
+                    param.parameters = [];
+                }
+                param.parameters.push(p);
+            }
+            return params;
+
+        });
+
+        function serviceHref(type, val){
+            if(type.service == "ols" && val.iri){
+                const iri = encodeURIComponent(encodeURIComponent(val.iri));
+                return `https://www.ebi.ac.uk/ols4/ontologies/${val.ontology}/classes/${iri}`;
+            }
+            return "";
+        }
+
         return {
             stages,
             summary,
@@ -378,7 +455,7 @@ export default {
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
-            projectFields
+            projectFields, parameters, serviceHref
         }
     },
 

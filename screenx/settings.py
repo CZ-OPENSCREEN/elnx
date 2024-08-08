@@ -38,7 +38,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'screenx',
+    'screenx.apps.ScreenxConfig',
     'django.contrib.admin',
     # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
@@ -67,7 +67,7 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'django_filters',
     # 'ontodemo',
-    'screenx_migrate',
+    # 'screenx_migrate',
     'ModelTracker',
 ]
 
@@ -168,7 +168,8 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 100,
 }
 
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_ROOT = os.path.join(BASE_DIR, "media/")
+MEDIA_URL = "/media/"
 
 
 # Internationalization
@@ -176,7 +177,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Prague'
 
 USE_I18N = True
 
@@ -208,7 +209,7 @@ WEBPACK_LOADER = {
         'BUNDLE_DIR_NAME': 'vue/',  # must end with slash
         # 'STATS_FILE': os.path.join(VUE_FRONTEND_DIR, 'webpack-stats.json'),
         'STATS_FILE': os.path.join(
-            BASE_DIR, "vue_frontend", "webpack-stats.json"
+            BASE_DIR, "webpack-stats.json"
         ),
         'POLL_INTERVAL': 0.5,
         'TIMEOUT': None,
@@ -217,8 +218,8 @@ WEBPACK_LOADER = {
     }
 }
 
-# this dict wil be filled in app configs
-SCREENX_IMPORT = []
+# this dict will be filled in app configs
+# SCREENX_IMPORT = []
 
 # order and/or filter imports
 SCREENX_IMPORT_LIST = []
@@ -273,3 +274,15 @@ BOOKING_CALENDARS = [
 
 # ABSENCE_USER_GROUP = "img internal"
 VUE_BUILD_DIR = "screenx/static/vue"
+
+KETCHER_URL = (
+    "https://lifescience.opensource.epam.com"
+    "/downloads/ketcher/ketcher-v2.20.0/ketcher-standalone-2.20.0.zip"
+)
+MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2.zip"
+
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, "static"),
+]
+
+PEOPLE_BOOKING_FILTER_USERGROUP = True

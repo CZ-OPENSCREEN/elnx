@@ -3,7 +3,6 @@ from collections import defaultdict
 
 from django.urls import reverse
 from rest_framework import serializers
-from taggit import models as tg_models
 from django.contrib.contenttypes.models import ContentType
 from django.apps import apps
 from django_utils.middleware import get_current_user
@@ -98,26 +97,6 @@ class AttachmentMixin(serializers.Serializer):
         return instance
 
 
-class TagsMixin(serializers.Serializer):
-    tags = serializers.SerializerMethodField()
-
-    def get_tags(self, obj):
-        if hasattr(self, "object_tags"):
-            return self.object_tags.get(obj.pk) or []
-        else:
-            return obj.tags.names()
-
-    def _prepare_tags(self):
-        obj2tags = defaultdict(list)
-
-        ct = ContentType.objects.get_for_model(self.Meta.model)
-        for oid, tag in tg_models.TaggedItem.objects.filter(
-            object_id__in=self.instance_ids, content_type=ct
-        ).values_list("object_id", "tag__name"):
-            obj2tags[oid].append(tag)
-        self.object_tags = obj2tags
-
-
 class RoleMixin(serializers.Serializer):
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
@@ -185,7 +164,17 @@ class ProjectStatusSerializer(ScreenXSerializer):
         model = models.ProjectStatus
 
 
-class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleMixin):
+class ProjectParameterSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectParameter
+
+
+class ProjectParameterTypeSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.ProjectParameterTypes
+
+
+class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     class Meta(ScreenXSerializer.Meta):
         model = models.Project
 
@@ -195,8 +184,6 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if "tags" in self.fields:
-            self._prepare_tags()
         if "experiments" in self.fields:
             self._prepare_experiments()
         if "roles" in self.fields:
@@ -227,13 +214,30 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
 
     experiments_summary = serializers.SerializerMethodField()
 
+    parameters = ProjectParameterSerializer(many=True, exclude=["project"], include=[])
+    parameter_types = serializers.SerializerMethodField()
+
+    def get_parameter_types(self, obj):
+        main_grps = models.ProjectToGroup.objects.filter(
+            main=True, project=obj
+        ).values_list("usergroup_id")
+        main_grp = None
+        if len(main_grps):
+            main_grp = main_grps[0]
+        if main_grp:
+            return ProjectParameterTypeSerializer(
+                models.ProjectParameterTypes.objects.filter(usergroup=main_grp),
+                many=True
+            ).data
+        return None
+
     def get_experiments_summary(self, obj):
         if apps.is_installed("sxassay"):
             from sxassay.api.serializers import ExperimentSerializerBase
             ret = ExperimentSerializerBase(
                 obj.experiment_set.all(),
                 many=True, read_only=True,
-                include=("summary", )
+                include=("summary", "hit_count")
             ).data
             return ret
         return []
@@ -307,10 +311,9 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, TagsMixin, RoleM
         if rc:
             PR = models.ProjectRole.Roles
             for role in rc[obj.pk]:
-                print(role.role, role.user)
                 if (
                     role.user_id == user.pk
-                    and PR(role.role) is PR.supervisor
+                    and PR(role.role) in (PR.supervisor, PR.owner)
                 ):
                     return True
 

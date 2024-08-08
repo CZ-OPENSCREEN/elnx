@@ -135,6 +135,8 @@ class ExportCSV(ExportFormat):
                 val = val["_label"]
             if val is not None and not isinstance(val, (list, dict)):
                 row[h] = val
+            if h == "tags" and val:
+                row[h] = f'"{";".join(val)}"'
         return row
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
@@ -183,7 +185,7 @@ class ExportXLS(ExportFormat):
         return bio.getvalue()
 
 
-class ExportMixin(object):
+class ExportMixin:
 
     @classmethod
     def export_objects(cls, ids):
@@ -207,6 +209,9 @@ class ExportMixin(object):
             if isinstance(fld, models.ForeignKey):
                 if fld.name not in include and fld.name not in exclude:
                     include.append(fld.name)
+
+        if hasattr(Model, 'tags') and "tags" not in exclude and "tags" not in include:
+            include.append("tags")
         return tuple(include), tuple(exclude)
 
     @classmethod
@@ -231,7 +236,6 @@ class ExportMixin(object):
                     exclude=exclude,
                 ).data
             ):
-                export_obj.batch(d)
                 if export_obj.serialize_many:
                     objs.append(d)
                 else:
@@ -241,7 +245,10 @@ class ExportMixin(object):
                         )
                     )
             if objs:
+                export_obj.batch(objs)
                 buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
+            else:
+                export_obj.batch(buffer)
             yield export_obj.join.join(buffer)
             buffer = []
 

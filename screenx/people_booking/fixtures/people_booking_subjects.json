@@ -3,70 +3,88 @@
   "model": "people_booking.subject",
   "pk": 1,
   "fields": {
-    "label": "literature"
+    "label": "literature",
+    "color": "purple-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 2,
   "fields": {
-    "label": "designing"
+    "label": "designing",
+    "color": "deep-purple-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 3,
   "fields": {
-    "label": "experiment"
+    "label": "experiment",
+    "color": "indigo-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 4,
   "fields": {
-    "label": "scripting"
+    "label": "scripting",
+    "color": "blue-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 5,
   "fields": {
-    "label": "data analysis"
+    "label": "data analysis",
+    "color": "cyan-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 6,
   "fields": {
-    "label": "reporting"
+    "label": "reporting",
+    "color": "teal-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 7,
   "fields": {
-    "label": "meeting"
+    "label": "meeting",
+    "color": "green-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 8,
   "fields": {
-    "label": "paperwork"
+    "label": "paperwork",
+    "color": "lime-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 9,
   "fields": {
-    "label": "education"
+    "label": "education",
+    "color": "amber-5"
   }
 },
 {
   "model": "people_booking.subject",
   "pk": 10,
   "fields": {
-    "label": "personal"
+    "label": "personal",
+    "color": "brown-5"
+  }
+},
+{
+  "model": "people_booking.subject",
+  "pk": 11,
+  "fields": {
+    "label": "maintenance",
+    "color": "negative"
   }
 }
 ]

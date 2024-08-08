@@ -2,9 +2,11 @@ import io
 import json
 import os
 import base64
+import shutil
+import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 
 from django.http import (
@@ -12,28 +14,28 @@ from django.http import (
     HttpResponseNotFound, HttpResponseForbidden
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
-from django.utils import timezone
+from django.utils import timezone, decorators
 from django.db.models import Model, Q, Max
+from django.db.transaction import non_atomic_requests
 
+from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project  # , ProjectRole
+from screenx.models import Project, User
 from screenx.api.serializers import ProjectSerializer
-from screenx.utils import parse_request_data
+from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
-# from screenx.models import UserToGroup
-# from django.urls import reverse
 
-# from screenx import utils
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerializer, RecordFileSerializer,
     collection_summary, has_concept,
 )
-from . import models
+from . import models, export as n_export
 from .utils import (
-    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, tex2svg, libre_convert
+    preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, RECORD_FIELDS,
+    tex2svg, libre_convert, convert_videos
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
@@ -68,8 +70,8 @@ def sort_project_eln_mod():
 
 
 class NotebookBrowse(ProjectBrowse):
-    # edit_class = NotebookEdit
-    serializer = ProjectSerializer
+    exports = OrderedDict()  # ProjectBrowse.exports.copy()
+    exports["zip"] = n_export.NotebookExport
     view_title = "Project notebooks"
     browse_include = [
         "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"
@@ -83,7 +85,8 @@ class NotebookBrowse(ProjectBrowse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags", "created_by", "user_can_edit"
+        "notebook", "tags", "created_by", "user_can_edit", "parameters",
+        "parameter_types"
     ]
     add_redirect = True
     table = True
@@ -119,6 +122,24 @@ class NotebookBrowse(ProjectBrowse):
     #     )
     # ]
 
+    @classmethod
+    def export(cls, req):
+        data = req.POST or req.GET
+        frm = data.get("format", "zip")
+        if frm != "zip":
+            return super().export(req)
+        ids = cls.export_ids(data)
+        export_cls = cls.exports.get(frm)()
+
+        zip_io = io.BytesIO()
+        with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
+            for project in Project.objects.filter(id__in=ids):
+                export_cls.write2zip(backup_zip, project)
+        response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
+        response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
+        response['Content-Length'] = zip_io.tell()
+        return response
+
 
 def project_summary(project_id):
     return {
@@ -127,10 +148,18 @@ def project_summary(project_id):
     }
 
 
+@decorators.method_decorator(non_atomic_requests, name="get_file")
 class NotebookView(ScreenxView):
 
     title = "Notebook"
     app = "notebook"
+
+    def get_context_data(self, **kwargs):
+        ret = super().get_context_data(**kwargs)
+        pid = kwargs["project"]
+        name = Project.objects.values_list("name", flat=True).get(pk=pid)
+        ret["title"] = f"{pid}: {name} {ret['title']}"
+        return ret
 
     def init_data(self):
         ret = super().init_data()
@@ -168,6 +197,7 @@ class NotebookView(ScreenxView):
             contributor, supervisor = dbutils.project_permissions(self.request.user, proj)
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
+            ret["ffmpeg"] = shutil.which("ffmpeg") is not None
 
         except Exception as e:
             if isinstance(e, Http404):
@@ -284,6 +314,8 @@ class NotebookView(ScreenxView):
                     rv = self._get_concept(
                         record=kwargs["record"], select_related=["record__collection"]
                     )
+                    if not rv:
+                        raise models.RecordVersion.DoesNotExist()
                     col = rv.record.collection
                     proj = rv.record.project
                     # rv.delete()
@@ -358,7 +390,7 @@ class NotebookView(ScreenxView):
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
                 ret["object"] = RecordSerializer(
-                    obj.record, include=["latest", "has_concept"]
+                    obj.record, include=RECORD_FIELDS
                 ).data
                 ret["edited"] = dbutils.project_last_rec(proj)
 
@@ -421,7 +453,7 @@ class NotebookView(ScreenxView):
             if concept:
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
             else:
-                ret["object"] = RecordSerializer(rec, include=["latest", "has_concept"]).data
+                ret["object"] = RecordSerializer(rec, include=RECORD_FIELDS).data
                 ret["edited"] = dbutils.project_last_rec(rec.project)
             if rec.collection:
                 ret["collection"] = CollectionSerializer(
@@ -460,15 +492,18 @@ class NotebookView(ScreenxView):
             # bio.content_type = "image/png"
 
         # if req.FILES and "files" in req.FILES:
+        errors = []
+        if req.POST.get("convert"):
+            files, errors = convert_videos(files)
         for f in files:
             rf = dbutils.save_file(f)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
-        if res:
-            return JsonResponse({
-                "files": res
-            })
-        return HttpResponseBadRequest()
+        return JsonResponse({
+            "files": res,
+            "errors": errors,
+        })
+        # return HttpResponseBadRequest()
 
     @classmethod
     def record_versions(cls, req, record):
@@ -597,8 +632,8 @@ class NotebookView(ScreenxView):
             "result": ret,
         })
 
-    @classmethod
-    def get_file(self, req, fid, type=None):
+    @staticmethod
+    def get_file(req, fid, type=None):
         try:
             obj = models.RecordFile.objects.get(id=fid)
             content_type = obj.type
@@ -622,6 +657,8 @@ class NotebookView(ScreenxView):
                 # if obj.type == "image/svg+xml":
             else:
                 f = obj.file
+            if obj.type.split("/")[0] == "video" and not download:
+                return stream_video(obj.file.path, req, obj.type)
             resp = HttpResponse(f.read())
             resp["Content-Type"] = "application/octet-stream" if download else content_type
             resp["Content-Disposition"] = f"inline; filename={obj.name}"
@@ -827,7 +864,7 @@ class NotebookView(ScreenxView):
 
         return JsonResponse({
             "results": RecordSerializer(
-                records, include=["latest", "has_concept"], many=True
+                records, include=RECORD_FIELDS, many=True
             ).data
         })
 
@@ -866,7 +903,7 @@ class NotebookView(ScreenxView):
     def sanitize_html(cls, req):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
-        res = dbutils.sanitize_html(req, req.POST.get("html"))
+        res = dbutils.sanitize_html(req, req.POST.get("html"), bool(req.POST.get("stripStyle")))
         return JsonResponse({
             "html": res["html"],
             "files": RecordFileSerializer(

@@ -166,6 +166,7 @@
                                     :is="ObjectActions" @tag-edit="tagEdit=obj.pk" @edit="edit"
                                     :cfg="cfg" :object="obj" type="tile"
                                     @detail="showDetail(obj.pk)"
+                                    @success="refreshPage();"
                                 />
                             </template>
                         </component>
@@ -229,7 +230,7 @@
             </q-dialog>
 
             <q-dialog :modelValue="batchEditForm !== null" persistent>
-                <q-card style="min-width: 800px;">
+                <q-card :style="editDialogWidth">
                     <dialog-header :close-button="false">
                         Batch edit {{queryIds.length}} records
                         <template #right>
@@ -246,7 +247,7 @@
             </q-dialog>
 
             <q-dialog :modelValue="editCfg !== null" persistent>
-                <q-card style="min-width: 450px; max-width: unset;">
+                <q-card :style="editDialogWidth">
                     <dialog-header :close-button="false">
                         {{ editCfg.objectId ? `Edit ${editCfg.objectLabel}` : `Create new ${editCfg.modelName}`}}
                         <template #right>
@@ -276,10 +277,16 @@
                 @update:modelValue="prefilterSelect"
                 use-chips
                 options-selected-class="text-accent"
-                v-if="prefiltersOptions.length"
-                label="Prefilters and custom filters"
+                :label="prefilterCustomOptions.length==0?'Do you want to create own filter?':'Prefilters and custom filters'"
                 ref="prefRef"
             >
+                <template v-slot:no-option>
+                    <q-item>
+                        <q-item-section class="text-grey">
+                          First, select at least one filter, then save it as custom filter.
+                        </q-item-section>
+                    </q-item>
+                </template>
                 <template v-slot:option="scope">
                     <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-sx-black text-white">
                         <q-item-section>
@@ -523,7 +530,7 @@
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
                 sortBy, sortMap, sortOrder,
-                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg
+                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
             );
 
             return {

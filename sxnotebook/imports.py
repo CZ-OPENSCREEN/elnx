@@ -1,0 +1,305 @@
+import json
+import os
+import uuid
+import hashlib
+
+from screenx.imports import ImportBase, register_import
+from screenx.models import (
+    Project, ProjectRole, ProjectType, ProjectStatus, ProjectParameter, FinancingModel, User
+)
+from .models import Collection, Record, RecordFile, RecordVersion
+from django.utils.dateparse import parse_datetime
+from django.conf import settings
+from django.utils.timezone import now
+
+
+def content_file_path(date):
+    return os.path.join(
+        'notebook', date.strftime("%Y"), date.strftime("%m"), date.strftime("%d")
+    )
+
+
+def _get_users(path):
+    d = set(os.listdir(path))
+    res = set()
+    if "project.json" in d:
+        with open(os.path.join(path, "project.json")) as j:
+            data = json.load(j)
+            for role in data.get("roles") or []:
+                username = (role.get("user") or {}).get("username")
+                if username:
+                    res.add(username)
+            cb = (data.get("created_by") or {}).get("username")
+            if cb:
+                res.add(cb)
+    elif "record.json" in res:
+        with open(os.path.join(path, "record.json")) as j:
+            data = json.load(j)
+            username = (data.get("user") or {}).get("username")
+            if username:
+                res.add(username)
+
+    for item in d:
+        pth = os.path.join(path, item)
+        if os.path.isdir(pth):
+            res.update(_get_users(pth))
+    return res
+
+
+def check_users(path):
+    users = _get_users(path)
+    cusers = set(User.objects.filter(username__in=users).values_list("username", flat=True))
+    return users - cusers
+
+
+def create_record(path, project, collection):
+    filemoves = []
+    with open(os.path.join(path, "record.json")) as o:
+        record_json = json.load(o)
+    user = User.objects.get(username=record_json["user"]["username"])
+    record = Record(
+        project=project, collection=collection,
+        created=record_json["created"], user=user,
+        imported=now()
+    )
+    record.save()
+    version = RecordVersion(
+        record=record, label=record_json["label"], text=record_json["text"],
+        plaintext=record_json["plaintext"], created=record_json["created"],
+        modified=record_json["created"], user=user
+    )
+    version.save()
+    image_urls = {}
+    for file in record_json["files"]:
+        original_filename = file["name"]
+        original_file_directory = os.path.join(path, "files")
+        original_file_path = os.path.join(original_file_directory, original_filename)
+        assert os.path.exists(original_file_path)
+        fid = str(uuid.uuid4())
+        while RecordFile.objects.filter(id=fid).count() > 0:
+            fid = str(uuid.uuid4())
+
+        ct = file["type"]
+        # md5 = file["md5hash"]
+        rf_created = False
+        with open(original_file_path, "rb") as f:
+            md5 = hashlib.md5(f.read()).hexdigest()
+        try:
+            rf = RecordFile.objects.get(md5hash=md5, type=ct)
+            new_file_path = rf.file.path
+        except RecordFile.DoesNotExist:
+            rf = RecordFile(
+                id=fid,
+                type=ct,
+                name=os.path.basename(file["name"]),
+                created=file["created"],
+                md5hash=md5
+            )
+            created = parse_datetime(file["created"])
+            file_directory = content_file_path(created)
+            filename = str(rf.id)
+            new_file_path = os.path.join(file_directory, filename)
+            os.makedirs(os.path.join(settings.MEDIA_ROOT, file_directory), exist_ok=True)
+            # os.replace(original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path))
+            filemoves.append((
+                original_file_path,
+                os.path.join(settings.MEDIA_ROOT, new_file_path)
+            ))
+            rf.file = new_file_path
+            rf.save()
+            rf_created = True
+
+        file_name, file_ext = os.path.splitext(file["name"])
+        filename = str(rf.id)
+        if file['type'].startswith("image"):
+            image_urls[f"./files/{original_filename}"] = rf.url
+            for tn, url in (
+                    ("_tn_large", "url_thumbnail_large"),
+                    ("_tn_small", "url_thumbnail_small"),
+                    ("_tn_full", "url_thumbnail_full")
+            ):
+                tn_file_name = f"{file_name}{tn}.jpg"
+                if os.path.exists(os.path.join(original_file_directory, tn_file_name)):
+                    image_urls[os.path.join(".", "files", tn_file_name)] = getattr(rf, url)
+                    if rf_created:
+
+                        filemoves.append((
+                            os.path.join(original_file_directory, tn_file_name),
+                            os.path.join(settings.MEDIA_ROOT, f"{new_file_path}{tn}")
+                        ))
+            for suffix in ("json",):
+                orig_file_path, orig_ext = os.path.splitext(original_file_path)
+                pth = f"{orig_file_path}.{suffix}"
+                if os.path.exists(pth):
+                    filemoves.append((
+                        f"{pth}",
+                        os.path.join(settings.MEDIA_ROOT, f"{new_file_path}_{suffix}")
+                    ))
+        version.files.add(rf)
+
+    for old_url, new_url in image_urls.items():
+        version.text = version.text.replace(old_url, new_url)
+    version.save()
+
+    for tag in record_json["tags"]:
+        version.tags.add(tag)
+
+    return filemoves
+
+
+def create_collection(path, project, parent):
+    filemoves = []
+    with open(os.path.join(path, "collection.json")) as o:
+        # collection_json = collection_data["collection.json"]
+        collection_json = json.load(o)
+
+    collection = Collection(
+        name=collection_json["name"], slug=collection_json["slug"], project=project,
+        parent=parent, created=collection_json["created"]
+    )
+    collection.save()
+    for tag in collection_json["tags"]:
+        collection.tags.add(tag)
+    for i in os.listdir(path):
+        ipath = os.path.join(path, i)
+        if os.path.isdir(ipath):
+            if os.path.exists(os.path.join(ipath, "collection.json")):
+                filemoves.extend(create_collection(ipath, project, collection))
+            elif os.path.exists(os.path.join(ipath, "record.json")):
+                filemoves.extend(create_record(ipath, project, collection))
+    return filemoves
+
+
+@register_import
+class NotebookImport(ImportBase):
+
+    name = "notebooks"
+    label = "Notebooks"
+    component = "Notebooks"
+    permissions = ('sxnotebook.import_notebook', )
+    extract_archive = True
+
+    def check_hierarchy(self, directory, depth=0):
+        errors = []
+        pth = os.path.join(self.basedir, directory)
+        items = os.listdir(pth)
+        isrec = False
+        if depth == 0:
+            for f in ["project.json", "collection.json"]:
+                if f not in items:
+                    errors.append(f"File '{f}' missing in notebook root")
+        else:
+            if "project.json" in items:
+                errors.append(f"File 'project.json' outside root in {directory}")
+            if "collection.json" in items:
+                if "record.json" in items:
+                    errors.append(
+                        f"Directory {directory} marked both as collection and record"
+                    )
+            elif "record.json" in items:
+                isrec = True
+            else:
+                errors.append(f"Unmarked directory {directory}")
+        if not isrec:
+            for i in items:
+                ipath = os.path.join(pth, i)
+                if os.path.isdir(ipath):
+                    errors.extend(self.check_hierarchy(os.path.join(directory, i), depth + 1))
+        return errors
+
+    def file_check(self, directory, *args):
+        if not os.path.isdir(directory):
+            return False, ["Unsupported format"]
+
+        # hierarchy = {}
+
+        # self.herrors = []
+        errors = []
+        self.basedir = directory
+        projects = []
+        for ld in os.listdir(directory):
+            if os.path.isdir(os.path.join(directory, ld)):
+                errs = self.check_hierarchy(ld)
+                if not errs:
+                    projects.append(ld)
+                errors.extend(errs)
+
+        missing_users = check_users(directory)
+        if missing_users:
+            errors.append(f"Missing user(s): {', '.join(missing_users)}")
+            # return False, [f"Missing user(s): {', '.join(missing_users)}"]
+        if errors:
+            return False, errors
+
+        ds = {
+            "messages": [f"Found {len(projects)} projects/notebooks."],
+            "warnings": [],
+            "projects": projects
+        }
+
+        return True, ds
+
+    def run(self, directory, **params):
+        filemoves = []
+        res = []
+        for dp, dn, id_dir in self.get_files(directory):
+            data = self.import_files.get_meta(directory, dn)
+            projects = data["check"]["projects"]
+            # for path, project_structure in projects.items():
+            for proj in projects:
+                proj_path = os.path.join(directory, dn, proj)
+                with open(os.path.join(proj_path, "project.json")) as o:
+                    project_json = json.load(o)
+                # project_json = project_structure["project.json"]
+                m_project = Project(**{
+                    k: v for k, v in project_json.items()
+                    if k not in {
+                        "status", "type", "financing_model",
+                        "created_by", "roles", "tags", "parameters"
+                    }
+                })
+                m_project.status = ProjectStatus.objects.get(name=project_json["status"]["name"])
+                m_project.type = ProjectType.objects.get(name=project_json["type"]["name"])
+                m_project.financing_model = FinancingModel.objects.get(
+                    name=project_json["financing_model"]["name"]
+                )
+                m_project.created_by = User.objects.get(
+                    username=project_json["created_by"]["username"]
+                )
+                m_project.save()
+                for tag in project_json["tags"]:
+                    m_project.tags.add(tag)
+                prs = []
+                for role in project_json["roles"]:
+                    user = User.objects.get(username=role["user"]["username"])
+                    prs.append(ProjectRole(role=role["role"], user=user, project=m_project))
+                ProjectRole.objects.bulk_create(prs)
+                pars = []
+                for parameter in project_json["parameters"]:
+                    pars.append(ProjectParameter(
+                        project=m_project,
+                        name=parameter["parameter_name"],
+                        ontology=parameter["ontology"],
+                        iri=parameter["iri"],
+                        label=parameter["label"]
+                    ))
+                ProjectParameter.objects.bulk_create(pars)
+                filemoves.extend(
+                    create_collection(
+                        proj_path,
+                        m_project, None,
+                    )
+                )
+
+            for old, new in filemoves:
+                os.replace(old, new)
+
+            ds = {
+                "messages": ["ALL GOOD"],
+                "warnings": [],
+                "trash": True
+                # "files": [*fileimport.get_files(self.name)]
+            }
+
+            res.append((True, dn, ds))
+        return {}, res

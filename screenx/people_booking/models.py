@@ -28,6 +28,8 @@ class Subject(models.Model):
 
     label = models.CharField(max_length=64)
 
+    color = models.CharField(max_length=64, default="primary")
+
     def __str__(self):
         return self.label
 

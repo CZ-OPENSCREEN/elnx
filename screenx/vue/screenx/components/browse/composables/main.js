@@ -1,9 +1,10 @@
 import {ref, nextTick, computed, watch, onMounted} from "vue";
-import {Loading, Notify, date} from "quasar";
+import {Loading, Notify, date, Screen} from "quasar";
 import axios from "axios";
 import initData from "@screenx/core/initData";
 import {hasKey} from "@screenx/core/utils";
 
+import {idFilterSortMap} from "../utils";
 import customFilters from "./customFilters";
 import {decodeHash, fp2idlist} from "./browse";
 import {getSortmap} from "./browseComponent";
@@ -13,7 +14,7 @@ export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
     sortBy, sortMap, sortOrder,
     eh, filtersChanged, filtersComp, actionsLinks,
-    prefiltersOptions, browseCfg
+    prefiltersOptions, browseCfg, page, onPage
 ){
     const labels = ref({});
     const init = ref(false);
@@ -251,15 +252,15 @@ export default function(
             }
 
             if(dh.page){
-                const page = parseInt(dh.page);
-                if(page && page > 0){
-                    page.value = page;
+                const pg = parseInt(dh.page);
+                if(pg && pg > 0){
+                    page.value = pg;
                 }
             }
             if(dh.onPage){
-                const onPage = parseInt(dh.onPage);
-                if(cfg.value.onPageChoices.indexOf(onPage) > -1){
-                    onPage.value = onPage;
+                const onPg = parseInt(dh.onPage);
+                if(cfg.value.onPageChoices.indexOf(onPg) > -1){
+                    onPage.value = onPg;
                 }
             }
 
@@ -412,6 +413,20 @@ export default function(
         }
     });
 
+    const editDialogWidth = computed(function (){
+        if(Screen.width > 1000){
+            return {
+                "min-width": "800px",
+            }
+        }
+        else{
+            return {
+                width: "100%",
+                "max-width": "inherit",
+            }
+        }
+    });
+
     onMounted(function(){
         idsPromise = loadIds();
         window.addEventListener("beforeunload", (evt)=>{
@@ -429,6 +444,7 @@ export default function(
         labels, init, objectsPage, detailCfg, detailDialog, batchEditForm, editCfg, config, filter2sortable, tagEdit, configCopy,
         addItemCfg, loadIds, getObjectsPage, sort, editSuccess, edit, showDetail, exportIds, refreshPage, openBatchEdit,
         filterList, customFilterList, onRequest, filtersLoaded, recomputeFilters, objectsUpdated,
-        colComponentAttrs, tableCols, actions, filterMap, addFilter, deleteCustomFilter, prefilterCustomOptions
+        colComponentAttrs, tableCols, actions, filterMap, addFilter, deleteCustomFilter, prefilterCustomOptions,
+        editDialogWidth
     }
 }

@@ -22,11 +22,13 @@ from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 from django.apps import apps
 
-try:
-    from ontology.utils import get_ontology
-except ImportError:
-    def get_ontology(*args, **kwargs):
-        raise Exception("Ontology is not installed")
+from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
+
+# try:
+#     from ontology.utils import get_ontology
+# except ImportError:
+#     def get_ontology(*args, **kwargs):
+#         raise Exception("Ontology is not installed")
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
@@ -73,6 +75,8 @@ class ScreenxModel(models.Model):
     editable_fields = []
 
     autocomplete_fields = None
+
+    tags = TaggableManager(help_text="", blank=True)
 
     @classmethod
     def fields(cls, include=[], exclude=[]):
@@ -189,13 +193,15 @@ class Organization(ScreenxModel):
         return self.name
 
 
-class UserManager(auth_models.UserManager):
+class UserGroupManager(models.Manager):
 
-    def get_by_natural_key(self, username):
-        return self.get(username=username)
+    def get_by_natural_key(self, name):
+        return self.get(name=name)
 
 
 class UserGroup(ScreenxModel):
+
+    objects = UserGroupManager()
 
     name = models.CharField(max_length=128)
     short_name = models.CharField(max_length=64, blank=True)
@@ -204,11 +210,21 @@ class UserGroup(ScreenxModel):
     def __str__(self):
         return self.name
 
+    def natural_key(self):
+        return (self.name,)
+
 
 class UserToGroup(ScreenxModel):
     user = models.ForeignKey("User", on_delete=models.CASCADE)
     usergroup = models.ForeignKey("UserGroup", on_delete=models.CASCADE)
-    admin = models.BooleanField(default=False)
+    head = models.BooleanField(default=False)
+    tags = None
+
+
+class UserManager(auth_models.UserManager):
+
+    def get_by_natural_key(self, username):
+        return self.get(username=username)
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
@@ -296,8 +312,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
         return (self.username, )
     # natural_key.dependencies = ['users.organization']
 
-    def as_json(self, follow_fk=True):
-        res = super().as_json()
+    def as_json(self, follow_fk=True, attachments=False, include_labels=True):
+        res = super().as_json(attachments, include_labels)
         del res["_labels"]["password"]
         del res["password"]
         res["fullname"] = self.fullname
@@ -362,6 +378,7 @@ class ParameterBase(models.Model):
     )
 
     def as_json(self):
+        from ontology.utils import get_ontology
         res = {}
         for n in ["id", "name", "ontology", "iri", "label"]:
             res[n] = getattr(self, n)
@@ -532,8 +549,8 @@ class Event(ScreenxModel):
         events = cls.objects.filter(**filters)
         return events
 
-    def as_json(self):
-        res = super().as_json(follow_fk=True)
+    def as_json(self, follow_fk=True, attachments=False, include_labels=False):
+        res = super().as_json(follow_fk, attachments, include_labels)
         res.update({
             "type": self.type,
             "name": self.name,
@@ -595,7 +612,16 @@ class AttributeType(models.Model):
         return self.type
 
 
+class AttributeManager(models.Manager):
+
+    def get_by_natural_key(self, name):
+        return self.get(name=name)
+
+
 class Attribute(models.Model):
+
+    objects = AttributeManager()
+
     name = models.TextField(db_index=True)
     description = models.TextField(
         blank=True,
@@ -611,6 +637,9 @@ class Attribute(models.Model):
 
     class Meta:
         unique_together = ("name", "type")
+
+    def natural_key(self):
+        return (self.name, )
 
     def __str__(self):
         return "{} ({})".format(self.name, self.type)
@@ -737,6 +766,7 @@ class ProjectRole(Role):
     class Roles(models.TextChoices):
         supervisor = "supervisor", "Supervisor"
         # screener = "screener", "Screener"
+        owner = "owner", "Project owner"
         researcher = "researcher", "Researcher"
         # collaborator = "collaborator", "Collaborator"
         external = "external", "External"
@@ -820,7 +850,7 @@ class ProjectManager(models.Manager):
         if not user.has_perm("screenx.view_all_projects"):
             utgs = user.usertogroup_set.all()
             user_groups = [utg.usergroup for utg in utgs]
-            admin_groups = [utg.usergroup for utg in utgs if utg.admin]
+            admin_groups = [utg.usergroup for utg in utgs if utg.head]
             res = res.filter(
                 models.Q(access="public")
                 | (
@@ -833,6 +863,24 @@ class ProjectManager(models.Manager):
                 )
             ).distinct()
         return res
+
+
+class ProjectToGroup(models.Model):
+    class Meta:
+        db_table = "screenx_project_user_groups"
+        constraints = [
+            models.UniqueConstraint(
+                name="single_main_project_group",
+                fields=("project", "main"),
+                condition=models.Q(main=True),
+                violation_error_message="Project can have only one main group",
+                # deferrable=models.deferrable.DEFERRED
+            )
+        ]
+
+    project = models.ForeignKey("screenx.Project", on_delete=models.CASCADE)
+    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
+    main = models.BooleanField(default=False)
 
 
 class Project(Timestamps, ModelTracker):
@@ -851,8 +899,6 @@ class Project(Timestamps, ModelTracker):
         "funds", "external_ids",
         "attachments", "roles",
     ]
-
-    tags = TaggableManager(help_text="", blank=True)
 
     name = models.CharField(
         verbose_name="Name",
@@ -881,17 +927,15 @@ class Project(Timestamps, ModelTracker):
         ProjectStatus, on_delete=models.SET_NULL, blank=True, null=True, verbose_name="Status"
     )
 
-    public = models.BooleanField(default=False, verbose_name="Public")
-
     type = models.ForeignKey(
         ProjectType, on_delete=models.SET_NULL, blank=True, null=True, verbose_name="Type"
     )
 
-    funding = models.TextField(verbose_name="Funding", blank=True)
+    # funding = models.TextField(verbose_name="Funding", blank=True)
 
     funds = models.ManyToManyField(Fund, verbose_name="Funds", blank=True)
 
-    financing = models.TextField(verbose_name="Financing", blank=True)
+    # financing = models.TextField(verbose_name="Financing", blank=True)
 
     financing_model = models.ForeignKey(
         FinancingModel,
@@ -911,7 +955,7 @@ class Project(Timestamps, ModelTracker):
         default=AccessChoices.internal, max_length=64
     )
 
-    user_groups = models.ManyToManyField(UserGroup)
+    user_groups = models.ManyToManyField(UserGroup, through=ProjectToGroup)
 
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, default=None,
@@ -935,16 +979,16 @@ class Project(Timestamps, ModelTracker):
             "api:Experiment-detail", kwargs={"pk": self.id}
         ) if apps.is_installed('sxassay') and self.id is not None else None
 
-    def as_json(self, follow_fk=True, attachments=True):
-        res = super().as_json(follow_fk)
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
+        res = super().as_json(follow_fk, attachments, include_labels)
         res["experiments"] = []
         res["external_ids"] = []
         res["supervisors"] = []
         res["screeners"] = []
         res["funds"] = []
-        res["attachments"] = [
-            a.as_json() for a in Attachment.get_attachments(self)
-        ] if attachments else []
+        # res["attachments"] = [
+        #     a.as_json() for a in Attachment.get_attachments(self)
+        # ] if attachments else []
         # res["detail_url"] = self.detail_url
 
         if self.id:
@@ -1009,3 +1053,17 @@ class CustomFilter(models.Model):
             "objecttype": f"{self.objecttype.app_label}.{self.objecttype.model}",
             "filters": self.filters
         }
+
+
+class ProjectParameterTypes(ParameterTypeBase):
+
+    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
+
+    num = models.IntegerField(blank=True, default=1)
+
+    deleted = models.DateTimeField(blank=True, null=True, default=None)
+
+
+class ProjectParameter(OntologyParameterBase):
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")

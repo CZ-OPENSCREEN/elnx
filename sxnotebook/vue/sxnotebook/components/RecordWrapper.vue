@@ -59,7 +59,10 @@
 
 
             <div class="entry-buttons flex items-center grid-gap-025 no-wrap">
-
+                <q-btn icon="fa fa-comments" dense flat @click="commentsDialog=true">
+                    <q-badge floating>{{rec.comments}}</q-badge>
+                    <q-tooltip>Comments</q-tooltip>
+                </q-btn>
                 <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
                     <q-tooltip>Signed by {{rec.latest.signed_by.fullname}} on {{new Date(rec.latest.signed_time).toLocaleString()}}</q-tooltip>
                 </q-btn>
@@ -195,6 +198,15 @@
                 </q-card-section>
             </q-card>
         </q-dialog>
+
+        <q-dialog v-model="commentsDialog" persistent @hide="commentsHide()">
+            <q-card>
+                <dialog-header>Comments for record {{rec.latest.label}}</dialog-header>
+                <q-card-section>
+                    <record-comments @refresh="commentsRefresh=true" :record="rec"></record-comments>
+                </q-card-section>
+            </q-card>
+        </q-dialog>
     </div>
 
 </template>
@@ -269,6 +281,7 @@
     import {urls, copyToClipboard} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordInner from "./RecordInner";
+    import RecordComments from "./RecordComments";
 
     export default {
         name: "RecordWrapper",
@@ -289,8 +302,8 @@
             },
             tagFilters: Set,
         },
-        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag"],
-        components: {RecordInner, DialogHeader},
+        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag", "refresh"],
+        components: {RecordInner, DialogHeader, RecordComments},
         setup(props, {emit}){
             const {rec, project} = toRefs(props);
 
@@ -458,10 +471,17 @@
 
             }
 
+            const commentsRefresh = ref(false);
+            function commentsHide(){
+                if(commentsRefresh.value){
+                    emit("refresh");
+                }
+            }
+
             return {
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
-                showDiff, diffMode,
+                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide,
             }
         }
     }
