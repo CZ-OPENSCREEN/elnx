@@ -503,9 +503,9 @@ class SettingsView(View):
     def get(self, req):
         try:
             return JsonResponse(
-                screenx_models.UserSetting.model.get(
+                screenx_models.UserSetting.objects.values_list("settings", flat=True).get(
                     user=req.user, key=req.GET["key"]
-                ).values_list("settings", flat=True)
+                )
             )
         except screenx_models.UserSetting.DoesNotExist:
             return JsonResponse({})

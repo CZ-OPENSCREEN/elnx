@@ -1,9 +1,10 @@
-import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive} from "vue";
+import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive, inject} from "vue";
 import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls /*, scrollToTarget*/} from "@screenx/core/utils";
+import MultiDialog from "@screenx/core/components/MultiDialog";
 import {extractUUIDs} from "../components/utils";
 
 const FILE_VALIDATION_ERRORS = {
@@ -23,6 +24,7 @@ export default function(
     const initObj = computed(function(){
         return concept.value || revision.value?.latest || {};
     });
+    const settings = inject("settings");
     for(const a of ["label", "text", "tags", "public", "user_groups"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
@@ -761,6 +763,50 @@ export default function(
             if(fileCount){
                 items.push({label: "Image", value: "image"})
             }
+            if(items.length == 2 && settings.value.paste != "ask"){
+                insertSanitizedHTML(phtml, false, settings.value.paste != "html");
+                return;
+            }
+
+
+            //    Dialog.create({
+            //     // title: "Paste options",
+            //     component: MultiDialog,
+            //     componentProps: {
+            //         noHeader: true,
+            //         content: [
+            //             {
+            //                 message: "How do you want to paste this data as?",
+
+            //             },
+            //             {
+            //                 type: 'options',
+            //                 model: 'html',
+            //                 isValid: val => val !== null,
+            //                 props:{
+            //                     options: items
+            //                 }
+            //                 // items,
+            //             },
+            //             {
+            //                 type: "options",
+            //                 optionsType: "checkbox",
+            //                 // model: ,
+            //                 // props: {
+            //                 //     label: "Remember my choice"
+            //                 // }
+            //             }
+            //         ]
+            //     },
+            //     // options: {
+            //     // },
+            //     // ok: {
+            //     //         class: "paste-dialog-ok",
+            //     //     },
+            //     cancel: true,
+            //     persistent: true,
+            // })
+            
             Dialog.create({
                 title: "Paste options",
                 message: "How do you want to paste this data as?",
