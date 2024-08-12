@@ -46,8 +46,26 @@
                 default: true,
             }
         },
-        emits: ["update:modelValue", "tex", "ready", "sanitizeContent", "insertImage", "useTemplate"],
+        emits: ["update:modelValue", "tex", "ready", "sanitizeContent", "insertImage", "useTemplate", "pasteAs"],
         setup(props, {attrs, emit}){
+
+            tinymce.PluginManager.add('pasteAs', (editor, url) => {
+                editor.ui.registry.addContextMenu('pasteAs', {
+                    update:  (element) => {
+                        return [
+                            {
+                                type: "item",
+                                text: "Paste as...",
+                                icon: "paste",
+                                onAction(){
+                                    emit("pasteAs")
+                                }
+                            }
+                        ]
+                    }
+                });
+            });
+
             const tiny = ref(null);
             const {modelValue, templates} = toRefs(props);
             // const modelValueInit = modelValue.value;
@@ -70,7 +88,7 @@
                     target: val,
                     plugins: [
                         'table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap',
-                        'lists', 'link', 'autolink', 'insertImage', 'media', // 'powerpaste'
+                        'lists', 'link', 'autolink', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' insertImage template' : ''),
@@ -78,6 +96,7 @@
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',
+                    contextmenu: "link lists table pasteAs",
                     // relative_urls : false,
                     // // remove_script_host: false,
                     urlconverter_callback(url){

@@ -375,7 +375,7 @@
             </div>
         </div>
 
-        <q-dialog v-model="prefDialog" persistent>
+        <!-- <q-dialog v-model="prefDialog" persistent>
             <q-card>
                 <q-card-section>
                     <preference-settings ref="prefRef"></preference-settings>
@@ -385,7 +385,7 @@
                     <q-btn label="Save" color="accent" @click="savePref"></q-btn>
                 </q-card-actions>
             </q-card>
-        </q-dialog>
+        </q-dialog> -->
         
 
         <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
@@ -601,11 +601,10 @@
             const collections = ref(null);
             const fullscreen = ref(false);
             const settings = ref({});
-            getSettings().then(res=>{
-                console.log(res);
-                settings.value = res;
-            });
-            provide("settings", settings);
+            // getSettings().then(res=>{
+            //     settings.value = res;
+            // });
+            // provide("settings", settings);
             
             urls([
                 ["notebook:project", [lproject.value.id]],
@@ -748,12 +747,12 @@
                 }, true);
             });
 
-            const prefDialog = ref(false);
-            const prefRef = ref(null);
-            async function savePref(){
-                settings.value = await prefRef.value.save();
-                prefDialog.value = false;
-            }
+            // const prefDialog = ref(false);
+            // const prefRef = ref(null);
+            // async function savePref(){
+            //     settings.value = await prefRef.value.save();
+            //     prefDialog.value = false;
+            // }
 
             const recordsMenuItems = computed(function(){
                 return [
@@ -764,7 +763,7 @@
                     {click(){hideBody.value=!hideBody.value}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
                     {click(){recSign(true)}, test: supervisor.value && records.value.length, label: "Sign all", tooltip: "Sign all unsigned records record", icon: "file-signature"},
                     {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
-                    {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
+                    // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
                     {click(){print()}, icon: "print", label: "Print notebook"},
                 ]
             })
@@ -778,7 +777,8 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, prefDialog, prefRef, savePref,
+                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems,
+                // prefDialog, prefRef, savePref,
             }
         },
     }

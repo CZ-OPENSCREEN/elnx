@@ -90,6 +90,7 @@
                 @sanitize-content="sanitizeContent"
                 @insert-image="insertImageDialog"
                 @use-template="templateDialog=true"
+                @paste-as="pasteAs"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
