@@ -39,6 +39,10 @@ class ScreenxFormConfig extends QuasarFormConfig{
             res.plateproductApi = field.plateproductApi;
             res.searchForm = field.searchForm;
         }
+        else if(field.widget == "SelectMultiple"){
+            res["useChips"] = true;
+            res["optionsSelectedClass"] = "text-accent";
+        }
 
         else if(field.widget == "OntologySelect"){
             res.ontology = field.ontology;
