@@ -401,7 +401,7 @@ def get_booking_export_form(BookingModel, resource_name):
         tuple(),
         {
             "model": BookingModel,
-            "fields": ["user", resource_name],
+            "fields": ["user", resource_name, "rejected"],
             "field_classes": {
                 "user": ModelMultipleField,
                 resource_name: ModelMultipleField,
@@ -415,8 +415,8 @@ def get_booking_export_form(BookingModel, resource_name):
             "Meta": meta,
             "year": forms.IntegerField(),
             "_post_clean": lambda self: None,
-            "field_order": ["year", "user", resource_name, "_type"],
-            "_type": forms.MultipleChoiceField(
+            "field_order": ["year", "user", resource_name, "type", "rejected"],
+            "type": forms.MultipleChoiceField(
                 label="Booking type",
                 choices=BookingModel._meta.get_field("type").choices,
             )

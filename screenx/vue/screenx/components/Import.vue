@@ -111,7 +111,7 @@
     import {ref, toRefs, computed, defineAsyncComponent, reactive} from "vue";
     import {hasKey} from "@screenx/core/utils";
 
-    import {urls, getSettings} from "@screenx/core/utils";
+    import {urls/*, getSettings*/} from "@screenx/core/utils";
 
     export default {
         props: ["uploadFiles", "imports"],
@@ -129,7 +129,7 @@
 
             const importComponents = {};
 
-            const settings = getSettings();
+            // const settings = getSettings();
             // const icfg = new settings.imports();
             // const importComponents = {};
             // const importComponents = [];

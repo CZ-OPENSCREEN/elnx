@@ -1,4 +1,4 @@
-import os
+# import os
 
 from django.utils.module_loading import autodiscover_modules
 from django.apps import AppConfig
@@ -10,3 +10,4 @@ class ScreenxConfig(AppConfig):
 
     def ready(self):
         autodiscover_modules("imports")
+        autodiscover_modules("reformats")
