@@ -2,28 +2,23 @@
     <div>
         <div>
             <form ref="formRef" class="flex q-gutter-sm items-center">
-                <component class="export-filter" :is="fieldType(f)" v-bind="fields[f]" v-for="f in form.field_list" />
-                <q-toggle toggle-indeterminate label="Rejected" v-model="rejected"></q-toggle>
-                <input type="hidden" name="rejected" :value="rejectedValue">
-                <!-- <q-input v-bind="fields.year" step="1" />
-                <q-select v-bind="fields.resources"></q-select> -->
-                <!-- <q-select
-                    use-input use-chips :multiple="true"
-                    @filter="filterRes" v-model="filters.resources"
-                    name="resource" label="Resources" option-value="id"
-                    :options="resourceOpts"
-                />
-                <model-autocomplete
-                    multiple use-chips label="User" v-model="filters.user"
-                    model="screenx.User" name="user"
-                /> -->
+                <template v-for="f in form.field_list">
+                    <template v-if="f == 'rejected'">
+                        <q-toggle
+                            toggle-indeterminate :label="fields[f].label"
+                            :model-value="fields[f].modelValue" @update:model-value="fields[f]['onUpdate:modelValue']"
+                        />
+                        <input type="hidden" :name="fields[f].name" :value="rejectedValue">
+                    </template>
+                    <component v-else class="export-filter" :is="fieldType(f)" v-bind="fields[f]" />
+                </template>
             </form>
         </div>
         <q-table :pagination="pagination" :rows="data" :columns="columns" row-key="id">
             <template #body-cell-rejected="props">
                 <q-td :props="props">
                     <q-icon :name="`fa fa-${props.value ? 'check' : 'times'}`"></q-icon>
-                    <q-tooltip v-if="props.value">By: {{props.row.rejected_by}}: {{props.row.rejected_reason || 'no reason given'}}</q-tooltip>
+                    <q-tooltip v-if="props.value">By {{props.row.rejected_by}}: {{props.row.rejected_reason || 'no reason given'}}</q-tooltip>
                 </q-td>
             </template>
         </q-table>
@@ -88,7 +83,6 @@
             async function getBookings(){
                 const fd = new FormData(formRef.value);
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                // fd.set("year", 2024);
                 const resp = await axios.post(await urls(`${urlName.value}-export`), fd);
                 const bookings = [];
                 const bids = new Set();
@@ -103,7 +97,6 @@
                     }
                 }
                 data.value = bookings;
-                console.log(data.value[0]);
             }
 
             function fmtTime(d){
@@ -135,7 +128,7 @@
 
             const typeMap = computed(function(){
                 const res = {};
-                for(const [val, label] of form.value.fields._type.choices){
+                for(const [val, label] of form.value.fields.type.choices){
                     res[val] = label;
                 }
                 return res;
@@ -151,18 +144,25 @@
                 // {name: "to", label: "To", field: "end", format: fmtDate},
                 {name: "type", label: "Type", field: "type", format(val){return typeMap.value[val]}},
                 {name: "label", label: "Label", field: "label"},
-                {name: "rejected", label: "Rejected", field: "rejected"},
+                {name: "rejected", label: "Rejected", field: "rejected", last: true},
             ]
 
             const columns = computed(function(){
                 const res = [];
+                const last = [];
                 const exclude = new Set(exportExclude.value);
                 for(const c of _columns){
                     if(!exclude.has(c.name)){
-                        res.push(c);
+                        if(c.last){
+                            last.push(c);
+                        }
+                        else{
+                            res.push(c);
+                        }
                     }
                 }
                 res.push(...exportExtraColumns.value);
+                res.push(...last);
                 return res;
             });
 
@@ -177,7 +177,7 @@
                         )
                     }
                     else if(c.name == "rejected"){
-                        if(rejected.value !== false){
+                        if(formData.value.rejected !== false){
                             res.push(
                                 {name: "rejected", label: "Rejected", field: "rejected", format(r){return r ? "TRUE" : "FALSE"}},
                                 {name: "rejected_reason", label: "Rejected reason", field: "rejected_reason", format(v, r){
@@ -196,12 +196,13 @@
             const pagination = ref({rowsPerPage: 20});
 
             const filterChange = debounce(getBookings, 1000);
-            const rejected = ref(false);
+            // const rejected = ref(false);
             const rejectedValue = computed(function(){
-                return rejected.value === true ? 1 : rejected.value === false ? 0 : null;
+                const val = formData.value.rejected;
+                return val === true ? 1 : val === false ? 0 : null;
             });
 
-            watch([formData, rejected], function(old, nu){
+            watch(formData, function(old, nu){
                 filterChange();
             }, {deep: true});
 
@@ -239,9 +240,11 @@
                 );
             }
 
+            const fields = fieldsCfg();
+
             return  {
                 data, columns, pagination, /*filters, */formRef, resourceOpts, filterRes,
-                fields: fieldsCfg(), fieldType, toCsv, rejected, rejectedValue
+                fields, fieldType, toCsv, /*rejected,*/ rejectedValue
             }
         }
     }
