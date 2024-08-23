@@ -455,16 +455,25 @@ class ImportFiles(object):
             elif os.path.isfile(p) and i not in keep:
                 os.remove(p)
 
-    def complete(self, itype, files, archive_used=None):
+    def complete(self, itype, files):
         res_dir = self.finished_dir(itype)
         if not os.path.exists(res_dir):
             pathlib.Path(res_dir).mkdir(parents=True, exist_ok=True)
         for f, res in files:
             fp = self.file_path(itype, f)
+            archive_used = None
+            trash = False
+            if isinstance(res, dict):
+                trash = res.get("trash") or False
+                if "archive_file_used" in res:
+                    archive_used = res["archive_file_used"]
             if os.path.isdir(fp) and archive_used:
                 self.clean_archive(fp, archive_used)
-            np = os.path.join(res_dir, f)
-            os.rename(fp, np)
+            if trash:
+                shutil.rmtree(os.path.join(self.type_dir(itype), f))
+            else:
+                np = os.path.join(res_dir, f)
+                os.rename(fp, np)
             meta = self.get_meta(itype, f)
             meta["import"] = res
             self.write_meta(itype, f, meta)
@@ -564,26 +573,44 @@ def iter_queryset(qs, batch_size=1000):
             yield obj
 
 
-def iter_csv_or_excel(of, type):
+def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True):
     if type == "text/csv":
         try:
             res = from_bytes(of.read()).best()
             # print(res)
             sio = io.StringIO(str(res))
+            params = {}
+            if csv_detect_dialect:
+                try:
+                    dialect = csv.Sniffer().sniff(sio.getvalue(), delimiters=",;\t")
+                except Exception:
+                    csv.register_dialect(
+                        "basic", delimiter=",", quotechar='"', lineterminator="\n"
+                    )
+                    dialect = "basic"
+                params["dialect"] = dialect
             # print(sio.getvalue())
             # if getattr(of, 'encoding', None) != 'UTF-8':
             #     of = codecs.iterdecode(of, 'utf-8')
             #     # reader = InsensitiveDictReader(of)
-            reader = csv.DictReader(sio)
+            if header:
+                reader = csv.DictReader(sio, **params)
+            else:
+                reader = csv.reader(sio, **params)
             for row in reader:
                 yield row
         except UnicodeDecodeError:
             raise Exception("Error reading CSV file")
     else:
-        xl_file = pandas.ExcelFile(of)
-        df = xl_file.parse(xl_file.sheet_names[0])
-        for idx, row in df.iterrows():
-            yield row
+        xl_file = pandas.ExcelFile(of, engine="openpyxl")
+        if header:
+            df = xl_file.parse(xl_file.sheet_names[0])
+            for idx, row in df.iterrows():
+                yield row
+        else:
+            sheet = xl_file.book.get_sheet_by_name(xl_file.sheet_names[0])
+            for row in sheet.iter_rows():
+                yield [r.value for r in row]
 
 
 # https://www.djangotricks.com/tricks/Jw4jNwFziSXD/

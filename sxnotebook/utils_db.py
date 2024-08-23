@@ -408,9 +408,9 @@ def sanitize_html(req, html, strip_styles=False):
         htf = Html2Fragment(soup)
         soup = htf.get_fragment()
 
-    attrs = set(["style", "bgcolor", "fontcolor", "color"])
+    style_attrs = set(["style", "bgcolor", "fontcolor", "color"])
 
-    def _strip_styles(elements):
+    def _strip_attributes(elements, attrs):
         for e in elements:
             if not isinstance(e, Tag):
                 continue
@@ -418,10 +418,11 @@ def sanitize_html(req, html, strip_styles=False):
                 if attr in e.attrs:
                     del e.attrs[attr]
             if e.children:
-                _strip_styles(e.children)
+                _strip_attributes(e.children, attrs)
+    attrs = set(["class"])
     if strip_styles:
-        _strip_styles(soup.children)
-
+        attrs.update(style_attrs)
+    _strip_attributes(soup.children, attrs)
     img_upload = []
     # for style in soup.find_all("style"):
     #     style.clear()

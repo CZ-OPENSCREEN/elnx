@@ -5,7 +5,7 @@
 
         :placeholder="modelValue ?  '' : `Search ${$attrs.label}`"
         options-selected-class="text-accent"
-        v-intersection.once="visibilityChanged"
+        v-intersection.once="visibilityChanged" :multiple="multiple"
     >
         <template #no-option v-if="typeHint">
             <q-item>
@@ -51,10 +51,14 @@
             },
             modelValue:{},
             "onUpdate:modelValue": Function,
+            multiple: {
+                type: Boolean,
+                default: false,
+            }
         },
         setup(props, {attrs}){
             const {
-                model, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend,
+                model, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend, multiple,
                 autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue,
             } = toRefs(props);
             const visible = ref(false);
@@ -95,7 +99,6 @@
                 const update = updateModelValue.value;
                 let val = modelValue.value;
                 if(update){
-                    const multiple = attrs.multiple || false;
                     
                     // to unify, we always work with list
                     if(val === undefined || val === null){
@@ -158,7 +161,7 @@
                             mapped.push(mval);
                         }
                     }
-                    if(multiple){
+                    if(multiple.value){
                         update(mapped);
                     }
                     else{
@@ -173,7 +176,7 @@
             }
 
             watch(modelValue, function(val){
-                if(val && val.constructor !== (attrs.multiple ? Array : Object)){
+                if(val && val.constructor !== (multiple.value ? Array : Object)){
                     mapValue();
                 }
             });

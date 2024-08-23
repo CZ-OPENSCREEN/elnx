@@ -1,3 +1,7 @@
+import axios from "axios";
+import {urls} from "@screenx/core/utils";
+import {extend, Cookies, Notify} from "quasar";
+
 const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;
 
 export function extractUUIDs(text){
@@ -36,6 +40,36 @@ export function fileType2icon(ft, namespace="fa"){
     }
     return `${namespace} ${res || 'fa-file'}`;
 }
+
+export function getDefaultSettings(){
+    return {
+        paste: "ask",
+    }
+}
+
+export async function getSettings(){
+    const resp = await axios.get(await urls("settings"), {
+        params: {
+            key: "notebook.settings",
+        }
+    });
+    return extend({}, getDefaultSettings(), resp.data);
+}
+
+export async function saveSettings(settings){
+    const s = extend({}, getDefaultSettings(), settings);
+    const fd = new FormData();
+    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+    fd.set("key", "notebook.settings");
+    fd.set("settings", JSON.stringify(s));
+    await axios.post(await urls("settings"), fd);
+    Notify.create({
+        type: "positive",
+        message: "User settings saved",
+    })
+    return s;
+}
+
 
 // export function getClipboardData(evt, ct=null){
 //     console.log(ct);

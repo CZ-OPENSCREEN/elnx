@@ -237,7 +237,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
             ret = ExperimentSerializerBase(
                 obj.experiment_set.all(),
                 many=True, read_only=True,
-                include=("summary", )
+                include=("summary", "hit_count")
             ).data
             return ret
         return []

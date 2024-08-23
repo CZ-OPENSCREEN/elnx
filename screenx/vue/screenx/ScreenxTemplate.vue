@@ -190,11 +190,30 @@
       :overlay="$q.screen.lt.lg"
       behavior="desktop"
       style="padding-bottom: 5rem;"
+      side="left"
     >
         <div id="leftDrawerResize"
             v-touch-pan.horizontal.prevent.mouse="resizeLd"
         ></div>
         <slot name="left">
+        </slot>
+    </q-drawer>
+
+    <q-drawer
+      v-if="$slots.right"
+      v-model="rdOpen"
+      bordered
+      class="bg-grey-2 relative-position"
+      :width="rdWidth"
+      :overlay="$q.screen.lt.lg"
+      behavior="desktop"
+      style="padding-bottom: 5rem;"
+      side="right"
+    >
+        <div id="rightDrawerResize"
+            v-touch-pan.horizontal.prevent.mouse="resizeRd"
+        ></div>
+        <slot name="right">
         </slot>
     </q-drawer>
     
@@ -301,6 +320,15 @@
         cursor: ew-resize;
     }
 
+    #rightDrawerResize{
+        left: -4px;
+        position: fixed;
+        width: 8px;
+        height: 100%;
+        z-index: 1000;
+        cursor: ew-resize;
+    }
+
     .submenu{
         transition-duration: 0.2s;
         transition-property: transform;
@@ -340,6 +368,10 @@ export default {
             }
         },
         ldStartWidth: {
+            type: Number,
+            default: 350,
+        },
+        rdStartWidth: {
             type: Number,
             default: 350,
         },
@@ -457,7 +489,9 @@ export default {
         
         return {
             ldOpen: Boolean(this.$slots.left && this.$q.screen.gt.sm),
+            rdOpen: true,
             ldWidth: this.ldStartWidth,
+            rdWidth: this.rdStartWidth,
             loginOpened,
             instanceLabel: window.INSTANCE_LABEL,
             /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
@@ -472,8 +506,13 @@ export default {
         },
         resizeLd(evt){
             let nv = evt.position.left;
-            nv = Math.max(Math.min(nv, 600), 200)
+            nv = Math.max(Math.min(nv, 800), 200)
             this.ldWidth = nv;
+        },
+        resizeRd(evt){
+            let nv = window.innerWidth - evt.position.left;
+            nv = Math.max(Math.min(nv, 800), 200)
+            this.rdWidth = nv;
         },
         closeMenu(n){
             for(const nav of this.navs){

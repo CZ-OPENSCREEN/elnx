@@ -1,9 +1,10 @@
-import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive} from "vue";
+import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive, inject} from "vue";
 import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls /*, scrollToTarget*/} from "@screenx/core/utils";
+import MultiDialog from "@screenx/core/components/MultiDialog";
 import {extractUUIDs} from "../components/utils";
 
 const FILE_VALIDATION_ERRORS = {
@@ -23,6 +24,7 @@ export default function(
     const initObj = computed(function(){
         return concept.value || revision.value?.latest || {};
     });
+    // const settings = inject("settings");
     for(const a of ["label", "text", "tags", "public", "user_groups"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
@@ -751,48 +753,92 @@ export default function(
         if(phtml){
             evt.preventDefault();
             evt.stopImmediatePropagation();
-            const files = {
-                files: [...cd.files],
-            }
-            const items = [
-                {label: "HTML", value: "html"},
-                {label: "HTML without styles", value: "html-nostyle"},
-            ]
-            if(fileCount){
-                items.push({label: "Image", value: "image"})
-            }
-            Dialog.create({
-                title: "Paste options",
-                message: "How do you want to paste this data as?",
-                options: {
-                    type: 'radio',
-                    model: 'html',
-                    isValid: val => val !== null,
-                    items,
-                },
-                ok: {
-                        class: "paste-dialog-ok",
-                    },
-                cancel: true,
-                persistent: true,
-            }).onOk(data=>{
-                if(data == "html"){
-                    insertSanitizedHTML(phtml);
-                }
-                else if(data == "html-nostyle"){
-                    insertSanitizedHTML(phtml, false, true);
-                }
-                else{
-                    handleFilesInput(files);            
-                }
-            });
-            setTimeout(function(){
-                const el = document.getElementsByClassName("paste-dialog-ok");
-                if(el.length){
-                    el[0].focus();
-                }
-            }, 100);
-            return;
+            insertSanitizedHTML(phtml);
+            // const files = {
+            //     files: [...cd.files],
+            // }
+            // const items = [
+            //     {label: "HTML", value: "html"},
+            //     {label: "HTML without styles", value: "html-nostyle"},
+            // ]
+            // if(fileCount){
+            //     items.push({label: "Image", value: "image"})
+            // }
+            // if(items.length == 2 && settings.value.paste != "ask"){
+            //     return;
+            // }
+
+
+            //    Dialog.create({
+            //     // title: "Paste options",
+            //     component: MultiDialog,
+            //     componentProps: {
+            //         noHeader: true,
+            //         content: [
+            //             {
+            //                 message: "How do you want to paste this data as?",
+
+            //             },
+            //             {
+            //                 type: 'options',
+            //                 model: 'html',
+            //                 isValid: val => val !== null,
+            //                 props:{
+            //                     options: items
+            //                 }
+            //                 // items,
+            //             },
+            //             {
+            //                 type: "options",
+            //                 optionsType: "checkbox",
+            //                 // model: ,
+            //                 // props: {
+            //                 //     label: "Remember my choice"
+            //                 // }
+            //             }
+            //         ]
+            //     },
+            //     // options: {
+            //     // },
+            //     // ok: {
+            //     //         class: "paste-dialog-ok",
+            //     //     },
+            //     cancel: true,
+            //     persistent: true,
+            // })
+            
+            // Dialog.create({
+            //     title: "Paste options",
+            //     message: "How do you want to paste this data as?",
+            //     options: {
+            //         type: 'radio',
+            //         model: 'html',
+            //         isValid: val => val !== null,
+            //         items,
+            //     },
+            //     ok: {
+            //             class: "paste-dialog-ok",
+            //         },
+            //     cancel: true,
+            //     persistent: true,
+            // }).onOk(data=>{
+            //     if(data == "html"){
+            //         insertSanitizedHTML(phtml);
+            //     }
+            //     else if(data == "html-nostyle"){
+            //         insertSanitizedHTML(phtml, false, true);
+            //     }
+            //     else{
+            //         handleFilesInput(files);            
+            //     }
+            // });
+            // setTimeout(function(){
+            //     const el = document.getElementsByClassName("paste-dialog-ok");
+            //     if(el.length){
+            //         el[0].focus();
+            //     }
+            // }, 100);
+            // return;
         }
 
         // if(cd && cd.files.length){
@@ -839,12 +885,79 @@ export default function(
         // }
     }
 
+    async function pasteAs(){
+        try{
+            const cb = (await navigator.clipboard.read())[0];
+            if(cb.types.length == 0){
+                Notify.create({
+                    message: "Empty clipboard",
+                    type: "info",
+                })
+                return;
+            }
+            const types = new Set(cb.types);
+            const ptypes = [];
+            if(types.has("text/plain")){
+                ptypes.push({label: "Plain text", value: "plain"});
+            }
+            if(types.has("text/html")){
+                ptypes.push({label: "HTML", value: "html"});
+                ptypes.push({label: "HTML without styles", value: "html-nostyles"});
+            }
+            if(types.has("image/png")){
+                ptypes.push({label: "Image", value: "image"});
+            }
+
+            Dialog.create({
+                title: "Insert content",
+                message: "How do you want to insert content?",
+                options: {
+                    type: "radio",
+                    model: null,
+                    items: ptypes
+                },
+                isValid(v){
+                    return v != null;
+                },
+                cancel: true,
+            }).onOk(async val=>{
+                if(val == "plain"){
+                    const txt = await (await cb.getType("text/plain")).text();
+                    editor.value.runCmd("mceInsertContent", txt.replace(/\n/g, "<br />"));
+                }
+                else if(val.startsWith("html")){
+                    insertSanitizedHTML(await (await cb.getType("text/html")).text(), false, val=="html-nostyles")
+                }
+                else{
+
+                    const file = new File([await cb.getType("image/png")], "image.png");
+                    handleFilesInput({files: [file]});
+                }
+            });
+        }
+        catch(e){
+            if(e.name == "NotAllowedError"){
+                Notify.create({
+                    message: "For this feature to work please allow 'access to clipboard' persmission in your browser.",
+                    type: "info",
+                });
+            }
+            else{
+                Notify.create({
+                    message: "It seems that your browser doesn't support this feature.",
+                    type: "info",
+                });
+            }
+        }
+    }
+
     return {
         fields, camera, saveEntry, formEl, uploadUrl, csrf, files, cameraLoading, cameraInput,
         filesRejected, filesUploaded, uploader, recFiles, /*fileIcon,*/ removeFile, updateConcept, saveConcept,
         cameraCheck, deleteConcept, conceptSaveTime, viewable, viewFile, handleClose,
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
-        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading
+        sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading,
+        pasteAs,
     }
 }
