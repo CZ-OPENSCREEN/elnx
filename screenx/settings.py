@@ -275,8 +275,6 @@ KETCHER_URL = (
 )
 MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2.zip"
 
-STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, "static"),
-]
+STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True
