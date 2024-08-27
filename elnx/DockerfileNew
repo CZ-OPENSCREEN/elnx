@@ -1,0 +1,82 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12.4-slim-bullseye AS base
+
+SHELL ["/bin/bash", "-c"]
+RUN apt update
+
+# prerequisites
+RUN apt install -y git openssh-client gcc g++ curl \
+    libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core ffmpeg \
+    imagemagick libmagic1 netcat libldap2-dev libssl-dev libsasl2-dev
+
+# node
+WORKDIR /opt
+ENV NVM_NODEJS_ORG_MIRROR=http://nodejs.org/dist
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+RUN source ~/.bashrc && nvm install 16
+
+
+FROM base AS elnx
+COPY ./requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir uwsgi
+RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
+
+
+RUN --mount=type=ssh pip install --no-cache-dir -r requirements.txt
+RUN rm requirements.txt
+
+RUN --mount=type=ssh git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx
+ARG SCREENX_BRANCH=master
+ARG SCREENX_TAG
+WORKDIR /opt/elnx
+RUN if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
+WORKDIR /opt/elnx/elnx
+
+COPY . .
+
+ARG CFG_DIR=docker-cfg
+# set configs
+RUN cp ./${CFG_DIR}/settings_local.py ./settings_local.py
+RUN ln -s /opt/elnx/elnx/${CFG_DIR}/elnx-uwsgi.ini /opt/uwsgi.ini
+ENV DJANGO_SETTINGS_MODULE=elnx.settings_local
+
+# install frontened
+WORKDIR /opt/elnx/elnx/frontend
+RUN source ~/.bashrc && npm i
+WORKDIR /opt/elnx
+RUN --mount=type=ssh python manage.py link_frontend -d elnx/frontend
+WORKDIR /opt/elnx/elnx/frontend
+RUN source ~/.bashrc && npm run build
+
+# prepare user
+WORKDIR /opt/elnx
+RUN mkdir /opt/run
+RUN useradd -D -s /bin/bash
+RUN useradd -m elnx
+RUN chown -R elnx.elnx /opt/elnx/
+RUN chown -R elnx.elnx /opt/run
+RUN chmod 700 ./elnx/docker-entrypoint.sh
+
+# prepare static
+VOLUME /opt/elnx/static
+RUN chown elnx.elnx static
+USER elnx
+RUN python manage.py collectstatic -c --noinput
+RUN python manage.py link_static --no-links
+
+EXPOSE 8001
+
+RUN rm -rf frontend/
+RUN rm -rf elnx/frontend/
+RUN rm -rf ./git
+USER root
+RUN apt remove -yf gcc g++
+RUN apt autoremove -yf
+USER elnx
+
+VOLUME /opt/media
+VOLUME /opt/screenx/ontologies
+ENTRYPOINT ["/opt/elnx/elnx/docker-entrypoint.sh"]
+CMD ["uwsgi", "--ini", "/opt/uwsgi.ini"]

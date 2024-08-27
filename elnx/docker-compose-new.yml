@@ -1,0 +1,3 @@
+include:
+  - docker-db.yml
+  - docker-webserver.yml

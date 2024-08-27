@@ -20,7 +20,7 @@ RUN source ~/.bashrc && nvm install 16
 
 FROM base AS elnx
 COPY ./requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir rdkit uwsgi
+RUN pip install --no-cache-dir uwsgi
 RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
 
 
@@ -30,8 +30,9 @@ RUN rm requirements.txt
 RUN --mount=type=ssh git clone git@github.com:CZ-OPENSCREEN/elnx.git elnx
 ARG SCREENX_BRANCH=master
 ARG SCREENX_TAG
-WORKDIR /opt/elnx/elnx
+WORKDIR /opt/elnx
 RUN if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
+WORKDIR /opt/elnx/elnx
 
 COPY . .
 
@@ -71,7 +72,6 @@ RUN apt autoremove -yf
 
 RUN useradd -D -s /bin/bash
 RUN useradd -m elnx
-ENV HOME=/home/elnx
 RUN chown -R elnx.elnx /opt/elnx/
 RUN chown -R elnx.elnx /opt/run
 RUN usermod -aG elnx www-data

@@ -1,0 +1,11 @@
+services:
+  db:
+    image: "postgres:15.7-bullseye"
+    volumes:
+      - elnx_data:/var/lib/postgresql/data
+    container_name: postgres-elnx
+    environment:
+      - POSTGRES_PASSWORD=***REMOVED***
+
+volumes:
+  elnx_data:

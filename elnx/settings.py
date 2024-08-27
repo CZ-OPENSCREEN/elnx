@@ -263,3 +263,7 @@ PROJECT_ROLES_DEFAULT = proj_roles
 NAVIGATION = "elnx.navigation.NAVIGATION"
 
 VUE_BUILD_DIR = "elnx/static/vue"
+
+STATIC_ROOT = os.path.join(BASE_DIR, "static")
+
+STATICFILES_DIRS = []

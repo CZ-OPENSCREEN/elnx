@@ -11,3 +11,5 @@ cfg/*
 
 settings_local.py
 settings_ldap.py
+
+.env

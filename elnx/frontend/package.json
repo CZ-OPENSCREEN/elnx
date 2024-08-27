@@ -27,6 +27,7 @@
     "echarts-stat": "^1.2.0",
     "jquery": "^3.7.1",
     "konva": "^9.2.3",
+    "papaparse": "^5.4.1",
     "qrcode": "^1.5.3",
     "quasar": "^2.0.0",
     "smiles-drawer": "^2.1.7",

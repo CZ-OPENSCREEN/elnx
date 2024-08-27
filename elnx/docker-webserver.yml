@@ -1,0 +1,31 @@
+name: elnx
+services:
+  web:
+    build:
+      context: .
+      ssh:
+        - "default=$HOME/.ssh/id_rsa"
+      dockerfile: DockerfileNew
+      args:
+        SCREENX_BRANCH: dev
+    volumes:
+      - web_static:/opt/elnx/static
+      - web_media:/opt/media
+    environment:
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PORT=${DATABASE_PORT}
+
+  nginx:
+    build: ./nginx
+    ports:
+      - 8000:80
+    volumes:
+      - web_static:/mnt/static
+      - web_media:/mnt/media
+
+volumes:
+  web_static:
+  web_media:
