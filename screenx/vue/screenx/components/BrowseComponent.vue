@@ -45,7 +45,7 @@
                 </template>
             </table-data>
         </div>
-        <q-banner v-else-if="isInit" class="bg-sx-gray q-ma-md">
+        <q-banner v-else-if="isInit" class="flex items-center bg-sx-gray q-ma-md">
             No records found
             <template #avatar>
                 <q-icon name="fa fa-info-circle"></q-icon>
