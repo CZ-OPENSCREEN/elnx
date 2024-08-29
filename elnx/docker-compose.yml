@@ -1,29 +1,6 @@
-services:
-  web:
-    build:
-      context: .
-      ssh:
-        - "default=$HOME/.ssh/id_rsa"
-    ports:
-      - "81:80"
-    depends_on:
-      - db
-    container_name: elnx
-    volumes:
-      - ./log:/opt/log
-    environment:
-      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DATABASE_HOST=${DATABASE_HOST}
-      - DATABASE_NAME=${DATABASE_NAME}
-      - DATABASE_USER=${DATABASE_USER}
-
-  db:
-    image: "postgres:15.7-bullseye"
-    volumes:
-      - elnx_data:/var/lib/postgresql/data
-    container_name: postgres-elnx
-    environment:
-      - POSTGRES_PASSWORD=***REMOVED***
-
-volumes:
-  elnx_data:
+name: elnx
+include:
+  - ./docker-compose/docker-db.yml
+  - path:
+     - ./docker-compose/docker-webapp.yml
+     - ./docker-compose/docker-webapp-override.yml

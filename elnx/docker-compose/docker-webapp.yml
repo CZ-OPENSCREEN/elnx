@@ -2,14 +2,12 @@ name: elnx
 services:
   web:
     build:
-      context: .
+      context: ..
       ssh:
         - "default=$HOME/.ssh/id_rsa"
-      dockerfile: DockerfileNew
-      args:
-        SCREENX_BRANCH: dev
+      # dockerfile: ../Dockerfile
     volumes:
-      - web_static:/opt/elnx/static
+      - web_static:/opt/screenx/static
       - web_media:/opt/media
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
@@ -19,9 +17,7 @@ services:
       - DATABASE_PORT=${DATABASE_PORT}
 
   nginx:
-    build: ./nginx
-    ports:
-      - 8000:80
+    build: ../nginx
     volumes:
       - web_static:/mnt/static
       - web_media:/mnt/media
