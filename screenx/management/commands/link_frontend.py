@@ -41,6 +41,7 @@ class Command(BaseCommand):
         return self._pd
 
     def get_distribution(self, pkg_name):
+
         return importlib_metadata.distribution(self.pd[pkg_name][0])
 
     def handle(self, *args, **options):
