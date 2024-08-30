@@ -174,7 +174,6 @@ export function onotlogySearch(ontology, activeOntology, subset, tree, defaultVa
     }
 
     async function getNode(node_id=null, ontology=null){
-        console.log(node_id, subset.value);
         const res = await axios.get(
             // `/ontology/${ontology.value}/node`,
             await urls("ontology:node", [ontology || activeOntology.value]),
