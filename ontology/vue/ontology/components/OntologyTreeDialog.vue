@@ -124,7 +124,7 @@
         setup(props){
             const treeComponent = ref(null);
             const {ontology, subset} = toRefs(props);
-            const {options, filterFn, getNode, getTree, scrollToSelectedNode} = onotlogySearch(ontology, subset, treeComponent);
+            const {options, filterFn, getNode, getTree, scrollToSelectedNode} = onotlogySearch(ontology, ontology, subset, treeComponent);
 
             return {options, filterFn, treeComponent, scrollToSelectedNode, getNode, getTree};
         },
