@@ -3,9 +3,9 @@
         <slot></slot>
         <thead>
             <tr>
-                <td v-if="select">
+                <td v-if="select" class="select">
                     <q-btn-group flat>
-                        <q-btn @click="checkPage" icon="far fa-check-square">
+                        <q-btn @click="checkPage" icon="far fa-check-square" dense>
                             <q-badge v-if="selCountBadge" floating color="primary">
                                 {{selCountBadge}}
                                 <q-tooltip v-if="selection.length > 99">{{selection.length}}</q-tooltip>
@@ -36,7 +36,7 @@
                 <td
                     :key="idx"
                     v-for="(c, idx) in columns"
-                    :class="{'cursor-pointer': c.sortName}"
+                    :class="[c.sortName ? 'cursor-pointer' : '', c.name ? c.name : c.label.toLowerCase()]"
                     @click.prevent="headerClick(c)"
                 >
                     {{c.label}}
@@ -50,14 +50,14 @@
         </thead>
         <tbody>
             <tr :key="obj.id" v-for="obj in objects" :class="rowClass" @click="$emit('row:click', obj)">
-                <td v-if="select">
+                <td v-if="select" class="select">
                     <q-checkbox
                         :val="obj.id"
                         :modelValue="selection"
                         @update:modelValue="$emit('update:selection', $event)"
                     ></q-checkbox>
                 </td>
-                <td :key="idx" v-for="(c, idx) in columns">
+                <td :key="idx" v-for="(c, idx) in columns" :class="c.name ? c.name : c.label.toLowerCase()">
                     <slot :name="`col-${c.name}`" v-if="c.name" v-bind="{idx, col: c, object: obj}">
                         {{c.value(obj)}}
                     </slot>

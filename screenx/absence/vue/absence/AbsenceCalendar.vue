@@ -1,5 +1,5 @@
 <template>
-    <booking-calendar :booking-types="bookingTypes">
+    <booking-calendar :booking-types="bookingTypes" :export-exclude="['resource']">
         <template #bookingForm="props">
             <booking-form v-bind="props" :time-toggle="null">
                 <template #bookingObject="{fields}">

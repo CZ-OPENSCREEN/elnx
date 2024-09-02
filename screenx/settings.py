@@ -38,7 +38,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'screenx',
+    'screenx.apps.ScreenxConfig',
     'django.contrib.admin',
     # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     # 'ontodemo',
     # 'screenx_migrate',
     'ModelTracker',
+    'sxczos',
 ]
 
 MIDDLEWARE = [
@@ -161,7 +162,8 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 100,
 }
 
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_ROOT = os.path.join(BASE_DIR, "media/")
+MEDIA_URL = "/media/"
 
 
 # Internationalization
@@ -201,7 +203,7 @@ WEBPACK_LOADER = {
         'BUNDLE_DIR_NAME': 'vue/',  # must end with slash
         # 'STATS_FILE': os.path.join(VUE_FRONTEND_DIR, 'webpack-stats.json'),
         'STATS_FILE': os.path.join(
-            BASE_DIR, "frontend", "webpack-stats.json"
+            BASE_DIR, "webpack-stats.json"
         ),
         'POLL_INTERVAL': 0.5,
         'TIMEOUT': None,
@@ -211,7 +213,7 @@ WEBPACK_LOADER = {
 }
 
 # this dict will be filled in app configs
-SCREENX_IMPORT = []
+# SCREENX_IMPORT = []
 
 # order and/or filter imports
 SCREENX_IMPORT_LIST = []
@@ -273,8 +275,6 @@ KETCHER_URL = (
 )
 MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2.zip"
 
-STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, "static"),
-]
+STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True

@@ -21,3 +21,7 @@ __pycache__
 /elnx
 
 /vue
+
+webpack-stats.json
+
+.env

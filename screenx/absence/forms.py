@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 
-from sxbooking.forms import BookingFormBase, BOOKING_TYPES
+from sxbooking.forms import BookingFormBase, BOOKING_TYPES, get_booking_export_form
 from screenx.forms import ModelField
 from .models import Absence
 from screenx.models import UserToGroup
@@ -101,3 +101,11 @@ class AbsenceForm(BookingFormBase):
 
     def check_resource_available(self, *args, **kwargs):
         return True
+
+
+BookingExportBase = get_booking_export_form(Absence, "resource")
+
+
+class AbsenceExportForm(BookingExportBase):
+    class Meta(BookingExportBase.Meta):
+        fields = ["user"]

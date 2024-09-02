@@ -18,7 +18,10 @@ export function getDefault(obj, key, def){
 }
 
 export function median(arr, inPlace=false){
-    let nums = arr.filter((v)=>v!==null);
+    let nums = arr.filter(v=>v !== null);
+    if(nums.length == 0){
+        return null;
+    }
     const mid = Math.floor(nums.length / 2);
     nums.sort((a, b) => a - b);
     return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
@@ -26,6 +29,9 @@ export function median(arr, inPlace=false){
 
 export function medDev(values){ // return median deviation from given list of numbers
     const med = median(values);
+    if(med === null){
+        return null;
+    }
     const devs = [];
 
     for(const val of values){
@@ -36,11 +42,17 @@ export function medDev(values){ // return median deviation from given list of nu
 
 export function average(values){
     values = values.filter((v)=>v!==null);
+    if(values.length == 0){
+        return null;
+    }
     return values.reduce(function(x, y){return x + y;}) / values.length;
 }
 
 export function stDev(values){
-    var avg = average(values);
+    const avg = average(values);
+    if(avg === null){
+        return null;
+    }
     return Math.sqrt(values.reduce(function(x, y){
         return x + Math.pow(avg - y, 2);
     }, 0) / values.length);
@@ -73,8 +85,8 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         return num;
     }
 
+    let abbr = "";
     if(abbr_hn){
-        var abbr = "";
         if(Math.abs(num) >= abbr_ord * 1e6){
             num /= 1e6;
             abbr = " M";
@@ -105,7 +117,7 @@ export function transpose(arr){
 
     http://stackoverflow.com/questions/17428587/transposing-a-2d-array-in-javascript
     */
-    var newArray = arr[0].map(function(col, i) { 
+    const newArray = arr[0].map(function(col, i) { 
         return arr.map(function(row) { 
             return row[i] 
         })
@@ -270,6 +282,12 @@ export function fakeTo(wrapper, dx, dy, width, height){
         offsetWidth: width,
         offsetHeight: height,
         offsetParent: wrapper.offsetParent,
+        closest(selectors){
+            return wrapper.closest(selectors);
+        },
+        contains(target){
+            return false
+        },
         getBoundingClientRect(){
             const rect = wrapper.getBoundingClientRect();
             return {
@@ -299,30 +317,45 @@ export class BigRequest{
 
     async send(data, userdata=null){
         await this.urlPomise;
-        let dir, cfg;
+        let dir, cfg = userdata || {};
         const csrfmiddlewaretoken = Cookies.get("csrftoken");
-        if(userdata){
-            cfg = userdata;
-            await axios.post(this.url, qs.stringify({
-                ...cfg,
-                csrfmiddlewaretoken,
-                init: 1,
-            }))
-        }
-        else{
-            dir = (await axios.get(this.url)).data.dir;
-            cfg = {dir};
-        }
+        // if(userdata){
+        //     cfg = userdata;
+        //     try{
+        //         await axios.post(this.url, qs.stringify({
+        //             ...cfg,
+        //             csrfmiddlewaretoken,
+        //             init: 1,
+        //             timeout: 5000,
+        //         }))
+        //     }
+        //     catch(e){
+        //         return null;
+        //     }
+        // }
+        // else{
+        // }
+        dir = (await axios.get(this.url, {
+            params: {
+                ...(cfg || {}), init: 1,
+            },
+            timeout: 5000,
+        })).data.dir;
+        cfg.dir = dir;
+        // cfg = {dir};
         // const dir = (await axios.get(url)).data.dir;
         const promises = [];
 
         const sendBatch = (arr, idx, key)=>{
-            return axios.post(this.url, qs.stringify({
-                csrfmiddlewaretoken,
-                key: `_list_${idx}_${key}`,
-                data: JSON.stringify(arr),
-                ...cfg,
-            }));
+            return axios.post(
+                this.url,
+                qs.stringify({
+                    csrfmiddlewaretoken,
+                    key: `_list_${idx}_${key}`,
+                    data: JSON.stringify(arr),
+                    ...cfg
+                }), {timeout: 10000}
+            );
         }
 
         for(const key of Object.keys(data)){
@@ -343,15 +376,77 @@ export class BigRequest{
                 }
             }
             else{
-                promises.push(axios.post(this.url, qs.stringify({
-                    csrfmiddlewaretoken,
-                    key,
-                    data: JSON.stringify(val),
-                    ...cfg,
-                })));
+                promises.push(
+                    axios.post(
+                        this.url,
+                        qs.stringify({
+                            csrfmiddlewaretoken,
+                            key,
+                            data: JSON.stringify(val),
+                            
+                            ...cfg,
+                        }), {timeout: 10000}
+                    )
+                );
             }
         }
-        await Promise.all(promises);
+        const ret = await Promise.allSettled(promises);
+
+        const revert = async ()=>{
+            const _revert = ()=>{
+                return axios.delete(this.url, {
+                    headers: {
+                        "X-CSRFToken": csrfmiddlewaretoken
+                    },
+                    data: {
+                        dir
+                    },
+                    timeout: 10000,
+                });
+            }
+            try{
+                const res = await _revert();
+            }
+            catch(e){
+                let i = 0; 
+                const interval = setInterval(async function(){
+                    if(i >= 10){
+                        clearInterval(interval);
+                    }
+                    try{
+                        await _revert();
+                        clearInterval(interval);
+                    }
+                    catch(e){
+
+                    }
+                }, 1000)
+            }
+        }
+
+        if(ret.filter(p=>p.status != "fulfilled").length > 0){
+            // an error in some request(s) -> revert
+            await revert();
+            throw "Data integrity error";
+            // return null;
+        }
+        if(userdata){
+            try{
+                await axios.post(
+                    this.url,
+                    qs.stringify({
+                        csrfmiddlewaretoken,
+                        finish: 1,
+                        ...cfg,
+                        
+                    }), {timeout: 5000,}
+                )
+            }
+            catch(e){
+                await revert();
+                throw "Data integrity error";
+            }
+        }
         return dir;
     }
 
@@ -376,33 +471,35 @@ export class BigRequest{
             )
         }
 
-        await Promise.all(promises).then((resps)=>{
-            for(const resp of resps){
-                const key = resp.config.params.key;
-                const value = resp.data.data;
-                const amatch = key.match(array_re);
-                if(amatch){
-                    const [, idx, name] = amatch;
-                    arrays[name].push({
-                        idx, value
-                    });
-                }
-                else{
-                    res[key] = value;
-                }
-            }
-            for(const arrayKey of Object.keys(arrays)){
-                const arrayParts = arrays[arrayKey];
-                arrayParts.sort((a, b)=>{
-                    return a.idx - b.idx;
+        const resps = await Promise.allSettled(promises);
+        if(resps.filter(r=>r.status != "fulfilled").length > 0){
+            return null;
+        }
+        for(const resp of resps){
+            const key = resp.config.params.key;
+            const value = resp.data.data;
+            const amatch = key.match(array_re);
+            if(amatch){
+                const [, idx, name] = amatch;
+                arrays[name].push({
+                    idx, value
                 });
-                const resArray = [];
-                for(const arrayPart of arrayParts){
-                    resArray.push(...arrayPart.value);
-                }
-                res[arrayKey] = resArray;
             }
-        });
+            else{
+                res[key] = value;
+            }
+        }
+        for(const arrayKey of Object.keys(arrays)){
+            const arrayParts = arrays[arrayKey];
+            arrayParts.sort((a, b)=>{
+                return a.idx - b.idx;
+            });
+            const resArray = [];
+            for(const arrayPart of arrayParts){
+                resArray.push(...arrayPart.value);
+            }
+            res[arrayKey] = resArray;
+        }
         return res
     }
 }
@@ -691,7 +788,6 @@ export async function scrollToTarget(target, scrollTarget=null){
 
     // we gotta iterate because of the lazy loaded images above
     const diffs = []
-    console.log(sc.pageYOffset || 0, target.offsetTop);
     let diff = Math.abs((sc.pageYOffset || 0) - target.offsetTop);
     while(diff > 10){
         await scroll();

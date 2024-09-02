@@ -10,7 +10,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.5.2/animate.min.css">
         {% for h in html_head %}<{{h.tag}} {% if h.href %}href="{% static h.href %}"{% endif %} {% for k, v in h.attrs.items %}{{k}}="{{v}}" {% endfor %}>
         {% endfor %}
 

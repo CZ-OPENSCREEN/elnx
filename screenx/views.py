@@ -31,8 +31,22 @@ class BigRequest(View):
 
     def get(self, req):
         name = req.GET.get("name")
+        # dtype = req.GET.get("type")
+        rewrite = bool(int(req.GET.get("rewrite", "0")))
+        init = bool(int(req.GET.get("init", "0")))
+        # name = req.GET.get("name")
         dtype = req.GET.get("type")
-        if name and dtype:  # getting user data
+        if init:
+            if name and not rewrite:  # is user data - check name
+                upath = os.path.join(UserData.user_dir(req.user, dtype), name)
+                if os.path.exists(upath):
+                    return HttpResponseBadRequest(f"Name '{name}' already exists")
+            dpath = tempfile.mkdtemp("bigrequest")
+            d = os.path.split(dpath)[1]
+            return JsonResponse({
+                "dir": d
+            })
+        elif name and dtype:  # getting user data
             key = req.GET.get("key")
             udir = UserData.user_dir(req.user, dtype)
             ddir = os.path.join(udir, name)
@@ -57,39 +71,45 @@ class BigRequest(View):
                 return JsonResponse({
                     "keys": res,
                 })
-
-        dpath = tempfile.mkdtemp("bigrequest")
-        d = os.path.split(dpath)[1]
-        return JsonResponse({
-            "dir": d
-        })
+        return HttpResponseBadRequest()
 
     def post(self, req):
-        key = req.POST.get("key")
-        fpath = None
         d = req.POST.get("dir")
-        rewrite = bool(int(req.POST.get("rewrite", "0")))
-        if key and d:
-            fpath = os.path.join(tempfile.gettempdir(), d, f"{key}.json")
-        else:
+        tmpdir = os.path.join(tempfile.gettempdir(), d)
+        finish = bool(int(req.POST.get("finish", "0")))
+        if finish:  # all data transfered -> move it to user folder
             name = req.POST.get("name")
             dtype = req.POST.get("type")
-            init = req.POST.get("init")
-            if name and dtype:
-                dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
-                if init:
-                    if os.path.exists(dpath):
-                        if rewrite:
-                            shutil.rmtree(dpath)
-                        else:
-                            return HttpResponseBadRequest(f"Name '{name}' already exists")
-                    os.mkdir(dpath)
-                    return JsonResponse({"status": True})
-                fpath = os.path.join(dpath, f"{key}.json")
+            rewrite = bool(int(req.POST.get("rewrite", "0")))
+            dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
+            if os.path.exists(dpath):
+                if rewrite:
+                    shutil.rmtree(dpath)
+                else:
+                    return HttpResponseBadRequest()
+            shutil.move(tmpdir, dpath)
+            return JsonResponse({"status": True})
+        fpath = None
+        key = req.POST.get("key")
+        fpath = os.path.join(tmpdir, f"{key}.json")
+        # if key and d:
+        # else:
+        #     # init = req.POST.get("init")
+        #     if name and dtype:
+        #         dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
+        #         if init:
+        #             if os.path.exists(dpath):
+        #                 if rewrite:
+        #                     shutil.rmtree(dpath)
+        #                 else:
+        #                     return HttpResponseBadRequest(f"Name '{name}' already exists")
+        #             os.mkdir(dpath)
+        #             return JsonResponse({"status": True})
+        #         fpath = os.path.join(dpath, f"{key}.json")
         if not fpath:
             return HttpResponseBadRequest(
                 "Either 'dir' or 'type' and 'name' parameters must be specified to establish "
-                "outupt dir. I dunno where to put it."
+                "output dir. I dunno where to put it."
             )
         data = req.POST["data"]
         with open(fpath, "w") as w:
@@ -97,6 +117,15 @@ class BigRequest(View):
         return JsonResponse({
             "status": True,
         })
+
+    def delete(self, req):
+        data = json.loads(req.body)
+        d = data["dir"]
+        dpath = os.path.join(tempfile.gettempdir(), d)
+        if os.path.exists(dpath):
+            shutil.rmtree(dpath)
+            return JsonResponse({"status": True})
+        return JsonResponse({"status": False})
 
 
 def get_attachment(req, aid):
@@ -474,9 +503,9 @@ class SettingsView(View):
     def get(self, req):
         try:
             return JsonResponse(
-                screenx_models.UserSetting.model.get(
+                screenx_models.UserSetting.objects.values_list("settings", flat=True).get(
                     user=req.user, key=req.GET["key"]
-                ).values_list("settings", flat=True)
+                )
             )
         except screenx_models.UserSetting.DoesNotExist:
             return JsonResponse({})

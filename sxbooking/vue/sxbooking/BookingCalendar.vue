@@ -38,6 +38,14 @@
                                     <q-toggle v-model="m.model"></q-toggle>
                                 </q-item-section>
                             </q-item>
+                            <q-item clickable @click="exportDialog=true">
+                                <q-item-section avatar>
+                                    <q-icon name="fa fa-download"></q-icon>
+                                </q-item-section>
+                                <q-item-section>
+                                    Export
+                                </q-item-section>
+                            </q-item>
                         </q-list>
                     </q-menu>
                 </q-btn>
@@ -169,6 +177,27 @@
                 <!-- <booking-form v-bind="formAttrs"></booking-form> -->
             </slot>
         </q-dialog>
+
+        <q-dialog v-model="exportDialog" full-height full-width persistent>
+            <q-card>
+                <dialog-header>
+                    Export calendar data
+                    <template #right>
+                        <q-btn flat icon="fa fa-download" @click="exportCsv">
+                            <q-tooltip>Download to .csv</q-tooltip>
+                        </q-btn>
+                    </template>
+                </dialog-header>
+                <q-card-section>
+                    <booking-export
+                        :export-exclude="exportExclude" :form="exportForm" :urlName="urlName" ref="exportRef"
+                        :resources="resources" :resource-name="resourceName" :export-extra-columns="exportExtraColumns"
+                    />
+                            
+                </q-card-section>
+            </q-card>
+            
+        </q-dialog>
     </div>
 </template>
 
@@ -278,21 +307,24 @@
     import draggableDialog from "@screenx/core/composables/draggableDialog";
     import {contrast} from "@screenx/core/utils_colors";
     import {urls, getDefault} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
 
     import ResourcePlanner from "./ResourcePlanner";
     import {common, day, month, eventColor} from "./composables_booking";
     import calendarUtils from "./composables_calendar";
+    import BookingExport from "./BookingExport";
 
     import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
     import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
     import '@quasar/quasar-ui-qcalendar/src/QCalendarMonth.sass'
     export default {
         components: {
-            QCalendarMonth, ResourcePlanner, // BookingForm
+            QCalendarMonth, ResourcePlanner, DialogHeader, BookingExport // BookingForm
         },
         props: [
-            "bookingForm", "permissions", "initDay", "initEvent", "urlName",
-            "bookingTypes", "rejected", "settingsKey", "settings", "filter", "bookingColor"
+            "bookingForm", "permissions", "initDay", "initEvent", "urlName", "exportForm",
+            "bookingTypes", "rejected", "settingsKey", "settings", "filter", "bookingColor",
+            "exportExclude", "resourceName", "exportExtraColumns"
         ],
         emits: ["resources"],
         setup(props, {emit}){
@@ -455,6 +487,12 @@
                 saveSettings();
             });
 
+            const exportRef = ref(null);
+            const exportDialog = ref(false);
+            function exportCsv(){
+                exportRef.value.toCsv();
+            }
+
             return {
                 // local
                 formAttrs, modifyEvent,
@@ -476,7 +514,8 @@
                 onDrop, onDragEnter, onDragOver, dragging, dragProps, // onDragStart, onDragEnd,
                 moveMenu, moveMenuTarget, move, clone, canMove, canClone,
                 // month
-                monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding
+                monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding,
+                exportDialog, exportCsv, exportRef,
                 
             }
         },

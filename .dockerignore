@@ -1,0 +1,12 @@
+Dockerfile
+docker-compose.yml
+docker-compose/*
+.env
+.git
+/media
+/ontologies
+/sxcm/static/sxcm/structures
+/frontend/node_modules
+/static/*
+/screenx/static/vue
+nginx

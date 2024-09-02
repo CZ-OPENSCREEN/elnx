@@ -40,7 +40,10 @@ def get_static_project(label, url, target_dir, copy_map):
     else:
         print(f"{label} not found")
     with tempfile.TemporaryDirectory() as tmpdir:
-        resp = requests.get(url, stream=True)
+        try:
+            resp = requests.get(url, stream=True)
+        except requests.exceptions.SSLError:
+            resp = requests.get(url, stream=True, verify=False)
         if resp.status_code == 200:
             print(f"{label} downloaded")
             bio = io.BytesIO(resp.raw.read())

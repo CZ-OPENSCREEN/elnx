@@ -8,6 +8,8 @@ from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 from django.db.models import Q
 
+from screenx.forms import ModelMultipleField
+
 # from screenx.forms import ModelField  # , ModelMultipleField
 # from sxassay.models import Device  # , DeviceGroup
 
@@ -391,3 +393,38 @@ class BookingFormBase(forms.ModelForm):
                 robj.save()
                 self.repeat_objects.append(robj)
         return obj
+
+
+def get_booking_export_form(BookingModel, resource_name):
+    meta = type(
+        "Meta",
+        tuple(),
+        {
+            "model": BookingModel,
+            "fields": ["user", resource_name, "rejected"],
+            "field_classes": {
+                "user": ModelMultipleField,
+                resource_name: ModelMultipleField,
+            },
+        }
+    )
+    Form = type(
+        "BookingExportForm",
+        (forms.ModelForm, ),
+        {
+            "Meta": meta,
+            "year": forms.IntegerField(),
+            "_post_clean": lambda self: None,
+            "field_order": ["year", "user", resource_name, "type", "rejected"],
+            "type": forms.MultipleChoiceField(
+                label="Booking type",
+                choices=BookingModel._meta.get_field("type").choices,
+            )
+
+        }
+    )
+
+    for name, f in Form.base_fields.items():
+        f.required = False
+
+    return Form

@@ -20,21 +20,27 @@ def month_booking_update_check(model, date, last_update):
     ).count() > 0
 
 
-def month_bookigs(
-    model, date, resource_id_name, extra_fields=None, extra=None, custom_filter=None
+def get_bookings(
+    model, date_from, date_to, resource_id_name,
+    extra_fields=None, extra=None, custom_filter=None, margin=None
 ):
-    date_end = date + relativedelta(months=1)
+    # date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
-
-    bookings = (model.objects.filter(
-        booked_from__lt=date_end + datetime.timedelta(days=10),
-        booked_to__gt=date - datetime.timedelta(days=10),
-        # rejected=False
-    ) | model.objects.filter(
-        dbooked_from__lt=date_end + datetime.timedelta(days=10),
-        dbooked_to__gt=date - datetime.timedelta(days=10),
-        # rejected=False
-    ))
+    margin = margin or datetime.timedelta(days=0)
+    if date_from is not None and date_to is not None:
+        bookings = (model.objects.filter(
+            booked_from__lt=date_to + margin, booked_to__gt=date_from - margin
+            # booked_from__lt=date_end + datetime.timedelta(days=10),
+            # booked_to__gt=date - datetime.timedelta(days=10),
+            # rejected=False
+        ) | model.objects.filter(
+            dbooked_from__lt=date_to + margin, dbooked_to__gt=date_from - margin
+            # dbooked_from__lt=date_end + datetime.timedelta(days=10),
+            # dbooked_to__gt=date - datetime.timedelta(days=10),
+            # rejected=False
+        ))
+    else:
+        bookings = model.objects.all()
     if custom_filter:
         bookings = custom_filter(bookings)
     res = defaultdict(lambda: defaultdict(list))
@@ -80,14 +86,14 @@ def month_bookigs(
             if not wd and (span_base - bt).total_seconds() == 0:
                 continue
             # elimiate some very long out-of-scope bookings
-
-            dc = date
-            dec = date_end
-            if wd:
-                dc = dc.date()
-                dec = dec.date()
-            if (span_base - dc).days < -10 or (span_base - dec).days > 10:
-                continue
+            if date_from and date_to:
+                dc = date_from
+                dec = date_to
+                if wd:
+                    dc = dc.date()
+                    dec = dec.date()
+                if (span_base - dc).days < -10 or (span_base - dec).days > 10:
+                    continue
             day = day_from + datetime.timedelta(days=dayspan)
             rejected_by = []
             if rbs:
@@ -130,7 +136,7 @@ def month_bookigs(
             return datetime.datetime.combine(
                 datetime.date.fromisoformat(i["date"]),
                 datetime.time(0),
-                date.tzinfo,
+                ctz,
             )
         return datetime.datetime.fromisoformat(i["date"])
 
