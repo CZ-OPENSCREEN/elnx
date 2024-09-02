@@ -1,5 +1,5 @@
 Dockerfile
-DockerfileNew
+.dockerignore
 .env
 .git
 /media
@@ -11,3 +11,4 @@ DockerfileNew
 /screenx/static/vue
 docker-compose.yml
 /docker-compose/*
+/nginx/*

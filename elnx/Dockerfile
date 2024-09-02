@@ -39,10 +39,10 @@ WORKDIR /opt/screenx/${DIR}
 
 COPY . .
 
-ARG CFG_DIR=docker-cfg
 # set configs
-RUN cp ./${CFG_DIR}/settings_local.py ./settings_local.py
-RUN ln -s /opt/screenx/${DIR}/${CFG_DIR}/uwsgi.ini /opt/uwsgi.ini
+ARG SETTINGS_FILE=settings_local.py
+RUN cp docker-cfg/${SETTINGS_FILE} ./settings_local.py
+RUN cp /opt/screenx/docker-cfg/uwsgi.ini /opt/uwsgi.ini
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontened
@@ -60,17 +60,13 @@ RUN useradd -D -s /bin/bash
 RUN useradd -m screenx
 RUN chown -R screenx.screenx /opt/screenx/
 RUN chown -R screenx.screenx /opt/run
-RUN chmod 700 ./${DIR}/docker-entrypoint.sh
+RUN chmod 700 ./docker-entrypoint.sh
 
 # prepare static
 RUN mkdir static
 VOLUME /opt/screenx/static
 RUN chown screenx.screenx /opt/screenx/static
 USER screenx
-# RUN python manage.py collectstatic -c --noinput
-# RUN python manage.py link_static --no-links
-
-EXPOSE 8001
 
 RUN rm -rf frontend/
 RUN rm -rf ${DIR}/frontend/
@@ -83,5 +79,9 @@ ARG DATABASE=postgres
 
 VOLUME /opt/media
 VOLUME /opt/screenx/ontologies
-ENTRYPOINT ["/opt/screenx/elnx/docker-entrypoint.sh"]
+
+ENV UWSGI_PORT=9000
+ENV UWSGI_PROCESSES=2
+ENV UWSGI_THREADS=4
+ENTRYPOINT ["/opt/screenx/docker-entrypoint.sh"]
 CMD ["uwsgi", "--ini", "/opt/uwsgi.ini"]

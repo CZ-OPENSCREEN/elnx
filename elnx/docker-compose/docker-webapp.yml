@@ -5,7 +5,6 @@ services:
       context: ..
       ssh:
         - "default=$HOME/.ssh/id_rsa"
-      # dockerfile: ../Dockerfile
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media

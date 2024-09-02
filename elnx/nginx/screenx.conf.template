@@ -1,5 +1,5 @@
 upstream django {
-    server web:8001;
+    server web:${UWSGI_PORT};
 }
 
 server {
