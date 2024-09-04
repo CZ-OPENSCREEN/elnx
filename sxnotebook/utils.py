@@ -283,7 +283,11 @@ def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
     content = file.file.read().decode("utf-8")
     sio = io.StringIO(content)
     sniffer = csv.Sniffer()
-    dialect = sniffer.sniff(sio.getvalue())
+    try:
+        dialect = sniffer.sniff(sio.getvalue())
+    except Exception:
+        dialect = "excel"
+
     # file.seek(0)
     header = sniffer.has_header(sio.read(1024 * 10))
     sio.seek(0)
