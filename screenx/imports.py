@@ -279,7 +279,7 @@ class Import(ScreenxView):
                     if os.path.exists(directory):
                         shutil.rmtree(directory)
             _, ext = os.path.splitext(of.name)
-            if of.content_type == "application/vnd.ms-excel" and ext.lower() == "csv":
+            if of.content_type == "application/vnd.ms-excel" and ext.lower() == ".csv":
                 # Windows sometimes like to hijack CSV files as Excel
                 of.content_type = "text/csv"
             status, msg = obj.file_check(of, params)
