@@ -601,7 +601,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 yield row
         except UnicodeDecodeError:
             raise Exception("Error reading CSV file")
-    else:
+    elif type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
@@ -611,6 +611,8 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
             sheet = xl_file.book.get_sheet_by_name(xl_file.sheet_names[0])
             for row in sheet.iter_rows():
                 yield [r.value for r in row]
+    else:
+        raise ValueError(f"Unsupported content type: {type}")
 
 
 # https://www.djangotricks.com/tricks/Jw4jNwFziSXD/

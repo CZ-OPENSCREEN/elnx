@@ -14,8 +14,6 @@ from pathlib import Path
 import os
 import datetime
 
-from .settings_ontology import ONTOLOGIES
-
 START_YEAR = 2023
 CURRENT_YEAR = datetime.datetime.now().year
 
