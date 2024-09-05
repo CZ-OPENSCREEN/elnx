@@ -208,7 +208,7 @@ class BookingFormBase(forms.ModelForm):
         DBT = self._meta.model.BookingTypes
         type_field = self._meta.model._meta.get_field("type")
         booking_type = type_field.default
-        bt = d["type"]
+        bt = d.get("type")
         if bt:
             bt = DBT(bt)
         else:
