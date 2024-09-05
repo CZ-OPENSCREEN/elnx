@@ -12,7 +12,14 @@ then
 fi
 
 # python manage.py flush --no-input
-python manage.py migrate
-python manage.py get_static
+if [ "$SKIP_MIGRATE" != "1" ]
+then
+    python manage.py migrate
+fi
+
+if [ "$SKIP_STATIC" != "1" ]
+then
+    python manage.py get_static
+fi
 
 exec "$@"
