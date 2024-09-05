@@ -49,6 +49,7 @@ class BigRequest(View):
         elif name and dtype:  # getting user data
             key = req.GET.get("key")
             udir = UserData.user_dir(req.user, dtype)
+            print(udir)
             ddir = os.path.join(udir, name)
             if key:
                 fpath = os.path.join(ddir, f"{key}.json")
