@@ -383,7 +383,6 @@ class ParameterBase(models.Model):
         for n in ["id", "name", "ontology", "iri", "label"]:
             res[n] = getattr(self, n)
         if self.ontology and self.iri:
-            print(self.ontology, self.iri)
             get_accession = get_ontology(self.ontology)["accession"]
             ontology = get_ontology(self.ontology)["ontology"]
             term = ontology[self.iri]

@@ -18,6 +18,8 @@ MEDIA_ROOT = "/opt/media"
 DEBUG = bool(int(os.environ.get("DJANGO_DEBUG", "0")))
 
 ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS').split(" ") if h]
-CSRF_TRUSTED_ORIGINS = [c for c in os.environ.get('CSRF_TRUSTED_ORIGINS').split(" ") if c]
+
+if bool(int(os.environ.get("DJANGO_BEHIND_PROXY", "0"))):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SECRET_KEY = os.environ.get('SECRET_KEY')

@@ -62,7 +62,6 @@ class AbsenceForm(BookingFormBase):
         for v, lbl in field.choices:
             if not v or fltr(Absence.BookingTypes(v)):
                 res.append((v, lbl))
-        print(res)
         field.choices = res
 
     def __init__(self, *args, **kwargs):
