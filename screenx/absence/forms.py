@@ -107,9 +107,9 @@ class AbsenceForm(BookingFormBase):
         return True
 
 
-BookingExportBase = get_booking_export_form(Absence, "resource")
+# BookingExportBase = get_booking_export_form(Absence, "resource")
 
 
-class AbsenceExportForm(BookingExportBase):
-    class Meta(BookingExportBase.Meta):
-        fields = ["user"]
+# class AbsenceExportForm(BookingExportBase):
+#     class Meta(BookingExportBase.Meta):
+#         fields = ["user", "rejected"]

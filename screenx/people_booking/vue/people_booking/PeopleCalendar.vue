@@ -1,7 +1,7 @@
 <template>
     <booking-calendar
         :booking-types="bookingTypes" :permissions="permissions" @resources="getPeople"
-        :filter="eventFilter" :booking-color="bookingColor"
+        :filter="eventFilter" :booking-color="bookingColor" :export-extra-columns="exportExtraCols"
     >
         <template #bookingForm="props">
             <booking-form v-bind="props" :time-toggle="false" :permissions="perms(props.booking)">
@@ -280,10 +280,14 @@
                 return bookingColors.value ? bookingColors.value[booking.subject_label] : null;
             }
 
+            const exportExtraCols = ref([
+                 {name: "project", label: "Project", field: "project_name"},
+            ]);
+
             return {
                 setMyself, resource, typeValue, peoplePrefilter, projectPrefilter, clearProject, perms, myConfirmedBooking,
                 getPeople, peopleGroups, peopleGroupsFitered, filteredUsers, updateFilteredUser, usersFilterAll, eventFilter, dayLabel, dayTooltip,
-                bookingColor, peopleFilterValue
+                bookingColor, peopleFilterValue, exportExtraCols
             }
         }
     }
