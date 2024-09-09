@@ -5,20 +5,19 @@ from urllib import parse
 
 import requests
 
+from django.conf import settings
+
 BASE_URL = "http://www.ebi.ac.uk/ols4/api/"
 PROXIES = {}
 
-try:
-    from django.conf import settings
+hp = getattr(settings, "HTTP_PROXY", None)
+hps = getattr(settings, "HTTPS_PROXY", None)
+if hp:
+    PROXIES["http"] = hp
 
-    if getattr(settings, "HTTP_PROXY"):
-        PROXIES["http"] = getattr(settings, "HTTP_PROXY")
+if hps:
+    PROXIES["https"] = hps
 
-    if getattr(settings, "HTTPS_PROXY"):
-        PROXIES["https"] = getattr(settings, "HTTPS_PROXY")
-
-except Exception as e:
-    print(e)
 
 def get_params(page=0, size=20):
     return {
