@@ -480,8 +480,8 @@ export class BigRequest{
             return null;
         }
         for(const resp of resps){
-            const key = resp.config.params.key;
-            const value = resp.data.data;
+            const key = resp.value.config.params.key;
+            const value = resp.value.data.data;
             const amatch = key.match(array_re);
             if(amatch){
                 const [, idx, name] = amatch;

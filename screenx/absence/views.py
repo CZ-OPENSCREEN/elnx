@@ -15,7 +15,7 @@ from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurity
 from sxbooking.models import BOOKING_TYPES
 from screenx.models import UserToGroup
 
-from .forms import AbsenceForm, get_permissions, AbsenceExportForm
+from .forms import AbsenceForm, get_permissions  # , AbsenceExportForm
 from .models import Absence
 
 
@@ -40,7 +40,8 @@ class AbsenceActions(BookingActionsBase):
     resource_id_name = "user__pk"
     booking_extra_fields = ["note", "request_for"]
 
-    export_form = AbsenceExportForm
+    export_form_extra_exclude = ["note", "request_for", "resource"]
+    # export_form = AbsenceExportForm
 
     @cached_property
     def slack_client(self):

@@ -261,7 +261,6 @@ def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
         ftd = ltr_clone.find("td")
         if not ftd:
             ftd = soup.new_tag("td")
-            print(type(ftd))
             ltr_clone.append(ftd)
         # print(ftd, ltr_clone)
         ftd.attrs["colspan"] = span

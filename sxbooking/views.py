@@ -250,13 +250,18 @@ class BookingActionsBase(View):
 
     email_from = None
 
+    export_form_extra_fields = None
+    export_form_extra_exclude = None
+
     @classmethod
     def get_export_form(cls):
         if cls.export_form:
             return cls.export_form
         else:
             return get_booking_export_form(
-                cls.model, cls.resource_name
+                cls.model, cls.resource_name,
+                extra_fields=cls.export_form_extra_fields,
+                extra_exclude=cls.export_form_extra_exclude,
             )
 
     #  list of extra fileds to pullfrom DB to bookings
