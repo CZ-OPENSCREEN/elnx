@@ -275,4 +275,6 @@ MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2
 
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
+STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
+
 PEOPLE_BOOKING_FILTER_USERGROUP = True

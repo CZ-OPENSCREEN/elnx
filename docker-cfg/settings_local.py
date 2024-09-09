@@ -15,11 +15,11 @@ DATABASES = {
 }
 MEDIA_ROOT = "/opt/media"
 
-DEBUG = bool(int(os.environ.get("DJANGO_DEBUG", "0")))
+DEBUG = bool(int(os.environ.get("DJANGO_DEBUG") or "0"))
 
-ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS').split(" ") if h]
+ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', "").split(" ") if h]
 
-if bool(int(os.environ.get("DJANGO_BEHIND_PROXY", "0"))):
+if bool(int(os.environ.get("DJANGO_BEHIND_PROXY") or "0")):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SECRET_KEY = os.environ.get('SECRET_KEY')
