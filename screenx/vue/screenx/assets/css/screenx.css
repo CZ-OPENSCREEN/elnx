@@ -341,6 +341,10 @@ body{
     overflow: auto;
 }
 
+.br-0{
+    border-radius: 0px;
+}
+
 .br-2{
     border-radius: 2px;
 }
