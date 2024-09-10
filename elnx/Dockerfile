@@ -50,6 +50,7 @@ WORKDIR /opt/screenx/${DIR}/frontend
 RUN source ~/.bashrc && npm i
 WORKDIR /opt/screenx
 RUN --mount=type=ssh python manage.py link_frontend -d ${DIR}/frontend
+RUN python manage.py link_static --no-links
 WORKDIR /opt/screenx/${DIR}/frontend
 RUN source ~/.bashrc && npm run build
 
@@ -68,9 +69,13 @@ VOLUME /opt/screenx/static
 RUN chown screenx.screenx /opt/screenx/static
 USER screenx
 
+RUN git log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > VERSION
+WORKDIR /opt/screenx/${DIR}
+RUN git log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > VERSION
+WORKDIR /opt/screenx
 RUN rm -rf frontend/
 RUN rm -rf ${DIR}/frontend/
-RUN rm -rf ./git
+RUN rm -rf ./git ${DIR}/.git
 USER root
 RUN apt remove -yf gcc g++
 RUN apt autoremove -yf

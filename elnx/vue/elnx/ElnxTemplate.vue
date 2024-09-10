@@ -168,6 +168,16 @@
             <i class="fs-09 far fa-user"></i>
             <span class="q-ml-xs">Login</span>
         </q-btn>
+        <div v-if="version" class="version-footer">
+            <div class="version-row">
+                <div>ScreenX version:</div>
+                <div>{{version.screenx || " - "}}</div>
+            </div>
+            <div class="version-row">
+                <div>ElnX version:</div>
+                <div>{{version.elnx || " - "}}</div>
+            </div>
+        </div>
     </q-footer>
   </q-layout>
 </template>
@@ -189,6 +199,17 @@
         bottom: 1.5rem;
         z-index: 3001;
         transition: opacity .5s;
+    }
+
+    .version-footer{
+        font-size: .6em;
+    }
+
+    
+    .version-footer .version-row{
+        display: grid;
+        grid-template-columns: 80px auto;
+
     }
 </style>
 
@@ -214,6 +235,7 @@
             const startYear = window.START_YEAR;
             const currentYear = window.CURRENT_YEAR;
             const user = inject("user");
+            const version = inject("version");
             const _urls = ref({});
             urls(["login", "logout", "profile"]).then(([li, lo, p])=>{
                 _urls.value = {
@@ -247,7 +269,7 @@
             });
 
             return {
-                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, currentYear, startYear
+                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, currentYear, startYear, version
             }
         }
     }

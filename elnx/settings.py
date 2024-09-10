@@ -267,3 +267,14 @@ VUE_BUILD_DIR = "elnx/static/vue"
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 STATICFILES_DIRS = []
+
+_SV = locals().get("SCREENX_VERSION")
+if os.path.exists("elnx/VERSION"):
+    _EV = None
+    with open("elnx/VERSION") as o:
+        _EV = o.read().strip()
+    if _SV or _EV:
+        SCREENX_VERSION = {
+            "screenx": _SV,
+            "elnx": _EV
+        }
