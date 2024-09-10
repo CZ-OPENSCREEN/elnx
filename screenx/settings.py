@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     # 'screenx_migrate',
     'ModelTracker',
     'sxczos',
+    'sxinventory'
 ]
 
 MIDDLEWARE = [
