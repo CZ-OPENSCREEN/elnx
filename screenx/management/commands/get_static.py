@@ -15,12 +15,8 @@ class Command(BaseCommand):
         stats_file = settings.WEBPACK_LOADER["DEFAULT"]["STATS_FILE"]
         with open(stats_file) as sf:
             data = json.load(sf)
-            c = 0
             for f in data["assets"].values():
                 static_path = os.path.join(settings.STATIC_ROOT, "vue", f["name"])
                 if not os.path.exists(static_path):
                     call_command("collectstatic", interactive=False, clear=True)
-                    break
-                c += 1
-                if c >= 20:
                     break

@@ -278,3 +278,7 @@ STATIC_ROOT = os.path.join(BASE_DIR, "static")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True
+
+if os.path.exists("VERSION"):
+    with open("VERSION") as o:
+        SCREENX_VERSION = o.read().strip()

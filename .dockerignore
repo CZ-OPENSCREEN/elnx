@@ -7,6 +7,8 @@ docker-compose/*
 /sxcm/static/sxcm/structures
 /frontend/node_modules
 /static/*
-/static_external/*
+/static_external
 /screenx/static/vue
 nginx
+/VERSION
+webpack-stats.json
