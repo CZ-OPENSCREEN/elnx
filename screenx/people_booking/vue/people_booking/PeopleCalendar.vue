@@ -282,6 +282,7 @@
 
             const exportExtraCols = ref([
                  {name: "project", label: "Project", field: "project_name"},
+                 {name: "subject", label: "Subject", field: "subject_label"}
             ]);
 
             return {
