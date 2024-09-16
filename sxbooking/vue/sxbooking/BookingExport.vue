@@ -34,7 +34,7 @@
 <script>
     import axios from "axios";
     import {ref, toRefs, computed, watch} from "vue";
-    import {Cookies, debounce, date} from "quasar";
+    import {Cookies, debounce, date, QInput, QSelect} from "quasar";
     import {urls, downloadFile} from "@screenx/core/utils";
     import {form as djform} from "@maddogcz/djangoforms";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -59,7 +59,7 @@
             },
             resourceName: String,
         },
-        components: {ModelAutocomplete},
+        components: {ModelAutocomplete, QInput, QSelect},
         setup(props){
             const {urlName, resources, form, exportExclude, exportExtraColumns, resourceName} = toRefs(props);
 
