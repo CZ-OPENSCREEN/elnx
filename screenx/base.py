@@ -83,6 +83,7 @@ class ScreenxView(abc.ABC, TemplateView):
         return {
             "user": user,
             "navigation": get_navigation(self.request, nav),
+            "version": getattr(settings, "SCREENX_VERSION", None),
         }
 
     def init_data(self):

@@ -1,6 +1,6 @@
 # from django import forms
 
-from sxbooking.forms import BookingFormBase  # , BOOKING_TYPES
+from sxbooking.forms import BookingFormBase, get_booking_export_form  # , BOOKING_TYPES
 from screenx.forms import ModelField
 from .models import PeopleBooking
 from screenx.models import Project
@@ -44,3 +44,11 @@ class PeopleBookingForm(BookingFormBase):
 
     def check_resource_available(self, *args, **kwargs):
         return True
+
+
+BookingExportBase = get_booking_export_form(PeopleBooking, "resource")
+
+
+class AbsenceExportForm(BookingExportBase):
+    class Meta(BookingExportBase.Meta):
+        fields = ["user", "project"]

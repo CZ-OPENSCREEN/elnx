@@ -13,7 +13,11 @@ def get_static_project(label, url, target_dir, copy_map):
     """
     Download and extract static project a copy it to static directory
     """
-    td = os.path.join(settings.BASE_DIR, "static", target_dir)
+    se = os.path.join(settings.BASE_DIR, "static_external")
+    os.makedirs(se, exist_ok=True)
+    # if not os.path.exists(se):
+    #     os.mkdir(se)
+    td = os.path.join(se, target_dir)
     if os.path.exists(td):
         rm = False
         mf = os.path.join(td, "_meta.json")

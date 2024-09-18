@@ -1,0 +1,170 @@
+[
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "costar",
+    "name": "Costar"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "greiner",
+    "name": "Greiner"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "nunc",
+    "name": "Nunc"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "perkin",
+    "name": "Perkin Elmer"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "thermo",
+    "name": "Thermo"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "labcyte",
+    "name": "Labcyte"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "4titude",
+    "name": "4Titude"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "e8",
+    "name": "E8"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "agilent",
+    "name": "Agilent"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "axygen",
+    "name": "Axygen"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "aurora",
+    "name": "Aurora"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "formulatrix",
+    "name": "Formulatrix"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "bmg",
+    "name": "BMG labtech"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "yokogawa",
+    "name": "Yokogawa"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "gyger",
+    "name": "Gyger"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "sciex",
+    "name": "Sciex"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "waters",
+    "name": "Waters"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "hamilton",
+    "name": "Hamilton"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "bluecatbio",
+    "name": "BlueCatBio"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "hamamatsu",
+    "name": "hamamatsu"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "biotek",
+    "name": "Biotek"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "acea",
+    "name": "Acea Biosciences"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "HighRes",
+    "name": "HighRes Biosolutions"
+  }
+},
+{
+  "model": "screenx.manufacturer",
+  "fields": {
+    "abbr": "Liconic",
+    "name": "Liconic"
+  }
+}
+]

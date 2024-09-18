@@ -13,7 +13,7 @@
             outlined
             rounded
             bg-color="white"
-            class="q-ma-sm"
+            class="q-pa-sm"
             ref="select"
             @new-value="enter"
         >
@@ -31,7 +31,7 @@
             <draggable
                 v-model="filters"
                 item-key="id"
-                class="q-px-sm"
+                class="q-px-xs"
                 @update="$emit('filtersChanged', filters)"
                 ghost-class="bg-grey-3"
                 handle=".sort-handle"

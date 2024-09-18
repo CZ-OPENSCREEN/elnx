@@ -2,11 +2,13 @@ Dockerfile
 docker-compose.yml
 docker-compose/*
 .env
-.git
 /media
 /ontologies
 /sxcm/static/sxcm/structures
 /frontend/node_modules
 /static/*
+/static_external
 /screenx/static/vue
 nginx
+/VERSION
+webpack-stats.json

@@ -116,7 +116,6 @@ class RecordSerializer(ScreenXSerializer):
         for pk, count in models.Record.objects.filter(pk__in=self.instance_ids).annotate(
             count=Count("comment")
         ).values_list("pk", "count"):
-            print(pk, count)
             res[pk] = count or 0
         self._comments = res
 

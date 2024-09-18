@@ -14,8 +14,6 @@ from pathlib import Path
 import os
 import datetime
 
-from .settings_ontology import ONTOLOGIES
-
 START_YEAR = 2023
 CURRENT_YEAR = datetime.datetime.now().year
 
@@ -278,4 +276,10 @@ MINIPAINT_URL = "https://github.com/viliusle/miniPaint/archive/refs/tags/v4.14.2
 
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
+STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
+
 PEOPLE_BOOKING_FILTER_USERGROUP = True
+
+if os.path.exists("VERSION"):
+    with open("VERSION") as o:
+        SCREENX_VERSION = o.read().strip()

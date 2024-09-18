@@ -261,7 +261,6 @@ def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
         ftd = ltr_clone.find("td")
         if not ftd:
             ftd = soup.new_tag("td")
-            print(type(ftd))
             ltr_clone.append(ftd)
         # print(ftd, ltr_clone)
         ftd.attrs["colspan"] = span
@@ -283,7 +282,11 @@ def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
     content = file.file.read().decode("utf-8")
     sio = io.StringIO(content)
     sniffer = csv.Sniffer()
-    dialect = sniffer.sniff(sio.getvalue())
+    try:
+        dialect = sniffer.sniff(sio.getvalue())
+    except Exception:
+        dialect = "excel"
+
     # file.seek(0)
     header = sniffer.has_header(sio.read(1024 * 10))
     sio.seek(0)

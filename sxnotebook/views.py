@@ -157,7 +157,11 @@ class NotebookView(ScreenxView):
     def get_context_data(self, **kwargs):
         ret = super().get_context_data(**kwargs)
         pid = kwargs["project"]
-        name = Project.objects.values_list("name", flat=True).get(pk=pid)
+        try:
+            name = Project.objects.values_list("name", flat=True).get(pk=pid)
+        except Project.DoesNotExist:
+            raise Http404
+
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
 

@@ -1,12 +1,15 @@
 <template>
-    <q-card-section style="padding: 10px;" :horizontal="horizontal">
-        <div :class="filtersClasses">
+    <q-card-section :horizontal="horizontal" class="items-start grid-gap-05">
+        <div :class="filtersClasses" style="min-width: 320px">
             <slot name="preFilters" :selection="selection"></slot>
             
             <q-select
                 label="Prefilters" use-chips options-selected-class="text-accent"
                 dense multiple :options="prefiltersOptions" v-if="prefiltersOptions.length" v-model="prefiltersModel"
                 ></q-select>
+            
+            <q-pagination v-if="objectsPage.length" v-model="page" input :max="pages" class="q-py-xs flex justify-center" style="border-bottom: dashed #d2d2d2 1px"></q-pagination>
+
             <filter-component
                 :cfg="cfg"
                 :sort-filter="sortBy"
@@ -19,12 +22,11 @@
                 ref="fltr"
             ></filter-component>
             <slot name="prePagination" :selection="selection"></slot>
-            <q-pagination v-if="objectsPage.length" v-model="page" input :max="pages"></q-pagination>
             <slot name="preData" :selection="selection"></slot>
         </div>
         <!-- <q-card-section :class="filtersClasses">
         </q-card-section> -->
-        <div v-if="objectsPage.length" :class="dataClasses">
+        <div v-if="objectsPage.length" :class="dataClasses" class="q-mt-sm">
             <table-data
                 :cols="cols"
                 :label-col="labelCol"
@@ -45,14 +47,10 @@
                 </template>
             </table-data>
         </div>
-        <q-banner v-else-if="isInit" class="flex items-center bg-sx-gray q-ma-md">
+        <div v-else-if="isInit" class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05 full-width">
+            <i class="fas fa-info-circle q-mr-xs fs-2"></i>
             No records found
-            <template #avatar>
-                <q-icon name="fa fa-info-circle"></q-icon>
-            </template>
-        </q-banner>
-        <!-- <q-card-section v-if="objectsPage.length" :class="dataClasses">
-        </q-card-section> -->
+        </div>
     </q-card-section>
 </template>
 
