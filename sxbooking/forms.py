@@ -6,7 +6,9 @@ from django import forms
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
-from django.db.models import Q
+from django.db.models import Q, ForeignKey
+
+from screenx.forms import ModelMultipleField
 
 # from screenx.forms import ModelField  # , ModelMultipleField
 # from sxassay.models import Device  # , DeviceGroup
@@ -206,7 +208,7 @@ class BookingFormBase(forms.ModelForm):
         DBT = self._meta.model.BookingTypes
         type_field = self._meta.model._meta.get_field("type")
         booking_type = type_field.default
-        bt = d["type"]
+        bt = d.get("type")
         if bt:
             bt = DBT(bt)
         else:
@@ -391,3 +393,62 @@ class BookingFormBase(forms.ModelForm):
                 robj.save()
                 self.repeat_objects.append(robj)
         return obj
+
+
+def get_booking_export_form(
+    BookingModel, resource_name, extra_fields=None,
+    extra_exclude=None, field_order=None,
+):
+    exclude = {
+        "booked_from", "booked_to", "dbooked_from", "dbooked_to", "whole_day", "label",
+        "parent", "period", "repetitions", "rejected_by", "rejected_date",
+        "rejected_reason", "modified", "id", *(extra_exclude or [])
+    }
+    base_fields = [f for f in ["user", resource_name, "rejected"] if f not in exclude]
+
+    fcc = {}
+
+    if extra_fields is None:
+        extra_fields = []
+        for field in BookingModel._meta.fields:
+            fn = field.name
+            if fn not in exclude and fn not in base_fields:
+                extra_fields.append(fn)
+                if isinstance(field, ForeignKey):
+                    fcc[fn] = ModelMultipleField
+
+    meta = type(
+        "Meta",
+        tuple(),
+        {
+            "model": BookingModel,
+            "fields": [*base_fields, *(extra_fields or [])],
+            "field_classes": {
+                "user": ModelMultipleField,
+                resource_name: ModelMultipleField,
+                **fcc,
+            },
+        }
+    )
+    Form = type(
+        "BookingExportForm",
+        (forms.ModelForm, ),
+        {
+            "Meta": meta,
+            "year": forms.IntegerField(),
+            "_post_clean": lambda self: None,
+            "field_order": field_order or [
+                "year", "user", resource_name, "type", *(extra_fields or []), "rejected"
+            ],
+            "type": forms.MultipleChoiceField(
+                label="Booking type",
+                choices=BookingModel._meta.get_field("type").choices,
+            )
+
+        }
+    )
+
+    for name, f in Form.base_fields.items():
+        f.required = False
+
+    return Form

@@ -21,6 +21,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.db.models import QuerySet
 # from django.urls import path
 
 from django.utils.safestring import mark_safe
@@ -29,12 +30,13 @@ from django_utils.urls import path, user_view_permission
 
 from screenx.base import ScreenxView
 from screenx.models import UserSetting
-from screenx.forms import ScreenxSerializer
+from screenx.forms import ScreenxSerializer, ModelMultipleField
 from screenx.utils import parse_request_data
 
 # from .models import DeviceBooking, BOOKING_TYPES
 from .models import BOOKING_TYPES
 from . import utils
+from .forms import get_booking_export_form
 
 User = get_user_model()
 
@@ -124,6 +126,14 @@ class BookingViewBase(ScreenxView):
             "bookingTypes": booking_types,
             "settings": booking_setings,
             "settingsKey": settings_key,
+            "exportForm": ScreenxSerializer(
+                self.actions.get_export_form()(initial={
+                    "year": timezone.now().year,
+                    "user": [self.request.user.pk],
+                    "type": [],
+                })
+            ).get_result(),
+            "resourceName": self.actions.resource_name,
         }
 
         day = self.request.GET.get("day")
@@ -209,6 +219,10 @@ class BookingViewBase(ScreenxView):
                 "user_bookings/<str:month>", cls.user_bookings,
                 name=f"{cls.url_name}-user-bookings"
             ),
+            path(
+                "export/", cls.actions.as_view(),
+                name=f"{cls.url_name}-export", kwargs={"export": True}
+            ),
         ]
 
 
@@ -232,7 +246,23 @@ class BookingActionsBase(View):
     def url_name(self):
         pass
 
+    export_form = None
+
     email_from = None
+
+    export_form_extra_fields = None
+    export_form_extra_exclude = None
+
+    @classmethod
+    def get_export_form(cls):
+        if cls.export_form:
+            return cls.export_form
+        else:
+            return get_booking_export_form(
+                cls.model, cls.resource_name,
+                extra_fields=cls.export_form_extra_fields,
+                extra_exclude=cls.export_form_extra_exclude,
+            )
 
     #  list of extra fileds to pullfrom DB to bookings
     booking_extra_fields = []
@@ -337,6 +367,46 @@ class BookingActionsBase(View):
     def custom_filter(self, bookings):
         return bookings
 
+    def export(self, req, *args, **kwargs):
+        f = self.get_export_form()
+        form = f(req.POST)
+        res = {}
+        if form.is_valid():
+            data = form.cleaned_data
+            ctz = timezone.get_current_timezone()
+            year = data.pop("year")
+            date = date_to = None
+            if year:
+                date = datetime.datetime(year, 1, 1, tzinfo=ctz)
+                date_to = date + relativedelta(years=1)
+            field_map = {"_type": "type"}
+            rejected = req.POST.get("rejected") or None
+            if rejected:
+                rejected = bool(int(rejected))
+
+            def qfilter(q):
+                qp = {}
+                for k, v in data.items():
+                    if isinstance(v, QuerySet):
+                        v = list(v)
+                    if not v:
+                        continue
+                    k = field_map.get(k) or k
+                    qp[f"{k}{'__in' if isinstance(v, list) else ''}"] = v
+                if rejected is not None:
+                    qp["rejected"] = rejected
+                return self.custom_filter(q).filter(**qp)
+
+            res = utils.get_bookings(
+                self.model, date, date_to, self.resource_id_name,
+                self.booking_extra_fields, self.booking_extra,
+                qfilter,
+            )
+        # else:
+        #     print(form.errors)
+        #     print("nope")
+        return JsonResponse(res)
+
     def get(self, req, key=None, *args, **kwargs):
         if key:
             try:
@@ -367,10 +437,12 @@ class BookingActionsBase(View):
                 if not utils.month_booking_update_check(self.model, date, last_update):
                     return JsonResponse({"bookings": None})
 
-            res = utils.month_bookigs(
-                self.model, date, self.resource_id_name,
+            date_to = date + relativedelta(months=1)
+            margin = datetime.timedelta(days=10)
+            res = utils.get_bookings(
+                self.model, date, date_to, self.resource_id_name,
                 self.booking_extra_fields, self.booking_extra,
-                lambda b: self.custom_filter(b)
+                lambda b: self.custom_filter(b), margin
             )
         except Exception as e:
             return HttpResponseBadRequest(str(e))
@@ -383,7 +455,9 @@ class BookingActionsBase(View):
     def booking_added(self, type, forms, objects):
         pass
 
-    def post(self, req, *args, **kwargs):
+    def post(self, req, export=False, *args, **kwargs):
+        if export:
+            return self.export(req, *args, **kwargs)
         forms = []
         tz = req.POST.get("timezone")
         if tz:

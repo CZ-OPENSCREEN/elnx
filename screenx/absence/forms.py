@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 
-from sxbooking.forms import BookingFormBase, BOOKING_TYPES
+from sxbooking.forms import BookingFormBase, BOOKING_TYPES, get_booking_export_form
 from screenx.forms import ModelField
 from .models import Absence
 from screenx.models import UserToGroup
@@ -74,8 +74,9 @@ class AbsenceForm(BookingFormBase):
         tf = self.fields['type']
         rff = self.fields['request_for']
         perms = self.get_permissions(self.user)
-        self.filter_choices(tf, lambda ch: perms["approve"] or not ch.request_only)
-        self.filter_choices(rff, lambda ch: ch.request_only)
+        if not self.instance.pk:
+            self.filter_choices(tf, lambda ch: perms["approve"] or not ch.request_only)
+            self.filter_choices(rff, lambda ch: ch.request_only)
         # ch = []
         # for v, lb in tf.choices:
         #     if perms["approve"] or not Absence.BookingTypes(v).request_only:
@@ -89,10 +90,13 @@ class AbsenceForm(BookingFormBase):
     def clean(self):
         cd = self.cleaned_data
         rt = Absence.BookingTypes(cd["type"])
-        if rt.type == BOOKING_TYPES["request"]:
-            if not cd.get("request_for"):
-                f = self.fields["request_for"]
-                self.add_error("request_for", f.error_messages["required"])
+        if rt.request_only:
+            self.add_error("type", "Approved booking cannot be modified")
+        else:
+            if rt.type == BOOKING_TYPES["request"]:
+                if not cd.get("request_for"):
+                    f = self.fields["request_for"]
+                    self.add_error("request_for", f.error_messages["required"])
         super().clean()
 
     @classmethod
@@ -101,3 +105,11 @@ class AbsenceForm(BookingFormBase):
 
     def check_resource_available(self, *args, **kwargs):
         return True
+
+
+# BookingExportBase = get_booking_export_form(Absence, "resource")
+
+
+# class AbsenceExportForm(BookingExportBase):
+#     class Meta(BookingExportBase.Meta):
+#         fields = ["user", "rejected"]

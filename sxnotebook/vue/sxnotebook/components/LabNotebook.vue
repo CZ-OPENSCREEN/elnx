@@ -234,52 +234,16 @@
                                                     </q-item-label>
                                                 </q-item-section>
                                             </q-item>
-
-                                            <q-item v-close-popup clickable @click="toggleDeleted" class="flex items-center" v-if="contributor">
-                                                <i class="text-sx-dark-blue fs-12 q-mr-sm far fa-power-off"></i>
-                                                {{showDeleted ? 'Hide' : 'Show'}} hidden
-                                            </q-item>
-
-                                            <q-item v-close-popup clickable @click="currentCollectionRecord=!currentCollectionRecord" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far q-mr-sm" :class="`far fa-copy`"></i>
-                                                Current collection records
-                                                <q-tooltip>Show only records assigned specifically to the current collection, not to its subcollections</q-tooltip>
-                                            </q-item>
-
-                                            <q-item v-close-popup clickable @click="recMove=true" class="flex items-center" v-if="contributor">
-                                                <i class="text-sx-dark-blue fs-12 far fa-check-square q-mr-sm"></i>
-                                                Move records
-                                            </q-item>
-
-                                            <q-item v-if="contributor" clickable @click="collections.sortCol= collection || rootCollection" class="flex items-center" v-close-popup>
-                                                <i class="text-sx-dark-blue fs-12 far fa-sort-shapes-up q-mr-sm"></i>
-                                                Custom record sort
-                                            </q-item>
-                                            
-                                            <q-item v-close-popup clickable @click="hideBody=!hideBody" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far fa-eye-slash q-mr-sm"></i>
-                                                Toggle record content
-                                                <q-tooltip>Toggle full record X label only</q-tooltip>
-                                            </q-item>
-
-                                            <q-item v-close-popup clickable @click="recSign(true)" v-if="supervisor && records.length" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far fa-file-signature q-mr-sm"></i>
-                                                Sign all
-                                                <q-tooltip>Sign all unsigned records record</q-tooltip>
-                                            </q-item>
-
-                                            <q-item v-close-popup clickable @click="fullscreen = !fullscreen" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far fa-expand-wide q-mr-sm"></i>
-                                                Fullscreen mode
-                                            </q-item>
-
-                                            <q-item v-close-popup clickable @click="print()" class="flex items-center">
-                                                <i class="text-sx-dark-blue fs-12 far fa-print q-mr-sm"></i>
-                                                Print
-                                                <q-tooltip>Print notebook</q-tooltip>
-                                            </q-item>
-
-                                            <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
+                                            <template v-for="i in recordsMenuItems" :key="i.label">
+                                                <q-item v-if="i.test === true || i.test === undefined"
+                                                    v-close-popup clickable @click="i.click()" class="flex items-center"
+                                                >
+                                                    <i class="text-sx-dark-blue fs-12 q-mr-sm far" :class="`fa-${i.icon}`"></i>
+                                                    {{i.label}}
+                                                    <q-tooltip v-if="i.tooltip">{{i.tooltip}}</q-tooltip>
+                                                </q-item>
+                                            </template>
+                                           <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
                                                 <i class="text-sx-dark-blue fs-12 far fa-download q-mr-sm"></i>
                                                 Archive notebook
                                                 <!--q-tooltip>Print notebook</q-tooltip-->
@@ -410,6 +374,18 @@
                 </div>
             </div>
         </div>
+
+        <!-- <q-dialog v-model="prefDialog" persistent>
+            <q-card>
+                <q-card-section>
+                    <preference-settings ref="prefRef"></preference-settings>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn label="Close" color="secondary" @click="prefDialog=false"></q-btn>
+                    <q-btn label="Save" color="accent" @click="savePref"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog> -->
         
 
         <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
@@ -587,7 +563,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs, watch, nextTick} from "vue";
+    import {ref, computed, toRefs, watch, nextTick, provide} from "vue";
     import {Notify} from "quasar";
     import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
@@ -596,18 +572,20 @@
     import NotebookSearch from "./NotebookSearch";
     import NotebookCollections from "./NotebookCollections";
     import ntb from "../composables/notebook";
+    import PreferenceSettings from "./PreferenceSettings";
+    import {getSettings} from "./utils";
 
     export default {
         components: {
             RecordForm, NotebookSearch, NotebookCollections,
-            RecordWrapper
+            RecordWrapper, PreferenceSettings
         },
         props: [
             "project", "collectionId", /*"collectionCount",*/ "contributor",
             "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
         ],
         setup(props){
-            const {project, collectionId, hasConcept, record, recordVersion} = toRefs(props);
+            const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);
             const lrec = ref(record.value || null);
             const lrecVersion = ref(recordVersion.value || null);
             // const colId = ref(collectionId.value);
@@ -622,6 +600,11 @@
             const exportUrl = ref("");
             const collections = ref(null);
             const fullscreen = ref(false);
+            const settings = ref({});
+            // getSettings().then(res=>{
+            //     settings.value = res;
+            // });
+            // provide("settings", settings);
             
             urls([
                 ["notebook:project", [lproject.value.id]],
@@ -764,6 +747,27 @@
                 }, true);
             });
 
+            // const prefDialog = ref(false);
+            // const prefRef = ref(null);
+            // async function savePref(){
+            //     settings.value = await prefRef.value.save();
+            //     prefDialog.value = false;
+            // }
+
+            const recordsMenuItems = computed(function(){
+                return [
+                    {test: contributor.value, icon: "power-off", label: `${showDeleted.value ? "Hide" : "Show"} hidden`, click(){toggleDeleted()}},
+                    {click(){currentCollectionRecord.value=!currentCollectionRecord.value}, icon: "copy", label: "Current collection records", tooltip: "Show only records assigned specifically to the current collection, not to its subcollections"},
+                    {click(){recMove.value=true}, test: contributor.value, label: "Move records", icon: "check-square"},
+                    {click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
+                    {click(){hideBody.value=!hideBody.value}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
+                    {click(){recSign(true)}, test: supervisor.value && records.value.length, label: "Sign all", tooltip: "Sign all unsigned records record", icon: "file-signature"},
+                    {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
+                    // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
+                    {click(){print()}, icon: "print", label: "Print notebook"},
+                ]
+            })
+
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
                 checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
@@ -773,7 +777,8 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds, refreshRecord, entriesRef,
+                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems,
+                // prefDialog, prefRef, savePref,
             }
         },
     }

@@ -261,7 +261,6 @@ def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
         ftd = ltr_clone.find("td")
         if not ftd:
             ftd = soup.new_tag("td")
-            print(type(ftd))
             ltr_clone.append(ftd)
         # print(ftd, ltr_clone)
         ftd.attrs["colspan"] = span
@@ -283,7 +282,11 @@ def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
     content = file.file.read().decode("utf-8")
     sio = io.StringIO(content)
     sniffer = csv.Sniffer()
-    dialect = sniffer.sniff(sio.getvalue())
+    try:
+        dialect = sniffer.sniff(sio.getvalue())
+    except Exception:
+        dialect = "excel"
+
     # file.seek(0)
     header = sniffer.has_header(sio.read(1024 * 10))
     sio.seek(0)
@@ -491,25 +494,26 @@ class Html2Fragment(object):
         return val
 
     def get_properties(self, content):
-        for p, v in re.findall(r"([a-zA-Z-]+)\s*:\s*([ \.#a-zA-Z0-9-\(\)]+)\s*;", content):
+        for p, v in re.findall(r"([a-zA-Z-]+)\s*:\s*([ \.#a-zA-Z0-9-\(\)\"\']+)\s*;?", content):
+            v = v.strip("\"'")
             if self.prop_filter(p, v):
                 yield p, self.process_property(p, v)
 
     def get_selectors(self, content):
         res = defaultdict(lambda: defaultdict(defaultdict))
-        for sel, props in re.findall(r"([^{}\s;]+)\s*({.*?})", content, re.S):
-            tp = None
-            if sel.startswith("."):
-                tp = "class"
-                sel = sel[1:]
-            elif re.match("[a-zA-Z]", sel[0]):
-                tp = "element"
-            else:
-                continue
-            # print(sel)
-            for p, v in self.get_properties(props):
-                # print("\t", p, v)
-                res[tp][sel][p] = v
+        for sels, props in re.findall(r"([^{}\s;]+)\s*({.*?})", content, re.S):
+            for sel in sels.split(","):
+                tp = None
+                if sel.startswith("."):
+                    tp = "class"
+                    sel = sel[1:]
+                elif re.match("[a-zA-Z]", sel[0]):
+                    tp = "element"
+                else:
+                    continue
+
+                for p, v in self.get_properties(props):
+                    res[tp][sel][p] = v
         return res
 
     def iter_element(self, el):

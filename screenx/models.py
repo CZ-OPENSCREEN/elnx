@@ -890,6 +890,7 @@ class Project(Timestamps, ModelTracker):
             ("view_all_projects", "Can view all projects"),
         ]
 
+    objects_all = models.Manager()
     objects = ProjectManager()
 
     editable_fields = Timestamps.editable_fields + [

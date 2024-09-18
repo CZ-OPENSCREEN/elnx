@@ -59,6 +59,10 @@ export function stDev(values){
 
 }
 
+export function sum(values){
+    return values.reduce((a, b) => a + b, 0);
+}
+
 export function roundNumber(num, dec) { // round number to specified number of decimal places
     return Math.round(num * 10**dec) / 10**dec;
 }
@@ -476,8 +480,8 @@ export class BigRequest{
             return null;
         }
         for(const resp of resps){
-            const key = resp.config.params.key;
-            const value = resp.data.data;
+            const key = resp.value.config.params.key;
+            const value = resp.value.data.data;
             const amatch = key.match(array_re);
             if(amatch){
                 const [, idx, name] = amatch;

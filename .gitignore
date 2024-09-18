@@ -15,6 +15,7 @@ __pycache__
 */management/commands/local_*.py
 
 /static/*
+/static_external/*
 
 /ontologies
 /proxidrugs
@@ -25,3 +26,5 @@ __pycache__
 webpack-stats.json
 
 .env
+
+VERSION

@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from sxbooking.models import BookingBase, set_type_choices, BOOKING_TYPES, BookingChoice
-from screenx.models import Project
+from screenx.models import Project, ScreenxModel
 # from sxassay.models import Location
 
 User = get_user_model()
@@ -24,7 +24,7 @@ class PeopleBookingChoices(PeopleBookingChoice, models.Choices):
     B = "booking", BOOKING_TYPES["booking"], "Booking"
 
 
-class Subject(models.Model):
+class Subject(ScreenxModel):
 
     label = models.CharField(max_length=64)
 

@@ -583,6 +583,32 @@
 },
 {
     "model": "screenx.externaldb",
+    "pk": 46,
+    "fields": {
+        "name": "UniProt",
+        "label": "uniprot",
+        "full_name": "UniProt",
+        "unichem_id": null,
+        "ligand_url": "",
+        "target_url": "https://www.uniprot.org/uniprot/{}",
+        "pathway_url": "",
+        "description": "The mission of UniProt is to provide the scientific community with a comprehensive, high-quality and freely accessible resource of protein sequence and functional information."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 47,
+    "fields": {
+        "name": "Probes & Drugs",
+        "label": "p&d",
+        "full_name": "Probes & Drugs",
+        "unichem_id": 49,
+        "ligand_url": "https://www.probes-drugs.org/compound/{}",
+        "description": "The Probes & Drugs portal (P&D) is a hub for the integration of high-quality bioactive compound sets enabling their analysis and comparison. Its main focus is on chemical probes and drugs but it also includes additional relevant sets from specialist databases/scientific publications, and vendor sets."
+    }
+},
+{
+    "model": "screenx.externaldb",
     "pk": 42,
     "fields": {
         "name": "DailyMed",
@@ -625,32 +651,6 @@
 },
 {
     "model": "screenx.externaldb",
-    "pk": 46,
-    "fields": {
-        "name": "UniProt",
-        "label": "uniprot",
-        "full_name": "UniProt",
-        "unichem_id": null,
-        "ligand_url": "",
-        "target_url": "https://www.uniprot.org/uniprot/{}",
-        "pathway_url": "",
-        "description": "The mission of UniProt is to provide the scientific community with a comprehensive, high-quality and freely accessible resource of protein sequence and functional information."
-    }
-},
-{
-    "model": "screenx.externaldb",
-    "pk": 47,
-    "fields": {
-        "name": "Probes & Drugs",
-        "label": "p&d",
-        "full_name": "Probes & Drugs",
-        "unichem_id": 49,
-        "ligand_url": "https://www.probes-drugs.org/compound/{}",
-        "description": "The Probes & Drugs portal (P&D) is a hub for the integration of high-quality bioactive compound sets enabling their analysis and comparison. Its main focus is on chemical probes and drugs but it also includes additional relevant sets from specialist databases/scientific publications, and vendor sets."
-    }
-},
-{
-    "model": "screenx.externaldb",
     "pk": 48,
     "fields": {
         "name": "MedChemExpress",
@@ -675,6 +675,20 @@
         "target_url": "",
         "pathway_url": "",
         "description": "A database of marketed drugs in the USA, containing label and package insert information."
+    }
+},
+{
+    "model": "screenx.externaldb",
+    "pk": 50,
+    "fields": {
+        "name": "CCDC",
+        "label": "ccdc",
+        "full_name": "Cambridge Crystallographic Datacentre",
+        "unichem_id": 50,
+        "ligand_url": "https://www.ccdc.cam.ac.uk/structures/Search?Ccdcid={}",
+        "target_url": "",
+        "pathway_url": "",
+        "description": "CSD structures from the Cambridge Crystallographic Datacentre."
     }
 }
 ]

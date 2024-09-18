@@ -16,25 +16,26 @@
         </q-tabs>
 
         <q-tab-panels v-model="tab" keep-alive>
-            <q-tab-panel class="q-px-none q-py-sm" :name="i.name" :key="i.name" v-for="i in imports">
+            <q-tab-panel class="q-px-none q-py-sm" :name="name" :key="name" v-for="{name, label, ...rest} in imports">
                 <div class="">
                     <component
                         :is="importComponent"
-                        :uploader-cfg="getUploaderCfg(i.name)"
-                        :submit="submit(i.name)"
-                        @set-files="setFiles(i.name, $event)"
+                        :uploader-cfg="getUploaderCfg(name)"
+                        :submit="submit(name)"
+                        @set-files="setFiles(name, $event)"
+                        v-bind="rest"
                     >
                         <template #results>
                             
                             <div class="q-mt-md">
-                                <template v-if="results[i.name]">
-                                    <template v-if="results[i.name].errors && results[i.name].errors.length">
+                                <template v-if="results[name]">
+                                    <template v-if="results[name].errors && results[name].errors.length">
                                         <q-toolbar class="bg-negative text-white shadow-2">
                                             <q-toolbar-title>Errors</q-toolbar-title>
                                         </q-toolbar>
 
                                         <q-list dense>
-                                            <q-item :key="midx" v-for="(m, midx) in results[i.name].errors">
+                                            <q-item :key="midx" v-for="(m, midx) in results[name].errors">
                                                 <q-item-section>
                                                     {{m}}
                                                 </q-item-section>
@@ -42,13 +43,13 @@
                                         </q-list>
                                     </template>
                                     
-                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[i.name].messages && results[i.name].messages.length">
+                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[name].messages && results[name].messages.length">
                                         <q-toolbar class="bg-positive text-white shadow-2">
                                             <q-toolbar-title>Messages</q-toolbar-title>
                                         </q-toolbar>
 
                                         <q-list class="q-pa-sm" bordered separator>
-                                            <q-item :key="midx" v-for="(m, midx) in results[i.name].messages">
+                                            <q-item :key="midx" v-for="(m, midx) in results[name].messages">
                                                 <q-item-section>
                                                     {{m}}
                                                 </q-item-section>
@@ -56,8 +57,8 @@
                                         </q-list>
                                     </q-card>
 
-                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[i.name].files">
-                                        <div :key="idx" v-for="(f, idx) in results[i.name].files">
+                                    <q-card style="border: solid 2px var(--q-primary);" v-if="results[name].files">
+                                        <div :key="idx" v-for="(f, idx) in results[name].files">
                                             <q-toolbar class="bg-primary text-white">
                                                 <q-toolbar-title>Report: {{f.filename}}</q-toolbar-title>
                                             </q-toolbar>
@@ -111,7 +112,7 @@
     import {ref, toRefs, computed, defineAsyncComponent, reactive} from "vue";
     import {hasKey} from "@screenx/core/utils";
 
-    import {urls, getSettings} from "@screenx/core/utils";
+    import {urls/*, getSettings*/} from "@screenx/core/utils";
 
     export default {
         props: ["uploadFiles", "imports"],
@@ -129,7 +130,7 @@
 
             const importComponents = {};
 
-            const settings = getSettings();
+            // const settings = getSettings();
             // const icfg = new settings.imports();
             // const importComponents = {};
             // const importComponents = [];

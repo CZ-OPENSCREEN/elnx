@@ -56,6 +56,8 @@ class PeopleBookingActions(BookingActionsBase):
         "subject_id", "subject__label"
     ]
 
+    export_form_extra_exclude = ["note"]
+
     @staticmethod
     def booking_extra(booking, values):
         note, pname, psname, pid, sbj_id, sbj_lbl = values

@@ -1,11 +1,9 @@
 upstream django {
-    server unix:/opt/run/screenx.sock;
+    server web:${UWSGI_PORT};
 }
 
 server {
     listen 80 default_server;
-
-    error_log /opt/log/screenx-error.log;
     client_max_body_size 200M;
     uwsgi_read_timeout 1000s;
     uwsgi_send_timeout 1000s;
@@ -14,12 +12,12 @@ server {
     gzip_static on;
 
     location /static/ {
-        alias /opt/screenx/static/;
+        alias /mnt/static/;
         expires 30d;
     }
 
     location /media/structures/ {
-        alias /opt/media/structures/;
+        alias /mnt/media/structures/;
         expires 30d;
     }
 

@@ -1,6 +1,6 @@
 import os
 
-from .settings import *
+from .settings import *  # noqa
 
 DATABASES = {
     'default': {
@@ -8,29 +8,22 @@ DATABASES = {
         'NAME': os.environ.get('DATABASE_NAME'),
         'USER': os.environ.get('DATABASE_USER'),
         'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
-        'HOST': os.environ.get('DATABASE_HOST'), # For local development, use 'localhost' or '127.0.0.1'
+        'HOST': os.environ.get('DATABASE_HOST'),
         'PORT': os.environ.get('DATABASE_PORT'),
         'ATOMIC_REQUESTS': True,
     },
 }
 MEDIA_ROOT = "/opt/media"
 
+DEBUG = bool(int(os.environ.get("DJANGO_DEBUG") or "0"))
 
-# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-# # ROOT_URLCONF = "screenx.urls_local"
-# X_FRAME_OPTIONS = 'SAMEORIGIN'
+ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', "").split(" ") if h]
 
-# DATA_UPLOAD_MAX_MEMORY_SIZE = 100 * 1024**2
+if bool(int(os.environ.get("DJANGO_BEHIND_PROXY") or "0")):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# SESSION_COOKIE_SECURE = False
-# CSRF_COOKIE_SECURE = False
-# SESSION_COOKIE_AGE = 24 * 60 * 60
-# INSTANCE_LABEL = "LOC"
-# TWOFA_DISABLED = True
+SECRET_KEY = os.environ.get('SECRET_KEY')
 
-
-# ABSENCE_SLACK_TOKEN = "***REMOVED***"
-# ABSENCE_SLACK_CHANNEL = "bot_test"
-# LOGIN_EMAIL = True
-
-# ABSENCE_FILTER_USERGROUP = True
+CELERY_BROKER_URL = os.environ.get('BROKER_URL')
+CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND')
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True

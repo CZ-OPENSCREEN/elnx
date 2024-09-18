@@ -52,4 +52,8 @@
     .sx-list i{
         font-size: 0.5rem;
     }
+
+    .sx-list{
+        text-align: left;
+    }
 </style>
