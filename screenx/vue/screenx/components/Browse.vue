@@ -92,16 +92,16 @@
                     :ids="ids"
                 />
             </q-card> -->
-            
             <q-card class="q-ma-md" v-if="statsOn">
-                <statistic-component
-                    v-if="statsOn && filterList.length > 0"
-                    :activeIds="queryIds"
-                    :statFields="statsFields"
-                    :cfg="cfg"
-                    :ids="ids"
-                    :filters="filterList"
-                />
+                <slot>
+                    <component :is="StatisticComponent" v-if="StatisticComponent && filterList.length > 0"
+                        :activeIds="queryIds"
+                        :statFields="statsFields"
+                        :cfg="cfg"
+                        :ids="ids"
+                        :filters="filterList"
+                    />
+                </slot>
             </q-card>
             <template v-if="objectsPage.length">
                 <q-table
@@ -395,7 +395,6 @@
             DialogHeader,
             HoverDropdown,
             TagEditDialog,
-            StatisticComponent,
             CustomFilters
         },
         props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
@@ -460,6 +459,7 @@
             const TopLeftComponent = bcfg.getComponent('topLeft');
             const TopRightComponent = bcfg.getComponent('topRight');
             const AfterFiltersComponent = bcfg.getComponent('afterFilters');
+            const StatisticComponent =  bcfg.getComponent('statistics');
 
             const tableCells = {};
             for(const f of cfg.value.table.fields){
@@ -468,7 +468,7 @@
                 }
             }
 
-            const statsEnabled = ref(cfg.value.statFields.length>0);
+            const statsEnabled = ref(cfg.value.statEnabled || cfg.value.statFields.length>0);
             const statsOn = ref(false);
 
             const statsFields = ref(cfg.value.statFields);
@@ -538,7 +538,7 @@
                 queryIds, sortMap, sortOrder, filters, records,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
-                TopLeftComponent, TopRightComponent, AfterFiltersComponent,
+                TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, statsFields,
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,

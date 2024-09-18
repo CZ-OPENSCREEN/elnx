@@ -32,6 +32,7 @@ export default class BrowseBase{
     topRightDefault = null;
     afterFiltersDefault = null;
     objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
+    statisticsDefault = import("@screenx/core/components/browse/StatisticComponent")
 
     components = {}
     tableFields = {}
