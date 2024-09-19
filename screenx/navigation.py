@@ -210,9 +210,20 @@ class Notebook(NavItem):
     icon = "fad fa-book"
     omit = True
 
+class CellarioRuns(NavItem):
+    label = "Cellario runs"
+    name = "cellario:browse"
+    icon = "fad fa-user-robot"
+    omit = True
+
+class Consumption(NavItem):
+    label = "Consumption"
+    name = "consumption:browse"
+    icon = "fad fa-sack-dollar"
+    omit = True
 
 NAVIGATION_DEFAULT = [
-    Projects, Experiments, Plates, Samples, Structures, Booking, Notebook, Import, Admin
+    Projects, Experiments, Plates, Samples, Structures, Booking, Notebook, Import, Admin, CellarioRuns, Consumption
 ]
 
 
