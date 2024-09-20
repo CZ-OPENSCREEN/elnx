@@ -12,7 +12,7 @@
                         <div>
                             <div class="fs-07" v-if="node.name">
                                 <span class="fw-600 q-mr-sm">{{node.pk}}</span>
-                                {{node.name}} <q-badge>{{ node.status._label }}</q-badge>
+                                {{node.name}} <q-badge v-if="node.status">{{ node.status._label }}</q-badge>
                             </div>
                             <div class="text-uppercase fw-600" v-else>
                                 {{node.label}}
