@@ -38,11 +38,29 @@
                                 {{ object.access }}
                             </div>
                         </div>
+
+                         <div class="sx-row" v-if="object.project_parent">
+                            <div class="sx-label">Parent project</div>
+                            <div class="sx-value">
+                                <a :href="projectHref(object.project_parent.id)">{{object.project_parent.id}}: {{object.project_parent.name}}</a>
+                            </div>
+                        </div>
+
+                        <div class="sx-row" v-if="object.children">
+                            <div class="sx-label">Sub-projects</div>
+                            <div class="sx-value">
+                                <div>
+                                    <div v-for="ch in object.children">
+                                        <a :href="projectHref(ch.pk)">{{ch.pk}}: {{ch.name}}</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         
                         <template v-for="f in projectFields">
-                            <div class="sx-row" v-if="object[f[1]]">
-                                <div class="sx-label">{{ f[0] }}</div>
-                                <div class="sx-value">{{object[f[1]]?.name || object[f[1]]?._label}}</div>
+                            <div class="sx-row" v-if="object[f]">
+                                <div class="sx-label">{{ labels[f] }}</div>
+                                <div class="sx-value">{{object[f]?.name || object[f]?._label}}</div>
                             </div>
                         </template>
                 
@@ -337,15 +355,13 @@ export default {
     // components: {AddAttachment, ProjectTree},
     components: {AttachmentList, ProjectTree},
 
-    props: ["cfg", "object", "editUrl"],
+    props: ["cfg", "object", "editUrl", "labels"],
 
     setup(props){
         const {object, cfg} = toRefs(props);
         const experiments = ref(null);
         const stages = ["assay development", "primary assay", "secondary assay", "confirmatory assay", "counter screening assay", "other"];
-        const projectFields = [
-            ['Type', 'type'], ['Status', 'status'], ['Financing model', 'financing_model'], ["Created by", "created_by"],
-        ];
+        const projectFields = ['type', 'status', 'financing_model', 'created_by'];
 
         axios.get(cfg.value.urls.getObjects, {
             params: {
@@ -448,6 +464,10 @@ export default {
             return "";
         }
 
+        function projectHref(id){
+            return cfg.value.urls.detail.replace("0000", id);
+        }
+
         return {
             stages,
             summary,
@@ -455,7 +475,7 @@ export default {
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
-            projectFields, parameters, serviceHref
+            projectFields, parameters, serviceHref, projectHref
         }
     },
 
