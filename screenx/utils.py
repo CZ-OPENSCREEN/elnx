@@ -576,9 +576,11 @@ def iter_queryset(qs, batch_size=1000):
 def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True):
     if type == "text/csv":
         try:
-            res = from_bytes(of.read()).best()
-            # print(res)
-            sio = io.StringIO(str(res))
+            if isinstance(of, io.StringIO):
+                sio = of
+            else:
+                res = from_bytes(of.read()).best()
+                sio = io.StringIO(str(res))
             params = {}
             if csv_detect_dialect:
                 try:

@@ -132,7 +132,7 @@ class ImportBase(abc.ABC):
         @directory::str - work directory
 
         return itertor: (
-            opened_file or direcftory (extracted archive),
+            opened_file or directory (extracted archive),
             file or dir name,
             is_directory flag
         )

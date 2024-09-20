@@ -1,6 +1,7 @@
 from django.apps import apps
 
 from rest_framework import mixins
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.viewsets import ViewSet, GenericViewSet
 from rest_framework.response import Response
 from rest_framework import status
@@ -49,6 +50,7 @@ class AttachmentViewSet(
 
 class OntologiesViewSet(ViewSet):
 
+    permission_classes = (IsAuthenticated,)
     def list(self, request):
         res = []
         if ontology_utils:
