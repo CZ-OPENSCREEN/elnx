@@ -54,7 +54,7 @@ INSTALLED_APPS = [
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
-    'sxcellario',
+    # 'sxcellario',
     'screenx.absence',
     'sxassay.device_booking',
     'screenx.room_booking',
@@ -67,8 +67,8 @@ INSTALLED_APPS = [
     # 'ontodemo',
     # 'screenx_migrate',
     'ModelTracker',
-    'sxczos',
-    'sxinventory'
+    # 'sxczos',
+    # 'sxinventory'
 ]
 
 MIDDLEWARE = [
@@ -97,7 +97,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'screenx.context_processors.navigation',
+                # 'screenx.context_processors.navigation',
                 'screenx.context_processors.common',
             ],
         },
@@ -286,6 +286,8 @@ STATIC_ROOT = os.path.join(BASE_DIR, "static")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True
+
+NAVIGATION = "screenx.navigation.NAVIGATION_DEFAULT"
 
 if os.path.exists("VERSION"):
     with open("VERSION") as o:

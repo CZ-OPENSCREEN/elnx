@@ -3,6 +3,8 @@ import abc
 from django.urls import reverse
 from django_utils.urls import user_view_permission
 from django.conf import settings
+from django.utils.module_loading import import_string
+
 from screenx.imports import get_imports
 
 
@@ -210,26 +212,27 @@ class Notebook(NavItem):
     icon = "fad fa-book"
     omit = True
 
-class CellarioRuns(NavItem):
-    label = "Cellario runs"
-    name = "cellario:browse"
-    icon = "fad fa-user-robot"
-    omit = True
-
-class Consumption(NavItem):
-    label = "Consumption"
-    name = "consumption:browse"
-    icon = "fad fa-sack-dollar"
-    omit = True
 
 NAVIGATION_DEFAULT = [
-    Projects, Experiments, Plates, Samples, Structures, Booking, Notebook, Import, Admin, CellarioRuns, Consumption
+    Projects, Experiments, Plates, Samples, Structures, Booking,
+    Notebook, Import, Admin
 ]
+
+
+def register_navigation(cls):
+    nav = import_string(settings.NAVIGATION)
+    nav.append(cls)
 
 
 def get_navigation(req, navigation=None):
     res = []
-    for Nav in NAVIGATION_DEFAULT if navigation is None else navigation:
+    try:
+        nav = import_string(settings.NAVIGATION)
+    except ImportError:
+        print("Navigation import error")
+        nav = []
+    # for Nav in NAVIGATION_DEFAULT if navigation is None else navigation:
+    for Nav in navigation or nav:
         nav = Nav(req)
         if nav.perm:
             res.append(nav.get_json())
