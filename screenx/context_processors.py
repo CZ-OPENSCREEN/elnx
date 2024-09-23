@@ -249,7 +249,7 @@ def active_nav_from_url(req):
 
 
 def common(req):
-    user = req.user
+    # user = req.user
     messages = defaultdict(list)
     levels = set(['success', 'warning', 'error', 'info'])
 
