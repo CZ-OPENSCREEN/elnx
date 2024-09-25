@@ -67,6 +67,9 @@ ONTOLOGIES = {
     "openscreen": {
         "label": "Openscreen",
         "file": "openscreen.owl",
+        "subsets": {
+            "assays": "http://webprotege.stanford.edu/R92SH250LPxspuVZouRGteO",
+            "methods": "http://webprotege.stanford.edu/R7LWJ8rd88dZBYwAKCBEjhw",
+        }
     },
-
 }
