@@ -574,6 +574,9 @@ def iter_queryset(qs, batch_size=1000):
 
 
 def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True):
+    excel_ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    if type == "excel":
+        type = excel_ct
     if type == "text/csv":
         try:
             if isinstance(of, io.StringIO):
@@ -603,7 +606,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 yield row
         except UnicodeDecodeError:
             raise Exception("Error reading CSV file")
-    elif type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+    elif type == excel_ct:
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
