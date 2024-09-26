@@ -18,6 +18,7 @@ from django.core.files import uploadedfile
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
+from . import tasks
 
 
 def walk_dir(d):
@@ -37,6 +38,15 @@ IMPORTS = []
 def register_import(i):
     IMPORTS.append(i)
     return i
+
+
+def get_import_cls(type):
+    res = None
+    for si in IMPORTS:
+        if si.name == type:
+            res = si
+            break
+    return res
 
 
 class ImportBase(abc.ABC):
@@ -282,6 +292,14 @@ class Import(ScreenxView):
             if of.content_type == "application/vnd.ms-excel" and ext.lower() == ".csv":
                 # Windows sometimes like to hijack CSV files as Excel
                 of.content_type = "text/csv"
+            if self.run_async:
+
+                with tempfile.NamedTemporaryFile(delete_on_close=False, delete=False) as of:
+                    of.write(of.read())
+                    pth = of.name
+                ar = tasks.upload_file.delay(
+                    user.pk, obj.name, pth, of.name, of.content_type, params
+                )
             status, msg = obj.file_check(of, params)
         except Exception as e:
             # raise
@@ -307,16 +325,17 @@ class Import(ScreenxView):
 
     def post(self, req):
         itype = req.POST.get("importType")
+        self.run_async = bool(int(req.POST.get("async", "0")))
         i = ImportFiles(req.user)
         if i.get_meta(itype).get("importing", False):
             JsonResponse({
                 "errors": ["Import is in progress"],
             })
-        importCls = None
-        for si in IMPORTS:
-            if si.name == itype:
-                importCls = si
-                break
+        importCls = get_import_cls(itype)
+        # for si in IMPORTS:
+        #     if si.name == itype:
+        #         importCls = si
+        #         break
         if not importCls:
             return HttpResponseBadRequest(f"Invalid import type '{itype}'")
         import_obj = importCls()
