@@ -1,7 +1,6 @@
-from django.contrib.auth.models import get_user_model
+from django.contrib.auth import get_user_model
 
 from .celery import app
-from .imports import get_import_cls
 
 
 User = get_user_model()
@@ -9,6 +8,7 @@ User = get_user_model()
 
 @app.task()
 def upload_file(user_id, type, path, name, content_type, params):
+	from .imports import get_import_cls
 	user = User.objects.get(pk=user_id)
 	import_obj = get_import_cls(type)()
 	with open(path, "rb") as of:
