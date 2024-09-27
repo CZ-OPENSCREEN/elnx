@@ -15,6 +15,7 @@ from django.http import HttpResponseBadRequest, JsonResponse
 # from django.conf import settings
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
+from celery.result import AsyncResult
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
@@ -185,25 +186,26 @@ class Import(ScreenxView):
 
     def init_data(self):
         user = self.request.user
-        i = ImportFiles(user)
+        # i = ImportFiles(user)
         return {
             **super().init_data(),
-            "uploadFiles": i.get_all() or {},
+            # "uploadFiles": i.get_all(meta_only=True) or {},
             "imports": [
                 si.config() for si in get_imports()
                 if not si.permissions or user.has_perms(si.permissions)
             ]
         }
 
-    # def get_context_data(self, **kwargs):
-    #     res = super().get_context_data(**kwargs)
-    #     res["bundle"] = "import"
-    #     i = ImportFiles(self.request.user)
-    #     res["js_data"] = {
-    #         "upload_files": json.dumps(i.get_all() or {}),
-    #         "imports": [si.config() for si in settings.SCREENX_IMPORT]
-    #     }
-    #     return res
+    def get(self, req):
+        if "type" in req.GET:
+            itype = req.GET["type"]
+            i = ImportFiles(req.user)
+            dm = i.get_meta(itype)
+            return JsonResponse({
+                "files": i.get_all(itype, meta_only=True).get(itype) or [],
+                "meta": dm,
+            })
+        return super().get(req)
 
     def import_files(self, user, obj, params):
         i = ImportFiles(user)
@@ -268,6 +270,13 @@ class Import(ScreenxView):
                         of, filename=of.name,
                         ignore_subfolders=getattr(obj, "ignore_subfolders", False)
                     )
+                    if self.run_async:
+                        ar = tasks.upload_file.delay(
+                            user.pk, obj.name, directory, of.content_type, params, of.name
+                        )
+                        return JsonResponse({
+                            "async": ar.id,
+                        })
 
                     i = ImportFiles(user)
                     status, f_msg = obj.file_check(directory, params)
@@ -286,20 +295,27 @@ class Import(ScreenxView):
                         resp.reason_phrase = "File parsing failed"
                     return resp
                 finally:
-                    if os.path.exists(directory):
+                    if os.path.exists(directory) and not self.run_async:
                         shutil.rmtree(directory)
             _, ext = os.path.splitext(of.name)
             if of.content_type == "application/vnd.ms-excel" and ext.lower() == ".csv":
                 # Windows sometimes like to hijack CSV files as Excel
                 of.content_type = "text/csv"
             if self.run_async:
-
-                with tempfile.NamedTemporaryFile(delete_on_close=False, delete=False) as of:
-                    of.write(of.read())
-                    pth = of.name
+                tmpd = tempfile.mkdtemp()
+                _, fn = os.path.split(of.name)
+                fp = os.path.join(tmpd, fn)
+                with open(fp, "wb") as w:
+                    w.write(of.read())
+                # with tempfile.NamedTemporaryFile(delete_on_close=False, delete=False) as of:
+                #     of.write(of.read())
+                #     pth = of.name
                 ar = tasks.upload_file.delay(
-                    user.pk, obj.name, pth, of.name, of.content_type, params
+                    user.pk, obj.name, fp, of.content_type, params
                 )
+                return JsonResponse({
+                    "async": ar.id,
+                })
             status, msg = obj.file_check(of, params)
         except Exception as e:
             # raise
@@ -342,22 +358,44 @@ class Import(ScreenxView):
 
         params = json.loads(req.POST.get("params", "{}"))
         if req.POST.get("import"):
-            return self.import_files(req.user, import_obj, params)
+            if self.run_async:
+                ar = tasks.import_files.delay(req.user.pk, itype, params)
+                return JsonResponse({
+                    "async": ar.id
+                })
+            else:
+                return self.import_files(req.user, import_obj, params)
         else:
             return self.upload_file(req.user, import_obj, req.FILES["file"], params)
 
     def delete(self, req):
         data = json.loads(req.body)
+        ar = data.get("asyncResult")
+        if ar:
+            ar_obj = AsyncResult(ar)
+            if ar_obj.ready():
+                ar_obj.forget()
+            return JsonResponse({"status": True})
         i = ImportFiles(req.user)
         itype = data["importType"]
         if not i.get_meta(itype).get("importing", False):
-            i.delete(data["fileName"], itype)
-            return JsonResponse({})
+            fn = data["fileName"]
+            fm = i.get_meta(itype, fn)
+            if "async" in fm:
+                ar = AsyncResult(fm["async"])
+                if ar.status != 'PENDING' and ar.ready():
+                    ar.forget()
+                else:
+                    return JsonResponse({"status": False, "errors": ["Task is running"]})
+            i.delete(fn, itype)
+
+            return JsonResponse({"status": True})
 
         else:
             return JsonResponse({
                 "errors": ["Import is in progress"],
-                "files": i.get_all()
+                "files": i.get_all(),
+                "status": False,
             })
 
     @staticmethod

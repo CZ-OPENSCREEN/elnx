@@ -292,3 +292,8 @@ NAVIGATION = "screenx.navigation.NAVIGATION_DEFAULT"
 if os.path.exists("VERSION"):
     with open("VERSION") as o:
         SCREENX_VERSION = o.read().strip()
+
+CELERY_TASK_TRACK_STARTED = True
+CELERY_BROKER_URL = "redis://localhost:6379/0"
+CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True

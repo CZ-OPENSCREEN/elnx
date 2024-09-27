@@ -5,7 +5,9 @@
             Data import
         </div>
 
-        <q-tabs v-model="tab" 
+        <q-tabs
+            :model-value="tab"
+            @update:model-value="updateTab"
             align="justify"
             class="sx-tabs" 
             active-bg-color='primary' 
@@ -14,21 +16,24 @@
             >
             <q-tab :key="i.name" v-for="i in imports" :label="i.label" :name="i.name"></q-tab>
         </q-tabs>
-
         <q-tab-panels v-model="tab" keep-alive>
             <q-tab-panel class="q-px-none q-py-sm" :name="name" :key="name" v-for="{name, label, ...rest} in imports">
-                <div class="">
+                <div>
+                    <q-toggle v-model="runAsync" label="Async"></q-toggle>
                     <component
                         :is="importComponent"
                         :uploader-cfg="getUploaderCfg(name)"
                         :submit="submit(name)"
                         @set-files="setFiles(name, $event)"
                         v-bind="rest"
+                        :submitting="submitting"
                     >
                         <template #results>
-                            
                             <div class="q-mt-md">
                                 <template v-if="results[name]">
+                                    <div class="flex justify-end q-mb-md" v-if="asyncRes">
+                                        <q-btn label="Clean results" icon="fa fa-trash" color="primary" @click="cleanAsyncRes"></q-btn>
+                                    </div>
                                     <template v-if="results[name].errors && results[name].errors.length">
                                         <q-toolbar class="bg-negative text-white shadow-2">
                                             <q-toolbar-title>Errors</q-toolbar-title>
@@ -109,10 +114,11 @@
 <script>
     import qs from "qs";
     import axios from "axios";
-    import {ref, toRefs, computed, defineAsyncComponent, reactive} from "vue";
+    import {ref, toRefs, computed, defineAsyncComponent, reactive, watch} from "vue";
+    import {Cookies, Notify} from "quasar";
     import {hasKey} from "@screenx/core/utils";
 
-    import {urls/*, getSettings*/} from "@screenx/core/utils";
+    import {urls, watchTask/*, getSettings*/} from "@screenx/core/utils";
 
     export default {
         props: ["uploadFiles", "imports"],
@@ -122,6 +128,7 @@
             urls("import").then(u=>{
                 url.value = u;
             });
+            const runAsync = ref(true);
 
             const importMap = new Map();
             for(const i of imports.value){
@@ -130,20 +137,8 @@
 
             const importComponents = {};
 
-            // const settings = getSettings();
-            // const icfg = new settings.imports();
-            // const importComponents = {};
-            // const importComponents = [];
-            // for(const i of imports.value){
-            //     // const component = icfg.getImport(i.component);
-            //     if(component){
-            //         importComponents.push({
-            //             ...i, component
-            //         });
-            //     }
-            // }
-
-            const tab = ref(imports.value[0].name);
+            const tab = ref(null);
+            const files = ref([]);
             const importComponent = computed(function(){
                 const tval = tab.value;
                 if(!hasKey(importComponents, tval)){
@@ -155,85 +150,245 @@
                 return importComponents[tval];
             });
 
+            const aborters = new Set();
 
-            return {
-                url, importComponent, tab,
-                files: ref(uploadFiles.value), results: ref({}), details: ref(null),
-            }
-        },
-        methods: {
-            getUploaderCfg(type){
-                return {
-                    multiple: true,
-                    url: this.url,
-                    formFields: [
-                        {
-                            name: "csrfmiddlewaretoken",
-                            value: this.$q.cookies.get("csrftoken"),
-                        },
-                        {
-                            name: "importType",
-                            value: type,
+            async function watchAsync(fobj, type){
+                try{
+                    const ac = new AbortController();
+                    aborters.add(ac);
+                    const res = await watchTask(fobj.__meta.async, null, ac.signal);
+                    aborters.delete(ac);
+
+                    if(res.status){
+                        fobj.__status = "uploaded";
+                        fobj.__progressLabel = "100.00%";
+                        fobj.__meta.check = res["result"];
+                    }
+                    else{
+                        fobj.__status = "failed";
+                        if(res.errors){
+                            fobj.__errors = res.errors;
                         }
-                    ],
-                    fieldName: "file",
-                    onRemoved: this.filesRemoved,
-                    onFailed: ({files, xhr})=>{
-                        this.filesFailed(files, xhr, type);
-                    },
-                    onUploaded: ({files, xhr})=>{
-                        this.filesUploaded(files, xhr, type);
-                    },
-                    "onUpdate:modelValue": (val)=>{
-                        this.files[type] = val;
-                    },
-                    modelValue: this.files[type] || [],
-                    onShowDetails: (details)=>{
-                        this.details = details;
                     }
                 }
-            },
-            setFiles(name, files){
-                this.files[name] = files;
-            },
-            filesFailed(files, xhr){
+                catch(e){
+                    if(e.aborted){
+                        return;
+                    }
+                    fobj.__status = "failed";
+                }
+                fobj.__progress = 1;
+                if(files.value){
+                    files.value = [...files.value];
+                }
+            }
+
+            let fileCounter = 0;
+
+            function file2object(f, type){
+                const fobj = new File([""], f.filename, f.props);
+                if(f.meta){
+                    fobj.__meta = f.meta;
+                    fobj.__key = `${fobj.name}-${++fileCounter}`;
+                }
+                if(fobj?.__meta?.async && !fobj?.__meta?.check){
+                    fobj.__progress = 0.99;
+                    fobj.__status = "uploading";
+                    fobj.__uploaded = 1;
+                    watchAsync(fobj, type);
+                }
+                else{
+                    fobj.__progress = 1;
+                    fobj.__status = "uploaded";
+                    fobj.__progressLabel = "100.00%";
+                    fobj.__uploaded = 1;
+                }
+                return fobj;
+            }
+
+            const details = ref(null);
+            const results = ref({});
+
+            function setFiles(name, files){
+                files.value = files;
+            }
+
+            async function filesRemoved(fls, type){
+                const removed = new Set();
+                for(const f of fls){
+                    const resp = await axios.delete(url.value, {
+                        data: JSON.stringify({
+                            fileName: f.name,
+                            importType: tab.value,
+                        }),
+                        headers: {
+                            "X-CSRFToken": Cookies.get("csrftoken"),
+                        }
+
+                    });
+                    if(resp.data.status){
+                        removed.add(f.__key);
+                    }
+                }
+                if(removed.size){
+                    files.value = files.value.filter(x=>!removed.has(x.__key));
+                }
+            }
+
+            function filesFailed(files, xhr){
                 const resp = JSON.parse(xhr.response);
                 if(resp.errors){
                     files[0].__errors = resp.errors;
                 }
-            },
-            filesUploaded(files, xhr){
-                const resp = JSON.parse(xhr.response);
-                files[0].__meta = {check: resp};
-            },
-            filesRemoved(files){
-                for(const f of files){
-                    axios.delete(this.url, {
-                        data: JSON.stringify({
-                            fileName: f.name,
-                            importType: this.tab,
-                        }),
-                        headers: {
-                            "X-CSRFToken": this.$q.cookies.get("csrftoken"),
-                        }
+            }
 
-                    });
+            function filesUploaded(files, xhr, type){
+                const resp = JSON.parse(xhr.response);
+                const f = files[0];
+                if(resp.async){
+                    f.__progress = 0.99;
+                    f.__status = "uploading";
+                    f.__meta = {async: resp.async};
+                    watchAsync(f, type);
                 }
-            },
-            submit(importType){
+                else{
+                    f.__meta = {check: resp};
+                }
+            }
+
+            const submitting = ref(false);
+
+            function _getUploaderCfg(type){
+                return {
+
+                    multiple: true,
+                    autoUpload: true,
+                    url: computed(()=>url.value),
+                    formFields: computed(()=>[
+                        {
+                            name: "csrfmiddlewaretoken",
+                            value: Cookies.get("csrftoken"),
+                        },
+                        {
+                            name: "importType",
+                            value: type,
+                        },
+                        {
+                            name: "async",
+                            value: runAsync.value ? "1" : "0",
+                        }
+                    ]),
+                    readonly: computed(()=>submitting.value),
+                    fieldName: "file",
+                    onAdded(fls){
+                        // if(!hasKey(files.value, type)){
+                        //     files.value[type] = [];
+                        // }
+                        files.value.push(...fls);
+                    },
+                    onRemoved(files){
+                        filesRemoved(files, type);
+                    },
+                    onFailed: ({files, xhr})=>{
+                        filesFailed(files, xhr, type);
+                    },
+                    onUploaded: ({files, xhr})=>{
+                        filesUploaded(files, xhr, type);
+                    },
+                    "onUpdate:modelValue": (val)=>{
+                        files.value = val;
+                    },
+                    modelValue: computed(function(){
+                        return files.value;
+                    }),
+                    onShowDetails: (val)=>{
+                        details.value = val;
+                    }
+                }
+            }
+
+
+            const uploaderCfg = reactive({});
+
+            function getUploaderCfg(name){
+                if(!hasKey(uploaderCfg, name)){
+                    uploaderCfg[name] = _getUploaderCfg(name);
+                }
+                return uploaderCfg[name];
+            }
+
+            async function importData(type){
+                return (await axios(url.value, {
+                    params: {
+                        type,
+                    }
+                })).data;
+            }
+
+            async function updateFiles(type, fls=null){
+                if(fls === null){
+                    fls = (await importData(type)).files;
+                }
+                files.value = fls.map(f=>file2object(f));
+            }
+
+            async function watchResult(taskId, type){
+                const ab = new AbortController();
+                aborters.add(ab);
+                let res
+                try{
+                    res = await watchTask(taskId, null, ab.signal);
+                }
+                catch(e){
+                    res = e;
+                }
+                aborters.delete(ab);
+                if(!res.aborted){
+                    results.value[type] = {
+                        files: res.imported,
+                        messages: res.messages,
+                        errors: res.errors,
+                    };
+                    // files.value = res.files.map(f=>file2object(f));
+                }
+                updateFiles(type);
+                submitting.value = false;
+            }
+
+
+            function submit(importType){
                 return async (params)=>{
+                    const errs = [];
+                    for(const f of files.value){
+                        if(f.__status == "uploading"){
+                            errs.push(`File ${f.name} is still being uploaded`);
+                        }
+                    }
+                    if(errs.length){
+                        Notify.create({
+                            message: errs.join("<br>"),
+                            type: "info",
+                            html: true,
+                        });
+                    }
                     try{
+                        submitting.value = true;
                         const data = (await axios.post(
-                            this.url, 
+                            url.value, 
                             qs.stringify({
-                                csrfmiddlewaretoken: this.$q.cookies.get("csrftoken"),
+                                csrfmiddlewaretoken: Cookies.get("csrftoken"),
                                 params: JSON.stringify(params),
                                 importType,
-                                import: 1,
+                                async: runAsync.value ? "1" : "0",
+                                "import": "1",
                             }),
                         )).data;
-                        if(data.imported){
-                            this.results[importType] = {
+                        if(data.async){
+                            watchResult(data.async, importType);
+                            return
+                        }
+                        else if(data.imported){
+                            results.value[importType] = {
                                 files: data.imported,
                                 messages: data.messages,
                                 errors: data.errors,
@@ -243,13 +398,66 @@
                         return data;
                     }
                     catch(e){
-                        this.$q.notify({
+                        Notify.create({
                             message: "Error",
                             type: "negative",
                         });
                         return {};
                     }
                 }
+            }
+
+            const asyncRes = ref(null);
+
+            async function updateTab(val){
+                // const res = (await axios(url.value, {
+                //     params: {
+                //         type: val
+                //     }
+                // })).data;
+                const res = await importData(val);
+                for(const ab of aborters){
+                    ab.abort();
+                }
+                aborters.clear();
+                files.value = res.files.map(f=>file2object(f));
+                tab.value = val;
+                submitting.value = false;
+                if(res.meta.importing){
+                    submitting.value = true;
+                }
+                if(res.meta.async){
+                    asyncRes.value = res.meta.async;
+                    watchResult(res.meta.async, val);
+                }
+            }
+
+            async function cleanAsyncRes(){
+                await axios.delete(url.value, {
+                    data: JSON.stringify({
+                        asyncResult: asyncRes.value
+                    }),
+                    headers: {
+                        "X-CSRFToken": Cookies.get("csrftoken"),
+                    }
+
+                });
+
+                results.value[tab.value] = null;
+
+
+            }
+
+            updateTab(imports.value[0].name);
+
+            watch(submitting, function(val){
+                console.log(val);
+            })
+
+
+            return {
+                url, importComponent, tab, submit, runAsync, asyncRes, submitting,
+                files, results, details, getUploaderCfg, updateTab, cleanAsyncRes
             }
         },
     }

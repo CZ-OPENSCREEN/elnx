@@ -410,37 +410,52 @@ class ImportFiles(object):
         if os.path.exists(meta):
             os.remove(meta)
 
-    def _get_files(self, itype=None):
+    def _get_files(self, itype=None, meta_only=False):
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
                 type_dir = os.path.join(ud, d)
                 if itype and d != itype:
                     continue
+                files = set()
+                meta = set()
                 for fn in os.listdir(type_dir):
                     fpath = os.path.join(type_dir, fn)
                     # if os.path.isdir(fpath):
                     #     for nfn in os.listdir(fpath):
                     #         yield d, nfn, os.path.join(fpath, nfn)
                     #     continue
-                    if os.path.splitext(fn)[1] == ".json":
+                    fne, ext = os.path.splitext(fn)
+                    if fne == "__meta":
                         continue
+                    if ext == ".json":
+                        meta.add(fne)
+                        continue
+                    files.add(fn)
                     yield d, fn, fpath
+                if meta_only:
+                    for m in meta - files:
+                        yield d, m, None
 
     def get_files(self, itype):
         for t, fn, fp in self._get_files(itype):
             yield fn, fp
 
-    def get_all(self, itype=None, file_only=False):
+    def get_all(self, itype=None, file_only=False, meta_only=False):
         files = defaultdict(list)
-        for t, f, fp in self._get_files():
-            content_type, enc = mimetypes.guess_type(fp)
+        for t, f, fp in self._get_files(itype, meta_only=meta_only):
+            meta = self.get_meta(t, f)
+            content_type = None
+            if "content_type" in meta:
+                content_type = meta["content_type"]
+            elif fp:
+                content_type, enc = mimetypes.guess_type(fp)
             files[t].append({
                 "filename": f,
                 "props": {
                     "type": content_type,
                 },
-                "meta": self.get_meta(t, f),
+                "meta": meta,
             })
         return files
 

@@ -17,6 +17,7 @@ from django.apps import apps
 from django.conf import settings
 from django.db.models import Count
 from taggit import models as tg_models
+from celery.result import AsyncResult
 
 from . import models as screenx_models
 from .base import ScreenxView
@@ -531,6 +532,22 @@ class InviteView(views_users.ScreenxInviteView):
         ret["component"] = "invite"
         ret["label"] = "invite user"
         return ret
+
+
+def get_task_status(req, task_id):
+    ar = AsyncResult(str(task_id))
+
+    res = {
+        "status": ar.status,
+    }
+    if ar.ready():
+        res["result"] = ar.result
+    try:
+        return JsonResponse(res)
+    except Exception:
+        return JsonResponse({
+            "status": False,
+        })
 
 
 class ShreadSheetTest(ScreenxView):
