@@ -11,6 +11,7 @@ export default class Browse extends BrowseBase{
         id: import("@screenx/core/components/browse/filters/FilterId"),
         num: import("@screenx/core/components/browse/filters/FilterNum"),
         select: import("@screenx/core/components/browse/filters/FilterSelect"),
+        ontologyselect: import("@screenx/core/components/browse/filters/FilterOntologySelect"),
         str: import("@screenx/core/components/browse/filters/FilterStr"),
         // structure: import("@screenx/sxcm/browse/filters/FilterStructure"),
         tags: import("@screenx/core/components/browse/filters/FilterTags"),
