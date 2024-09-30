@@ -22,7 +22,7 @@ def upload_file(self, user_id, type, path, content_type, params, filename=None):
     i = ImportFiles(user)
     i.write_meta(type, filename, {"async": self.request.id, "content_type": content_type})
     if os.path.isdir(path):
-        status, msg = import_obj.file_check(path)
+        status, msg = import_obj.file_check(path, params)
         if status:
             i.upload_dir(path, import_obj.name, msg, filename)
         else:
@@ -30,7 +30,7 @@ def upload_file(self, user_id, type, path, content_type, params, filename=None):
     else:
         with open(path, "rb") as of:
             of.content_type = content_type
-            status, msg = import_obj.file_check(of)
+            status, msg = import_obj.file_check(of, params)
             if status:
                 of.seek(0)
                 i.upload(of, import_obj.name, msg)

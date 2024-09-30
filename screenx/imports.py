@@ -371,14 +371,22 @@ class Import(ScreenxView):
     def delete(self, req):
         data = json.loads(req.body)
         ar = data.get("asyncResult")
-        if ar:
-            ar_obj = AsyncResult(ar)
-            if ar_obj.ready():
-                ar_obj.forget()
-            return JsonResponse({"status": True})
         i = ImportFiles(req.user)
         itype = data["importType"]
-        if not i.get_meta(itype).get("importing", False):
+        dm = i.get_meta(itype)
+        if dm.get("importing"):
+            return JsonResponse({"status": False, "errors": ["Task is running"]})
+        if ar:
+            if "async" in dm and dm["async"] == ar:
+                print("nig")
+                ar_obj = AsyncResult(ar)
+                if ar_obj.status == 'PENDING' or ar_obj.ready():
+                    ar_obj.forget()
+                    del dm["async"]
+                    i.write_meta(itype, data=dm)
+
+                return JsonResponse({"status": True})
+        else:
             fn = data["fileName"]
             fm = i.get_meta(itype, fn)
             if "async" in fm:
@@ -391,12 +399,12 @@ class Import(ScreenxView):
 
             return JsonResponse({"status": True})
 
-        else:
-            return JsonResponse({
-                "errors": ["Import is in progress"],
-                "files": i.get_all(),
-                "status": False,
-            })
+        # else:
+        #     return JsonResponse({
+        #         "errors": ["Import is in progress"],
+        #         "files": i.get_all(),
+        #         "status": False,
+        #     })
 
     @staticmethod
     def extract_archive(

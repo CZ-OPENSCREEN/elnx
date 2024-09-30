@@ -359,10 +359,17 @@
             function submit(importType){
                 return async (params)=>{
                     const errs = [];
+                    const ufiles = [];
                     for(const f of files.value){
                         if(f.__status == "uploading"){
                             errs.push(`File ${f.name} is still being uploaded`);
                         }
+                        else if(f.__status == "uploaded"){
+                            ufiles.push(f);
+                        }
+                    }
+                    if(ufiles.length == 0){
+                        errs.push("No files to upload");
                     }
                     if(errs.length){
                         Notify.create({
@@ -370,6 +377,7 @@
                             type: "info",
                             html: true,
                         });
+                        return;
                     }
                     try{
                         submitting.value = true;
@@ -435,7 +443,8 @@
             async function cleanAsyncRes(){
                 await axios.delete(url.value, {
                     data: JSON.stringify({
-                        asyncResult: asyncRes.value
+                        asyncResult: asyncRes.value,
+                        importType: tab.value,
                     }),
                     headers: {
                         "X-CSRFToken": Cookies.get("csrftoken"),
@@ -449,11 +458,6 @@
             }
 
             updateTab(imports.value[0].name);
-
-            watch(submitting, function(val){
-                console.log(val);
-            })
-
 
             return {
                 url, importComponent, tab, submit, runAsync, asyncRes, submitting,

@@ -4,7 +4,7 @@
             <screenx-uploader v-bind="uploaderCfg" class="full-width"></screenx-uploader>
 
             <div class="q-pa-sm bg-sx-light-gray flex justify-between">
-                <q-btn :loading="loading" label="Submit" color="accent" size="md" icon="far fa-check-circle" @click="sbm"></q-btn>
+                <q-btn :loading="submitting" label="Submit" color="accent" size="md" icon="far fa-check-circle" @click="submit()"></q-btn>
             </div>
         </q-card>
 
@@ -20,26 +20,27 @@
 
     export default {
         components: {ScreenxUploader},
-        props: ["uploaderCfg", "submit"],
-        emits: ["setFiles"],
+        props: ["uploaderCfg", "submit", "submitting"],
+        // emits: ["setFiles"],
         setup(props, {emit}){
-            const loading = ref(false);
-            async function sbm(){
-                const {submit} = toRefs(props);
-                loading.value = true;
-                const res = await submit.value();
-                let files = null;
-                if(res.files && res.files.activity){
-                    files = res.files.activity || [];
-                }
-                emit("setFiles", files);
-                loading.value = false;
-            }
+            // const loading = ref(false);
+            // async function sbm(){
+            //     const {submit} = toRefs(props);
+            //     // loading.value = true;
+            //     const res = await submit.value();
+            //     let files = null;
+            //     if(res.files && res.files.activity){
+            //         files = res.files.activity || [];
+            //     }
+            //     emit("setFiles", files);
+            //     // loading.value = false;
+            // }
 
             const templates = ["csv", "xlsx"]
 
             return {
-                loading, sbm, templates
+                // loading, sbm,
+                templates
             }
         }
 
