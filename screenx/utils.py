@@ -327,6 +327,8 @@ class ImportFiles(object):
         )
 
     def type_dir(self, itype):
+        if not os.path.exists(self.user_dir):
+            os.makedirs(self.user_dir)
         return os.path.join(self.user_dir, itype)
 
     def dir_meta(self, itype):
@@ -339,7 +341,10 @@ class ImportFiles(object):
         return f"{filename}.json"
 
     def meta_path(self, itype, filename):
-        return os.path.join(self.type_dir(itype), self.meta_file(filename))
+        itd = self.type_dir(itype)
+        if not os.path.exists(itd):
+            os.makedirs(itd)
+        return os.path.join(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
         ret = {}
