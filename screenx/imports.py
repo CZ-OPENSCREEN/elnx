@@ -16,10 +16,16 @@ from django.http import HttpResponseBadRequest, JsonResponse
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
 from celery.result import AsyncResult
+from django.conf import settings
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
 from . import tasks
+
+
+TMP_DIR = getattr(settings, "CELERY_TMP", None)
+if TMP_DIR:
+    os.makedirs(TMP_DIR, exist_ok=True)
 
 
 def walk_dir(d):
@@ -302,7 +308,7 @@ class Import(ScreenxView):
                 # Windows sometimes like to hijack CSV files as Excel
                 of.content_type = "text/csv"
             if self.run_async:
-                tmpd = tempfile.mkdtemp()
+                tmpd = tempfile.mkdtemp(dir=TMP_DIR)
                 _, fn = os.path.split(of.name)
                 fp = os.path.join(tmpd, fn)
                 with open(fp, "wb") as w:
@@ -427,7 +433,7 @@ class Import(ScreenxView):
             fn, ext = os.path.splitext(filename)
             ext = ext.lower()
 
-        output_dir = output_dir if output_dir else tempfile.mkdtemp()
+        output_dir = output_dir if output_dir else tempfile.mkdtemp(dir=TMP_DIR)
         if ext == ".zip":
             with zipfile.ZipFile(path, 'r') as zip_ref:
                 if ignore_subfolders:
