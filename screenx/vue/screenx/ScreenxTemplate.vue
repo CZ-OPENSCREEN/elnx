@@ -353,7 +353,7 @@ import {QBtn, QBtnDropdown} from "quasar";
 import {hoverDropdown} from "@screenx/core/composables/dropdown";
 import {urls} from "@screenx/core/utils";
 
-import LoginForm from '@screenx/core/components/LoginForm';
+// import LoginForm from '@screenx/core/components/LoginForm';
 import '@screenx/core/assets/css/screenx.css';
 
 import logoutNotify from "@screenx/core/composables/logoutNotify";
@@ -382,9 +382,10 @@ export default {
         // navigation: Array,
         // user: Object,
     },
-    components: {
-        LoginForm, QBtn, QBtnDropdown
-    },
+    // components: {
+    //     LoginForm,
+    //     QBtn, QBtnDropdown
+    // },
     setup(){
         const profileUrl = ref("");
         // const {navigation, user} = toRefs(props);
