@@ -582,17 +582,35 @@ def convert_videos(files):
         ) as tfres:
             tf.write(f.read())
             probe = ffmpeg.probe(tf.name)
+            vs = None
+            pad = False
+            for s in probe["streams"]:
+                if s["codec_type"] == "video":
+                    vs = s
+                    break
+            if vs:
+                # if one dimension if not divisible by 2, scale it a little
+                # otherwise we got an error
+                w, h = vs["width"], vs["height"]
+                if w % 2 != 0 or h % 2 != 0:
+                    pad = True
             duration = float(probe["format"]["duration"])
-            (
-                ffmpeg
-                .input(tf.name)
-                .output(
+            try:
+                ffmp_obj = (
+                    ffmpeg
+                    .input(tf.name)
+                )
+                if pad:
+                    ffmp_obj = ffmp_obj.filter("pad", "ceil(iw/2)*2", "ceil(ih/2)*2")
+                ffmp_obj = ffmp_obj.output(
                     tfres.name,
                     **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
-                )
-                .global_args("-y")
-                .run(quiet=True)
-            )
+                ).global_args("-y")
+                ffmp_obj.run(quiet=True)
+            except Exception:
+                errors.append(f"An error occured during video conversion of file {f.name}")
+                continue
+
             tfres.seek(0)
             res_size = os.path.getsize(tfres.name)
             if res_size > 1024**2 * 25:
