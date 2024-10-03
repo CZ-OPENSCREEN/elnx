@@ -302,7 +302,6 @@ class PlateProductSelect(forms.Widget):
 
 class TagsInput(forms.Widget):
     def __init__(self, *args, **kwargs):
-        print(args, kwargs)
         super().__init__(*args, **kwargs)
 
 
@@ -310,7 +309,6 @@ class TagsField(forms.Field):
     widget = TagsInput
 
     def __init__(self, *args, **kwargs):
-        print(args, kwargs)
         super().__init__(*args, **kwargs)
 
 
