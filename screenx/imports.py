@@ -384,7 +384,6 @@ class Import(ScreenxView):
             return JsonResponse({"status": False, "errors": ["Task is running"]})
         if ar:
             if "async" in dm and dm["async"] == ar:
-                print("nig")
                 ar_obj = AsyncResult(ar)
                 if ar_obj.status == 'PENDING' or ar_obj.ready():
                     ar_obj.forget()
