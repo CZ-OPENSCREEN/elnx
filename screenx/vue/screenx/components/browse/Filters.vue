@@ -64,7 +64,7 @@
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
-    import {hasKey} from "@screenx/core/utils";
+    import {hasKey, keySort} from "@screenx/core/utils";
     import {getClass as getBrowse} from "../../config/browse";
 
     let filterCounter = 0;
@@ -137,18 +137,7 @@
                 }
 
                 res.push(...this.localFilters);
-                res.sort((a, b)=>{
-                    const al = a.label, bl = b.label;
-                    if(al < bl){
-                        return -1;
-                    }
-                    else if(al == bl){
-                        return 0;
-                    }
-                    else{
-                        return 1;
-                    }
-                });
+                res.sort(keySort(f=>f.label));
                 return [res, custom];
             },
 
