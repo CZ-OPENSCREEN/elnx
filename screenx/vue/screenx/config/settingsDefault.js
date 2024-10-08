@@ -1,7 +1,8 @@
 import simpleForms from "./simpleForms";
+import ScreenxTemplate from "../ScreenxTemplate"
 
 export default {
-    template: import("../ScreenxTemplate"),
+    template: ScreenxTemplate,
     colors: {
         primary   : '#444444',
         secondary : '#888888',

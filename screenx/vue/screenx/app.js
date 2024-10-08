@@ -13,10 +13,6 @@ import apps from "@screenx/core/config/apps";
 
 import {hasKey, getSettings} from "@screenx/core/utils";
 
-// import {ObserveVisibility} from 'vue-observe-visibility';
-
-// console.log(process.env);
-
 initData().then(props=>{
     let rootComp;
     if(hasKey(apps, props.app)){
@@ -38,22 +34,13 @@ initData().then(props=>{
     for(const p of Object.keys(provide)){
         app.provide(p, provide[p]);
     }
-    // const settings = require(process.env.VUE_APP_SETTINGS).default;
-    // app.provide('settings', settings.default);
+
     const settings = getSettings();
-    // app.directive('observe-visibility', {
-    //     beforeMount(el, binding, vnode){
-    //         vnode.context = binding.instance;
-    //         ObserveVisibility.bind(el, binding, vnode);
-    //     },
-    //     updated: ObserveVisibility.update,
-    //     unmounted: ObserveVisibility.unbind,
-    // });
     app.use(Quasar, quasarUserOptions);
-    app.component(
-        "ScreenxTemplate",
-        defineAsyncComponent(()=>settings.template),
-    );
+    const template = settings.template.constructor === Promise ? defineAsyncComponent(
+        ()=>settings.template
+    ) : settings.template;
+    app.component("ScreenxTemplate", template);
     app.component("QList", QList);
     app.mount('#app');
 });
