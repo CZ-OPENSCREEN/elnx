@@ -1,3 +1,4 @@
+from django.db.models import Q, CharField, TextField
 from django.urls import reverse_lazy, reverse
 from django.apps import apps
 from django.http import JsonResponse
@@ -55,6 +56,13 @@ class ProjectBrowse(Browse):
     edit_class = ProjectEdit
 
     id_detail_title = True
+
+    fulltext_fields = []
+    for f in model._meta.fields:
+        if isinstance(f, (CharField, TextField)):
+            fulltext_fields.append(f.name)
+    fulltext_fields.append("projectrole__user__first_name")
+    fulltext_fields.append("projectrole__user__last_name")
 
     filters = {
         "people": {
