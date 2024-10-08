@@ -37,7 +37,6 @@ initData().then(props=>{
 
     const settings = getSettings();
     app.use(Quasar, quasarUserOptions);
-    console.log(settings.template.constructor);
     const template = settings.template.constructor === Promise ? defineAsyncComponent(
         ()=>settings.template
     ) : settings.template;
