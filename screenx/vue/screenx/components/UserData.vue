@@ -8,6 +8,7 @@
                     <slot name="dialogHeader">User data</slot>
                 </dialog-header>
                 <q-card-section>
+                    <slot name="prepend" :hide="()=>items=null"></slot>
                     <q-input label="Save as new" v-model="newName" @keydown.enter="save(newName)">
                         <template #prepend>
                             <q-icon name="fa fa-save"></q-icon>
