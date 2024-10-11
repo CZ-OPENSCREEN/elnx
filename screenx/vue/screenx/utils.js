@@ -307,6 +307,7 @@ export function fakeTo(wrapper, dx, dy, width, height){
 export class BigRequest{
     constructor(){
         this.arrayLimit = 50;
+        this.arraysLimit = {};
         this.url = "";
         this.urlPomise = urls("bigrequest").then(url=>{
             this.url = url;
@@ -391,11 +392,12 @@ export class BigRequest{
         for(const key of Object.keys(data)){
             const val = data[key];
             if(val && val.constructor === Array){
+                const limit = this.arraysLimit[key] || this.arrayLimit;
                 let idx = 0;
                 let arrayBatch = [];
                 for(const a of val){
                     arrayBatch.push(a);
-                    if(arrayBatch.length >= this.arrayLimit){
+                    if(arrayBatch.length >= limit){
                         promises.push(
                             promiseRetry(()=>sendBatch(arrayBatch, idx, key))
                             
