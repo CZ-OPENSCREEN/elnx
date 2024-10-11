@@ -189,7 +189,7 @@ class ExportMixin:
 
     @classmethod
     def export_objects(cls, ids):
-        return cls.model.objects.filter(pk__in=ids).order_by(
+        return getattr(cls.model, "objects_all", "objects").filter(pk__in=ids).order_by(
             utils.order_by_pks(ids)
         ).select_related()
 
@@ -214,22 +214,21 @@ class ExportMixin:
             include.append("tags")
         return tuple(include), tuple(exclude)
 
-    @classmethod
-    def export_iterator(cls, ids, export_obj):
-        bs = cls.export_batch_size
+    def export_iterator(self, ids, export_obj):
+        bs = self.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
         buffer = []
         # cfg_obj = cfg()
-        include, exclude = cls.get_include_exclude(export_obj)
+        include, exclude = self.get_include_exclude(export_obj)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
-            # query = cls.get_object(id_slice)
-            query = cls.export_objects(id_slice)
+            # query = self.get_object(id_slice)
+            query = self.export_objects(id_slice)
             objects = query.count()
             for oi, d in enumerate(
-                cls.serializer(
+                self.serializer(
                     query,
                     many=True,
                     include=include,
@@ -249,6 +248,11 @@ class ExportMixin:
                 buffer.append(export_obj.format(objs, batch_idx=bi, batches=batches))
             else:
                 export_obj.batch(buffer)
+            if bi == batches - 1:
+                if self.download_token:
+                    print(self.download_token, self.response)
+                    self.response.set_cookie("downloadFinished", self.download_token, max_age=5)
+
             yield export_obj.join.join(buffer)
             buffer = []
 
@@ -256,40 +260,53 @@ class ExportMixin:
     def export_ids(cls, post):
         return post["ids"].split(",")
 
-    @classmethod
-    def export(cls, req):
-        frm = req.POST.get("format", "csv")
-        ids = cls.export_ids(req.POST)
-        export_cls = cls.exports.get(frm)
-        if export_cls is None:
-            return HttpResponseBadRequest(f"Export format {frm} not recognized.")
+    def export(self):
+        try:
+            frm = self.request.POST.get("format", "csv")
+            self.download_token = self.request.POST.get("downloadToken")
+            ids = self.export_ids(self.request.POST)
+            # double check IDS becouse of permissions
+            ids = self.model.objects.filter(pk__in=ids).values_list("pk", flat=True)
+            export_cls = self.exports.get(frm)
+            if export_cls is None:
+                return HttpResponseBadRequest(f"Export format {frm} not recognized.")
 
-        export_obj = export_cls(ids, cls.exports)
-        if export_obj.streaming:
-            resp = StreamingHttpResponse(cls.export_iterator(ids, export_obj))
-            resp["X-Accel-Buffering"] = "no"
-        else:
-            include, exclude = cls.get_include_exclude(export_obj)
+            export_obj = export_cls(ids, self.exports)
+            if export_obj.streaming:
+                resp = StreamingHttpResponse(self.export_iterator(ids, export_obj))
+                self.response = resp
+                resp["X-Accel-Buffering"] = "no"
+            else:
+                include, exclude = self.get_include_exclude(export_obj)
 
-            resp = HttpResponse(
-                export_obj.format(
-                    cls.serializer(
-                        cls.export_objects(ids),
-                        many=True,
-                        include=include,
-                        exclude=exclude,
-                    ).data,
-                    batch_idx=None,
-                    batches=None,
+                resp = HttpResponse(
+                    export_obj.format(
+                        self.serializer(
+                            self.export_objects(ids),
+                            many=True,
+                            include=include,
+                            exclude=exclude,
+                        ).data,
+                        batch_idx=None,
+                        batches=None,
+                    )
                 )
+
+            name = self.model._meta.model_name
+            tz = pytz.timezone("Europe/Prague")
+            now = timezone.now().astimezone(tz)
+            timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
+            resp["Content-Disposition"] = (
+                f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
             )
 
-        name = cls.model._meta.model_name
-        tz = pytz.timezone("Europe/Prague")
-        now = timezone.now().astimezone(tz)
-        timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
-        resp["Content-Disposition"] = (
-            f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
-        )
+            if self.download_token:
+                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
 
-        return resp
+            return resp
+        except Exception as e:
+            resp = HttpResponse(str(e))
+            resp["Content-Disposition"] = (
+                f"attachment; filename=export_error.txt"
+            )
+            return resp

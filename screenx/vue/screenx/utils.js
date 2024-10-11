@@ -315,7 +315,7 @@ export class BigRequest{
         // this.userdata = userdata;
     }
 
-    async send(data, userdata=null){
+    async send(data, userdata=null, retries=5, retryDelay=500){
         await this.urlPomise;
         let dir, cfg = userdata || {};
         const csrfmiddlewaretoken = Cookies.get("csrftoken");
@@ -335,12 +335,40 @@ export class BigRequest{
         // }
         // else{
         // }
-        dir = (await axios.get(this.url, {
-            params: {
-                ...(cfg || {}), init: 1,
-            },
-            timeout: 5000,
-        })).data.dir;
+
+        function promiseRetry(fc){
+            let attempt = 0;
+            return new Promise(function(resolve, reject){
+                async function run(){
+                    try{
+                        resolve(await fc());
+                    }
+                    catch(e){
+                        attempt++;
+                        if(attempt >= retries){
+                            reject()
+                        }
+                        else{
+                            setTimeout(run, retryDelay);
+                        }
+                    }
+
+                }
+
+                run();
+            });
+        }
+
+        dir = (await promiseRetry(
+            ()=>axios.get(this.url, {
+                params: {
+                    ...(cfg || {}), init: 1,
+                },
+                timeout: 5000,
+            })
+        )).data.dir
+
+        
         cfg.dir = dir;
         // cfg = {dir};
         // const dir = (await axios.get(url)).data.dir;
@@ -358,6 +386,8 @@ export class BigRequest{
             );
         }
 
+        
+
         for(const key of Object.keys(data)){
             const val = data[key];
             if(val && val.constructor === Array){
@@ -366,27 +396,35 @@ export class BigRequest{
                 for(const a of val){
                     arrayBatch.push(a);
                     if(arrayBatch.length >= this.arrayLimit){
-                        promises.push(sendBatch(arrayBatch, idx, key));
+                        promises.push(
+                            promiseRetry(()=>sendBatch(arrayBatch, idx, key))
+                            
+                        );
                         arrayBatch = [];
                         idx++;
                     }
                 }
                 if(arrayBatch.length){
-                    promises.push(sendBatch(arrayBatch, idx, key));
+                    promises.push(
+                        promiseRetry(()=>sendBatch(arrayBatch, idx, key))
+                    );
                 }
             }
             else{
                 promises.push(
-                    axios.post(
-                        this.url,
-                        qs.stringify({
-                            csrfmiddlewaretoken,
-                            key,
-                            data: JSON.stringify(val),
-                            
-                            ...cfg,
-                        }), {timeout: 10000}
+                    promiseRetry(
+                        ()=>axios.post(
+                            this.url,
+                            qs.stringify({
+                                csrfmiddlewaretoken,
+                                key,
+                                data: JSON.stringify(val),
+                                
+                                ...cfg,
+                            }), {timeout: 10000}
+                        )
                     )
+                    
                 );
             }
         }
@@ -426,24 +464,26 @@ export class BigRequest{
 
         if(ret.filter(p=>p.status != "fulfilled").length > 0){
             // an error in some request(s) -> revert
-            await revert();
+            await promiseRetry(revert);
             throw "Data integrity error";
             // return null;
         }
         if(userdata){
             try{
-                await axios.post(
-                    this.url,
-                    qs.stringify({
-                        csrfmiddlewaretoken,
-                        finish: 1,
-                        ...cfg,
-                        
-                    }), {timeout: 5000,}
+                promiseRetry(
+                    ()=>axios.post(
+                        this.url,
+                        qs.stringify({
+                            csrfmiddlewaretoken,
+                            finish: 1,
+                            ...cfg,
+                            
+                        }), {timeout: 5000,}
+                    )
                 )
             }
             catch(e){
-                await revert();
+                await promiseRetry(revert);
                 throw "Data integrity error";
             }
         }

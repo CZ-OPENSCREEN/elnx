@@ -4,10 +4,11 @@
             <input type="hidden" name="csrfmiddlewaretoken" :value="$q.cookies.get('csrftoken')">
             <input type="hidden" name="format" :value="format">
             <input type="hidden" name="ids" :value="exportIdsVal">
+            <input type="hidden" name="downloadToken" :value="token">
             <q-btn-dropdown
                 color="primary" split
                 icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
-                :disable-main-btn="noIds" :disable-dropdown="noIds"
+                :disable-main-btn="noIds" :disable-dropdown="noIds" :loading="loading"
             >
                 <q-list>
                     <template :key="e.name" v-for="e in cfg.exports">
@@ -45,6 +46,7 @@
 
 <script>
     import {ref} from "vue";
+    import {v4 as uuid} from "uuid";
 
     export default {
         props: ["cfg", "ids"],
@@ -59,6 +61,8 @@
                 check: null,
                 exportIds: [],
                 exportIdsVal: "",
+                token: "",
+                loading: false,
             }
         },
         methods: {
@@ -82,13 +86,29 @@
                     this.check = exp;
                 }
                 else{
-                    this.exportRecords(exp.name);
+                    this.exportRecords(exp.name, exp.streaming);
                 }
             },
-            async exportRecords(format){
+            checkFinish(){
+                const cookie = this.$q.cookies.get("downloadFinished");
+                if(cookie == this.token){
+                    this.loading = false;
+                }
+                else{
+                    setTimeout(this.checkFinish, 500);
+                }
+            },
+            async exportRecords(format, streaming){
                 this.format = format;
                 this.exportIdsVal = this.exportIds.join(",");
+                if(!streaming){
+                    this.token = uuid();
+                    this.loading = true;
+                }
                 await this.$nextTick();
+                if(!streaming){
+                    this.checkFinish();
+                }
                 this.exportForm.submit();
             },
         },
