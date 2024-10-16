@@ -31,6 +31,6 @@ def reset_password(cls=ScreenxPasswordResetView):
 
 def invite(invite_cls=views.InviteView, activate_cls=views.ActivateView):
     return [
-        ppath("invite", invite_cls.as_view(), name="invite"),
+        ppath("invite", invite_cls.as_view(), perm="screenx.can_invite", name="invite"),
         path("activate/<str:activation_key>", activate_cls.as_view(), name="activate"),
     ]
