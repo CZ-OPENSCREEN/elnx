@@ -7,6 +7,10 @@ The ELNX system will use these system tools
 - Python 3.9+
 - [NGINX](https://www.nginx.com/)
 - [PostgreSQL database](https://git.example/czos/server-install/-/blob/master/general/install_postgres.md)
+  - After creating database create also 'unaccent' extension using SQL command:
+```sql
+CREATE EXTENSION unaccent;
+```
 - [uWsgi application server](https://git.example/czos/server-install/-/blob/master/general/setup_uwsgi.md)
 - [NodeJS v16](https://nodejs.org/en/download/package-manager)
 - GIT

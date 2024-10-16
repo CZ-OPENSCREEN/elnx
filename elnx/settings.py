@@ -198,7 +198,7 @@ WEBPACK_LOADER = {
 }
 
 # this dict wil be filled in app configs
-SCREENX_IMPORT = []
+# SCREENX_IMPORT = []
 
 HTML_HEAD = [
     {
@@ -267,6 +267,9 @@ VUE_BUILD_DIR = "elnx/static/vue"
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
+
+LOGIN_LABEL = "ELNX login (use IMG credentials)"
+LOGIN_PASSWORD_RESET = False
 
 _SV = locals().get("SCREENX_VERSION")
 if os.path.exists("elnx/VERSION"):

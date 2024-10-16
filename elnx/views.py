@@ -1,19 +1,11 @@
 from django.contrib.auth import get_user_model, logout  # , models as auth_models
 from django.http import HttpResponseRedirect  # , JsonResponse
+from django.conf import settings
 # from django.db.models import Q
-# from django.utils.functional import cached_property
-# from django import forms
-
-# from django_python3_ldap import ldap
-
 # from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
-# from screenx.base import ScreenxView
 from django.urls import reverse
-# from screenx.base import ScreenxView
 from screenx.views_users import Login, ProfileUpdate
-from screenx.forms import UserForm  # , ObjectInlineFormSet
-# from screenx.forms_edit import ProjectRoleForm
-# from screenx.models import Project, ProjectRole
+from screenx.forms import UserForm
 from screenx.edit import ProjectEdit
 # from sxbooking.models import BOOKING_TYPES
 from sxnotebook.views import NotebookBrowse
@@ -29,20 +21,17 @@ class ElnxUserForm(UserForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and (self.instance.ldap or not self.instance.has_usable_password()):
-            # with ldap.connection() as conn:
-                # u = conn.has_user(username=self.instance.username) or self.instance.ldap
             for fn in ["first_name", "last_name", "passwd", "passwd_again"]:
                 self.fields[fn].disabled = True
 
 
 class ElnxLogin(Login):
-    # app = "login"
 
     def init_data(self):
         ret = super().init_data()
-        ret["label"] = "ELNX login (use IMG credentials)"
+        ret["label"] = settings.LOGIN_LABEL
         ret["defaultRedirect"] = "/"
-        ret["reset"] = False
+        ret["reset"] = settings.LOGIN_PASSWORD_RESET
         return ret
 
 
@@ -155,33 +144,12 @@ class ElnxProfile(ProfileUpdate):
 #         ]
 
 
-# class Test(ScreenxView):
-#     app = "test"
-
-# class ElnxProjectForm(NotebookBrowse.edit_class.form):
-
-#     class Meta(NotebookBrowse.edit_class.form.Meta):
-#         fields = (
-#             "id", "name", "short_name", "description",
-#             "status", "access", "user_groups"
-#         )
-
-
 class ElnxProjectEdit(ProjectEdit):
 
     form_fields = (
         "id", "name", "short_name", "description",
         "status", "access", "user_groups"
     )
-    # form = ElnxProjectForm
-
-    # def __init__(self, *args, **kwargs):
-    #     rf = self.roles_form.form.base_fields["role"]
-    #     # rf.choices = filter(
-    #     #     lambda x: x[0] in {'', 'supervisor', 'researcher', 'reader'},
-    #     #     rf.choices
-    #     # )
-    #     super().__init__(*args, **kwargs)
 
     def success_url(self, obj):
         return reverse("notebook:project", args=(obj.pk,))
