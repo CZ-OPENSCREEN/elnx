@@ -32,59 +32,59 @@ RUN --mount=type=ssh git clone git@github.com:CZ-OPENSCREEN/elnx.git
 ARG SCREENX_BRANCH=master
 ARG SCREENX_TAG
 WORKDIR /opt/screenx
-RUN if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
+RUN --mount=type=ssh if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
 
 ARG DIR=elnx
-WORKDIR /opt/screenx/${DIR}
+# WORKDIR /opt/screenx/${DIR}
 
-COPY . .
+COPY . ${DIR}
 
 # set configs
-ARG SETTINGS_FILE=settings_local.py
-RUN cp docker-cfg/${SETTINGS_FILE} ./settings_local.py
-RUN cp /opt/screenx/docker-cfg/uwsgi.ini /opt/uwsgi.ini
+ARG SETTINGS_FILE=docker-cfg/settings_local.py
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
+RUN cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
+    cp ./docker-cfg/uwsgi.ini /opt/uwsgi.ini
 
 # install frontened
-WORKDIR /opt/screenx/${DIR}/frontend
-RUN source ~/.bashrc && npm i
-WORKDIR /opt/screenx
+# WORKDIR /opt/screenx/${DIR}/frontend
+RUN source ~/.bashrc && npm --prefix ./${DIR}/frontend i
+# WORKDIR /opt/screenx
 RUN --mount=type=ssh python manage.py link_frontend -d ${DIR}/frontend
-RUN python manage.py link_static --no-links
-WORKDIR /opt/screenx/${DIR}/frontend
-RUN source ~/.bashrc && npm run build
+RUN source ~/.bashrc && \
+    python manage.py link_static --no-links && \
+    npm --prefix ./${DIR}/frontend run build && \
+    rm -rf ${DIR}/frontend && \
+    rm -rf frontend
+# WORKDIR /opt/screenx/${DIR}/frontend
+# RUN source ~/.bashrc && npm run build && rm -rf node_modules
 
 # prepare user
 WORKDIR /opt/screenx
-RUN mkdir /opt/run
-RUN useradd -D -s /bin/bash
-RUN useradd -m screenx
-RUN chown -R screenx.screenx /opt/screenx/
-RUN chown -R screenx.screenx /opt/run
-RUN chmod 700 ./docker-entrypoint.sh
+RUN mkdir /opt/run && \
+    useradd -D -s /bin/bash && \
+    useradd -m screenx && \
+    chown -R screenx.screenx /opt/run && \
+    chmod 700 ./docker-entrypoint.sh && \
+    if [[ ! -d static ]]; then mkdir static; fi && \
+    chown screenx.screenx /opt/screenx/static && \
+    if [[ ! -d /opt/media ]]; then mkdir /opt/media; fi && \
+    chown screenx.screenx /opt/media && \
+    if [[ ! -d ontologies ]]; then mkdir ontologies; fi && \
+    chown screenx.screenx ontologies && \
+    git log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > VERSION && \
+    git -C ${DIR} log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > ${DIR}/VERSION && \
+    rm -rf ./git ${DIR}/.git && \
+    chown -R screenx.screenx /opt/screenx && \
+    apt remove -yf gcc g++ && \
+    apt autoremove -yf
 
-# prepare static
-RUN mkdir static
-VOLUME /opt/screenx/static
-RUN chown screenx.screenx /opt/screenx/static
-USER screenx
-
-RUN git log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > VERSION
-WORKDIR /opt/screenx/${DIR}
-RUN git log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > VERSION
-WORKDIR /opt/screenx
-RUN rm -rf frontend/
-RUN rm -rf ${DIR}/frontend/
-RUN rm -rf ./git ${DIR}/.git
-USER root
-RUN apt remove -yf gcc g++
-RUN apt autoremove -yf
-USER screenx
 ARG DATABASE=postgres
 
+VOLUME /opt/screenx/static
 VOLUME /opt/media
 VOLUME /opt/screenx/ontologies
 
+USER screenx
 ENV UWSGI_PORT=9000
 ENV UWSGI_PROCESSES=2
 ENV UWSGI_THREADS=4

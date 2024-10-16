@@ -41,6 +41,8 @@ urlpatterns = [
     #     ], "notebook"))
     # ),
     path("", include(urls_base.urlpatterns)),
+    *urls_base.invite(),
+    *urls_base.reset_password(),
     path("tags", sx_views.TagsView.as_view(), name="tags"),
     path("admin", admin.site.urls),
     path("login", ElnxLogin.as_view(), name="login"),

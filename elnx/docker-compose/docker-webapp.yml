@@ -5,6 +5,8 @@ services:
       context: ..
       ssh:
         - "default=$HOME/.ssh/id_rsa"
+      args:
+        SCREENX_TAG: ${SCREENX_TAG}
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
@@ -14,6 +16,10 @@ services:
       - DATABASE_NAME=${DATABASE_NAME}
       - DATABASE_USER=${DATABASE_USER}
       - DATABASE_PORT=${DATABASE_PORT}
+      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - SECRET_KEY=${SECRET_KEY}
 
   nginx:
     build: ../nginx
