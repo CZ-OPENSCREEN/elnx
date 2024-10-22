@@ -171,7 +171,7 @@ class Attachment(View):
                     attachment_type=req.POST.get("type", "")
                 )
             return JsonResponse({
-                "created": obj.as_json(),
+                "created": obj.as_json(False, False, False),
             })
         except Exception as e:
             raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")

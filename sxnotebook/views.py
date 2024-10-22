@@ -18,10 +18,10 @@ from django.utils import timezone, decorators
 from django.db.models import Model, Q, Max
 from django.db.transaction import non_atomic_requests
 
-from screenx import export
+# from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project, User
+from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
@@ -476,8 +476,19 @@ class NotebookView(ScreenxView):
     @classmethod
     def upload_file(cls, req):
         res = []
-        if req.method != "POST":
-            return HttpResponseNotAllowed(["POST"])
+        if req.method not in ["POST", "PATCH"]:
+            return HttpResponseNotAllowed(["POST", "PATCH"])
+
+        if req.method == "PATCH":
+            data = json.loads(req.body)
+            file = data.get("file")
+            name = data.get("name")
+            obj = cls.get_file(req, file, "object")
+            obj.name = name
+            obj.save()
+            return JsonResponse({
+                "status": True
+            })
 
         files = []
         if req.FILES and "files" in req.FILES:
@@ -496,11 +507,19 @@ class NotebookView(ScreenxView):
             # bio.content_type = "image/png"
 
         # if req.FILES and "files" in req.FILES:
+        upload_params = {}
+        for a in ["record", "concept"]:
+            try:
+                val = int(req.POST.get("record"))
+                upload_params[a] = val
+            except ValueError:
+                pass
+
         errors = []
         if req.POST.get("convert"):
             files, errors = convert_videos(files)
         for f in files:
-            rf = dbutils.save_file(f)
+            rf = dbutils.save_file(f, **upload_params)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
         return JsonResponse({
@@ -646,7 +665,9 @@ class NotebookView(ScreenxView):
             except Exception:
                 download = False
             if type:
-                if type == "json":
+                if type == "object":
+                    return obj
+                elif type == "json":
                     content_type = "application/json"
                     f = open(f"{obj.file.path}_json", "r")
                 else:

@@ -111,10 +111,20 @@
                             style="border: solid #d2d2d2 1px"
                             auto-upload  multiple batch max-files="5"
                             :url="uploadUrl"
-                            :form-fields="[{
-                                name: 'csrfmiddlewaretoken',
-                                value: csrf,
-                            }]"
+                            :form-fields="[
+                                {
+                                    name: 'csrfmiddlewaretoken',
+                                    value: csrf,
+                                },
+                                {
+                                    name: 'record',
+                                    value: revision?.pk || null,
+                                },
+                                {
+                                    name: 'concept',
+                                    value: concept?.pk || null,
+                                }
+                            ]"
                             field-name="files"
                             :max-file-size="25 * (1024**2)"
                             @rejected="filesRejected"
@@ -141,6 +151,9 @@
                                     >
                                         <q-tooltip>Edit image</q-tooltip>
                                     </q-btn>
+                                    <!-- <q-btn icon="fa fa-edit" size="sm" flat dense>
+                                        <q-tooltip>Rename file</q-tooltip>
+                                    </q-btn> -->
                                     <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                                         <q-tooltip>View file</q-tooltip>
                                     </q-btn>
@@ -157,7 +170,19 @@
                                     :src="rf.thumbnails.small" :alt="rf.name"
                                 >
                                 <q-icon size="2rem" :name="fileType2icon(rf.type)" v-else />
-                                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
+                                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">
+                                    {{rf.name}}
+                                    <q-popup-edit v-model="rf.name" v-slot="scope" persistent>
+                                        <h3>Rename file</h3>
+                                        <q-input v-model="scope.value" autofocus style="min-width: 400px;" @keydown.enter="renameFile(scope, rf)"></q-input>
+                                        <div class="flex justify-end">
+                                            <div>
+                                                <q-btn flat label="Cancel" @click="scope.cancel"></q-btn>
+                                                <q-btn flat label="Save" @click="renameFile(scope, rf)"></q-btn>
+                                            </div>
+                                        </div>
+                                    </q-popup-edit>
+                                </div>
                                 <q-tooltip>{{rf.name}}</q-tooltip>
                             </div>
                         </div>
@@ -318,7 +343,9 @@
         position: absolute;
         top: 0;
         right: 0;
+        z-index: 20;
         background-color: rgba(0, 0, 0, 0.6);
+/*background-color: red;*/
 /*        visibility: hidden;*/
     }
 
@@ -330,9 +357,14 @@
 
 <script>
     import {ref, toRefs, watch, defineAsyncComponent} from "vue";
+    import {Notify, Cookies} from "quasar";
+    import axios from "axios";
+
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import {urls} from "@screenx/core/utils";
+
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
@@ -432,6 +464,37 @@
                 return ret;
             }
 
+            async function renameFile(scope, f){
+                // console.log(scope, f);
+                // evt.stopImmediatePropagation();
+                try{
+                    await axios.patch(rf.uploadUrl.value, {
+                            file: f.id,
+                            name: scope.value
+                        },
+                        {
+                            headers: {
+                                "X-CSRFToken": Cookies.get("csrftoken"),
+                            }
+                        }
+                    );
+                    scope.set();
+                }
+                catch(e){
+                    Notify.create({
+                        message: e.message,
+                        type: "negative"
+                    });
+                }
+            }
+
+            // function renameFile(evt, scope, f){
+            //     evt.stopImmediatePropagation();
+            //     evt.preventDefault();
+            //     _renameFile(evt, scope, f);
+            //     return false;
+            // }
+
             
 
             return {
@@ -440,7 +503,7 @@
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
-                fileType2icon, tileProps
+                fileType2icon, tileProps, renameFile
             }
             
         },

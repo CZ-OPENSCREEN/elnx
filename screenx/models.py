@@ -206,6 +206,7 @@ class UserGroup(ScreenxModel):
     name = models.CharField(max_length=128)
     short_name = models.CharField(max_length=64, blank=True)
     description = models.TextField(blank=True)
+    settings = models.JSONField(default=dict)
 
     def __str__(self):
         return self.name

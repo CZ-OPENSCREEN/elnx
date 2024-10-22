@@ -293,7 +293,7 @@ def project_last_rec(project):
     return latest_rec_date[0] if len(latest_rec_date) else None
 
 
-def save_file(f):
+def save_file(f, record=None, concept=None):
     fid = str(uuid.uuid4())
     while models.RecordFile.objects.filter(id=fid).count() > 0:
         fid = str(uuid.uuid4())
@@ -302,7 +302,12 @@ def save_file(f):
     if not ct or ct == "application/octet-stream":
         f.seek(0)
         ct = magic.from_buffer(f.read(), mime=True)
-    rfs = models.RecordFile.objects.filter(md5hash=md5, type=ct).order_by("created")
+    fltr = {}
+    if record:
+        fltr["recordversion__record"] = record
+    elif concept:
+        fltr["recordversion"] = concept
+    rfs = models.RecordFile.objects.filter(md5hash=md5, **fltr).order_by("created")
     if rfs.count():
         rf = rfs[0]
     else:

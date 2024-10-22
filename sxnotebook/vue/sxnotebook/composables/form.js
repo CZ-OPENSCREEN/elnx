@@ -70,6 +70,8 @@ export default function(
         if(video){
             fd.set("convert", "1");
         }
+        fd.set("record", revision.value?.pk  || null);
+        fd.set("concpet", concept.value?.pk || null);
         try{
             const res = (await axios.post(
                 uploadUrl.value,

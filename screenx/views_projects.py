@@ -147,6 +147,10 @@ class ProjectBrowse(Browse):
         ret.extend([
             ppath("onto-fields/<int:grp>", cls.get_project_onto_fields, name="onto-fields"),
             ppath("onto-definition/<int:grp>", OntoDefinition.as_view(), name="onto-definition"),
+            ppath(
+                "onto-group-ontologies/<int:grp>", OntoDefinition.method_view("group_onto"),
+                name="onto-group-ontologies"
+            ),
         ])
 
         return ret

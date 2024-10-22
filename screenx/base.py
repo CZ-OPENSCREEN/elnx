@@ -109,6 +109,22 @@ class ScreenxView(abc.ABC, TemplateView):
         res["title"] = self.title
         return res
 
+    @classmethod
+    def method_view(cls, method, data_method=None):
+        @never_cache
+        def view(request, **kwargs):
+            self = cls()
+            self.request = request
+            if len(request.accepted_types) == 1 and request.accepts("application/json"):
+                if data_method and hasattr(self, data_method):
+                    return JsonResponse(
+                        getattr(self, data_method)(**kwargs)
+                    )
+                else:
+                    return HttpResponseBadRequest("Invalid data request")
+            return getattr(self, method)(**kwargs)
+        return view
+
 
 class EditViewBase(ScreenxView):
 
@@ -606,22 +622,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             if not query.count():
                 raise Http404
         return query
-
-    @classmethod
-    def method_view(cls, method, data_method=None):
-        @never_cache
-        def view(request, **kwargs):
-            self = cls()
-            self.request = request
-            if len(request.accepted_types) == 1 and request.accepts("application/json"):
-                if data_method and hasattr(self, data_method):
-                    return JsonResponse(
-                        getattr(self, data_method)(**kwargs)
-                    )
-                else:
-                    return HttpResponseBadRequest("Invalid data request")
-            return getattr(self, method)(**kwargs)
-        return view
 
     def detail(self, pk):
         obj = self.get_object(pk).first()

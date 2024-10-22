@@ -1,4 +1,4 @@
-<template>
+    <template>
     <div class="flex items-center justify-between grid-gap-05 no-wrap q-pa-md" :class="{'bg-sx-light-red': toDelete}">
         <div class="flex grid-gap-05 items-center">
             <!-- <div class="num"># {{index + 1}}</div> -->
@@ -30,8 +30,10 @@
                     <q-chip
                         dense @remove="removeAtIndex(index)"
                         removable
-                    >      
-                        <a @click.stop="$emit('click', $event)" class="onta" :href="ontoHref(opt)" target="_blank">{{ontologyLabel(opt)}}</a>
+                    > 
+                        <div class="ellipsis">
+                            <a @click.stop="$emit('click', $event)" class="onta" :href="ontoHref(opt)" target="_blank">{{ontologyLabel(opt)}}</a>
+                        </div>
                     </q-chip>
                 </template>
             </q-select>
@@ -44,7 +46,7 @@
                  <template #option="{itemProps, label, opt}">
                     <q-item v-bind="itemProps">
                         <q-item-section>
-                            <div v-html="label"></div>
+                            <div v-html="opt.highlightLabel || label"></div>
                         </q-item-section>
                         <q-item-section side top class="q-gutter-y-xs">
                             <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>
@@ -111,7 +113,7 @@
             const toGet = [];
             for(const ov of ontVal.value){
                 if(!ontologyNames.value.has(ov)){
-                    ontologyNames.value.set(ov, "-");
+                    ontologyNames.value.set(ov, {title: "-"});
                     toGet.push(ov);
                 }
             }
@@ -124,7 +126,7 @@
                     });
                     const res = resp.data.ontologies;
                     for(const k of Object.keys(res)){
-                        ontologyNames.value.set(k, res[k]["title"]);
+                        ontologyNames.value.set(k, res[k]);
                     }
                     // ontologyNames.value.set(ont, resp.data.ontologies[ont]["title"]);
                 })()
@@ -145,10 +147,10 @@
 
             const choOpts = ref([]);
 
-            watch(function(){
-                return fieldsCfg.value.ontology.modelValue;
-            }, function(val){
-            })
+            // watch(function(){
+            //     return fieldsCfg.value.ontology.modelValue;
+            // }, function(val){
+            // })
 
             async function searchOntology(val, update, abort){
                 if(val.trim().length  < 1){
@@ -166,14 +168,23 @@
             }
 
             function ontoHref(opt){
-                return `https://www.ebi.ac.uk/ols4/ontologies/${opt}`;
+                const ont = ontologyNames.value.get(opt);
+                switch(ont.service){
+                    case "ols":
+                        return `https://www.ebi.ac.uk/ols4/ontologies/${opt}`;
+                        break
+                    case "cellosaurus":
+                        return "https://www.cellosaurus.org";
+                        break;
+
+                }
             }
 
             function updateOntVal(val){
                 ontVal.value = val.map(function(v){
                     if(v.constructor === Object){
                         if(!ontologyNames.value.has(v.value)){
-                            ontologyNames.value.set(v.value, v.label);
+                            ontologyNames.value.set(v.value, {title: v.label, service: v.service});
                         }
                         v = v.value;
                     }
@@ -210,6 +221,7 @@
                     for(const r of res.data.results){
                         opts.push({
                             value: r.iri,
+                            highlightLabel: r.highlightLabel || r.label,
                             label: r.label,
                             ontology: r.ontology_name,
                             obo_id: r.obo_id,
@@ -221,7 +233,10 @@
             }
 
             function ontologyLabel(opt){
-                return ontologyNames.value.get(opt);
+                if(opt.constructor !== String){
+                    opt = opt.label;
+                }
+                return ontologyNames.value.get(opt)?.title;
             }
 
             return {

@@ -1,9 +1,11 @@
+import json
+
 from django import forms
 from django.conf import settings
 from django.db import models
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
-from django.contrib.messages import success
+# from django.contrib.messages import success
 
 from .base import EditViewBase, ScreenxView
 from .models import Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes
@@ -203,12 +205,36 @@ class OntoDefinition(ScreenxView):
         form = self.formset(req.POST, instance=self.group)
         if form.is_valid():
             form.save()
-            success(req, f"Ontology definition for group {self.group.name} updated")
+            # success(req, f"Ontology definition for group {self.group.name} updated")
             return JsonResponse({
                 "status": True,
+                "message": f"Ontology definition for group {self.group.name} updated",
             })
         else:
             return JsonResponse({
                 "status": False,
                 "form": ScreenxSerializer(form).get_result()
+            })
+
+    def group_onto(self, grp):
+        req = self.request
+        if req.method not in ["POST", "GET"]:
+            return HttpResponseNotAllowed(["POST", "GET"])
+        self.get_group(grp)
+        if req.method == "POST":
+            try:
+                ontologies = json.loads(req.POST.get("ontologies") or "[]")
+                self.group.settings["ontologies"] = ontologies
+                self.group.save()
+                return JsonResponse({
+                    "status": True,
+                })
+            except Exception as e:
+                return JsonResponse({
+                    "status": False,
+                    "error": str(e),
+                })
+        else:
+            return JsonResponse({
+                "results": self.group.settings.get("ontologies") or [],
             })
