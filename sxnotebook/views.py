@@ -656,7 +656,7 @@ class NotebookView(ScreenxView):
         })
 
     @staticmethod
-    def get_file(req, fid, type=None):
+    def get_file(req, fid, name=None, type=None):
         try:
             obj = models.RecordFile.objects.get(id=fid)
             content_type = obj.type
@@ -745,7 +745,7 @@ class NotebookView(ScreenxView):
         return JsonResponse(res)
 
     @classmethod
-    def preview_office(cls, req, file):
+    def preview_office(cls, req, file, name=None):
         fobj = models.RecordFile.objects.get(pk=file)
         preview_name = f"{fobj.file.path}_preview"
 

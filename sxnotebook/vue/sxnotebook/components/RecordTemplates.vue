@@ -1,8 +1,23 @@
 <template>
     <div>
-        <q-btn label="New template" color="sx-dark-green" icon="fa fa-plus-circle" class="fs-08" @click="checkConcept()">
-            <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
-        </q-btn>
+        <div class="flex justify-between">
+            <div class="flex">
+                <q-btn label="New template" color="sx-dark-green" icon="fa fa-plus-circle" class="fs-08" @click="checkConcept()">
+                    <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
+                </q-btn>
+                <q-btn v-bind="sortBtn('name', 'alpha')">
+                    <q-tooltip>Sort by name</q-tooltip>
+                </q-btn>
+                <q-btn v-bind="sortBtn('created', 'numeric')">
+                    <q-tooltip>Sort by date created</q-tooltip>
+                </q-btn>
+            </div>
+            <q-input placeholder="Search templates" :model-value="filter" @update:model-value="updateFilter" clearable>
+                <template #append>
+                    <q-icon name="fa fa-search"></q-icon>
+                </template>
+            </q-input>
+        </div>
         <q-list v-if="templates.length" separator dense style="border-top: dashed #d2d2d2 1px;" class="q-mt-sm q-pt-sm">
             <q-item v-for="t in templates" class="bg-sx-light-gray" style="padding: 0.5rem 0.75rem">
                 <q-item-section class="flex grid-gap-025">
@@ -61,10 +76,10 @@
 </template>
 
 <script>
-    import {ref, watch, defineAsyncComponent, inject} from "vue";
-    import {Dialog, Cookies, Notify} from "quasar";
+    import {ref, watch, defineAsyncComponent, inject, computed} from "vue";
+    import {Dialog, Cookies, Notify, debounce} from "quasar";
     import axios from "axios";
-    import {urls} from "@screenx/core/utils"
+    import {urls, keySort} from "@screenx/core/utils"
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordForm from "./RecordForm";
     import RecordWrapper from "./RecordWrapper";
@@ -130,10 +145,10 @@
                     r.icon = icon;
                     r.color = color;
                 }
-                templates.value = res;
+                _templates.value = res;
                 
             }
-            const templates = ref([])
+            const _templates = ref([])
             const revision = ref(null);
             const defaults = ref({});
             const concept = ref(null);
@@ -228,9 +243,65 @@
                 }
             }
 
+            const sort = ref("name");
+            const sortDesc = ref(false);
+            const filter = ref("");
+            const filterVal = ref("");
+            function sortBtn(name, icon){
+                const active = name == sort.value;
+                return {
+                    color: active ? "accent" : "secondary",
+                    icon: `fa fa-sort-${icon}-${active && sortDesc.value ? 'up' : 'down'}`,
+                    onClick(){
+                        if(name == sort.value){
+                            sortDesc.value = !sortDesc.value;
+                        }
+                        else{
+                            sort.value = name;
+                            sortDesc.value = false;
+                        }
+
+                    },
+                    flat: true
+                }
+            }
+
+            const updateFilterVal = debounce(function(){
+                filterVal.value = filter.value;
+            });
+
+            function updateFilter(val){
+                filter.value = val;
+                updateFilterVal();
+            }
+
+            function sortVal(t){
+                switch(sort.value){
+                    case "name":
+                        return t.latest.label;
+                    case "created":
+                        return t.created;
+                }
+            }
+
+            const templates = computed(function(){
+                const res = [];
+                for(const t of _templates.value){
+                    if((filterVal.value || "").trim() == '' || t.latest.label.toLowerCase().includes(filterVal.value.toLowerCase())){
+                        res.push(t);
+                    }
+                }
+                res.sort(keySort(t=>sortVal(t)));
+                if(sortDesc.value){
+                    res.reverse()
+                }
+                return res;
+            });
+
             return {
                 form, dialog, templates, recView, getTemplates, closeForm, revision, defaults, copy, concept, checkConcept,
-                user: inject("user"), deleteTemplate, newConcept, updateConcept, templateAdded //, RecordForm
+                user: inject("user"), deleteTemplate, newConcept, updateConcept, templateAdded, filter, //, RecordForm,
+                sortBtn, updateFilter
             }
         }
     }

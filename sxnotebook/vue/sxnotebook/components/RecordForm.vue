@@ -91,6 +91,7 @@
                 @insert-image="insertImageDialog"
                 @use-template="templateDialog=true"
                 @paste-as="pasteAs"
+                @draw-mol="drawDialog=true"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
@@ -284,6 +285,22 @@
             </tex-edit>
         </q-dialog>
 
+        <q-dialog v-model="drawDialog" full-width full-height>
+            <q-card>
+                <dialog-header>Molecule drawer</dialog-header>
+                <div class="mol-wrapper">
+                    <div class="flex justify-end">
+                    </div>
+                </div>
+                <q-card-section style="height: calc(100% - 102px);">
+                    <iframe class="full-width full-height" ref="ketcherRef" src="/static/ketcher/index.html" frameborder="0" />
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="accent" label="Done"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+
         <!-- <record-templates-dialog v-model="templateDialog" use-button
         @use-template="insertTemplate" /> -->
 
@@ -293,6 +310,16 @@
 </template>
 
 <style>
+    .mol-wrapper {
+        display: flex;
+        flex-direction: column;
+/*        height: 100%;*/
+    }
+
+    .ketcher {
+/*        min-height: 100%;*/
+    }
+
     .q-editor__toolbar-group {
         display: flex;
         flex-wrap: wrap;
@@ -495,7 +522,23 @@
             //     return false;
             // }
 
-            
+            const drawDialog = ref(false);
+            const ketcherRef = ref(null);
+            function ketcherLoader(iframe){
+                return new Promise(function(resolve){
+                    const interval = setInterval(function(){
+                        if(iframe.value && iframe.value.contentWindow.ketcher){
+                            resolve(iframe.value.contentWindow.ketcher);
+                            clearInterval(interval);
+                        }
+                    }, 200);
+                });
+            }
+            watch(ketcherRef, function(val){
+                if(val){
+                    ketcherLoader(val);
+                }
+            });
 
             return {
                 ...rf,
@@ -503,7 +546,7 @@
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
-                fileType2icon, tileProps, renameFile
+                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef
             }
             
         },
