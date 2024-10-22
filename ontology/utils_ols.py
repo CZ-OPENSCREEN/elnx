@@ -1,22 +1,14 @@
 import json
 import os
-import re
+# import re
 from urllib import parse
 
 import requests
 
-from django.conf import settings
+from .utils_service_base import OntologyService, PROXIES
+
 
 BASE_URL = "http://www.ebi.ac.uk/ols4/api/"
-PROXIES = {}
-
-hp = getattr(settings, "HTTP_PROXY", None)
-hps = getattr(settings, "HTTPS_PROXY", None)
-if hp:
-    PROXIES["http"] = hp
-
-if hps:
-    PROXIES["https"] = hps
 
 
 def get_params(page=0, size=20):
@@ -66,7 +58,8 @@ def search_term(ontology, q, children_of=None):
         #     parse.quote_plus(ch) for ch in children_of
         # ])
 
-    resp = requests.get(url, params=params, headers={"Accept": "application/json"}, 
+    resp = requests.get(
+        url, params=params, headers={"Accept": "application/json"},
         proxies=PROXIES
     )
     if resp.status_code == 200:
@@ -117,7 +110,7 @@ def get_ontology(name):
     )
 
     resp = requests.get(
-        url, headers={"Accept": "application/json"}, 
+        url, headers={"Accept": "application/json"},
         proxies=PROXIES
     )
     res = None
@@ -126,47 +119,100 @@ def get_ontology(name):
     return res
 
 
-def search_ontology(q):
-    url = os.path.join(
-        BASE_URL, "v2", "ontologies"
-    )
+class OLS(OntologyService):
 
-    params = {
-        # "search": f"*{q}*",
-        "size": 20,
-        "lang": "en",
-        "exactMatch": "false",
-        "includeObsoleteEntities": "false",
-    }
+    name = "ols"
 
-    resp = requests.get(
-        url,
-        params={**params, **{"exactMatch": "true", "search": q}},
-        headers={"Accept": "application/json"},
-        proxies=PROXIES
-    )
-
-    elms = []
-    if resp.status_code == 200:
-        elms = json.loads(resp.text)["elements"]
-
-    if not elms:
-        q = q.strip()
-        q = re.sub(r"\s+", " ", q)
-        q = q.replace(" ", "*")
-        params["search"] = f"*{q}*"
-
-        resp = requests.get(
-            url, params=params, headers={"Accept": "application/json"},
-            proxies=PROXIES
+    def get_ontologies(self):
+        res = []
+        url = os.path.join(
+            BASE_URL, "ontologies"
         )
-        if resp.status_code == 200:
-            elms = json.loads(resp.text)["elements"]
-    res = []
-    for ont in elms:
-        res.append({
-            "label": ont["title"],
-            "value": ont["ontologyId"],
-            "description": ont.get("description", ""),
-        })
-    return res
+
+        params = {
+            "size": 50,
+            "lang": "en",
+            "exactMatch": "false",
+            "includeObsoleteEntities": "false",
+        }
+
+        def get_page(page=0):
+            resp = requests.get(
+                url,
+                params={**params, "page": page},
+                headers={"Accept": "application/json"},
+                proxies=PROXIES
+            )
+            if resp.status_code == 200:
+                return json.loads(resp.text)
+            raise Exception("Bad response")
+
+        def process_page(page):
+            # buff = []
+            for ont in page["_embedded"]["ontologies"]:
+                res.append({
+                    "id": ont["ontologyId"],
+                    "name": ont["config"]["title"] or ont["ontologyId"],
+                    "description": ont["config"].get("description") or "",
+                })
+                # OLSCache(
+                #     id=ont["ontologyId"],
+                #     name=ont["config"]["title"] or ont["ontologyId"],
+                #     description=ont["config"].get("description") or "",
+                # )
+            # if buff:
+            #     OLSCache.objects.bulk_create(buff)
+        fp = get_page()
+        process_page(fp)
+        for i in range(1, fp["page"]["totalPages"]):
+            process_page(get_page(i))
+        return res
+
+    def search(self, ontologies, q, children_of=None):
+        return search_term(",".join(ontologies), q, children_of)
+
+
+# def search_ontology(q):
+#     url = os.path.join(
+#         BASE_URL, "v2", "ontologies"
+#     )
+
+#     params = {
+#         # "search": f"*{q}*",
+#         "size": 20,
+#         "lang": "en",
+#         "exactMatch": "false",
+#         "includeObsoleteEntities": "false",
+#     }
+
+#     resp = requests.get(
+#         url,
+#         params={**params, **{"exactMatch": "true", "search": q}},
+#         headers={"Accept": "application/json"},
+#         proxies=PROXIES
+#     )
+
+#     elms = []
+#     if resp.status_code == 200:
+#         elms = json.loads(resp.text)["elements"]
+
+#     if not elms:
+#         q = q.strip()
+#         q = re.sub(r"\s+", " ", q)
+#         q = q.replace(" ", "*")
+#         params["search"] = f"*{q}*"
+
+#         resp = requests.get(
+#             url, params=params, headers={"Accept": "application/json"},
+#             proxies=PROXIES
+#         )
+#         if resp.status_code == 200:
+#             elms = json.loads(resp.text)["elements"]
+#     res = []
+#     for ont in elms:
+#         res.append({
+#             "label": ont["title"],
+#             "value": ont["ontologyId"],
+#             "description": ont.get("description", ""),
+#         })
+#     return res

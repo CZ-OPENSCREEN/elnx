@@ -1,5 +1,5 @@
 import axios from "axios";
-import {ref,computed} from "vue";
+import {ref, computed, reactive} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
@@ -20,7 +20,36 @@ function processNodes(nodes){
 }
 
 
-export const ontologyLabels = new Map();
+export const ontologyLabels = reactive(new Map());
+
+export function serviceOntologyHref(val, subset=null){
+    let name, service;
+    if(val.constructor === String){
+        const ont = ontologyLabels.get(val);
+        if(!ont){
+            return;
+        }
+        name = val;
+        service = ont.service;
+    }
+    else{
+        name = val.name;
+        service = val.service;
+    }
+    
+    switch(service){
+        case "ols":
+            let url = `https://www.ebi.ac.uk/ols4/ontologies/${name}`;
+            
+            if(subset !== null){
+                url = `${url}/classes/${encodeURIComponent(subset[0])}`
+            }
+            return url;
+        case "cellosaurus":
+            return "https://www.cellosaurus.org/"
+    }
+
+}
 
 
 export function onotlogySearch(ontology, activeOntology, subset, tree, defaultValues, name, suggestion, service){
@@ -52,7 +81,7 @@ export function onotlogySearch(ontology, activeOntology, subset, tree, defaultVa
             });
             const res = resp.data.ontologies;
             for(const o of Object.keys(res)){
-                ontologyLabels.set(o, res[o]["title"]);
+                ontologyLabels.set(o, res[o]);
             }
         }
     }())
@@ -99,7 +128,7 @@ export function onotlogySearch(ontology, activeOntology, subset, tree, defaultVa
         for(const r of resp.data.results){
             res.push({
                 value: r.iri,
-                highlightLabel: r.label,
+                highlightLabel: r.highlightLabel || r.label,
                 label: r.label,
                 ontology: r.ontology_name,
                 obo_id: r.obo_id,

@@ -17,7 +17,7 @@ class OntologyField(forms.Field):
 
     def __init__(
         self, ontology, name, subset=None, max_values=None,
-        group=None, service=None, children_of=None, *args, **kwargs
+        group=None, service=False, children_of=None, *args, **kwargs
     ):
         super().__init__(*args, **kwargs)
         self.name = name

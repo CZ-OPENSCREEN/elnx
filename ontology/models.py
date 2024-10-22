@@ -30,3 +30,14 @@ class Oclass(models.Model):
         null=True,
         db_index=True
     )
+
+
+class OntologyCache(models.Model):
+
+    id = models.CharField(max_length=32, primary_key=True)
+
+    name = models.CharField(max_length=255)
+
+    description = models.TextField()
+
+    service = models.CharField(max_length=64)

@@ -1,18 +1,22 @@
 import re
+import json
+
 from django.http import JsonResponse
 from django.db.models import Q
 from django.core.exceptions import MultipleObjectsReturned
 
+# from screenx.views import ScreenxView
+from screenx.utils import browse_model
+
 from . import utils
 from . import models
-from . import utils_ols
+# from . import utils_ols
+from . import utils_service
 
-from screenx.views import ScreenxView
 
+# class Test(ScreenxView):
 
-class Test(ScreenxView):
-
-    app = "ontoTest"
+#     app = "ontoTest"
 
 
 def list_ontologies(req):
@@ -202,28 +206,55 @@ def search_ontology(req, name):
 def ols_search(req):
 
     return JsonResponse(
-        utils_ols.search_term(
+        utils_service.search_terms(
             req.GET.get("ontology"),
             req.GET.get("q"),
             req.GET.getlist("childrenOf[]")
         )
+        # utils_ols.search_term(
+        #     req.GET.get("ontology"),
+        #     req.GET.get("q"),
+        #     req.GET.getlist("childrenOf[]")
+        # )
     )
 
 
 def ols_ontology(req):
     names = req.GET.get("ontology").split(",")
     res = {}
-    for n in names:
-        resp = utils_ols.get_ontology(n)
-        if resp:
-            res[n] = {"title": resp["config"]["title"]}
+    for pk, name, svc in models.OntologyCache.objects.filter(
+        pk__in=names
+    ).values_list("pk", "name", "service"):
+        res[pk] = {"title": name, "service": svc}
     return JsonResponse({
         "ontologies": res
     })
 
 
 def ols_ontology_search(req):
-    res = utils_ols.search_ontology(req.GET.get("q"))
+    qs = models.OntologyCache.objects.all()
+    if not qs.exists():
+        utils_service.cache_ols()
+    if "ids" in req.GET:
+        ids = json.loads(req.GET["ids"])
+        qs = qs.filter(pk__in=ids)
+
+    queryset, count = browse_model(
+        qs,
+        ["id", "name", "description"],
+        req.GET.get("q"),
+        req.GET if "page" in req.GET else None
+
+    )
+    res = []
+    for pk, n, descr, svc in queryset.values_list("pk", "name", "description", "service"):
+        res.append({
+            "label": n,
+            "value": pk,
+            "description": descr,
+            "service": svc,
+        })
     return JsonResponse({
         "results": res or [],
+        "count": count,
     })

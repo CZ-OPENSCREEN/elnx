@@ -81,7 +81,7 @@
             <template #option="{itemProps, label, opt}">
                 <q-item v-bind="itemProps">
                     <q-item-section>
-                        <div v-html="label"></div>
+                        <div v-html="opt.longLabel || label"></div>
                     </q-item-section>
                     <q-item-section side top class="q-gutter-y-xs">
                         <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>
@@ -138,9 +138,9 @@
 
         <q-menu no-parent-event :target="treeBtn" v-model="ontologySelectMenu" v-if="ontology.constructor === Array && ontology.length > 1">
             <q-list v-if="service">
-                <q-item tag="a" target="_blank" v-for="o in ontology" :href="serviceOntologyHref(o)">
+                <q-item tag="a" target="_blank" v-for="o in ontology" :href="serviceOntologyHref(o, subset)">
                         <q-item-section>
-                            {{ontologyLabels.get(o) || o}}
+                            {{ontologyLabels.get(o).title || o}}
                         </q-item-section>
                 </q-item>
             </q-list>
@@ -186,7 +186,7 @@
     import {ref, toRefs, computed} from "vue";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
-    import {onotlogySearch, ontologyLabels} from "./composables";
+    import {onotlogySearch, ontologyLabels, serviceOntologyHref} from "./composables";
 
     const valueKeys = new Set(["value", "label", "custom", "ontology"]);
 
@@ -312,18 +312,6 @@
 
             const showDialog = ref(false);
 
-            function serviceOntologyHref(val){
-                if(service.value == "ols"){
-                    let url = `https://www.ebi.ac.uk/ols4/ontologies/${val}`;
-                    
-                    if(subset.value !== null){
-                        url = `${url}/classes/${encodeURIComponent(subset.value[0])}`
-                    }
-                    return url;
-                }
-
-            }
-
             async function getTree(node_id=null){
                 treeLoading.value = true;
                 if(node_id){
@@ -355,10 +343,14 @@
                     diableMainBtn: na.value,
                     disableDropdown: readonly.value,
                 }
-                if(ontology.value.constructor == String || ontology.value.length == 1){
+                let ont = ontology.value;
+                if(ont.constructor === Array && ont.length == 1){
+                    ont = ont[0];
+                }
+                if(ont.constructor == String){
                     if(service.value){
                         res.type = "a";
-                        res.href = serviceOntologyHref(ontology.value);
+                        res.href = serviceOntologyHref(ont, subset.value);
                         res.target = "_blank";
                     }
                     else{
@@ -392,9 +384,13 @@
             };
 
             function serviceTermHref(opt){
-                if(service.value == "ols"){
-                    const iri = encodeURIComponent(encodeURIComponent(opt.value));
-                    return `https://www.ebi.ac.uk/ols4/ontologies/${opt.ontology || activeOntology.value}/classes/${iri}`;
+                const service = ontologyLabels.get(opt.ontology)?.service;
+                switch(service){
+                    case "ols":
+                        const iri = encodeURIComponent(encodeURIComponent(opt.value));
+                        return `https://www.ebi.ac.uk/ols4/ontologies/${opt.ontology || activeOntology.value}/classes/${iri}`;
+                    case "cellosaurus":
+                        return opt.value;
                 }
             }
 
