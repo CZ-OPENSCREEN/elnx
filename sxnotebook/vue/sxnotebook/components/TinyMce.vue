@@ -91,7 +91,7 @@
                         'lists', 'link', 'autolink', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
-                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' insertImage template' : ''),
+                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen drawMol' + (templates.value ? ' insertImage template' : ''),
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
@@ -142,6 +142,14 @@
                             tooltip: 'Use record template',
                             onAction: (_) => {
                                 emit("useTemplate");
+                            }
+                        });
+
+                        editor.ui.registry.addButton('drawMol', {
+                            text: 'Draw',
+                            tooltip: 'Draw molecule or reaction',
+                            onAction: (_) => {
+                                emit("drawMol");
                             }
                         });
 

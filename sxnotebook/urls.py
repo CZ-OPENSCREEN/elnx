@@ -56,6 +56,9 @@ base_urlpatterns = [
         "get-file/<uuid:fid>", views.NotebookView.get_file, name="get-file",
     ),
     path(
+        "get-file/<uuid:fid>/<str:name>", views.NotebookView.get_file, name="get-file-name",
+    ),
+    path(
         "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
         kwargs={"type": "json"}
     ),
@@ -73,6 +76,10 @@ base_urlpatterns = [
     ),
     path(
         "preview-office/<uuid:file>", views.NotebookView.preview_office, name="preview-office"
+    ),
+    path(
+        "preview-office/<uuid:file>/<str:name>", views.NotebookView.preview_office,
+        name="preview-office-name"
     ),
     path("import", views.NotebookView.import_file, name="import"),
     path(
