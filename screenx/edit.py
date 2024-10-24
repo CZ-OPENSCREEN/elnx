@@ -8,10 +8,12 @@ from django.core.exceptions import PermissionDenied
 # from django.contrib.messages import success
 
 from .base import EditViewBase, ScreenxView
-from .models import Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes
+from .models import (
+    Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes,
+    Attachment, UserGroup, UserToGroup
+)
 from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
 from .forms import ScreenxSerializer, ObjectInlineFormSet
-from .models import Attachment, UserGroup, UserToGroup
 
 
 class ProjectEdit(EditViewBase):
@@ -144,9 +146,89 @@ class ProjectEdit(EditViewBase):
         res["eid_form"] = ScreenxSerializer(self.eids).get_result()
         return res
 
+    def access_check(self):
+        user = self.request.user
+        # rusers = {r["user"] for r in self.roles.cleaned_data if "user" in r}
+        read, write = False, False
+        pugs = set(self.form_instance.cleaned_data["user_groups"])
+        uhgs = set([
+            utg.usergroup for utg
+            in user.user_groups.through.objects.filter(
+                user=user, head=True
+            ).select_related("usergroup")
+        ])
+        # ugs = user.user_groups.all()
+        PA = Project.AccessChoices
+        PR = ProjectRole.Roles
+        obj = self.form_instance.instance
+        pac = PA(obj.access)
+        if pac is PA.public:
+            # project is public
+            read = True
+        if pugs & uhgs:
+            # user is head of one of project associated usergroups
+            read = True
+        if user.is_superuser:
+            read = write = True
+        if obj.created_by == user:
+            read = write = True
+
+        for frm in self.roles.forms:
+            if frm.has_changed():
+                if frm.cleaned_data.get("DELETE"):
+                    continue
+            elif not frm.instance.pk:  # i.e. empty row
+                continue
+            if frm.instance:
+                ruser = frm.instance.user
+                role = PR(frm.instance.role)
+            else:
+                continue
+            # user directly associated with project
+            if ruser == user:
+                read = True
+                if role in (PR.owner, PR.supervisor):
+                    write = True
+        if user.has_perm("screenx.view_all_projects"):
+            read = True
+        # if(
+        #     # user doesn't have spceial vie all privilege and is not sueruser
+        #     not user.has_perm("screenx.view_all_projects")
+        #     # user didn't created the record
+        #     # and self.instance.created_by != user
+        #     # user is not directy associated with project
+        #     and user not in rusers
+        # ):
+        #     if pac is PA.internal:
+        #         # project is internal
+        #         # return False
+        #         read = len(pugs & ugs) > 0
+        #     # else:
+        #         # for internal project check if use is in project usergroups
+
+        return read, write
+
+    def post_success_return(self):
+        ret = super().post_success_return()
+        ret["confirm_access"] = self.confirm_access
+        return ret
+
     def form_valid(self, form):
         if not form.instance.pk and not form.instance.created_by:
             form.instance.created_by = self.request.user
+        self.confirm_access = False
+        if form.instance.pk:
+            read, write = self.access_check()
+            if not read:
+                self.read_lost = True
+            if not write:
+                self.write_lost = True
+            # print(form.cleaned_data)
+            if (not read or not write) and not form.cleaned_data.get("confirm_access", False):
+                self.confirm_access = "read" if not read else "write"
+                return form.instance
+            # if not self.cleaned_data.get("confirm_access", False):
+
         obj = form.save()
         for f in self.request.FILES.getlist("attachments"):
             Attachment.add_attachment(obj, f)
@@ -155,6 +237,7 @@ class ProjectEdit(EditViewBase):
 
         self.eids.instance = obj
         self.eids.save()
+        self.saved = True
 
         return obj
 

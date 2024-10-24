@@ -125,6 +125,7 @@ def get_project_form(usergroup=None, fields=None):
         "parameter_model": ProjectParameter,
         "parameter_field": "project",
         "main_group": forms.IntegerField(),
+        "confirm_access": forms.BooleanField(required=False, widget=forms.HiddenInput),
         "__init__": init,
         "_save_m2m": save_m2m,
     }

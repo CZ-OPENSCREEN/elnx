@@ -483,7 +483,7 @@ class NotebookView(ScreenxView):
             data = json.loads(req.body)
             file = data.get("file")
             name = data.get("name")
-            obj = cls.get_file(req, file, "object")
+            obj = cls.get_file(req, file, type="object")
             obj.name = name
             obj.save()
             return JsonResponse({
@@ -500,7 +500,8 @@ class NotebookView(ScreenxView):
             files.append(bio)
         elif req.FILES and "image" in req.FILES:
             f = req.FILES.get("image")
-            f.name = "image.png"
+            if not getattr(f, "name", None):
+                f.name = "image.png"
             if "json" in req.POST:
                 f.json_data = req.POST["json"]
             files.append(f)

@@ -141,10 +141,11 @@
                     <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
                         <div class="d-grid grid-gap-05 overflow-400" style="grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));">
                             <div :key="rf.id" v-for="(rf, idx) in recFiles"
-                                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders"
+                                class="flex column items-center relative-position record-file q-py-sm rounded-borders"
+                                :class="rf.type == 'image/svg+xml' ? 'bg-white text-black' : 'bg-sx-black text-sx-white'"
                                 v-bind="tileProps(rf)"
                             >
-                                <div class="file-buttons">
+                                <div class="file-buttons text-sx-white">
                                     <q-btn
                                         v-if="rf.type.split('/')[0] == 'image' && rf.thumbnails"
                                         icon="fa fa-file-edit" size="sm" flat dense
@@ -293,10 +294,11 @@
                     </div>
                 </div>
                 <q-card-section style="height: calc(100% - 102px);">
+                    <q-inner-loading :showing="ketcherLoading"></q-inner-loading>
                     <iframe class="full-width full-height" ref="ketcherRef" src="/static/ketcher/index.html" frameborder="0" />
                 </q-card-section>
                 <q-card-actions align="right">
-                    <q-btn color="accent" label="Done"></q-btn>
+                    <q-btn color="accent" label="Insert" @click="insertMol"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>
@@ -399,6 +401,7 @@
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
+    import ketcher from "../composables/ketcher";
     import TinyMce from "./TinyMce";
     import {fileType2icon} from "./utils";
     
@@ -468,7 +471,7 @@
 
             const miniPaintRef = ref(null);
 
-            const {draw: nuDraw, editImage, saveImage, saveImageLoading} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
+            const {draw: nuDraw, editImage: editImageMP, saveImage, saveImageLoading} = miniPaint(rf.uploadImageMeta, miniPaintRef, rf.insertImage)
             
             function miniPaintFullscreen(){
                 miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
@@ -515,30 +518,37 @@
                 }
             }
 
-            // function renameFile(evt, scope, f){
-            //     evt.stopImmediatePropagation();
-            //     evt.preventDefault();
-            //     _renameFile(evt, scope, f);
-            //     return false;
-            // }
-
             const drawDialog = ref(false);
             const ketcherRef = ref(null);
-            function ketcherLoader(iframe){
-                return new Promise(function(resolve){
-                    const interval = setInterval(function(){
-                        if(iframe.value && iframe.value.contentWindow.ketcher){
-                            resolve(iframe.value.contentWindow.ketcher);
-                            clearInterval(interval);
-                        }
-                    }, 200);
-                });
-            }
-            watch(ketcherRef, function(val){
-                if(val){
-                    ketcherLoader(val);
+
+            const {loading: ketcherLoading, insertMol: _insertMol, loadMol} = ketcher(ketcherRef, rf.uploadImageMeta, rf.insertImage)
+
+            async function editImage(rf){
+                let jsd = null;
+                if(rf.json_data){
+                    jsd = (await axios.get(rf.json_data)).data;
                 }
-            });
+                if(rf.type == "image/svg+xml"){
+                    if(jsd){
+                        drawDialog.value = true;
+                        loadMol(jsd);
+                    }
+                    else{
+                        Notify.create({
+                            type: "info",
+                            message: "General SVGs cannot be edited",
+                        })
+                    }
+                }
+                else{
+                    editImageMP(rf, jsd);
+                }
+            }
+
+            async function insertMol(){
+                await _insertMol();
+                drawDialog.value = false;
+            }
 
             return {
                 ...rf,
@@ -546,7 +556,7 @@
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
-                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef
+                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading
             }
             
         },

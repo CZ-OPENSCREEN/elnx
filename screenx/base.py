@@ -232,6 +232,7 @@ class EditViewBase(ScreenxView):
         )
 
     def form_valid(self, form):
+        self.saved = True
         return form.save()
 
     def commit(self, obj=None):
@@ -246,9 +247,17 @@ class EditViewBase(ScreenxView):
     def get_result_object(self):
         return self.object.as_json(False, False)
 
+    def post_success_return(self):
+        return {
+            "url": self.success_url(self.object),
+            "object": self.get_result_object(),
+            "status": True,
+        }
+
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
+        self.saved = False
         if pk:
             self.get_object(pk, False)
             obj = self.object
@@ -262,12 +271,10 @@ class EditViewBase(ScreenxView):
             if self.object is False:
                 return self.form_invalid_reponse(self.form_instance)
 
-            self.on_success(pk is None)
-            return JsonResponse({
-                "url": self.success_url(self.object),
-                "object": self.get_result_object(),
-                "status": True,
-            })
+            if self.saved:
+                self.on_success(pk is None)
+
+            return JsonResponse(self.post_success_return())
         except Exception as e:
             raise
             return JsonResponse({

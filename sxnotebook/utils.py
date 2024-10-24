@@ -52,18 +52,19 @@ def create_thumbnails(file, json_data):
     if ftype == "image":
         fallback_conversion = False
         if fsubtype == "svg+xml":
-            f.seek(0)
-            bs = f.read()
-            for w, n in [(600, "tn_large"), (120, "tn_small")]:
-                fpath = f"{f.path}_{n}"
-                if os.path.exists(fpath):
-                    continue
-                tn = cairosvg.svg2png(bytestring=bs, output_width=w)
-                img = Image.open(io.BytesIO(tn))
-                img = img.convert("RGB")
-                img.save(fpath, "JPEG", optimize=True)
-                # with open(f"{f.path}_{n}", "wb") as w:
-                #     w.write(tn)
+            pass
+            # f.seek(0)
+            # bs = f.read()
+            # for w, n in [(600, "tn_large"), (120, "tn_small")]:
+            #     fpath = f"{f.path}_{n}"
+            #     if os.path.exists(fpath):
+            #         continue
+            #     tn = cairosvg.svg2png(bytestring=bs, output_width=w)
+            #     img = Image.open(io.BytesIO(tn))
+            #     img = img.convert("RGB")
+            #     img.save(fpath, "JPEG", optimize=True)
+            #     # with open(f"{f.path}_{n}", "wb") as w:
+            #     #     w.write(tn)
         else:
             f.seek(0)
             try:

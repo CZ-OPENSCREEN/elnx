@@ -54,22 +54,7 @@ export default function(
         );
     }
 
-    async function uploadFiles(files, video=false){
-        if(template.value){
-            Notify.create({
-                message: "Uploading files to templates is not possible",
-                type: "info",
-            });
-            return [];
-        }
-        const fd = new FormData();
-        fd.set("csrfmiddlewaretoken", csrf);
-        for(const f of files){
-            fd.append("files", f);
-        }
-        if(video){
-            fd.set("convert", "1");
-        }
+    async function _uploadFiles(fd, timeout=5){
         fd.set("record", revision.value?.pk  || null);
         fd.set("concpet", concept.value?.pk || null);
         try{
@@ -77,7 +62,7 @@ export default function(
                 uploadUrl.value,
                 fd,
                 {
-                    timeout: (video ? 90 : 5) * 1000,
+                    timeout: timeout * 1000,
                 }
             )).data;
             if(res.errors?.length){
@@ -98,6 +83,33 @@ export default function(
             });
             return false;
         }
+    }
+
+    async function uploadImageMeta(file, meta, metaFormat="json"){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", csrf);
+        fd.set("image", file);
+        fd.set(metaFormat, meta);
+        return await _uploadFiles(fd);
+    }
+
+    async function uploadFiles(files, video=false){
+        if(template.value){
+            Notify.create({
+                message: "Uploading files to templates is not possible",
+                type: "info",
+            });
+            return [];
+        }
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", csrf);
+        for(const f of files){
+            fd.append("files", f);
+        }
+        if(video){
+            fd.set("convert", "1");
+        }
+        return await _uploadFiles(fd, video ? 90 : 5);
     }
 
     const csrf = Cookies.get("csrftoken");
@@ -960,6 +972,6 @@ export default function(
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
         sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading,
-        pasteAs,
+        pasteAs, uploadImageMeta
     }
 }

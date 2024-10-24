@@ -6,7 +6,7 @@ import axios from "axios";
 import {urls} from "@screenx/core/utils";
 
 
-export default function(recFiles, miniPaintRef, insertImage, saveConcept){
+export default function(upload, miniPaintRef, insertImage){
 
     const draw = ref(false);
     let _editor = null;
@@ -42,13 +42,13 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
         });
     }
 
-    async function editImage(rf){
+    async function editImage(rf, data){
         draw.value = true;
 
         if(rf.json_data){
-            const json = (await axios.get(rf.json_data)).data;
+            // const json = (await axios.get(rf.json_data)).data;
             const editor = await getEditor();
-            editor.FileOpen.load_json(json);
+            editor.FileOpen.load_json(data);
         }
         else{
             const imgData = (await axios.get(
@@ -83,7 +83,7 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
             if(tempCanvas.toBlob){
                 //update image using blob (faster)
                 tempCanvas.toBlob(function(blob){
-                    resolve(blob);
+                    resolve(new File([blob], "image.png", {type: blob.type}));
                 }, 'image/png');
             }
             else{
@@ -108,7 +108,7 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
                 // write the ArrayBuffer to a blob, and you're done
                 const blob = new Blob([ab], {type: "image/png"});
 
-                resolve(blob);
+                resolve(new File([blob], "image.png", {type: blob.type}));
             }
         });
     }
@@ -117,31 +117,12 @@ export default function(recFiles, miniPaintRef, insertImage, saveConcept){
 
     async function saveImage(insert=false){
         saveImageLoading.value = true;
-        try{
-            const fd = new FormData();
-            const editor = await getEditor();
-            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-            fd.set("image", await getImage());
-            fd.set("json", editor.FileSave.export_as_json());
-
-            // if(f){
-            //     fd.set("name", `annotation_${f.id}.svg`);
-            // }
-            const res = (await axios.post(await urls("notebook:upload-file"), fd)).data;
-            recFiles.value.push(...res.files);
-            draw.value = false;
-            if(insert){
-                insertImage(res.files[0]);
-            }
-            await nextTick();
-            saveConcept();
+        const editor = await getEditor();
+        const res = await upload(await getImage(), editor.FileSave.export_as_json());
+        if(insert){
+            insertImage(res.files[0]);
         }
-        catch(e){
-            Notify.create({
-                message: `Network error: ${e.message}`,
-                type: "negative",
-            });
-        }
+        draw.value = false;
         saveImageLoading.value = false;
     }
 
