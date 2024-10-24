@@ -27,6 +27,7 @@ class UserGroupAdmin(admin.ModelAdmin):
     list_display = ("name", "short_name", "description")
     search_fields = ["name"]
     ordering = ('name',)
+    exclude = ("settings", )
 
 
 class UserGroupInline(admin.TabularInline):

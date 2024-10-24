@@ -152,6 +152,8 @@ class ElnxProjectEdit(ProjectEdit):
     )
 
     def success_url(self, obj):
+        if getattr(self, "read_lost", False):
+            return reverse("notebooks:browse")
         return reverse("notebook:project", args=(obj.pk,))
 
 
