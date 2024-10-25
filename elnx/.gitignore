@@ -15,3 +15,5 @@ settings_ldap.py
 .env
 
 /VERSION
+
+webpack-stats.json

@@ -7,6 +7,7 @@ services:
         - "default=$HOME/.ssh/id_rsa"
       args:
         SCREENX_TAG: ${SCREENX_TAG}
+        SCREENX_BRANCH: ${SCREENX_BRANCH:-master}
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
