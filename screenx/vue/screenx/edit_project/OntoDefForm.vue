@@ -9,7 +9,7 @@
             <q-input dense v-bind="fieldsCfg.label"></q-input>
             <q-select dense v-bind="fieldsCfg.status"></q-select>
 
-            <input type="hidden" :name="fieldsCfg.service.name" :value="fieldsCfg.service.modelValue">
+            <!-- <input type="hidden" :name="fieldsCfg.service.name" :value="fieldsCfg.service.modelValue"> -->
             
             <input type="hidden" :name="fieldsCfg.ontology.name" :value="fieldsCfg.ontology.modelValue">
             <q-select
@@ -96,6 +96,7 @@
 <script>
     import axios from "axios";
     import {urls} from "@screenx/core/utils";
+    import {serviceOntologyHref} from "@screenx/ontology/components/composables";
     import {ref, toRefs, watch} from "vue";
 
     const ontologyNames = ref(new Map());
@@ -169,15 +170,16 @@
 
             function ontoHref(opt){
                 const ont = ontologyNames.value.get(opt);
-                switch(ont.service){
-                    case "ols":
-                        return `https://www.ebi.ac.uk/ols4/ontologies/${opt}`;
-                        break
-                    case "cellosaurus":
-                        return "https://www.cellosaurus.org";
-                        break;
+                return serviceOntologyHref(opt);
+                // switch(ont.service){
+                //     case "ols":
+                //         return `https://www.ebi.ac.uk/ols4/ontologies/${opt}`;
+                //         break
+                //     case "cellosaurus":
+                //         return "https://www.cellosaurus.org";
+                //         break;
 
-                }
+                // }
             }
 
             function updateOntVal(val){
