@@ -513,7 +513,7 @@ class NotebookView(ScreenxView):
             try:
                 val = int(req.POST.get("record"))
                 upload_params[a] = val
-            except ValueError:
+            except (ValueError, TypeError):
                 pass
 
         errors = []
