@@ -7,9 +7,10 @@ from collections import defaultdict
 from .models import OntologyCache
 from .utils_ols import OLS
 from .utils_cellosaurus import Cellosaurus
+from .utils_kegg import KEGG
 
 
-services = [OLS(), Cellosaurus()]
+services = [OLS(), Cellosaurus(), KEGG()]
 
 
 def cache_ols():

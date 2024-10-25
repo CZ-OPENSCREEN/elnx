@@ -22,7 +22,23 @@ function processNodes(nodes){
 
 export const ontologyLabels = reactive(new Map());
 
+async function getOntologies(onts){
+    const fonts = onts.filter(o=>!ontologyLabels.has(o));
+    if(fonts.length){
+        const resp = await axios(await urls("ontology:ols-ontology"), {
+            params: {
+                ontology: fonts.join(","),
+            }
+        });
+        const res = resp.data.ontologies;
+        for(const o of Object.keys(res)){
+            ontologyLabels.set(o, res[o]);
+        }
+    }
+}
+
 export function serviceOntologyHref(val, subset=null){
+    getOntologies([val.name || val]);
     let name, service;
     if(val.constructor === String){
         const ont = ontologyLabels.get(val);
@@ -46,7 +62,9 @@ export function serviceOntologyHref(val, subset=null){
             }
             return url;
         case "cellosaurus":
-            return "https://www.cellosaurus.org/"
+            return "https://www.cellosaurus.org";
+        case "kegg":
+            return "https://www.kegg.jp";
     }
 
 }
@@ -73,16 +91,16 @@ export function onotlogySearch(ontology, activeOntology, subset, tree, defaultVa
             }
         }
         if(fval.length){
-
-            const resp = await axios(await urls("ontology:ols-ontology"), {
-                params: {
-                    ontology: fval.join(","),
-                }
-            });
-            const res = resp.data.ontologies;
-            for(const o of Object.keys(res)){
-                ontologyLabels.set(o, res[o]);
-            }
+            await getOntologies(fval);
+            // const resp = await axios(await urls("ontology:ols-ontology"), {
+            //     params: {
+            //         ontology: fval.join(","),
+            //     }
+            // });
+            // const res = resp.data.ontologies;
+            // for(const o of Object.keys(res)){
+            //     ontologyLabels.set(o, res[o]);
+            // }
         }
     }())
 
