@@ -234,10 +234,10 @@ from .navigation import get_navigation
 #         'navigation_json': json.dumps(res),
 #     }
 
-def navigation(req):
-    return {
-        'navigation_json': json.dumps(get_navigation(req))
-    }
+# def navigation(req):
+#     return {
+#         'navigation_json': json.dumps(get_navigation(req))
+#     }
 
 
 def active_nav_from_url(req):
@@ -249,7 +249,7 @@ def active_nav_from_url(req):
 
 
 def common(req):
-    user = req.user
+    # user = req.user
     messages = defaultdict(list)
     levels = set(['success', 'warning', 'error', 'info'])
 
@@ -261,16 +261,16 @@ def common(req):
     return {
         "html_head": getattr(settings, "HTML_HEAD", []),
         "site_title": getattr(settings, "SITE_TITLE", ""),
-        'user_json': json.dumps(
-            {
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "username": user.username,
-                "pk": user.pk,
-                "superuser": user.is_superuser,
-                "user_groups": [g.pk for g in user.user_groups.all()],
-            } if user and not user.is_anonymous else None
-        ),
+        # 'user_json': json.dumps(
+        #     {
+        #         "first_name": user.first_name,
+        #         "last_name": user.last_name,
+        #         "username": user.username,
+        #         "pk": user.pk,
+        #         "superuser": user.is_superuser,
+        #         "user_groups": [g.pk for g in user.user_groups.all()],
+        #     } if user and not user.is_anonymous else None
+        # ),
         'messages_js': json.dumps(messages),
         "instance_label": settings.INSTANCE_LABEL,
         'printwes_uri': getattr(settings, 'PRINTWES_URI', None),

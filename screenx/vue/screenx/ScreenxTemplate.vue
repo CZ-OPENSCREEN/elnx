@@ -383,7 +383,8 @@ export default {
         // user: Object,
     },
     components: {
-        LoginForm, QBtn, QBtnDropdown
+        LoginForm,
+        // QBtn, QBtnDropdown
     },
     setup(){
         const profileUrl = ref("");

@@ -59,7 +59,11 @@
             let choices;
             if(filter.value.choices){
                 const ch = [];
-                for(const [value, label] of filter.value.choices){
+                let chs = filter.value.choices;
+                if(typeof chs == "function"){
+                    chs = chs();
+                }
+                for(const [value, label] of chs){
                     ch.push({value, label});
                 }
                 choices = ref(ch);

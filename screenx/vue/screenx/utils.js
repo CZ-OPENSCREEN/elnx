@@ -1,6 +1,6 @@
 import axios from "axios";
 import qs from "qs";
-import { Cookies, copyToClipboard as QcopyToClipboard, scroll} from 'quasar';
+import { Cookies, copyToClipboard as QcopyToClipboard, scroll, extend} from 'quasar';
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -311,43 +311,52 @@ export function fakeTo(wrapper, dx, dy, width, height){
 export class BigRequest{
     constructor(){
         this.arrayLimit = 50;
+        this.arraysLimit = {};
         this.url = "";
         this.urlPomise = urls("bigrequest").then(url=>{
             this.url = url;
         })
-        // document.URLS.bigrequest;
-        // this.userdata = userdata;
     }
 
-    async send(data, userdata=null){
+    async send(data, userdata=null, retries=5, retryDelay=500){
         await this.urlPomise;
         let dir, cfg = userdata || {};
         const csrfmiddlewaretoken = Cookies.get("csrftoken");
-        // if(userdata){
-        //     cfg = userdata;
-        //     try{
-        //         await axios.post(this.url, qs.stringify({
-        //             ...cfg,
-        //             csrfmiddlewaretoken,
-        //             init: 1,
-        //             timeout: 5000,
-        //         }))
-        //     }
-        //     catch(e){
-        //         return null;
-        //     }
-        // }
-        // else{
-        // }
-        dir = (await axios.get(this.url, {
-            params: {
-                ...(cfg || {}), init: 1,
-            },
-            timeout: 5000,
-        })).data.dir;
+
+        function promiseRetry(fc){
+            let attempt = 0;
+            return new Promise(function(resolve, reject){
+                async function run(){
+                    try{
+                        resolve(await fc());
+                    }
+                    catch(e){
+                        attempt++;
+                        if(attempt >= retries){
+                            reject()
+                        }
+                        else{
+                            setTimeout(run, retryDelay);
+                        }
+                    }
+
+                }
+
+                run();
+            });
+        }
+
+        dir = (await promiseRetry(
+            ()=>axios.get(this.url, {
+                params: {
+                    ...(cfg || {}), init: 1,
+                },
+                timeout: 5000,
+            })
+        )).data.dir
+
+        
         cfg.dir = dir;
-        // cfg = {dir};
-        // const dir = (await axios.get(url)).data.dir;
         const promises = [];
 
         const sendBatch = (arr, idx, key)=>{
@@ -362,35 +371,46 @@ export class BigRequest{
             );
         }
 
+        
+
         for(const key of Object.keys(data)){
             const val = data[key];
             if(val && val.constructor === Array){
+                const limit = this.arraysLimit[key] || this.arrayLimit;
                 let idx = 0;
                 let arrayBatch = [];
                 for(const a of val){
                     arrayBatch.push(a);
-                    if(arrayBatch.length >= this.arrayLimit){
-                        promises.push(sendBatch(arrayBatch, idx, key));
+                    if(arrayBatch.length >= limit){
+                        promises.push(
+                            promiseRetry(()=>sendBatch(arrayBatch, idx, key))
+                            
+                        );
                         arrayBatch = [];
                         idx++;
                     }
                 }
                 if(arrayBatch.length){
-                    promises.push(sendBatch(arrayBatch, idx, key));
+                    promises.push(
+                        promiseRetry(()=>sendBatch(arrayBatch, idx, key))
+                    );
                 }
             }
             else{
                 promises.push(
-                    axios.post(
-                        this.url,
-                        qs.stringify({
-                            csrfmiddlewaretoken,
-                            key,
-                            data: JSON.stringify(val),
-                            
-                            ...cfg,
-                        }), {timeout: 10000}
+                    promiseRetry(
+                        ()=>axios.post(
+                            this.url,
+                            qs.stringify({
+                                csrfmiddlewaretoken,
+                                key,
+                                data: JSON.stringify(val),
+                                
+                                ...cfg,
+                            }), {timeout: 10000}
+                        )
                     )
+                    
                 );
             }
         }
@@ -429,25 +449,25 @@ export class BigRequest{
         }
 
         if(ret.filter(p=>p.status != "fulfilled").length > 0){
-            // an error in some request(s) -> revert
-            await revert();
+            await promiseRetry(revert);
             throw "Data integrity error";
-            // return null;
         }
         if(userdata){
             try{
-                await axios.post(
-                    this.url,
-                    qs.stringify({
-                        csrfmiddlewaretoken,
-                        finish: 1,
-                        ...cfg,
-                        
-                    }), {timeout: 5000,}
+                promiseRetry(
+                    ()=>axios.post(
+                        this.url,
+                        qs.stringify({
+                            csrfmiddlewaretoken,
+                            finish: 1,
+                            ...cfg,
+                            
+                        }), {timeout: 5000,}
+                    )
                 )
             }
             catch(e){
-                await revert();
+                await promiseRetry(revert);
                 throw "Data integrity error";
             }
         }
@@ -735,7 +755,7 @@ export function downloadFile(blob, fileName){
 }
 
 
-export function keySort(getKey){
+export function keySort(getKey, reverse=false){
     function _sort(a, b){
         let k1 = getKey(a), k2 = getKey(b);
         if(k1.constructor !== Array){
@@ -745,16 +765,91 @@ export function keySort(getKey){
         for(let i=0; i<k1.length; i++){
             const v1 = k1[i], v2 = k2[i];
             if(v1 < v2){
-                return -1
+                return reverse ? 1 : -1
             }
             else if(v1 > v2){
-                return 1;
+                return reverse ? -1 : 1;
             }
             
         }
         return 0;
     }
     return _sort;
+}
+
+export function watchTask(task_id, settings=null, signal=null){
+    /*
+        settings: {
+            interval: 500,  // how many miliseconds between checks
+            progressive: true, // progressively prolong check interval
+            prolongEvery: 5, // how many check before prolonging happens
+            prolongMs: 500, // how many miliseconds to prolong the interval,
+            intervalMax: 2000, // max interval value
+            success: [], // additional success states
+            fail: [], // additional fail states
+            running: [], // additional running states
+        }
+    */
+    const opts = extend({
+            interval: 500,
+            progressive: true,
+            prolongEvery: 5,
+            prolongMs: 500,
+            intervalMax: 2000,
+            success: [],
+            fail: [],
+            running: [],
+    }, settings || {});
+    const successStates = new Set(['SUCCESS', ...opts.success]);
+    // note: PENDING should not happen, basically it means that the ID was not found
+    const failedStates = new Set(['FAILURE', 'REVOKED', 'PENDING', ...opts.fail]);
+    const runStates = new Set(['RECEIVED', 'STARTED', ...opts.running]);
+
+    return new Promise(async function(resolve, reject){
+        let c = 0;
+        let delay = opts.interval;
+        async function check(){
+            c++;
+            if(opts.progressive){
+                if(c % opts.prolongEvery == 0){
+                    delay = Math.min(delay + opts.prolongMs, opts.intervalMax);
+                }
+            }
+            const resp = (await axios.get(await urls("get-task-status", [task_id]))).data;
+            if(signal?.aborted){
+                reject({aborted: true});
+                return true;
+            }
+            else if(successStates.has(resp.status)){
+                resolve(resp.result);
+                return true;
+            }
+            else if(failedStates.has(resp.status)){
+                reject(resp);
+                return true;
+            }
+            else if(!runStates.has(resp.status)){
+                reject({status: resp.status, error: "Unknown status"});
+                return true;
+            }
+            return false;
+        }
+
+        function _check(){
+            setTimeout(async function(){
+                const chr = await check();
+                if(!chr){
+                    _check();
+                }
+            }, delay);
+        }
+
+        const chr = await check();
+        if(!chr){
+            _check();
+        }
+
+    });
 }
 
 export async function copyToClipboard(text, otherFormats=null){
@@ -808,6 +903,28 @@ export async function scrollToTarget(target, scrollTarget=null){
             break;
         }
     }
+}
+
+// https://stackoverflow.com/questions/43241174/javascript-generating-all-combinations-of-elements-in-a-single-array-in-pairs
+export function getCombinations(valuesArray){
+    const combi = [];
+    let temp;
+    const slent = Math.pow(2, valuesArray.length);
+
+    for(let i=0; i<slent; i++){
+        temp = [];
+        for(let j=0; j<valuesArray.length; j++){
+            if ((i & Math.pow(2, j))){
+                temp.push(valuesArray[j]);
+            }
+        }
+        if(temp.length > 0){
+            combi.push(temp);
+        }
+    }
+
+    combi.sort((a, b) => b.length - a.length);
+    return combi;
 }
 
 export function getSettings(){

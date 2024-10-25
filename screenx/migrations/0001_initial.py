@@ -143,6 +143,9 @@ class Migration(migrations.Migration):
             options={
                 'permissions': [('view_all_projects', 'Can view all projects')],
             },
+            managers=[
+                ('objects_all', django.db.models.manager.Manager()),
+            ],
         ),
         migrations.CreateModel(
             name='UserGroup',

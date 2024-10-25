@@ -8,6 +8,7 @@
                     <slot name="dialogHeader">User data</slot>
                 </dialog-header>
                 <q-card-section>
+                    <slot name="prepend" :hide="()=>items=null"></slot>
                     <q-input label="Save as new" v-model="newName" @keydown.enter="save(newName)">
                         <template #prepend>
                             <q-icon name="fa fa-save"></q-icon>
@@ -16,6 +17,7 @@
                             <q-btn flat label="Save" @click="save(newName)" :loading="saveLoading"></q-btn>
                         </template>
                     </q-input>
+                    <slot name="append"></slot>
                     <q-list>
                         <q-item v-for="(i, idx) in items" :key="i">
                             <q-item-section>
@@ -87,6 +89,17 @@
             bigrequest: {
                 type: Boolean,
                 default: false
+            },
+            arraysLimit: {
+                type: Object,
+            },
+            retries: {
+                type: Number,
+                default: 5,
+            },
+            retryDelay: {
+                type: Number,
+                default: 500,
             }
         },
         data(){
@@ -136,7 +149,15 @@
                     const fd = new FormData();
                     const csrf = this.$q.cookies.get("csrftoken"), data = await this.getData();
                     if(this.bigrequest){
-                        await new BigRequest().send(data, {name, type: this.type, rewrite: overwrite ? 1 : 0});
+                        const br = new BigRequest();
+                        if(this.arraysLimit){
+                            br.arraysLimit = this.arraysLimit
+                        }
+                        await br.send(
+                            data,
+                            {name, type: this.type, rewrite: overwrite ? 1 : 0},
+                            this.retries, this.retryDelay
+                        );
                     }
                     else{
                         fd.set("csrfmiddlewaretoken", csrf);

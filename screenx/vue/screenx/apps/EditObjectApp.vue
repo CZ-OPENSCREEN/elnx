@@ -16,7 +16,7 @@
                 <component
                     :is="EditComponent"
                     v-bind="$attrs"
-                    cfg="bfcg"
+                    :cfg="bcfg"
                     :object-id="objectId"
                     @success="redirect"
                 ></component>

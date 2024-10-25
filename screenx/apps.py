@@ -11,3 +11,4 @@ class ScreenxConfig(AppConfig):
     def ready(self):
         autodiscover_modules("imports")
         autodiscover_modules("reformats")
+        autodiscover_modules("navigation")

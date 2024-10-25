@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
+    # 'sxcellario',
     'screenx.absence',
     'sxassay.device_booking',
     'screenx.room_booking',
@@ -61,11 +62,13 @@ INSTALLED_APPS = [
     'sxnotebook.apps.SxnotebookConfig',
     'ontology',
     'rest_framework',
+    'rest_framework.authtoken',
     'django_filters',
     # 'ontodemo',
     # 'screenx_migrate',
     'ModelTracker',
-    'sxczos',
+    # 'sxczos',
+    # 'sxinventory'
 ]
 
 MIDDLEWARE = [
@@ -94,7 +97,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'screenx.context_processors.navigation',
+                # 'screenx.context_processors.navigation',
                 'screenx.context_processors.common',
             ],
         },
@@ -153,7 +156,12 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.BrowsableAPIRenderer'
     ],
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
+        'screenx.api.permissions.ScreenxModelPermissions',
+    ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        # 'rest_framework.authentication.BasicAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication'
     ],
     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
     'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
@@ -278,3 +286,16 @@ STATIC_ROOT = os.path.join(BASE_DIR, "static")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True
+
+NAVIGATION = "screenx.navigation.NAVIGATION_DEFAULT"
+
+if os.path.exists("VERSION"):
+    with open("VERSION") as o:
+        SCREENX_VERSION = o.read().strip()
+
+CELERY_TASK_TRACK_STARTED = True
+CELERY_BROKER_URL = "redis://localhost:6379/0"
+CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
+ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"

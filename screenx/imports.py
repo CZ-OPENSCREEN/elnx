@@ -15,9 +15,17 @@ from django.http import HttpResponseBadRequest, JsonResponse
 # from django.conf import settings
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
+from celery.result import AsyncResult
+from django.conf import settings
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
+from . import tasks
+
+
+TMP_DIR = getattr(settings, "CELERY_TMP", None)
+if TMP_DIR:
+    os.makedirs(TMP_DIR, exist_ok=True)
 
 
 def walk_dir(d):
@@ -37,6 +45,15 @@ IMPORTS = []
 def register_import(i):
     IMPORTS.append(i)
     return i
+
+
+def get_import_cls(type):
+    res = None
+    for si in IMPORTS:
+        if si.name == type:
+            res = si
+            break
+    return res
 
 
 class ImportBase(abc.ABC):
@@ -132,7 +149,7 @@ class ImportBase(abc.ABC):
         @directory::str - work directory
 
         return itertor: (
-            opened_file or direcftory (extracted archive),
+            opened_file or directory (extracted archive),
             file or dir name,
             is_directory flag
         )
@@ -175,25 +192,26 @@ class Import(ScreenxView):
 
     def init_data(self):
         user = self.request.user
-        i = ImportFiles(user)
+        # i = ImportFiles(user)
         return {
             **super().init_data(),
-            "uploadFiles": i.get_all() or {},
+            # "uploadFiles": i.get_all(meta_only=True) or {},
             "imports": [
                 si.config() for si in get_imports()
                 if not si.permissions or user.has_perms(si.permissions)
             ]
         }
 
-    # def get_context_data(self, **kwargs):
-    #     res = super().get_context_data(**kwargs)
-    #     res["bundle"] = "import"
-    #     i = ImportFiles(self.request.user)
-    #     res["js_data"] = {
-    #         "upload_files": json.dumps(i.get_all() or {}),
-    #         "imports": [si.config() for si in settings.SCREENX_IMPORT]
-    #     }
-    #     return res
+    def get(self, req):
+        if "type" in req.GET:
+            itype = req.GET["type"]
+            i = ImportFiles(req.user)
+            dm = i.get_meta(itype)
+            return JsonResponse({
+                "files": i.get_all(itype, meta_only=True).get(itype) or [],
+                "meta": dm,
+            })
+        return super().get(req)
 
     def import_files(self, user, obj, params):
         i = ImportFiles(user)
@@ -258,6 +276,13 @@ class Import(ScreenxView):
                         of, filename=of.name,
                         ignore_subfolders=getattr(obj, "ignore_subfolders", False)
                     )
+                    if self.run_async:
+                        ar = tasks.upload_file.delay(
+                            user.pk, obj.name, directory, of.content_type, params, of.name
+                        )
+                        return JsonResponse({
+                            "async": ar.id,
+                        })
 
                     i = ImportFiles(user)
                     status, f_msg = obj.file_check(directory, params)
@@ -276,12 +301,27 @@ class Import(ScreenxView):
                         resp.reason_phrase = "File parsing failed"
                     return resp
                 finally:
-                    if os.path.exists(directory):
+                    if os.path.exists(directory) and not self.run_async:
                         shutil.rmtree(directory)
             _, ext = os.path.splitext(of.name)
             if of.content_type == "application/vnd.ms-excel" and ext.lower() == ".csv":
                 # Windows sometimes like to hijack CSV files as Excel
                 of.content_type = "text/csv"
+            if self.run_async:
+                tmpd = tempfile.mkdtemp(dir=TMP_DIR)
+                _, fn = os.path.split(of.name)
+                fp = os.path.join(tmpd, fn)
+                with open(fp, "wb") as w:
+                    w.write(of.read())
+                # with tempfile.NamedTemporaryFile(delete_on_close=False, delete=False) as of:
+                #     of.write(of.read())
+                #     pth = of.name
+                ar = tasks.upload_file.delay(
+                    user.pk, obj.name, fp, of.content_type, params
+                )
+                return JsonResponse({
+                    "async": ar.id,
+                })
             status, msg = obj.file_check(of, params)
         except Exception as e:
             # raise
@@ -307,39 +347,69 @@ class Import(ScreenxView):
 
     def post(self, req):
         itype = req.POST.get("importType")
+        self.run_async = bool(int(req.POST.get("async", "0")))
         i = ImportFiles(req.user)
         if i.get_meta(itype).get("importing", False):
             JsonResponse({
                 "errors": ["Import is in progress"],
             })
-        importCls = None
-        for si in IMPORTS:
-            if si.name == itype:
-                importCls = si
-                break
+        importCls = get_import_cls(itype)
+        # for si in IMPORTS:
+        #     if si.name == itype:
+        #         importCls = si
+        #         break
         if not importCls:
             return HttpResponseBadRequest(f"Invalid import type '{itype}'")
         import_obj = importCls()
 
         params = json.loads(req.POST.get("params", "{}"))
         if req.POST.get("import"):
-            return self.import_files(req.user, import_obj, params)
+            if self.run_async:
+                ar = tasks.import_files.delay(req.user.pk, itype, params)
+                return JsonResponse({
+                    "async": ar.id
+                })
+            else:
+                return self.import_files(req.user, import_obj, params)
         else:
             return self.upload_file(req.user, import_obj, req.FILES["file"], params)
 
     def delete(self, req):
         data = json.loads(req.body)
+        ar = data.get("asyncResult")
         i = ImportFiles(req.user)
         itype = data["importType"]
-        if not i.get_meta(itype).get("importing", False):
-            i.delete(data["fileName"], itype)
-            return JsonResponse({})
+        dm = i.get_meta(itype)
+        if dm.get("importing"):
+            return JsonResponse({"status": False, "errors": ["Task is running"]})
+        if ar:
+            if "async" in dm and dm["async"] == ar:
+                ar_obj = AsyncResult(ar)
+                if ar_obj.status == 'PENDING' or ar_obj.ready():
+                    ar_obj.forget()
+                    del dm["async"]
+                    i.write_meta(itype, data=dm)
 
+                return JsonResponse({"status": True})
         else:
-            return JsonResponse({
-                "errors": ["Import is in progress"],
-                "files": i.get_all()
-            })
+            fn = data["fileName"]
+            fm = i.get_meta(itype, fn)
+            if "async" in fm:
+                ar = AsyncResult(fm["async"])
+                if ar.status != 'PENDING' and ar.ready():
+                    ar.forget()
+                else:
+                    return JsonResponse({"status": False, "errors": ["Task is running"]})
+            i.delete(fn, itype)
+
+            return JsonResponse({"status": True})
+
+        # else:
+        #     return JsonResponse({
+        #         "errors": ["Import is in progress"],
+        #         "files": i.get_all(),
+        #         "status": False,
+        #     })
 
     @staticmethod
     def extract_archive(
@@ -362,7 +432,7 @@ class Import(ScreenxView):
             fn, ext = os.path.splitext(filename)
             ext = ext.lower()
 
-        output_dir = output_dir if output_dir else tempfile.mkdtemp()
+        output_dir = output_dir if output_dir else tempfile.mkdtemp(dir=TMP_DIR)
         if ext == ".zip":
             with zipfile.ZipFile(path, 'r') as zip_ref:
                 if ignore_subfolders:

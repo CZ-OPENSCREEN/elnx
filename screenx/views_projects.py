@@ -1,3 +1,4 @@
+from django.db.models import Q, CharField, TextField
 from django.urls import reverse_lazy, reverse
 from django.apps import apps
 from django.http import JsonResponse
@@ -39,7 +40,7 @@ class ProjectBrowse(Browse):
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
         "notebook", "tags", "created_by", "user_can_edit", "parameters",
-        "parameter_types"
+        "parameter_types", "project_parent"
     ]
     add_redirect = True
     table = True
@@ -55,6 +56,13 @@ class ProjectBrowse(Browse):
     edit_class = ProjectEdit
 
     id_detail_title = True
+
+    fulltext_fields = []
+    for f in model._meta.fields:
+        if isinstance(f, (CharField, TextField)):
+            fulltext_fields.append(f.name)
+    fulltext_fields.append("projectrole__user__first_name")
+    fulltext_fields.append("projectrole__user__last_name")
 
     filters = {
         "people": {

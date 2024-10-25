@@ -327,6 +327,8 @@ class ImportFiles(object):
         )
 
     def type_dir(self, itype):
+        if not os.path.exists(self.user_dir):
+            os.makedirs(self.user_dir)
         return os.path.join(self.user_dir, itype)
 
     def dir_meta(self, itype):
@@ -339,7 +341,10 @@ class ImportFiles(object):
         return f"{filename}.json"
 
     def meta_path(self, itype, filename):
-        return os.path.join(self.type_dir(itype), self.meta_file(filename))
+        itd = self.type_dir(itype)
+        if not os.path.exists(itd):
+            os.makedirs(itd)
+        return os.path.join(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
         ret = {}
@@ -410,37 +415,52 @@ class ImportFiles(object):
         if os.path.exists(meta):
             os.remove(meta)
 
-    def _get_files(self, itype=None):
+    def _get_files(self, itype=None, meta_only=False):
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
                 type_dir = os.path.join(ud, d)
                 if itype and d != itype:
                     continue
+                files = set()
+                meta = set()
                 for fn in os.listdir(type_dir):
                     fpath = os.path.join(type_dir, fn)
                     # if os.path.isdir(fpath):
                     #     for nfn in os.listdir(fpath):
                     #         yield d, nfn, os.path.join(fpath, nfn)
                     #     continue
-                    if os.path.splitext(fn)[1] == ".json":
+                    fne, ext = os.path.splitext(fn)
+                    if fne == "__meta":
                         continue
+                    if ext == ".json":
+                        meta.add(fne)
+                        continue
+                    files.add(fn)
                     yield d, fn, fpath
+                if meta_only:
+                    for m in meta - files:
+                        yield d, m, None
 
     def get_files(self, itype):
         for t, fn, fp in self._get_files(itype):
             yield fn, fp
 
-    def get_all(self, itype=None, file_only=False):
+    def get_all(self, itype=None, file_only=False, meta_only=False):
         files = defaultdict(list)
-        for t, f, fp in self._get_files():
-            content_type, enc = mimetypes.guess_type(fp)
+        for t, f, fp in self._get_files(itype, meta_only=meta_only):
+            meta = self.get_meta(t, f)
+            content_type = None
+            if "content_type" in meta:
+                content_type = meta["content_type"]
+            elif fp:
+                content_type, enc = mimetypes.guess_type(fp)
             files[t].append({
                 "filename": f,
                 "props": {
                     "type": content_type,
                 },
-                "meta": self.get_meta(t, f),
+                "meta": meta,
             })
         return files
 
@@ -574,11 +594,16 @@ def iter_queryset(qs, batch_size=1000):
 
 
 def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True):
+    excel_ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    if type == "excel":
+        type = excel_ct
     if type == "text/csv":
         try:
-            res = from_bytes(of.read()).best()
-            # print(res)
-            sio = io.StringIO(str(res))
+            if isinstance(of, io.StringIO):
+                sio = of
+            else:
+                res = from_bytes(of.read()).best()
+                sio = io.StringIO(str(res))
             params = {}
             if csv_detect_dialect:
                 try:
@@ -601,7 +626,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 yield row
         except UnicodeDecodeError:
             raise Exception("Error reading CSV file")
-    elif type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+    elif type == excel_ct:
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])

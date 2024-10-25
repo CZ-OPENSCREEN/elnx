@@ -83,6 +83,7 @@ class ScreenxView(abc.ABC, TemplateView):
         return {
             "user": user,
             "navigation": get_navigation(self.request, nav),
+            "version": getattr(settings, "SCREENX_VERSION", None),
         }
 
     def init_data(self):
@@ -425,6 +426,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         return ret
 
     stat_fields = []
+    stat_enabled = False
 
     def get_prefilters(self):
         return self.prefilters
@@ -507,6 +509,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "icon": self.icon,
             "permissions": self.permissions,
             "settings": browse_setings,
+            "statEnabled": self.stat_enabled,
             "statFields": self.stat_fields,
             "actionsEmptyHide": self.actions_empty_hide,
         }
@@ -578,7 +581,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 "<int:pk>", cls.method_view("detail", "detail_data"), name="detail",
                 **view_perm,
             ),
-            upath("export", cls.export, name="export"),
+            upath("export", cls.method_view("export"), name="export"),
             upath("batch_edit", cls.batch_edit, name="batch-edit"),
             ppath("add", Edit.as_view(), perm=cls.perm_name("add"), name="add"),
             ppath("<str:pk>/edit", Edit.as_view(), perm=cls.perm_name("change"), name="edit"),

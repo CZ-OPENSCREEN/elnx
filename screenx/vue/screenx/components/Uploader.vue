@@ -1,20 +1,21 @@
 <template>
     <q-uploader
-        ref="uploader"
-        :auto-upload="autoUpload"
         hide-upload-btn
-        @removed="removed"
-        @added="added"
+        :model-value="modelValue"
+        @update:model-value="$emit('update:modelValue', $event)"
+        :readonly="readonly"
     >
+        <!-- @removed="removed" -->
+        <!-- @added="added" -->
         <template #header="scope">
             <div class="row no-wrap items-center q-py-xs q-pl-md q-pr-sm">
-                <q-btn v-if="fileList.length > 0" icon="fa fa-trash" @click="removeFiles(scope)" round dense flat >
+                <q-btn :disable="readonly" v-if="modelValue.length > 0" icon="fa fa-trash" @click="removeFiles(scope)" round dense flat >
                     <q-tooltip>Remove Uploaded Files</q-tooltip>
                 </q-btn>
                 <div class="col">
                     <div class="q-uploader__title">Upload your files</div>
                 </div>
-                <q-btn :disable="!scope.canAddFiles" type="a" icon="fa fa-plus-circle" color="accent" size="md" round dense flat>
+                <q-btn :disable="!scope.canAddFiles || readonly" type="a" icon="fa fa-plus-circle" color="accent" size="md" round dense flat>
                     <q-uploader-add-trigger />
                     <q-tooltip>Pick Files</q-tooltip>
                 </q-btn>
@@ -22,9 +23,9 @@
         </template>
 
         <template #list="scope">
-            <q-list separator v-if="scope.files.length">
+            <q-list separator v-if="modelValue.length">
 
-              <q-item v-for="file in scope.files" :key="file.name">
+              <q-item v-for="file in modelValue" :key="file.name">
                 <q-item-section side v-if="file.__status == 'failed'">
                     <q-btn
                         dense flat @click="$emit('showDetails', {type: 'error', messages: file.__errors, filename: file.name})"
@@ -59,6 +60,7 @@
                 <q-item-section top side>
                     <q-btn
                         v-if="file.__status == 'uploaded' || file.__status == 'failed'"
+                        :disable="readonly"
                         class="gt-xs"
                         size="12px"
                         flat
@@ -93,38 +95,20 @@
 </style>
 
 <script>
+    import axios from "axios";
+    import {urls} from "@screenx/core/utils";
+
     export default {
-        props: ["modelValue"],
+        props: ["modelValue", "readonly"],
         emits: ["update:modelValue", "showDetails"],
         data(){
             return {
                 autoUpload: true,
-                fileList: [],
+                // fileList: [],
                 sync: false, // syncing with modelValue change, skip further modelValue updates 
             }
         },
         methods: {
-            added(files){
-                if(!this.sync){
-                    this.fileList.push(...files);
-                    this.$emit("update:modelValue", this.fileList);
-                }
-            },
-            removed(files){
-                this.fileList = this.fileList.filter((f)=>{
-                    for(const rf of files){
-                        if(rf === f){
-                            return false;
-                        }
-                    }
-                    return true;
-                });
-                this.$emit("update:modelValue", this.fileList);
-            },
-            async addFiles(files){
-                await this.$nextTick();
-                this.$refs.uploader.addFiles(files);
-            },
             uploadedIcon(file){
                 let check, imp;
                 const meta = file.__meta;
@@ -202,9 +186,10 @@
                     color: ui.color
                 };
             },
+
             async setFiles(data){
                 this.autoUpload = false;
-                this.sync = true;
+                // this.sync = true;
                 await this.$nextTick();
                 const uploader = this.$refs.uploader;
                 uploader.reset();
@@ -217,25 +202,36 @@
                     else{
                         file = f;
                     }
-                    files.push(file);
                     if(f.meta){
                         file.__meta = f.meta;
                     }
 
+                    if(file.__meta.async){
+                        file.__progress = 0.99;
+                        file.__status = "uploading";
+                        this.watchAsync(file);
+                    }
+                    else{
+                        file.__progress = 1;
+                        file.__status = "uploaded";
+                        file.__progressLabel = "100.00%";
+                    }
+                    files.push(file);
                 }
-                uploader.addFiles(files);
-                for(const f of files){
-                    f.__progress = 1;
-                    f.__status = "uploaded";
-                    f.__progressLabel = "100.00%";
-                }
-                this.fileList = files;
+                // uploader.addFiles(files);
+                // let idx = 0;
+                // for(const f of files){
+                //     idx ++;
+                // }
+                // this.fileList = files;
+                console.log(files);
+                this.$emit("update:modelValue", files);
                 this.autoUpload = true;
-                this.sync = false;
+                // this.sync = false;
                 await this.$nextTick();
             },
             removeFiles(scope){
-                for(const f of scope.files){
+                for(const f of this.modelValue){
                     scope.removeFile(f);
                 }
             },
@@ -248,27 +244,5 @@
                 return errs;
             }
         },
-        watch: {
-            modelValue(val){
-                if(val.length != this.fileList.length){
-                    this.setFiles(val);
-                }
-                else{
-                    for(let i=0; i<val.length; i++){
-                        if(val[i] !== this.fileList[i]){
-                            this.setFiles(val);
-                            break;
-                        }
-                    }
-                }
-
-            }
-        },
-        async created(){
-            if(this.modelValue && this.modelValue.length){
-                await this.$nextTick();
-                this.setFiles(this.modelValue || []);
-            }
-        }
     }
 </script>

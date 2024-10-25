@@ -186,7 +186,6 @@ class BookingFormBase(forms.ModelForm):
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             else:
                 booked_to = d["dbooked_to"] if wd else d["booked_to"]
-            print(booked_to)
             if not booked_to:
                 for f in ["duration", "booked_to"]:
                     self.add_error(f, self.fields[f].error_messages["required"])

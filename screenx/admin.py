@@ -20,6 +20,10 @@ class ScreenxAdminSite(admin.AdminSite):
 
     index_title = ''
 
+from rest_framework.authtoken.admin import TokenAdmin
+from rest_framework.authtoken.models import Token
+
+TokenAdmin.raw_id_fields = ['user']
 
 admin_site = ScreenxAdminSite()
 
@@ -36,7 +40,7 @@ admin_site.register(models.ProjectRole)
 admin_site.register(models.UserGroup)
 
 admin_site.register(auth_models.Group, GroupAdmin)
-
+admin_site.register(Token, TokenAdmin)
 
 class UserGroupInline(admin.TabularInline):
     model = models.UserToGroup
