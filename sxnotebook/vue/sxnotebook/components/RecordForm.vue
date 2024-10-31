@@ -306,7 +306,7 @@
         <!-- <record-templates-dialog v-model="templateDialog" use-button
         @use-template="insertTemplate" /> -->
 
-        <component :is="RecordTemplatesDialog" v-model="templateDialog" use-button
+        <component :is="RecordTemplatesDialog" only-record v-model="templateDialog" use-button
             @use-template="insertTemplate" />
     </form>
 </template>

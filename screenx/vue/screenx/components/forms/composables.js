@@ -20,7 +20,7 @@ function processNodes(nodes){
 }
 
 
-export function onotlogySearch(ontology, subset, tree, defaultValues, name, suggestion){
+export function ontologySearch(ontology, subset, tree, defaultValues, name, suggestion){
 
     const options = ref([]);
     const overflow = ref(0);

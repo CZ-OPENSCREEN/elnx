@@ -1,0 +1,342 @@
+<template>
+    <div class="flex items-center">
+        <slot name="start"></slot>
+        <q-select v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType"></q-select>
+        <component :is="nameType" v-bind="nameProps()" v-if="edit">
+            <template #append>
+                <q-btn ref="keyElm" icon="fa fa-ellipsis-v" flat dense @click="keyMenu=true">
+                    <q-tooltip>Key options</q-tooltip>
+                </q-btn>
+            </template>
+        </component>
+        <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
+        <div class="key-text" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value}}</div>
+
+        <q-menu v-model="keyMenu" no-parent-event :target="keyElm || false">
+            <q-list>
+                <q-item>
+                    <q-item-section>
+                        <q-toggle label="ontology" :model-value="name.ontology"
+                            @update:model-value="updateNameOnto"
+                        ></q-toggle>
+                    </q-item-section>
+                </q-item>
+                <q-item v-if="name.ontology">
+                    <q-item-section>
+                        <ontology-autocomplete
+                            :model-value="name.ontologies" label="Select ontologies" all-btn
+                            @update:model-value="updateAttr('name', name, 'ontologies', $event.map(v=>v.value))"
+                        />
+                    </q-item-section>
+                </q-item>
+            </q-list>
+        </q-menu>
+
+        <q-checkbox v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)"></q-checkbox>
+        <component v-else :is="valType" label-slot v-bind="valueProps()" class="val-input">
+            <template #label>
+                <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
+                <template v-else-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies first</template>
+                <template v-else>
+                    Value
+                </template>
+                <span class="required" v-if="value.required">*</span>
+                <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
+            </template>
+            <q-menu v-if="type=='Date'">
+                <div class="flex">
+                    <q-date v-model="dateValue"></q-date>
+                    <q-time v-model="timeValue"></q-time>
+                </div>
+            </q-menu>
+            <template #append v-if="edit">
+                <q-btn ref="valElm" icon="fa fa-ellipsis-v" flat dense @click.stop="valMenu=true">
+                    <q-tooltip>Value options</q-tooltip>
+                </q-btn>
+            </template>
+        </component>
+
+        <q-menu v-model="valMenu" no-parent-event :target="valElm || false">
+            <q-list>
+                <q-item>
+                    <q-item-section>
+                        <q-toggle label="Required" :model-value="value.required"
+                            @update:model-value="updateAttr('value', value, 'required', $event)"
+                        ></q-toggle>
+                        <q-toggle label="Single value" :model-value="value.single" v-if="type=='Ontology'"
+                            @update:model-value="updateAttr('value', value, 'single', $event)"
+                        ></q-toggle>
+                    </q-item-section>
+                </q-item>
+                <q-item v-if="numTypes.has(type)">
+                    <q-item-section>
+                        <div class="row">
+                            <q-input label=Min :model-value="value.min" class="col" type="number"
+                                @update:model-value="updateAttr('value', value, 'min', $event)"
+                            />
+                            <q-input label=Max :model-value="value.max" class="col" type="number"
+                                @update:model-value="updateAttr('value', value, 'max', $event)"
+                            />
+                        </div>
+                    </q-item-section>
+                </q-item>
+                <q-item v-if="type=='Select'">
+                    <q-item-section>
+                        <div v-for="(opt, idx) in value.options" class="flex">
+                            <q-input :label="`Option #${idx + 1}`" :model-value="opt" @update:model-value="updateOpt(idx, $event)"></q-input>
+                            <q-btn flat dense icon="fa fa-minus" v-if="value.options.length > 1" @click="deleteOpt(idx)"></q-btn>
+                        </div>
+                        <q-btn icon="fa fa-plus" flat dense @click="addOpt"></q-btn>
+                    </q-item-section>
+                </q-item>
+                <q-item v-if="type == 'Ontology'">
+                    <q-item-section>
+                        <ontology-autocomplete
+                            :model-value="value.ontologies" label="Select ontologies" all-btn
+                            @update:model-value="updateAttr('value', value, 'ontologies', $event.map(v=>v.value))"
+                        />
+                    </q-item-section>
+                </q-item>
+            </q-list>
+        </q-menu>
+
+
+        <ontology-select v-if="numTypes.has(type)"
+            ontology="uo" service="ols"
+            :model-value="unit.value ? [unit.value] : []"
+            @update:model-value="updateAttr('unit', unit, 'value', $event.length ? filterOntoValue($event)[0] : null)"
+            :max-values="1" label="Unit"
+        >
+            
+        </ontology-select>
+        <slot name="end"></slot>
+    </div>
+</template>
+
+<style scoped>
+    .required{
+        color: var(--q-negative);
+    }
+
+    .val-input{
+        min-width: 200px;
+    }
+
+    .key-text{
+        padding: .5em;
+        font-weight: bold;
+        font-size: 1.3em;
+    }
+
+    .name-err{
+        color: var(--q-negative);
+    }
+</style>
+
+<script>
+    import {ref, toRefs, watch, computed} from "vue";
+    import { date, QSelect, QInput, QToggle } from 'quasar';
+    import OntologySelect from "@screenx/ontology/components/OntologySelect";
+    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
+
+    export default  {
+        components: {OntologySelect, OntologyAutocomplete},
+        props: ["type", "name", "value", "unit", "types", "edit", "errors"],
+        emits: ["update"],
+        setup(props, {emit}){
+            const {name, type, value, errors} = toRefs(props);
+
+            const numTypes = new Set(["Integer", "Float"]);
+
+            const type2val = {};
+            function updateType(val){
+                type2val[type.value] = value.value.value;
+                emit('update', 'type', val, type2val[val] || null);
+            }
+            const nameVals = {
+                "true": [],
+                "false": "",
+            }
+
+            function updateNameOnto(val){
+                nameVals[!val] = name.value.value;
+                const nv = {...name.value};
+                nv.ontology = val;
+                nv.value = nameVals[val];
+                emit("update", "name", nv);
+                // updateAttr('value', value, 'required', val);
+            }
+
+            const selectOptions = computed(function(){
+                return value.value.options.filter(v=>v.trim());
+            });
+
+            function filterOntoValue(val){
+                const res = [];
+                for(const v of val){
+                    const fv = {};
+                    for(const a of ["value", "label", "ontology"]){
+                        fv[a] = v[a]
+                    }
+                    res.push(fv)
+                }
+                return res;
+            }
+
+            function valueProps(){
+                const ret = {
+                    modelValue: value.value.value,
+                    "onUpdate:modelValue"(val){
+                        if(type.value == "Ontology"){
+                            val = filterOntoValue(val)
+                        }
+                        updateAttr("value", value.value, "value", val);
+                    },
+                };
+                if(numTypes.has(type.value)){
+                    ret.type = "number";
+                    if(value.value.min !== null){
+                        ret.min = value.value.min;
+                    }
+                    if(value.value.max !== null){
+                        ret.max = value.value.max;
+                    }
+                }
+                else if(type.value == "Date"){
+                    ret.readonly = true;
+                }
+                else if(type.value == "Select"){
+                    ret.options = selectOptions.value;
+                }
+                else if(type.value == "Ontology"){
+                    const onts = value.value.ontologies;
+                    ret.service = "ols";
+                    ret.ontology = onts;
+                    ret.maxValues = value.value.single ? 1 : 0;
+                    ret.readonly = onts.length == 0;
+                    if(value.value.required){
+                        ret.required = true;
+                    }
+                }
+
+                if(errors.value?.value){
+                    ret.error = true;
+                    ret.errorMessage = errors.value.value;
+                }
+
+                return ret;
+            }
+
+            function nameProps(){
+                let label = "Key";
+                const res = {
+                    modelValue: name.value.value,
+                    "onUpdate:modelValue"(val){
+                        if(name.value.ontology){
+                            val = filterOntoValue(val);
+                        }
+                        updateAttr("name", name.value, "value", val);
+                    },
+                };
+                if(name.value.ontology){
+                    // res.is = "OntologySelect";
+                    const onts = name.value.ontologies;
+                    if(onts.length){
+                        label = `${label} [${onts.join(', ')}]`
+                    }
+                    res.ontology = onts;
+                    res.service = "ols";
+                    res.maxValues = 1;
+                    if(onts.length == 0){
+                        res.readonly = true;
+                        label = "Select ontologies first";
+                    }
+                }
+                res.label = label;
+
+                if(errors.value?.name){
+                    res.error = true;
+                    res.errorMessage = errors.value.name;
+                }
+
+                return res;
+            }
+
+            function updateAttr(name, obj, attr, val){
+                const nval = {...obj};
+                nval[attr] = val;
+                emit("update", name, nval);
+            }
+
+            function updateUnit(val){
+                if(val.length){
+                    val = val[0];
+                    emit("update", "unit", {value: val.label, iri: val.custom ?  null : val.value});
+                }
+                else{
+                    emit("update", "unit", {value: null, iri: null});
+                }
+            }
+
+            const keyMenu = ref(false);
+            const keyElm = ref(null);
+
+            const now = Date.now();
+            // const dateValue = date.formatDate("YYYY/MM/DD");
+            const dateValue = ref(null);
+            const timeValue = ref("00:00");
+
+            watch([dateValue, timeValue], function(){
+                updateAttr("value", value.value, "value", `${dateValue.value} ${timeValue.value}`);
+            });
+            const valMenu = ref(false);
+            const valElm = ref(null);
+            function addOpt(){
+                const opts = [...value.value.options];
+                opts.push("");
+                updateAttr("value", value.value, "options", opts);
+            }
+
+            function updateOpt(idx, val){
+                const opts = [...value.value.options];
+                opts[idx] = val;
+                updateAttr("value", value.value, "options", opts);
+            }
+
+            function deleteOpt(idx, val){
+                const opts = [...value.value.options];
+                opts.splice(idx, 1);
+                updateAttr("value", value.value, "options", opts);
+            }
+
+            const valType = computed(function(){
+                switch(type.value){
+                    case "Select":
+                        return QSelect;
+                    case "Ontology":
+                        return OntologySelect;
+                }
+                return QInput;
+            });
+
+            const nameType = computed(function(){
+                return name.value.ontology ? OntologySelect : QInput;
+            })
+
+            function ontologyAcValue(val){
+                return
+            }
+
+            function updateOntologyAc(attr, obj, val){
+                updateAttr(attr, obj, 'ontologies', val.map(v=>v.value));
+            }
+
+            return {
+                valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
+                dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
+                valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
+                filterOntoValue
+            }
+        }
+    }
+</script>

@@ -1,9 +1,26 @@
 <template>
-    <q-dialog>
+    <q-dialog full-width full-height>
         <q-card style="width: clamp(350px, 600px, 90dvw)">
             <dialog-header>Record templates</dialog-header>
             <q-card-section>
-                <record-templates v-bind="$attrs"></record-templates>
+                <q-tabs v-model="tab" align="justify" v-if="!onlyRecord">
+                    <q-tab name="record" label="Record"></q-tab>
+                    <q-tab name="metadata" label="Metadata"></q-tab>
+                </q-tabs>
+                <q-tab-panels v-model="tab">
+                    <q-tab-panel name="record">
+                        <record-templates v-bind="$attrs"></record-templates>
+                    </q-tab-panel>
+                    <q-tab-panel name="metadata">
+                        <metadata-templates></metadata-templates>
+                        <!-- <q-toggle label="Template" v-model="template"></q-toggle>
+                        <q-toggle label="Edit" v-model="edit"></q-toggle>
+                        <metadata-description ref="md" :edit="edit" :template="template"></metadata-description>
+                        <q-btn label="Save" color="accent" @click="save"></q-btn>
+                        <q-btn label="Load" color="accent" @click="load"></q-btn>
+                        <q-btn label="Validate" color="accent" @click="validate"></q-btn> -->
+                    </q-tab-panel>
+                </q-tab-panels>
             </q-card-section>
         </q-card>
     </q-dialog>
@@ -11,10 +28,46 @@
 
 <script>
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordTemplates  from "./RecordTemplates";
+    import RecordTemplates from "./RecordTemplates";
+    import {ref} from "vue";
+
+    // import MetadataDescription from "./MetadataDescription";
+    import MetadataTemplates from "./MetadataTemplates";
 
     export default {
-        components: {RecordTemplates, DialogHeader},
+        components: {RecordTemplates, DialogHeader, MetadataTemplates},
+        props: {
+            onlyRecord: {
+                type: Boolean,
+                default: false,
+            }
+        },
+        setup(){
+            const template = ref(true);
+            const edit = ref(true);
+            const md = ref(null);
+
+            function save(){
+                console.log(md.value.save());
+                // window.localStorage.setItem("metadata", JSON.stringify(md.value.save()));
+            }
+
+            function load(){
+                const d = window.localStorage.getItem("metadata")
+                if(d){
+                    md.value.load(JSON.parse(d));
+                }
+                // window.localStorage.setItem("metadata", md.value.metadata);
+            }
+
+            function validate(){
+                md.value.validate();
+            }
+
+            const tab = ref("record");
+
+            return {template, edit, md, save, load, validate, tab}
+        }
     }
     
 </script>
