@@ -95,7 +95,7 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import {urls} from "@screenx/core/utils";
 
-    import {onotlogySearch} from "./composables";
+    import {ontologySearch} from "./composables";
 
     export default {
         props: {
@@ -124,7 +124,7 @@
         setup(props){
             const treeComponent = ref(null);
             const {ontology, subset} = toRefs(props);
-            const {options, filterFn, getNode, getTree, scrollToSelectedNode} = onotlogySearch(ontology, ontology, subset, treeComponent);
+            const {options, filterFn, getNode, getTree, scrollToSelectedNode} = ontologySearch(ontology, ontology, subset, treeComponent);
 
             return {options, filterFn, treeComponent, scrollToSelectedNode, getNode, getTree};
         },

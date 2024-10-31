@@ -23,7 +23,8 @@ function processNodes(nodes){
 export const ontologyLabels = reactive(new Map());
 
 async function getOntologies(onts){
-    const fonts = onts.filter(o=>!ontologyLabels.has(o));
+    const fonts = onts.filter(o=>!ontologyLabels.has(o) || ontologyLabels.get(o) === null);
+
     if(fonts.length){
         const resp = await axios(await urls("ontology:ols-ontology"), {
             params: {
@@ -38,7 +39,7 @@ async function getOntologies(onts){
 }
 
 export function serviceOntologyHref(val, subset=null){
-    getOntologies([val.name || val]);
+    getOntologies([val.value || val.label || val]);
     let name, service;
     if(val.constructor === String){
         const ont = ontologyLabels.get(val);
@@ -49,10 +50,9 @@ export function serviceOntologyHref(val, subset=null){
         service = ont.service;
     }
     else{
-        name = val.name;
+        name = val.value;
         service = val.service;
     }
-    
     switch(service){
         case "ols":
             let url = `https://www.ebi.ac.uk/ols4/ontologies/${name}`;
@@ -70,7 +70,7 @@ export function serviceOntologyHref(val, subset=null){
 }
 
 
-export function onotlogySearch(ontology, activeOntology, subset, tree, defaultValues, name, suggestion, service){
+export function ontologySearch(ontology, activeOntology, subset, tree, defaultValues, name, suggestion, service){
 
     const options = ref([]);
     const overflow = ref(0);

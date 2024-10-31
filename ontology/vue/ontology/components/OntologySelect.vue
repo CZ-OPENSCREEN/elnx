@@ -47,8 +47,17 @@
                 </q-btn-dropdown>
             </template>
 
+            <template #label v-if="$slots.label">
+                <slot name="label"></slot>
+            </template>
+
             <template #append>
                 <span class="text-accent" style="font-size: 0.7em;" v-if="overflow">+ {{overflow}}</span>
+                <slot name="append"></slot>
+            </template>
+
+            <template #after>
+                <slot name="after"></slot>
             </template>
 
             <template #selected-item="{opt, index, removeAtIndex}">
@@ -184,9 +193,10 @@
 <script>
     import axios from "axios";
     import {ref, toRefs, computed} from "vue";
+    import {Notify} from "quasar";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
-    import {onotlogySearch, ontologyLabels, serviceOntologyHref} from "./composables";
+    import {ontologySearch, ontologyLabels, serviceOntologyHref} from "./composables";
 
     const valueKeys = new Set(["value", "label", "custom", "ontology"]);
 
@@ -271,7 +281,7 @@
 
             const {
                 options, filterFn: _filterFn, getNode, getTree: _getTree, overflow
-            } = onotlogySearch(ontology, activeOntology, subset, null, defaultValues, searchName, suggestion, service);
+            } = ontologySearch(ontology, activeOntology, subset, null, defaultValues, searchName, suggestion, service);
 
             function filterFn(val, update, abort){
                 if(maxValues.value && modelValue.value.length >= maxValues.value){
@@ -363,6 +373,12 @@
                 }
                 else{
                     res.onClick = function(){
+                        if(ont.constructor === Array && ont.length == 0){
+                            Notify.create({
+                                message: "Select some ontologies first",
+                                type: "info",
+                            });
+                        }
                         ontologySelectMenu.value = true;
                     }
                 }
