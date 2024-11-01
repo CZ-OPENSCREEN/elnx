@@ -6,21 +6,25 @@
         :selection="selection" @update:selected="updateSelected" :selected="selected"
 
      >
-         <template #top-right>
+        <template #top-right>
             <div class="q-gutter-md flex items-center">
                 <q-toggle label="Selected" :model-value="showSelected" @update:model-value="showSelected=$event;rsid();"></q-toggle>
                 <q-input debounce="300" v-model="filter" placeholder="Search" clearable>
                      <template #append>
-                         <q-icon name="fa fa-search"></q-icon>
+                        <q-icon name="fa fa-search"></q-icon>
                      </template>
                  </q-input>
                  <slot name="top-right"></slot>
             </div>
-         </template>
+        </template>
 
-         <template #header-selection>
+        <template #header-selection>
              <div></div>
-         </template>
+        </template>
+
+        <template v-slot:body-selection="scope">
+            <q-checkbox :disable="selectionDisabled" v-model="scope.selected" />
+        </template>
 
          <template #body-cell-id="props">
             <q-td :props="props">
@@ -46,7 +50,13 @@
     import {serviceOntologyHref, ontologyLabels} from "./composables";
 
     export default {
-        props: ["selectedIds"],
+        props: {
+            selectedIds: Array,
+            selectionDisabled: {
+                type: Boolean,
+                default: false,
+            }
+        },
         emits: ["update:selectedIds"],
         setup(props, {attrs, emit}){
             const {group, selectedIds} = toRefs(props);

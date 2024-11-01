@@ -2,6 +2,7 @@
     <q-select
         use-input :options="ontOpt" @filter="searchOntology" multiple use-chips :option-label="ontologyLabel"
         v-bind="$attrs" :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)"
+        :readonly="readonly"
     >
 
         <template #prepend v-if="allBtn">
@@ -20,7 +21,7 @@
         <template #selected-item="{opt, index, removeAtIndex}">
             <q-chip
                 dense @remove="removeAtIndex(index)"
-                removable
+                :removable="!readonly"
             > 
                 <div class="ellipsis">
 
@@ -35,7 +36,7 @@
         <q-card>
             <dialog-header>Select ontologies</dialog-header>
             <q-card-section>
-                <ontology-list :selected-ids="selected" @update:selected-ids="updateSelected" flat></ontology-list>
+                <ontology-list :selection-disabled="readonly" :selected-ids="selected" @update:selected-ids="updateSelected" flat></ontology-list>
             </q-card-section>
         </q-card>
     </q-dialog>
@@ -66,7 +67,11 @@
             allBtn: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            readonly: {
+                type: Boolean,
+                default: false,
+            },
         },
         emits: ["update:modelValue"],
         setup(props, {emit}){
@@ -101,7 +106,7 @@
 
             const dialog = ref(false);
             const selected = computed(function(){
-                return modelValue.value.map(x=>x.value);
+                return modelValue.value.map(x=>x.value || x);
             });
 
             function updateSelected(val){

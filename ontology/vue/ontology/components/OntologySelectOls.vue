@@ -19,7 +19,6 @@
             // const loading = ref(false);
             async function search(val, update, abort){
                 if(val){
-                    console.log(val);
                     // loading.value = true;
                     const resp = await axios.get(await urls("ontology:ols-search"), {
                         params: {
