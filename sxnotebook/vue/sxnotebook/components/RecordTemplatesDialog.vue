@@ -3,7 +3,7 @@
         <q-card style="width: clamp(350px, 600px, 90dvw)">
             <dialog-header>Record templates</dialog-header>
             <q-card-section>
-                <q-tabs v-model="tab" align="justify" v-if="!onlyRecord">
+                <q-tabs v-model="tab" align="justify" v-if="!onlyRecord && !onlyMetadata">
                     <q-tab name="record" label="Record"></q-tab>
                     <q-tab name="metadata" label="Metadata"></q-tab>
                 </q-tabs>
@@ -12,7 +12,7 @@
                         <record-templates v-bind="$attrs"></record-templates>
                     </q-tab-panel>
                     <q-tab-panel name="metadata">
-                        <metadata-templates></metadata-templates>
+                        <metadata-templates v-bind="$attrs"></metadata-templates>
                         <!-- <q-toggle label="Template" v-model="template"></q-toggle>
                         <q-toggle label="Edit" v-model="edit"></q-toggle>
                         <metadata-description ref="md" :edit="edit" :template="template"></metadata-description>
@@ -21,6 +21,7 @@
                         <q-btn label="Validate" color="accent" @click="validate"></q-btn> -->
                     </q-tab-panel>
                 </q-tab-panels>
+                <slot name="after"></slot>
             </q-card-section>
         </q-card>
     </q-dialog>
@@ -29,7 +30,7 @@
 <script>
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordTemplates from "./RecordTemplates";
-    import {ref} from "vue";
+    import {ref, toRefs} from "vue";
 
     // import MetadataDescription from "./MetadataDescription";
     import MetadataTemplates from "./MetadataTemplates";
@@ -40,12 +41,18 @@
             onlyRecord: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            onlyMetadata: {
+                type: Boolean,
+                default: false,
+            },
         },
-        setup(){
+        setup(props){
             const template = ref(true);
             const edit = ref(true);
             const md = ref(null);
+
+            const {onlyMetadata} = toRefs(props);
 
             function save(){
                 console.log(md.value.save());
@@ -65,6 +72,10 @@
             }
 
             const tab = ref("record");
+            if(onlyMetadata.value){
+                tab.value = "metadata";
+            }
+
 
             return {template, edit, md, save, load, validate, tab}
         }

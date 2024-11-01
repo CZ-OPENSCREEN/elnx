@@ -193,6 +193,10 @@
                             You can drag-&-drop images into the record's body
                         </div>
                     </div>
+                    <record-metadata v-if="!template"
+                        :model-value="fields.metadata.modelValue"
+                        @update:modelValue="fields.metadata['onUpdate:modelValue']"
+                    />
                 </div>
             </div>
         </div>
@@ -403,6 +407,7 @@
     import miniPaint from "../composables/miniPaint";
     import ketcher from "../composables/ketcher";
     import TinyMce from "./TinyMce";
+    import RecordMetadata from "./RecordMetadata";
     import {fileType2icon} from "./utils";
     
     export default {
@@ -429,7 +434,7 @@
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
             RecordFile, DialogHeader, ExcelView, TexEdit, // EmojiPicker,
-            TagWidget, TinyMce, ModelAutocomplete // , RecordTemplatesDialog
+            TagWidget, TinyMce, ModelAutocomplete, RecordMetadata, // , RecordTemplatesDialog
         },
         inheritAttrs: false,
         setup(props, {emit}){
@@ -466,6 +471,8 @@
                 emit, form, project, collection,
                 revision, concept, defaults, editor, template //, svgEditor
             )
+
+            console.log(rf);
 
             // const nuDraw = ref(false);
 

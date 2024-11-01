@@ -1,8 +1,8 @@
 <template>
     <div class="flex items-center">
         <slot name="start"></slot>
-        <q-select v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType"></q-select>
-        <component :is="nameType" v-bind="nameProps()" v-if="edit">
+        <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType"></q-select>
+        <component :is="nameType" v-bind="nameProps()" v-if="edit" :readonly="readonly">
             <template #append>
                 <q-btn ref="keyElm" icon="fa fa-ellipsis-v" flat dense @click="keyMenu=true">
                     <q-tooltip>Key options</q-tooltip>
@@ -17,22 +17,22 @@
                 <q-item>
                     <q-item-section>
                         <q-toggle label="ontology" :model-value="name.ontology"
-                            @update:model-value="updateNameOnto"
+                            @update:model-value="updateNameOnto" :disable="readonly"
                         ></q-toggle>
                     </q-item-section>
                 </q-item>
                 <q-item v-if="name.ontology">
                     <q-item-section>
                         <ontology-autocomplete
-                            :model-value="name.ontologies" label="Select ontologies" all-btn
-                            @update:model-value="updateAttr('name', name, 'ontologies', $event.map(v=>v.value))"
+                            :model-value="name.ontologies" label="Select ontologies" all-btn :readonly="readonly"
+                            @update:model-value="updateAttr('name', name, 'ontologies', $event.map(v=>v.value || v))"
                         />
                     </q-item-section>
                 </q-item>
             </q-list>
         </q-menu>
 
-        <q-checkbox v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)"></q-checkbox>
+        <q-checkbox :disable="readonly" v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
         <component v-else :is="valType" label-slot v-bind="valueProps()" class="val-input">
             <template #label>
                 <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
@@ -45,8 +45,8 @@
             </template>
             <q-menu v-if="type=='Date'">
                 <div class="flex">
-                    <q-date v-model="dateValue"></q-date>
-                    <q-time v-model="timeValue"></q-time>
+                    <q-date :readonly="readonly" v-model="dateValue"></q-date>
+                    <q-time :readonly="readonly" v-model="timeValue"></q-time>
                 </div>
             </q-menu>
             <template #append v-if="edit">
@@ -60,11 +60,11 @@
             <q-list>
                 <q-item>
                     <q-item-section>
-                        <q-toggle label="Required" :model-value="value.required"
+                        <q-toggle label="Required" :model-value="value.required" :disable="readonly"
                             @update:model-value="updateAttr('value', value, 'required', $event)"
                         ></q-toggle>
                         <q-toggle label="Single value" :model-value="value.single" v-if="type=='Ontology'"
-                            @update:model-value="updateAttr('value', value, 'single', $event)"
+                            @update:model-value="updateAttr('value', value, 'single', $event)" :disable="readonly"
                         ></q-toggle>
                     </q-item-section>
                 </q-item>
@@ -73,14 +73,16 @@
                         <div class="row">
                             <q-input label=Min :model-value="value.min" class="col" type="number"
                                 @update:model-value="updateAttr('value', value, 'min', $event)"
+                                :readonly="readonly"
                             />
                             <q-input label=Max :model-value="value.max" class="col" type="number"
                                 @update:model-value="updateAttr('value', value, 'max', $event)"
+                                :readonly="readonly"
                             />
                         </div>
                     </q-item-section>
                 </q-item>
-                <q-item v-if="type=='Select'">
+                <q-item v-if="type=='Select' && !readonly">
                     <q-item-section>
                         <div v-for="(opt, idx) in value.options" class="flex">
                             <q-input :label="`Option #${idx + 1}`" :model-value="opt" @update:model-value="updateOpt(idx, $event)"></q-input>
@@ -92,8 +94,8 @@
                 <q-item v-if="type == 'Ontology'">
                     <q-item-section>
                         <ontology-autocomplete
-                            :model-value="value.ontologies" label="Select ontologies" all-btn
-                            @update:model-value="updateAttr('value', value, 'ontologies', $event.map(v=>v.value))"
+                            :model-value="value.ontologies" label="Select ontologies" all-btn :readonly="readonly"
+                            @update:model-value="updateAttr('value', value, 'ontologies', $event.map(v=>v.value || v))"
                         />
                     </q-item-section>
                 </q-item>
@@ -102,13 +104,11 @@
 
 
         <ontology-select v-if="numTypes.has(type)"
-            ontology="uo" service="ols"
+            ontology="uo" service="ols" :readonly="readonly"
             :model-value="unit.value ? [unit.value] : []"
             @update:model-value="updateAttr('unit', unit, 'value', $event.length ? filterOntoValue($event)[0] : null)"
             :max-values="1" label="Unit"
-        >
-            
-        </ontology-select>
+        />
         <slot name="end"></slot>
     </div>
 </template>
@@ -141,10 +141,25 @@
 
     export default  {
         components: {OntologySelect, OntologyAutocomplete},
-        props: ["type", "name", "value", "unit", "types", "edit", "errors"],
+        props: {
+            type: String,
+            name: Object,
+            value: Object,
+            unit: Object,
+            types: Object,
+            errors: Object,
+            edit: {
+                type: Boolean,
+                default: false,
+            },
+            readonly: {
+                type: Boolean,
+                default: false,
+            }
+        },
         emits: ["update"],
         setup(props, {emit}){
-            const {name, type, value, errors} = toRefs(props);
+            const {name, type, value, errors, readonly} = toRefs(props);
 
             const numTypes = new Set(["Integer", "Float"]);
 
@@ -193,6 +208,9 @@
                         updateAttr("value", value.value, "value", val);
                     },
                 };
+                if(readonly.value){
+                    ret.readonly = true;
+                }
                 if(numTypes.has(type.value)){
                     ret.type = "number";
                     if(value.value.min !== null){
@@ -281,10 +299,16 @@
             const keyMenu = ref(false);
             const keyElm = ref(null);
 
-            const now = Date.now();
+            // const now = Date.now();
             // const dateValue = date.formatDate("YYYY/MM/DD");
             const dateValue = ref(null);
             const timeValue = ref("00:00");
+            if(type.value == "Date" && value.value.value){
+                const val = value.value.value;
+                const dv = date.extractDate(val, "YYYY/MM/DD HH:mm");
+                dateValue.value = date.formatDate(val, "YYYY/MM/DD");
+                timeValue.value = date.formatDate(val, "HH:mm");
+            }
 
             watch([dateValue, timeValue], function(){
                 updateAttr("value", value.value, "value", `${dateValue.value} ${timeValue.value}`);

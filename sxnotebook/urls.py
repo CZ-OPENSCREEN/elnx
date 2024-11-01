@@ -135,7 +135,7 @@ base_urlpatterns = [
     path("comment", views_comments.CommentView.as_view(), name="comment"),
     path("comment/rec-<int:recid>", views_comments.CommentView.as_view(), name="comment-rec"),
     re_path(
-        r"metadata-template/?(?P<pk>\d+)?", views_metadata.MetadataTemplateView.as_view(),
+        r"metadata-template(?:/(?P<pk>\d+))?", views_metadata.MetadataTemplateView.as_view(),
         name="metadata-template"
     ),
 ]

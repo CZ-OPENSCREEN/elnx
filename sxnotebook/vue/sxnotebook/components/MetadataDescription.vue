@@ -13,17 +13,18 @@
                     <q-item-section>
                         <metadata-description-row
                             v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit="edit" :errors="errors[element._key] || null"
+                            :readonly="readonly"
                         >
-                            <template #start v-if="edit && metadata.length > 1">
+                            <template #start v-if="edit && !readonly && metadata.length > 1">
                                 <q-icon class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
                                     <q-tooltip>Move row</q-tooltip>
                                 </q-icon>
                             </template>
-                            <template #end>
-                                <q-btn v-if="edit" icon="far fa-clone" flat dense @click="clone(index)">
+                            <template v-if="edit && !readonly" #end>
+                                <q-btn icon="far fa-clone" flat dense @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="edit && metadata.length > 1" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
+                                <q-btn v-if="metadata.length > 1" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </template>
@@ -32,7 +33,7 @@
                 </q-item>
             </template>
         </vue-draggable>
-        <q-btn v-if="edit" icon="fa fa-plus" flat @click="metadata.push(addMeta())" label="Add metadata"></q-btn>
+        <q-btn v-if="edit && !readonly" icon="fa fa-plus" flat @click="metadata.push(addMeta())" label="Add metadata"></q-btn>
     </div>
 </template>
 
@@ -61,12 +62,17 @@
                 type: Boolean,
                 default: false,
             },
+            initData: Array,
+            readonly: {
+                type: Boolean,
+                default: false,
+            }
         },
         setup(props){
             const types = ref([
                 "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology"
             ]);
-            const {template} = toRefs(props);
+            const {template, initData} = toRefs(props);
             const defaultValues = {
                 String: "",
                 Integer: null,
@@ -78,7 +84,6 @@
                     return [];
                 }
             }
-            const metadata = ref([]);
             let k = 0;
 
             const errors = ref({});
@@ -107,7 +112,13 @@
                 };
             }
 
-            metadata.value.push(addMeta());
+            const metadata = ref([]);
+            if(initData.value?.length){
+                metadata.value = [...initData.value];
+            }
+            else{
+                metadata.value.push(addMeta());
+            }
 
             function updateRow(row){
                 return function(name, val, prevVal=null){
@@ -195,7 +206,7 @@
                         errs[m._key].name = "Key cannot be empty"
                     }
                     else{
-                        const key = m.name.value.trim();
+                        const key = m.name.ontology ? (m.name.value[0].iri || m.name.value[0].value) : m.name.value.trim();
                         if(keys.has(key)){
                             errs[m._key].name = "Duplicated key";
                         }
@@ -231,24 +242,30 @@
                     }
 
                     if(["Integer", "Float"].includes(m.type)){
-                        const nv = Number(m.value.value);
-
-                        if(isNaN(nv)){
-                            errs[m._key].value = "Invalid number";
+                        const val = m.value.value;
+                        if(val === null || val.trim() == ""){
+                            // empty
                         }
-                        else if(m.type == "Integer" && Number.isInteger()){
-                            errs[m._key].value = "Invalid integer";
-                        }
+                        else{
+                            const nv = Number(val);
+
+                            if(isNaN(nv)){
+                                errs[m._key].value = "Invalid number";
+                            }
+                            else if(m.type == "Integer" && Number.isInteger()){
+                                errs[m._key].value = "Invalid integer";
+                            }
 
 
 
-                        const min = [null, ""].includes(m.value.min) ? null : Number(m.value.min);
-                        const max = [null, ""].includes(m.value.max) ? null : Number(m.value.max);
-                        if(isNaN(min) || isNaN(max) || max < min){
-                            errs[m._key].value = "Invalid range";
-                        }
-                        else if((min !== null && nv < min) || (max !== null && nv > max)){
-                            errs[m._key].value = "Value not in range";
+                            const min = [null, ""].includes(m.value.min) ? null : Number(m.value.min);
+                            const max = [null, ""].includes(m.value.max) ? null : Number(m.value.max);
+                            if(isNaN(min) || isNaN(max) || max < min){
+                                errs[m._key].value = "Invalid range";
+                            }
+                            else if((min !== null && nv < min) || (max !== null && nv > max)){
+                                errs[m._key].value = "Value not in range";
+                            }
                         }
                     }
                 }
