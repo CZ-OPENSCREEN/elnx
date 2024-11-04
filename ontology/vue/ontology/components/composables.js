@@ -69,6 +69,17 @@ export function serviceOntologyHref(val, subset=null){
 
 }
 
+export function serviceTermHref(opt){
+    getOntologies([opt.ontology]);
+    const service = ontologyLabels.get(opt.ontology)?.service;
+    switch(service){
+        case "ols":
+            const iri = encodeURIComponent(encodeURIComponent(opt.value));
+            return `https://www.ebi.ac.uk/ols4/ontologies/${opt.ontology || activeOntology.value}/classes/${iri}`;
+    }
+    return opt.value;
+}
+
 
 export function ontologySearch(ontology, activeOntology, subset, tree, defaultValues, name, suggestion, service){
 

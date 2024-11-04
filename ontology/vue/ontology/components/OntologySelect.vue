@@ -196,7 +196,7 @@
     import {Notify} from "quasar";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
-    import {ontologySearch, ontologyLabels, serviceOntologyHref} from "./composables";
+    import {ontologySearch, ontologyLabels, serviceOntologyHref, serviceTermHref} from "./composables";
 
     const valueKeys = new Set(["value", "label", "custom", "ontology"]);
 
@@ -399,16 +399,16 @@
                 return {};
             };
 
-            function serviceTermHref(opt){
-                const service = ontologyLabels.get(opt.ontology)?.service;
-                switch(service){
-                    case "ols":
-                        const iri = encodeURIComponent(encodeURIComponent(opt.value));
-                        return `https://www.ebi.ac.uk/ols4/ontologies/${opt.ontology || activeOntology.value}/classes/${iri}`;
-                    case "cellosaurus":
-                        return opt.value;
-                }
-            }
+            // function serviceTermHref(opt){
+            //     const service = ontologyLabels.get(opt.ontology)?.service;
+            //     switch(service){
+            //         case "ols":
+            //             const iri = encodeURIComponent(encodeURIComponent(opt.value));
+            //             return `https://www.ebi.ac.uk/ols4/ontologies/${opt.ontology || activeOntology.value}/classes/${iri}`;
+            //         case "cellosaurus":
+            //             return opt.value;
+            //     }
+            // }
 
             return {
                 select: ref(null),
