@@ -195,7 +195,7 @@
                     </div>
                     <record-metadata v-if="!template"
                         :model-value="fields.metadata.modelValue"
-                        @update:modelValue="fields.metadata['onUpdate:modelValue']"
+                        @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
                     />
                 </div>
             </div>
@@ -472,10 +472,6 @@
                 revision, concept, defaults, editor, template //, svgEditor
             )
 
-            console.log(rf);
-
-            // const nuDraw = ref(false);
-
             const miniPaintRef = ref(null);
 
             const {draw: nuDraw, editImage: editImageMP, saveImage, saveImageLoading} = miniPaint(rf.uploadImageMeta, miniPaintRef, rf.insertImage)
@@ -502,8 +498,6 @@
             }
 
             async function renameFile(scope, f){
-                // console.log(scope, f);
-                // evt.stopImmediatePropagation();
                 try{
                     await axios.patch(rf.uploadUrl.value, {
                             file: f.id,

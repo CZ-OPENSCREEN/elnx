@@ -1,3 +1,5 @@
+import json
+
 from django import forms
 from django.utils import timezone
 from taggit.models import TaggedItem
@@ -85,7 +87,7 @@ class RecordForm(forms.ModelForm):
             change = False
             try:
                 last_version = RecordVersion.objects.values(
-                    "pk", "label", "text", "public"
+                    "pk", "label", "text", "public", "metadata"
                 ).get(
                     record=record, latest=True
                 )
@@ -111,6 +113,9 @@ class RecordForm(forms.ModelForm):
                     object_id=last_version["pk"]
                 ).values_list("tag__name", flat=True)
                 change = set(self.cleaned_data["tags"]) != set(ctags)
+
+            if not change:
+                change = json.dumps(last_version["metadata"]) != json.dumps(obj.metadata)
 
             if not change:
                 change = set(

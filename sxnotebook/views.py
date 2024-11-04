@@ -863,17 +863,18 @@ class NotebookView(ScreenxView):
         try:
             if bool(int(data.get("headers", "0"))):
                 res = []
-                for recid, recc, rvc, label in models.RecordVersion.objects.filter(
+                for recid, recc, rvc, label, meta in models.RecordVersion.objects.filter(
                     record__id__in=ids, latest=True
                 ).values_list(
                     "record__id", "record__created", "created",
-                    "label"
+                    "label", "metadata"
                 ):
                     res.append({
                         "id": recid,
                         "record_created": recc,
                         "created": rvc,
-                        "label": label
+                        "label": label,
+                        "metadata": meta,
                     })
                 return JsonResponse({
                     "results": res,
@@ -887,7 +888,6 @@ class NotebookView(ScreenxView):
 
         records = list(models.Record.objects.filter(**fltr))
         records.sort(key=lambda r: id2idx[r.id])
-
         return JsonResponse({
             "results": RecordSerializer(
                 records, include=RECORD_FIELDS, many=True
