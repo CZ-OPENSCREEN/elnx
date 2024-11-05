@@ -209,7 +209,8 @@ def ols_search(req):
         utils_service.search_terms(
             req.GET.get("ontology"),
             req.GET.get("q"),
-            req.GET.getlist("childrenOf[]")
+            req.GET.getlist("childrenOf[]"),
+            req.GET.get("index"),
         )
         # utils_ols.search_term(
         #     req.GET.get("ontology"),

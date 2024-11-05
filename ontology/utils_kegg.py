@@ -22,7 +22,7 @@ class KEGG(OntologyService):
             ),
         }]
 
-    def search(self, ontologies, q, children_of=None):
+    def search(self, ontologies, q, children_of=None, idx=0):
         BASE_URL = "https://rest.kegg.jp/find/path/"
         mq = '+'.join(re.split(r'\s+', q))
         resp = requests.get(
@@ -33,7 +33,7 @@ class KEGG(OntologyService):
         if resp.status_code == 200:
             res = []
             id_pattern = re.compile(r"path:map(\d+)")
-            for line in resp.text.split("\n"):
+            for line in resp.text.split("\n")[idx * 20:idx * 20 + 20]:
                 if line:
                     kid, name = line.split("\t")
                     knum = id_pattern.match(kid).groups(1)

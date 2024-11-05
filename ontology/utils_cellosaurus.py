@@ -18,11 +18,11 @@ class Cellosaurus(OntologyService):
             ),
         }]
 
-    def search(self, ontologies, q, children_of=None):
+    def search(self, ontologies, q, children_of=None, idx=0):
         BASE_URL = "https://api.cellosaurus.org/search/cell-line"
         resp = requests.get(
             BASE_URL,
-            params={"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox"},
+            params={"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox", "start": idx * 20},
             headers={"Accept": "application/json"},
             proxies=PROXIES
         )

@@ -41,7 +41,7 @@ def get_root(ontology):
     return res
 
 
-def search_term(ontology, q, children_of=None):
+def search_term(ontology, q, children_of=None, idx=0):
     url = os.path.join(BASE_URL, "select")
     # url = os.path.join("https://www.ebi.ac.uk/ols4/api/v2", "entities")
     # params = {
@@ -50,7 +50,7 @@ def search_term(ontology, q, children_of=None):
     # }
     params = {
         "ontology": ontology, "type": "class", "queryFields": "label,synonym", "rows": 20,
-        "q": q, "exact": "false"
+        "q": q, "exact": "false", "start": idx * 20
     }
     if children_of:
         params["childrenOf"] = children_of
@@ -168,8 +168,8 @@ class OLS(OntologyService):
             process_page(get_page(i))
         return res
 
-    def search(self, ontologies, q, children_of=None):
-        return search_term(",".join(ontologies), q, children_of)
+    def search(self, ontologies, q, children_of=None, idx=0):
+        return search_term(",".join(ontologies), q, children_of, idx)
 
 
 # def search_ontology(q):

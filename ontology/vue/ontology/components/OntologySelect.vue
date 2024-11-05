@@ -88,7 +88,15 @@
             </template>
 
             <template #option="{itemProps, label, opt}">
-                <q-item v-bind="itemProps">
+                <q-item v-bind="itemProps" v-if="opt._loadMore" v-intersection="loadMore">
+                    <q-item-section>
+                        <div class="flex">
+                            <q-spinner color="primary" v-if="opt.active"></q-spinner>
+                            <span>Load more ...</span>
+                        </div>
+                    </q-item-section>
+                </q-item>
+                <q-item v-bind="itemProps" v-else>
                     <q-item-section>
                         <div v-html="opt.longLabel || label"></div>
                     </q-item-section>
@@ -244,14 +252,6 @@
         data(){
             return {
                 valueBackup: null,
-                // na: false,
-                // customDialog: false,
-                // customValue: "",
-                // customEdit: null,
-                // tree: null,
-                // ticked: [],
-                // selectedKey: null,
-                // treeLoading: false,
             }  
         },
         setup(props){
@@ -280,7 +280,7 @@
             });
 
             const {
-                options, filterFn: _filterFn, getNode, getTree: _getTree, overflow
+                options, filterFn: _filterFn, getNode, getTree: _getTree, overflow, loadMore
             } = ontologySearch(ontology, activeOntology, subset, null, defaultValues, searchName, suggestion, service);
 
             function filterFn(val, update, abort){
@@ -399,17 +399,6 @@
                 return {};
             };
 
-            // function serviceTermHref(opt){
-            //     const service = ontologyLabels.get(opt.ontology)?.service;
-            //     switch(service){
-            //         case "ols":
-            //             const iri = encodeURIComponent(encodeURIComponent(opt.value));
-            //             return `https://www.ebi.ac.uk/ols4/ontologies/${opt.ontology || activeOntology.value}/classes/${iri}`;
-            //         case "cellosaurus":
-            //             return opt.value;
-            //     }
-            // }
-
             return {
                 select: ref(null),
                 treeComponent: ref(null),
@@ -419,7 +408,7 @@
                 tree, ticked, selectedKey, treeHide,
                 treeBtnCfg, serviceTermHref, chipCfg, ontologySelectMenu, treeBtn,
                 serviceOntologyHref, customDialog, customValue, customEdit,
-                ontologyLabels, getTree
+                ontologyLabels, getTree, loadMore
             }
         },
         computed:{
@@ -524,20 +513,6 @@
                 }   
                 this.customDialog = false;
             },
-            // async getTree(node_id=null){
-            //     this.treeLoading = true;
-            //     if(node_id){
-            //         this.tree = await this.getOntoTree(node_id, activeOntology.value);
-            //         this.selectedKey = node_id;
-            //         this.treeDialog.scrollToSelectedNode();
-            //     }
-            //     else{
-            //         this.tree = await this.getNode();
-            //     }
-            //     this.treeLoading = false;
-            //     this.showDialog = true;
-
-            // },
             async loadNode({node, done}){
                 done(await this.getNode(node.node_id));
             },

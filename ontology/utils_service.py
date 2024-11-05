@@ -14,7 +14,6 @@ services = [OLS(), Cellosaurus(), KEGG()]
 
 
 def cache_ols():
-    print("cache")
     OntologyCache.objects.all().delete()
     res = []
     for svc in services:
@@ -24,7 +23,11 @@ def cache_ols():
         OntologyCache.objects.bulk_create(res)
 
 
-def search_terms(ontology, q, children_of=None):
+def search_terms(ontology, q, children_of=None, idx=0):
+    try:
+        idx = int(idx)
+    except Exception:
+        idx = 0
     onts = ontology.split(",")
     svc2onts = defaultdict(list)
     for ont, svc in OntologyCache.objects.filter(
@@ -35,5 +38,5 @@ def search_terms(ontology, q, children_of=None):
     res = []
     for service in services:
         if service.name in svc2onts:
-            res.extend(service.search(onts, q, children_of)["results"])
+            res.extend(service.search(onts, q, children_of, idx)["results"])
     return {"results": res}
