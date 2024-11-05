@@ -103,15 +103,6 @@ export function ontologySearch(ontology, activeOntology, subset, tree, defaultVa
         }
         if(fval.length){
             await getOntologies(fval);
-            // const resp = await axios(await urls("ontology:ols-ontology"), {
-            //     params: {
-            //         ontology: fval.join(","),
-            //     }
-            // });
-            // const res = resp.data.ontologies;
-            // for(const o of Object.keys(res)){
-            //     ontologyLabels.set(o, res[o]);
-            // }
         }
     }())
 
@@ -180,23 +171,6 @@ export function ontologySearch(ontology, activeOntology, subset, tree, defaultVa
     const queryIdx = ref(0);
 
     async function filterFn(val, update, abort){
-        // if(val == "" && defaultValues && defaultValues.value){
-        //     const res = await axios(`/ontology/${ontology.value}/search`, {
-        //         params: {
-        //             node_ids: defaultValues.value,
-        //             subset: subset.value || null,
-        //         }
-        //     });
-        //     const opts = [];
-        //     for(const {iri: value, label} of res.data.results){
-        //         opts.push({
-        //             value, label, highlightLabel: label
-        //         });
-        //     }
-        //     options.value = opts;
-        //     update();
-        //     return;
-        // }
         queryIdx.value = 0;
         if(val == ""){
             if(suggestion && suggestion.value){
@@ -221,36 +195,23 @@ export function ontologySearch(ontology, activeOntology, subset, tree, defaultVa
         rt = t;
 
 
-        // // const res = await axios(`/ontology/${ontology.value}/search`, {
-        // const res = await axios(await urls("ontology:search", [ontology.value]), {
-        //     params: {
-        //         term: val,
-        //         subset: subset.value || null,
-        //         limit: 100,
-        //     }
-        // });
         const opts = await(service.value ? searchOls(val) : searchLocal(val));
         if(rt != t){
             return;
         }
-        // const opts = [];
-        // for(const {name, label, iri: value} of res.data.results){
-        //     const highlightLabel = highlight(name, val.split(/\s+/));
-        //     opts.push({
-        //         highlightLabel, value, label
-        //     });
-        // }
-        // overflow.value = res.data.overflow || 0;
+
         update(function(){
             if(opts.length >= 20){
                 opts.push(lmopt.value);
             }
             options.value = opts;
         });
-        // update();
     }
 
-    async function loadMore(){
+    async function loadMore(entry){
+        if(!entry.isIntersecting || lmopt.value.active){
+            return;
+        }
         lmopt.value.active = true;
         const nuOpts = service.value ? await searchOls(lastQuery.value, ++queryIdx.value) : [];
         const li = options.value.length - 1;
@@ -311,6 +272,6 @@ export function ontologySearch(ontology, activeOntology, subset, tree, defaultVa
     }
 
     return {
-        filterFn, options, getNode, scrollToSelectedNode, getTree, overflow, loadMore
+        filterFn, options, getNode, scrollToSelectedNode, getTree, overflow, loadMore,
     }
 }

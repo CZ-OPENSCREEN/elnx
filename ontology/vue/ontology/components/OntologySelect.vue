@@ -88,6 +88,7 @@
             </template>
 
             <template #option="{itemProps, label, opt}">
+                
                 <q-item v-bind="itemProps" v-if="opt._loadMore" v-intersection="loadMore">
                     <q-item-section>
                         <div class="flex">
@@ -399,6 +400,10 @@
                 return {};
             };
 
+            // function testvs(...args){
+            //     console.log(args);
+            // }
+
             return {
                 select: ref(null),
                 treeComponent: ref(null),
@@ -523,7 +528,7 @@
                 await this.$nextTick();
                 this.onShow();
             },
-            onPopupHide(){
+            onPopupHide(evt){
                 this.overflow = 0;
             },
         },
