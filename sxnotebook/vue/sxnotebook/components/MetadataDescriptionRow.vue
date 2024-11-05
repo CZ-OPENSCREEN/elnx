@@ -38,7 +38,7 @@
                 <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
                 <template v-else-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies first</template>
                 <template v-else>
-                    Value
+                    Value {{labelAdd}}
                 </template>
                 <span class="required" v-if="value.required">*</span>
                 <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
@@ -198,6 +198,8 @@
                 return res;
             }
 
+            const labelAdd = ref("");
+
             function valueProps(){
                 const ret = {
                     modelValue: value.value.value,
@@ -208,16 +210,31 @@
                         updateAttr("value", value.value, "value", val);
                     },
                 };
+                labelAdd.value = "";
                 if(readonly.value){
                     ret.readonly = true;
                 }
                 if(numTypes.has(type.value)){
                     ret.type = "number";
-                    if(value.value.min !== null){
+                    const addArray = [];
+                    const {min, max} = value.value;
+                    if(min !== null && min != ""){
                         ret.min = value.value.min;
+                        addArray.push(String(value.value.min));
                     }
-                    if(value.value.max !== null){
+                    else{
+                        addArray.push("-∞");
+                    }
+
+                    if(max !== null && max != ""){
                         ret.max = value.value.max;
+                        addArray.push(String(value.value.max));
+                    }
+                    else{
+                        addArray.push("∞");
+                    }
+                    if(ret.min !== undefined || ret.max !== undefined){
+                        labelAdd.value = addArray.join(" - ");
                     }
                 }
                 else if(type.value == "Date"){
@@ -359,7 +376,7 @@
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
-                filterOntoValue
+                filterOntoValue, labelAdd,
             }
         }
     }

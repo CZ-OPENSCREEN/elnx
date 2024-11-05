@@ -110,7 +110,7 @@
 
             function openDialog(val){
                 dialog.value = val;
-                if(val && !modelValue.value){
+                if(val && (!modelValue.value || modelValue.value.length == 0)){
                     metaDialog.value = true;
                 }
             }

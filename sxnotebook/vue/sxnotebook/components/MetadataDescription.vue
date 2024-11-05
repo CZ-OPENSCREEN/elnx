@@ -114,7 +114,7 @@
 
             const metadata = ref([]);
             if(initData.value?.length){
-                metadata.value = [...initData.value];
+                load(initData.value);
             }
             else{
                 metadata.value.push(addMeta());

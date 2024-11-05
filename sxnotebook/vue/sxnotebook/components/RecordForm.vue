@@ -194,7 +194,7 @@
                         </div>
                     </div>
                     <record-metadata v-if="!template"
-                        :model-value="fields.metadata.modelValue"
+                        :model-value="fields.metadata.modelValue || []"
                         @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
                     />
                 </div>
