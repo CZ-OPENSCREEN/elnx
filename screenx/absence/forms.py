@@ -91,7 +91,8 @@ class AbsenceForm(BookingFormBase):
         cd = self.cleaned_data
         rt = Absence.BookingTypes(cd["type"])
         if rt.request_only:
-            self.add_error("type", "Approved booking cannot be modified")
+            if self.instance.pk:
+                self.add_error("type", "Approved booking cannot be modified")
         else:
             if rt.type == BOOKING_TYPES["request"]:
                 if not cd.get("request_for"):
