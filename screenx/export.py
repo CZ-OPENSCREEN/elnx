@@ -189,7 +189,7 @@ class ExportMixin:
 
     @classmethod
     def export_objects(cls, ids):
-        return getattr(cls.model, "objects_all", "objects").filter(pk__in=ids).order_by(
+        return getattr(cls.model, "objects_all", cls.model.objects).filter(pk__in=ids).order_by(
             utils.order_by_pks(ids)
         ).select_related()
 

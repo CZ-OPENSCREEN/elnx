@@ -5,6 +5,7 @@ from django_utils.urls import path, re_path
 from . import views
 from . import views_collections
 from . import views_comments
+from . import views_metadata
 
 app_name = "notebook"
 base_urlpatterns = [
@@ -56,6 +57,9 @@ base_urlpatterns = [
         "get-file/<uuid:fid>", views.NotebookView.get_file, name="get-file",
     ),
     path(
+        "get-file/<uuid:fid>/<str:name>", views.NotebookView.get_file, name="get-file-name",
+    ),
+    path(
         "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
         kwargs={"type": "json"}
     ),
@@ -73,6 +77,10 @@ base_urlpatterns = [
     ),
     path(
         "preview-office/<uuid:file>", views.NotebookView.preview_office, name="preview-office"
+    ),
+    path(
+        "preview-office/<uuid:file>/<str:name>", views.NotebookView.preview_office,
+        name="preview-office-name"
     ),
     path("import", views.NotebookView.import_file, name="import"),
     path(
@@ -126,6 +134,10 @@ base_urlpatterns = [
     ),
     path("comment", views_comments.CommentView.as_view(), name="comment"),
     path("comment/rec-<int:recid>", views_comments.CommentView.as_view(), name="comment-rec"),
+    re_path(
+        r"metadata-template(?:/(?P<pk>\d+))?", views_metadata.MetadataTemplateView.as_view(),
+        name="metadata-template"
+    ),
 ]
 
 

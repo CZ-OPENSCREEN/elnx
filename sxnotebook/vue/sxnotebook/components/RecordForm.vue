@@ -91,6 +91,7 @@
                 @insert-image="insertImageDialog"
                 @use-template="templateDialog=true"
                 @paste-as="pasteAs"
+                @draw-mol="drawDialog=true"
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
@@ -111,10 +112,20 @@
                             style="border: solid #d2d2d2 1px"
                             auto-upload  multiple batch max-files="5"
                             :url="uploadUrl"
-                            :form-fields="[{
-                                name: 'csrfmiddlewaretoken',
-                                value: csrf,
-                            }]"
+                            :form-fields="[
+                                {
+                                    name: 'csrfmiddlewaretoken',
+                                    value: csrf,
+                                },
+                                {
+                                    name: 'record',
+                                    value: revision?.pk || null,
+                                },
+                                {
+                                    name: 'concept',
+                                    value: concept?.pk || null,
+                                }
+                            ]"
                             field-name="files"
                             :max-file-size="25 * (1024**2)"
                             @rejected="filesRejected"
@@ -130,10 +141,11 @@
                     <div v-if="recFiles.length" class="bg-sx-gray q-pa-sm q-mb-md">
                         <div class="d-grid grid-gap-05 overflow-400" style="grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));">
                             <div :key="rf.id" v-for="(rf, idx) in recFiles"
-                                class="bg-sx-black text-sx-white flex column items-center relative-position record-file q-py-sm rounded-borders"
+                                class="flex column items-center relative-position record-file q-py-sm rounded-borders"
+                                :class="rf.type == 'image/svg+xml' ? 'bg-white text-black' : 'bg-sx-black text-sx-white'"
                                 v-bind="tileProps(rf)"
                             >
-                                <div class="file-buttons">
+                                <div class="file-buttons text-sx-white">
                                     <q-btn
                                         v-if="rf.type.split('/')[0] == 'image' && rf.thumbnails"
                                         icon="fa fa-file-edit" size="sm" flat dense
@@ -141,6 +153,9 @@
                                     >
                                         <q-tooltip>Edit image</q-tooltip>
                                     </q-btn>
+                                    <!-- <q-btn icon="fa fa-edit" size="sm" flat dense>
+                                        <q-tooltip>Rename file</q-tooltip>
+                                    </q-btn> -->
                                     <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                                         <q-tooltip>View file</q-tooltip>
                                     </q-btn>
@@ -157,7 +172,19 @@
                                     :src="rf.thumbnails.small" :alt="rf.name"
                                 >
                                 <q-icon size="2rem" :name="fileType2icon(rf.type)" v-else />
-                                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">{{rf.name}}</div>
+                                <div class="ellipsis q-px-sm fs-07 text-center q-mt-sm full-width">
+                                    {{rf.name}}
+                                    <q-popup-edit v-model="rf.name" v-slot="scope" persistent>
+                                        <h3>Rename file</h3>
+                                        <q-input v-model="scope.value" autofocus style="min-width: 400px;" @keydown.enter="renameFile(scope, rf)"></q-input>
+                                        <div class="flex justify-end">
+                                            <div>
+                                                <q-btn flat label="Cancel" @click="scope.cancel"></q-btn>
+                                                <q-btn flat label="Save" @click="renameFile(scope, rf)"></q-btn>
+                                            </div>
+                                        </div>
+                                    </q-popup-edit>
+                                </div>
                                 <q-tooltip>{{rf.name}}</q-tooltip>
                             </div>
                         </div>
@@ -166,6 +193,10 @@
                             You can drag-&-drop images into the record's body
                         </div>
                     </div>
+                    <record-metadata v-if="!template"
+                        :model-value="fields.metadata.modelValue || []"
+                        @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
+                    />
                 </div>
             </div>
         </div>
@@ -259,15 +290,42 @@
             </tex-edit>
         </q-dialog>
 
+        <q-dialog v-model="drawDialog" full-width full-height>
+            <q-card>
+                <dialog-header>Molecule drawer</dialog-header>
+                <div class="mol-wrapper">
+                    <div class="flex justify-end">
+                    </div>
+                </div>
+                <q-card-section style="height: calc(100% - 102px);">
+                    <q-inner-loading :showing="ketcherLoading"></q-inner-loading>
+                    <iframe class="full-width full-height" ref="ketcherRef" src="/static/ketcher/index.html" frameborder="0" />
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn color="accent" label="Insert" @click="insertMol"></q-btn>
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+
         <!-- <record-templates-dialog v-model="templateDialog" use-button
         @use-template="insertTemplate" /> -->
 
-        <component :is="RecordTemplatesDialog" v-model="templateDialog" use-button
+        <component :is="RecordTemplatesDialog" only-record v-model="templateDialog" use-button
             @use-template="insertTemplate" />
     </form>
 </template>
 
 <style>
+    .mol-wrapper {
+        display: flex;
+        flex-direction: column;
+/*        height: 100%;*/
+    }
+
+    .ketcher {
+/*        min-height: 100%;*/
+    }
+
     .q-editor__toolbar-group {
         display: flex;
         flex-wrap: wrap;
@@ -318,7 +376,9 @@
         position: absolute;
         top: 0;
         right: 0;
+        z-index: 20;
         background-color: rgba(0, 0, 0, 0.6);
+/*background-color: red;*/
 /*        visibility: hidden;*/
     }
 
@@ -330,9 +390,14 @@
 
 <script>
     import {ref, toRefs, watch, defineAsyncComponent} from "vue";
+    import {Notify, Cookies} from "quasar";
+    import axios from "axios";
+
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import {urls} from "@screenx/core/utils";
+
     import RecordFile from "./RecordFile";
     import recForm from "../composables/form";
     import ExcelView from "./ExcelView";
@@ -340,7 +405,9 @@
     import {formatting, fontSize} from "../composables/editor";
     import editorUtils from "../composables/editor";
     import miniPaint from "../composables/miniPaint";
+    import ketcher from "../composables/ketcher";
     import TinyMce from "./TinyMce";
+    import RecordMetadata from "./RecordMetadata";
     import {fileType2icon} from "./utils";
     
     export default {
@@ -367,7 +434,7 @@
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
             RecordFile, DialogHeader, ExcelView, TexEdit, // EmojiPicker,
-            TagWidget, TinyMce, ModelAutocomplete // , RecordTemplatesDialog
+            TagWidget, TinyMce, ModelAutocomplete, RecordMetadata, // , RecordTemplatesDialog
         },
         inheritAttrs: false,
         setup(props, {emit}){
@@ -405,11 +472,9 @@
                 revision, concept, defaults, editor, template //, svgEditor
             )
 
-            // const nuDraw = ref(false);
-
             const miniPaintRef = ref(null);
 
-            const {draw: nuDraw, editImage, saveImage, saveImageLoading} = miniPaint(rf.recFiles, miniPaintRef, rf.insertImage, rf.saveConcept)
+            const {draw: nuDraw, editImage: editImageMP, saveImage, saveImageLoading} = miniPaint(rf.uploadImageMeta, miniPaintRef, rf.insertImage)
             
             function miniPaintFullscreen(){
                 miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
@@ -432,7 +497,59 @@
                 return ret;
             }
 
-            
+            async function renameFile(scope, f){
+                try{
+                    await axios.patch(rf.uploadUrl.value, {
+                            file: f.id,
+                            name: scope.value
+                        },
+                        {
+                            headers: {
+                                "X-CSRFToken": Cookies.get("csrftoken"),
+                            }
+                        }
+                    );
+                    scope.set();
+                }
+                catch(e){
+                    Notify.create({
+                        message: e.message,
+                        type: "negative"
+                    });
+                }
+            }
+
+            const drawDialog = ref(false);
+            const ketcherRef = ref(null);
+
+            const {loading: ketcherLoading, insertMol: _insertMol, loadMol} = ketcher(ketcherRef, rf.uploadImageMeta, rf.insertImage)
+
+            async function editImage(rf){
+                let jsd = null;
+                if(rf.json_data){
+                    jsd = (await axios.get(rf.json_data)).data;
+                }
+                if(rf.type == "image/svg+xml"){
+                    if(jsd){
+                        drawDialog.value = true;
+                        loadMol(jsd);
+                    }
+                    else{
+                        Notify.create({
+                            type: "info",
+                            message: "General SVGs cannot be edited",
+                        })
+                    }
+                }
+                else{
+                    editImageMP(rf, jsd);
+                }
+            }
+
+            async function insertMol(){
+                await _insertMol();
+                drawDialog.value = false;
+            }
 
             return {
                 ...rf,
@@ -440,7 +557,7 @@
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
-                fileType2icon, tileProps
+                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading
             }
             
         },

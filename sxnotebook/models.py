@@ -16,7 +16,7 @@ from django.utils.functional import cached_property
 # from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 
-from screenx.models import ScreenxModel  # , Project, ProjectRole
+from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
 
 from .utils import html_text
 
@@ -183,6 +183,7 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
+    metadata = models.JSONField(null=True, blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
@@ -223,3 +224,11 @@ class Comment(ScreenxModel):
     modified = models.DateTimeField(auto_now=True)
     text = models.TextField()
     parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)
+
+
+class MetadataTemplate(Timestamps):
+    name = models.CharField(max_length=128)
+    public = models.BooleanField(default=False)
+    data = models.JSONField(default=list)
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)

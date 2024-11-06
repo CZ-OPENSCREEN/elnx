@@ -1,4 +1,6 @@
 from collections import defaultdict
+import json
+
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
@@ -47,6 +49,11 @@ class RecordVersionSerializer(ScreenXSerializer):
     user = UserSerializer(allowed=["id", "pk", "fullname"])
     signed_by = UserSerializer()
     user_groups = serializers.SerializerMethodField()
+    metadata = serializers.SerializerMethodField()
+
+    def get_metadata(self, obj):
+        # return json.dumps(obj.metadata) if obj.metadata else None
+        return obj.metadata or None
 
     def get_files(self, obj):
         return self._files[obj.pk]
@@ -83,7 +90,7 @@ class RecordSerializer(ScreenXSerializer):
             v["id"]: v for v in
             RecordVersionSerializer(
                 models.RecordVersion.objects.select_related(
-                    "user", "signed_by",
+                    "user", "signed_by"
                 ).filter(pk__in=rec2version.values()),
                 many=True, include=RECORD_VERSION_FIELDS
             ).data

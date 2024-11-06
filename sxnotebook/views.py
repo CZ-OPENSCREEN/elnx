@@ -18,10 +18,10 @@ from django.utils import timezone, decorators
 from django.db.models import Model, Q, Max
 from django.db.transaction import non_atomic_requests
 
-from screenx import export
+# from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project, User
+from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
@@ -476,8 +476,19 @@ class NotebookView(ScreenxView):
     @classmethod
     def upload_file(cls, req):
         res = []
-        if req.method != "POST":
-            return HttpResponseNotAllowed(["POST"])
+        if req.method not in ["POST", "PATCH"]:
+            return HttpResponseNotAllowed(["POST", "PATCH"])
+
+        if req.method == "PATCH":
+            data = json.loads(req.body)
+            file = data.get("file")
+            name = data.get("name")
+            obj = cls.get_file(req, file, type="object")
+            obj.name = name
+            obj.save()
+            return JsonResponse({
+                "status": True
+            })
 
         files = []
         if req.FILES and "files" in req.FILES:
@@ -489,18 +500,27 @@ class NotebookView(ScreenxView):
             files.append(bio)
         elif req.FILES and "image" in req.FILES:
             f = req.FILES.get("image")
-            f.name = "image.png"
+            if not getattr(f, "name", None):
+                f.name = "image.png"
             if "json" in req.POST:
                 f.json_data = req.POST["json"]
             files.append(f)
             # bio.content_type = "image/png"
 
         # if req.FILES and "files" in req.FILES:
+        upload_params = {}
+        for a in ["record", "concept"]:
+            try:
+                val = int(req.POST.get("record"))
+                upload_params[a] = val
+            except (ValueError, TypeError):
+                pass
+
         errors = []
         if req.POST.get("convert"):
             files, errors = convert_videos(files)
         for f in files:
-            rf = dbutils.save_file(f)
+            rf = dbutils.save_file(f, **upload_params)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
         return JsonResponse({
@@ -637,7 +657,7 @@ class NotebookView(ScreenxView):
         })
 
     @staticmethod
-    def get_file(req, fid, type=None):
+    def get_file(req, fid, name=None, type=None):
         try:
             obj = models.RecordFile.objects.get(id=fid)
             content_type = obj.type
@@ -646,7 +666,9 @@ class NotebookView(ScreenxView):
             except Exception:
                 download = False
             if type:
-                if type == "json":
+                if type == "object":
+                    return obj
+                elif type == "json":
                     content_type = "application/json"
                     f = open(f"{obj.file.path}_json", "r")
                 else:
@@ -724,7 +746,7 @@ class NotebookView(ScreenxView):
         return JsonResponse(res)
 
     @classmethod
-    def preview_office(cls, req, file):
+    def preview_office(cls, req, file, name=None):
         fobj = models.RecordFile.objects.get(pk=file)
         preview_name = f"{fobj.file.path}_preview"
 
@@ -841,17 +863,18 @@ class NotebookView(ScreenxView):
         try:
             if bool(int(data.get("headers", "0"))):
                 res = []
-                for recid, recc, rvc, label in models.RecordVersion.objects.filter(
+                for recid, recc, rvc, label, meta in models.RecordVersion.objects.filter(
                     record__id__in=ids, latest=True
                 ).values_list(
                     "record__id", "record__created", "created",
-                    "label"
+                    "label", "metadata"
                 ):
                     res.append({
                         "id": recid,
                         "record_created": recc,
                         "created": rvc,
-                        "label": label
+                        "label": label,
+                        "metadata": meta,
                     })
                 return JsonResponse({
                     "results": res,
@@ -865,7 +888,6 @@ class NotebookView(ScreenxView):
 
         records = list(models.Record.objects.filter(**fltr))
         records.sort(key=lambda r: id2idx[r.id])
-
         return JsonResponse({
             "results": RecordSerializer(
                 records, include=RECORD_FIELDS, many=True

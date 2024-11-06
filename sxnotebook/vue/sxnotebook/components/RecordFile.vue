@@ -14,7 +14,7 @@
                 </div>
             </template>
             
-            <embed v-else-if="ftype=='pdf'" :src="tnUrl+'#view=FitV'" type="application/pdf" class="pdf" :style="style" />
+            <embed v-else-if="ftype=='pdf'" :src="`${tnUrl}/${encodeURIComponent(name)}#view=FitV`" type="application/pdf" class="pdf" :style="style" />
             <a
                 :href="tnUrl" target="_blank"
                 class="position-relative flex items-center justify-center bg-sx-light-black full-width"
@@ -55,7 +55,7 @@
                         {{previewError}}
                     </q-banner> -->
                     <embed
-                        v-if="officePreviewUrl" :src="officePreviewUrl+'#view=FitV'" 
+                        v-if="officePreviewUrl" :src="`${officePreviewUrl}/${encodeURIComponent(name)}#view=FitV`" 
                         type="application/pdf" class="pdf" :style="style" @load="officePreviewLoaded=true"
                     />
                     <q-inner-loading :showing="!officePreviewLoaded" label="Generating office document preview..."></q-inner-loading>
