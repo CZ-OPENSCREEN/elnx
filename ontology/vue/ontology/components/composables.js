@@ -125,7 +125,7 @@ export function ontologySearch(ontology, activeOntology, subset, tree, defaultVa
         for(const {name, label, iri: value} of res.data.results){
             const highlightLabel = highlight(name, val.split(/\s+/));
             opts.push({
-                highlightLabel, value, label
+                highlightLabel, value, label, ontology: activeOntology.value,
             });
         }
         overflow.value = res.data.overflow || 0;

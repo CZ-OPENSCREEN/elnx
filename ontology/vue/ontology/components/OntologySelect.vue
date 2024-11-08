@@ -245,7 +245,7 @@
                 type: Boolean,
                 default: false,
             },
-            service: String,
+            service: [String, Boolean],
         },
         components: {
             OntologyTreeDialog,
