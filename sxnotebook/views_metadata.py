@@ -3,6 +3,7 @@ import json
 from django.views import View
 from django.http import JsonResponse, Http404
 from django.db.models import Q
+from django.db import transaction
 from django.core.exceptions import PermissionDenied
 
 from screenx.models import UserGroup
@@ -22,12 +23,6 @@ class MetadataTemplateView(View):
 
     def get(self, req, pk=None):
         res = []
-        # user = req.user
-
-        # objs = MetadataTemplate.objects.filter(
-        #     Q(user=user) | Q(user_groups__in=user.user_groups.all())
-        #     | Q(public=True)
-        # )
 
         if pk:
             try:
@@ -70,6 +65,7 @@ class MetadataTemplateView(View):
         obj.user_groups.set(ugs)
         return obj
 
+    @transaction.atomic
     def post(self, req):
         self.save(MetadataTemplate(user=req.user))
 
@@ -77,6 +73,7 @@ class MetadataTemplateView(View):
             "status": True
         })
 
+    @transaction.atomic
     def put(self, req, pk):
         try:
             obj = self.queryset.get(pk=pk)
@@ -90,6 +87,7 @@ class MetadataTemplateView(View):
             "status": True
         })
 
+    @transaction.atomic
     def delete(self, req, pk):
         try:
             self.queryset.get(pk=pk).delete()

@@ -17,6 +17,7 @@ from django.http import HttpResponseBadRequest, JsonResponse
 from django.core.files import uploadedfile
 from celery.result import AsyncResult
 from django.conf import settings
+from django.db import transaction
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
@@ -345,6 +346,7 @@ class Import(ScreenxView):
             resp.reason_phrase = "File parsing failed"
             return resp
 
+    @transaction.atomic
     def post(self, req):
         itype = req.POST.get("importType")
         self.run_async = bool(int(req.POST.get("async", "0")))

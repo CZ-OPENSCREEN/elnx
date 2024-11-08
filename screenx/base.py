@@ -7,7 +7,7 @@ from django.http import (
     JsonResponse, Http404
 )
 from django.urls import reverse
-from django.db import models
+from django.db import models, transaction
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib import messages
 from django.template.response import TemplateResponse
@@ -254,6 +254,7 @@ class EditViewBase(ScreenxView):
             "status": True,
         }
 
+    @transaction.atomic
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
@@ -276,7 +277,6 @@ class EditViewBase(ScreenxView):
 
             return JsonResponse(self.post_success_return())
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
@@ -710,6 +710,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         return EditForm
 
     @classmethod
+    @transaction.atomic
     def batch_edit(cls, req):
         Form = cls.batch_edit_form()
         for f in Form.base_fields.values():

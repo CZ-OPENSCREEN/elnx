@@ -16,7 +16,7 @@ from django.http import (
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
 from django.utils import timezone, decorators
 from django.db.models import Model, Q, Max
-from django.db.transaction import non_atomic_requests
+from django.db import transaction
 
 # from screenx import export
 from screenx.base import ScreenxView, Browse
@@ -148,7 +148,7 @@ def project_summary(project_id):
     }
 
 
-@decorators.method_decorator(non_atomic_requests, name="get_file")
+# @decorators.method_decorator(tranon_atomic_requests, name="get_file")
 class NotebookView(ScreenxView):
 
     title = "Notebook"
@@ -290,6 +290,7 @@ class NotebookView(ScreenxView):
             project, collection, record, user or self.request.user, select_related
         )
 
+    @transaction.atomic
     def delete(self, req, **kwargs):
         if kwargs.get("delete_record"):
             recid = kwargs.get("record")
@@ -350,6 +351,7 @@ class NotebookView(ScreenxView):
 
         return JsonResponse(ret)
 
+    @transaction.atomic
     def post(self, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         # proj = Project.objects.get(pk=project)
@@ -409,6 +411,7 @@ class NotebookView(ScreenxView):
                 "form": ScreenxSerializer(form).get_result()
             })
 
+    @transaction.atomic
     def put(self, req, record):
         data, files = parse_request_data(req)
         rec = models.Record.objects.get(pk=record)
@@ -474,6 +477,7 @@ class NotebookView(ScreenxView):
             })
 
     @classmethod
+    @transaction.atomic
     def upload_file(cls, req):
         res = []
         if req.method not in ["POST", "PATCH"]:
@@ -693,6 +697,7 @@ class NotebookView(ScreenxView):
             return HttpResponseNotFound()
 
     @classmethod
+    @transaction.atomic
     def sign(cls, req):
         allowed_methods = ["GET", "POST"]
         if req.method not in allowed_methods:
@@ -895,6 +900,7 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
+    @transaction.atomic
     def move_records(cls, req):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])

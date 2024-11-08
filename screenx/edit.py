@@ -2,7 +2,7 @@ import json
 
 from django import forms
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.http import Http404, JsonResponse, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
 # from django.contrib.messages import success
@@ -283,6 +283,7 @@ class OntoDefinition(ScreenxView):
         self.get_group(grp)
         return super().get(req, grp)
 
+    @transaction.atomic
     def post(self, req, grp):
         self.get_group(grp)
         form = self.formset(req.POST, instance=self.group)

@@ -16,6 +16,7 @@ from django.contrib.auth import authenticate, logout, login, get_user_model, _ge
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
 from django.apps import apps
+from django.db import transaction
 
 from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
@@ -251,6 +252,7 @@ class UserInviteForm(dj_forms.ModelForm):
 
 class ScreenxInviteView(ScreenxView):
 
+    @transaction.atomic
     def post(self, req):
         mails = re.split(
             r"\s+", req.POST.get("email"), re.S
