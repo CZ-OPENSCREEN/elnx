@@ -1,15 +1,15 @@
 <template>
     <div>
-        <div class="flex justify-between">
-            <q-btn label="Add new metadata template" icon="fa fa-plus-circle" color="accent" @click="addTemplate"></q-btn>
-            <q-input placeholder="Search" :model-value="filter" @update:model-value="updateFilter" clearable>
+        <div class="flex items-center justify-between sx-form q-pa-sm">
+            <q-btn label="Add new metadata template" class="fs-08" icon="fa fa-plus-circle" color="sx-dark-green" @click="addTemplate"></q-btn>
+            <q-input placeholder="Search" :model-value="filter" dense @update:model-value="updateFilter" clearable>
                 <template #append>
                     <q-icon name="fa fa-search"></q-icon>
                 </template>
             </q-input>
         </div>
         <q-list
-            separator dense style="border-top: dashed #d2d2d2 1px;" class="q-mt-sm q-pt-sm"
+            separator dense style="border-top: dashed #d2d2d2 1px;" class="q-pt-sm"
         >
             <template v-if="templates.length">
                 <q-item
@@ -55,24 +55,30 @@
         </q-list>
         <q-dialog v-model="dialog" full-width full-height persistent>
             <q-card>
-                <dialog-header>
+                <dialog-header class="dialog-header-dark">
                     <span v-if="editId">Edit template {{initObj.name}}</span>
                     <span v-else-if="readonly">View template {{initObj.name}}</span>
                     <span v-else="readonly">Create new metadata template</span>
                 </dialog-header>
-                <q-card-section>
-                    <q-input :error="Boolean(nameErr)" :error-message="nameErr" label="Name" v-model="name" :readonly="readonly"></q-input>
-                    <div class="flex q-gutter-lg">
-                        <q-toggle name="public" label="Public" v-model="pub" :disable="readonly"></q-toggle>
+                <q-card-section class="sx-form q-pb-xs">
+                    <div class="d-grid grid-md-col-4 grid-gap-05 q-px-md q-pt-md bg-grey-3">
+                        <q-input dense class="grid-md-col-span-2" :error="Boolean(nameErr)" :error-message="nameErr" label="Name" v-model="name" :readonly="readonly"></q-input>
                         <q-select
+                            dense
                             option-label="name" option-value="pk" label="User groups" multiple use-chips
                             :options="userGroups" v-model="selectedGroups" class="groups" :readonly="readonly"
                         ></q-select>
+                        <div class="flex justify-end items-start">
+                            <q-btn class="q-pa-none" color="primary">
+                                <q-toggle name="public" label="Public" class="fs-08 q-pr-md" color="sx-green" v-model="pub" :disable="readonly"></q-toggle>
+                            </q-btn>
+                        </div>
                     </div>
-                    <metadata-description :readonly="readonly" :init-data="initObj?.data" ref="mdRef" template edit></metadata-description>
+                    <metadata-description style="border-top: solid #d2d2d2 1px;" :readonly="readonly" :init-data="initObj?.data" ref="mdRef" template edit></metadata-description>
                 </q-card-section>
-                <q-card-actions align="right" v-if="!readonly">
-                    <q-btn label="Save" color="accent" @click="submit"></q-btn>
+                
+                <q-card-actions align="right" v-if="!readonly" style="border-top: solid #d2d2d2 1px" class="q-mx-md q-px-none">
+                    <q-btn label="Save" icon="fas fa-save" color="sx-dark-green" @click="submit"></q-btn>
                 </q-card-actions>
             </q-card>
         </q-dialog>

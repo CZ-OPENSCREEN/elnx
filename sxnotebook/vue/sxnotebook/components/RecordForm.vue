@@ -97,7 +97,7 @@
                 :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
                 style="min-height: 500px"
                 ></tiny-mce>
-            <div>
+            <div style="min-width: 350px;">
                 <div class="d-grid grid-gap-05">
                     <template v-if="!template">
                         <tag-widget
@@ -193,6 +193,7 @@
                             You can drag-&-drop images into the record's body
                         </div>
                     </div>
+                    
                     <record-metadata v-if="!template"
                         :model-value="fields.metadata.modelValue || []"
                         @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
