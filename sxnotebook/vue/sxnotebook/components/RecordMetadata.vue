@@ -1,9 +1,19 @@
 <template>
-    <div class="rec-meta flex justify-between items-start">
-        <h3 v-if="!modelValue || modelValue.length == 0">No metadata</h3>
-        <div v-else>
-            <h3 v-if="!noHeader">Metadata</h3>
-            <div class="sx-table table">
+    <q-card class="rec-meta" style="border-top: 0px; border-radius: 3px !important">
+        <div class="flex justify-between items-center q-pl-md q-pa-xs fs-09 fw-500 bg-primary text-white">
+            <div class="flex items-end grid-gap-05 lh-1 q-py-sm">
+                <q-icon name="fas fa-list" color="white" class=""></q-icon>
+                <span>Metadata</span>
+            </div>
+            <div v-if="!noEdit">
+                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="openDialog(true)">
+                    <q-tooltip>Edit metadata</q-tooltip>
+                </q-btn>
+            </div>
+        </div>
+
+        <div v-if="modelValue && modelValue.length > 0" class="full-width">
+            <div class="sx-table bg-white q-pb-sm">
                 <div v-for="m in modelValue" class="sx-row">
                     <div class="sx-label" v-if="m.name.ontology">
                         <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
@@ -16,18 +26,14 @@
                 </div>
             </div>
         </div>
-        <div v-if="!noEdit">
-            <q-btn class="edit-btn" icon="fa fa-edit" dense padding=".5em" rounded color="primary" @click="openDialog(true)">
-                <q-tooltip>Edit metadata</q-tooltip>
-            </q-btn>
-        </div>
-    </div>
+        <div class="q-px-md q-py-sm text-grey-7 text-italic" v-else>No metadata</div>
+    </q-card>
 
     <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
     <q-dialog :model-value="dialog" @update:model-value="openDialog" full-width full-height>
         <q-card>
             <dialog-header>
-                Modify recod metadata
+                Modify record metadata
                 <template #right>
                     <div class="q-mr-md q-gutter-md">
                         <q-toggle v-model="edit" label="Edit"></q-toggle>

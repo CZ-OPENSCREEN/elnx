@@ -1013,3 +1013,14 @@ a:hover .sx-title{
 .opacity-05{
     opacity: 0.5;
 }
+
+.dialog-header-dark{
+    background-color: var(--q-primary) !important;
+    color: white;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+}
+
+.dialog-header-dark .q-toolbar__title{
+    font-size: 1.2rem;
+    font-weight: 500;
+}

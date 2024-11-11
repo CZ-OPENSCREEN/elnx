@@ -27,14 +27,17 @@
             </div>
         </div>
         
-        <template
-            v-for="ft in fileTypes" :key="ft.label"
-        >
+        <template v-for="ft in fileTypes" :key="ft.label" v-if="!metaCategory.show">   
             <file-gallery
                 v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg" style="border-top: solid #d2d2d2 1px"
             />
         </template>
-        <component :is="metaComponent" no-header no-edit :model-value="record.latest.metadata" v-if="metaCategory.show"></component>
+        
+        <div class="q-pa-md" v-if="metaCategory.show" style="border-top: solid #d2d2d2 1px">
+            <div style="max-width: 500px;">
+                <component :is="metaComponent" no-header no-edit :model-value="record.latest.metadata"></component>
+            </div>
+        </div>
 
         <record-file :img-files="noGallery ? null : imgFiles" fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
     </div>
@@ -161,7 +164,7 @@
             ]);
 
             const metaCategory = ref({
-                label: "Metadata", icon: "fa-code", show: false,
+                label: "Metadata", icon: "fa-list", show: false,
                 labelBtn: "Metadata", labelTooltip: "Metadata",
                 galleryCfg: {thumbnails: null},
             });

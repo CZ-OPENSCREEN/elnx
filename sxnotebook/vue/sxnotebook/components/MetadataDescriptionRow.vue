@@ -1,115 +1,120 @@
 <template>
-    <div class="flex items-center">
-        <slot name="start"></slot>
-        <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType"></q-select>
-        <component :is="nameType" v-bind="nameProps()" v-if="edit" :readonly="readonly">
-            <template #append>
-                <q-btn ref="keyElm" icon="fa fa-ellipsis-v" flat dense @click="keyMenu=true">
-                    <q-tooltip>Key options</q-tooltip>
-                </q-btn>
-            </template>
-        </component>
-        <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
-        <div class="key-text" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value}}</div>
-
-        <q-menu v-model="keyMenu" no-parent-event :target="keyElm || false">
-            <q-list>
-                <q-item>
-                    <q-item-section>
-                        <q-toggle label="ontology" :model-value="name.ontology"
-                            @update:model-value="updateNameOnto" :disable="readonly"
-                        ></q-toggle>
-                    </q-item-section>
-                </q-item>
-                <q-item v-if="name.ontology">
-                    <q-item-section>
-                        <ontology-autocomplete
-                            :model-value="name.ontologies" label="Select ontologies" all-btn :readonly="readonly"
-                            @update:model-value="updateAttr('name', name, 'ontologies', $event.map(v=>v.value || v))"
-                        />
-                    </q-item-section>
-                </q-item>
-            </q-list>
-        </q-menu>
-
-        <q-checkbox :disable="readonly" v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
-        <component v-else :is="valType" label-slot v-bind="valueProps()" class="val-input">
-            <template #label>
-                <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
-                <template v-else-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies first</template>
-                <template v-else>
-                    Value {{labelAdd}}
-                </template>
-                <span class="required" v-if="value.required">*</span>
-                <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
-            </template>
-            <q-menu v-if="type=='Date'">
-                <div class="flex">
-                    <q-date :readonly="readonly" v-model="dateValue"></q-date>
-                    <q-time :readonly="readonly" v-model="timeValue"></q-time>
-                </div>
-            </q-menu>
-            <template #append v-if="edit">
-                <q-btn ref="valElm" icon="fa fa-ellipsis-v" flat dense @click.stop="valMenu=true">
-                    <q-tooltip>Value options</q-tooltip>
-                </q-btn>
-            </template>
-        </component>
-
-        <q-menu v-model="valMenu" no-parent-event :target="valElm || false">
-            <q-list>
-                <q-item>
-                    <q-item-section>
-                        <q-toggle label="Required" :model-value="value.required" :disable="readonly"
-                            @update:model-value="updateAttr('value', value, 'required', $event)"
-                        ></q-toggle>
-                        <q-toggle label="Single value" :model-value="value.single" v-if="type=='Ontology'"
-                            @update:model-value="updateAttr('value', value, 'single', $event)" :disable="readonly"
-                        ></q-toggle>
-                    </q-item-section>
-                </q-item>
-                <q-item v-if="numTypes.has(type)">
-                    <q-item-section>
-                        <div class="row">
-                            <q-input label=Min :model-value="value.min" class="col" type="number"
-                                @update:model-value="updateAttr('value', value, 'min', $event)"
-                                :readonly="readonly"
-                            />
-                            <q-input label=Max :model-value="value.max" class="col" type="number"
-                                @update:model-value="updateAttr('value', value, 'max', $event)"
-                                :readonly="readonly"
-                            />
+    <div class="flex grid-gap-05 items-center no-wrap">
+        <div class="flex items-center grid-gap-05 justify-between full-width no-wrap">
+            <div class="flex grid-gap-05 sx-form" >
+                <slot name="start"></slot>
+                <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px"></q-select>
+                <component :is="nameType" v-bind="nameProps()" v-if="edit" :readonly="readonly" dense>
+                    <template #append>
+                        <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=true">
+                            <q-tooltip>Key options</q-tooltip>
+                        </q-btn>
+                    </template>
+                </component>
+                <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
+                <div class="key-text" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value}}</div>
+                        
+                <q-menu v-model="keyMenu" no-parent-event :target="keyElm || false">
+                    <q-list>
+                        <q-item>
+                            <q-item-section>
+                                <q-toggle label="Use ontology" :model-value="name.ontology"
+                                    @update:model-value="updateNameOnto" :disable="readonly"
+                                ></q-toggle>
+                            </q-item-section>
+                        </q-item>
+                        <q-item v-if="name.ontology">
+                            <q-item-section>
+                                <ontology-autocomplete
+                                    :model-value="name.ontologies" label="Select ontologies" all-btn :readonly="readonly" dense
+                                    @update:model-value="updateAttr('name', name, 'ontologies', $event.map(v=>v.value || v))"
+                                />
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                </q-menu>
+                        
+                <q-checkbox :disable="readonly" v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
+                <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
+                    <template #label>
+                        <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
+                        <template v-else-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies</template>
+                        <template v-else>
+                            Value {{labelAdd}}
+                        </template>
+                        <span class="required" v-if="value.required">*</span>
+                        <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
+                    </template>
+                    <q-menu v-if="type=='Date'">
+                        <div class="flex">
+                            <q-date :readonly="readonly" v-model="dateValue"></q-date>
+                            <q-time :readonly="readonly" v-model="timeValue"></q-time>
                         </div>
-                    </q-item-section>
-                </q-item>
-                <q-item v-if="type=='Select' && !readonly">
-                    <q-item-section>
-                        <div v-for="(opt, idx) in value.options" class="flex">
-                            <q-input :label="`Option #${idx + 1}`" :model-value="opt" @update:model-value="updateOpt(idx, $event)"></q-input>
-                            <q-btn flat dense icon="fa fa-minus" v-if="value.options.length > 1" @click="deleteOpt(idx)"></q-btn>
-                        </div>
-                        <q-btn icon="fa fa-plus" flat dense @click="addOpt"></q-btn>
-                    </q-item-section>
-                </q-item>
-                <q-item v-if="type == 'Ontology'">
-                    <q-item-section>
-                        <ontology-autocomplete
-                            :model-value="value.ontologies" label="Select ontologies" all-btn :readonly="readonly"
-                            @update:model-value="updateAttr('value', value, 'ontologies', $event.map(v=>v.value || v))"
-                        />
-                    </q-item-section>
-                </q-item>
-            </q-list>
-        </q-menu>
-
-
-        <ontology-select v-if="numTypes.has(type)"
-            ontology="uo" service="ols" :readonly="readonly"
-            :model-value="unit.value ? [unit.value] : []"
-            @update:model-value="updateAttr('unit', unit, 'value', $event.length ? filterOntoValue($event)[0] : null)"
-            :max-values="1" label="Unit"
-        />
-        <slot name="end"></slot>
+                    </q-menu>
+                    <template #append v-if="edit">
+                        <q-btn ref="valElm" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=true">
+                            <q-tooltip>Value options</q-tooltip>
+                        </q-btn>
+                    </template>
+                </component>
+                        
+                <q-menu v-model="valMenu" no-parent-event :target="valElm || false">
+                    <q-list>
+                        <q-item>
+                            <q-item-section>
+                                <q-toggle label="Required" :model-value="value.required" :disable="readonly"
+                                    @update:model-value="updateAttr('value', value, 'required', $event)"
+                                ></q-toggle>
+                                <q-toggle label="Single value" :model-value="value.single" v-if="type=='Ontology'"
+                                    @update:model-value="updateAttr('value', value, 'single', $event)" :disable="readonly"
+                                ></q-toggle>
+                            </q-item-section>
+                        </q-item>
+                        <q-item v-if="numTypes.has(type)">
+                            <q-item-section>
+                                <div class="row">
+                                    <q-input label=Min :model-value="value.min" class="col" type="number"
+                                        @update:model-value="updateAttr('value', value, 'min', $event)"
+                                        :readonly="readonly"
+                                    />
+                                    <q-input label=Max :model-value="value.max" class="col" type="number"
+                                        @update:model-value="updateAttr('value', value, 'max', $event)"
+                                        :readonly="readonly"
+                                    />
+                                </div>
+                            </q-item-section>
+                        </q-item>
+                        <q-item v-if="type=='Select' && !readonly">
+                            <q-item-section>
+                                <div v-for="(opt, idx) in value.options" class="flex">
+                                    <q-input :label="`Option #${idx + 1}`" :model-value="opt" @update:model-value="updateOpt(idx, $event)"></q-input>
+                                    <q-btn flat dense icon="fa fa-minus" v-if="value.options.length > 1" @click="deleteOpt(idx)"></q-btn>
+                                </div>
+                                <q-btn icon="fa fa-plus" flat dense @click="addOpt"></q-btn>
+                            </q-item-section>
+                        </q-item>
+                        <q-item v-if="type == 'Ontology'">
+                            <q-item-section>
+                                <ontology-autocomplete
+                                    :model-value="value.ontologies" label="Select ontologies" all-btn :readonly="readonly"
+                                    @update:model-value="updateAttr('value', value, 'ontologies', $event.map(v=>v.value || v))"
+                                />
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                </q-menu>
+                        
+                        
+                <ontology-select v-if="numTypes.has(type)"
+                    dense
+                    ontology="uo" service="ols" :readonly="readonly"
+                    :model-value="unit.value ? [unit.value] : []"
+                    @update:model-value="updateAttr('unit', unit, 'value', $event.length ? filterOntoValue($event)[0] : null)"
+                    :max-values="1" label="Unit"
+                />
+            </div>
+            <slot name="end"></slot>
+        </div>
     </div>
 </template>
 
@@ -284,7 +289,7 @@
                     res.maxValues = 1;
                     if(onts.length == 0){
                         res.readonly = true;
-                        label = "Select ontologies first";
+                        label = "Select ontologies";
                     }
                 }
                 res.label = label;

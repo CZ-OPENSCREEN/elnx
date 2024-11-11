@@ -1,7 +1,7 @@
 <template>
     <div>
-        <div class="flex justify-between">
-            <div class="flex">
+        <div class="flex justify-between sx-form">
+            <div class="flex items-center">
                 <q-btn label="New template" color="sx-dark-green" icon="fa fa-plus-circle" class="fs-08" @click="checkConcept()">
                     <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
                 </q-btn>
@@ -12,7 +12,7 @@
                     <q-tooltip>Sort by date created</q-tooltip>
                 </q-btn>
             </div>
-            <q-input placeholder="Search templates" :model-value="filter" @update:model-value="updateFilter" clearable>
+            <q-input dense placeholder="Search templates" :model-value="filter" @update:model-value="updateFilter" clearable>
                 <template #append>
                     <q-icon name="fa fa-search"></q-icon>
                 </template>

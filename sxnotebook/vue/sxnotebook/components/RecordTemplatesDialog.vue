@@ -1,17 +1,22 @@
 <template>
     <q-dialog full-width full-height>
         <q-card style="width: clamp(350px, 600px, 90dvw)">
-            <dialog-header>Record templates</dialog-header>
+            <dialog-header class="dialog-header-dark">Record templates</dialog-header>
             <q-card-section>
-                <q-tabs v-model="tab" align="justify" v-if="!onlyRecord && !onlyMetadata">
+                <q-tabs v-model="tab" align="justify"
+                    spread
+                    class="sx-tabs"
+                    active-bg-color='primary' 
+                    indicator-color="transparent" 
+                    content-class="bg-sx-light-gray" v-if="!onlyRecord && !onlyMetadata">
                     <q-tab name="record" label="Record"></q-tab>
                     <q-tab name="metadata" label="Metadata"></q-tab>
                 </q-tabs>
-                <q-tab-panels v-model="tab">
+                <q-tab-panels v-model="tab" style="border-top: dashed #d2d2d2 1px" class="q-mt-sm">
                     <q-tab-panel name="record">
                         <record-templates v-bind="$attrs"></record-templates>
                     </q-tab-panel>
-                    <q-tab-panel name="metadata">
+                    <q-tab-panel name="metadata" class="q-pa-none">
                         <metadata-templates v-bind="$attrs"></metadata-templates>
                         <!-- <q-toggle label="Template" v-model="template"></q-toggle>
                         <q-toggle label="Edit" v-model="edit"></q-toggle>
@@ -26,6 +31,10 @@
         </q-card>
     </q-dialog>
 </template>
+
+<style>
+    
+</style>
 
 <script>
     import DialogHeader from "@screenx/core/components/DialogHeader";

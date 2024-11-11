@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="q-pa-sm">
         <vue-draggable
             v-model="metadata"
             item-key="_key"
@@ -9,37 +9,45 @@
             :disabled="!edit"
         >
             <template #item="{index, element}">
-                <q-item>
+                <q-item class="q-py-sm q-px-none metadata-field flex items-start grid-gap-05">
+                    <div class="sx-badge fs-12 fw-500 text-center q-mt-sm" style="min-width: 40px">{{ index + 1}}</div>
                     <q-item-section>
                         <metadata-description-row
                             v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit="edit" :errors="errors[element._key] || null"
                             :readonly="readonly"
                         >
-                            <template #start v-if="edit && !readonly && metadata.length > 1">
-                                <q-icon class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
-                                    <q-tooltip>Move row</q-tooltip>
-                                </q-icon>
-                            </template>
                             <template v-if="edit && !readonly" #end>
-                                <q-btn icon="far fa-clone" flat dense @click="clone(index)">
-                                    <q-tooltip>Clone row</q-tooltip>
-                                </q-btn>
-                                <q-btn v-if="metadata.length > 1" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
-                                    <q-tooltip>Remove row</q-tooltip>
-                                </q-btn>
+                                <div class="flex grid-gap-025 items-center no-wrap">
+                                    <q-icon v-if="metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
+                                        <q-tooltip>Move row</q-tooltip>
+                                    </q-icon>
+                                    <q-btn icon="far fa-clone" flat dense @click="clone(index)">
+                                        <q-tooltip>Clone row</q-tooltip>
+                                    </q-btn>
+                                    <q-btn v-if="metadata.length > 1" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
+                                        <q-tooltip>Remove row</q-tooltip>
+                                    </q-btn>
+                                </div>
                             </template>
                         </metadata-description-row>
                     </q-item-section>
                 </q-item>
             </template>
         </vue-draggable>
-        <q-btn v-if="edit && !readonly" icon="fa fa-plus" flat @click="metadata.push(addMeta())" label="Add metadata"></q-btn>
+        <div class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
+            <q-btn v-if="edit && !readonly" icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" 
+            ></q-btn>
+        </div>
     </div>
 </template>
 
 <style scoped>
     .sort-handle{
         cursor: n-resize;
+    }
+
+    .metadata-field + .metadata-field{
+        border-top: dashed #d2d2d2 1px;
     }
 </style>
 
