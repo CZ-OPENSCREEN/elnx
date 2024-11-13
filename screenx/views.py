@@ -451,7 +451,10 @@ class HomeView(ScreenxView):
 
 
 def get_urls(req):
-    urls = json.loads(req.GET["urls"])
+    try:
+        urls = json.loads(req.GET["urls"])
+    except Exception:
+        return HttpResponseBadRequest()
     res = []
     for u in urls:
         if isinstance(u, str):

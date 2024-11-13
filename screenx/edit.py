@@ -14,6 +14,7 @@ from .models import (
 )
 from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
 from .forms import ScreenxSerializer, ObjectInlineFormSet
+from .utils_notification import Notify
 
 
 class ProjectEdit(EditViewBase):
@@ -109,6 +110,7 @@ class ProjectEdit(EditViewBase):
 
     def get_object(self, pk, raise_err=True):
         super().get_object(pk, raise_err)
+        self.init_instance = None
         if self.object:
             user = self.request.user
             perm = self.object.created_by_id == user.pk or user.is_superuser
@@ -121,6 +123,15 @@ class ProjectEdit(EditViewBase):
                 ).count() > 0
                 if not perm:
                     raise PermissionDenied()
+            roles = {}
+            for r in ProjectRole.objects.filter(project=self.object).select_related("user"):
+                roles[r.user] = r.role
+
+            res = {
+                "status": self.object.status,
+                "roles": roles
+            }
+            self.init_instance = res
 
         pid = self.request.GET.get("parent_project")
         if pid:
@@ -191,20 +202,6 @@ class ProjectEdit(EditViewBase):
                     write = True
         if user.has_perm("screenx.view_all_projects"):
             read = True
-        # if(
-        #     # user doesn't have spceial vie all privilege and is not sueruser
-        #     not user.has_perm("screenx.view_all_projects")
-        #     # user didn't created the record
-        #     # and self.instance.created_by != user
-        #     # user is not directy associated with project
-        #     and user not in rusers
-        # ):
-        #     if pac is PA.internal:
-        #         # project is internal
-        #         # return False
-        #         read = len(pugs & ugs) > 0
-        #     # else:
-        #         # for internal project check if use is in project usergroups
 
         return read, write
 
@@ -212,6 +209,50 @@ class ProjectEdit(EditViewBase):
         ret = super().post_success_return()
         ret["confirm_access"] = self.confirm_access
         return ret
+
+    def notify_created(self, obj):
+        for r in self.roles.cleaned_data:
+            if r:
+                role = ProjectRole.Roles(r["role"])
+
+                self.notify.add(
+                    r["user"],
+                    "Project.created",
+                    (
+                        f"New project {obj.pk}: {obj.name} was created "
+                        f"with you in role of {role.label}."
+                    )
+                )
+
+    def notify_changed(self, obj):
+        # pu = set(self.init_instance.roles.keys())
+        # cu = self.roles.cleaned_data
+        pl = f"{obj.pk}: {obj.name}"
+        for r in self.roles.cleaned_data:
+            if r:
+                msg = None
+                if r.get("DELETED", False):
+                    msg = f"You have been removed from project {pl}"
+                elif r["user"] not in self.init_instance["roles"]:
+                    rl = ProjectRole.Roles(r["role"]).label
+                    msg = f"You have been added to project {pl} wit role {rl}"
+                elif self.init_instance["roles"][r["user"]] != r["role"]:
+                    pr = ProjectRole.Roles(self.init_instance["roles"][r["user"]]).label
+                    nr = ProjectRole.Roles(r["role"]).label
+                    msg = f"You role in project {pl} changed {pr} -> {nr}"
+
+                if msg:
+                    self.notify.add(r["user"], "Project.role", msg)
+
+        if obj.status != self.init_instance["status"]:
+            self.notify.add(
+                True,
+                "Project.status",
+                (
+                    f"Stage of project {pl} changed {obj.status.name} "
+                    f"-> {self.init_instance['status'].name}"
+                )
+            )
 
     def form_valid(self, form):
         if not form.instance.pk and not form.instance.created_by:
@@ -223,12 +264,10 @@ class ProjectEdit(EditViewBase):
                 self.read_lost = True
             if not write:
                 self.write_lost = True
-            # print(form.cleaned_data)
             if (not read or not write) and not form.cleaned_data.get("confirm_access", False):
                 self.confirm_access = "read" if not read else "write"
                 return form.instance
-            # if not self.cleaned_data.get("confirm_access", False):
-
+        # created = form.instance.pk is None
         obj = form.save()
         for f in self.request.FILES.getlist("attachments"):
             Attachment.add_attachment(obj, f)
@@ -238,6 +277,20 @@ class ProjectEdit(EditViewBase):
         self.eids.instance = obj
         self.eids.save()
         self.saved = True
+
+        us = set(self.init_instance["roles"].keys() if self.init_instance else [])
+        for r in self.roles.cleaned_data:
+            if r:
+                us.add(r["user"])
+        me = self.request.user
+        if me in us:
+            us.remove(me)
+        self.notify = Notify(us, obj if self.init_instance else None)
+        if self.init_instance:
+            self.notify_changed(obj)
+        else:
+            self.notify_created(obj)
+        self.notify.send()
 
         return obj
 

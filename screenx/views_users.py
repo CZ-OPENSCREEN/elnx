@@ -1,11 +1,13 @@
 import pyotp
 import datetime
 import re
+import json
 from collections import defaultdict
 
 from django.utils import timezone
+from django.views.decorators.http import require_http_methods
 # from django.views.generic import View
-from django.http import JsonResponse, HttpResponseRedirect
+from django.http import JsonResponse, HttpResponseRedirect, HttpResponseBadRequest
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
 from django.conf import settings
@@ -115,6 +117,12 @@ class ProfileUpdate(ScreenxView):
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
 
+    @property
+    def notifications(self):
+        return screenx_models.Notification.objects.filter(
+            user=self.request.user
+        ).exclude(type="object")
+
     def init_data(self):
         user = self.request.user
         form = self.form_class(instance=user)
@@ -122,6 +130,10 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
+        notificaitons = defaultdict(defaultdict)
+        for n in self.notifications:
+            notificaitons[n.key][n.type] = n.enabled
+
         ret = {
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
@@ -131,6 +143,7 @@ class ProfileUpdate(ScreenxView):
                 apps.is_installed("sxassay.device_booking")
                 and user_view_permission(user, name="device-calendar")
             ),
+            "notifications": notificaitons,
         }
         return ret
 
@@ -140,6 +153,35 @@ class ProfileUpdate(ScreenxView):
             usr = form.save()
             sform = forms.ScreenxSerializer(form).get_result()
             sform["data"].update(form.twofa_vals(usr))
+            ed = req.POST.get("extraData")
+            if ed:
+                ed = json.loads(ed)
+                if "notifications" in ed:
+                    cnot = defaultdict(defaultdict)
+                    for cn in self.notifications:
+                        cnot[cn.key][cn.type] = cn
+                        # nl.append(cn)
+                    new_not = []
+                    for nn in ed["notifications"]:
+                        key = nn["key"]
+                        for t, val in nn["notifications"].items():
+                            if t in cnot[key]:
+                                cn = cnot[key][t]
+                                if cn.enabled != val:
+                                    cn.enabled = val
+                                    cn.save()
+                            else:
+                                new_not.append(
+                                    screenx_models.Notification(
+                                        user=req.user,
+                                        key=key,
+                                        enabled=val,
+                                        type=t
+                                    )
+                                )
+                    if new_not:
+                        screenx_models.Notification.objects.bulk_create(new_not)
+
             return JsonResponse({
                 "status": True,
                 "form": sform
@@ -386,3 +428,31 @@ def session_expiration(req):
     return JsonResponse({
         "expiration": expires,
     })
+
+
+@require_http_methods(["GET", "POST"])
+def object_notifications(req):
+    obj = None
+    try:
+        data = req.GET if req.method == "GET" else req.POST
+        model = data["model"]
+        pk = data["pk"]
+        key = f"{model}.ID-{pk}"
+        try:
+            obj = screenx_models.Notification.objects.get(
+                user=req.user, key=key
+            )
+        except screenx_models.Notification.DoesNotExist:
+            obj = screenx_models.Notification(
+                user=req.user, key=key, type="object"
+            )
+        if req.method == "POST":
+            enabled = bool(int(data["enabled"]))
+            obj.enabled = enabled
+            obj.save()
+        return JsonResponse({
+            "status": obj.enabled if obj.pk else True,
+        })
+    except Exception as e:
+        print(e)
+        return HttpResponseBadRequest()

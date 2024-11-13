@@ -6,6 +6,7 @@
                 {{object.short_name || object.name}}
             </div>
             <div class="sx-buttons">
+                <event-subscribe v-if="canSubscribe" model="Project" :pk="object.pk"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -318,7 +319,7 @@
 </style>
 
 <script>
-import {ref, computed, toRefs} from 'vue';
+import {ref, computed, toRefs, inject} from 'vue';
 import axios from "axios";
 import {format} from 'quasar'
 const {capitalize} = format
@@ -327,6 +328,7 @@ import ProjectTree from "./ProjectTree";
 
 import AttachmentList from "@screenx/core/components/AttachmentList";
 import {hasKey} from "@screenx/core/utils";
+import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe";
 //import AddAttachment from "@screenx/core/components/add/AddAttachment";
 
 const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
@@ -335,7 +337,7 @@ const expIconLight = require("@screenx/core/assets/img/icons/experiment_icon.svg
 
 export default {
     // components: {AddAttachment, ProjectTree},
-    components: {AttachmentList, ProjectTree},
+    components: {AttachmentList, ProjectTree, EventSubscribe},
 
     props: ["cfg", "object", "editUrl"],
 
@@ -448,6 +450,12 @@ export default {
             return "";
         }
 
+        const user = inject("user");
+        const canSubscribe = computed(function(){
+            const users = new Set(object.value.roles.map(r=>r.user.pk));
+            return users.has(user.pk);
+        });
+
         return {
             stages,
             summary,
@@ -455,7 +463,8 @@ export default {
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
-            projectFields, parameters, serviceHref
+            projectFields, parameters, serviceHref,
+            canSubscribe,
         }
     },
 
