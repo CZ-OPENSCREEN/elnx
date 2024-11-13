@@ -56,6 +56,7 @@
                     </q-card>
                 </q-dialog>
             </template>
+            <slot></slot>
         </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray">
             <q-btn class="fs-08" type="submit" icon="fas fa-check-circle" color="sx-dark-green" label="Update"></q-btn>
@@ -82,7 +83,7 @@
     const passwords = new Set(["passwd", "passwd_again"]);
     let initData;
     export default {
-        props: ["form", "twofa"],
+        props: ["form", "twofa", "extraData"],
         components: {DialogHeader},
         setup(props){
             const {form: userForm} = toRefs(props);
@@ -112,6 +113,9 @@
             async submit(){
                 const fd = new FormData(this.formEl);
                 fd.set("csrfmiddlewaretoken", this.$q.cookies.get("csrftoken"));
+                if(this.extraData){
+                    fd.set("extraData", JSON.stringify(this.extraData));
+                }
                 const res = (await axios.post(await urls("profile"), fd)).data;
                 if(res.status){
                     this.errors = this.getErrors();

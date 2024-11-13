@@ -3,7 +3,7 @@ from django.urls import include, path
 from django_utils.urls import path as ppath
 
 from . import views
-from .views_users import ScreenxPasswordResetView  # , Login
+from .views_users import ScreenxPasswordResetView, object_notifications  # , Login
 from . import utils
 
 
@@ -16,6 +16,7 @@ urlpatterns = [
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
     path('api/', include('api.urls')),
     path("get_urls", views.get_urls, name="get-urls"),
+    ppath("object-notifications", object_notifications, name="object-notifications"),
 ]
 
 
