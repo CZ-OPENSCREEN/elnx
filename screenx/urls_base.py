@@ -3,7 +3,7 @@ from django.urls import include, path
 from django_utils.urls import path as ppath
 
 from . import views
-from .views_users import ScreenxPasswordResetView, object_notifications  # , Login
+from . import views_users as vu
 from . import utils
 
 
@@ -16,11 +16,15 @@ urlpatterns = [
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
     ppath('api/', include('api.urls')),
     path("get_urls", views.get_urls, name="get-urls"),
-    ppath("object-notifications", object_notifications, name="object-notifications"),
+    ppath("object-notifications", vu.object_notifications, name="object-notifications"),
+    ppath(
+        "unsubscribe-notifications/<str:model>/<str:pk>", vu.unsubscribe_notifications,
+        name="unsubscribe-notifications"
+    ),
 ]
 
 
-def reset_password(cls=ScreenxPasswordResetView):
+def reset_password(cls=vu.ScreenxPasswordResetView):
     return [
         path("reset_password", cls.as_view(), name="reset-password"),
         path(

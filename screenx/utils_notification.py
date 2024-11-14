@@ -2,16 +2,18 @@ from collections import defaultdict
 
 from django.core.mail import send_mail
 from django.conf import settings
+from django.urls import reverse
 
 from .models import Notification
 
 
 class Notify(object):
-    def __init__(self, users, obj=None):
+    def __init__(self, users, request, obj=None):
         self.messages = defaultdict(lambda: defaultdict(list))
         self.users = list(users)
         self.user_map = {u.pk: u for u in users}
         self.obj = obj
+        self.request = request
         self.settings = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: True)))
         for key, uid, val, t in Notification.objects.filter(
             user__in=users,
@@ -50,9 +52,25 @@ class Notify(object):
                     getattr(self, hn)(user, messages)
 
     def handler_email(self, user, messages):
+        unsub = [
+            "You can set these notifications in you account {}".format(
+                self.request.build_absolute_uri(reverse("profile"))
+            ),
+        ]
+        if self.obj:
+            unsub.append(
+                "or unsubscribe from this particular object via {}".format(
+                    self.request.build_absolute_uri(
+                        reverse(
+                            "unsubscribe-notifications",
+                            args=(self.obj.__class__.__name__, self.obj.pk)
+                        )
+                    )
+                )
+            )
         send_mail(
             f"{settings.SITE_TITLE} notification",
-            "\n".join(messages),
+            "{}\n\n{}".format("\n".join(messages), "\n".join(unsub)),
             settings.DEFAULT_FROM_EMAIL,
             [user.email],
         )

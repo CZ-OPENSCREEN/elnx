@@ -17,6 +17,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.messages import success, info
 from django.apps import apps
 
 from django_registration.exceptions import ActivationError
@@ -456,3 +457,17 @@ def object_notifications(req):
     except Exception as e:
         print(e)
         return HttpResponseBadRequest()
+
+
+def unsubscribe_notifications(req, model, pk):
+    if model and pk:
+        obj, created = screenx_models.Notification.objects.get_or_create(
+            user=req.user, key=f"{model}.ID-{pk}", type="object"
+        )
+        obj.enabled = False
+        obj.save()
+        success(req, "You have unsubscribed from E-mail notifications for this object")
+    else:
+        info(req, "Missing parameters")
+
+    return HttpResponseRedirect("/")
