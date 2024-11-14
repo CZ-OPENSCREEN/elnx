@@ -234,7 +234,7 @@ class ProjectEdit(EditViewBase):
         for r in self.roles.cleaned_data:
             if r:
                 msg = None
-                if r.get("DELETED", False):
+                if r.get("DELETE", False):
                     msg = f"You have been removed from project {pl}"
                 elif r["user"] not in self.init_instance["roles"]:
                     rl = ProjectRole.Roles(r["role"]).label
