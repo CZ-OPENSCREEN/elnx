@@ -108,9 +108,12 @@ class ProjectEdit(EditViewBase):
             })
         return ret
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.init_instance = None
+
     def get_object(self, pk, raise_err=True):
         super().get_object(pk, raise_err)
-        self.init_instance = None
         if self.object:
             user = self.request.user
             perm = self.object.created_by_id == user.pk or user.is_superuser
