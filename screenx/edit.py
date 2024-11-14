@@ -285,7 +285,7 @@ class ProjectEdit(EditViewBase):
         me = self.request.user
         if me in us:
             us.remove(me)
-        self.notify = Notify(us, obj if self.init_instance else None)
+        self.notify = Notify(us, self.request, obj if self.init_instance else None)
         if self.init_instance:
             self.notify_changed(obj)
         else:
