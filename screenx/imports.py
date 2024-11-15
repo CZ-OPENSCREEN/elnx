@@ -185,16 +185,6 @@ class Import(ScreenxView):
             ]
         }
 
-    # def get_context_data(self, **kwargs):
-    #     res = super().get_context_data(**kwargs)
-    #     res["bundle"] = "import"
-    #     i = ImportFiles(self.request.user)
-    #     res["js_data"] = {
-    #         "upload_files": json.dumps(i.get_all() or {}),
-    #         "imports": [si.config() for si in settings.SCREENX_IMPORT]
-    #     }
-    #     return res
-
     def import_files(self, user, obj, params):
         i = ImportFiles(user)
         imported = []
