@@ -587,9 +587,14 @@ def tag_update(queryset, tag, add=True):
 def iter_queryset(qs, batch_size=1000):
     count = qs.count()
     batches = math.ceil(count / batch_size)
+    ids = set()
+    qs = qs.order_by("pk")
     for b in range(batches):
         start = b * batch_size
         for obj in qs[start:start + batch_size]:
+            if obj[0] in ids:
+                print("d'oh")
+            ids.add(obj[0])
             yield obj
 
 

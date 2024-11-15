@@ -176,13 +176,13 @@ class ImportBase(abc.ABC):
 
 def get_imports():
     imports = IMPORTS
-    # import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
-    # if import_list:
-    #     imports = []
-    #     name_map = {i.name: i for i in IMPORTS}
-    #     for i in settings.SCREENX_IMPORT_LIST:
-    #         if i in name_map:
-    #             imports.append(name_map[i])
+    import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
+    if import_list:
+        imports = []
+        name_map = {i.name: i for i in IMPORTS}
+        for i in settings.SCREENX_IMPORT_LIST:
+            if i in name_map:
+                imports.append(name_map[i])
     return imports
 
 

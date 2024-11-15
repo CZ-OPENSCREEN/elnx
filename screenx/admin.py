@@ -3,12 +3,17 @@ from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin  # , UserAdmin
 # from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
+from django.apps import apps
 # from django.urls import path
 # from django.urls import reverse
 
 from . import models
 from . import forms
 from .admin_utils import ScreenxUserActions, re_invite_action
+
+if apps.is_installed("rest_framework.authtoken"):
+    from rest_framework.authtoken.admin import TokenAdmin
+    from rest_framework.authtoken.models import Token
 
 User = get_user_model()
 
@@ -20,10 +25,6 @@ class ScreenxAdminSite(admin.AdminSite):
 
     index_title = ''
 
-from rest_framework.authtoken.admin import TokenAdmin
-from rest_framework.authtoken.models import Token
-
-TokenAdmin.raw_id_fields = ['user']
 
 admin_site = ScreenxAdminSite()
 
@@ -38,12 +39,16 @@ admin_site.register(models.Fund)
 admin_site.register(models.ExternalID)
 admin_site.register(models.ProjectRole)
 admin_site.register(models.UserGroup)
-
 admin_site.register(auth_models.Group, GroupAdmin)
-admin_site.register(Token, TokenAdmin)
+
 
 class UserGroupInline(admin.TabularInline):
     model = models.UserToGroup
+
+
+if apps.is_installed("rest_framework.authtoken"):
+    TokenAdmin.raw_id_fields = ['user']
+    admin_site.register(Token, TokenAdmin)
 
 
 # def become_user(req, username):
@@ -88,7 +93,9 @@ class ScreenxUserAdmin(ScreenxUserActions):
 
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
-        (_('Personal info'), {'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')}),
+        (_('Personal info'), {
+            'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')
+        }),
         (_('Organizations'), {'fields': ('organizations',)}),
         (_('Permissions'), {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
