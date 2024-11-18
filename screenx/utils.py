@@ -727,3 +727,13 @@ def browse_model(queryset, search_fields, q=None, pagination_params=None):
                 (page - 1) * on_page:(page - 1) * on_page + on_page
             ]
     return queryset, count
+
+
+def get_number(val, type=float):
+    try:
+        val = type(val)
+        if math.isnan(val):
+            return None
+        return val
+    except (ValueError, TypeError):
+        return None
