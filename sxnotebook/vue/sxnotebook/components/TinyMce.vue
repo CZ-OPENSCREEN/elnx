@@ -112,7 +112,7 @@
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',
-                    contextmenu: "link lists table pasteAs",
+                    contextmenu: "link lists table pasteAs image",
                     // relative_urls : false,
                     // // remove_script_host: false,
                     urlconverter_callback(url){
@@ -121,6 +121,7 @@
                     image_caption: true,
                     promotion: false,
                     entity_encoding: 'raw',
+                    image_advtab: true,
                     // video_template_callback: (data) => `<video controls="controls">
                     //     <source src="${data.source}"${data.sourcemime ? ` type="${data.sourcemime}"` : ''} />
                     // </video>`,
