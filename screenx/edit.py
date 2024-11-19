@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import models
 from django.http import Http404, JsonResponse, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
+from django.urls import reverse
 # from django.contrib.messages import success
 
 from .base import EditViewBase, ScreenxView
@@ -296,6 +297,13 @@ class ProjectEdit(EditViewBase):
         self.notify.send()
 
         return obj
+
+    def success_url(self, obj):
+        if getattr(self, "read_lost", False):
+            return reverse(f"{self.app_namespace}:browse")
+        elif getattr(self, "write_lost", False):
+            return reverse(f"{self.app_namespace}:detail", args=(obj.pk, ))
+        return reverse(f"{self.app_namespace}:edit", args=(obj.pk, ))
 
 
 class OntoDefinition(ScreenxView):

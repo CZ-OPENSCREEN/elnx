@@ -122,14 +122,14 @@ class NotebookBrowse(ProjectBrowse):
     #     )
     # ]
 
-    @classmethod
-    def export(cls, req):
+    def export(self):
+        req = self.request
         data = req.POST or req.GET
         frm = data.get("format", "zip")
         if frm != "zip":
             return super().export(req)
-        ids = cls.export_ids(data)
-        export_cls = cls.exports.get(frm)()
+        ids = self.export_ids(data)
+        export_cls = self.exports.get(frm)()
 
         zip_io = io.BytesIO()
         with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
