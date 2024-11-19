@@ -687,7 +687,8 @@ class NotebookView(ScreenxView):
                 return stream_video(obj.file.path, req, obj.type)
             resp = HttpResponse(f.read())
             resp["Content-Type"] = "application/octet-stream" if download else content_type
-            resp["Content-Disposition"] = f"inline; filename={obj.name}"
+            resp["Content-Disposition"] = f'inline; filename="{obj.name}"'
+
             return resp
         except (FileNotFoundError, models.RecordFile.DoesNotExist):
             return HttpResponseNotFound()
