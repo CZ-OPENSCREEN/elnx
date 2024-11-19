@@ -6,7 +6,7 @@
                 {{object.short_name || object.name}}
             </div>
             <div class="sx-buttons">
-                <event-subscribe v-if="canSubscribe" model="Project" :pk="object.pk"></event-subscribe>
+                <event-subscribe :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -451,7 +451,7 @@ export default {
         }
 
         const user = inject("user");
-        const canSubscribe = computed(function(){
+        const subscribeDefault = computed(function(){
             const users = new Set(object.value.roles.map(r=>r.user.pk));
             return users.has(user.pk);
         });
@@ -464,7 +464,7 @@ export default {
             capitalize,
             icon, expIcon, expIconLight,
             projectFields, parameters, serviceHref,
-            canSubscribe,
+            subscribeDefault,
         }
     },
 
