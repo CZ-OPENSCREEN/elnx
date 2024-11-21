@@ -34,8 +34,8 @@
                 </q-item>
             </template>
         </vue-draggable>
-        <div class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
-            <q-btn v-if="edit && !readonly" icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" 
+        <div v-if="edit && !readonly" class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
+            <q-btn icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" 
             ></q-btn>
         </div>
     </div>

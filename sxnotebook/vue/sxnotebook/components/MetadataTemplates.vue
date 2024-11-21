@@ -1,7 +1,7 @@
 <template>
-    <div>
+    <div class="q-px-sm">
         <div class="flex items-center justify-between sx-form q-pa-sm">
-            <q-btn label="Add new metadata template" class="fs-08" icon="fa fa-plus-circle" color="sx-dark-green" @click="addTemplate"></q-btn>
+            <q-btn label="Add new metadata template" class="fs-08" padding="sm" icon="fa fa-plus-circle" dense color="sx-dark-green" @click="addTemplate"></q-btn>
             <q-input placeholder="Search" :model-value="filter" dense @update:model-value="updateFilter" clearable>
                 <template #append>
                     <q-icon name="fa fa-search"></q-icon>

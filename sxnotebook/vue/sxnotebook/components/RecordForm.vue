@@ -78,7 +78,7 @@
             :onUpdate:modelValue="saveConcept"
             class="bg-sx-white q-mt-sm q-mb-md"/>
         
-        <div class="sx-form d-grid grid-md-col-4 grid-gap-1" style="height: calc(100% - 64px)">
+        <div id="record-form-body" class="sx-form d-grid grid-md-col-4 grid-gap-1" style="height: calc(100% - 64px);">
             <tiny-mce
                 class="grid-md-col-span-3 full-width full-height" ref="editor"
                 @drop="dropCapture"
@@ -95,9 +95,9 @@
                 :model-value="fields.text.modelValue"
                 :onUpdate:modelValue="updateConcept(fields.text['onUpdate:modelValue'])"
                 :name="fields.text.name" @ready="editorReady(conceptScrollTo)" :templates="!template"
-                style="min-height: 500px"
+                style="min-height: 500px; min-width: 350px"
                 ></tiny-mce>
-            <div style="min-width: 350px;">
+            <div id="record-form-left" style="min-width: 350px;">
                 <div class="d-grid grid-gap-05">
                     <template v-if="!template">
                         <tag-widget
@@ -317,6 +317,16 @@
 </template>
 
 <style>
+    @media (min-width: 768px){
+        #record-form-left {
+            max-width: 400px;
+        }
+
+        #record-form-body{
+            grid-template-columns: repeat(3, 1fr) 380px;
+        }
+    }
+
     .mol-wrapper {
         display: flex;
         flex-direction: column;

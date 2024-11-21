@@ -1,5 +1,5 @@
 <template>
-    <q-card class="rec-meta" style="border-top: 0px; border-radius: 3px !important">
+    <q-card class="rec-meta" style="border-top: 0px; border-radius: 3px !important;">
         <div class="flex justify-between items-center q-pl-md q-pa-xs fs-09 fw-500 bg-primary text-white">
             <div class="flex items-end grid-gap-05 lh-1 q-py-sm">
                 <q-icon name="fas fa-list" color="white" class=""></q-icon>
@@ -12,7 +12,7 @@
             </div>
         </div>
 
-        <div v-if="modelValue && modelValue.length > 0" class="full-width">
+        <div v-if="modelValue && modelValue.length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
             <div class="sx-table bg-white q-pb-sm">
                 <div v-for="m in modelValue" class="sx-row">
                     <div class="sx-label" v-if="m.name.ontology">
@@ -35,26 +35,31 @@
             <dialog-header>
                 Modify record metadata
                 <template #right>
-                    <div class="q-mr-md q-gutter-md">
-                        <q-toggle v-model="edit" label="Edit"></q-toggle>
-                        <q-btn flat label="Select template" color="primary" @click="metaDialog=true"></q-btn>
+                    <div class="flex items-center grid-gap-05 q-mr-sm">
+                        <q-btn color="sx-dark-blue" dense class="q-pa-none">
+                            <q-toggle class="q-pl-md fs-08" left-label label="Edit fields" color="sx-blue" v-model="edit"></q-toggle>
+                        </q-btn>
+                        <q-btn label="Select template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-file-check" @click="metaDialog=true"></q-btn>
                     </div>
                 </template>
             </dialog-header>
-            <q-card-section>
-                <metadata-description ref="mdRef" :edit="edit" :init-data="modelValue || null" />
+
+            <q-card-section class="q-ma-none q-px-sm">
+                <metadata-description ref="mdRef" :edit="edit" :init-data="modelValue || null"  class="q-pa-none"/>
             </q-card-section>
-            <q-card-actions>
-                <q-btn label="Save" color="positive" @click="submit" />
-                <q-btn label="Delete" color="negative" @click="del" />
+            
+            <q-card-actions align="left" v-if="!readonly" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+                <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
+                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
         </q-card>
     </q-dialog>
 
     <record-templates-dialog @use-template="loadTemplate" only-metadata v-model="metaDialog" use-button>
         <template #after>
-            <h3>OR</h3>
-            <q-btn label="Start from scratch" color="accent" @click="start"></q-btn>
+            <div class="q-mt-sm q-pt-sm q-mx-sm" style="border-top: dashed #d2d2d2 1px">
+                <q-btn label="Start from scratch" color="sx-dark-green fs-08" padding="sm" dense icon="far fa-file" @click="start"></q-btn>
+            </div>
         </template>
     </record-templates-dialog>
 </template>
@@ -77,12 +82,17 @@
         transition: opacity 0.3s;
     }*/
 
-    .rec-meta .table{
-        font-size: .7em;
+    /*.rec-meta .table{
+        font-size: 0.8rem;
+    }*/
+
+    .sx-row .sx-label{
+        color: var(--sx-black) !important;
+        font-size: 0.6rem;
     }
 
     .rec-meta .sx-row{
-        grid-template-columns: 150px auto;
+        grid-template-columns: 180px auto;
     }
 </style>
 
