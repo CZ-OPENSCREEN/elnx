@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 import datetime
+import tempfile
 
 START_YEAR = 2023
 CURRENT_YEAR = datetime.datetime.now().year
@@ -299,3 +300,7 @@ CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
+
+CELERY_TMP = tempfile.gettempdir()
+
+IMPORT_ASYNC = True

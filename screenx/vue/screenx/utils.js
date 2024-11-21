@@ -1,6 +1,6 @@
 import axios from "axios";
 import qs from "qs";
-import { Cookies, copyToClipboard as QcopyToClipboard, scroll, extend} from 'quasar';
+import { Cookies, copyToClipboard as QcopyToClipboard, scroll} from 'quasar';
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -775,81 +775,6 @@ export function keySort(getKey, reverse=false){
         return 0;
     }
     return _sort;
-}
-
-export function watchTask(task_id, settings=null, signal=null){
-    /*
-        settings: {
-            interval: 500,  // how many miliseconds between checks
-            progressive: true, // progressively prolong check interval
-            prolongEvery: 5, // how many check before prolonging happens
-            prolongMs: 500, // how many miliseconds to prolong the interval,
-            intervalMax: 2000, // max interval value
-            success: [], // additional success states
-            fail: [], // additional fail states
-            running: [], // additional running states
-        }
-    */
-    const opts = extend({
-            interval: 500,
-            progressive: true,
-            prolongEvery: 5,
-            prolongMs: 500,
-            intervalMax: 2000,
-            success: [],
-            fail: [],
-            running: [],
-    }, settings || {});
-    const successStates = new Set(['SUCCESS', ...opts.success]);
-    // note: PENDING should not happen, basically it means that the ID was not found
-    const failedStates = new Set(['FAILURE', 'REVOKED', 'PENDING', ...opts.fail]);
-    const runStates = new Set(['RECEIVED', 'STARTED', ...opts.running]);
-
-    return new Promise(async function(resolve, reject){
-        let c = 0;
-        let delay = opts.interval;
-        async function check(){
-            c++;
-            if(opts.progressive){
-                if(c % opts.prolongEvery == 0){
-                    delay = Math.min(delay + opts.prolongMs, opts.intervalMax);
-                }
-            }
-            const resp = (await axios.get(await urls("get-task-status", [task_id]))).data;
-            if(signal?.aborted){
-                reject({aborted: true});
-                return true;
-            }
-            else if(successStates.has(resp.status)){
-                resolve(resp.result);
-                return true;
-            }
-            else if(failedStates.has(resp.status)){
-                reject(resp);
-                return true;
-            }
-            else if(!runStates.has(resp.status)){
-                reject({status: resp.status, error: "Unknown status"});
-                return true;
-            }
-            return false;
-        }
-
-        function _check(){
-            setTimeout(async function(){
-                const chr = await check();
-                if(!chr){
-                    _check();
-                }
-            }, delay);
-        }
-
-        const chr = await check();
-        if(!chr){
-            _check();
-        }
-
-    });
 }
 
 export async function copyToClipboard(text, otherFormats=null){

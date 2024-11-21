@@ -299,7 +299,7 @@
                     if(res.confirm_access){
                         Dialog.create({
                             title: "Confirm submission",
-                            message: `With current settings you will <strong>lose ${res.confirm_access == 'write' ? 'write permission' : 'complete access'}</strong> to this project. Are you sure you wnt to continue?`,
+                            message: `With current settings you will <strong>lose ${res.confirm_access == 'write' ? 'write permission' : 'complete access'}</strong> to this project. Are you sure you want to continue?`,
                             cancel: true,
                             html: true,
                             persistent: true,

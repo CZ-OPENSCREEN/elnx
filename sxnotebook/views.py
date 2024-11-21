@@ -3,7 +3,7 @@ import json
 import os
 import base64
 import shutil
-import zipfile
+# import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 from collections import defaultdict, OrderedDict
@@ -14,9 +14,11 @@ from django.http import (
     HttpResponseNotFound, HttpResponseForbidden
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
-from django.utils import timezone, decorators
+from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
+
+from django_utils.middleware import get_current_request
 
 # from screenx import export
 from screenx.base import ScreenxView, Browse
@@ -25,6 +27,7 @@ from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
+from screenx import export
 
 from screenx.utils_projects import TABLE_FIELDS as TF
 
@@ -32,13 +35,14 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerializer, RecordFileSerializer,
     collection_summary, has_concept,
 )
-from . import models, export as n_export
+from . import models  # , export as n_export
 from .utils import (
     preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, RECORD_FIELDS,
     tex2svg, libre_convert, convert_videos
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
+from .tasks import archive_notebooks, export_name
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -69,9 +73,38 @@ def sort_project_eln_mod():
     return list(_filter_project_eln_mod({"eln_modified__isnull": False}))
 
 
+class NotebookExport(export.ExportFormat):
+
+    async_export = True
+
+    def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
+        pass
+
+    def get_async(self):
+        ids = list(self.ids)
+        req = get_current_request()
+
+        ar = archive_notebooks.delay(
+            ids,
+            req.build_absolute_uri(r"/task-download/__task_id__/__name__")
+        )
+
+        return {
+            "async": ar.id,
+            "name": export_name(ids),
+        }
+
+    name = "zip"
+    label = "Archive notebooks"
+    extension = ".zip"
+    streaming = False
+    join = "\n"
+    content_type = "application/zip"
+
+
 class NotebookBrowse(ProjectBrowse):
     exports = OrderedDict()  # ProjectBrowse.exports.copy()
-    exports["zip"] = n_export.NotebookExport
+    exports["zip"] = NotebookExport
     view_title = "Project notebooks"
     browse_include = [
         "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"
@@ -122,23 +155,23 @@ class NotebookBrowse(ProjectBrowse):
     #     )
     # ]
 
-    @classmethod
-    def export(cls, req):
-        data = req.POST or req.GET
-        frm = data.get("format", "zip")
-        if frm != "zip":
-            return super().export(req)
-        ids = cls.export_ids(data)
-        export_cls = cls.exports.get(frm)()
+    # def export(self):
+    #     req = self.request
+    #     data = req.POST or req.GET
+    #     frm = data.get("format", "zip")
+    #     if frm != "zip":
+    #         return super().export(req)
+    #     ids = self.export_ids(data)
+    #     export_cls = self.exports.get(frm)()
 
-        zip_io = io.BytesIO()
-        with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
-            for project in Project.objects.filter(id__in=ids):
-                export_cls.write2zip(backup_zip, project)
-        response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
-        response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
-        response['Content-Length'] = zip_io.tell()
-        return response
+    #     zip_io = io.BytesIO()
+    #     with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
+    #         for project in Project.objects.filter(id__in=ids):
+    #             export_cls.write2zip(backup_zip, project)
+    #     response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
+    #     response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
+    #     response['Content-Length'] = zip_io.tell()
+    #     return response
 
 
 def project_summary(project_id):
@@ -691,7 +724,8 @@ class NotebookView(ScreenxView):
                 return stream_video(obj.file.path, req, obj.type)
             resp = HttpResponse(f.read())
             resp["Content-Type"] = "application/octet-stream" if download else content_type
-            resp["Content-Disposition"] = f"inline; filename={obj.name}"
+            resp["Content-Disposition"] = f'inline; filename="{obj.name}"'
+
             return resp
         except (FileNotFoundError, models.RecordFile.DoesNotExist):
             return HttpResponseNotFound()

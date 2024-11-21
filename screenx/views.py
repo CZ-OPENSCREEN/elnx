@@ -7,6 +7,7 @@ import magic
 from django.http import (
     JsonResponse, HttpResponse, HttpResponseBadRequest
 )
+from django.views.decorators.http import require_http_methods
 from django.views.generic import View  # , UpdateView
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -551,6 +552,19 @@ def get_task_status(req, task_id):
         return JsonResponse({
             "status": False,
         })
+
+
+@require_http_methods(["DELETE"])
+def remove_async_download(req, task_id):
+    task_id = str(task_id)
+    ar = AsyncResult(task_id)
+    ar.forget()
+    dp = os.path.join(settings.CELERY_TMP, "task-download", task_id)
+    if os.path.exists(dp):
+        shutil.rmtree(dp)
+    return JsonResponse({
+        "status": True,
+    })
 
 
 class ShreadSheetTest(ScreenxView):

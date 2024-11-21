@@ -527,6 +527,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "name": e.name,
                     "label": e.label,
                     "streaming": e.streaming,
+                    "async": e.async_export,
                 } for e in self.exports.values()
             ] if self.serializer else None,
             "icon": self.icon,

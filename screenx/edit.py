@@ -5,12 +5,13 @@ from django.conf import settings
 from django.db import models, transaction
 from django.http import Http404, JsonResponse, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
+from django.urls import reverse
 # from django.contrib.messages import success
 
 from .base import EditViewBase, ScreenxView
 from .models import (
     Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes,
-    Attachment, UserGroup, UserToGroup
+    Attachment, UserGroup, UserToGroup, Notification
 )
 from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
 from .forms import ScreenxSerializer, ObjectInlineFormSet
@@ -270,7 +271,7 @@ class ProjectEdit(EditViewBase):
             if (not read or not write) and not form.cleaned_data.get("confirm_access", False):
                 self.confirm_access = "read" if not read else "write"
                 return form.instance
-        # created = form.instance.pk is None
+        created = form.instance.pk is None
         obj = form.save()
         for f in self.request.FILES.getlist("attachments"):
             Attachment.add_attachment(obj, f)
@@ -285,7 +286,16 @@ class ProjectEdit(EditViewBase):
         for r in self.roles.cleaned_data:
             if r:
                 us.add(r["user"])
+        if not created:
+            us.update([
+                u.user for u
+                in Notification.objects.filter(
+                    key=f"Project.ID-{obj.pk}", enabled=True
+                ).only("user")
+            ])
+
         me = self.request.user
+
         if me in us:
             us.remove(me)
         self.notify = Notify(us, self.request, obj if self.init_instance else None)
@@ -296,6 +306,13 @@ class ProjectEdit(EditViewBase):
         self.notify.send()
 
         return obj
+
+    def success_url(self, obj):
+        if getattr(self, "read_lost", False):
+            return reverse(f"{self.app_namespace}:browse")
+        elif getattr(self, "write_lost", False):
+            return reverse(f"{self.app_namespace}:detail", args=(obj.pk, ))
+        return reverse(f"{self.app_namespace}:edit", args=(obj.pk, ))
 
 
 class OntoDefinition(ScreenxView):

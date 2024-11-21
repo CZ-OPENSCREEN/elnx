@@ -197,6 +197,7 @@ class Import(ScreenxView):
         return {
             **super().init_data(),
             # "uploadFiles": i.get_all(meta_only=True) or {},
+            "importAsync": settings.IMPORT_ASYNC,
             "imports": [
                 si.config() for si in get_imports()
                 if not si.permissions or user.has_perms(si.permissions)

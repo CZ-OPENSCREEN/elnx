@@ -1,0 +1,72 @@
+<template>
+    <q-btn @click="dialog=true" v-bind="$attrs" round color="accent" v-show="!dialog && taskList.length">
+        <q-spinner v-if="running"></q-spinner>
+        <q-icon v-else name="fa fa-download"></q-icon>
+    </q-btn>
+    <q-dialog position="bottom" v-model="dialog">
+        <q-card>
+            <dialog-header>
+                Asynchronous tasks
+                <template #right>
+                    <q-btn flat icon="fa fa-trash" v-if="!running" @click="removeAll">
+                        <q-tooltip>Remove all</q-tooltip>
+                    </q-btn>
+                </template>
+            </dialog-header>
+            <q-card-section>
+                <q-card-section>
+                    <q-list>
+                        <q-item v-for="task in taskList">
+                            <q-item-section>
+                                {{task.name}}
+                            </q-item-section>
+                            <q-item-section avatar>
+                                <div>
+                                    <q-spinner v-if="task.running"></q-spinner>
+                                    <template v-else>
+                                        <q-btn flat type="a" icon="fa fa-download" :href="task.url" v-if="task.url">
+                                            <q-tooltip>Download file</q-tooltip>
+                                        </q-btn>
+                                        <q-btn flat @click="remove(task.taskId)" icon="fa fa-trash">
+                                            <q-tooltip>Remove task</q-tooltip>
+                                        </q-btn>
+                                    </template>
+                                </div>
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                </q-card-section>
+            </q-card-section>
+        </q-card>
+    </q-dialog>
+</template>
+
+<script>
+    import {ref, watch} from "vue";
+    import {asyncTasks} from "../utilsAsync";
+    import dialogHeader from "@screenx/core/components/DialogHeader";
+
+    export default {
+        components: {dialogHeader},
+        setup(){
+            const {running, add, taskList, remove} = asyncTasks();
+            const dialog = ref(false);
+
+            watch(taskList, (val)=>{
+                if(val.length == 0){
+                    dialog.value = false;
+                }
+            })
+
+            function removeAll(){
+                for(const tid of taskList.value.map(t=>t.taskId)){
+                    remove(tid);
+                }
+            }
+
+            return {
+                taskList, dialog, running, remove, removeAll
+            }
+        }
+    }
+</script>

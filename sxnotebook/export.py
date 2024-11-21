@@ -2,11 +2,15 @@ import json
 import os
 # import zipfile
 import re
+import io
+import zipfile
+
+from django.utils.text import slugify
 
 from screenx.api import serializers as s_serializers
-from screenx import export
+from screenx.models import Project
+# from screenx import export
 from .api import serializers as n_serializers
-from django.utils.text import slugify
 
 INDENT = 2
 
@@ -57,20 +61,22 @@ def get_dict_name(d, k):
         return {"name": None}
 
 
-class NotebookExport(export.ExportFormat):
+class NotebookExport(object):
 
-    def __init__(self):
-        super().__init__(None)
+    def __init__(self, ids):
+        self.ids = ids
 
-    def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
-        pass
+    async_export = True
 
-    name = "zip"
-    label = "Archive notebooks"
-    extension = ".zip"
-    streaming = False
-    join = "\n"
-    content_type = "application/zip"
+    def run(self):
+        zip_io = io.BytesIO()
+        with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
+            for project in Project.objects_all.filter(id__in=self.ids):
+                self.write2zip(backup_zip, project)
+        # response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
+        # response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
+        # response['Content-Length'] = zip_io.tell()
+        return zip_io
 
     def write_record(self, zf, record, root_path):
         latest = record.recordversion_set.get(latest=True)

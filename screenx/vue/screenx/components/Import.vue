@@ -19,7 +19,7 @@
         <q-tab-panels v-model="tab" keep-alive>
             <q-tab-panel class="q-px-none q-py-sm" :name="name" :key="name" v-for="{name, label, ...rest} in imports">
                 <div>
-                    <q-toggle v-model="runAsync" label="Async"></q-toggle>
+                    <q-toggle v-model="runAsync" label="Async" v-if="importAsync===null"></q-toggle>
                     <component
                         :is="importComponent"
                         :uploader-cfg="getUploaderCfg(name)"
@@ -118,17 +118,18 @@
     import {Cookies, Notify} from "quasar";
     import {hasKey} from "@screenx/core/utils";
 
-    import {urls, watchTask/*, getSettings*/} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils";
+    import {watchTask} from "@screenx/core/utilsAsync";
 
     export default {
-        props: ["uploadFiles", "imports"],
+        props: ["uploadFiles", "imports", "importAsync"],
         setup(props){
-            const {imports, uploadFiles} = toRefs(props);
+            const {imports, uploadFiles, importAsync} = toRefs(props);
             const url = ref("");
             urls("import").then(u=>{
                 url.value = u;
             });
-            const runAsync = ref(true);
+            const runAsync = ref(importAsync.value === null ? true : importAsync.value);
 
             const importMap = new Map();
             for(const i of imports.value){

@@ -454,7 +454,7 @@ def object_notifications(req):
             obj.enabled = enabled
             obj.save()
         return JsonResponse({
-            "status": obj.enabled if obj.pk else True,
+            "status": obj.enabled if obj.pk else None,
         })
     except Exception as e:
         print(e)

@@ -11,19 +11,26 @@
     import {urls} from "@screenx/core/utils";
 
     export default {
-        props: ["model", "pk"],
+        props: {
+            model: String, 
+            pk: [String, Number],
+            defaultValue: {
+                type: Boolean,
+                default: true,
+            }
+        },
         setup(props){
-            const {model, pk} = toRefs(props);
+            const {model, pk, defaultValue} = toRefs(props);
             const val = ref(null);
 
             (async function(){
-                const resp = await axios.get(await urls("object-notifications"), {
+                const res = (await axios.get(await urls("object-notifications"), {
                     params: {
                         model: model.value,
                         pk: pk.value,
                     }
-                });
-                val.value = resp.data.status;
+                })).data.status;
+                val.value = res === null ? defaultValue.value : res;
             }());
 
             let sent = false;

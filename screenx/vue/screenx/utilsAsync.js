@@ -1,0 +1,190 @@
+import {ref, computed} from "vue";
+import {extend, Cookies} from 'quasar';
+import axios from "axios";
+
+import {urls, keySort} from "@screenx/core/utils";
+
+export function watchTask(task_id, settings=null, signal=null){
+    /*
+        settings: {
+            interval: 500,  // how many miliseconds between checks
+            progressive: true, // progressively prolong check interval
+            prolongEvery: 5, // how many check before prolonging happens
+            prolongMs: 500, // how many miliseconds to prolong the interval,
+            intervalMax: 2000, // max interval value
+            success: [], // additional success states
+            fail: [], // additional fail states
+            running: [], // additional running states
+        }
+    */
+    const opts = extend({
+            interval: 500,
+            progressive: true,
+            prolongEvery: 5,
+            prolongMs: 500,
+            intervalMax: 2000,
+            success: [],
+            fail: [],
+            running: [],
+    }, settings || {});
+    const successStates = new Set(['SUCCESS', ...opts.success]);
+    // note: PENDING should not happen, basically it means that the ID was not found
+    const failedStates = new Set(['FAILURE', 'REVOKED', 'PENDING', ...opts.fail]);
+    const runStates = new Set(['RECEIVED', 'STARTED', ...opts.running]);
+
+    return new Promise(async function(resolve, reject){
+        let c = 0;
+        let delay = opts.interval;
+        async function check(){
+            c++;
+            if(opts.progressive){
+                if(c % opts.prolongEvery == 0){
+                    delay = Math.min(delay + opts.prolongMs, opts.intervalMax);
+                }
+            }
+            const resp = (await axios.get(await urls("get-task-status", [task_id]))).data;
+            if(signal?.aborted){
+                reject({aborted: true});
+                return true;
+            }
+            else if(successStates.has(resp.status)){
+                resolve(resp.result);
+                return true;
+            }
+            else if(failedStates.has(resp.status)){
+                reject(resp);
+                return true;
+            }
+            else if(!runStates.has(resp.status)){
+                reject({status: resp.status, error: "Unknown status"});
+                return true;
+            }
+            return false;
+        }
+
+        function _check(){
+            setTimeout(async function(){
+                const chr = await check();
+                if(!chr){
+                    _check();
+                }
+            }, delay);
+        }
+
+        const chr = await check();
+        if(!chr){
+            _check();
+        }
+
+    });
+}
+
+const asyncTaks = ref({});
+let init = false;
+
+export function asyncTasks(){
+    function save(){
+        const res = {};
+        for(const taskId of Object.keys(asyncTaks.value)){
+            const {date, name} = asyncTaks.value[taskId];
+            res[taskId] = {date, name};
+        }
+        ls.setItem(lsKey, JSON.stringify(res));
+    }
+
+    const lsKey = "screenxAsyncTasks";
+    
+    const ls = window.localStorage;
+
+    async function processAd(taskId){
+        try{
+            const {status, result} = (await axios.get(await urls("get-task-status", [taskId]))).data;
+            switch(status){
+                case "SUCCESS":
+                    asyncTaks.value[taskId].url = result.url;
+                case "FAILURE":
+                    asyncTaks.value[taskId].running = false;
+                    break;
+                case "PENDING":
+                    delete asyncTaks.value[taskId];
+                    break;
+                case "RECEIVED":
+                case "STARTED":
+                    asyncTaks.value[taskId].running = true;
+                    watchTask(taskId).then(
+                        function(res){
+                            asyncTaks.value[taskId].running = false;
+                            asyncTaks.value[taskId].url = res.url;
+                        },
+                        function(res){
+                            asyncTaks.value[taskId].running = false;
+                        }
+                    )
+            }
+        }   
+        catch(e){
+            delete asyncTaks.value[taskId];
+            return;
+        }
+
+    }
+
+    if(!init){
+        const current = ls.getItem(lsKey);
+        const ps = [];
+        if(current){
+            asyncTaks.value = JSON.parse(current);
+            for(const taskId of Object.keys(asyncTaks.value)){
+                asyncTaks.value[taskId].date = new Date(asyncTaks.value[taskId].date);
+                ps.push(processAd(taskId));
+            }
+        }
+
+        Promise.allSettled(ps).then(save);
+        init = true;
+    }
+
+
+    const running = computed(function(){
+        for(const ad of Object.values(asyncTaks.value)){
+            if(ad.running){
+                return true
+            }
+        }
+        return false;
+    });
+
+    function add(taskId, name){
+        asyncTaks.value[taskId] = {
+            name, date: new Date(),
+        }
+        processAd(taskId);
+        save();
+    }
+
+    const taskList = computed(function(){
+        const res = [];
+        for(const taskId of Object.keys(asyncTaks.value)){
+            res.push({
+                taskId, ...asyncTaks.value[taskId]
+            });
+        }
+        res.sort(keySort(t=>t.date));
+        return res;
+    });
+
+    async function remove(taskId){
+        await axios.delete(await urls("remove-async-download", [taskId]), {
+            headers: {
+                "X-CSRFToken": Cookies.get("csrftoken"),
+            }
+        });
+        delete asyncTaks.value[taskId];
+        save();
+    }
+
+    return {
+        running, add, taskList, remove
+    }
+
+}
