@@ -629,6 +629,17 @@ export default function(
 
     function dropCapture(evt){
         if(_localDrag){
+            const idxRm = [];
+            const ti = evt.dataTransfer.items
+            for(let i=ti.length-1; i>=0; i--){
+                const item = ti[i];
+                if(item.kind == "file"){
+                    evt.preventDefault();
+                    evt.stopImmediatePropagation();
+                    return;
+                    // evt.dataTransfer.items.remove(i);
+                }
+            }
             return;
         }
         const img = evt.dataTransfer.getData("img");
@@ -915,26 +926,14 @@ export default function(
                 ptypes.push({label: "Plain text", value: "plain"});
             }
             if(types.has("text/html")){
-                ptypes.push({label: "HTML", value: "html"});
-                ptypes.push({label: "HTML without styles", value: "html-nostyles"});
+                ptypes.push({label: "Formatted text", value: "html"});
+                ptypes.push({label: "Formatted text without styles", value: "html-nostyles"});
             }
             if(types.has("image/png")){
                 ptypes.push({label: "Image", value: "image"});
             }
 
-            Dialog.create({
-                title: "Insert content",
-                message: "How do you want to insert content?",
-                options: {
-                    type: "radio",
-                    model: null,
-                    items: ptypes
-                },
-                isValid(v){
-                    return v != null;
-                },
-                cancel: true,
-            }).onOk(async val=>{
+            async function handle(val){
                 if(val == "plain"){
                     const txt = await (await cb.getType("text/plain")).text();
                     editor.value.runCmd("mceInsertContent", txt.replace(/\n/g, "<br />"));
@@ -947,7 +946,27 @@ export default function(
                     const file = new File([await cb.getType("image/png")], "image.png");
                     handleFilesInput({files: [file]});
                 }
-            });
+            }
+
+            if(ptypes.length > 1){
+                Dialog.create({
+                    title: "Insert content",
+                    message: "How do you want to insert content?",
+                    options: {
+                        type: "radio",
+                        model: null,
+                        items: ptypes
+                    },
+                    isValid(v){
+                        return v != null;
+                    },
+                    cancel: true,
+                }).onOk(handle);
+            }
+            else{
+                handle(ptypes[0].value);
+            }
+
         }
         catch(e){
             if(e.name == "NotAllowedError"){
