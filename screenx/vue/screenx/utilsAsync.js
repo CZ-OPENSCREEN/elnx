@@ -81,6 +81,7 @@ export function watchTask(task_id, settings=null, signal=null){
 
 const asyncTaks = ref({});
 let init = false;
+const dialog = ref(false);
 
 export function asyncTasks(){
     function save(){
@@ -115,6 +116,10 @@ export function asyncTasks(){
                         function(res){
                             asyncTaks.value[taskId].running = false;
                             asyncTaks.value[taskId].url = res.url;
+                            if(dialog){
+                                dialog.value = true;
+                            }
+
                         },
                         function(res){
                             asyncTaks.value[taskId].running = false;
@@ -184,7 +189,7 @@ export function asyncTasks(){
     }
 
     return {
-        running, add, taskList, remove
+        running, add, taskList, remove, dialog
     }
 
 }

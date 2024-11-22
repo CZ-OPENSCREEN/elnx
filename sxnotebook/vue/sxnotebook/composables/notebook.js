@@ -548,7 +548,20 @@ export default function(
         }
     }
 
-    const hideBody = ref(false);
+    let hbDef = window.localStorage.getItem("screenxNotebook.hideBody");
+    let hbd = false;
+    if(hbDef){
+        try{
+            hbDef = JSON.parse(hbDef);
+            if(hbDef.constructor === Boolean){
+                hbd = hbDef;
+            }
+        }
+        catch(e){
+
+        }
+    }
+    const hideBody = ref(hbd);
     const showBody = ref([]);
 
     function showBodyToggle(id){

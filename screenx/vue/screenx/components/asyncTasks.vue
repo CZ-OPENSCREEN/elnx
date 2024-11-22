@@ -8,7 +8,7 @@
             <dialog-header>
                 Asynchronous tasks
                 <template #right>
-                    <q-btn flat icon="fa fa-trash" v-if="!running" @click="removeAll">
+                    <q-btn flat icon="fa fa-trash" v-if="!running && taskList.length > 1" @click="removeAll">
                         <q-tooltip>Remove all</q-tooltip>
                     </q-btn>
                 </template>
@@ -49,8 +49,7 @@
     export default {
         components: {dialogHeader},
         setup(){
-            const {running, add, taskList, remove} = asyncTasks();
-            const dialog = ref(false);
+            const {running, add, taskList, remove, dialog} = asyncTasks();
 
             watch(taskList, (val)=>{
                 if(val.length == 0){

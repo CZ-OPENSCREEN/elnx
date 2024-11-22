@@ -243,11 +243,10 @@
                                                     <q-tooltip v-if="i.tooltip">{{i.tooltip}}</q-tooltip>
                                                 </q-item>
                                             </template>
-                                           <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
+                                           <!-- <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
                                                 <i class="text-sx-dark-blue fs-12 far fa-download q-mr-sm"></i>
                                                 Archive notebook
-                                                <!--q-tooltip>Print notebook</q-tooltip-->
-                                            </q-item>
+                                            </q-item> -->
                                         </q-list>
                                     </q-menu>
                                 </q-btn>
@@ -574,6 +573,7 @@
     import ntb from "../composables/notebook";
     import PreferenceSettings from "./PreferenceSettings";
     import {getSettings} from "./utils";
+    import {archiveNotebooks} from "../utils";
 
     export default {
         components: {
@@ -755,16 +755,23 @@
             // }
 
             const recordsMenuItems = computed(function(){
+
+                function toggleContent(){
+                    hideBody.value=!hideBody.value;
+                    window.localStorage.setItem("screenxNotebook.hideBody", JSON.stringify(hideBody.value));
+                }
+
                 return [
                     {test: contributor.value, icon: "power-off", label: `${showDeleted.value ? "Hide" : "Show"} hidden`, click(){toggleDeleted()}},
                     {click(){currentCollectionRecord.value=!currentCollectionRecord.value}, icon: "copy", label: "Current collection records", tooltip: "Show only records assigned specifically to the current collection, not to its subcollections"},
                     {click(){recMove.value=true}, test: contributor.value, label: "Move records", icon: "check-square"},
-                    {click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
-                    {click(){hideBody.value=!hideBody.value}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
+                    {test: contributor, click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
+                    {click(){toggleContent()}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
                     {click(){recSign(true)}, test: supervisor.value && records.value.length, label: "Sign all", tooltip: "Sign all unsigned records record", icon: "file-signature"},
                     {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
                     // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
                     {click(){print()}, icon: "print", label: "Print notebook"},
+                    {click(){archiveNotebooks([project.value.pk])}, icon: "download", label: "Archive notebook"},
                 ]
             })
 

@@ -13,6 +13,8 @@
     import ProjectActions from "@screenx/core/browse/rows/ProjectActions";
     import {asyncTasks} from "@screenx/core/utilsAsync";
 
+    import {archiveNotebooks} from "../utils";
+
     export default {
         components: {ProjectActions},
         props: ["object", "cfg", "type"],
@@ -30,13 +32,14 @@
                     // type: "a",
                     // href: `${cfg.value.urls.export}?ids=${object.value.pk}&format=zip`
                     async onClick(){
-                        const fd = new FormData();
-                        fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                        fd.set("ids", object.value.pk);
-                        fd.set("format", "zip")
-                        const {async: taskId, name} = (await axios.post(cfg.value.urls.export, fd)).data;
-                        add(taskId, name);
-                        return;
+                        archiveNotebooks([object.value.pk]);
+                        // const fd = new FormData();
+                        // fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                        // fd.set("ids", object.value.pk);
+                        // fd.set("format", "zip")
+                        // const {async: taskId, name} = (await axios.post(cfg.value.urls.export, fd)).data;
+                        // add(taskId, name);
+                        // return;
                     }
                 },
             })

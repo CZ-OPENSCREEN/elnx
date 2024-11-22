@@ -237,6 +237,8 @@
             <slot name="page" :navs="navs">
             </slot>
         </q-page>
+
+        <async-tasks size="lg" id="at-fab"></async-tasks>
         
         <q-btn
             v-if="$slots.left"
@@ -258,12 +260,22 @@
   </q-layout>
 </template>
 
-<style scoped>
-    #menu{
-        padding-left: 0px;
-
+<style>
+    #at-fab{
+        position: fixed;
+        right: 1.5rem;
+        bottom: 1.5rem;
+        opacity: .5;
+        z-index: 3001;
+        transition: opacity .5s;
     }
 
+    #at-fab:hover{
+        opacity: 1;
+    }
+</style>
+
+<style scoped>
     .ld-fab{
         font-size: 1.5rem;
         position: fixed;
@@ -273,10 +285,6 @@
         transition: opacity .5s;
     }
 
-    #screenx_title{
-        font-size: 2rem;
-        font-weight: bold;
-    }
 
     .login-form{
         pointer-events: all;
@@ -354,6 +362,7 @@ import {hoverDropdown} from "@screenx/core/composables/dropdown";
 import {urls} from "@screenx/core/utils";
 
 import LoginForm from '@screenx/core/components/LoginForm';
+import asyncTasks from '@screenx/core/components/asyncTasks';
 import '@screenx/core/assets/css/screenx.css';
 
 import logoutNotify from "@screenx/core/composables/logoutNotify";
@@ -383,7 +392,7 @@ export default {
         // user: Object,
     },
     components: {
-        LoginForm,
+        LoginForm, asyncTasks,
         // QBtn, QBtnDropdown
     },
     setup(){

@@ -1,9 +1,9 @@
 <template>
     <div class="flex grid-gap-05 items-center no-wrap">
         <div class="flex items-center grid-gap-05 justify-between full-width no-wrap">
-            <div class="flex grid-gap-05 sx-form" >
+            <div class="flex grid-gap-05 sx-form items-center">
                 <slot name="start"></slot>
-                <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px"></q-select>
+                <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem"></q-select>
                 <component :is="nameType" v-bind="nameProps()" v-if="edit" :readonly="readonly" dense>
                     <template #append>
                         <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=true">
@@ -12,7 +12,7 @@
                     </template>
                 </component>
                 <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
-                <div class="key-text" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value}}</div>
+                <div class="key-text sx-badge bg-grey-4 text-sx-black" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value}}</div>
                         
                 <q-menu v-model="keyMenu" no-parent-event :target="keyElm || false">
                     <q-list>
@@ -35,6 +35,7 @@
                 </q-menu>
                         
                 <q-checkbox :disable="readonly" v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
+                
                 <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
                     <template #label>
                         <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
@@ -128,9 +129,9 @@
     }
 
     .key-text{
-        padding: .5em;
-        font-weight: bold;
-        font-size: 1.3em;
+        /*padding: 0.25rem;*/
+        font-weight: 500;
+        font-size: 1rem;
     }
 
     .name-err{
