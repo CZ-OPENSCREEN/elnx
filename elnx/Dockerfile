@@ -67,12 +67,14 @@ RUN mkdir /opt/run && \
     chmod 700 ./docker-entrypoint.sh && \
     if [[ ! -d static ]]; then mkdir static; fi && \
     chown screenx.screenx /opt/screenx/static && \
+    if [[ ! -d /opt/tmp ]]; then mkdir /opt/tmp; fi && \
+    chown screenx.screenx /opt/tmp && \
     if [[ ! -d /opt/media ]]; then mkdir /opt/media; fi && \
     chown screenx.screenx /opt/media && \
     if [[ ! -d ontologies ]]; then mkdir ontologies; fi && \
     chown screenx.screenx ontologies && \
-    git log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > VERSION && \
-    git -C ${DIR} log -1 --format="%at" | xargs -I{} date -d @{} +%Y%m%d-%H%M%S > ${DIR}/VERSION && \
+    git log -1 --format=%h > VERSION && \
+    git -C ${DIR} log -1 --format=%h > ${DIR}/VERSION && \
     rm -rf ./git ${DIR}/.git && \
     chown -R screenx.screenx /opt/screenx && \
     apt remove -yf gcc g++ && \
@@ -83,10 +85,13 @@ ARG DATABASE=postgres
 VOLUME /opt/screenx/static
 VOLUME /opt/media
 VOLUME /opt/screenx/ontologies
+VOLUME /opt/tmp
 
 USER screenx
 ENV UWSGI_PORT=9000
-ENV UWSGI_PROCESSES=2
+ENV UWSGI_WORKERS=2
 ENV UWSGI_THREADS=4
+ENV BROKER_URL="redis://redis:6379/0"
+ENV RESULT_BACKEND="redis://redis:6379/0"
 ENTRYPOINT ["/opt/screenx/docker-entrypoint.sh"]
 CMD ["uwsgi", "--ini", "/opt/uwsgi.ini"]

@@ -1,6 +1,7 @@
 name: elnx
 services:
   web:
+    image: elnx
     build:
       context: ..
       ssh:
@@ -8,6 +9,7 @@ services:
       args:
         SCREENX_TAG: ${SCREENX_TAG}
         SCREENX_BRANCH: ${SCREENX_BRANCH:-master}
+        VERSION_CHECK: ${VERSION_CHECK:-""}
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
@@ -21,13 +23,43 @@ services:
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
       - SECRET_KEY=${SECRET_KEY}
+  celery:
+    image: elnx
+    pull_policy: never
+    command: ["celery", "-A", "screenx", "worker", "-l", "info"]
+    volumes:
+      - web_static:/opt/screenx/static
+      - web_media:/opt/media
+      - web_tmp:/opt/tmp
+    environment:
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PORT=${DATABASE_PORT}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - BROKER_URL=${BROKER_URL}
+      - RESULT_BACKEND=${RESULT_BACKEND}
+      - SKIP_STATIC=1
+      - SKIP_MIGRATE=1
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7.4.0-alpine3.20
+    restart: unless-stopped
 
   nginx:
     build: ../nginx
     volumes:
       - web_static:/mnt/static
       - web_media:/mnt/media
+      - web_tmp:/mnt/tmp
 
 volumes:
   web_static:
   web_media:
+  web_tmp:

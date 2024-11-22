@@ -147,6 +147,8 @@
                 Show filters
             </q-tooltip>
         </q-btn>
+
+        <async-tasks id="at-fab" size="lg"></async-tasks>
     </q-page-container>
 
 
@@ -209,7 +211,19 @@
     .version-footer .version-row{
         display: grid;
         grid-template-columns: 80px auto;
+    }
 
+    #at-fab{
+        position: fixed;
+        right: 1.5rem;
+        bottom: 1.5rem;
+        z-index: 3001;
+        transition: opacity .5s;
+        opacity: .5;
+    }
+
+    #at-fab:hover {
+        opacity: 1;
     }
 </style>
 
@@ -217,10 +231,13 @@
     import {ref, inject, onMounted} from "vue";
     import {Screen, Notify} from "quasar";
 
+    import asyncTasks from "@screenx/core/components/asyncTasks";
+
     import '@screenx/core/assets/css/screenx.css';
     import {urls} from "@screenx/core/utils";
 
     export default {
+        components: {asyncTasks},
         setup(props, {slots}){
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);
