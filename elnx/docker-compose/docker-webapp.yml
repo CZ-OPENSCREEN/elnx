@@ -13,6 +13,7 @@ services:
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
+      - web_tmp:/opt/tmp
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_HOST=${DATABASE_HOST}
