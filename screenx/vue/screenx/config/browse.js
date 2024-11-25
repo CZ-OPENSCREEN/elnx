@@ -29,6 +29,7 @@ export default class Browse extends BrowseBase{
         NotebookField: import("@screenx/core/browse/fields/NotebookField"),
         NotebookDatesField: import("@screenx/core/browse/fields/NotebookDatesField"),
         ProjectNameField: import("@screenx/core/browse/fields/ProjectNameField"),
+        NameField: import("@screenx/core/browse/fields/NameField"),
     }
 
     components = {
