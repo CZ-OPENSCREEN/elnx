@@ -9,7 +9,7 @@ from screenx.forms import ScreenxSerializer
 from django_utils.urls import path as ppath
 
 from .base import Browse
-from .models import Project, UserGroup, UserToGroup
+from .models import Project, UserGroup, UserToGroup, ProjectParameterTypes
 from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
 from .edit import ProjectEdit, OntoDefinition
 from .forms_edit import get_project_form
@@ -63,6 +63,7 @@ class ProjectBrowse(Browse):
             fulltext_fields.append(f.name)
     fulltext_fields.append("projectrole__user__first_name")
     fulltext_fields.append("projectrole__user__last_name")
+    fulltext_fields.append("projectrole__user__username")
 
     filters = {
         "people": {
@@ -86,6 +87,51 @@ class ProjectBrowse(Browse):
             "filter": mainproject_filter,
         },
     }
+
+    @classmethod
+    def ontofilter(cls, name):
+        def filter(value, **kwargs):
+            null_in = not all(v["value"] for v in value)
+            null_ids = []
+            if null_in:
+                null_ids = list(Project.objects.filter(
+                    ~Q(parameters__name=name)
+                ).values_list("pk", flat=True))
+            return Project.objects.filter(
+                Q(parameters__name=name, parameters__label__in=[v["label"] for v in value if v["value"]]) | Q(
+                    pk__in=null_ids)
+            ).values_list("pk", flat=True)
+
+        return filter
+
+    @classmethod
+    def get_filter(cls, name):
+        if name in ProjectParameterTypes.objects.values_list("name", flat=True):
+            af = cls.get_onto_filters()
+            return af[name]
+        else:
+            return super().get_filter(name)
+
+    @classmethod
+    def get_onto_filters(cls):
+        res = {
+            exp_type.name: {
+                "name": exp_type.name,
+                "label": exp_type.label,
+                "type": "ontologyselect",
+                "ontology": exp_type.ontology,
+                "subset": exp_type.subset,
+                "suggestionUrl": "projects:ontology-suggestion",
+                "filter": cls.ontofilter(exp_type.name)
+            } for exp_type in ProjectParameterTypes.objects.all()
+        }
+        return res
+
+    @classmethod
+    def get_all_filters(cls):
+        res = super().get_all_filters()
+        res.update(cls.get_onto_filters())
+        return res
 
     @classmethod
     def get_ids(cls):
