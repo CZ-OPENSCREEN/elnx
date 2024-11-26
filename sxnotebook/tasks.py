@@ -12,8 +12,8 @@ def export_name(ids):
 
 
 @app.task(bind=True)
-def archive_notebooks(self, ids, url_template):
-    ne = NotebookExport(ids)
+def archive_notebooks(self, ids, url_template, notebook_project_url):
+    ne = NotebookExport(ids, notebook_project_url)
     res = ne.run()
     res.seek(0)
     rd = os.path.join(settings.CELERY_TMP, "task-download", self.request.id)

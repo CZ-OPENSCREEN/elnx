@@ -4,6 +4,7 @@ import os
 import re
 import io
 import zipfile
+from collections import defaultdict
 
 from django.utils.text import slugify
 
@@ -63,8 +64,10 @@ def get_dict_name(d, k):
 
 class NotebookExport(object):
 
-    def __init__(self, ids):
+    def __init__(self, ids, project_url):
         self.ids = ids
+        self.project_url = project_url
+        self.current_project = None
 
     async_export = True
 
@@ -72,6 +75,7 @@ class NotebookExport(object):
         zip_io = io.BytesIO()
         with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
             for project in Project.objects_all.filter(id__in=self.ids):
+                self.current_project = project
                 self.write2zip(backup_zip, project)
         # response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
         # response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
@@ -84,7 +88,28 @@ class NotebookExport(object):
             latest,
             allowed=["label", "text", "plaintext", "created", "files", "tags"],
         ).data
+
+        url_base = self.project_url.replace("9999", str(self.current_project.pk))
+
+        patterns = {
+            "collection": re.compile(
+                rf"({url_base}/(\d+))"
+            ),
+            "record": re.compile(
+                rf"({url_base}/rec-(\d+)/(?:latest)|(?:v\d+))"
+            )
+        }
+
+        self_ref = defaultdict(set)
+        for pn, p in patterns.items():
+            for m, _ in p.findall(latest.text):
+                self_ref[pn].add(m)
+
+        if self_ref:
+            latest_dict["self_ref"] = {k: list(v) for k, v in self_ref.items()}
+
         latest_dict["user"] = {"username": latest.user.username}
+        latest_dict["orig_id"] = record.pk
         path = checkdir(zf, os.path.join(root_path, f"{slugify(latest_dict['label'])}"))
         filepath2path = {}
         files_list = []

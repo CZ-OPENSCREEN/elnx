@@ -106,7 +106,7 @@
                         
                         <div v-if="!recMove" class="flex grid-gap-025 items-center">
                             <template v-if="!lrec">
-                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="hideBody=false; showBody=[];">
+                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="toggleContent(); showBody=[];">
                                     <q-tooltip>Turn off record body toggle</q-tooltip>
                                 </q-btn>
                                 
@@ -353,10 +353,11 @@
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
                             :show-body="showBody" :collection="collection" @update:collection="setCollection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
-                            @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs" :view-only="lrec !== null"
+                            @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
-                            @refresh="refreshRecord(rec)"
+                            @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail"
                         />
+                        <!-- :view-only="lrec !== null" -->
                     </div>
                 </div>
                 <div v-else class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05">
@@ -648,6 +649,10 @@
 
             watch(objectsPage, async function(val, oldVal){
                 records.value = await getRecords(val);
+                if(val.length == 1 && lrecVersion.value && lrecVersion.value !== true){
+                    await nextTick();
+                    recordRefs.value[0].showVersion(lrecVersion.value);
+                }
             });
 
             const initWatcher = watch(collection, async function(val){
@@ -663,6 +668,7 @@
             }, {immediate: true});
 
             addEventListener("popstate", event=>{
+                console.log(event);
                 collection.value = event?.state?.collection || null;
             });
 
@@ -747,19 +753,12 @@
                 }, true);
             });
 
-            // const prefDialog = ref(false);
-            // const prefRef = ref(null);
-            // async function savePref(){
-            //     settings.value = await prefRef.value.save();
-            //     prefDialog.value = false;
-            // }
-
+            function toggleContent(){
+                hideBody.value=!hideBody.value;
+                window.localStorage.setItem("screenxNotebook.hideBody", JSON.stringify(hideBody.value));
+            }
             const recordsMenuItems = computed(function(){
 
-                function toggleContent(){
-                    hideBody.value=!hideBody.value;
-                    window.localStorage.setItem("screenxNotebook.hideBody", JSON.stringify(hideBody.value));
-                }
 
                 return [
                     {test: contributor.value, icon: "power-off", label: `${showDeleted.value ? "Hide" : "Show"} hidden`, click(){toggleDeleted()}},
@@ -775,6 +774,16 @@
                 ]
             })
 
+            async function gotoRecDetail(rec){
+                recIds.value = [rec.pk];
+                lrec.value = rec.pk;
+                lrecVersion.value = true;
+                window.history.pushState(
+                    {record: rec.id}, null,
+                    await urls("notebook:record", [project.value.id, rec.id, "latest"])
+                );
+            }
+
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
                 checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
@@ -784,7 +793,7 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems,
+                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail
                 // prefDialog, prefRef, savePref,
             }
         },

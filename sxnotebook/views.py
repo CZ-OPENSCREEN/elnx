@@ -17,6 +17,7 @@ from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturne
 from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
+from django.urls import reverse
 
 from django_utils.middleware import get_current_request
 
@@ -86,7 +87,8 @@ class NotebookExport(export.ExportFormat):
 
         ar = archive_notebooks.delay(
             ids,
-            req.build_absolute_uri(r"/task-download/__task_id__/__name__")
+            req.build_absolute_uri(r"/task-download/__task_id__/__name__"),
+            req.build_absolute_uri(reverse("notebook:project", args=(9999,))),
         )
 
         return {
@@ -218,11 +220,12 @@ class NotebookView(ScreenxView):
                         record_id=recid
                     ).values_list("pk", flat=True).order_by('created')[version_ord]
                 else:
-                    ret['recordVersion'] = models.RecordVersion.objects.values_list(
-                        "pk", flat=True
-                    ).get(
-                        latest=True, record_id=recid
-                    )
+                    ret['recordVersion'] = True
+                    # ret['recordVersion'] = models.RecordVersion.objects.values_list(
+                    #     "pk", flat=True
+                    # ).get(
+                    #     latest=True, record_id=recid
+                    # )
 
             ret["collectionId"] = collection.pk if not collection.is_root_node() else None
 
