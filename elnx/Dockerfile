@@ -24,7 +24,8 @@ RUN pip install --no-cache-dir uwsgi
 RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
 
 
-RUN --mount=type=ssh pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=ssh pip install --no-cache-dir -r requirements.txt && \
+    if [[ -f requirements_extra.txt ]]; then pip install --no-cache-dir -r requirements_extra.txt; fi
 RUN rm requirements.txt
 
 ARG VERSION_CHECK
