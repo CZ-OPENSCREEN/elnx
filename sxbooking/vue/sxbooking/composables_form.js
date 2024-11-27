@@ -295,7 +295,8 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
             const {date: bf, end: bt, period: bp, repetitions: brep} = booking.value;
             const {booked_from, duration, period: dp, repetitions: drep} = data.value;
             const df = new Date(booked_from);
-            const dt = new Date(df.getTime() + duration * 60 * 60 * 1000);
+            const dt = new Date(df.getTime() + duration * 60 * 60 * 1000);+
+            console.log(bf, bt);
             let timeChange = false;
             if(booking.value.whole_day != data.value.whole_day){
                 timeChange = true;

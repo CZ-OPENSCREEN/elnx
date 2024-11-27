@@ -165,7 +165,7 @@ class Command(BaseCommand):
 
         project = collection = user = None
         if options["project"]:
-            project = Project.objects.get(pk=options["project"])
+            project = Project.objects_all.get(pk=options["project"])
             if options["collection"]:
                 collection = Collection.objects.get(
                     project=project, name__iexact=options["collection"]

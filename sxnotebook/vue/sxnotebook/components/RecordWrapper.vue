@@ -199,7 +199,7 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog v-model="commentsDialog" persistent @hide="commentsHide()">
+        <q-dialog v-model="commentsDialog" persistent @hide="commentsHide()" full-width position="bottom">
             <q-card>
                 <dialog-header>Comments for record {{rec.latest.label}}</dialog-header>
                 <q-card-section>

@@ -59,8 +59,9 @@ def get_import_cls(type):
 
 class ImportBase(abc.ABC):
 
-    def __init__(self):
+    def __init__(self, request=None):
         self.now = timezone.now()
+        self.request = request
 
     @abc.abstractmethod
     def name(self):  # -> str:
@@ -347,6 +348,9 @@ class Import(ScreenxView):
             resp.reason_phrase = "File parsing failed"
             return resp
 
+    def extra_params(self):
+        return {}
+
     @transaction.atomic
     def post(self, req):
         itype = req.POST.get("importType")
@@ -363,9 +367,9 @@ class Import(ScreenxView):
         #         break
         if not importCls:
             return HttpResponseBadRequest(f"Invalid import type '{itype}'")
-        import_obj = importCls()
+        import_obj = importCls(self.request)
 
-        params = json.loads(req.POST.get("params", "{}"))
+        params = {**json.loads(req.POST.get("params", "{}")), **import_obj.extra_params()}
         if req.POST.get("import"):
             if self.run_async:
                 ar = tasks.import_files.delay(req.user.pk, itype, params)

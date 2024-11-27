@@ -667,9 +667,31 @@
                 }
             }, {immediate: true});
 
-            addEventListener("popstate", event=>{
-                console.log(event);
-                collection.value = event?.state?.collection || null;
+            addEventListener("popstate", async event=>{
+                if(event.state){
+                    if(event.state.record){
+                        const rec = event.state.record;
+                        recIds.value = [rec];
+                        lrec.value = rec;
+                        lrecVersion.value = true;
+                    }
+                    else{
+                        collection.value = event.state?.collection || null;
+                        getRecIds(true);
+                    }
+                }
+                else{
+                    if(record.value){
+                        lrec.value = record.value;
+                        recIds.value = [record.value];
+                        lrecVersion.value = true;
+                    }
+                    else{
+                        collection.value = collectionId.value || null;
+                        getRecIds(true);
+                    }
+                }
+
             });
 
             function drop(data, coll){

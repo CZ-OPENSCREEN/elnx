@@ -102,8 +102,8 @@ class NotebookExport(object):
 
         self_ref = defaultdict(set)
         for pn, p in patterns.items():
-            for m, _ in p.findall(latest.text):
-                self_ref[pn].add(m)
+            for m, xid in p.findall(latest.text):
+                self_ref[pn].add((m, int(xid)))
 
         if self_ref:
             latest_dict["self_ref"] = {k: list(v) for k, v in self_ref.items()}
@@ -174,6 +174,7 @@ class NotebookExport(object):
             path = root_path
         else:
             path = checkdir(zf, os.path.join(root_path, f"{slugify(collection.name)}"))
+        c_data["orig_id"] = collection.pk
 
         zf.writestr(f"{path}/collection.json", json.dumps(c_data, indent=INDENT))
         for record in collection.record_set.filter(concept=False):
