@@ -337,6 +337,7 @@
             const calendar = ref(null);
             const currentDay = ref(initDay.value || today());
             const user = inject("user");
+            const showMine = ref(false);
 
             const {
                 resources, goToday, goNext, goPrev
@@ -351,6 +352,9 @@
                     return false;
                 }
                 if(filter.value && !filter.value(booking)){
+                    return false;
+                }
+                if(showMine.value && booking.user != user.pk){
                     return false;
                 }
                 return true;
@@ -502,6 +506,7 @@
                 userId: user?.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,
                 userMenu: ref([
+                    {label: "Show only mine", model: showMine},
                     {label: "Show rejected", model: showRejected},
                     {label: "Auto refresh", model: autoRefresh},
                 ]),

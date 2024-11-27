@@ -612,8 +612,14 @@ class BookingActionsBase(View):
                 booking.delete()
             if booking.parent_id:
                 if soft_delete:
+                    params = {}
+                    if booking.whole_day:
+                        params["dbooked_from__gt"] = booking.dbooked_from
+                    else:
+                        params["booked_from__gt"] = booking.booked_from
+
                     self.model.objects.filter(
-                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                        parent_id=booking.parent_id, **params
                     ).update(
                         rejected=True, modified=now, rejected_reason=reason,
                         rejected_by=user, rejected_date=now,
