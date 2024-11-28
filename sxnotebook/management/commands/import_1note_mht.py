@@ -7,6 +7,7 @@ import pytz
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils.timezone import now
 # from lxml import html
 
 # from sxnotebook.utils_db import importMHTML
@@ -78,6 +79,11 @@ class Command(BaseCommand):
         )
 
         parser.add_argument(
+            "-C", "--collection-id", help="Collection ID to import the records",
+            dest="collection_id", default=None
+        )
+
+        parser.add_argument(
             "-u", "--username", help="User to create record with", dest="user", default=None
         )
 
@@ -131,6 +137,7 @@ class Command(BaseCommand):
         # for loc, d, t in zip(*[options[o] for o in ["locale", "df", "tf"]]):
         #     self.date_parse.append((loc, d, t))
 
+        nowTime = now()
         self.tz = None
         if options["tz"]:
             self.tz = pytz.timezone(options["tz"])
@@ -166,10 +173,15 @@ class Command(BaseCommand):
         project = collection = user = None
         if options["project"]:
             project = Project.objects_all.get(pk=options["project"])
-            if options["collection"]:
+            if options["collection_id"]:
+                collection = Collection.objects.get(
+                    project=project, pk=options["collection_id"]
+                )
+            elif options["collection"]:
                 collection = Collection.objects.get(
                     project=project, name__iexact=options["collection"]
                 )
+
             if not options["user"]:
                 raise Exception("User is mandatory if project is set")
             user = User.objects.get(username=options["user"])
@@ -227,7 +239,8 @@ class Command(BaseCommand):
                             if project:
                                 res_html, files = im.sub_srcs(ch)
                                 rec = Record(
-                                    project=project, user=user, collection=collection, created=date
+                                    project=project, user=user, collection=collection,
+                                    created=date, imported=nowTime,
                                 )
                                 rec.save()
                                 rv = RecordVersion(

@@ -67,6 +67,7 @@ class NotebookImport(ImportBase):
         self.collection_map = {}
         self.record_map = {}
         self.self_refs = []
+        self.now = now()
 
     def create_record(self, path, project, collection):
         filemoves = []
@@ -76,7 +77,7 @@ class NotebookImport(ImportBase):
         record = Record(
             project=project, collection=collection,
             created=record_json["created"], user=user,
-            imported=now()
+            imported=self.now
         )
         record.save()
         self.record_map[record_json["orig_id"]] = record.pk
