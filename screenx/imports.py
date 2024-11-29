@@ -17,6 +17,7 @@ from django.http import HttpResponseBadRequest, JsonResponse
 from django.core.files import uploadedfile
 from celery.result import AsyncResult
 from django.conf import settings
+from django.db import transaction
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
@@ -58,8 +59,9 @@ def get_import_cls(type):
 
 class ImportBase(abc.ABC):
 
-    def __init__(self):
+    def __init__(self, request=None):
         self.now = timezone.now()
+        self.request = request
 
     @abc.abstractmethod
     def name(self):  # -> str:
@@ -175,13 +177,13 @@ class ImportBase(abc.ABC):
 
 def get_imports():
     imports = IMPORTS
-    # import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
-    # if import_list:
-    #     imports = []
-    #     name_map = {i.name: i for i in IMPORTS}
-    #     for i in settings.SCREENX_IMPORT_LIST:
-    #         if i in name_map:
-    #             imports.append(name_map[i])
+    import_list = getattr(settings, "SCREENX_IMPORT_LIST", None)
+    if import_list:
+        imports = []
+        name_map = {i.name: i for i in IMPORTS}
+        for i in settings.SCREENX_IMPORT_LIST:
+            if i in name_map:
+                imports.append(name_map[i])
     return imports
 
 
@@ -196,6 +198,7 @@ class Import(ScreenxView):
         return {
             **super().init_data(),
             # "uploadFiles": i.get_all(meta_only=True) or {},
+            "importAsync": settings.IMPORT_ASYNC,
             "imports": [
                 si.config() for si in get_imports()
                 if not si.permissions or user.has_perms(si.permissions)
@@ -345,6 +348,10 @@ class Import(ScreenxView):
             resp.reason_phrase = "File parsing failed"
             return resp
 
+    def extra_params(self):
+        return {}
+
+    @transaction.atomic
     def post(self, req):
         itype = req.POST.get("importType")
         self.run_async = bool(int(req.POST.get("async", "0")))
@@ -360,9 +367,9 @@ class Import(ScreenxView):
         #         break
         if not importCls:
             return HttpResponseBadRequest(f"Invalid import type '{itype}'")
-        import_obj = importCls()
+        import_obj = importCls(self.request)
 
-        params = json.loads(req.POST.get("params", "{}"))
+        params = {**json.loads(req.POST.get("params", "{}")), **import_obj.extra_params()}
         if req.POST.get("import"):
             if self.run_async:
                 ar = tasks.import_files.delay(req.user.pk, itype, params)

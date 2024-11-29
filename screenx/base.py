@@ -7,7 +7,7 @@ from django.http import (
     JsonResponse, Http404
 )
 from django.urls import reverse
-from django.db import models
+from django.db import models, transaction
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib import messages
 from django.template.response import TemplateResponse
@@ -108,6 +108,22 @@ class ScreenxView(abc.ABC, TemplateView):
         res["bundle"] = self.bundle
         res["title"] = self.title
         return res
+
+    @classmethod
+    def method_view(cls, method, data_method=None):
+        @never_cache
+        def view(request, **kwargs):
+            self = cls()
+            self.request = request
+            if len(request.accepted_types) == 1 and request.accepts("application/json"):
+                if data_method and hasattr(self, data_method):
+                    return JsonResponse(
+                        getattr(self, data_method)(**kwargs)
+                    )
+                else:
+                    return HttpResponseBadRequest("Invalid data request")
+            return getattr(self, method)(**kwargs)
+        return view
 
 
 class EditViewBase(ScreenxView):
@@ -216,6 +232,7 @@ class EditViewBase(ScreenxView):
         )
 
     def form_valid(self, form):
+        self.saved = True
         return form.save()
 
     def commit(self, obj=None):
@@ -230,9 +247,18 @@ class EditViewBase(ScreenxView):
     def get_result_object(self):
         return self.object.as_json(False, False)
 
+    def post_success_return(self):
+        return {
+            "url": self.success_url(self.object),
+            "object": self.get_result_object(),
+            "status": True,
+        }
+
+    @transaction.atomic
     def post(self, req, pk=None):
         self.check_permission(pk)
         obj = None
+        self.saved = False
         if pk:
             self.get_object(pk, False)
             obj = self.object
@@ -246,14 +272,11 @@ class EditViewBase(ScreenxView):
             if self.object is False:
                 return self.form_invalid_reponse(self.form_instance)
 
-            self.on_success(pk is None)
-            return JsonResponse({
-                "url": self.success_url(self.object),
-                "object": self.get_result_object(),
-                "status": True,
-            })
+            if self.saved:
+                self.on_success(pk is None)
+
+            return JsonResponse(self.post_success_return())
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
@@ -504,6 +527,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                     "name": e.name,
                     "label": e.label,
                     "streaming": e.streaming,
+                    "async": e.async_export,
                 } for e in self.exports.values()
             ] if self.serializer else None,
             "icon": self.icon,
@@ -609,22 +633,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 raise Http404
         return query
 
-    @classmethod
-    def method_view(cls, method, data_method=None):
-        @never_cache
-        def view(request, **kwargs):
-            self = cls()
-            self.request = request
-            if len(request.accepted_types) == 1 and request.accepts("application/json"):
-                if data_method and hasattr(self, data_method):
-                    return JsonResponse(
-                        getattr(self, data_method)(**kwargs)
-                    )
-                else:
-                    return HttpResponseBadRequest("Invalid data request")
-            return getattr(self, method)(**kwargs)
-        return view
-
     def detail(self, pk):
         obj = self.get_object(pk).first()
 
@@ -703,6 +711,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
         return EditForm
 
     @classmethod
+    @transaction.atomic
     def batch_edit(cls, req):
         Form = cls.batch_edit_form()
         for f in Form.base_fields.values():

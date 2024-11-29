@@ -25,7 +25,7 @@ export default function(
         return concept.value || revision.value?.latest || {};
     });
     // const settings = inject("settings");
-    for(const a of ["label", "text", "tags", "public", "user_groups"]){
+    for(const a of ["label", "text", "tags", "public", "user_groups", "metadata"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
                 data.value[a] = o.value[a];
@@ -54,28 +54,15 @@ export default function(
         );
     }
 
-    async function uploadFiles(files, video=false){
-        if(template.value){
-            Notify.create({
-                message: "Uploading files to templates is not possible",
-                type: "info",
-            });
-            return [];
-        }
-        const fd = new FormData();
-        fd.set("csrfmiddlewaretoken", csrf);
-        for(const f of files){
-            fd.append("files", f);
-        }
-        if(video){
-            fd.set("convert", "1");
-        }
+    async function _uploadFiles(fd, timeout=5){
+        fd.set("record", revision.value?.pk  || null);
+        fd.set("concpet", concept.value?.pk || null);
         try{
             const res = (await axios.post(
                 uploadUrl.value,
                 fd,
                 {
-                    timeout: (video ? 90 : 5) * 1000,
+                    timeout: timeout * 1000,
                 }
             )).data;
             if(res.errors?.length){
@@ -96,6 +83,33 @@ export default function(
             });
             return false;
         }
+    }
+
+    async function uploadImageMeta(file, meta, metaFormat="json"){
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", csrf);
+        fd.set("image", file);
+        fd.set(metaFormat, meta);
+        return await _uploadFiles(fd);
+    }
+
+    async function uploadFiles(files, video=false){
+        if(template.value){
+            Notify.create({
+                message: "Uploading files to templates is not possible",
+                type: "info",
+            });
+            return [];
+        }
+        const fd = new FormData();
+        fd.set("csrfmiddlewaretoken", csrf);
+        for(const f of files){
+            fd.append("files", f);
+        }
+        if(video){
+            fd.set("convert", "1");
+        }
+        return await _uploadFiles(fd, video ? 90 : 5);
     }
 
     const csrf = Cookies.get("csrftoken");
@@ -491,7 +505,7 @@ export default function(
             });
 
         }
-        saveConceptNow();
+        // saveConceptNow();
     }
 
     // onMounted(async function(){
@@ -615,6 +629,17 @@ export default function(
 
     function dropCapture(evt){
         if(_localDrag){
+            const idxRm = [];
+            const ti = evt.dataTransfer.items
+            for(let i=ti.length-1; i>=0; i--){
+                const item = ti[i];
+                if(item.kind == "file"){
+                    evt.preventDefault();
+                    evt.stopImmediatePropagation();
+                    return;
+                    // evt.dataTransfer.items.remove(i);
+                }
+            }
             return;
         }
         const img = evt.dataTransfer.getData("img");
@@ -901,26 +926,14 @@ export default function(
                 ptypes.push({label: "Plain text", value: "plain"});
             }
             if(types.has("text/html")){
-                ptypes.push({label: "HTML", value: "html"});
-                ptypes.push({label: "HTML without styles", value: "html-nostyles"});
+                ptypes.push({label: "Formatted text", value: "html"});
+                ptypes.push({label: "Formatted text without styles", value: "html-nostyles"});
             }
             if(types.has("image/png")){
                 ptypes.push({label: "Image", value: "image"});
             }
 
-            Dialog.create({
-                title: "Insert content",
-                message: "How do you want to insert content?",
-                options: {
-                    type: "radio",
-                    model: null,
-                    items: ptypes
-                },
-                isValid(v){
-                    return v != null;
-                },
-                cancel: true,
-            }).onOk(async val=>{
+            async function handle(val){
                 if(val == "plain"){
                     const txt = await (await cb.getType("text/plain")).text();
                     editor.value.runCmd("mceInsertContent", txt.replace(/\n/g, "<br />"));
@@ -933,7 +946,27 @@ export default function(
                     const file = new File([await cb.getType("image/png")], "image.png");
                     handleFilesInput({files: [file]});
                 }
-            });
+            }
+
+            if(ptypes.length > 1){
+                Dialog.create({
+                    title: "Insert content",
+                    message: "How do you want to insert content?",
+                    options: {
+                        type: "radio",
+                        model: null,
+                        items: ptypes
+                    },
+                    isValid(v){
+                        return v != null;
+                    },
+                    cancel: true,
+                }).onOk(handle);
+            }
+            else{
+                handle(ptypes[0].value);
+            }
+
         }
         catch(e){
             if(e.name == "NotAllowedError"){
@@ -958,6 +991,6 @@ export default function(
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
         sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading,
-        pasteAs,
+        pasteAs, uploadImageMeta
     }
 }

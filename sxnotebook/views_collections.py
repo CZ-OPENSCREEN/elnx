@@ -3,6 +3,7 @@ import json
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
 from taggit.utils import parse_tags
+from django.db import transaction
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
@@ -52,6 +53,7 @@ class CollectionsView(View):
         except Exception:
             return HttpResponseBadRequest()
 
+    @transaction.atomic
     def post(self, req):
         proj, coll = dbutils.get_project_collection(req.POST)
         dbutils.perm_check(req.user, proj)
@@ -77,6 +79,7 @@ class CollectionsView(View):
             "object": CollectionSerializer(new_col, allowed=COLLECTION_FILEDS).data,
         })
 
+    @transaction.atomic
     def patch(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
@@ -105,6 +108,7 @@ class CollectionsView(View):
             "status": True,
         })
 
+    @transaction.atomic
     def put(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
@@ -126,6 +130,7 @@ class CollectionsView(View):
                 "message": str(e),
             })
 
+    @transaction.atomic
     def delete(self, req):
         data = json.loads(req.body)
         proj, col = dbutils.get_project_collection(data)
@@ -151,6 +156,7 @@ class CollectionsView(View):
 
 class RecSort(View):
 
+    @transaction.atomic
     def post(self, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         dbutils.perm_check(req.user, proj)
@@ -160,6 +166,7 @@ class RecSort(View):
 
         return JsonResponse({"status": True})
 
+    @transaction.atomic
     def delete(self, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         dbutils.perm_check(req.user, proj)

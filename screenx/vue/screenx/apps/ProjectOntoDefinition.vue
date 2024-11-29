@@ -82,11 +82,12 @@
                             </form>
                         </q-tab-panel>
                         <q-tab-panel name="ontologies" class="q-pa-sm">
-                            <div class="sx-hint flex no-wrap items-center q-ma-sm q-pr-xs q-py-sm q-pl-sm fw-500 fs-08 grid-gap-05 shadow-0">
+                            <onto-select :group="group"></onto-select>
+                            <!-- <div class="sx-hint flex no-wrap items-center q-ma-sm q-pr-xs q-py-sm q-pl-sm fw-500 fs-08 grid-gap-05 shadow-0">
                                 <i class="far fa-info-circle fs-1"></i>
                                 For now, you can browse the full list of ontologies at the EBI's Ontology Lookup Service portal. In the upcoming versions of our system, you will be able to browse them here and select a subset of ontologies for your group used within the system by default.
-                            </div>
-                            <q-btn class="q-ma-sm" size="md" target="_blank" icon="far fa-external-link" color="sx-blue" type="a" href="https://www.ebi.ac.uk/ols4/ontologies" label="Show full list of ontologies (EBI OLS)"></q-btn>
+                            </div> -->
+                            <!-- <q-btn class="q-ma-sm" size="md" target="_blank" icon="far fa-external-link" color="sx-blue" type="a" href="https://www.ebi.ac.uk/ols4/ontologies" label="Show full list of ontologies (EBI OLS)"></q-btn> -->
                         </q-tab-panel>
                     </q-tab-panels>
                 </q-card>
@@ -112,11 +113,12 @@
     import axios from "axios";
     import {formsetValues, DjangoFormSet as FormSet} from "@maddogcz/djangoforms";
     import OntoDefForm from "../edit_project/OntoDefForm";
+    import OntoSelect from "../edit_project/UsergroupOntologySelect";
     import VueDraggable from "vuedraggable";
 
     export default {
         props: ["group", "form"],
-        components: {FormSet, OntoDefForm, VueDraggable},
+        components: {FormSet, OntoDefForm, VueDraggable, OntoSelect},
         setup(props){
             const {form, group} = toRefs(props);
             const {data, errors, getData, getErrors} = formsetValues(form);
@@ -168,13 +170,14 @@
             async function submit(){
                 const fd = new FormData(formRef.value);
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("no_success_message", "1")
                 const resp = await axios.post(await urls("projects:onto-definition", [group.value.pk]), fd);
                 if(resp.data.status){
-                    // Notify.create({
-                    //     message: "Cool",
-                    //     type: "positive",
-                    // })
-                    window.location.reload();
+                    Notify.create({
+                        message: resp.data.message,
+                        type: "positive",
+                    });
+                    // window.location.reload();
                 }
                 else{
                     const errs = [];

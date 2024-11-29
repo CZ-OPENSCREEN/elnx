@@ -11,6 +11,7 @@ from .models import Collection, Record, RecordFile, RecordVersion
 from django.utils.dateparse import parse_datetime
 from django.conf import settings
 from django.utils.timezone import now
+from django.urls import reverse
 
 
 def content_file_path(date):
@@ -52,124 +53,6 @@ def check_users(path):
     return users - cusers
 
 
-def create_record(path, project, collection):
-    filemoves = []
-    with open(os.path.join(path, "record.json")) as o:
-        record_json = json.load(o)
-    user = User.objects.get(username=record_json["user"]["username"])
-    record = Record(
-        project=project, collection=collection,
-        created=record_json["created"], user=user,
-        imported=now()
-    )
-    record.save()
-    version = RecordVersion(
-        record=record, label=record_json["label"], text=record_json["text"],
-        plaintext=record_json["plaintext"], created=record_json["created"],
-        modified=record_json["created"], user=user
-    )
-    version.save()
-    image_urls = {}
-    for file in record_json["files"]:
-        original_filename = file["name"]
-        original_file_directory = os.path.join(path, "files")
-        original_file_path = os.path.join(original_file_directory, original_filename)
-        assert os.path.exists(original_file_path)
-        fid = str(uuid.uuid4())
-        while RecordFile.objects.filter(id=fid).count() > 0:
-            fid = str(uuid.uuid4())
-
-        ct = file["type"]
-        # md5 = file["md5hash"]
-        rf_created = False
-        with open(original_file_path, "rb") as f:
-            md5 = hashlib.md5(f.read()).hexdigest()
-        try:
-            rf = RecordFile.objects.get(md5hash=md5, type=ct)
-            new_file_path = rf.file.path
-        except RecordFile.DoesNotExist:
-            rf = RecordFile(
-                id=fid,
-                type=ct,
-                name=os.path.basename(file["name"]),
-                created=file["created"],
-                md5hash=md5
-            )
-            created = parse_datetime(file["created"])
-            file_directory = content_file_path(created)
-            filename = str(rf.id)
-            new_file_path = os.path.join(file_directory, filename)
-            os.makedirs(os.path.join(settings.MEDIA_ROOT, file_directory), exist_ok=True)
-            # os.replace(original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path))
-            filemoves.append((
-                original_file_path,
-                os.path.join(settings.MEDIA_ROOT, new_file_path)
-            ))
-            rf.file = new_file_path
-            rf.save()
-            rf_created = True
-
-        file_name, file_ext = os.path.splitext(file["name"])
-        filename = str(rf.id)
-        if file['type'].startswith("image"):
-            image_urls[f"./files/{original_filename}"] = rf.url
-            for tn, url in (
-                    ("_tn_large", "url_thumbnail_large"),
-                    ("_tn_small", "url_thumbnail_small"),
-                    ("_tn_full", "url_thumbnail_full")
-            ):
-                tn_file_name = f"{file_name}{tn}.jpg"
-                if os.path.exists(os.path.join(original_file_directory, tn_file_name)):
-                    image_urls[os.path.join(".", "files", tn_file_name)] = getattr(rf, url)
-                    if rf_created:
-
-                        filemoves.append((
-                            os.path.join(original_file_directory, tn_file_name),
-                            os.path.join(settings.MEDIA_ROOT, f"{new_file_path}{tn}")
-                        ))
-            for suffix in ("json",):
-                orig_file_path, orig_ext = os.path.splitext(original_file_path)
-                pth = f"{orig_file_path}.{suffix}"
-                if os.path.exists(pth):
-                    filemoves.append((
-                        f"{pth}",
-                        os.path.join(settings.MEDIA_ROOT, f"{new_file_path}_{suffix}")
-                    ))
-        version.files.add(rf)
-
-    for old_url, new_url in image_urls.items():
-        version.text = version.text.replace(old_url, new_url)
-    version.save()
-
-    for tag in record_json["tags"]:
-        version.tags.add(tag)
-
-    return filemoves
-
-
-def create_collection(path, project, parent):
-    filemoves = []
-    with open(os.path.join(path, "collection.json")) as o:
-        # collection_json = collection_data["collection.json"]
-        collection_json = json.load(o)
-
-    collection = Collection(
-        name=collection_json["name"], slug=collection_json["slug"], project=project,
-        parent=parent, created=collection_json["created"]
-    )
-    collection.save()
-    for tag in collection_json["tags"]:
-        collection.tags.add(tag)
-    for i in os.listdir(path):
-        ipath = os.path.join(path, i)
-        if os.path.isdir(ipath):
-            if os.path.exists(os.path.join(ipath, "collection.json")):
-                filemoves.extend(create_collection(ipath, project, collection))
-            elif os.path.exists(os.path.join(ipath, "record.json")):
-                filemoves.extend(create_record(ipath, project, collection))
-    return filemoves
-
-
 @register_import
 class NotebookImport(ImportBase):
 
@@ -178,6 +61,133 @@ class NotebookImport(ImportBase):
     component = "Notebooks"
     permissions = ('sxnotebook.import_notebook', )
     extract_archive = True
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.collection_map = {}
+        self.record_map = {}
+        self.self_refs = []
+        self.now = now()
+
+    def create_record(self, path, project, collection):
+        filemoves = []
+        with open(os.path.join(path, "record.json")) as o:
+            record_json = json.load(o)
+        user = User.objects.get(username=record_json["user"]["username"])
+        record = Record(
+            project=project, collection=collection,
+            created=record_json["created"], user=user,
+            imported=self.now
+        )
+        record.save()
+        self.record_map[record_json["orig_id"]] = record.pk
+        version = RecordVersion(
+            record=record, label=record_json["label"], text=record_json["text"],
+            plaintext=record_json["plaintext"], created=record_json["created"],
+            modified=record_json["created"], user=user
+        )
+        version.save()
+        if "self_ref" in record_json:
+            self.self_refs.append((version, record_json["self_ref"]))
+        image_urls = {}
+        for file in record_json["files"]:
+            original_filename = file["name"]
+            original_file_directory = os.path.join(path, "files")
+            original_file_path = os.path.join(original_file_directory, original_filename)
+            assert os.path.exists(original_file_path)
+            fid = str(uuid.uuid4())
+            while RecordFile.objects.filter(id=fid).count() > 0:
+                fid = str(uuid.uuid4())
+
+            ct = file["type"]
+            # md5 = file["md5hash"]
+            rf_created = False
+            with open(original_file_path, "rb") as f:
+                md5 = hashlib.md5(f.read()).hexdigest()
+            try:
+                rf = RecordFile.objects.get(md5hash=md5, type=ct)
+                new_file_path = rf.file.path
+            except RecordFile.DoesNotExist:
+                rf = RecordFile(
+                    id=fid,
+                    type=ct,
+                    name=os.path.basename(file["name"]),
+                    created=file["created"],
+                    md5hash=md5
+                )
+                created = parse_datetime(file["created"])
+                file_directory = content_file_path(created)
+                filename = str(rf.id)
+                new_file_path = os.path.join(file_directory, filename)
+                os.makedirs(os.path.join(settings.MEDIA_ROOT, file_directory), exist_ok=True)
+                # os.replace(original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path))
+                filemoves.append((
+                    original_file_path,
+                    os.path.join(settings.MEDIA_ROOT, new_file_path)
+                ))
+                rf.file = new_file_path
+                rf.save()
+                rf_created = True
+
+            file_name, file_ext = os.path.splitext(file["name"])
+            filename = str(rf.id)
+            if file['type'].startswith("image"):
+                image_urls[f"./files/{original_filename}"] = rf.url
+                for tn, url in (
+                        ("_tn_large", "url_thumbnail_large"),
+                        ("_tn_small", "url_thumbnail_small"),
+                        ("_tn_full", "url_thumbnail_full")
+                ):
+                    tn_file_name = f"{file_name}{tn}.jpg"
+                    if os.path.exists(os.path.join(original_file_directory, tn_file_name)):
+                        image_urls[os.path.join(".", "files", tn_file_name)] = getattr(rf, url)
+                        if rf_created:
+
+                            filemoves.append((
+                                os.path.join(original_file_directory, tn_file_name),
+                                os.path.join(settings.MEDIA_ROOT, f"{new_file_path}{tn}")
+                            ))
+                for suffix in ("json",):
+                    orig_file_path, orig_ext = os.path.splitext(original_file_path)
+                    pth = f"{orig_file_path}.{suffix}"
+                    if os.path.exists(pth):
+                        filemoves.append((
+                            f"{pth}",
+                            os.path.join(settings.MEDIA_ROOT, f"{new_file_path}_{suffix}")
+                        ))
+            version.files.add(rf)
+
+        for old_url, new_url in image_urls.items():
+            version.text = version.text.replace(old_url, new_url)
+        version.save()
+
+        for tag in record_json["tags"]:
+            version.tags.add(tag)
+
+        return filemoves
+
+    def create_collection(self, path, project, parent):
+        filemoves = []
+        with open(os.path.join(path, "collection.json")) as o:
+            # collection_json = collection_data["collection.json"]
+            collection_json = json.load(o)
+
+        collection = Collection(
+            name=collection_json["name"], slug=collection_json["slug"], project=project,
+            parent=parent, created=collection_json["created"]
+        )
+        collection.save()
+        self.collection_map[collection_json["orig_id"]] = collection.pk
+        for tag in collection_json["tags"]:
+            collection.tags.add(tag)
+        for i in os.listdir(path):
+            ipath = os.path.join(path, i)
+            if os.path.isdir(ipath):
+                if os.path.exists(os.path.join(ipath, "collection.json")):
+                    filemoves.extend(self.create_collection(ipath, project, collection))
+                elif os.path.exists(os.path.join(ipath, "record.json")):
+                    filemoves.extend(self.create_record(ipath, project, collection))
+        return filemoves
 
     def check_hierarchy(self, directory, depth=0):
         errors = []
@@ -239,7 +249,19 @@ class NotebookImport(ImportBase):
 
         return True, ds
 
-    def run(self, directory, **params):
+    def extra_params(self):
+        req = self.request
+        return {
+            "coll_url_template": req.build_absolute_uri(
+                reverse("notebook:collection", args=(8888, 9999))
+            ),
+            "rec_url_template": req.build_absolute_uri(
+                reverse("notebook:record", args=(8888, 9999, "latest"))
+            ),
+            "base_url": req.build_absolute_uri("/")
+        }
+
+    def run(self, directory, base_url, coll_url_template, rec_url_template):
         filemoves = []
         res = []
         for dp, dn, id_dir in self.get_files(directory):
@@ -263,9 +285,11 @@ class NotebookImport(ImportBase):
                 m_project.financing_model = FinancingModel.objects.get(
                     name=project_json["financing_model"]["name"]
                 )
-                m_project.created_by = User.objects.get(
-                    username=project_json["created_by"]["username"]
-                )
+                pcb = project_json["created_by"]["username"]
+                if pcb:
+                    m_project.created_by = User.objects.get(
+                        username=pcb
+                    )
                 m_project.save()
                 for tag in project_json["tags"]:
                     m_project.tags.add(tag)
@@ -285,7 +309,7 @@ class NotebookImport(ImportBase):
                     ))
                 ProjectParameter.objects.bulk_create(pars)
                 filemoves.extend(
-                    create_collection(
+                    self.create_collection(
                         proj_path,
                         m_project, None,
                     )
@@ -293,6 +317,31 @@ class NotebookImport(ImportBase):
 
             for old, new in filemoves:
                 os.replace(old, new)
+
+            for rec, maps in self.self_refs:
+                t = rec.text
+                if "collection" in maps:
+                    for url, cid in maps["collection"]:
+                        new_path = reverse(
+                            "notebook:collection",
+                            args=(m_project.pk, self.collection_map[cid])
+                        )
+                        new_url = f"{base_url}{new_path[1:]}"
+                        t = t.replace(url, new_url)
+                if "record" in maps:
+                    for url, rid in maps["record"]:
+                        new_path = reverse(
+                            "notebook:record",
+                            args=(m_project.pk, self.record_map[rid], "latest")
+                        )
+                        new_url = f"{base_url}{new_path[1:]}"
+                        t = t.replace(url, new_url)
+                rec.text = t
+                rec.save()
+
+            self.collection_map = {}
+            self.record_map = {}
+            self.self_refs = []
 
             ds = {
                 "messages": ["ALL GOOD"],

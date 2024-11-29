@@ -121,7 +121,7 @@
             :class="{'cursor-grab': recMove}"
         >
             <span v-if="recMove || !latestLink">{{ rec.latest.label }}</span>
-            <a v-else :href="latestLink">{{ rec.latest.label }}</a>
+            <a v-else :href="latestLink" @click.prevent="$emit('recordDetail', rec)">{{ rec.latest.label }}</a>
             
             <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
                 <q-chip
@@ -199,7 +199,7 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog v-model="commentsDialog" persistent @hide="commentsHide()">
+        <q-dialog v-model="commentsDialog" persistent @hide="commentsHide()" full-width position="bottom">
             <q-card>
                 <dialog-header>Comments for record {{rec.latest.label}}</dialog-header>
                 <q-card-section>
@@ -302,7 +302,7 @@
             },
             tagFilters: Set,
         },
-        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag", "refresh"],
+        emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag", "refresh", "recordDetail"],
         components: {RecordInner, DialogHeader, RecordComments},
         setup(props, {emit}){
             const {rec, project} = toRefs(props);

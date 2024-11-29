@@ -1,0 +1,176 @@
+<template>
+    <q-card class="rec-meta" style="border-top: 0px; border-radius: 3px !important;">
+        <div class="flex justify-between items-center q-pl-md q-pa-xs fs-09 fw-500 bg-primary text-white">
+            <div class="flex items-end grid-gap-05 lh-1 q-py-sm">
+                <q-icon name="fas fa-list" color="white" class=""></q-icon>
+                <span>Metadata</span>
+            </div>
+            <div v-if="!noEdit">
+                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="openDialog(true)">
+                    <q-tooltip>Edit metadata</q-tooltip>
+                </q-btn>
+            </div>
+        </div>
+
+        <div v-if="modelValue && modelValue.length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
+            <div class="sx-table bg-white q-pb-sm">
+                <div v-for="m in modelValue" class="sx-row">
+                    <div class="sx-label" v-if="m.name.ontology">
+                        <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
+                    </div>
+                    <div class="sx-label" v-else>{{m.name.value}}</div>
+                    <div class="sx-value" v-if="m.type == 'Ontology'">
+                        <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
+                    </div>
+                    <div class="sx-value" v-else>{{m.value.value}}</div>
+                </div>
+            </div>
+        </div>
+        <div class="q-px-md q-py-sm text-grey-7 text-italic" v-else>No metadata</div>
+    </q-card>
+
+    <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
+    <q-dialog :model-value="dialog" @update:model-value="openDialog" full-width full-height>
+        <q-card>
+            <dialog-header>
+                Modify record metadata
+                <template #right>
+                    <div class="flex items-center grid-gap-05 q-mr-sm">
+                        <q-btn color="sx-dark-blue" dense class="q-pa-none">
+                            <q-toggle class="q-pl-md fs-08" left-label label="Edit fields" color="sx-blue" v-model="edit"></q-toggle>
+                        </q-btn>
+                        <q-btn label="Select template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-file-check" @click="metaDialog=true"></q-btn>
+                    </div>
+                </template>
+            </dialog-header>
+
+            <q-card-section class="q-ma-none q-px-sm">
+                <metadata-description ref="mdRef" :edit="edit" :init-data="modelValue || null"  class="q-pa-none"/>
+            </q-card-section>
+            
+            <q-card-actions align="left" v-if="!readonly" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+                <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
+                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
+            </q-card-actions>
+        </q-card>
+    </q-dialog>
+
+    <record-templates-dialog @use-template="loadTemplate" only-metadata v-model="metaDialog" use-button>
+        <template #after>
+            <div class="q-mt-sm q-pt-sm q-mx-sm" style="border-top: dashed #d2d2d2 1px">
+                <q-btn label="Start from scratch" color="sx-dark-green fs-08" padding="sm" dense icon="far fa-file" @click="start"></q-btn>
+            </div>
+        </template>
+    </record-templates-dialog>
+</template>
+
+<style>
+    .rec-meta .q-chip{
+        font-size: inherit !important;
+    }
+</style>
+
+<style scoped>
+
+    /*.rec-meta:hover .edit-btn{
+        opacity: 1;
+    }*/
+
+    /*.edit-btn{
+        float: right;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }*/
+
+    /*.rec-meta .table{
+        font-size: 0.8rem;
+    }*/
+
+    .sx-row .sx-label{
+        color: var(--sx-black) !important;
+        font-size: 0.6rem;
+    }
+
+    .rec-meta .sx-row{
+        grid-template-columns: 180px auto;
+    }
+</style>
+
+<script>
+    import {ref, toRefs, computed} from "vue";
+    import {Dialog} from "quasar";
+
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import RecordTemplatesDialog from "./RecordTemplatesDialog";
+
+    import MetadataDescription from "./MetadataDescription";
+    import OntologyChip from "./OntologyChip";
+
+    export default {
+        props: {
+            modelValue: Array,
+            noHeader: {
+                type: Boolean,
+                default: false,
+            },
+            noEdit: {
+                type: Boolean,
+                default: false,
+            }
+        },
+        components: {MetadataDescription, DialogHeader, RecordTemplatesDialog, OntologyChip},
+        setup(props, {emit}){
+            const {modelValue} = toRefs(props);
+            const dialog = ref(false);
+            const metaDialog = ref(false);
+
+            function openDialog(val){
+                dialog.value = val;
+                if(val && (!modelValue.value || modelValue.value.length == 0)){
+                    metaDialog.value = true;
+                }
+            }
+
+            const mdRef = ref(null);
+            const edit = ref(false);
+
+            function loadTemplate(data){
+                mdRef.value.load(data);
+                metaDialog.value = false;
+                edit.value = false;                
+            }
+
+            function start(){
+                edit.value = true;
+                metaDialog.value = false;
+            }
+
+            function submit(){
+                if(mdRef.value.validate()){
+                    emit("update:modelValue", mdRef.value.save());
+                    dialog.value = false;
+                }
+            }
+
+            function del(){
+                Dialog.create({
+                    title: "Metadata remove confirmation",
+                    message: "Are you sure you want to remove metadata from this record?",
+                    cancel: true,
+                }).onOk(function(){
+                    emit("update:modelValue", null);
+                    dialog.value = false;
+                });
+            }
+
+            const metaValue = computed(function(){
+                return JSON.stringify(modelValue.value);
+            })
+
+            return {
+                dialog, metaDialog, openDialog, loadTemplate, mdRef, start, edit, submit, del,
+                metaValue
+            }
+        }
+    }
+</script>

@@ -6,7 +6,7 @@
         :subset="filter.subset"
         :name="filter.name"
         :maxValues="50"
-        :required="false"
+        :required="true"
         v-model="selected"
         :suggestion="suggestions"
         @blur="blurFn"
@@ -102,8 +102,7 @@
                         }
                     });
                 }
-            }
-            else{
+            } else{
                 this.value = [];
             }
 

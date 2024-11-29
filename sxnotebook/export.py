@@ -2,11 +2,16 @@ import json
 import os
 # import zipfile
 import re
+import io
+import zipfile
+from collections import defaultdict
+
+from django.utils.text import slugify
 
 from screenx.api import serializers as s_serializers
-from screenx import export
+from screenx.models import Project
+# from screenx import export
 from .api import serializers as n_serializers
-from django.utils.text import slugify
 
 INDENT = 2
 
@@ -57,20 +62,25 @@ def get_dict_name(d, k):
         return {"name": None}
 
 
-class NotebookExport(export.ExportFormat):
+class NotebookExport(object):
 
-    def __init__(self):
-        super().__init__(None)
+    def __init__(self, ids, project_url):
+        self.ids = ids
+        self.project_url = project_url
+        self.current_project = None
 
-    def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
-        pass
+    async_export = True
 
-    name = "zip"
-    label = "Archive notebooks"
-    extension = ".zip"
-    streaming = False
-    join = "\n"
-    content_type = "application/zip"
+    def run(self):
+        zip_io = io.BytesIO()
+        with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
+            for project in Project.objects_all.filter(id__in=self.ids):
+                self.current_project = project
+                self.write2zip(backup_zip, project)
+        # response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
+        # response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
+        # response['Content-Length'] = zip_io.tell()
+        return zip_io
 
     def write_record(self, zf, record, root_path):
         latest = record.recordversion_set.get(latest=True)
@@ -78,7 +88,28 @@ class NotebookExport(export.ExportFormat):
             latest,
             allowed=["label", "text", "plaintext", "created", "files", "tags"],
         ).data
+
+        url_base = self.project_url.replace("9999", str(self.current_project.pk))
+
+        patterns = {
+            "collection": re.compile(
+                rf"({url_base}/(\d+))"
+            ),
+            "record": re.compile(
+                rf"({url_base}/rec-(\d+)/(?:latest)|(?:v\d+))"
+            )
+        }
+
+        self_ref = defaultdict(set)
+        for pn, p in patterns.items():
+            for m, xid in p.findall(latest.text):
+                self_ref[pn].add((m, int(xid)))
+
+        if self_ref:
+            latest_dict["self_ref"] = {k: list(v) for k, v in self_ref.items()}
+
         latest_dict["user"] = {"username": latest.user.username}
+        latest_dict["orig_id"] = record.pk
         path = checkdir(zf, os.path.join(root_path, f"{slugify(latest_dict['label'])}"))
         filepath2path = {}
         files_list = []
@@ -143,6 +174,7 @@ class NotebookExport(export.ExportFormat):
             path = root_path
         else:
             path = checkdir(zf, os.path.join(root_path, f"{slugify(collection.name)}"))
+        c_data["orig_id"] = collection.pk
 
         zf.writestr(f"{path}/collection.json", json.dumps(c_data, indent=INDENT))
         for record in collection.record_set.filter(concept=False):

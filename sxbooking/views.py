@@ -22,6 +22,7 @@ from django.contrib.messages import success, info
 from django.conf import settings
 from django.template.loader import render_to_string
 from django.db.models import QuerySet
+from django.db import transaction
 # from django.urls import path
 
 from django.utils.safestring import mark_safe
@@ -455,6 +456,7 @@ class BookingActionsBase(View):
     def booking_added(self, type, forms, objects):
         pass
 
+    @transaction.atomic
     def post(self, req, export=False, *args, **kwargs):
         if export:
             return self.export(req, *args, **kwargs)
@@ -519,6 +521,7 @@ class BookingActionsBase(View):
         pass
 
     # @utils.BookingSecurity(edit=True)
+    @transaction.atomic
     def put(self, req, booking_id, *args, **kwargs):
         data, files = parse_request_data(req)
         form = None
@@ -562,6 +565,7 @@ class BookingActionsBase(View):
     def booking_deleted(self, type, booking):
         pass
 
+    @transaction.atomic
     def delete(self, req, booking_id, booking, data, *args, **kwargs):
         repeat = data.get("repeating") or "this"
         user = req.user
@@ -608,8 +612,14 @@ class BookingActionsBase(View):
                 booking.delete()
             if booking.parent_id:
                 if soft_delete:
+                    params = {}
+                    if booking.whole_day:
+                        params["dbooked_from__gt"] = booking.dbooked_from
+                    else:
+                        params["booked_from__gt"] = booking.booked_from
+
                     self.model.objects.filter(
-                        parent_id=booking.parent_id, booked_from__gt=booking.booked_from
+                        parent_id=booking.parent_id, **params
                     ).update(
                         rejected=True, modified=now, rejected_reason=reason,
                         rejected_by=user, rejected_date=now,
@@ -646,6 +656,7 @@ class BookingActionsBase(View):
             "message": "Booking deleted"
         })
 
+    @transaction.atomic
     def patch(self, req, booking_id, booking, data, *args, **kwargs):
         # booking = DeviceBooking.objects.get(pk=booking_id)
         # data = json.loads(req.body)

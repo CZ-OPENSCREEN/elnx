@@ -841,13 +841,26 @@ a:hover .sx-title{
     padding: 0rem !important;
 }
 
-.sx-form .q-field__control, .sx-form label.ontology-select .q-field__control{
+.sx-form .q-field__control, .sx-form label.ontology-select{
+    align-items: center;
+}
+
+.sx-form .q-field__control{
     background-color: white;
     border: solid var(--sx-gray) 1px;
     border-bottom: none;
     padding: 0rem 0.5rem !important;
-/*    align-items: flex-end;*/
+    min-height: 3rem;
 }
+
+.sx-form label.ontology-select .q-field__control{
+    padding: 0rem 0.35rem !important;
+    background-color: white;
+    border: solid var(--sx-gray) 1px;
+    border-bottom: none;
+    min-height: 3rem;
+}
+
 
 .sx-form .sx-file-upload .q-field__control{
     padding: 0rem;
@@ -1016,4 +1029,15 @@ a:hover .sx-title{
 
 .opacity-05{
     opacity: 0.5;
+}
+
+.dialog-header-dark{
+    background-color: var(--q-primary) !important;
+    color: white;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+}
+
+.dialog-header-dark .q-toolbar__title{
+    font-size: 1.2rem;
+    font-weight: 500;
 }

@@ -101,8 +101,8 @@ def import_files(self, user_id, type, params):
                     {"import": {"errors": res or []}}
                 )
     except Exception as e:
-        # raise
         errors = [f"Error: {str(e)}"]
+        raise
         # imported_res = []
         # messages = []
     finally:

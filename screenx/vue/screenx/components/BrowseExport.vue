@@ -46,13 +46,17 @@
 
 <script>
     import {ref} from "vue";
+    import {Cookies} from "quasar";
     import {v4 as uuid} from "uuid";
+    import axios from "axios";
+    import {asyncTasks} from "@screenx/core/utilsAsync";
 
     export default {
         props: ["cfg", "ids"],
         setup(){
+            const {add: addAsyncTask} = asyncTasks();
             return {
-                exportForm: ref(null),
+                exportForm: ref(null), addAsyncTask
             }
         },
         data(){
@@ -86,7 +90,7 @@
                     this.check = exp;
                 }
                 else{
-                    this.exportRecords(exp.name, exp.streaming);
+                    this.exportRecords(exp.name, exp.streaming, exp.async);
                 }
             },
             checkFinish(){
@@ -98,7 +102,16 @@
                     setTimeout(this.checkFinish, 500);
                 }
             },
-            async exportRecords(format, streaming){
+            async exportRecords(format, streaming, expAsync=false){
+                if(expAsync){
+                    const fd = new FormData();
+                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                    fd.set("ids", this.exportIds.join(","));
+                    fd.set("format", format)
+                    const {async: taskId, name} = (await axios.post(this.cfg.urls.export, fd)).data;
+                    this.addAsyncTask(taskId, name);
+                    return;
+                }
                 this.format = format;
                 this.exportIdsVal = this.exportIds.join(",");
                 if(!streaming){

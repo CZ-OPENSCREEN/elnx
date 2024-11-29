@@ -150,7 +150,7 @@
     import {ref, toRefs, computed} from "vue";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
-    import {onotlogySearch} from "./composables";
+    import {ontologySearch} from "./composables";
 
     const valueKeys = new Set(["value", "label", "custom"]);
 
@@ -219,7 +219,7 @@
 
             const {
                 options, filterFn: _filterFn, getNode, getTree, overflow
-            } = onotlogySearch(ontology, subset, null, defaultValues, searchName, suggestion);
+            } = ontologySearch(ontology, subset, null, defaultValues, searchName, suggestion);
 
             function filterFn(val, update, abort){
                 if(maxValues.value && modelValue.value.length >= maxValues.value){

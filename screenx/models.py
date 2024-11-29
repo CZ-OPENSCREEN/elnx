@@ -206,6 +206,7 @@ class UserGroup(ScreenxModel):
     name = models.CharField(max_length=128)
     short_name = models.CharField(max_length=64, blank=True)
     description = models.TextField(blank=True)
+    settings = models.JSONField(default=dict)
 
     def __str__(self):
         return self.name
@@ -1068,3 +1069,11 @@ class ProjectParameterTypes(ParameterTypeBase):
 class ProjectParameter(OntologyParameterBase):
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")
+
+
+class Notification(models.Model):
+
+    key = models.CharField(max_length=128)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    enabled = models.BooleanField(default=True)
+    type = models.CharField(max_length=64)

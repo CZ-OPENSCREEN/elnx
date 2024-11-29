@@ -1,0 +1,14 @@
+import {Cookies} from "quasar";
+import axios from "axios";
+import {asyncTasks} from "@screenx/core/utilsAsync";
+import {urls} from "@screenx/core/utils";
+
+export async function archiveNotebooks(ids){
+    const {add} = asyncTasks();
+    const fd = new FormData();
+    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+    fd.set("ids", ids.join(","));
+    fd.set("format", "zip")
+    const {async: taskId, name} = (await axios.post(await urls("notebooks:export"), fd)).data;
+    add(taskId, name);
+}

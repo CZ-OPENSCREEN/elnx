@@ -153,6 +153,7 @@
 <script>
     import {ref, toRefs, onMounted, inject, watch, watchEffect, computed, nextTick} from "vue";
     import axios from "axios";
+    import {Dialog} from "quasar";
     import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
     
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -279,17 +280,40 @@
                 headerTop.value = document.getElementsByTagName("header")[0].offsetHeight;
             });
 
+            let confirmAccess = false;
+
+            function modFd(fd){
+                if(confirmAccess){
+                    fd.set("confirm_access", "true");
+                }
+            }
+
             const {submit, loading} = editFormSubmit(
-                objectId, htmlForm, urlCreate, urlEdit, null, errors
+                objectId, htmlForm, urlCreate, urlEdit, null, errors, null, modFd
             );
 
             async function formSubmit(evt){
 
                 const res = await submit(evt);
                 if(res.status){
-                    unregister();
-                    emit("success", res.url);
-                    // window.location = res.url;
+                    if(res.confirm_access){
+                        Dialog.create({
+                            title: "Confirm submission",
+                            message: `With current settings you will <strong>lose ${res.confirm_access == 'write' ? 'write permission' : 'complete access'}</strong> to this project. Are you sure you want to continue?`,
+                            cancel: true,
+                            html: true,
+                            persistent: true,
+
+                        }).onOk(function(){
+                            confirmAccess = true;
+                            formSubmit(evt);
+                        });
+                    }
+                    else{
+                        unregister();
+                        emit("success", res.url);
+                        window.location = res.url;
+                    }
                 }
                 else{
                     if(res.roles_form && res.roles_form.errors){
@@ -300,6 +324,7 @@
                         eErrors.value = res.eid_form.errors;
                     }
                 }
+                confirmAccess = false;
 
             }
             const user = inject("user");

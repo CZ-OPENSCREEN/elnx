@@ -7,7 +7,7 @@ import pytz
 
 import pandas
 
-from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequest, JsonResponse
 from django.db import models
 from django.utils import timezone
 
@@ -28,6 +28,7 @@ class ExportFormat(abc.ABC):
     def extension(self):
         pass
 
+    async_export = False
     streaming = False
     serialize_many = False
     join = ""
@@ -36,6 +37,9 @@ class ExportFormat(abc.ABC):
     # overrides for default browse settings
     include = None
     exclude = None
+
+    def get_async(self):
+        return {"async": None, "name": None}
 
     @abc.abstractmethod
     def format(self, obj, batch_idx, batches, object_idx=None, objects=None):
@@ -189,7 +193,7 @@ class ExportMixin:
 
     @classmethod
     def export_objects(cls, ids):
-        return getattr(cls.model, "objects_all", "objects").filter(pk__in=ids).order_by(
+        return getattr(cls.model, "objects_all", cls.model.objects).filter(pk__in=ids).order_by(
             utils.order_by_pks(ids)
         ).select_related()
 
@@ -272,6 +276,8 @@ class ExportMixin:
                 return HttpResponseBadRequest(f"Export format {frm} not recognized.")
 
             export_obj = export_cls(ids, self.exports)
+            if export_obj.async_export:
+                return JsonResponse(export_obj.get_async())
             if export_obj.streaming:
                 resp = StreamingHttpResponse(self.export_iterator(ids, export_obj))
                 self.response = resp

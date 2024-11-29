@@ -587,9 +587,14 @@ def tag_update(queryset, tag, add=True):
 def iter_queryset(qs, batch_size=1000):
     count = qs.count()
     batches = math.ceil(count / batch_size)
+    ids = set()
+    qs = qs.order_by("pk")
     for b in range(batches):
         start = b * batch_size
         for obj in qs[start:start + batch_size]:
+            if obj[0] in ids:
+                print("d'oh")
+            ids.add(obj[0])
             yield obj
 
 
@@ -693,3 +698,72 @@ def stream_video(path, request, content_type):
         )
     response["Accept-Ranges"] = "bytes"
     return response
+
+
+bool_map = {"true": True, "false": False, "1": True, "0": False}
+pagination_defaults = {
+    "page": (1, int),
+    "onPage": (15, int),
+    "sortBy": (None, str),
+    "desc": (False, lambda x: bool_map.get(x, False))
+}
+
+
+def browse_model(queryset, search_fields, q=None, pagination_params=None):
+    """
+        @queryset: QuerySet to browse
+        @search_fields: list of fields or tuples (filed, mode) to search
+            (default mdoe is __icontains)
+        @q: str saarch query
+        @pagination_params: dict-like object (e.g. request.GET) containg pagination parameters:
+            page, onPage, sortBy, desc
+    """
+    pagination = None
+    if pagination_params:
+        pagination = {k: v for k, (v, _) in pagination_defaults.items()}
+        for pn, (_, pt) in pagination_defaults.items():
+            try:
+                val = pagination_params.get(pn)
+                if val is not None:
+                    pagination[pn] = pt(val)
+            except ValueError:
+                pass
+
+    if q:
+        for qs in re.split(r"\s+", q):
+            orQ = None
+            for f in search_fields:
+                if isinstance(f, tuple):
+                    fn, mode = f
+                else:
+                    fn = f
+                    mode = "__icontains"
+                oQ = models.Q(**{f"{fn}{mode}": qs})
+                if orQ is None:
+                    orQ = oQ
+                else:
+                    orQ |= oQ
+            queryset = queryset.filter(orQ)
+    count = queryset.count()
+    if pagination is not None and pagination["sortBy"]:
+        if pagination["sortBy"]:
+            queryset = queryset.order_by(
+                f"{'-' if pagination['desc'] else ''}{pagination['sortBy']}"
+            )
+        page = pagination["page"]
+        on_page = pagination["onPage"]
+        if on_page > 0:
+            queryset = queryset[
+                (page - 1) * on_page:(page - 1) * on_page + on_page
+            ]
+    return queryset, count
+
+
+def get_number(val, type=float):
+    try:
+        val = type(val)
+        if math.isnan(val):
+            return None
+        return val
+    except (ValueError, TypeError):
+        return None

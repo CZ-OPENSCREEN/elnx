@@ -106,7 +106,7 @@
                         
                         <div v-if="!recMove" class="flex grid-gap-025 items-center">
                             <template v-if="!lrec">
-                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="hideBody=false; showBody=[];">
+                                <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="toggleContent(); showBody=[];">
                                     <q-tooltip>Turn off record body toggle</q-tooltip>
                                 </q-btn>
                                 
@@ -243,11 +243,10 @@
                                                     <q-tooltip v-if="i.tooltip">{{i.tooltip}}</q-tooltip>
                                                 </q-item>
                                             </template>
-                                           <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
+                                           <!-- <q-item v-close-popup clickable class="flex items-center" :href="exportUrl">
                                                 <i class="text-sx-dark-blue fs-12 far fa-download q-mr-sm"></i>
                                                 Archive notebook
-                                                <!--q-tooltip>Print notebook</q-tooltip-->
-                                            </q-item>
+                                            </q-item> -->
                                         </q-list>
                                     </q-menu>
                                 </q-btn>
@@ -354,10 +353,11 @@
                             :rec="rec" :rec-move="recMove" :hide-body="hideBody" :project="lproject"
                             :show-body="showBody" :collection="collection" @update:collection="setCollection"
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
-                            @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs" :view-only="lrec !== null"
+                            @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
-                            @refresh="refreshRecord(rec)"
+                            @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail"
                         />
+                        <!-- :view-only="lrec !== null" -->
                     </div>
                 </div>
                 <div v-else class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1 grid-gap-05">
@@ -574,6 +574,7 @@
     import ntb from "../composables/notebook";
     import PreferenceSettings from "./PreferenceSettings";
     import {getSettings} from "./utils";
+    import {archiveNotebooks} from "../utils";
 
     export default {
         components: {
@@ -648,6 +649,10 @@
 
             watch(objectsPage, async function(val, oldVal){
                 records.value = await getRecords(val);
+                if(val.length == 1 && lrecVersion.value && lrecVersion.value !== true){
+                    await nextTick();
+                    recordRefs.value[0].showVersion(lrecVersion.value);
+                }
             });
 
             const initWatcher = watch(collection, async function(val){
@@ -662,8 +667,31 @@
                 }
             }, {immediate: true});
 
-            addEventListener("popstate", event=>{
-                collection.value = event?.state?.collection || null;
+            addEventListener("popstate", async event=>{
+                if(event.state){
+                    if(event.state.record){
+                        const rec = event.state.record;
+                        recIds.value = [rec];
+                        lrec.value = rec;
+                        lrecVersion.value = true;
+                    }
+                    else{
+                        collection.value = event.state?.collection || null;
+                        getRecIds(true);
+                    }
+                }
+                else{
+                    if(record.value){
+                        lrec.value = record.value;
+                        recIds.value = [record.value];
+                        lrecVersion.value = true;
+                    }
+                    else{
+                        collection.value = collectionId.value || null;
+                        getRecIds(true);
+                    }
+                }
+
             });
 
             function drop(data, coll){
@@ -747,26 +775,36 @@
                 }, true);
             });
 
-            // const prefDialog = ref(false);
-            // const prefRef = ref(null);
-            // async function savePref(){
-            //     settings.value = await prefRef.value.save();
-            //     prefDialog.value = false;
-            // }
-
+            function toggleContent(){
+                hideBody.value=!hideBody.value;
+                window.localStorage.setItem("screenxNotebook.hideBody", JSON.stringify(hideBody.value));
+            }
             const recordsMenuItems = computed(function(){
+
+
                 return [
                     {test: contributor.value, icon: "power-off", label: `${showDeleted.value ? "Hide" : "Show"} hidden`, click(){toggleDeleted()}},
                     {click(){currentCollectionRecord.value=!currentCollectionRecord.value}, icon: "copy", label: "Current collection records", tooltip: "Show only records assigned specifically to the current collection, not to its subcollections"},
                     {click(){recMove.value=true}, test: contributor.value, label: "Move records", icon: "check-square"},
-                    {click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
-                    {click(){hideBody.value=!hideBody.value}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
+                    {test: contributor, click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
+                    {click(){toggleContent()}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
                     {click(){recSign(true)}, test: supervisor.value && records.value.length, label: "Sign all", tooltip: "Sign all unsigned records record", icon: "file-signature"},
                     {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
                     // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
                     {click(){print()}, icon: "print", label: "Print notebook"},
+                    {click(){archiveNotebooks([project.value.pk])}, icon: "download", label: "Archive notebook"},
                 ]
             })
+
+            async function gotoRecDetail(rec){
+                recIds.value = [rec.pk];
+                lrec.value = rec.pk;
+                lrecVersion.value = true;
+                window.history.pushState(
+                    {record: rec.id}, null,
+                    await urls("notebook:record", [project.value.id, rec.id, "latest"])
+                );
+            }
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
@@ -777,7 +815,7 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems,
+                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail
                 // prefDialog, prefRef, savePref,
             }
         },

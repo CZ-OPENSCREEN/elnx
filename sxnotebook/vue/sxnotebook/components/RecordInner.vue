@@ -12,7 +12,7 @@
     
     <div style="clear: both;"></div>
     
-    <div v-if="record.latest.files.length" class="q-mt-sm notebook-entry-files bg-sx-light-gray" style="box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
+    <div v-if="fileTypes.length" class="q-mt-sm notebook-entry-files bg-sx-light-gray" style="box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
         <div class="flex">
             <!-- <i class="far fa-file fs-12 text-sx-white bg-sx-dark-gray items-center" style="padding: 0.5rem 0.75rem; display: flex;">
                 <q-tooltip>Attachments</q-tooltip>
@@ -21,19 +21,23 @@
                 <q-btn v-for="ft in fileTypes" :key="ft.label" class="fs-08 q-px-sm" unelevated :color="ft.show ? 'sx-dark-green' : 'primary'" left-label @click="toggleFT(ft)">
                     <i class="fas fs-1 q-mr-sm" :class="ft.iconBtn || ft.icon"></i>
                     {{ft.labelBtn}}
-                    <div class="q-ml-sm sx-badge bg-sx-white text-sx-black">{{ ft.files.length }}</div>
-                    <q-tooltip>Toggle {{ft.labelTooltip}} attachments</q-tooltip>
+                    <div class="q-ml-sm sx-badge bg-sx-white text-sx-black" v-if="ft.files?.length">{{ ft.files.length }}</div>
+                    <q-tooltip>Toggle {{ft.labelTooltip}}</q-tooltip>
                 </q-btn>
             </div>
         </div>
         
-        <template
-            v-for="ft in fileTypes" :key="ft.label"
-        >
-            <file-gallery 
+        <template v-for="ft in fileTypes" :key="ft.label" v-if="!metaCategory.show">   
+            <file-gallery
                 v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg" style="border-top: solid #d2d2d2 1px"
             />
         </template>
+        
+        <div class="q-pa-md" v-if="metaCategory.show" style="border-top: solid #d2d2d2 1px">
+            <div style="max-width: 500px;">
+                <component :is="metaComponent" no-header no-edit :model-value="record.latest.metadata"></component>
+            </div>
+        </div>
 
         <record-file :img-files="noGallery ? null : imgFiles" fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
     </div>
@@ -96,7 +100,8 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed} from "vue";
+    // import RecordMetadata from "./RecordMetadata";
+    import {ref, toRefs, computed, defineAsyncComponent} from "vue";
     import RecordFile from "./RecordFile";
     import FileGallery from "./FileGallery";
     import {extractUUIDs} from "./utils";
@@ -112,6 +117,9 @@
         components: {RecordFile, FileGallery},
         emits: ['reviseRecord'],
         setup(props, { emit }){
+            const metaComponent = defineAsyncComponent(function(){
+                return import("./RecordMetadata")
+            });
             const {record, noGallery} = toRefs(props);
 
             const imgFiles = computed(function(){
@@ -128,7 +136,7 @@
                 {
                     label: "PDF", icon: "fa-file-pdf",
                     show: record.value.latest.text.length < 150 ? true : false,
-                    labelBtn: "PDF", labelTooltip: "PDF", galleryCfg: {
+                    labelBtn: "PDF", labelTooltip: "PDF attachments", galleryCfg: {
                         thumbnails: ['small', 'full'], thumbnail: 'full', bodyClass: "pdfs",
                     }, files: [],
                     fileFilter(f){
@@ -137,7 +145,7 @@
                 },
                 {
                     label: "Images", icon: "fa-images", iconBtn: "fa-file-image", show: false,
-                    labelBtn: "Images", labelTooltip: "image", galleryCfg: {
+                    labelBtn: "Images", labelTooltip: "image attachments", galleryCfg: {
                         bodyClass: "gallery-images", imgFiles: noGallery.value ? null : imgFiles
                     }, files: [],
                     fileFilter(f){
@@ -146,7 +154,7 @@
                 },
                 {
                     label: "Attachments", icon: "fa-file-alt", show: false,
-                    labelBtn: "Other attachments", labelTooltip: "other", galleryCfg: {
+                    labelBtn: "Other attachments", labelTooltip: "other attachments", galleryCfg: {
                         thumbnails: null, bodyClass: "other-attachments"
                     }, files: [],
                     fileFilter(f){
@@ -155,6 +163,11 @@
                 },
             ]);
 
+            const metaCategory = ref({
+                label: "Metadata", icon: "fa-list", show: false,
+                labelBtn: "Metadata", labelTooltip: "Metadata",
+                galleryCfg: {thumbnails: null},
+            });
             for(const f of record.value.latest.files){
                 let stop = false;
                 for(const ft of _fileTypes.value){
@@ -170,9 +183,14 @@
             }
 
             const fileTypes = computed(function(){
-                return _fileTypes.value.filter(function(ft){
+                const res = _fileTypes.value.filter(function(ft){
                     return ft.files.length > 0;
-                })
+                });
+                if(record.value.latest.metadata){
+                    res.push(metaCategory.value);
+                }
+
+                return res; 
             });
 
             const imgMap = computed(function(){
@@ -240,7 +258,8 @@
             }
 
             return {
-                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT
+                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT, metaCategory,
+                metaComponent
             };
         }
     }
