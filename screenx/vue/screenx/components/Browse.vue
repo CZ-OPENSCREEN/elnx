@@ -96,7 +96,7 @@
                 <slot>
                     <component :is="StatisticComponent" v-if="StatisticComponent && filterList.length > 0"
                         :activeIds="queryIds"
-                        :statFields="statsFields"
+                        :statUrl="cfg.urls.getStats"
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
@@ -468,11 +468,8 @@
                 }
             }
 
-            const statsEnabled = ref(cfg.value.statEnabled || cfg.value.statFields.length>0);
+            const statsEnabled = ref(cfg.value.statEnabled);
             const statsOn = ref(false);
-
-            const statsFields = ref(cfg.value.statFields);
-            //const fs = new Set(cfg.value.statFields.map(obj => obj.filter));
 
             async function onPageNV(val){
                 val = parseInt(val);
@@ -539,7 +536,7 @@
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent,
-                browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids, statsFields,
+                browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids,
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, prefilterSelect, hasFilters,

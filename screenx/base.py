@@ -35,6 +35,7 @@ from . import forms
 from .models import UserSetting, UserToGroup
 from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
+from .stats import StatMixin
 from .utils import tag_update, _model_autocomplete
 
 
@@ -283,7 +284,7 @@ class EditViewBase(ScreenxView):
             })
 
 
-class Browse(ScreenxView, ExportMixin, FilterMixin):
+class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
 
     app = "browse"
 
@@ -448,9 +449,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             )
         return ret
 
-    stat_fields = []
-    stat_enabled = False
-
     def get_prefilters(self):
         return self.prefilters
 
@@ -474,6 +472,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
                 "getObjects": reverse(f"api:{self.viewset_name or self.model.__name__}-list"),
                 "detail": reverse(f"{self.app_namespace}:detail", args=("0000", )),
                 "getFilters": reverse(f"{self.app_namespace}:get-filters"),
+                "getStats": reverse(f"{self.app_namespace}:get-stats"),
                 "filter": reverse(f"{self.app_namespace}:filter", args=("0000",)),
                 "sort": reverse(f"{self.app_namespace}:sort", args=("0000",)),
                 "export": reverse(f"{self.app_namespace}:export"),
@@ -534,7 +533,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             "permissions": self.permissions,
             "settings": browse_setings,
             "statEnabled": self.stat_enabled,
-            "statFields": self.stat_fields,
             "actionsEmptyHide": self.actions_empty_hide,
         }
         return ret
@@ -600,6 +598,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin):
             upath("idlist", cls.idlist, name="idlist"),
             upath("filter/<str:name>", cls.filter, name="filter"),
             upath("filters", cls.get_filters, name="get-filters"),
+            upath("stats", cls.get_stats, name="get-stats"),
             upath("sort/<str:name>", cls.sort_records, name="sort"),
             upath(
                 "<int:pk>", cls.method_view("detail", "detail_data"), name="detail",
