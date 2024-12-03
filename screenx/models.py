@@ -60,7 +60,6 @@ def fields(cls):
     return {
         f.name: {
             "label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name,
-            "editable": f.name in cls.editable_fields,
             "fk": isinstance(f, models.ForeignKey),
             "component": field_to_component(f)
         } for f in cls._meta.get_fields()
@@ -72,7 +71,6 @@ class ScreenxModel(models.Model):
     class Meta:
         abstract = True
     component = "DefaultForeignKey"
-    editable_fields = []
 
     autocomplete_fields = None
 
@@ -90,7 +88,6 @@ class ScreenxModel(models.Model):
                             f, (models.ManyToOneRel, models.ManyToManyRel)
                         ) else f.verbose_name
                     ),
-                    "editable": f.name in cls.editable_fields,
                     "fk": isinstance(f, (models.ForeignKey, models.ManyToManyField)),
                 }
         return labels
@@ -138,37 +135,6 @@ class ScreenxModel(models.Model):
         if attachments:
             res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
         return res
-
-    # @classmethod
-    # def from_json(cls, res, follow_fk=False):
-    #     if res.get("pk") or res.get("id"):
-    #         obj = cls.objects.get(pk=res.get("pk", res.get("id")))
-    #     else:
-    #         obj = cls()
-
-    #     fields = {field.name: field for field in cls._meta.fields}
-    #     obj.set_fields_from_dict(fields, res)
-    #     return obj
-
-    # def set_fields_from_dict(self, fields, res, follow_fk=False):
-
-    #     for field, value in res.items():
-    #         if field in ("pk", "id", "_label", "_labels"):
-    #             continue
-    #         elif field not in self.editable_fields:
-    #             print(f"Not editable field {field}")
-    #             continue
-    #         elif field in fields and isinstance(fields[field], models.ForeignKey):
-    #             setattr(self, f"{field}_id", value.get("id"))
-    #         elif field in [
-    #             f.name for f in self._meta.get_fields()
-    #         ] and isinstance(self._meta.get_field(field), models.ManyToManyField):
-    #             if self.id:
-    #                 getattr(self, field).set({v.get("id") for v in value if v.get("id")})
-    #         elif field in self.editable_fields:
-    #             setattr(self, field, value)
-    #         else:
-    #             continue
 
 
 class Timestamps(ScreenxModel):
@@ -808,7 +774,6 @@ class FinancingModel(ScreenxModel):
 
 
 class ExternalID(ScreenxModel):
-    editable_fields = ScreenxModel.editable_fields + ["eid", "type", "url"]
 
     project = models.ForeignKey(
         'Project', on_delete=models.CASCADE,
@@ -893,14 +858,6 @@ class Project(Timestamps, ModelTracker):
 
     objects_all = models.Manager()
     objects = ProjectManager()
-
-    editable_fields = Timestamps.editable_fields + [
-        "name", "description", "experiments",
-        "roles", "funding", "financing",
-        "status", "type", "financing_model",
-        "funds", "external_ids",
-        "attachments", "roles",
-    ]
 
     name = models.CharField(
         verbose_name="Name",
