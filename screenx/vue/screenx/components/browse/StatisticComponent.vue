@@ -28,24 +28,36 @@
 </style>
 
 <script>
-import {toRefs, ref, computed} from "vue";
+import {toRefs, ref, computed, onMounted, watch} from "vue";
 import StatPlot from "@screenx/core/components/browse/stats/StatPlot";
 import Histogram from "@screenx/core/components/browse/stats/Histogram";
 import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent";
+import axios from "axios";
 
 export default {
     name: "StatisticComponent",
     props: [
         "activeIds",
-        "statFields",
+        "statUrl",
         "cfg",
         "ids",
         "filters",
     ],
     setup(props) {
-        const {cfg, activeIds, statFields, ids, filters} = toRefs(props);
+        const {cfg, activeIds, statUrl, ids, filters} = toRefs(props);
         const sActiveIds = computed(() => {
             return new Set(activeIds.value)
+        });
+
+        const statFields = ref([]);
+
+        onMounted(async () => {
+            const res = await axios.get(statUrl.value, {
+                    params: {
+
+                    }
+                });
+            statFields.value = res.data.stat_fields;
         });
 
         const sIds = computed(() => {
@@ -68,39 +80,42 @@ export default {
             }
         }
 
-        const expanded = ref(statFields.value.map(()=>false));
+        const fields = ref([]);
 
-        const fields = [];
-        for(const sf of statFields.value){
-            fields.push({
-                stat: sf,
-                label: computed(function(){
-                    return sf.label || sf.name || 'UNNAMED';
-                }),
-                component: computed(function(){
-                    if(sf.filter){
-                        return StatPlot;
-                    } else if(sf.type == "histogram"){
-                        return Histogram;
-                    } else if (sf.type == "chemspace") {
-                        return ChemSpaceComponent;
-                    } else {
-                        throw Error("Unknown statistic component");
-                    }
-                }),
-                props: {
+        watch(statFields, (newVal, oldVal) => {
+            fields.value = [];
+            for(const sf of statFields.value){
+                const component = (() => {
+                        if(sf.filter){
+                            return StatPlot;
+                        } else if(sf.type == "histogram"){
+                            return Histogram;
+                        } else if (sf.type == "chemspace") {
+                            return ChemSpaceComponent;
+                        } else {
+                            throw Error("Unknown statistic component");
+                        }
+                    })();
+                fields.value.push({
                     stat: sf,
-                    activeSet: sActiveIds,
-                    cfg: cfg,
-                    allSet: sIds,
-                    ids: ids,
-                },
-                expanded: false,
-            });
-        }
+                    label: sf.label || sf.name || 'UNNAMED',
+                    component: component,
+                    props: {
+                        stat: sf,
+                        activeSet: sActiveIds,
+                        cfg: cfg,
+                        allSet: sIds,
+                        ids: ids,
+                    },
+                    expanded: false,
+                });
+            }
+
+        })
+
 
         return {
-            sActiveIds, sIds, expanded, fields: ref(fields),
+            sActiveIds, sIds, fields, statFields
         };
     },
 }
