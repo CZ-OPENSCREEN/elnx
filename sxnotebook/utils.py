@@ -1,7 +1,7 @@
 from PIL import Image, ImageOps
 from wand.image import Image as wima
 from typing import BinaryIO
-import cairosvg
+# import cairosvg
 import openpyxl
 import re
 import io
@@ -46,9 +46,10 @@ RECORD_FIELDS = ["latest", "has_concept", "comments"]
 unsupported_img = {"tiff"}
 
 
-def create_thumbnails(file, json_data):
+def create_thumbnails(file, json_data=None, save=True):
     ftype, fsubtype = file.type.split("/")
     f = file.file
+    res = {}
     if ftype == "image":
         fallback_conversion = False
         if fsubtype == "svg+xml":
@@ -91,9 +92,10 @@ def create_thumbnails(file, json_data):
             # fmt = img.format
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
-                fpath = f"{f.path}_{n}"
-                if os.path.exists(fpath):
-                    continue
+                if save:
+                    fpath = f"{f.path}_{n}"
+                    if os.path.exists(fpath):
+                        continue
                 if img.width > w:
                     try:
                         tn_img = img.resize(
@@ -103,14 +105,26 @@ def create_thumbnails(file, json_data):
                             ),
                             Image.LANCZOS
                         )
-                        tn_img.save(fpath, "JPEG", optimize=True)
+                        if save:
+                            tn_img.save(fpath, "JPEG", optimize=True)
+                        else:
+                            rio = io.BytesIO()
+                            tn_img.save(rio, "JPEG", optimize=True)
+                            res[n] = rio
                     except Exception as e:
                         print(e)
                         pass
             if fsubtype in unsupported_img or fallback_conversion:
-                fpath = f"{f.path}_tn_full"
-                if not os.path.exists(fpath):
-                    img.save(fpath, "JPEG", optimize=True)
+                if save:
+                    fpath = f"{f.path}_tn_full"
+                    if not os.path.exists(fpath):
+                        img.save(fpath, "JPEG", optimize=True)
+                else:
+                    rio = io.BytesIO()
+                    img.save(rio, "JPEG", optimize=True)
+                    res["tn_full"] = rio
+    if not save:
+        return res
     if json_data:
         with open(f"{f.path}_json", "w") as w:
             w.write(json_data)

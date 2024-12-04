@@ -1,15 +1,22 @@
 import json
+import tempfile
+import os
 
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
 from taggit.utils import parse_tags
 from django.db import transaction
+from django.conf import settings
+
+from screenx.imports import extract_archive
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
 from . import models
 from .utils import COLLECTION_FILEDS
 from .views import project_summary
+from .tasks import import_records as import_records_task
+from .imports import NotebookImport
 
 
 class CollectionsView(View):
@@ -173,3 +180,20 @@ class RecSort(View):
         col.custom_sort = None
         col.save()
         return JsonResponse({"status": True})
+
+
+def import_records(req):
+    file = req.FILES["file"]
+    td = tempfile.mkdtemp(dir=getattr(settings, "CELERY_TMP", None))
+    extract_archive(file, file.name, os.path.join(td, file.name))
+    ni = NotebookImport(request=req)
+    data = req.POST
+    params = {}
+    if "project" in data:
+        params["project"] = data["project"]
+        if "collection" in data:
+            params["collection"] = data["collection"]
+    res = import_records_task.delay(req.user.pk, td, file.name, ni.extra_params(), **params)
+    return JsonResponse({
+        "taskId": res.id,
+    })

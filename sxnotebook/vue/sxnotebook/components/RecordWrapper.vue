@@ -24,12 +24,18 @@
                         </q-menu>
                     </q-btn>
 
+
                     <i class="far fa-calendar-alt q-mr-xs"></i>
                     {{new Date(rec.latest.created).toLocaleString()}}
                     <span class="text-sx-black">by {{rec.latest.user.fullname}}</span>
                     
                 </span>
                 
+                <span v-if="rec.imported">
+                    <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
+                    <q-tooltip>This record was imported on {{new Date(rec.imported).toLocaleString()}}</q-tooltip>
+                </span>
+
                 <template v-if="collectionMap">
                     <q-chip v-if="collectionMap[rec.collection]?.is_root_node || false" size="sm" color="sx-dark-gray" class="text-sx-white items-center lh-1 q-ma-none">
                         <i class="far fa-copy q-mr-xs"></i>
@@ -89,7 +95,14 @@
                                     <q-item-section><span class="sx-badge" style="width: fit-content;">{{index + 1}}</span></q-item-section>
                                     <q-item-section side>
                                         <q-item-label class="fs-07">
-                                            {{new Date(v.created).toLocaleString()}}
+                                            <div>
+                                                {{new Date(v.created).toLocaleString()}}
+                                            </div>
+                                            <div v-if="v.imported">
+                                                {{new Date(v.imported).toLocaleString()}}
+                                                <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
+                                                <q-tooltip>Date imported</q-tooltip>
+                                            </div>
                                         </q-item-label>
                                         <q-item-label caption class="fw-600 text-sx-black">
                                             <span v-if="v.signed">

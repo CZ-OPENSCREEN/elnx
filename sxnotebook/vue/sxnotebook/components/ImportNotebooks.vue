@@ -1,0 +1,70 @@
+<template>
+    <q-dialog>
+        <q-card class="import-dialog">
+            <dialog-header>Records import</dialog-header>
+            <q-card-section>
+                <q-form ref="form" @submit.prevent="submit" id="recordImportForm">
+                    <q-file v-model="importFile" name="file" label="Import file in zipped ELNX format" accept=".zip">
+                        <template #prepend>
+                            <q-icon name="fa fa-paperclip"></q-icon>
+                        </template>
+                    </q-file>
+                </q-form>
+            </q-card-section>
+            <q-card-actions align="right">
+                    <q-btn type="submit" label="Import" color="accent" form="recordImportForm"></q-btn>
+            </q-card-actions>
+        </q-card>
+    </q-dialog>
+</template>
+
+<style>
+    .import-dialog{
+        max-width: calc(100vw - 72px);
+        width: 600px;
+    }
+</style>
+
+<script>
+    import axios from "axios";
+    import {ref, toRefs} from "vue";
+    import {Cookies} from "quasar";
+    import {asyncTasks} from "@screenx/core/utilsAsync";
+    import {urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
+
+    export default {
+        props: ["project", "collection"],
+        emits: ["submitted"],
+        components: {DialogHeader},
+        setup(props, {emit}){
+            const {project, collection} = toRefs(props);
+            const form = ref(null);
+            
+            const importFile = ref(null);
+            // const importCollection = ref(null);
+            const {add: addTask} = asyncTasks();
+
+            async function submit(evt){
+                if(importFile.value){
+                    const fd = new FormData(form.value.$el);
+                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                    if(project.value){
+                        fd.set("project", project.value);
+                        if(collection.value){
+                            fd.set("collection", collection.value);
+                        }
+                    }
+                    const resp = await axios.post(await urls("notebook:import-records"), fd);
+                    addTask(resp.data.taskId, `Import: ${importFile.value.name}`);
+                    importFile.value = null;
+                    emit("submitted");
+                }
+            }
+
+            return {
+                form, importFile, submit
+            }
+        }
+    }
+</script>

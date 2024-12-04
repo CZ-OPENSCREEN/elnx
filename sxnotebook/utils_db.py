@@ -362,7 +362,7 @@ class ImportMHTML(object):
         self.path2file = {}
         self.src2file = {}
 
-    def sub_srcs(self, soup):
+    def sub_srcs(self, soup, direct_upload=True):
         files_list = {}  # 'ordered set'
         srcs = set()
         for img in soup.find_all("img"):
@@ -383,17 +383,34 @@ class ImportMHTML(object):
                     fio = io.BytesIO(f["body"])
                     fio.name = loc.decode("utf-8")
                     fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
-                    rf = save_file(fio)
+                    if direct_upload:
+                        rf = save_file(fio)
+                    else:
+                        ftype = getattr(fio, "content_type") or "application/octet-stream"
+                        ff = models.RecordFile(
+                            file=fio,
+                            type=ftype
+                        )
+                        rf = {
+                            "loc": loc,
+                            "file": fio,
+                            "name": os.path.split(loc)[-1].decode("utf-8"),
+                            "type": ftype,
+                            "thumbnails": create_thumbnails(ff, save=False)
+                        }
                     self.path2file[loc] = rf
 
                 self.src2file[src] = rf
-                if rf.pk not in files_list:
-                    files_list[rf.pk] = rf
+                if (rf.pk if direct_upload else rf["loc"]) not in files_list:
+                    files_list[rf.pk if direct_upload else rf["loc"]] = rf
         for img in soup.find_all("img"):
             src = img.get("src")
             if src in self.src2file:
                 rf = self.src2file[src]
-                img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+                if direct_upload:
+                    img.attrs["src"] = reverse("notebook:get-file", args=[rf.pk])
+                else:
+                    img.attrs["src"] = f"./files/{rf['name']}"
                 img.attrs["loading"] = "lazy"
                 # srcs.add(src)
         return soup, list(files_list.values())

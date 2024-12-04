@@ -28,28 +28,28 @@
         props: ["cfg", "batchEdit", "config", "actions", "events", "objectsPage"],
         components: {RecordTemplates},
         inheritAttrs: false, 
-        setup(props){
-            const {actions} = toRefs(props);
-            const dialog = ref(false);
-            const notebookActions = computed(function(){
-                const res = [];
-                for(const ac of actions.value){
-                    if(ac.itemCfg.href == "templates"){
-                        ac.itemCfg.type = "div";
-                        ac.itemCfg.onClick = function(evt){
-                            evt.stopPropagation();
-                            evt.preventDefault();
-                            dialog.value = true;
-                        }
-                        delete ac.itemCfg.href;
-                    }
-                    res.push(ac);
-                }
-                return res;
-            });
-            return {
-                notebookActions, dialog
-            }
-        }
+        // setup(props){
+        //     const {actions} = toRefs(props);
+        //     const dialog = ref(false);
+        //     const notebookActions = computed(function(){
+        //         const res = [];
+        //         for(const ac of actions.value){
+        //             if(ac.itemCfg.href == "templates"){
+        //                 ac.itemCfg.type = "div";
+        //                 ac.itemCfg.onClick = function(evt){
+        //                     evt.stopPropagation();
+        //                     evt.preventDefault();
+        //                     dialog.value = true;
+        //                 }
+        //                 delete ac.itemCfg.href;
+        //             }
+        //             res.push(ac);
+        //         }
+        //         return res;
+        //     });
+        //     return {
+        //         notebookActions, dialog
+        //     }
+        // }
     }
 </script>

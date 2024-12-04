@@ -1,6 +1,5 @@
 import json
 import os
-# import zipfile
 import re
 import io
 import zipfile
@@ -86,7 +85,7 @@ class NotebookExport(object):
         latest = record.recordversion_set.get(latest=True)
         latest_dict = n_serializers.RecordVersionSerializer(
             latest,
-            allowed=["label", "text", "plaintext", "created", "files", "tags"],
+            allowed=["label", "text", "plaintext", "created", "files", "tags", "metadata"],
         ).data
 
         url_base = self.project_url.replace("9999", str(self.current_project.pk))
@@ -130,7 +129,7 @@ class NotebookExport(object):
             with open(basefilepath, "rb") as f:
                 zf.writestr(f"{path}/files/{fnbase}_{timestamp}.{suffix}", f.read())
             file_json["name"] = f"{fnbase}_{timestamp}.{suffix}"
-            if file.type.startswith("image"):
+            if file.type.startswith("image") or file.type.startswith("video"):
                 filepath2path[file.url] = f"./files/{fnbase}_{timestamp}.{suffix}"
                 if file.json_data:
                     filepath2path[file.json_data] = f"./files/{fnbase}_{timestamp}.json"
@@ -177,7 +176,8 @@ class NotebookExport(object):
         c_data["orig_id"] = collection.pk
 
         zf.writestr(f"{path}/collection.json", json.dumps(c_data, indent=INDENT))
-        for record in collection.record_set.filter(concept=False):
+        for record in collection.record_set.filter(concept=False, deleted__isnull=True):
+            print(record)
             self.write_record(zf, record, path)
         for col in collection.children.all():
             self.write_collection(zf, col, path)

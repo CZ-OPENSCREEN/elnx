@@ -24,6 +24,15 @@
                                 <div>
                                     <q-spinner v-if="task.running"></q-spinner>
                                     <template v-else>
+                                        <span v-if="task.status !== null">
+                                            <q-icon
+                                                :name="`fa fa-${task.status ? 'check' : 'times'}`"
+                                                :color="task.status ? 'positive' : 'negative'" size="sm"
+                                            />
+                                            <q-tooltip v-if="task.messages">
+                                                {{task.messages.join("<br>")}}
+                                            </q-tooltip>
+                                        </span>
                                         <q-btn flat type="a" icon="fa fa-download" :href="task.url" v-if="task.url">
                                             <q-tooltip>Download file</q-tooltip>
                                         </q-btn>

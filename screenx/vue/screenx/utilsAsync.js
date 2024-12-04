@@ -102,9 +102,16 @@ export function asyncTasks(){
             const {status, result} = (await axios.get(await urls("get-task-status", [taskId]))).data;
             switch(status){
                 case "SUCCESS":
-                    asyncTaks.value[taskId].url = result.url;
+                    const {status, url, messages} = result;
+                    asyncTaks.value[taskId].url = url;
+                    asyncTaks.value[taskId].status = status !== undefined ? status : null;
+                    asyncTaks.value[taskId].messages = messages || null;
+                    asyncTaks.value[taskId].running = false;
+                    break;
                 case "FAILURE":
                     asyncTaks.value[taskId].running = false;
+                    asyncTaks.value[taskId].status = false;
+                    asyncTaks.value[taskId].messages = result.errors;
                     break;
                 case "PENDING":
                     delete asyncTaks.value[taskId];
@@ -113,9 +120,11 @@ export function asyncTasks(){
                 case "STARTED":
                     asyncTaks.value[taskId].running = true;
                     watchTask(taskId).then(
-                        function(res){
+                        function({url, status, messages}){
                             asyncTaks.value[taskId].running = false;
-                            asyncTaks.value[taskId].url = res.url;
+                            asyncTaks.value[taskId].url = url || null;
+                            asyncTaks.value[taskId].status = status !== undefined ? status : null;
+                            asyncTaks.value[taskId].messages = messages || null;
                             if(dialog){
                                 dialog.value = true;
                             }

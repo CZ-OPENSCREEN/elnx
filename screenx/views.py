@@ -545,10 +545,14 @@ def get_task_status(req, task_id):
         "status": ar.status,
     }
     if ar.ready():
-        res["result"] = ar.result
+        if ar.status == "SUCCESS":
+            res["result"] = ar.result
+        else:
+            res["result"] = {"errors": [str(ar.result)]}
     try:
         return JsonResponse(res)
-    except Exception:
+    except Exception as e:
+        print(e)
         return JsonResponse({
             "status": False,
         })

@@ -2,20 +2,26 @@
     <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true" v-if="cfg.permissions.add">
         <q-tooltip>Manage record templates</q-tooltip>
     </q-btn>
+    <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" v-if="cfg.permissions.add" @click="inDialog=true">
+        <q-tooltip>Import notebooks</q-tooltip>
+    </q-btn>
     <record-templates-dialog v-model="dialog"></record-templates-dialog>
+    <import-notebooks v-model="inDialog"></import-notebooks>
 </template>
 
 <script>
     import {ref, inject} from "vue";
     import RecordTemplatesDialog  from "../components/RecordTemplatesDialog";
+    import ImportNotebooks from "../components/ImportNotebooks";
 
     export default {
         inheritAttrs: false,
-        components: {RecordTemplatesDialog},
+        components: {RecordTemplatesDialog, ImportNotebooks},
         setup(){
             const dialog = ref(false);
             const cfg = inject("browseCfg");
-            return {dialog, cfg}
+            const inDialog = ref(false);
+            return {dialog, inDialog, cfg}
         }
 
     }

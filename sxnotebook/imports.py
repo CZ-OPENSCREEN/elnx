@@ -7,11 +7,13 @@ from screenx.imports import ImportBase, register_import
 from screenx.models import (
     Project, ProjectRole, ProjectType, ProjectStatus, ProjectParameter, FinancingModel, User
 )
-from .models import Collection, Record, RecordFile, RecordVersion
-from django.utils.dateparse import parse_datetime
+# from django.utils.dateparse import parse_datetime
 from django.conf import settings
 from django.utils.timezone import now
 from django.urls import reverse
+
+from .models import Collection, Record, RecordFile, RecordVersion
+from .utils import html_text
 
 
 def content_file_path(date):
@@ -62,29 +64,52 @@ class NotebookImport(ImportBase):
     permissions = ('sxnotebook.import_notebook', )
     extract_archive = True
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, fragment=False, project=None, collection=None, user=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.collection_map = {}
         self.record_map = {}
         self.self_refs = []
+        self.fragment = fragment
+        self.project = project
+        self.collection = collection
         self.now = now()
+        self.user = user
 
     def create_record(self, path, project, collection):
         filemoves = []
         with open(os.path.join(path, "record.json")) as o:
             record_json = json.load(o)
-        user = User.objects.get(username=record_json["user"]["username"])
+        if "user" in record_json:
+            try:
+                user = User.objects.get(username=record_json["user"]["username"])
+            except User.DoesNotExist:
+                raise Exception(
+                    f"User '{record_json['user']['username']}: record {record_json['label']}'"
+                )
+        elif self.request:
+            user = self.request.user
+        elif self.user:
+            user = self.user
+        else:
+            raise Exception(f"User cannot be found for record {record_json['label']}")
+
         record = Record(
             project=project, collection=collection,
             created=record_json["created"], user=user,
             imported=self.now
         )
         record.save()
-        self.record_map[record_json["orig_id"]] = record.pk
+        if "orig_id" in record_json:
+            self.record_map[record_json["orig_id"]] = record.pk
+
+        if "plaintext" in record_json:
+            plaintext = record_json["plaintext"]
+        else:
+            plaintext = html_text(record_json["text"])
         version = RecordVersion(
             record=record, label=record_json["label"], text=record_json["text"],
-            plaintext=record_json["plaintext"], created=record_json["created"],
-            modified=record_json["created"], user=user
+            plaintext=plaintext, created=record_json["created"],
+            modified=record_json["created"], user=user, metadata=record_json.get("metadata")
         )
         version.save()
         if "self_ref" in record_json:
@@ -112,11 +137,9 @@ class NotebookImport(ImportBase):
                     id=fid,
                     type=ct,
                     name=os.path.basename(file["name"]),
-                    created=file["created"],
                     md5hash=md5
                 )
-                created = parse_datetime(file["created"])
-                file_directory = content_file_path(created)
+                file_directory = content_file_path(now())
                 filename = str(rf.id)
                 new_file_path = os.path.join(file_directory, filename)
                 os.makedirs(os.path.join(settings.MEDIA_ROOT, file_directory), exist_ok=True)
@@ -131,7 +154,7 @@ class NotebookImport(ImportBase):
 
             file_name, file_ext = os.path.splitext(file["name"])
             filename = str(rf.id)
-            if file['type'].startswith("image"):
+            if file['type'].split("/")[0] in {"image", "video"}:
                 image_urls[f"./files/{original_filename}"] = rf.url
                 for tn, url in (
                         ("_tn_large", "url_thumbnail_large"),
@@ -166,20 +189,8 @@ class NotebookImport(ImportBase):
 
         return filemoves
 
-    def create_collection(self, path, project, parent):
+    def create_recs_colls(self, path, project, collection):
         filemoves = []
-        with open(os.path.join(path, "collection.json")) as o:
-            # collection_json = collection_data["collection.json"]
-            collection_json = json.load(o)
-
-        collection = Collection(
-            name=collection_json["name"], slug=collection_json["slug"], project=project,
-            parent=parent, created=collection_json["created"]
-        )
-        collection.save()
-        self.collection_map[collection_json["orig_id"]] = collection.pk
-        for tag in collection_json["tags"]:
-            collection.tags.add(tag)
         for i in os.listdir(path):
             ipath = os.path.join(path, i)
             if os.path.isdir(ipath):
@@ -189,15 +200,31 @@ class NotebookImport(ImportBase):
                     filemoves.extend(self.create_record(ipath, project, collection))
         return filemoves
 
+    def create_collection(self, path, project, parent):
+        with open(os.path.join(path, "collection.json")) as o:
+            # collection_json = collection_data["collection.json"]
+            collection_json = json.load(o)
+        collection = Collection(
+            name=collection_json["name"], slug=collection_json["slug"], project=project,
+            parent=parent, created=collection_json["created"]
+        )
+        collection.save()
+        self.collection_map[collection_json["orig_id"]] = collection.pk
+        for tag in collection_json["tags"]:
+            collection.tags.add(tag)
+
+        return self.create_recs_colls(path, project, collection)
+
     def check_hierarchy(self, directory, depth=0):
         errors = []
         pth = os.path.join(self.basedir, directory)
         items = os.listdir(pth)
         isrec = False
         if depth == 0:
-            for f in ["project.json", "collection.json"]:
-                if f not in items:
-                    errors.append(f"File '{f}' missing in notebook root")
+            if not self.fragment:
+                for f in ["project.json", "collection.json"]:
+                    if f not in items:
+                        errors.append(f"File '{f}' missing in notebook root")
         else:
             if "project.json" in items:
                 errors.append(f"File 'project.json' outside root in {directory}")
@@ -264,56 +291,71 @@ class NotebookImport(ImportBase):
     def run(self, directory, base_url, coll_url_template, rec_url_template):
         filemoves = []
         res = []
+        Record._meta.get_field("created").auto_now_add = False
+        RecordVersion._meta.get_field("created").auto_now_add = False
         for dp, dn, id_dir in self.get_files(directory):
             data = self.import_files.get_meta(directory, dn)
             projects = data["check"]["projects"]
             # for path, project_structure in projects.items():
             for proj in projects:
                 proj_path = os.path.join(directory, dn, proj)
-                with open(os.path.join(proj_path, "project.json")) as o:
-                    project_json = json.load(o)
-                # project_json = project_structure["project.json"]
-                m_project = Project(**{
-                    k: v for k, v in project_json.items()
-                    if k not in {
-                        "status", "type", "financing_model",
-                        "created_by", "roles", "tags", "parameters"
-                    }
-                })
-                m_project.status = ProjectStatus.objects.get(name=project_json["status"]["name"])
-                m_project.type = ProjectType.objects.get(name=project_json["type"]["name"])
-                m_project.financing_model = FinancingModel.objects.get(
-                    name=project_json["financing_model"]["name"]
-                )
-                pcb = project_json["created_by"]["username"]
-                if pcb:
-                    m_project.created_by = User.objects.get(
-                        username=pcb
+                if not self.fragment:
+                    with open(os.path.join(proj_path, "project.json")) as o:
+                        project_json = json.load(o)
+                    # project_json = project_structure["project.json"]
+                    m_project = Project(**{
+                        k: v for k, v in project_json.items()
+                        if k not in {
+                            "status", "type", "financing_model",
+                            "created_by", "roles", "tags", "parameters"
+                        }
+                    })
+                    m_project.status = ProjectStatus.objects.get(
+                        name=project_json["status"]["name"]
                     )
-                m_project.save()
-                for tag in project_json["tags"]:
-                    m_project.tags.add(tag)
-                prs = []
-                for role in project_json["roles"]:
-                    user = User.objects.get(username=role["user"]["username"])
-                    prs.append(ProjectRole(role=role["role"], user=user, project=m_project))
-                ProjectRole.objects.bulk_create(prs)
-                pars = []
-                for parameter in project_json["parameters"]:
-                    pars.append(ProjectParameter(
-                        project=m_project,
-                        name=parameter["parameter_name"],
-                        ontology=parameter["ontology"],
-                        iri=parameter["iri"],
-                        label=parameter["label"]
-                    ))
-                ProjectParameter.objects.bulk_create(pars)
-                filemoves.extend(
-                    self.create_collection(
-                        proj_path,
-                        m_project, None,
+                    m_project.type = ProjectType.objects.get(name=project_json["type"]["name"])
+                    m_project.financing_model = FinancingModel.objects.get(
+                        name=project_json["financing_model"]["name"]
                     )
-                )
+                    pcb = project_json["created_by"]["username"]
+                    if pcb:
+                        m_project.created_by = User.objects.get(
+                            username=pcb
+                        )
+                    m_project.save()
+                    for tag in project_json["tags"]:
+                        m_project.tags.add(tag)
+                    prs = []
+                    for role in project_json["roles"]:
+                        user = User.objects.get(username=role["user"]["username"])
+                        prs.append(ProjectRole(role=role["role"], user=user, project=m_project))
+                    ProjectRole.objects.bulk_create(prs)
+                    pars = []
+                    for parameter in project_json["parameters"]:
+                        pars.append(ProjectParameter(
+                            project=m_project,
+                            name=parameter["parameter_name"],
+                            ontology=parameter["ontology"],
+                            iri=parameter["iri"],
+                            label=parameter["label"]
+                        ))
+                    ProjectParameter.objects.bulk_create(pars)
+                    filemoves.extend(
+                        self.create_collection(
+                            proj_path,
+                            m_project, None,
+                        )
+                    )
+
+                else:
+                    m_project = self.project
+                    filemoves.extend(
+                        self.create_recs_colls(
+                            proj_path, m_project, self.collection or Collection.objects.get(
+                                project=m_project, parent__isnull=True
+                            )
+                        )
+                    )
 
             for old, new in filemoves:
                 os.replace(old, new)
@@ -324,7 +366,7 @@ class NotebookImport(ImportBase):
                     for url, cid in maps["collection"]:
                         new_path = reverse(
                             "notebook:collection",
-                            args=(m_project.pk, self.collection_map[cid])
+                            args=(m_project.pk, self.collection_map[int(cid)])
                         )
                         new_url = f"{base_url}{new_path[1:]}"
                         t = t.replace(url, new_url)
@@ -332,7 +374,7 @@ class NotebookImport(ImportBase):
                     for url, rid in maps["record"]:
                         new_path = reverse(
                             "notebook:record",
-                            args=(m_project.pk, self.record_map[rid], "latest")
+                            args=(m_project.pk, self.record_map[int(rid)], "latest")
                         )
                         new_url = f"{base_url}{new_path[1:]}"
                         t = t.replace(url, new_url)
@@ -351,4 +393,6 @@ class NotebookImport(ImportBase):
             }
 
             res.append((True, dn, ds))
+        Record._meta.get_field("created").auto_now_add = True
+        RecordVersion._meta.get_field("created").auto_now_add = True
         return {}, res

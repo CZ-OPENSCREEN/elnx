@@ -576,24 +576,20 @@ class NotebookView(ScreenxView):
         ).values_list(
             "pk", "created", "user__first_name", "user__last_name", "user__username",
             "signed_time", "signed_by__username", "signed_by__first_name",
-            "signed_by__last_name"
+            "signed_by__last_name", "record__imported",
         ).order_by("created")
 
         def user_name(fn, ln, un):
             return f"{fn} {ln}".strip() or un
-            # if ln:
-            #     n = [ln]
-            #     if fn:
-            #         n.insert(0, fn)
-            # else:
-            #     n = [un]
-            # return " ".join(n)
+
+        ret = [{
+            "id": pk, "created": c.isoformat(), "user": user_name(ufn, uln, uun),
+            "signed": sgt, "signed_by": user_name(sgu, sgf, sgl) if sgt else None,
+            "imported": im if im and idx == 0 else None
+        } for idx, (pk, c, ufn, uln, uun, sgt, sgu, sgf, sgl, im) in enumerate(res)]
 
         return JsonResponse({
-            "results": [{
-                "id": pk, "created": c.isoformat(), "user": user_name(ufn, uln, uun),
-                "signed": sgt, "signed_by": user_name(sgu, sgf, sgl) if sgt else None
-            } for pk, c, ufn, uln, uun, sgt, sgu, sgf, sgl in res],
+            "results": ret,
         })
 
     @classmethod

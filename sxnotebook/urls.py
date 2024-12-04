@@ -132,6 +132,7 @@ base_urlpatterns = [
         r"rec-sort/(?P<project>\d+)(?:/(?P<collection>\d+))?",
         views_collections.RecSort.as_view(), name="rec-sort"
     ),
+    path("import-records", views_collections.import_records, name="import-records"),
     path("comment", views_comments.CommentView.as_view(), name="comment"),
     path("comment/rec-<int:recid>", views_comments.CommentView.as_view(), name="comment-rec"),
     re_path(

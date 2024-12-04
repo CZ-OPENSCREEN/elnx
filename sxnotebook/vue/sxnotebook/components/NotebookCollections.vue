@@ -55,7 +55,7 @@
                         </q-tooltip>
                     </q-btn>                
                     
-                    <q-btn @click="addCollection" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm" v-if="contributor">
+                    <q-btn @click="addCollection()" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm" v-if="contributor">
                         <q-tooltip>
                             Add collection
                         </q-tooltip>
@@ -74,10 +74,11 @@
                 @click.prevent="$emit('selectNode', -1)" :class="{'drop-target': dropzone.id === rootCollection.id}"
                 @dragenter="dragEnter($event, rootCollection)" @drop="drop($event, rootCollection)" @dragover="dragOver"
             >
-                <q-menu touch-position context-menu v-if="contributor && nodes.length > 1">
+                <q-menu touch-position context-menu v-if="contributor">
                     <q-list>
                         <q-item
                             clickable @click="collSort=rootCollection;collSortItems=[...nodes];" v-close-popup
+                            v-if="nodes.length > 1"
                         >
                             <q-item-section avatar>
                                 <q-icon name="fa fa-sort-alt"></q-icon>
@@ -89,6 +90,12 @@
                                 <q-icon name="fa fa-sort-shapes-up"></q-icon>
                             </q-item-section>
                             <q-item-section>Custom record sort</q-item-section>
+                        </q-item>
+                        <q-item clickable @click="importDialog=true; importCollection=null;" v-close-popup>
+                            <q-item-section avatar>
+                                <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
+                            </q-item-section>
+                            <q-item-section>Import records</q-item-section>
                         </q-item>
                     </q-list>
                 </q-menu>
@@ -110,6 +117,12 @@
                     >   
                         <q-menu touch-position context-menu v-if="contributor">
                             <q-list>
+                                <q-item clickable @click="addCollection(node)" v-close-popup>
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-plus"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Add sub-collection</q-item-section>
+                                </q-item>
                                 <q-item clickable @click="rename(node)" v-close-popup>
                                     <q-item-section avatar>
                                         <q-icon name="fa fa-edit"></q-icon>
@@ -140,6 +153,12 @@
                                     </q-item-section>
                                     <q-item-section>Custom record sort</q-item-section>
                                 </q-item>
+                                <q-item clickable @click="importDialog=true; importCollection=node;" v-close-popup>
+                                    <q-item-section avatar>
+                                        <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>Import records</q-item-section>
+                                </q-item>
                             </q-list>
                         </q-menu>
                         <div>
@@ -166,7 +185,7 @@
             <template v-if="contributor">
                 <q-btn
                     label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
-                    @click="addCollection"
+                    @click="addCollection()"
                 ></q-btn>
                 
                 <div class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1">
@@ -192,10 +211,10 @@
         <q-dialog v-model="addNewCol" persistent>
             <q-card style="width: 400px;">
                 <q-card-section class="q-dialog__title">
-                    Add new collection to {{collection ? collection.name : project.name}}
+                    Add new collection to {{addCollectionTo?.name || project.name}}
                 </q-card-section>
                 <q-card-section>
-                    <q-input v-model="newColName" label="Collection name"></q-input>
+                    <q-input autofocus v-model="newColName" label="Collection name" @keydown.enter="newColConfirm"></q-input>
                     <tag-widget model="sxnotebook.collection" v-model="newColTags"></tag-widget>
                 </q-card-section>
                 <q-card-actions align="right">
@@ -262,6 +281,11 @@
         <q-dialog :model-value="sortCol!==null" @hide="sortCol=null">
             <rec-sort @sort="handleSort" :project="project" :collection="sortCol"></rec-sort>
         </q-dialog>
+
+        <import-notebooks
+            :project="project.id" :collection="importCollection?.id" v-model="importDialog"
+            @submitted="importDialog=false"
+        />
     </div>
 </template>
 
@@ -269,6 +293,7 @@
     .drop-target{
         outline: dotted var(--q-accent) 3px;
     }
+
 </style>
 
 <script>
@@ -284,11 +309,15 @@
     import RootCollection from "./RootCollection";
     import collectionTree from "../composables/collections";
     import RecSort from "./RecSort";
+    import ImportNotebooks from "./ImportNotebooks";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],
         emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection", "sort"],
-        components: {TagEditDialog, TagWidget, CollectionCount, RootCollection, DialogHeader, VDraggable, RecSort},
+        components: {
+            TagEditDialog, TagWidget, CollectionCount, RootCollection,
+            DialogHeader, VDraggable, RecSort, ImportNotebooks,
+        },
         setup(props, {emit}){
             const {project, collectionId} = toRefs(props);
             const {
@@ -296,7 +325,7 @@
                 addCollectionTree, fetchCollectionTree, /*addCollection,*/ moveColection, renameColection, deleteCollection, initCollections,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection, collectionCount, sortColections,
                 recSort, initCustomRecSort, recSortCheck, checkToggle, removeFromSort, sortBy, sortedBy, sortColor, sortIcon, sortOrder,
-                sortHistory, sortHistoryIdx, historyBack, historyForth, dragSort
+                sortHistory, sortHistoryIdx, historyBack, historyForth, dragSort, addCollectionTo
             } = collectionTree(project, collectionId, emit);
             
             const role2icon = {
@@ -462,6 +491,10 @@
             const projectDetailUrl = ref("");
             urls("notebooks:detail", [project.value.pk]).then(u=>projectDetailUrl.value = u);
 
+
+            const importDialog = ref(false);
+            const importCollection = ref(null);
+
             return {
                 collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap,
                 updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree,
@@ -469,7 +502,7 @@
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
                 /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort, sortCol, handleSort,
-                projectDetailUrl,
+                projectDetailUrl, addCollectionTo, importDialog, importCollection, /*recordImportForm, submitImport, importFile, */
             }
         }
     }

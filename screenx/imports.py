@@ -187,6 +187,56 @@ def get_imports():
     return imports
 
 
+def extract_archive(
+    path, filename=None, output_dir=None, delete=True, ignore_subfolders=False
+):
+    """
+    Automatically extracts zip or tar archive
+
+    :param path: path to the archive
+    :param filename: has to be specified in case the filename from path is not real
+        (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
+    :param output_dir: path to folder where the archive should be extracted,
+        if not specified will be created by tempfile
+    :param delete: if the original file should be deleted
+    :return: output_dir
+    """
+    filename = filename if filename else os.path.basename(path)
+    filename_split = os.path.splitext(filename)
+    if len(filename_split) > 1:
+        fn, ext = os.path.splitext(filename)
+        ext = ext.lower()
+
+    output_dir = output_dir if output_dir else tempfile.mkdtemp(dir=TMP_DIR)
+    if ext == ".zip":
+        with zipfile.ZipFile(path, 'r') as zip_ref:
+            if ignore_subfolders:
+                for zip_info in zip_ref.infolist():
+                    if zip_info.filename[-1] == '/':
+                        continue
+                    zip_info.filename = os.path.basename(zip_info.filename)
+                    zip_ref.extract(zip_info, output_dir)
+            else:
+                zip_ref.extractall(output_dir)
+    elif tarfile.is_tarfile(path):
+        with tarfile.open(fileobj=path) as tar:
+            if ignore_subfolders:
+                for zip_info in tar.infolist():
+                    if zip_info.filename[-1] == '/':
+                        continue
+                    zip_info.filename = os.path.basename(zip_info.filename)
+                    tar.extract(zip_info, output_dir)
+            else:
+                tar.extractall(output_dir)
+    else:
+        raise Exception("Only zip/gtar archives can be extracted")
+
+    if delete and isinstance(path, uploadedfile.TemporaryUploadedFile):
+        os.remove(path.temporary_file_path())
+
+    return output_dir
+
+
 class Import(ScreenxView):
     # template_name = "base.html"
     app = "import"
@@ -419,51 +469,5 @@ class Import(ScreenxView):
         #     })
 
     @staticmethod
-    def extract_archive(
-        path, filename=None, output_dir=None, delete=True, ignore_subfolders=False
-    ):
-        """
-        Automatically extracts zip or tar archive
-
-        :param path: path to the archive
-        :param filename: has to be specified in case the filename from path is not real
-            (e.g. uploaded to server in form tmpxyz.upload), otherwise zip file won't be recognized
-        :param output_dir: path to folder where the archive should be extracted,
-            if not specified will be created by tempfile
-        :param delete: if the original file should be deleted
-        :return: output_dir
-        """
-        filename = filename if filename else os.path.basename(path)
-        filename_split = os.path.splitext(filename)
-        if len(filename_split) > 1:
-            fn, ext = os.path.splitext(filename)
-            ext = ext.lower()
-
-        output_dir = output_dir if output_dir else tempfile.mkdtemp(dir=TMP_DIR)
-        if ext == ".zip":
-            with zipfile.ZipFile(path, 'r') as zip_ref:
-                if ignore_subfolders:
-                    for zip_info in zip_ref.infolist():
-                        if zip_info.filename[-1] == '/':
-                            continue
-                        zip_info.filename = os.path.basename(zip_info.filename)
-                        zip_ref.extract(zip_info, output_dir)
-                else:
-                    zip_ref.extractall(output_dir)
-        elif tarfile.is_tarfile(path):
-            with tarfile.open(fileobj=path) as tar:
-                if ignore_subfolders:
-                    for zip_info in tar.infolist():
-                        if zip_info.filename[-1] == '/':
-                            continue
-                        zip_info.filename = os.path.basename(zip_info.filename)
-                        tar.extract(zip_info, output_dir)
-                else:
-                    tar.extractall(output_dir)
-        else:
-            raise Exception("Only zip/gtar archives can be extracted")
-
-        if delete and isinstance(path, uploadedfile.TemporaryUploadedFile):
-            os.remove(path.temporary_file_path())
-
-        return output_dir
+    def extract_archive(*args, **kwargs):
+        extract_archive(*args, **kwargs)

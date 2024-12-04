@@ -1,5 +1,5 @@
 import {ref, computed, reactive} from "vue";
-import {Dialog, Cookies, Notify} from "quasar";
+import {Cookies, Notify} from "quasar";
 import axios from "axios";
 import {urls, DefaultDict, hasKey, keySort} from "@screenx/core/utils";
 
@@ -263,13 +263,16 @@ export default function(project, collectionId, emit){
     const newColTags = ref([]);
 
     async function newColConfirm(){
+        if(newColName.value.length < 2){
+            return;
+        }
         const fd = new FormData();
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
         fd.set("name", newColName.value);
         fd.set("project", project.value.id);
         fd.set("tags", newColTags.value.map(t=>t.name));
-        if(collection.value){
-            fd.set("collection", collection.value.id);
+        if(addCollectionTo.value){
+            fd.set("collection", addCollectionTo.value.id);
         }
         const res = (await axios.post(
             await urls("notebook:collection"),
@@ -290,10 +293,13 @@ export default function(project, collectionId, emit){
         }
     }
 
-    function addCollection(){
+    const addCollectionTo = ref(null);
+
+    function addCollection(to=null){
         newColName.value = "";
         newColTags.value = [];
         addNewCol.value = true;
+        addCollectionTo.value = to || collection.value || null;
         return;
     }
 
@@ -443,6 +449,7 @@ export default function(project, collectionId, emit){
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
         renameColection, deleteCollection, initCollections, projectSummary, rootCollection,
         addNewCol, newColName, newColTags, newColConfirm, addCollection, collectionCount, sortColections,
+        addCollectionTo,
     }
 
 }
