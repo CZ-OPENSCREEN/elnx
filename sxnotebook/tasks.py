@@ -1,5 +1,6 @@
 import os
 import shutil
+import time
 # import tempfile
 
 from django.conf import settings
@@ -58,8 +59,6 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
         else:
             params = {}
 
-        # raise Exception("nigga")
-
         imp = NotebookImport(**params)
         imp.name = f"notebook-task-{self.request.id}"
         status, msgs = imp.file_check(os.path.join(d, fn))
@@ -76,10 +75,15 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             )
             import_dir = i.type_dir(imp.name)
             imp.import_files = i
-            with transaction.atomic():
-                _, ress = imp.run(i.type_dir(imp.name), **import_args)
 
-            status, fn, data = ress[0]
+            status = True
+            data = {"messages": ["test"]}
+            # time.sleep(5)
+            # with transaction.atomic():
+            #     _, ress = imp.run(i.type_dir(imp.name), **import_args)
+
+            # status, fn, data = ress[0]
+
             if status:
                 i.complete(imp.name, [(fn, data)])
             messages = []

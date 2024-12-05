@@ -165,8 +165,17 @@
                                             <q-item-section>Sort collections</q-item-section>
                                         </q-item>
 
-
-                                        <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
+                                        <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept"
+                                        @click="importRecDialog=true"
+                                        >
+                                            <q-icon class="fs-12 q-mr-sm¨fa-rotate-180" color="sx-dark-green" name="far fa-download"></q-icon>
+                                            <q-item-section>
+                                                
+                                            Import records
+                                            </q-item-section>
+                                            
+                                        </q-item>
+                                       <!--  <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
                                             Import .mht file
                                             <input
@@ -174,7 +183,7 @@
                                                 class="absolute full-width full-height" style="left: 0px; top: 0px; opacity: 0;"
                                                 v-if="!newRecConcept"
                                             >
-                                        </q-item>
+                                        </q-item> -->
                     
                                     </q-list>
                                     
@@ -398,6 +407,9 @@
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
             </q-btn>
         </q-page-sticky>
+        <import-notebooks :project="project" :collection="collection"
+            v-model="importRecDialog" @submitted="importRecDialog=false"
+        />
     </div>
 </template>
 
@@ -575,11 +587,12 @@
     import PreferenceSettings from "./PreferenceSettings";
     import {getSettings} from "./utils";
     import {archiveNotebooks} from "../utils";
+    import ImportNotebooks from "./ImportNotebooks";
 
     export default {
         components: {
             RecordForm, NotebookSearch, NotebookCollections,
-            RecordWrapper, PreferenceSettings
+            RecordWrapper, PreferenceSettings, ImportNotebooks
         },
         props: [
             "project", "collectionId", /*"collectionCount",*/ "contributor",
@@ -635,8 +648,8 @@
             }
 
             const {
-                checkConcept, recSign, updateConcept, getRecords, search, importChanged,
-                importRef, recordRefs, getRecIds, collection, moveRecords,
+                checkConcept, recSign, updateConcept, getRecords, search, /*importChanged,
+                importRef,*/ recordRefs, getRecIds, collection, moveRecords,
                 records, /*jumpToRec,*/ addRecord, concept, conceptScrollTo, recPage, editorFullscreen,
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
@@ -806,16 +819,18 @@
                 );
             }
 
+            const importRecDialog = ref(false);
+
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
                 checkConcept, concept, conceptScrollTo, recSign, lhasConcept, updateConcept, setCollection,
                 collection, getCollectionParents, editorFullscreen, recFormHide,
-                lproject, newRecConcept, search, recordRefs, importChanged, importRef, recDefaults,
+                lproject, newRecConcept, search, recordRefs, /*importChanged, importRef,*/ recDefaults,
                 page, pages, recIds, collections, recMove, recSelected, selectRecord, handleSelectNode,
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail
+                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog
                 // prefDialog, prefRef, savePref,
             }
         },

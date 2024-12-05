@@ -97,7 +97,7 @@ export function asyncTasks(){
     
     const ls = window.localStorage;
 
-    async function processAd(taskId){
+    async function processAd(taskId, forceOpen){
         try{
             const {status, result} = (await axios.get(await urls("get-task-status", [taskId]))).data;
             switch(status){
@@ -125,15 +125,16 @@ export function asyncTasks(){
                             asyncTaks.value[taskId].url = url || null;
                             asyncTaks.value[taskId].status = status !== undefined ? status : null;
                             asyncTaks.value[taskId].messages = messages || null;
-                            if(dialog){
-                                dialog.value = true;
-                            }
+                            dialog.value = true;
 
                         },
                         function(res){
                             asyncTaks.value[taskId].running = false;
                         }
                     )
+            }
+            if(forceOpen && asyncTaks.value[taskId].running == false){
+                dialog.value = true;
             }
         }   
         catch(e){
@@ -150,7 +151,7 @@ export function asyncTasks(){
             asyncTaks.value = JSON.parse(current);
             for(const taskId of Object.keys(asyncTaks.value)){
                 asyncTaks.value[taskId].date = new Date(asyncTaks.value[taskId].date);
-                ps.push(processAd(taskId));
+                ps.push(processAd(taskId, false));
             }
         }
 
@@ -168,11 +169,11 @@ export function asyncTasks(){
         return false;
     });
 
-    function add(taskId, name){
+    function add(taskId, name, forceOpen=true){
         asyncTaks.value[taskId] = {
             name, date: new Date(),
         }
-        processAd(taskId);
+        processAd(taskId, forceOpen);
         save();
     }
 

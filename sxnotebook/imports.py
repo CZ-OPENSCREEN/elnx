@@ -11,9 +11,11 @@ from screenx.models import (
 from django.conf import settings
 from django.utils.timezone import now
 from django.urls import reverse
+from django.core.exceptions import PermissionDenied
 
 from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text
+from .utils_db import project_permissions
 
 
 def content_file_path(date):
@@ -75,6 +77,12 @@ class NotebookImport(ImportBase):
         self.collection = collection
         self.now = now()
         self.user = user
+        if project and user:
+            if not project_permissions(user, project)[0]:
+                raise PermissionDenied()
+        else:
+            if not user.has_perm("screenx.add_project"):
+                raise PermissionDenied()
 
     def create_record(self, path, project, collection):
         filemoves = []

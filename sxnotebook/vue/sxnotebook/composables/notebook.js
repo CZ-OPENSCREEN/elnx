@@ -401,40 +401,40 @@ export default function(
     }
 
 
-    const importRef = ref(null);
-    async function importChanged(val){
-        const files = importRef.value.files;
-        if(files.length){
-            const fd = new FormData();
-            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-            fd.set("file", files[0]);
-            Loading.show({
-                delay: 200,
-                message: "Processing MHTML file..."
-            })
-            const res = (await axios.post(await urls("notebook:import"), fd)).data;
-            if(res.status){
-                if(await checkConcept(null, false)){
-                    Notify.create({
-                        message: "Cannot import content if concept is present",
-                        type: "negative"
-                    });
-                }
-                else{
-                    recDefaults.value = res.values;
-                    addRecord.value = true;
-                }
-            }
-            else{
-                Notify.create({
-                    message: res.message,
-                    type: "negative",
-                });
-            }
-            importRef.value.value = null;
-        }
-        Loading.hide();
-    }
+    // const importRef = ref(null);
+    // async function importChanged(val){
+    //     const files = importRef.value.files;
+    //     if(files.length){
+    //         const fd = new FormData();
+    //         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+    //         fd.set("file", files[0]);
+    //         Loading.show({
+    //             delay: 200,
+    //             message: "Processing MHTML file..."
+    //         })
+    //         const res = (await axios.post(await urls("notebook:import"), fd)).data;
+    //         if(res.status){
+    //             if(await checkConcept(null, false)){
+    //                 Notify.create({
+    //                     message: "Cannot import content if concept is present",
+    //                     type: "negative"
+    //                 });
+    //             }
+    //             else{
+    //                 recDefaults.value = res.values;
+    //                 addRecord.value = true;
+    //             }
+    //         }
+    //         else{
+    //             Notify.create({
+    //                 message: res.message,
+    //                 type: "negative",
+    //             });
+    //         }
+    //         importRef.value.value = null;
+    //     }
+    //     Loading.hide();
+    // }
 
     async function _moveRecords(ids, collection){
         await moveRecords(
@@ -672,8 +672,8 @@ export default function(
     })
 
     return {
-        checkConcept, recSign, updateConcept, getRecords, search, importChanged,
-        importRef, recordRefs, getRecIds, collection, moveRecords: _moveRecords,
+        checkConcept, recSign, updateConcept, getRecords, search, /*importChanged,*/
+        /*importRef,*/ recordRefs, getRecIds, collection, moveRecords: _moveRecords,
         records, addRecord, concept, conceptScrollTo, editorFullscreen,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,

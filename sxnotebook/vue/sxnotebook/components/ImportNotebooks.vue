@@ -64,7 +64,7 @@
                         }
                     }
                     const resp = await axios.post(await urls("notebook:import-records"), fd);
-                    addTask(resp.data.taskId, `Import: ${importFile.value.name}`);
+                    addTask(resp.data.taskId, `Import: ${importFile.value.name}`, true);
                     importFile.value = null;
                     emit("submitted");
                 }
