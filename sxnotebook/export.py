@@ -102,11 +102,7 @@ class NotebookExport(object):
         self_ref = defaultdict(set)
         for pn, p in patterns.items():
             for m, pid, xid in p.findall(latest.text):
-                try:
-                    self_ref[pn].add((m, int(pid), int(xid)))
-                except:
-                    print(record, root_path, m, pid, xid, pn)
-                    raise
+                self_ref[pn].add((m, int(pid), int(xid)))
 
         if self_ref:
             latest_dict["self_ref"] = {k: list(v) for k, v in self_ref.items()}
