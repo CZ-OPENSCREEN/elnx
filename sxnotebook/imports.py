@@ -68,6 +68,7 @@ class NotebookImport(ImportBase):
         super().__init__(*args, **kwargs)
         self.collection_map = {}
         self.record_map = {}
+        self.project_map = {}
         self.self_refs = []
         self.fragment = fragment
         self.project = project
@@ -183,6 +184,7 @@ class NotebookImport(ImportBase):
         for old_url, new_url in image_urls.items():
             version.text = version.text.replace(old_url, new_url)
         version.save()
+        self.recc += 1
 
         for tag in record_json["tags"]:
             version.tags.add(tag)
@@ -209,6 +211,7 @@ class NotebookImport(ImportBase):
             parent=parent, created=collection_json["created"]
         )
         collection.save()
+        self.colc += 1
         self.collection_map[collection_json["orig_id"]] = collection.pk
         for tag in collection_json["tags"]:
             collection.tags.add(tag)
@@ -288,20 +291,61 @@ class NotebookImport(ImportBase):
             "base_url": req.build_absolute_uri("/")
         }
 
+    def remap_self_refs(self, base_url):
+        for rec, maps in self.self_refs:
+            t = rec.text
+            if "collection" in maps:
+                for url, pid, cid in maps["collection"]:
+                    if pid not in self.project_map:
+                        continue
+                    new_path = reverse(
+                        "notebook:collection",
+                        args=(self.project_map[pid], self.collection_map[int(cid)])
+                    )
+                    new_url = f"{base_url}{new_path[1:]}"
+                    t = t.replace(url, new_url)
+            if "record" in maps:
+                for url, pid, rid in maps["record"]:
+                    if pid not in self.project_map:
+                        continue
+                    new_path = reverse(
+                        "notebook:record",
+                        args=(self.project_map[pid], self.record_map[int(rid)], "latest")
+                    )
+                    new_url = f"{base_url}{new_path[1:]}"
+                    t = t.replace(url, new_url)
+            rec.text = t
+            rec.save()
+
     def run(self, directory, base_url, coll_url_template, rec_url_template):
         filemoves = []
         res = []
         Record._meta.get_field("created").auto_now_add = False
         RecordVersion._meta.get_field("created").auto_now_add = False
         for dp, dn, id_dir in self.get_files(directory):
+            msgs = []
             data = self.import_files.get_meta(directory, dn)
             projects = data["check"]["projects"]
+            if self.fragment and len(projects) > 1:
+                return {}, (
+                    False, dn, {
+                        "errors": ["Cannot import more than 1 notebook inside another notebook"]
+                    }
+                )
             # for path, project_structure in projects.items():
             for proj in projects:
+                self.recc = 0
+                self.colc = 0
                 proj_path = os.path.join(directory, dn, proj)
-                if not self.fragment:
-                    with open(os.path.join(proj_path, "project.json")) as o:
+                pjs_path = os.path.join(proj_path, "project.json")
+                project_json = None
+                if os.path.exists(pjs_path):
+                    with open(pjs_path) as o:
                         project_json = json.load(o)
+                orig_id = None
+                if "orig_id" in project_json:
+                    orig_id = project_json.pop("orig_id")
+                if not self.fragment:
                     # project_json = project_structure["project.json"]
                     m_project = Project(**{
                         k: v for k, v in project_json.items()
@@ -313,16 +357,24 @@ class NotebookImport(ImportBase):
                     m_project.status = ProjectStatus.objects.get(
                         name=project_json["status"]["name"]
                     )
-                    m_project.type = ProjectType.objects.get(name=project_json["type"]["name"])
-                    m_project.financing_model = FinancingModel.objects.get(
-                        name=project_json["financing_model"]["name"]
-                    )
+                    for model, attr in [
+                        ("type", ProjectType), ("financing_model", FinancingModel)
+                    ]:
+                        if attr in project_json and project_json[attr]["name"]:
+                            setattr(m_project, model.objects.get(name=project_json[attr]["name"]))
+
+                    # m_project.type = ProjectType.objects.get(name=project_json["type"]["name"])
+                    # m_project.financing_model = FinancingModel.objects.get(
+                    #     name=project_json["financing_model"]["name"]
+                    # )
                     pcb = project_json["created_by"]["username"]
                     if pcb:
                         m_project.created_by = User.objects.get(
                             username=pcb
                         )
                     m_project.save()
+                    # if orig_id:
+                    #     self.project_map[int(orig_id)] = m_project.pk
                     for tag in project_json["tags"]:
                         m_project.tags.add(tag)
                     prs = []
@@ -346,6 +398,10 @@ class NotebookImport(ImportBase):
                             m_project, None,
                         )
                     )
+                    msgs.append(
+                        f"Imported project {m_project.name} with {self.colc} "
+                        f"collection(s) and {self.recc} record(s)"
+                    )
 
                 else:
                     m_project = self.project
@@ -356,43 +412,30 @@ class NotebookImport(ImportBase):
                             )
                         )
                     )
+                    msgs.append(
+                        f"Imported {self.colc} collection(s) and {self.recc} record(s)"
+                    )
+                self.colc = 0
+                self.recc = 0
+                if orig_id:
+                    self.project_map[int(orig_id)] = m_project.pk
 
             for old, new in filemoves:
                 os.replace(old, new)
 
-            for rec, maps in self.self_refs:
-                t = rec.text
-                if "collection" in maps:
-                    for url, cid in maps["collection"]:
-                        new_path = reverse(
-                            "notebook:collection",
-                            args=(m_project.pk, self.collection_map[int(cid)])
-                        )
-                        new_url = f"{base_url}{new_path[1:]}"
-                        t = t.replace(url, new_url)
-                if "record" in maps:
-                    for url, rid in maps["record"]:
-                        new_path = reverse(
-                            "notebook:record",
-                            args=(m_project.pk, self.record_map[int(rid)], "latest")
-                        )
-                        new_url = f"{base_url}{new_path[1:]}"
-                        t = t.replace(url, new_url)
-                rec.text = t
-                rec.save()
-
-            self.collection_map = {}
-            self.record_map = {}
-            self.self_refs = []
+            # self.collection_map = {}
+            # self.record_map = {}
+            # self.self_refs = []
 
             ds = {
-                "messages": ["ALL GOOD"],
+                "messages": msgs,
                 "warnings": [],
                 "trash": True
                 # "files": [*fileimport.get_files(self.name)]
             }
 
             res.append((True, dn, ds))
+        self.remap_self_refs(base_url)
         Record._meta.get_field("created").auto_now_add = True
         RecordVersion._meta.get_field("created").auto_now_add = True
         return {}, res

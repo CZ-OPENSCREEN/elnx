@@ -29,9 +29,7 @@
                                                 :name="`fa fa-${task.status ? 'check' : 'times'}`"
                                                 :color="task.status ? 'positive' : 'negative'" size="sm"
                                             />
-                                            <q-tooltip v-if="task.messages">
-                                                {{task.messages.join("<br>")}}
-                                            </q-tooltip>
+                                            <q-tooltip v-if="task.messages" v-html="task.messages.join('<br>')" />
                                         </span>
                                         <q-btn flat type="a" icon="fa fa-download" :href="task.url" v-if="task.url">
                                             <q-tooltip>Download file</q-tooltip>

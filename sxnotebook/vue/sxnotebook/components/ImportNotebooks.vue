@@ -1,7 +1,15 @@
 <template>
     <q-dialog>
         <q-card class="import-dialog">
-            <dialog-header>Records import</dialog-header>
+            <dialog-header>
+                <span v-if="project">
+                    Import records to project {{project.name}}
+                    <template v-if="collection">, {{collection.name}}</template>
+                </span>
+                <span v-else>
+                    Import lab notebooks
+                </span>
+            </dialog-header>
             <q-card-section>
                 <q-form ref="form" @submit.prevent="submit" id="recordImportForm">
                     <q-file v-model="importFile" name="file" label="Import file in zipped ELNX format" accept=".zip">
@@ -50,9 +58,9 @@
                     const fd = new FormData(form.value.$el);
                     fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                     if(project.value){
-                        fd.set("project", project.value);
+                        fd.set("project", project.value.id);
                         if(collection.value){
-                            fd.set("collection", collection.value);
+                            fd.set("collection", collection.value.id);
                         }
                     }
                     const resp = await axios.post(await urls("notebook:import-records"), fd);

@@ -283,7 +283,7 @@
         </q-dialog>
 
         <import-notebooks
-            :project="project.id" :collection="importCollection?.id" v-model="importDialog"
+            :project="project" :collection="importCollection" v-model="importDialog"
             @submitted="importDialog=false"
         />
     </div>

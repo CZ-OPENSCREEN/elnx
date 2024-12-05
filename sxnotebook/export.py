@@ -88,21 +88,25 @@ class NotebookExport(object):
             allowed=["label", "text", "plaintext", "created", "files", "tags", "metadata"],
         ).data
 
-        url_base = self.project_url.replace("9999", str(self.current_project.pk))
+        url_base = self.project_url.replace("9999", r"(\d+)")
 
         patterns = {
             "collection": re.compile(
                 rf"({url_base}/(\d+))"
             ),
             "record": re.compile(
-                rf"({url_base}/rec-(\d+)/(?:latest)|(?:v\d+))"
+                rf"({url_base}/rec-(\d+)/(?:latest|v\d+))"
             )
         }
 
         self_ref = defaultdict(set)
         for pn, p in patterns.items():
-            for m, xid in p.findall(latest.text):
-                self_ref[pn].add((m, int(xid)))
+            for m, pid, xid in p.findall(latest.text):
+                try:
+                    self_ref[pn].add((m, int(pid), int(xid)))
+                except:
+                    print(record, root_path, m, pid, xid, pn)
+                    raise
 
         if self_ref:
             latest_dict["self_ref"] = {k: list(v) for k, v in self_ref.items()}
@@ -177,7 +181,6 @@ class NotebookExport(object):
 
         zf.writestr(f"{path}/collection.json", json.dumps(c_data, indent=INDENT))
         for record in collection.record_set.filter(concept=False, deleted__isnull=True):
-            print(record)
             self.write_record(zf, record, path)
         for col in collection.children.all():
             self.write_collection(zf, col, path)
@@ -192,6 +195,7 @@ class NotebookExport(object):
             include=["access", "type", "status", "created_by", "financing_model", "roles", "tags"]
         )
         p_data = s.data
+        p_data["orig_id"] = project.pk
         p_data["type"] = get_dict_name(p_data, "type")
         p_data["status"] = get_dict_name(p_data, "status")
         # p_data["access"] = get_dict_name(p_data, "access")
