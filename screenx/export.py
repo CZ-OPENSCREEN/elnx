@@ -269,8 +269,10 @@ class ExportMixin:
             frm = self.request.POST.get("format", "csv")
             self.download_token = self.request.POST.get("downloadToken")
             ids = self.export_ids(self.request.POST)
+            id2idx = {i: idx for idx, i in enumerate(ids)}
             # double check IDS becouse of permissions
-            ids = self.model.objects.filter(pk__in=ids).values_list("pk", flat=True)
+            ids = list(self.model.objects.filter(pk__in=ids).values_list("pk", flat=True))
+            ids.sort(key=lambda i: id2idx[str(i)])
             export_cls = self.exports.get(frm)
             if export_cls is None:
                 return HttpResponseBadRequest(f"Export format {frm} not recognized.")
