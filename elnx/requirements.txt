@@ -13,7 +13,7 @@ pandas
 charset-normalizer
 bitarray
 python-magic
-django_registration
+django_registration<=3.4
 diff_match_patch
 cairosvg
 openpyxl
