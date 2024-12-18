@@ -1,6 +1,6 @@
 services:
   db:
-    image: "postgres:15.7-bullseye"
+    image: "postgres:15-alpine"
     volumes:
       - elnx_data:/var/lib/postgresql/data
     container_name: postgres-elnx
