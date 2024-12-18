@@ -1,6 +1,6 @@
 #!/bin/sh
 
-if [ "$DATABASE" = "postgres" ]
+if [ "${DATABASE:-postgres}" = "postgres" ]
 then
     echo "Waiting for postgres..."
 
