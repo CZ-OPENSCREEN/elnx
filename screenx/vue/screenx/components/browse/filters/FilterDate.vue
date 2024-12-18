@@ -52,7 +52,7 @@
             <template #append>
                 <div class="cursor-pointer">
                     <q-icon name="fa fa-calendar-alt"></q-icon>
-                    <q-popup-proxy v-model="dateInput1" @hide="emit()">
+                    <q-popup-proxy v-model="dateInput2" @hide="emit()">
                         <q-date v-model="date2">
                             <div class="row items-center justify-end">
                                 <q-btn v-close-popup label="Close" color="primary" flat />
