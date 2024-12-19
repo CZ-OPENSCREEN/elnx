@@ -1,23 +1,26 @@
 <template>
 	<form @submit.prevent="submit" ref="formEl" class="sx-form">
+        <template v-for="f in ['twofa_auth_confirm', 'twofa_auth_confirm_key']">
+            <input type="hidden" v-bind="fields[f]">
+        </template>
         <div class="d-grid grid-gap-1 grid-md-col-2 q-pa-md">
             <q-input
                 v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again']"
-                :key="f" v-bind="fieldCfg(f)"
+                :key="f" v-bind="fields[f]"
             >
-                <q-tooltip v-if="fieldCfg(f).readonly">Read-only</q-tooltip>
+                <q-tooltip v-if="fields[f].readonly">Read-only</q-tooltip>
             </q-input>
             
             <template v-if="twofa">
                 <q-btn class="q-pa-none" dense color="primary">
-                    <q-toggle left-label v-bind="fieldCfg('twofa_enabled')" color="sx-green" class="full-width justify-between q-pl-md fs-08"></q-toggle>
+                    <q-toggle left-label v-bind="fields.twofa_enabled" color="sx-green" class="full-width justify-between q-pl-md fs-08"></q-toggle>
                 </q-btn>
                 <div class="twofa-method">
                     <q-tooltip v-if="!data.twofa_enabled">
                         You have to enable two-factor authentication
                     </q-tooltip>
 
-                    <q-select v-bind="fieldCfg('twofa_method')" :readonly="!data.twofa_enabled">
+                    <q-select v-bind="fields.twofa_method" :readonly="!data.twofa_enabled">
                         <template #after v-if="data.twofa_enabled && data.twofa_authenticator && data.twofa_method == 'auth'">
                             <q-btn icon="far fa-qrcode" color="primary" class="q-py-md">
                                 <q-tooltip>Show QR code</q-tooltip>
@@ -35,23 +38,33 @@
                         </template>
                     </q-select>
                 </div>
-                <q-dialog persistent v-model="authWarning">
+                <q-dialog persistent v-model="authWarning" @hide="cleanOtp">
                     <q-card>
                         <dialog-header>
-                            <q-icon name="fa fa-exclamation-triangle" color="warning" class="q-mx-md" /> Important
+                            <!-- <q-icon name="fa fa-exclamation-triangle" color="warning" class="q-mx-md" /> Important -->
+                            Confirm 2 factor authentication
                         </dialog-header>
                         <q-card-section>
-                            <p>You just activated 2 factor authnetication using authenticator app.</p>
+                            <!-- <p>You just activated 2 factor authnetication using authenticator app.</p> -->
                             <p>
-                                Please scan this QR code with your selected authenticator app right away. Next time you log in, the system will require
+                                Please scan this QR code with your selected authenticator and confirm the settings by filling one-time password from your authenticator app in the field below and press 'confirm'.
+                            </p>
+                            <p>
+                                Next time you log in, the system will require
                                 one-time password that you will get from your authenticator app. <b>You won't be able to log in otherwise!</b>
                             </p>
                             <div class="flex justify-center">
                                 <canvas ref="qrcanvas"></canvas>
                             </div>
+                            <div class="flex justify-center">
+                                <q-input style="font-size: 2.5em; width: 200px;" item-aligned mask="### ###" borderless
+                                    fill-mask v-model="data.twofa_auth_confirm" hint="One-time password" @keydown.enter="submit"
+                                    error-message="Wrong one-time password" :error="authConfirmError"
+                                />
+                            </div>
                         </q-card-section>
                         <q-card-actions align="right">
-                            <q-btn label="All done" color="accent" v-close-popup></q-btn>
+                            <q-btn label="Confirm" color="accent" @click="submit"></q-btn>
                         </q-card-actions>
                     </q-card>
                 </q-dialog>
@@ -74,6 +87,7 @@
 <script>
 	import {form} from "@maddogcz/djangoforms";
     import {ref, toRefs, watch} from "vue";
+    import {Notify, Cookies} from "quasar";
     import axios from "axios";
     import QRCode from "qrcode";
     import DialogHeader from "@screenx/core/components/DialogHeader";
@@ -86,58 +100,80 @@
         props: ["form", "twofa", "extraData"],
         components: {DialogHeader},
         setup(props){
-            const {form: userForm} = toRefs(props);
+            const {form: userForm, extraData} = toRefs(props);
             function cfgExtend(fname, field, cfg){
                 if(passwords.has(fname)){
                     cfg["autocomplete"] = "new-password";
                 }
             }
-            const {fieldCfg, data, errors, getErrors, getData} = form(userForm, cfgExtend);
+            const {fieldsCfg, data, errors, getErrors, getData} = form(userForm, cfgExtend);
             initData = {...data.value};
 
             const qrcanvas = ref(null);
+            const authenticatorConfirm = ref(null);
             watch(qrcanvas, function(canvas){
                 if(canvas){
-                    QRCode.toCanvas(canvas, data.value.twofa_authenticator);
+                    QRCode.toCanvas(canvas, authenticatorConfirm.value || data.value.twofa_authenticator);
                 }
             });
 
             const showQR = ref(false);
             const authWarning = ref(false);
+            const authConfirmError = ref(false);
 
-            return {
-                formEl: ref(null), fieldCfg, data, qrcanvas, getData, errors, getErrors, showQR, authWarning
-            }
-        },
-        methods: {
-            async submit(){
-                const fd = new FormData(this.formEl);
-                fd.set("csrfmiddlewaretoken", this.$q.cookies.get("csrftoken"));
-                if(this.extraData){
-                    fd.set("extraData", JSON.stringify(this.extraData));
+            const formEl = ref(null);
+
+            async function submit(){
+                const fd = new FormData(formEl.value);
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                if(extraData.value){
+                    fd.set("extraData", JSON.stringify(extraData.value));
                 }
                 const res = (await axios.post(await urls("profile"), fd)).data;
                 if(res.status){
-                    this.errors = this.getErrors();
-                    const rfd = res.form.data;
-                    if(
-                        (!initData.twofa_enabled || initData.twofa_method != 'auth')
-                        && (rfd.twofa_enabled && rfd.twofa_method == 'auth') 
-                    ){
-                        // this.showQR = true;
-                        this.authWarning = true;
+                    if(res.confirmAuth){
+                        if(res.otpError){
+                            authConfirmError.value = true;
+                            return
+                        }
+                        authWarning.value = true;
+                        authenticatorConfirm.value = res.twofa_authenticator;
+                        data.value.twofa_auth_confirm_key = res.confirmAuth;
+                        return;
                     }
-                    this.data = this.getData(rfd);
+                    const rfd = res.form.data;
+                    errors.value = getErrors();
+                    // if(
+                    //     (!initData.twofa_enabled || initData.twofa_method != 'auth')
+                    //     && (rfd.twofa_enabled && rfd.twofa_method == 'auth') 
+                    // ){
+                    //     // this.showQR = true;
+                    //     authWarning.value = true;
+                    // }
+                    data.value = getData(rfd);
                     initData = {...rfd};
-                    this.$q.notify({
+                    authWarning.value = false;
+                    Notify.create({
                         message: "Profile updated",
                         type: "positive"
                     })
                 }
                 else{
-                    this.errors = this.getErrors(res.form.errors);
+                    errors.value = getErrors(res.form.errors);
                 }
             }
-        }
+
+            function cleanOtp(){
+                for(const d of ['twofa_auth_confirm', 'twofa_auth_confirm_key']){
+                    data.value[d] = "";
+                }
+                authConfirmError.value = false;
+            }
+
+            return {
+                formEl, fields: fieldsCfg(), data, qrcanvas, getData, showQR, authWarning, submit, data,
+                authConfirmError, cleanOtp,
+            }
+        },
     }
 </script>

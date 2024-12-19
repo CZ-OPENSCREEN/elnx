@@ -65,8 +65,8 @@
 
 
             <div class="entry-buttons flex items-center grid-gap-025 no-wrap">
-                <q-btn icon="fa fa-comments" dense flat @click="commentsDialog=true">
-                    <q-badge floating>{{rec.comments}}</q-badge>
+                <q-btn icon="fa fa-comments" color="primary" dense flat @click="commentsDialog=true">
+                    <q-badge floating :color="rec.comments == 0 ? 'primary' : 'info'">{{rec.comments}}</q-badge>
                     <q-tooltip>Comments</q-tooltip>
                 </q-btn>
                 <q-btn dense flat v-if="rec.latest.signed_time" color="sx-blue" icon="fas fa-check-circle" class="q-px-xs">
@@ -212,11 +212,11 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog v-model="commentsDialog" persistent @hide="commentsHide()" full-width position="bottom">
+        <q-dialog v-model="commentsDialog" :persistent="commentsPersistent" @hide="commentsHide()" full-width position="bottom">
             <q-card>
                 <dialog-header>Comments for record {{rec.latest.label}}</dialog-header>
                 <q-card-section>
-                    <record-comments @refresh="commentsRefresh=true" :record="rec"></record-comments>
+                    <record-comments @persistent="commentsPersistent=$event" @refresh="commentsRefresh=true" :record="rec" />
                 </q-card-section>
             </q-card>
         </q-dialog>
@@ -491,10 +491,12 @@
                 }
             }
 
+            const commentsPersistent = ref(false);
+
             return {
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
-                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide,
+                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent,
             }
         }
     }

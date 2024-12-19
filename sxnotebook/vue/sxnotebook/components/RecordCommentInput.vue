@@ -1,6 +1,10 @@
 <template>
     <form @submit.prevent="send">
-        <q-input autofocus :label="addLabel" v-model="text" type="textarea" @keydown.enter="submitCheck" autogrow ref="input">
+        <q-input
+            autofocus :label="addLabel" v-model="text" type="textarea" @keydown.enter="submitCheck"
+            autogrow ref="input"
+            @update:model-value="$emit('val', $event)"
+        >
             <template #append>
                 <q-btn flat round icon="fa fa-times" @click="$emit('cancel')" v-if="reply || edit"></q-btn>
                 <q-btn v-if="text.trim()" flat round icon="fa fa-paper-plane" @click="send">
@@ -20,9 +24,10 @@
 
     export default {
         props: ["record", "reply", "edit"],
-        emits: ["cancel", "sent"],
+        emits: ["cancel", "sent", "val"],
         setup(props, {emit}){
             const text = ref("");
+            emit("val", text.value);
             const {reply, record, edit} = toRefs(props);
             const input = ref(null);
 

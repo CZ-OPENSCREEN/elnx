@@ -1,5 +1,5 @@
 <template>
-    <record-comment-input :record="record" @sent="processResponse" />
+    <record-comment-input :record="record" @sent="processResponse" @val="newCommentVal=$event" />
     
     <div class="comments-tree q-py-xs q-px-sm">
         <q-inner-loading :showing="comments === null"></q-inner-loading>
@@ -39,17 +39,6 @@
                 </div>
             </template>
         </q-tree>
-
-        <!-- <form @submit.prevent="send">
-            <q-input :label="addLabel" v-model="text" type="textarea" @keydown.enter="submitCheck" autogrow ref="input">
-                <template #append>
-                    <q-btn flat round icon="fa fa-times" @click="reply=null" v-if="reply"></q-btn>
-                    <q-btn v-if="text.trim()" flat round icon="fa fa-paper-plane" @click="send">
-                        <q-tooltip>Send</q-tooltip>
-                    </q-btn>
-                </template>
-            </q-input>
-        </form> -->
     </div>
 </template>
 
@@ -86,7 +75,7 @@
 </style>
 
 <script>
-    import {ref, computed, toRefs, inject} from "vue";
+    import {ref, computed, toRefs, inject, watch} from "vue";
     import {Cookies} from "quasar";
     import axios from "axios";
 
@@ -96,7 +85,7 @@
 
     export default {
         props: ["record"],
-        emits: ["refresh"],
+        emits: ["refresh", "persistent"],
         components: {RecordCommentInput},
         setup(props, {emit}){
             const {record} = toRefs(props);
@@ -169,8 +158,27 @@
 
             const user = inject("user");
 
+            let persistency = false;
+            emit("persistent", false);
+
+            const newCommentVal = ref("");
+
+            watch([newCommentVal, editComment], function(){
+                let val;
+                if(newCommentVal.value == '' && editComment.value === null){
+                    val = false;
+                }
+                else{
+                    val = true;
+                }
+                if(val !== persistency){
+                    persistency = val;
+                    emit("persistent", val);
+                }
+            })
+
             return {
-                comments, reply, getReplies, editComment,
+                comments, reply, getReplies, editComment, newCommentVal,
                 expanded, updateExpanded, processResponse, user,
             }
 

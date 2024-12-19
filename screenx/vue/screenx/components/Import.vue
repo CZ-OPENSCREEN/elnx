@@ -118,7 +118,7 @@
     import {Cookies, Notify} from "quasar";
     import {hasKey} from "@screenx/core/utils";
 
-    import {urls} from "@screenx/core/utils";
+    import {urls, keySort} from "@screenx/core/utils";
     import {watchTask} from "@screenx/core/utilsAsync";
 
     export default {
@@ -345,8 +345,11 @@
                 }
                 aborters.delete(ab);
                 if(!res.aborted){
+
+                    const files = res.imported;
+                    files.sort(keySort(f=>f.filename));
                     results.value[type] = {
-                        files: res.imported,
+                        files,
                         messages: res.messages,
                         errors: res.errors,
                     };
@@ -397,8 +400,10 @@
                             return
                         }
                         else if(data.imported){
+                            const files = data.imported;
+                            files.sort(keySort(f=>f.filename));
                             results.value[importType] = {
-                                files: data.imported,
+                                files,
                                 messages: data.messages,
                                 errors: data.errors,
                             };

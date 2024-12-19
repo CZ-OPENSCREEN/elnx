@@ -340,6 +340,16 @@ class UserForm(forms.ModelForm):
         required=False,
     )
 
+    twofa_auth_confirm = forms.CharField(
+        widget=forms.HiddenInput,
+        required=False,
+    )
+
+    twofa_auth_confirm_key = forms.CharField(
+        widget=forms.HiddenInput,
+        required=False,
+    )
+
     def twofa_vals(self, user):
         res = {}
         if user:

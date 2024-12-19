@@ -150,11 +150,41 @@ class ProfileUpdate(ScreenxView):
         return ret
 
     def post(self, req):
-        form = self.form_class(req.POST, instance=self.request.user)
+        user = self.request.user
+        form = self.form_class(req.POST, instance=user)
+
         if form.is_valid():
-            usr = form.save()
+            auth = User.TwofaMethods.auth
+            orig_tfa = User.TwofaMethods(user.twofa_method) if user.twofa else None
+            new_user = form.save(commit=False)
+            tfaval = form.twofa_vals(new_user)
+            current_tfa = (
+                User.TwofaMethods(form.cleaned_data["twofa_method"])
+                if form.cleaned_data["twofa_enabled"] else None
+            )
+            # print(orig_tfa, current_tfa, tfaval)
+            if orig_tfa is not auth and current_tfa is auth:
+                auth_confirm = form.cleaned_data.get("twofa_auth_confirm").replace(" ", "")
+                if auth_confirm:
+                    ck = form.cleaned_data.get("twofa_auth_confirm_key")
+                    otp = pyotp.TOTP(ck).now()
+                    if otp != auth_confirm:
+                        return JsonResponse({
+                            "status": True,
+                            "otpError": True,
+                            "confirmAuth": new_user.twofa,
+                        })
+                    else:
+                        new_user.twofa = ck
+                else:
+                    return JsonResponse({
+                        "status": True,
+                        "confirmAuth": new_user.twofa,
+                        "twofa_authenticator": tfaval["twofa_authenticator"],
+                    })
+            new_user.save()
             sform = forms.ScreenxSerializer(form).get_result()
-            sform["data"].update(form.twofa_vals(usr))
+            sform["data"].update(tfaval)
             ed = req.POST.get("extraData")
             if ed:
                 ed = json.loads(ed)
