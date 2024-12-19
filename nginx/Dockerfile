@@ -9,10 +9,9 @@ RUN rm /etc/nginx/conf.d/default.conf && \
     if [[ ! -d "/mnt/media" ]]; then mkdir /mnt/media; fi && \
     chown nginx.nginx /mnt/media
 
-RUN addgroup -g 1000 dummy1
-RUN addgroup -g 1001 dummy2
-RUN addgroup nginx dummy1
-RUN addgroup nginx dummy2
+ARG GID=1001
+RUN addgroup -g ${GID} screenx
+RUN addgroup nginx screenx
 
 ENV UWSGI_PORT=9000
 COPY screenx.conf.template /etc/nginx/templates

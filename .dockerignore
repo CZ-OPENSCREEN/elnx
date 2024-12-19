@@ -11,4 +11,5 @@ docker-compose/*
 /screenx/static/vue
 nginx
 /VERSION
+/vue
 webpack-stats.json
