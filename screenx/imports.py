@@ -470,4 +470,4 @@ class Import(ScreenxView):
 
     @staticmethod
     def extract_archive(*args, **kwargs):
-        extract_archive(*args, **kwargs)
+        return extract_archive(*args, **kwargs)
