@@ -10,6 +10,7 @@ export default class Browse extends BrowseBase{
         date: import("@screenx/core/components/browse/filters/FilterDate"),
         id: import("@screenx/core/components/browse/filters/FilterId"),
         num: import("@screenx/core/components/browse/filters/FilterNum"),
+        numplus: import("@screenx/core/components/browse/filters/FilterNumPlus"),
         select: import("@screenx/core/components/browse/filters/FilterSelect"),
         ontologyselect: import("@screenx/core/components/browse/filters/FilterOntologySelect"),
         str: import("@screenx/core/components/browse/filters/FilterStr"),
