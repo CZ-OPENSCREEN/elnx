@@ -174,6 +174,9 @@ class ImportBase(abc.ABC):
         """Returns all files from directory as flat list"""
         return walk_dir(directory)
 
+    def extra_params(self):
+        return {}
+
 
 def get_imports():
     imports = IMPORTS
@@ -397,9 +400,6 @@ class Import(ScreenxView):
             resp.status_code = 400
             resp.reason_phrase = "File parsing failed"
             return resp
-
-    def extra_params(self):
-        return {}
 
     @transaction.atomic
     def post(self, req):
