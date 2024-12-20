@@ -58,8 +58,7 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
                 params["collection"] = collection
         else:
             params = {}
-
-        imp = NotebookImport(**params)
+        imp = NotebookImport(user=user, **params)
         imp.name = f"notebook-task-{self.request.id}"
         status, msgs = imp.file_check(os.path.join(d, fn))
         if not status:
