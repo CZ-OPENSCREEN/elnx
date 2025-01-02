@@ -75,7 +75,7 @@ def import_files(self, user_id, type, params):
     # if isinstance(obj, ImportBase):
     obj.import_files = i
     try:
-        msgs, results = obj.run(i.type_dir(obj.name), **params)
+        msgs, results = obj.run(i.type_dir(obj.name), user=user, **params)
         msgs = msgs if isinstance(msgs, dict) else {}
         messages = msgs.get("messages") or []
         errors = msgs.get("errors") or []

@@ -2,12 +2,10 @@ FROM nginx:stable-alpine
 
 RUN rm /etc/nginx/conf.d/default.conf && \
     mkdir /etc/nginx/templates && \
-    mkdir -p /mnt/static  && \
-    chown nginx.nginx /mnt/static && \
+
+    mkdir -p /mnt/static && \
     mkdir -p /mnt/tmp && \
-    chown nginx.nginx /mnt/tmp && \
-    mkdir -p /mnt/media && \
-    chown nginx.nginx /mnt/media
+    mkdir -p /mnt/media
 
 ARG GID=1001
 RUN addgroup -g ${GID} screenx

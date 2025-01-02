@@ -280,7 +280,7 @@ class Import(ScreenxView):
         # if isinstance(obj, ImportBase):
         obj.import_files = i
         try:
-            msgs, results = obj.run(i.type_dir(obj.name), **params)
+            msgs, results = obj.run(i.type_dir(obj.name), user=user, **params)
             msgs = msgs if isinstance(msgs, dict) else {}
             messages = msgs.get("messages") or []
             errors = msgs.get("errors") or []
@@ -470,4 +470,4 @@ class Import(ScreenxView):
 
     @staticmethod
     def extract_archive(*args, **kwargs):
-        extract_archive(*args, **kwargs)
+        return extract_archive(*args, **kwargs)

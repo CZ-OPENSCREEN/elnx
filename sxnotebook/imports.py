@@ -66,8 +66,11 @@ class NotebookImport(ImportBase):
     permissions = ('sxnotebook.import_notebook', )
     extract_archive = True
 
-    def __init__(self, fragment=False, project=None, collection=None, user=None, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self, request=None, fragment=False, project=None,
+        collection=None, user=None, *args, **kwargs
+    ):
+        super().__init__(request)
         self.collection_map = {}
         self.record_map = {}
         self.project_map = {}
@@ -76,12 +79,12 @@ class NotebookImport(ImportBase):
         self.project = project
         self.collection = collection
         self.now = now()
-        self.user = user
+        self.user = request.user if request else user
         if project and user:
             if not project_permissions(user, project)[0]:
                 raise PermissionDenied()
         else:
-            if not user.has_perm("screenx.add_project"):
+            if user and not self.user.has_perm("screenx.add_project"):
                 raise PermissionDenied()
 
     def create_record(self, path, project, collection):

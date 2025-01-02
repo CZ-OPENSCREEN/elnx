@@ -42,7 +42,7 @@
 
 <script>
 
-    import {toRefs} from "vue";
+    import {toRefs, ref} from "vue";
     import {numericModeOptions} from "../composables/filters";
 
     export default {
@@ -51,16 +51,17 @@
             const {filter} = toRefs(props);
             const val = filter.value.value;
             const {options, mode} = numericModeOptions(val && val.mode ? val.mode : undefined);
-            const statOptions = ["all", "mean", "min", "max"]
+            const statOptions = ["at_least_one", "mean", "min", "max"]
+            const stat = ref(val && val.stat ? val.stat : statOptions[0]);
             return{
                 statOptions,
                 options,
                 mode,
+                stat
             }
         },
         data(){
             let value = "", value2 = "";
-            let stat = this.statOptions[0];
             if(this.filter.value){
                 const v = this.filter.value;
                 value = v.value || "";
@@ -69,7 +70,6 @@
             return {
                 value,
                 value2,
-                stat,
                 changed: false,
             }
         },
