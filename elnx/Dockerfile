@@ -68,9 +68,11 @@ RUN ln -s /opt/screenx/docker-cfg/uwsgi.ini /opt/uwsgi.ini
 
 # prepare user
 WORKDIR /opt/screenx
+ARG UID=1000
+ARG GID=1001
 RUN mkdir /opt/run && \
-    useradd -D -s /bin/bash && \
-    useradd -m screenx && \
+    groupadd -g ${GID} screenx && \
+    useradd screenx -m -u ${UID} -g ${GID} -s /bin/bash && \
     usermod -aG screenx www-data && \
     mkdir -p static && \
     mkdir -p /opt/tmp && \
