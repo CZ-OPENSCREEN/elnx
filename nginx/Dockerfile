@@ -2,11 +2,11 @@ FROM nginx:stable-alpine
 
 RUN rm /etc/nginx/conf.d/default.conf && \
     mkdir /etc/nginx/templates && \
-    if [[ ! -d "/mnt/static" ]]; then mkdir /mnt/static; fi && \
+    mkdir -p /mnt/static  && \
     chown nginx.nginx /mnt/static && \
-    if [[ ! -d "/mnt/tmp" ]]; then mkdir /mnt/tmp; fi && \
+    mkdir -p /mnt/tmp && \
     chown nginx.nginx /mnt/tmp && \
-    if [[ ! -d "/mnt/media" ]]; then mkdir /mnt/media; fi && \
+    mkdir -p /mnt/media && \
     chown nginx.nginx /mnt/media
 
 ARG GID=1001
