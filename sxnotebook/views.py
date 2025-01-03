@@ -87,7 +87,7 @@ class NotebookExport(export.ExportFormat):
 
         ar = archive_notebooks.delay(
             ids,
-            req.build_absolute_uri(r"/task-download/__task_id__/__name__"),
+            # req.build_absolute_uri(r"/task-download/__task_id__/__name__"),
             req.build_absolute_uri(reverse("notebook:project", args=(9999,))),
         )
 

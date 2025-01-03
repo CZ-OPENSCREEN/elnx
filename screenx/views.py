@@ -546,7 +546,10 @@ def get_task_status(req, task_id):
     }
     if ar.ready():
         if ar.status == "SUCCESS":
-            res["result"] = ar.result
+            tres = ar.result
+            if "file" in tres:
+                tres["url"] = req.build_absolute_uri(f"/task-download/{task_id}/{tres['file']}")
+            res["result"] = tres
         else:
             res["result"] = {"errors": [str(ar.result)]}
     try:

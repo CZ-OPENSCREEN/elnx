@@ -22,8 +22,9 @@ def export_name(ids):
     return f"notebook_export_{'-'.join([str(i) for i in ids])}.zip"
 
 
+# def archive_notebooks(self, ids, url_template, notebook_project_url):
 @app.task(bind=True)
-def archive_notebooks(self, ids, url_template, notebook_project_url):
+def archive_notebooks(self, ids, notebook_project_url):
     ne = NotebookExport(ids, notebook_project_url)
     res = ne.run()
     res.seek(0)
@@ -35,7 +36,8 @@ def archive_notebooks(self, ids, url_template, notebook_project_url):
         w.write(res.read())
 
     return {
-        "url": url_template.replace("__task_id__", self.request.id).replace("__name__", name)
+        # "url": url_template.replace("__task_id__", self.request.id).replace("__name__", name)
+        "file": name,
     }
 
 
