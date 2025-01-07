@@ -412,8 +412,13 @@ class Attachment(ScreenxModel):
         max_length=40,
     )
 
+    content_type = models.CharField(max_length=256, blank=True, null=True)
+
     @classmethod
-    def add_attachment(cls, obj, of, filename=None, attachment_type="", ignore_existing=False):
+    def add_attachment(
+        cls, obj, of, filename=None, attachment_type="", ignore_existing=False,
+        rename=False, content_type=None
+    ):
         fn = os.path.split(filename or of.name)[1]
 
         djfile = File(of, fn)
@@ -422,10 +427,24 @@ class Attachment(ScreenxModel):
             settings.MEDIA_ROOT,
             filefiled_split_by_object(fa, fn),
         )):
-            if ignore_existing:
-                return
+            if rename:
+                i = 1
+                fne, ext = os.path.splitext(fn)
+                while True:
+                    nfn = f"{fne}_{i}{ext}"
+                    nfp = os.path.join(
+                        settings.MEDIA_ROOT,
+                        filefiled_split_by_object(fa, nfn),
+                    )
+                    if not os.path.exist(nfp):
+                        djfile.name = nfp
+                        break
+                    i += 1
             else:
-                raise Exception(f"File with name '{fn}' already exists for this object")
+                if ignore_existing:
+                    return
+                else:
+                    raise Exception(f"File with name '{fn}' already exists for this object")
         fa.save()
         return fa
 
@@ -469,6 +488,7 @@ class Attachment(ScreenxModel):
             "id": self.pk,
             "type": self.type,
             "filename": os.path.split(self.file.name)[1],
+            "content_type": self.content_type,
             "_label": str(self),
         }
 

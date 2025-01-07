@@ -246,7 +246,7 @@
                 </q-card>
             </q-dialog>
 
-            <q-dialog :modelValue="editCfg !== null" persistent>
+            <q-dialog v-bind="browseCfg.editDialogAttrs" :modelValue="editCfg !== null" persistent>
                 <q-card :style="editDialogWidth">
                     <dialog-header :close-button="false">
                         {{ editCfg.objectId ? `Edit ${editCfg.objectLabel}` : `Create new ${editCfg.modelName}`}}

@@ -22,7 +22,6 @@
 
     import 'tinymce/plugins/table';
     import 'tinymce/plugins/code';
-    import 'tinymce/plugins/lists';
     import 'tinymce/plugins/fullscreen';
     import 'tinymce/plugins/image';
     import 'tinymce/plugins/emoticons';
@@ -104,7 +103,7 @@
                     target: val,
                     plugins: [
                         'table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap',
-                        'lists', 'link', 'autolink', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
+                        'link', 'autolink', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen drawMol' + (templates.value ? ' insertImage template' : ''),
