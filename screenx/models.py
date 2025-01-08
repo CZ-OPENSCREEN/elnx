@@ -420,31 +420,60 @@ class Attachment(ScreenxModel):
         rename=False, content_type=None
     ):
         fn = os.path.split(filename or of.name)[1]
+        target_dir = os.path.join(
+            ".", "attachments", obj.__class__.__name__, str(obj.pk)
+        )
 
-        djfile = File(of, fn)
-        fa = cls(object=obj, file=djfile, type=attachment_type)
-        if os.path.exists(os.path.join(
-            settings.MEDIA_ROOT,
-            filefiled_split_by_object(fa, fn),
-        )):
-            if rename:
+        if os.path.join(target_dir, fn):
+            if ignore_existing:
+                return
+            elif rename:
                 i = 1
                 fne, ext = os.path.splitext(fn)
                 while True:
                     nfn = f"{fne}_{i}{ext}"
                     nfp = os.path.join(
-                        settings.MEDIA_ROOT,
-                        filefiled_split_by_object(fa, nfn),
+                        target_dir, nfn
                     )
-                    if not os.path.exist(nfp):
-                        djfile.name = nfp
+                    if not os.path.exists(nfp):
+                        # djfile = File(of, nfp)
+                        # fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
+                        # fa.file = djfile
+                        # djfile.name = nfp
+                        fn = nfn
                         break
                     i += 1
             else:
-                if ignore_existing:
-                    return
-                else:
-                    raise Exception(f"File with name '{fn}' already exists for this object")
+                raise Exception(f"File with name '{fn}' already exists for this object")
+
+
+        djfile = File(of, fn)
+        fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
+        # if os.path.exists(os.path.join(
+        #     settings.MEDIA_ROOT,
+        #     filefiled_split_by_object(fa, fn),
+        # )):
+        #     if rename:
+        #         i = 1
+        #         fne, ext = os.path.splitext(fn)
+        #         while True:
+        #             nfn = f"{fne}_{i}{ext}"
+        #             nfp = os.path.join(
+        #                 settings.MEDIA_ROOT,
+        #                 filefiled_split_by_object(fa, nfn),
+        #             )
+        #             if not os.path.exists(nfp):
+        #                 djfile = File(of, nfp)
+        #                 fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
+        #                 # fa.file = djfile
+        #                 # djfile.name = nfp
+        #                 break
+        #             i += 1
+        #     else:
+        #         if ignore_existing:
+        #             return
+        #         else:
+        #             raise Exception(f"File with name '{fn}' already exists for this object")
         fa.save()
         return fa
 
