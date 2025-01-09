@@ -3,7 +3,7 @@
         @filter="filterFn"
         :options="eoptions" use-input :model-value="modelValue" @update:model-value="updateModelValue"
 
-        :placeholder="modelValue ?  '' : `Search ${$attrs.label}`"
+        :placeholder="placeholder || (modelValue ?  '' : `Search ${$attrs.label}`)"
         options-selected-class="text-accent"
         v-intersection.once="visibilityChanged" :multiple="multiple"
     >
@@ -54,7 +54,8 @@
             multiple: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            placeholder: null,
         },
         setup(props, {attrs}){
             const {
