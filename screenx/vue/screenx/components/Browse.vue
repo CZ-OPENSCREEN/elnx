@@ -211,7 +211,10 @@
                             </template>
                         </dialog-header>
                         <q-card-section>
-                            <component :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy" @update:config="configCopy=$event">
+                            <component
+                                :is="DetailComponent" v-bind="detailCfg" :cfg="cfg":config="configCopy"
+                                @update:config="configCopy=$event" @update="objectsUpdated()"
+                            >
                                 <template #actions>
                                     <div class="flex">
                                         <component
