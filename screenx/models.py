@@ -424,7 +424,7 @@ class Attachment(ScreenxModel):
             ".", "attachments", obj.__class__.__name__, str(obj.pk)
         )
 
-        if os.path.join(target_dir, fn):
+        if os.path.exists(os.path.join(target_dir, fn)):
             if ignore_existing:
                 return
             elif rename:
@@ -445,7 +445,6 @@ class Attachment(ScreenxModel):
                     i += 1
             else:
                 raise Exception(f"File with name '{fn}' already exists for this object")
-
 
         djfile = File(of, fn)
         fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
