@@ -38,6 +38,18 @@ def filter_attr_string(model, attr, value, mode="contains", **kwargs):
     return model.objects.filter(q).values_list("pk", flat=True)
 
 
+def filter_fk(model, attr, value, **kwargs):
+    if value is None:
+        fil = {
+            f"{attr}__isnull": True,
+        }
+    else:
+        fil = {
+            f"{attr}{'__in' if isinstance(value, list) else ''}": value
+        }
+    return model.objects.filter(**fil).values_list("pk", flat=True)
+
+
 class FilterMixin(object):
 
     @classmethod
@@ -336,15 +348,16 @@ class FilterMixin(object):
 
     @classmethod
     def filter_fk(cls, attr, value, **kwargs):
-        if value is None:
-            fil = {
-                f"{attr}__isnull": True,
-            }
-        else:
-            fil = {
-                f"{attr}{'__in' if isinstance(value, list) else ''}": value
-            }
-        return cls.model.objects.filter(**fil).values_list("pk", flat=True)
+        return filter_fk(cls.model, attr, value)
+        # if value is None:
+        #     fil = {
+        #         f"{attr}__isnull": True,
+        #     }
+        # else:
+        #     fil = {
+        #         f"{attr}{'__in' if isinstance(value, list) else ''}": value
+        #     }
+        # return cls.model.objects.filter(**fil).values_list("pk", flat=True)
 
     @classmethod
     def filter_id(cls, attr, values, **kwargs):
@@ -413,6 +426,7 @@ class FilterMixin(object):
             # bfp = f"0x{ba2hex(ba)}"
             bfp = cls.get_bfp(res, ids)
         except Exception as e:
+            raise
             print(e)
         return f, bfp, data
 

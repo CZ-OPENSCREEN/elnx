@@ -48,6 +48,7 @@
     import axios from "axios";
     import {ref, toRefs, watch} from "vue";
     import {modelAutocomplete} from "@screenx/core/composables/autocomplete";
+    import {urls} from "@screenx/core/utils";
 
     export default{
         props: {
@@ -189,12 +190,15 @@
                     this.value = res;
                 }
                 else{
-                    const req = await axios.get(this.filter.modelAutocomplete, {
-                        params: {
-                            model: this.filter.model,
-                            pk: [...val],
+                    const req = await axios.get(
+                        (this.filter.modelAutocomplete) || (await urls("model-autocomplete")),
+                        {
+                            params: {
+                                model: this.filter.model,
+                                pk: [...val],
+                            }
                         }
-                    });
+                    );
 
                     this.value = req.data.results.map(r=>{
                         return {

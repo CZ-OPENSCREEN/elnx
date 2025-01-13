@@ -304,3 +304,5 @@ ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
 CELERY_TMP = tempfile.gettempdir()
 
 IMPORT_ASYNC = True
+
+SUPPORT_URL = None

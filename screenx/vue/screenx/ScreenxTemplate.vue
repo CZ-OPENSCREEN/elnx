@@ -134,8 +134,12 @@
                 <q-tooltip>Import</q-tooltip>
             </q-btn>
 
-            <q-btn
+            <!-- <q-btn
                 flat icon="far fa-headset" type="a" href="***REMOVED***" target="_blank"
+             -->   
+             <q-btn
+                v-if="supportUrl"
+                flat icon="far fa-headset" type="a" :href="supportUrl" :target="supportUrl.startsWith('/') ? '' :  '_blank'"
             >   
                 <q-tooltip>Go to service desk</q-tooltip>
             </q-btn>
@@ -489,8 +493,7 @@ export default {
         });
 
         
-
-        return {profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook};
+        return {profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook, supportUrl: inject("support_url")};
     },
     data(){
         // let nav = "home";
