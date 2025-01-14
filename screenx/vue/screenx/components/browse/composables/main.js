@@ -160,7 +160,7 @@ export default function(
     async function editSuccess(){
         Notify.create({
             message: (
-                this.editObject ? `Object ${this.editObject._label} successfully edited`
+                editCfg.value.objectId ? `Object ${editCfg.value.objectLabel} successfully edited`
                 : "Object successfully added"
             ),
             type: "positive",
