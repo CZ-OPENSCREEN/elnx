@@ -212,7 +212,7 @@
                         </dialog-header>
                         <q-card-section>
                             <component
-                                :is="DetailComponent" v-bind="detailCfg" :cfg="cfg":config="configCopy"
+                                :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy"
                                 @update:config="configCopy=$event" @update="objectsUpdated()" @edit="edit"
                             >
                                 <template #actions>
