@@ -347,7 +347,9 @@
                 if(!res.aborted){
 
                     const files = res.imported;
-                    files.sort(keySort(f=>f.filename));
+                    if(files){
+                        files.sort(keySort(f=>f.filename));
+                    }
                     results.value[type] = {
                         files,
                         messages: res.messages,

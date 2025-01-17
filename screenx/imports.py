@@ -461,6 +461,8 @@ class Import(ScreenxView):
 
             return JsonResponse({"status": True})
 
+        return JsonResponse({"status": True})
+
         # else:
         #     return JsonResponse({
         #         "errors": ["Import is in progress"],
