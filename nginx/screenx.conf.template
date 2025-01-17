@@ -21,6 +21,11 @@ server {
         expires 30d;
     }
 
+    location /task-download/{
+        alias /mnt/tmp/task-download/;
+        expires 30d;
+    }
+
     location / {
         uwsgi_pass django;
         include uwsgi_params;
