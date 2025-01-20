@@ -106,7 +106,7 @@
                         'link', 'autolink', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
-                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen drawMol' + (templates.value ? ' insertImage template' : ''),
+                        'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' drawMol insertImage template' : ''),
                     base_url: "/static/sxnotebook/tinymce/css",
                     height: "100%",
                     resize: false,
