@@ -39,6 +39,10 @@
                 type: Object,
                 default: null,
             },
+            prefilterExclude: {
+                type: Object,
+                default: null,
+            },
             orderBy: null,
             processOptions: {
                 type: Function,
@@ -59,17 +63,17 @@
         },
         setup(props, {attrs}){
             const {
-                model, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend, multiple,
+                model, disableLocalOptions, prefilter, prefilterExclude, orderBy, processOptions, optionsExtend, multiple,
                 autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue,
             } = toRefs(props);
             const visible = ref(false);
             const {
                 options, filter, optionsLocal, refreshLocalOptions, filterServer, init
             } = modelAutocomplete(
-                model, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra, visible
+                model, disableLocalOptions.value ? false : null, prefilter, prefilterExclude, orderBy, keepObject, autocompleteExtra, visible
             );
 
-            watch(prefilter, function(){
+            watch([prefilter, prefilterExclude], function(){
                 refreshLocalOptions();
             }, {deep: true});
 

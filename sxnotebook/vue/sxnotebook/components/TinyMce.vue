@@ -107,7 +107,7 @@
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' drawMol insertImage template' : ''),
-                    base_url: "/static/sxnotebook/tinymce/css",
+                    base_url: "/static/screenx/tinymce/css",
                     height: "100%",
                     resize: false,
                     removed_menuitems: 'image',

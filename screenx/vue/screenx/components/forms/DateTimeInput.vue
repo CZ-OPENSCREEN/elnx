@@ -4,7 +4,7 @@
         :disable="disable" :readonly="readonly" :rules="[val=>inputValue !== null || 'Invalid input' ]"
     >
         <template #prepend>
-            <input type="hidden" :name="name" v-if="name" :value="inputValue" />
+            <input type="hidden" :disabled="disable" :name="name" v-if="name" :value="inputValue" />
         </template>
 
         <template #append v-if="!disable && !readonly">
