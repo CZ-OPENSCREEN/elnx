@@ -28,7 +28,7 @@
                         </q-list>
                     </profile-form>
                 </q-card>
-                
+                <slot></slot>
                 <!-- <div class="q-mt-lg" v-if="deviceBooking">
                     <div class="sx-title fs-12 q-pb-xs">
                         <i class="far fa-computer-classic q-mr-sm"></i>
