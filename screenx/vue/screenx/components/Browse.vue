@@ -213,7 +213,7 @@
                         <q-card-section>
                             <component
                                 :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy"
-                                @update:config="configCopy=$event" @update="objectsUpdated()" @edit="edit"
+                                @update:config="configCopy=$event" @refresh-object="objectsUpdated()" @edit="edit"
                             >
                                 <template #actions>
                                     <div class="flex">

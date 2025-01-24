@@ -6,6 +6,7 @@
                     :is="detailComponent" v-bind="$attrs"
                     :object="objectLoc" :cfg="cfg"
                     @refresh-object="refreshObject"
+                    @edit="edit"
                 >
                     <template #actions>
                         <div class="flex justify-end">
@@ -56,7 +57,11 @@
             const actionsComponent = bcfg.getComponent("objectActions");
             const exportComponent = bcfg.getComponent("export");
 
-            return {objectLoc, editTags, refreshObject, detailComponent, actionsComponent, exportComponent};
+            function edit(){
+                window.location = cfg.value.urls.edit.replace('0000', object.value[cfg.value.table.idCol.field]);
+            }
+
+            return {objectLoc, editTags, refreshObject, detailComponent, actionsComponent, exportComponent, edit};
         }
     };    
 </script>
