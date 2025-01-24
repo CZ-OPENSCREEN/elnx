@@ -485,6 +485,7 @@
                         res.push({
                             value: iris[i],
                             label: nv.data.label,
+                            ontology: this.ontology.constructor === String ? this.ontology : null,
                         });
                         i++;
                     }

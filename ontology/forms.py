@@ -137,7 +137,9 @@ class OntologyModelForm(forms.ModelForm):
                 p = new_map[to_create]
                 self.parameter_model(
                     name=f.name,
-                    ontology=p.get("ontology"),
+                    ontology=p.get("ontology") or (
+                        f.ontology if isinstance(f.ontology, str) else None
+                    ),
                     iri=p["value"],
                     label=p["label"],
                     group=f.group or "",
