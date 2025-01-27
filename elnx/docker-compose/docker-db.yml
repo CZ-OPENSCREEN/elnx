@@ -5,7 +5,7 @@ services:
       - elnx_data:/var/lib/postgresql/data
     container_name: postgres-elnx
     environment:
-      - POSTGRES_PASSWORD=***REMOVED***
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-justSomePassword}
 
 volumes:
   elnx_data:

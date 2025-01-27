@@ -1,16 +1,15 @@
 FROM nginx:stable-alpine
 
+ARG GID=1001
+ARG UID=1000
 RUN rm /etc/nginx/conf.d/default.conf && \
     mkdir /etc/nginx/templates && \
-    if [[ ! -d "/mnt/static" ]]; then mkdir /mnt/static; fi && \
-    chown nginx.nginx /mnt/static && \
-    if [[ ! -d "/mnt/tmp" ]]; then mkdir /mnt/tmp; fi && \
-    chown nginx.nginx /mnt/tmp
 
-RUN addgroup -g 1000 dummy1
-RUN addgroup -g 1001 dummy2
-RUN addgroup nginx dummy1
-RUN addgroup nginx dummy2
+    mkdir -p /mnt/static && chown ${UID}:${GID} /mnt/static && \
+    mkdir -p /mnt/tmp && chown ${UID}:${GID} /mnt/tmp
+
+RUN addgroup -g ${GID} screenx
+RUN addgroup nginx screenx
 
 ENV UWSGI_PORT=9000
 COPY screenx.conf.template /etc/nginx/templates

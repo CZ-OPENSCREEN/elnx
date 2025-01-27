@@ -9,7 +9,6 @@ services:
       args:
         SCREENX_TAG: ${SCREENX_TAG}
         SCREENX_BRANCH: ${SCREENX_BRANCH:-master}
-        VERSION_CHECK: ${VERSION_CHECK:-""}
     volumes:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
@@ -24,6 +23,11 @@ services:
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
       - SECRET_KEY=${SECRET_KEY}
+      - EXTRA_APPS=${EXTRA_APPS}
+      - BROKER_URL=${BROKER_URL}
+      - RESULT_BACKEND=${RESULT_BACKEND}
+    restart: unless-stopped
+
   celery:
     image: elnx
     pull_policy: never
@@ -48,17 +52,24 @@ services:
       - SKIP_MIGRATE=1
     depends_on:
       - redis
+    restart: unless-stopped
 
   redis:
     image: redis:7.4.0-alpine3.20
     restart: unless-stopped
 
   nginx:
-    build: ../nginx
+    build:
+      context: ../nginx
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
     volumes:
       - web_static:/mnt/static
-      - web_media:/mnt/media
       - web_tmp:/mnt/tmp
+    depends_on:
+      - web
+    restart: unless-stopped
 
 volumes:
   web_static:
