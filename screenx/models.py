@@ -436,10 +436,6 @@ class Attachment(ScreenxModel):
                         target_dir, nfn
                     )
                     if not os.path.exists(nfp):
-                        # djfile = File(of, nfp)
-                        # fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
-                        # fa.file = djfile
-                        # djfile.name = nfp
                         fn = nfn
                         break
                     i += 1
@@ -448,31 +444,6 @@ class Attachment(ScreenxModel):
 
         djfile = File(of, fn)
         fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
-        # if os.path.exists(os.path.join(
-        #     settings.MEDIA_ROOT,
-        #     filefiled_split_by_object(fa, fn),
-        # )):
-        #     if rename:
-        #         i = 1
-        #         fne, ext = os.path.splitext(fn)
-        #         while True:
-        #             nfn = f"{fne}_{i}{ext}"
-        #             nfp = os.path.join(
-        #                 settings.MEDIA_ROOT,
-        #                 filefiled_split_by_object(fa, nfn),
-        #             )
-        #             if not os.path.exists(nfp):
-        #                 djfile = File(of, nfp)
-        #                 fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
-        #                 # fa.file = djfile
-        #                 # djfile.name = nfp
-        #                 break
-        #             i += 1
-        #     else:
-        #         if ignore_existing:
-        #             return
-        #         else:
-        #             raise Exception(f"File with name '{fn}' already exists for this object")
         fa.save()
         return fa
 
