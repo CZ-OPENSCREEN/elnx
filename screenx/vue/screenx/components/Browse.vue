@@ -430,7 +430,7 @@
             }, {deep: true});
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
-            const {filtersChanged: _filtersChanged} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
+            const {filtersChanged: _filtersChanged, evalPrefilters} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
             watch(activePrefilters, function(){
                 const active = activePrefilters.value.map(x=>x.label);
                 browseSettings.value.prefilters = active;
@@ -529,8 +529,8 @@
 
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
-                sortBy, sortMap, sortOrder,
-                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
+                sortBy, sortMap, sortOrder, eh, filtersChanged, evalPrefilters,
+                filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
             );
 
             return {

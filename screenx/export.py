@@ -11,6 +11,8 @@ from django.http import HttpResponse, StreamingHttpResponse, HttpResponseBadRequ
 from django.db import models
 from django.utils import timezone
 
+from django_utils.middleware import set_current_user
+
 from screenx import utils
 
 
@@ -193,9 +195,12 @@ class ExportMixin:
 
     @classmethod
     def export_objects(cls, ids):
-        return getattr(cls.model, "objects_all", cls.model.objects).filter(pk__in=ids).order_by(
+        return cls.model.objects.filter(pk__in=ids).order_by(
             utils.order_by_pks(ids)
         ).select_related()
+        # return getattr(cls.model, "objects_all", cls.model.objects).filter(pk__in=ids).order_by(
+        #     utils.order_by_pks(ids)
+        # ).select_related()
 
     @classmethod
     def get_include_exclude(cls, export_obj):
@@ -225,6 +230,9 @@ class ExportMixin:
         buffer = []
         # cfg_obj = cfg()
         include, exclude = self.get_include_exclude(export_obj)
+        # we gotrta explicitly re-set current user cause this informating is lost in streaming
+        # response and there might be some permission-related consequences
+        set_current_user(self.request.user)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []

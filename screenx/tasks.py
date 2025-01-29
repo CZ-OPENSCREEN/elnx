@@ -61,9 +61,9 @@ def import_files(self, user_id, type, params):
     prev_import = i.get_meta(obj.name).get("async")
     if prev_import:
         ar = AsyncResult(prev_import)
-        if ar.status != 'PENDING' and ar.ready():
+        if ar.ready():
             ar.forget()
-        else:
+        elif ar.status != 'PENDING':
             return {
                 "imported": [],
                 "errors": ["Another running import detected"],
