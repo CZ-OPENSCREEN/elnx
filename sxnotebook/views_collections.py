@@ -6,7 +6,6 @@ from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
 from taggit.utils import parse_tags
 from django.db import transaction
-from django.conf import settings
 
 from screenx.imports import extract_archive
 
@@ -184,7 +183,7 @@ class RecSort(View):
 
 def import_records(req):
     file = req.FILES["file"]
-    td = tempfile.mkdtemp(dir=getattr(settings, "CELERY_TMP", None))
+    td = tempfile.mkdtemp()
     extract_archive(file, file.name, os.path.join(td, file.name))
     ni = NotebookImport(request=req)
     data = req.POST

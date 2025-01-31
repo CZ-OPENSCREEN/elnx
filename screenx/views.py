@@ -570,7 +570,7 @@ def remove_async_download(req, task_id):
     task_id = str(task_id)
     ar = AsyncResult(task_id)
     ar.forget()
-    dp = os.path.join(settings.CELERY_TMP, "task-download", task_id)
+    dp = os.path.join(tempfile.gettempdir(), "task-download", task_id)
     if os.path.exists(dp):
         shutil.rmtree(dp)
     return JsonResponse({
