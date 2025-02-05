@@ -448,7 +448,7 @@ class Import(ScreenxView):
             fm = i.get_meta(itype, fn)
             if "async" in fm:
                 ar = AsyncResult(fm["async"])
-                if ar.status != 'PENDING' and ar.ready():
+                if ar.status == 'PENDING' or ar.ready():
                     ar.forget()
                 else:
                     return JsonResponse({"status": False, "errors": ["Task is running"]})
