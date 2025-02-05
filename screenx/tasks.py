@@ -3,6 +3,7 @@ import shutil
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django_utils.middleware import set_current_user
 from celery.result import AsyncResult
 
 from .celery import app
@@ -16,6 +17,7 @@ User = get_user_model()
 def upload_file(self, user_id, type, path, content_type, params, filename=None):
     from .imports import get_import_cls
     user = User.objects.get(pk=user_id)
+    set_current_user(user)
     import_obj = get_import_cls(type)()
     if filename is None:
         _, filename = os.path.split(path)
@@ -52,6 +54,7 @@ def upload_file(self, user_id, type, path, content_type, params, filename=None):
 def import_files(self, user_id, type, params):
     from .imports import get_import_cls
     user = User.objects.get(pk=user_id)
+    set_current_user(user)
     i = ImportFiles(user)
     obj = get_import_cls(type)()
     imported = []
