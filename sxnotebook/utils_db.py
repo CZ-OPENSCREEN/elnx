@@ -53,7 +53,7 @@ def get_project_collection(kwargs):
                     project=proj, name=f"ROOT PROJECT {proj.pk}"
                 )
         return proj, collection
-    except (Project.DoesNotExist, models.Collection.DoesNotExist):
+    except (Project.DoesNotExist, models.Collection.DoesNotExist, ValueError):
         raise Http404
 
 
