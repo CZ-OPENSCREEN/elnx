@@ -127,7 +127,7 @@
                                     color="sx-dark-green" class="fw-600" v-if="contributor"
                                 >  
                                     <q-list class="fw-600 fs-08">
-                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection" v-close-popup>
+                                        <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection()" v-close-popup>
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
                                             Add collection
                                         </q-item>
