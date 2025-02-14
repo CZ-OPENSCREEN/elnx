@@ -246,6 +246,7 @@ ABSENCE_FILTER_USERGROUP = True
 BOOKING_CALENDARS = [
     ('absence:absence', 'Absence'),
     ('people-booking', 'People'),
+    ('device-booking', 'Devices'),
 ]
 
 PROJECT_DEFAULTS = {

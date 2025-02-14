@@ -5,9 +5,12 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model  # , models as auth_models
 from django.utils.safestring import mark_safe
 
-# from .models import Device
-from screenx.models import UserGroup, UserToGroup  # , Manufacturer
+
+from screenx.models import UserGroup, UserToGroup, Manufacturer
 from screenx.admin_utils import ScreenxUserActions
+
+from .models import Device
+from .forms import DeviceForm, ManufacturerForm
 
 from taggit.models import Tag
 
@@ -15,11 +18,10 @@ admin.site.unregister(Tag)
 
 User = get_user_model()
 
-# Register your models here.
-# admin.site.register(Device)
 
-# admin.site.register(Manufacturer)
-# admin.site.register(User, UserAdmin)
+@admin.register(Manufacturer)
+class ManufacturerAdmin(admin.ModelAdmin):
+    form = ManufacturerForm
 
 
 @admin.register(UserGroup)
@@ -86,9 +88,8 @@ class UserAdmin(ScreenxUserActions):
         (('Important dates'), {'fields': ('last_login', 'date_joined')}),
     )
 
-# admin.site.register(auth_models.Group, GroupAdmin)
 
-
-# @admin.register(Device)
-# class DeviceAdmin(admin.ModelAdmin):
-#     pass
+@admin.register(Device)
+class DeviceAdmin(admin.ModelAdmin):
+    form = DeviceForm
+    filter_horizontal = ("groups", )

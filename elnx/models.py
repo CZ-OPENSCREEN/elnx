@@ -1,13 +1,34 @@
 from django.db import models
 
-from screenx.models import ScreenxModel, Manufacturer
+from django_utils.middleware import get_current_user
+
+from screenx.models import ScreenxModel, Manufacturer, UserGroup
 from sxbooking.models import BookingBase
+
+
+class DeviceManager(models.Manager):
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user = get_current_user()
+        if user.is_anonymous:
+            return queryset.none()
+        if not user.is_superuser:
+            queryset = queryset.filter(
+                groups__in=user.user_groups.all()
+            ).distinct().select_related()
+        return queryset
 
 
 class Device(ScreenxModel):
 
+    objects = DeviceManager()
+    objects_all = models.Manager()
+
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT)
     name = models.CharField(max_length=64)
+    in_service = models.BooleanField(default=True)
+    groups = models.ManyToManyField(UserGroup)
 
     def __str__(self):
         return f"{self.manufacturer.name} {self.name}"

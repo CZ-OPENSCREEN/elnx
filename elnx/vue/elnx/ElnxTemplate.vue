@@ -71,7 +71,7 @@
                 <q-btn
                     color="sx-blue"
                     class="q-px-sm"
-                    icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser"
+                    icon="far fa-user-crown" type="a" href="/admin" v-if="user.superuser || user.staff"
                 >   
                     <q-tooltip>Admin</q-tooltip>
                 </q-btn>
