@@ -1,9 +1,9 @@
 import os
+import tempfile
 
 from django.urls import path, include
 from django.contrib import admin
 from django.views.generic.base import RedirectView
-from django.conf import settings
 from django.conf.urls.static import static
 
 from django_utils.urls import path as ppath
@@ -59,5 +59,5 @@ urlpatterns = [
     # path("test", Test.as_view()),
 ] + static(
     "/task-download/",
-    document_root=os.path.join(settings.CELERY_TMP, "task-download")
+    document_root=os.path.join(tempfile.gettempdir(), "task-download")
 )
