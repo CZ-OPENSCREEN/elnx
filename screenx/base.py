@@ -69,6 +69,7 @@ class ScreenxView(abc.ABC, TemplateView):
             "username": user.username,
             "pk": user.pk,
             "superuser": user.is_superuser,
+            "staff": user.is_staff,
             "groups": groups,
             # these 2 for backwards compatibility
             "user_groups": [*map(lambda x: x["id"], groups)],

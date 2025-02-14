@@ -637,6 +637,12 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             booked_to: date.formatDate(st + 2 * 60 * 60 * 1000, dfmt),
         };
         bookingObject.value = null;
+        if(resources.value.length == 0){
+            Notify.create({
+                message: "No resources found to be booked",
+                type: "info",
+            })
+        }
     }
 
     function clickTime({scope}){

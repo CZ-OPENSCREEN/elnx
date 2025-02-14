@@ -2,42 +2,41 @@
     <screenx-template :pageClasses="[]">
         <template #page>
             <div class="sx-container q-pt-lg q-pa-md">
-                <div class="sx-title fs-12 q-pb-xs">
+                <q-tabs v-model="tab" inline-label align="left">
+                    <q-tab name="profile" icon="far fa-user" label="Edit user profile" />
+                    <!-- <q-tab v-for="g in groups" :name="`group-${g.id}`" icon="far fa-users" :label="`Edit group ${g.name}`" /> -->
+                        
+                </q-tabs>
+                <!-- <div class="sx-title fs-12 q-pb-xs">
                     <i class="far fa-user q-mr-sm"></i>
                     Edit user profile
-                </div>
-
-                <q-card>
-                    <profile-form v-bind="$attrs" :extra-data="extraData">
-                        
-                        <q-list bordered>
-                            <q-expansion-item
-                                expand-separator
-                                label="Notifications"
-                                icon="fa fa-comment-alt-lines"
-                            >
-                                <q-item-section class="q-pa-sm">
-                                    <div v-for="n in notifications" class="flex justify-between items-center">
-                                        <div class="notification-label">{{n.name}}</div>
-                                        <div>
-                                            <q-toggle v-for="(v, k) in n.notifications" label="E-mail" v-model="n.notifications[k]"></q-toggle>
-                                        </div>
-                                    </div>
-                                </q-item-section>
-                            </q-expansion-item>
-                        </q-list>
-                    </profile-form>
-                </q-card>
-                <slot></slot>
-                <!-- <div class="q-mt-lg" v-if="deviceBooking">
-                    <div class="sx-title fs-12 q-pb-xs">
-                        <i class="far fa-computer-classic q-mr-sm"></i>
-                        My device bookings
-                    </div>
-                    <q-card>
-                        <device-booking-list v-if="dbInit" :form="dbInit.bookingForm" flat></device-booking-list>
-                    </q-card>
                 </div> -->
+                <q-tab-panels v-model="tab">
+                    <q-tab-panel name="profile">
+                        <q-card>
+                            <profile-form v-bind="$attrs" :extra-data="extraData">
+                                
+                                <q-list bordered>
+                                    <q-expansion-item
+                                        expand-separator
+                                        label="Notifications"
+                                        icon="fa fa-comment-alt-lines"
+                                    >
+                                        <q-item-section class="q-pa-sm">
+                                            <div v-for="n in notifications" class="flex justify-between items-center">
+                                                <div class="notification-label">{{n.name}}</div>
+                                                <div>
+                                                    <q-toggle v-for="(v, k) in n.notifications" label="E-mail" v-model="n.notifications[k]"></q-toggle>
+                                                </div>
+                                            </div>
+                                        </q-item-section>
+                                    </q-expansion-item>
+                                </q-list>
+                            </profile-form>
+                        </q-card>
+                        <slot></slot>
+                    </q-tab-panel>
+                </q-tab-panels>
             </div>
         </template>
 
@@ -56,28 +55,20 @@
 </style>
 
 <script>
-    import {ref, computed, toRefs} from "vue";
+    import {ref, computed, toRefs, inject} from "vue";
 
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
     import ProfileForm from "@screenx/core/components/forms/ProfileForm";
-    // import DeviceBookingList from "@screenx/sxassay/booking/UserList";
     import initData from "@screenx/core/initData";
     import {urls, hasKey} from "@screenx/core/utils";
     export default {
         components: {
-            // ScreenxTemplate,
             ProfileForm,
-            // DeviceBookingList
         },
         props: ["deviceBooking", "notifications"],
         setup(props){
-            // const dbInit = ref(null);
-
-            // urls("device-calendar").then(async url=>{
-            //     dbInit.value = await initData(url);
-            // });
 
             const {notifications: notif} = toRefs(props);
+            const tab = ref("profile");
 
             const notifLabels = {
                 email: "E-mail"
@@ -105,8 +96,19 @@
                 return {notifications: res};
             });
 
+            const user = inject("user");
+            const groups = computed(function(){
+                const res = [];
+                for(const g of user.groups){
+                    if(g.head){
+                        res.push(g);
+                    }
+                }
+                return res;
+            });
+
             return{
-                notifications, notifLabels, extraData
+                notifications, notifLabels, extraData, tab, groups
             }
         }
     }

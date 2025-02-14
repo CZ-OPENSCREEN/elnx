@@ -241,6 +241,11 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     user_groups = models.ManyToManyField(UserGroup, through=UserToGroup)
 
+    def has_usable_password(self):
+        if self.ldap:
+            return False
+        return super().has_usable_password()
+
     @property
     def fullname(self):
         names = [x for x in [self.first_name, self.last_name] if x]
