@@ -2,16 +2,16 @@
     <screenx-template :pageClasses="[]">
         <template #page>
             <div class="sx-container q-pt-lg q-pa-md">
-                <q-tabs v-model="tab" inline-label align="left">
+                <q-tabs v-model="tab" inline-label align="left" indicator-color="transparent" active-color="accent">
                     <q-tab name="profile" icon="far fa-user" label="Edit user profile" />
-                    <!-- <q-tab v-for="g in groups" :name="`group-${g.id}`" icon="far fa-users" :label="`Edit group ${g.name}`" /> -->
+                    <q-tab v-for="g in groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="`Edit group ${g.name}`" />
                         
                 </q-tabs>
                 <!-- <div class="sx-title fs-12 q-pb-xs">
                     <i class="far fa-user q-mr-sm"></i>
                     Edit user profile
                 </div> -->
-                <q-tab-panels v-model="tab">
+                <q-tab-panels v-model="tab" keep-alive>
                     <q-tab-panel name="profile">
                         <q-card>
                             <profile-form v-bind="$attrs" :extra-data="extraData">
@@ -36,6 +36,11 @@
                         </q-card>
                         <slot></slot>
                     </q-tab-panel>
+                    <q-tab-panel v-for="g in groups" :key="g.id" :name="`group-${g.id}`">
+                        <q-card>
+                            <group-settings :group="g"></group-settings>
+                        </q-card>
+                    </q-tab-panel>
                 </q-tab-panels>
             </div>
         </template>
@@ -57,12 +62,14 @@
 <script>
     import {ref, computed, toRefs, inject} from "vue";
 
-    import ProfileForm from "@screenx/core/components/forms/ProfileForm";
     import initData from "@screenx/core/initData";
     import {urls, hasKey} from "@screenx/core/utils";
+
+    import ProfileForm from "../components/forms/ProfileForm";
+    import GroupSettings from "../components/forms/GroupSettings";
     export default {
         components: {
-            ProfileForm,
+            ProfileForm, GroupSettings
         },
         props: ["deviceBooking", "notifications"],
         setup(props){

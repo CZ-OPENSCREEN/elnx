@@ -30,14 +30,14 @@
             const {group} = toRefs(props);
             const selected = ref(null);
             (async function(){
-                selected.value = (await axios.get(await urls("projects:onto-group-ontologies", [group.value.pk]))).data.results;
+                selected.value = (await axios.get(await urls("projects:onto-group-ontologies", [group.value.id]))).data.results;
             })()
 
             async function submit(){
                 const fd = new FormData();
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                 fd.set("ontologies", JSON.stringify(selected.value));
-                const resp = (await axios.post(await urls("projects:onto-group-ontologies", [group.value.pk]), fd)).data;
+                const resp = (await axios.post(await urls("projects:onto-group-ontologies", [group.value.id]), fd)).data;
                 let type, message;
                 if(resp.status){
                     type = "positive";

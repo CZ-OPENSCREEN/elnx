@@ -6,7 +6,7 @@
                 <template v-if="c.message">
                     <div v-if="c.html" v-html="c.message">
                     </div>
-                    <div v-else="c.html">
+                    <div v-else>
                         {{c.message}}
                     </div>
                 </template>

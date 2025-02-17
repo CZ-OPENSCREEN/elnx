@@ -98,8 +98,12 @@ class ProjectBrowse(Browse):
                     ~Q(parameters__name=name)
                 ).values_list("pk", flat=True))
             return Project.objects.filter(
-                Q(parameters__name=name, parameters__label__in=[v["label"] for v in value if v["value"]]) | Q(
-                    pk__in=null_ids)
+                Q(
+                    parameters__name=name,
+                    parameters__label__in=[v["label"] for v in value if v["value"]]
+                ) | Q(
+                    pk__in=null_ids
+                )
             ).values_list("pk", flat=True)
 
         return filter
