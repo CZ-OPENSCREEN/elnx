@@ -2,7 +2,7 @@
     <q-card class="booking-dialog">
         <dialog-header>{{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking</dialog-header>
         <q-card-section>
-            <q-form ref="bookingFormEl" @submit.prevent="confirmBooking">
+            <q-form ref="bookingFormEl" @submit.prevent="confirmBooking" novalidate>
                 <input v-bind="fields.clash_approve">
                 <div class="flex items-center">
                     <model-autocomplete :readonly="readonly || !permissions.change_user" v-bind="fields.user"></model-autocomplete>
@@ -154,7 +154,7 @@
                 type: Boolean,
                 default: false,
             },
-            resources: Array,
+            resources: [Array, Boolean],
         },
         emits: ["refresh"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},

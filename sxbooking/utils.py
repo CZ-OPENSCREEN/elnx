@@ -47,17 +47,23 @@ def get_bookings(
     for (
         uname, uid, bf, bt,
         rej, rr, rbu, rbn, rbs,
-        dbf, dbt, label, rid,
+        dbf, dbt, label,
         pk, btype, prd, rep, wd,
         ufname, usname, *extra_values
     ) in bookings.values_list(
         "user__username", "user__pk", "booked_from", "booked_to",
         "rejected", "rejected_reason",
         "rejected_by__username", "rejected_by__first_name", "rejected_by__last_name",
-        "dbooked_from", "dbooked_to", "label", resource_id_name,
+        "dbooked_from", "dbooked_to", "label",
         "pk", "type", "period", "repetitions", "whole_day",
-        "user__first_name", "user__last_name", *(extra_fields or [])
+        "user__first_name", "user__last_name",
+        *([resource_id_name] if resource_id_name else []),
+        *(extra_fields or [])
     ):
+        if resource_id_name:
+            rid = extra_values.pop(0)
+        else:
+            rid = None
         if wd:
             bf = dbf
             bt = dbt

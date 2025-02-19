@@ -403,7 +403,10 @@ def get_booking_export_form(
         "parent", "period", "repetitions", "rejected_by", "rejected_date",
         "rejected_reason", "modified", "id", *(extra_exclude or [])
     }
-    base_fields = [f for f in ["user", resource_name, "rejected"] if f not in exclude]
+    base_fields = [
+        f for f in ["user", resource_name, "rejected"]
+        if f is not None and f not in exclude
+    ]
 
     fcc = {}
 
@@ -424,7 +427,7 @@ def get_booking_export_form(
             "fields": [*base_fields, *(extra_fields or [])],
             "field_classes": {
                 "user": ModelMultipleField,
-                resource_name: ModelMultipleField,
+                **({"resource_name": ModelMultipleField} if resource_name else {}),
                 **fcc,
             },
         }
@@ -437,7 +440,8 @@ def get_booking_export_form(
             "year": forms.IntegerField(),
             "_post_clean": lambda self: None,
             "field_order": field_order or [
-                "year", "user", resource_name, "type", *(extra_fields or []), "rejected"
+                "year", "user", *([resource_name] if resource_name else []),
+                "type", *(extra_fields or []), "rejected"
             ],
             "type": forms.MultipleChoiceField(
                 label="Booking type",

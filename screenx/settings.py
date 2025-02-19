@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'sxassay.device_booking',
     'screenx.room_booking',
     'screenx.people_booking',
+    'screenx.event_calendar',
     'sxnotebook.apps.SxnotebookConfig',
     'ontology',
     'rest_framework',
@@ -271,6 +272,7 @@ BOOKING_CALENDARS = [
     ('absence:absence', 'Absence'),
     ('room-booking', 'Rooms'),
     ('people-booking', 'People'),
+    ('event-calendar:events', 'Events'),
 ]
 
 # ABSENCE_USER_GROUP = "img internal"

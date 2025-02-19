@@ -174,6 +174,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
 
     const dayResources = computed(function(){
         const res = [];
+        if(resources.value === false){
+            return res;
+        }
         if(currentDay.value && bookings.value){
             const dayBookings = {};
             const dbs = bookings.value[currentDay.value];
@@ -231,7 +234,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         if(evts){
             for(const rid of Object.keys(evts)){
                 const resource = resourceMap.value[rid];
-                if(resource){
+                if(resource || resources.value === false){
                     const bookings = evts[rid];
                     for(const booking of bookings){
                         if(multidayBookings.value.has(booking.id)){

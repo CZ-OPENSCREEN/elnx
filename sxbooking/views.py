@@ -247,6 +247,8 @@ class BookingActionsBase(View):
     def url_name(self):
         pass
 
+    url_namespace = None
+
     export_form = None
 
     email_from = None
@@ -280,8 +282,6 @@ class BookingActionsBase(View):
 
     resource_id_name = "resource_id"  # DB id columns name
     resource_name = "resource"  # form field name
-
-    url_namespace = None
 
     @functional.cached_property
     def _url_name(self):
@@ -341,12 +341,17 @@ class BookingActionsBase(View):
         return self._resolve_link(booking, False)
 
     def booking_link(self, day, booking=None):
+        params = []
         if isinstance(day, datetime.date):
             day = day.strftime("%Y-%m-%d")
-        self.request.build_absolute_uri(
+            params.append(f"day={day}")
+        if booking:
+            params.append(f"event={booking.pk}")
+        sparams = f"?{'&'.join(params)}" if params else ""
+        return self.request.build_absolute_uri(
             f'''{reverse(
                 f"{self._url_name}-calendar"
-            )}?day={day}'''
+            )}{sparams}'''
         )
 
     def quick_request_resolve(self, req, *, booking_id, type, booking):
@@ -367,6 +372,9 @@ class BookingActionsBase(View):
 
     def custom_filter(self, bookings):
         return bookings
+
+    def get_bookings(self, *args, **kwargs):
+        return utils.get_bookings(*args, **kwargs)
 
     def export(self, req, *args, **kwargs):
         f = self.get_export_form()
@@ -398,7 +406,7 @@ class BookingActionsBase(View):
                     qp["rejected"] = rejected
                 return self.custom_filter(q).filter(**qp)
 
-            res = utils.get_bookings(
+            res = self.get_bookings(
                 self.model, date, date_to, self.resource_id_name,
                 self.booking_extra_fields, self.booking_extra,
                 qfilter,
@@ -440,7 +448,7 @@ class BookingActionsBase(View):
 
             date_to = date + relativedelta(months=1)
             margin = datetime.timedelta(days=10)
-            res = utils.get_bookings(
+            res = self.get_bookings(
                 self.model, date, date_to, self.resource_id_name,
                 self.booking_extra_fields, self.booking_extra,
                 lambda b: self.custom_filter(b), margin
