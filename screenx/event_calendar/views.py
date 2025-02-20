@@ -2,6 +2,11 @@ from collections import defaultdict
 
 from django.core.mail import send_mail
 from django.conf import settings
+from django.views import View
+from django.db.models import Q
+from django.http import JsonResponse
+
+from django_utils.urls import path
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 
@@ -52,7 +57,7 @@ class EventActions(BookingActionsBase):
         invite = users - form.init_users
 
         if invite:
-            emails = [i.email for i in invite if i.email]
+            emails = [i.email for i in invite if i.email and i != obj.user]
             link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
             if emails:
                 send_mail(
@@ -83,3 +88,26 @@ class EventsView(BookingViewBase):
     @staticmethod
     def get_resources():
         return False
+
+    @classmethod
+    def get_urls(self):
+        ret = super().get_urls()
+        ret.extend([
+            path("reminders", ReminderView.as_view(), name="reminder"),
+            path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),
+        ])
+
+        return ret
+
+
+class ReminderView(View):
+    def get(self, req, pk):
+        evt = Event.objects.get(pk=pk)
+        reminders = evt.reminder_set.filter(
+            Q(user__isnull=True) | Q(user=self.request.user)
+        ).order_by("time")
+        return JsonResponse({
+            "reminders": [{
+                r.as_json(False, False, False)
+            } for r in reminders]
+        })
