@@ -57,7 +57,7 @@ class AbsenceActions(BookingActionsBase):
                     if t and ch:
                         tch.append((t, ch))
             else:
-                tch = (token, channel)
+                tch = [(token, channel)]
             for token, channel in tch:
                 if not channel.startswith("#"):
                     channel = f"#{channel}"
