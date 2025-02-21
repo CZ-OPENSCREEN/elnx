@@ -16,7 +16,7 @@ def check_reminders():
         task__isnull=True,
     ):
         print("sent")
-        ares = fire_reminder.apply_async((r.id), eta=r.time)
+        ares = fire_reminder.apply_async((r.id, ), eta=r.time)
         r.task = ares.id
         r.save()
 

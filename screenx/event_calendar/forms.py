@@ -28,7 +28,7 @@ def get_permissions(user, booking=None):
 
 def countdown_reminder(robj):
     if (robj.time - timezone.now()).total_seconds() < CHECK_INTERVAL:
-        ares = fire_reminder.apply_async((robj.pk), eta=robj.time)
+        ares = fire_reminder.apply_async((robj.pk, ), eta=robj.time)
         robj.task = ares.id
         robj.save()
 
