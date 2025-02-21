@@ -1,5 +1,6 @@
 from django.apps import AppConfig
 from django.conf import settings
+from . import settings as s  # noqa
 
 
 class EventCalendarConfig(AppConfig):
@@ -8,7 +9,5 @@ class EventCalendarConfig(AppConfig):
     def ready(self):
         settings.CELERY_BEAT_SCHEDULE["events_check_reminders"] = {
             "task": "screenx.event_calendar.tasks.check_reminders",
-            "schedule": 10,
+            "schedule": settings.EVENT_CALENDAR_REMINDER_CHECK_INTERVAL,
         }
-        from screenx.views_usergroups import add_setting
-        add_setting("slack", "absence_slack_channel", "Absence slack channel", str)

@@ -1,4 +1,5 @@
 from collections import defaultdict
+import json
 
 from django.core.mail import send_mail
 from django.conf import settings
@@ -10,7 +11,7 @@ from django_utils.urls import path
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 
-from .forms import EventForm, get_permissions
+from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
 
 
@@ -93,7 +94,7 @@ class EventsView(BookingViewBase):
     def get_urls(self):
         ret = super().get_urls()
         ret.extend([
-            path("reminders", ReminderView.as_view(), name="reminder"),
+            # path("reminders", ReminderView.as_view(), name="reminder"),
             path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),
         ])
 
@@ -106,8 +107,17 @@ class ReminderView(View):
         reminders = evt.reminder_set.filter(
             Q(user__isnull=True) | Q(user=self.request.user)
         ).order_by("time")
+        res = []
+        for r in reminders:
+            rem = r.as_json(False, False, False)
+            rem["reminder_for"] = "me" if r.user else "all"
+            res.append(rem)
         return JsonResponse({
-            "reminders": [{
-                r.as_json(False, False, False)
-            } for r in reminders]
+            "reminders": res
         })
+
+    def post(self, req, pk):
+        reminders = json.loads(req.POST["reminders"])
+        event = Event.objects.get(pk=pk)
+        manage_event_reminders(req.user, event, reminders)
+        return JsonResponse({"status": True})
