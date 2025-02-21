@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'sxassay.device_booking',
     'screenx.room_booking',
     'screenx.people_booking',
+    'screenx.event_calendar',
     'sxnotebook.apps.SxnotebookConfig',
     'ontology',
     'rest_framework',
@@ -271,6 +272,7 @@ BOOKING_CALENDARS = [
     ('absence:absence', 'Absence'),
     ('room-booking', 'Rooms'),
     ('people-booking', 'People'),
+    ('event-calendar:events', 'Events'),
 ]
 
 # ABSENCE_USER_GROUP = "img internal"
@@ -298,6 +300,7 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_BROKER_URL = "redis://localhost:6379/0"
 CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {}
 
 ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
 

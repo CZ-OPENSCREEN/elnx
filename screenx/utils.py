@@ -768,9 +768,11 @@ def browse_model(queryset, search_fields, q=None, pagination_params=None):
 
 def get_number(val, type=float):
     try:
+        if val is None or val == "":
+            return None
         val = type(val)
         if math.isnan(val):
             return None
         return val
-    except (ValueError, TypeError):
+    except TypeError:
         return None

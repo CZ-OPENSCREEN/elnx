@@ -68,6 +68,9 @@ class Command(BaseCommand):
         tgt_dir_name = os.path.split(vue_path)[1]
         tgt_dir = os.path.join(vue_dir, tgt_dir_name)
         if os.path.exists(tgt_dir):
+            if os.path.islink(tgt_dir):
+                print(" target is link")
+                return tgt_dir
             mfpath = os.path.join(tgt_dir, "_meta.json")
             if os.path.exists(mfpath):
                 with open(mfpath) as mf:

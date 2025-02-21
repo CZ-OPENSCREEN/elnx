@@ -1,0 +1,195 @@
+<template>
+    <booking-calendar focus-outside :booking-types="bookingTypes" :export-exclude="['resource']" :mine-filter="mineFilter">
+        <template #bookingForm="props">
+            <booking-form no-repeat v-bind="props" :time-toggle="null" @mounted="mounted">
+                <template #afterTime="{fields, readonly, data}">
+                    <div class="q-my-md">
+                        <div><q-icon name="fa fa-bell" /><strong>Reminders:</strong></div>
+                        <input type="hidden" name="reminders" :value="serializeReminders(data.whole_day)">
+                        <q-list>
+                            <q-item v-for="(r, idx) in (data.whole_day ? remindersWD : remindersT)">
+                                <q-item-section>
+                                    <div class="flex items-center">
+                                        <q-select :readonly="r.readonly || readonly" dense style="min-width: 70px;" :options="forOpts" label="For" v-model="r.reminderFor" />
+                                        <q-input :readonly="r.readonly" dense type="number" v-model.number="r.ammount" min="0" style="max-width: 70px;" />
+                                        <q-select :readonly="r.readonly" dense :options="data.whole_day ? unitWdOpts : unitOpts" v-model="r.unit" />
+                                        <template v-if="data.whole_day">
+                                            <span class="q-mx-sm">at</span>
+                                            <q-input :readonly="r.readonly" style="max-width: 100px;" dense label="Time" v-model="r.ammount_time" v-if="data.whole_day">
+                                                <template #append>
+                                                    <q-btn icon="fa fa-clock" flat>
+                                                        <q-popup-proxy>
+                                                            <q-time format24h v-model="r.ammount_time"></q-time>
+                                                        </q-popup-proxy>
+                                                    </q-btn>
+                                                </template>
+                                            </q-input>
+                                        </template>
+                                    </div>
+                                </q-item-section>
+                                <q-item-section side v-if="!r.readonly">
+                                    <q-btn icon="fa fa-times" flat @click="delReminder(data.whole_day, idx)"></q-btn>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                        <div  >
+                            
+                        </div>
+                        <q-div class="flex justify-between">
+                            
+                            <q-btn class="q-mt-md" color="primary" label="Add reminder" @click="addReminder(data.whole_day, readonly)" />
+                            <q-btn v-if="readonly" class="q-mt-md" color="accent" label="Save reminders" @click="saveReminders(data.whole_day, props.booking.id)" />
+                        </q-div>
+                    </div>
+                    <div v-if="readonly" class="q-mt-sm">
+                        <div><strong>{{fields.description.label}}:</strong></div>
+                        <div v-html="fields.description.modelValue"></div>
+                    </div>
+                    <tiny-mce v-else
+                        :name="fields.description.name" :model-value="fields.description.modelValue"
+                        @update:model-value="fields.description['onUpdate:modelValue']($event)"
+                    />
+
+                    <model-autocomplete
+                        v-bind="fields.users"
+                    />
+                </template>
+            </booking-form>
+        </template>
+
+        <template #day="{event, bookingTypes}">
+            {{bookingTypes[event.type].name}} {{event.label}}
+            <template v-if="!event.whole_day">{{formatTime(event.date)}}</template>
+        </template>
+        
+    </booking-calendar>
+</template>
+
+<script>
+    import axios from "axios";
+    import {ref, inject} from "vue";
+    import {Cookies, Notify} from "quasar";
+
+    import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
+    import BookingForm from "@screenx/sxbooking/BookingForm";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import {urls} from "@screenx/core/utils";
+    import TinyMce from "./TinyMce";
+
+    export default {
+        props: ["bookingTypes"],
+        components: {BookingCalendar, BookingForm, TinyMce, ModelAutocomplete},
+        setup(){
+            function formatTime(d){
+                const date = new Date(d);
+                return date.toLocaleTimeString().split(":").slice(0, 2).join(":");
+            }
+
+            const mineFilter = {
+                init: true,
+                filter(booking, user){
+                    return (new Set([booking.user, ...booking.users])).has(user.pk);
+                }
+            };
+
+            const user = inject("user");
+
+            const remindersT = ref([]);
+            const remindersWD = ref([]);
+
+            function mapOpts(opt){
+                const res = {};
+                for(const o of opt.value){
+                    res[o.value] = o;
+                }
+                return res;
+            }
+
+            const forOpts = ref([{label: "All", value: "all"}, {label: "Me", value: "me"}]);
+            const unitOpts = ref([{label: "Minutes", value: "minutes"}, {label: "Hours", value: "hours"}, {label: "Days", value: "days"}]);
+            const unitWdOpts = ref([{label: "Days", value: "days"}]);
+            const forMap = mapOpts(forOpts);
+            const unitMap = mapOpts(unitOpts);
+
+            function addReminder(wd, ro){
+                const row = {};
+                row.reminderFor = forOpts.value[ro ? 1 : 0];
+                if(wd){
+                    row.ammount = 1;
+                    row.unit = unitMap["days"];
+                    row.ammount_time = "09:00";
+                    remindersWD.value.push(row);
+                }
+                else{
+                    row.ammount = 10;
+                    row.unit = unitMap["minutes"];
+                    remindersT.value.push(row);
+                }
+            }
+
+            function delReminder(wd, idx){
+                (wd ? remindersWD : remindersT).value.splice(idx, 1);
+            }
+
+            async function mounted(booking){
+                remindersT.value = [];
+                remindersWD.value = [];
+                if(booking){
+                    const res = (await axios.get(await urls("event-calendar:reminder", [booking.id]))).data;
+                    const rems = [];
+                    const ro = user.pk != booking.user;
+                    for(const {ammount, ammount_time, id, unit, reminder_for} of res.reminders){
+                        const reminderFor = forMap[reminder_for];
+                        const mr = {
+                            id, ammount, unit: unitMap[unit], reminderFor , ammount_time,
+                            readonly: ro && reminder_for == "all",
+                        };
+
+                        rems.push(mr);
+                    }
+                    if(booking.whole_day){
+                        remindersWD.value = rems;
+                    }
+                    else{
+                        remindersT.value = rems;
+                    }
+                }
+                else{
+                    addReminder(false, false);
+                }
+            }
+
+            function serializeReminders(wd){
+                const res = [];
+                for(const r of (wd ? remindersWD : remindersT).value){
+                    const row = {};
+                    for(const key of Object.keys(r)){
+                        let val = r[key];
+                        if(val.constructor === Object){
+                            val = val.value;
+                        }
+                        row[key] = val;
+                    }
+                    res.push(row);
+                }
+                return JSON.stringify(res);
+            }
+
+            async function saveReminders(wd, id){
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                fd.set("reminders", serializeReminders(wd));
+                await axios.post(await urls("event-calendar:reminder", [id]), fd);
+                Notify.create({
+                    message: "Reminders saved",
+                    type: "positive",
+                })
+            }
+
+            return {
+                formatTime, mineFilter, mounted, addReminder, remindersT, remindersWD,
+                forOpts, unitOpts, unitWdOpts, delReminder, serializeReminders, saveReminders
+            }
+        }
+    }
+</script>

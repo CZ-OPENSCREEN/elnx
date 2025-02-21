@@ -174,6 +174,9 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
 
     const dayResources = computed(function(){
         const res = [];
+        if(resources.value === false){
+            return res;
+        }
         if(currentDay.value && bookings.value){
             const dayBookings = {};
             const dbs = bookings.value[currentDay.value];
@@ -231,7 +234,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
         if(evts){
             for(const rid of Object.keys(evts)){
                 const resource = resourceMap.value[rid];
-                if(resource){
+                if(resource || resources.value === false){
                     const bookings = evts[rid];
                     for(const booking of bookings){
                         if(multidayBookings.value.has(booking.id)){
@@ -262,7 +265,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
     function monthWeekResources(week){
         const w = week[0].date;
         const bookings = bookingsWeek.value[w];
-        if(Object.keys(resourceMap.value).length == 0){
+        if(Object.keys(resourceMap.value).length == 0 && resources.value !== false){
             return [];
         }
         if(bookings){
@@ -287,7 +290,7 @@ export default function(currentDay, bookings, bookingsWeek, resources, resourceM
                         width: `${b.duration * 100}%`,
                         top: `${stack * 17}px`
                     },
-                    resource: resourceMap.value[b.booking.resource],
+                    resource: resources.value === false ? null : resourceMap.value[b.booking.resource],
                     props, color,
                     booking: b.booking, mine: b.booking.user == user.pk,
                     

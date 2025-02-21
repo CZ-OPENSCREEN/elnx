@@ -44,16 +44,27 @@ class AbsenceActions(BookingActionsBase):
     # export_form = AbsenceExportForm
 
     @cached_property
-    def slack_client(self):
+    def slack_clients(self):
         if slack:
             token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
             channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
-            if token and channel:
+            res = []
+            tch = []
+            if not token and not channel:
+                tch = []
+                for ug in self.request.user.user_groups.all():
+                    t, ch = ug.get_settings("slack_api_token", "absence_slack_channel")
+                    if t and ch:
+                        tch.append((t, ch))
+            else:
+                tch = [(token, channel)]
+            for token, channel in tch:
                 if not channel.startswith("#"):
                     channel = f"#{channel}"
-                self.slack_channel = channel
+                # self.slack_channel = channel
                 try:
-                    return slack.WebClient(token=token)
+                    # return slack.WebClient(token=token)
+                    res.append((slack.WebClient(token=token), channel))
                 except Exception as e:
                     if settings.DEBUG:
                         raise
@@ -63,21 +74,22 @@ class AbsenceActions(BookingActionsBase):
                         if sm:
                             msg.insert(0, sm)
                         mail_admins("Slack client init failed", "\n".join(msg))
-        return None
+        return res
 
     def post_slack(self, msg):
         self.slack_message = msg
-        if self.slack_client:
-            try:
-                self.slack_client.chat_postMessage(
-                    channel=self.slack_channel,
-                    text=msg
-                )
-            except Exception as e:
-                if settings.DEBUG:
-                    raise
-                else:
-                    mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
+        if self.slack_clients:
+            for client, channel in self.slack_clients:
+                try:
+                    client.chat_postMessage(
+                        channel=channel,
+                        text=msg
+                    )
+                except Exception as e:
+                    if settings.DEBUG:
+                        raise
+                    else:
+                        mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
 
     def fd(self, d):
         if isinstance(d, datetime.datetime):
