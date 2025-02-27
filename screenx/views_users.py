@@ -67,7 +67,7 @@ def slack_name(user):
     for ug in user.user_groups.all():
         res.append({
             "name": f"slack_name_{ug.pk}",
-            "label": f"Slack name ({ug.name})",
+            "label": f"Slack member ID ({ug.name})",
             "type": str,
             "default": "",
         })
