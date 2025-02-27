@@ -128,7 +128,7 @@
 </template>
 
 <script>
-    import {toRefs, ref, computed, nextTick} from "vue";
+    import {toRefs, ref, computed, nextTick, onMounted} from "vue";
 
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
@@ -156,7 +156,7 @@
             },
             resources: [Array, Boolean],
         },
-        emits: ["refresh"],
+        emits: ["refresh", "mounted"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
             const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle, bookingTypes} = toRefs(props);
@@ -228,6 +228,10 @@
 
             const approveButtons = computed(function(){
                 return bookingType.value.type == 'request' && permissions.value.approve && booking.value;
+            });
+
+            onMounted(function(){
+                emit("mounted", booking.value);
             });
 
             return {

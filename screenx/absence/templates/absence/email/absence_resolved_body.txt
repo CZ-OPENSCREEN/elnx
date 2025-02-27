@@ -1,12 +1,4 @@
-{% if html %}
-<p>Your {{booking_type.label}} was <b>{% if type %}APPROVED{% else %}REJECTED{% endif %}</b> by {{approved_by.fullname}}</p>
-{% if reason %}
-<p><b>Reason:</b> {{reason}}</p>
-<a href="{{link_event}}{% if not type %}&rejected=1{% endif %}">Go to event</a>
-{% endif %}
-{% else %}
 Your {{booking_type.label}} was {% if type %}APPROVED{% else %}REJECTED{% endif %} by {{approved_by.fullname}}
 {% if reason %}Reason: {{reason}}{% endif %}
 
 Go to event: {{link_event}}{% if not type %}&rejected=1{% endif %}
-{% endif %}

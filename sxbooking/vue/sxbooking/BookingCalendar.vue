@@ -175,6 +175,7 @@
         <q-dialog
             :model-value="bookingData !== null && (resources.length > 0 || resources === false)" persistent
             @hide="bookingData=null; bookingObject=null;" no-refocus ref="dialog" v-bind="dialogProps"
+            :allow-focus-outside="focusOutside"
         >
             <slot name="bookingForm" v-bind="formAttrs">
                 <!-- <booking-form v-bind="formAttrs"></booking-form> -->
@@ -341,6 +342,10 @@
             exportExclude: Array,
             resourceName: String,
             exportExtraColumns: Array,
+            focusOutside: {
+                type: Boolean,
+                default: false,
+            },
             mineFilter: {
                 type: Object,
                 default(){

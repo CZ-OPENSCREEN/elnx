@@ -1,5 +1,5 @@
 try:
-    import slack
+    import slack_sdk as slack
 except ImportError:
     slack = None
 import datetime
@@ -41,14 +41,15 @@ class AbsenceActions(BookingActionsBase):
     booking_extra_fields = ["note", "request_for"]
 
     export_form_extra_exclude = ["note", "request_for", "resource"]
+    notification_key = "absence_calendar"
     # export_form = AbsenceExportForm
 
     @cached_property
     def slack_clients(self):
+        res = []
         if slack:
             token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
             channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
-            res = []
             tch = []
             if not token and not channel:
                 tch = []
@@ -113,8 +114,8 @@ class AbsenceActions(BookingActionsBase):
             date_range = f"{self.fd(fr)} - {self.fd(to)}"
         return date_range
 
-    def get_email_template(self, name, type):
-        return f"absence/email/{name}_{type}.txt"
+    def get_email_template(self, name, type, fmt=None):
+        return f"absence/email/{name}_{type}{f'_{fmt}' if fmt else ''}.txt"
 
     @property
     def approvers(self):
@@ -134,17 +135,20 @@ class AbsenceActions(BookingActionsBase):
             req = req.filter(user_groups__in=rugs)
 
             # also add group heads
-            extra = UserToGroup.objects.filter(
-                usergroup__in=rugs, head=True
-            ).values_list("user__email", flat=True)
+            extra = [
+                utg.user for utg
+                in UserToGroup.objects.filter(
+                    usergroup__in=rugs, head=True
+                ).select_related("user")
+            ]
 
-        ret = set([*req.values_list("email", flat=True), *extra])
+        ret = set([*req, *extra])
 
         if not ret:
             ret = [
-                email for email in User.objects.filter(
+                u for u in User.objects.filter(
                     is_superuser=True
-                ).values_list("email", flat=True) if email
+                )
             ]
 
         return ret
@@ -196,7 +200,7 @@ class AbsenceActions(BookingActionsBase):
 
     def request_resolved(self, booking, type, reason=None):
         self.send_mail(
-            [booking.user.email], booking, "absence_resolved",
+            [booking.user], booking, "absence_resolved",
             {"type": type, "approved_by": self.request.user, "reason": reason},
             reply_to=[self.request.user.email]
         )
