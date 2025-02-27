@@ -1,7 +1,7 @@
 <template>
     <div>
         <q-btn label="Ontology select" color="primary" @click="dialog=true" class="q-ma-md" />
-        <q-list v-if="settings !== null">
+        <!-- <q-list v-if="settings !== null">
             <template v-for="{label, items} in settings" :key="label">
                 <q-item-label class="bg-primary text-white" header>{{label}}</q-item-label>
                 <template v-for="i in items" :key="i.name">
@@ -14,11 +14,12 @@
             </template>
             <q-item v-for="s in settings" :key="s.name">
             </q-item>
-        </q-list>
+        </q-list> -->
+        <custom-settings ref="cs" v-if="settings !== null" v-model="settings" :errors="errors"></custom-settings>
 
         <q-dialog full-width full-height v-model="dialog">
             <q-card>
-                <dialog-header>Select group pontologies</dialog-header>
+                <dialog-header>Select group ontologies</dialog-header>
                 <q-card-section>
                     <ontology-select :group="group"></ontology-select>
                 </q-card-section>
@@ -39,10 +40,11 @@
     import OntologySelect from "@screenx/core/edit_project/UsergroupOntologySelect";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import {urls, hasKey} from "@screenx/core/utils";
+    import CustomSettings from "./CustomSettings";
 
     export default {
         components: {
-            OntologySelect, DialogHeader
+            OntologySelect, DialogHeader, CustomSettings,
         },
         props: {
             group: Object,
@@ -50,28 +52,19 @@
         setup(props){
             const {group} = toRefs(props);
             const dialog = ref(false);
-            const _settings = ref(null);
+            const settings = ref(null);
             const errors = ref({});
             (async function(){
                 const res = await axios.get(await urls("usergroup-settings", [group.value.id]));
-                _settings.value = res.data.settings;
+                settings.value = res.data.settings;
 
             })();
-
-            const submitValue = computed(function(){
-                const res = {};
-                for(const {items} of Object.values(_settings.value)){
-                    for(const {name, value} of items){
-                        res[name] = value;
-                    }
-                }
-                return res;
-            });
+            const cs = ref(null);
 
             async function submit(){
                 const fd = new FormData();
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("value", JSON.stringify(submitValue.value));
+                fd.set("value", JSON.stringify(cs.value.flatValue));
                 errors.value = {};
                 const res = await axios.post(await urls("usergroup-settings", [group.value.id]), fd);
                 if(res.data.status){
@@ -85,36 +78,8 @@
                 }
             }
 
-            const settings = computed(function(){
-                const res = {};
-                if(_settings.value === null){
-                    return null;
-                }
-                for(const section of Object.keys(_settings.value)){
-                    const {label, items} = _settings.value[section];
-                    res[section] = {label, items: []};
-                    let c = 0;
-                    for(const item of items){
-                        const update = (function(section, index){
-                            return function(val){
-                                _settings.value[section].items[index].value = val;
-                            }
-                        })(section, c)
-                        const props = {"onUpdate:modelValue": update};
-                        if(hasKey(errors.value, item.name)){
-                            props.error = true;
-                            props.errorMessage = errors.value[item.name];
-                        }
-                        const i = {...item, props};
-                        res[section].items.push(i);
-                        c++;
-                    }
-                }
-                return res;
-            });
-
             return {
-                dialog, settings, submit, errors
+                dialog, settings, submit, errors,cs
             }
         }
     }

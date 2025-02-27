@@ -1,21 +1,44 @@
 from datetime import timedelta
+try:
+    import slack_sdk as slack
+except ImportError:
+    slack = None
 
 from django.utils.timezone import now
-from django.core.mail import send_mail
+# from django.core.mail import send_mail
 from django.conf import settings
 from screenx.celery import app
 from pandas import Timedelta
+from screenx.utils_notification import Notify
 
 from .models import Reminder
+# from .settings import (
+#     EVENTS_CALENDAR_REMINDER_MOCK as MOCK,
+#     EVENT_CALENDAR_REMINDER_CHECK_INTERVAL as RCHECK,
+# )
+
+
+def notify_group(group, message):
+    token, channel = group.get_settings(
+        "slack_api_token",
+        "event_calendar_slack_channel"
+    )
+    if token and channel:
+        client = slack.WebClient(token=token)
+        client.chat_postMessage(
+            channel=channel,
+            text=message
+        )
 
 
 @app.task(ignore_results=True)
 def check_reminders():
     for r in Reminder.objects.filter(
-        time__lte=now() + timedelta(seconds=20),
+        time__lte=now() + timedelta(
+            seconds=settings.EVENTS_CALENDAR_REMINDER_CHECK_INTERVAL
+        ),
         task__isnull=True,
     ):
-        print("sent")
         ares = fire_reminder.apply_async((r.id, ), eta=r.time)
         r.task = ares.id
         r.save()
@@ -35,7 +58,7 @@ def fire_reminder(rid):
             users.add(u)
     else:
         users.add(reminder.user)
-    emails = [u.email for u in users if u.email]
+    # emails = [u.email for u in users if u.email]
 
     def plural(num):
         return "s" if num > 1 else ""
@@ -64,10 +87,14 @@ def fire_reminder(rid):
             if minutes:
                 sp.append(f"{minutes} minute{plural(minutes)}")
             starts = f"in {' '.join(sp)}"
-    if emails:
-        send_mail(
-            f"{event.label} - ScreenX reminder",
-            f"{event.label} starts {starts}",
-            settings.DEFAULT_FROM_EMAIL,
-            emails
+
+    msg = f"{event.label} starts {starts}"
+    if users:
+        n = Notify(users)
+        n.add(True, "event_calendar.reminder", msg)
+        n.send(
+            mock=settings.EVENTS_CALENDAR_REMINDER_MOCK
         )
+    if reminder.user is None:
+        for g in event.groups.all():
+            notify_group(g, msg)

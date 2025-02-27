@@ -1,0 +1,10 @@
+*{{user_name}}* want to book your time {% if booking.project %} for project *{{booking.project.name}}* {% endif %}{% if booking.subject %} for {{booking.subject.label}}{% endif %} {{booking.label}}
+{% if booking.note %}
+{{booking.note}}
+{% endif %}
+
+<{{link_event}}|View booking> 
+
+<{{link_approve}}|Approve booking>
+
+<{{link_reject}}|Reject booking>
