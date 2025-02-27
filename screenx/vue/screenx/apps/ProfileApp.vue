@@ -15,23 +15,49 @@
                     <q-tab-panel name="profile">
                         <q-card>
                             <profile-form v-bind="$attrs" :extra-data="extraData">
-                                
-                                <q-list bordered>
-                                    <q-expansion-item
-                                        expand-separator
-                                        label="Notifications"
-                                        icon="fa fa-comment-alt-lines"
-                                    >
-                                        <q-item-section class="q-pa-sm">
-                                            <div v-for="n in notifications" class="flex justify-between items-center">
-                                                <div class="notification-label">{{n.name}}</div>
-                                                <div>
-                                                    <q-toggle v-for="(v, k) in n.notifications" label="E-mail" v-model="n.notifications[k]"></q-toggle>
+                                <div>
+                                    <q-list dense bordered>
+                                        <q-expansion-item
+                                            expand-separator
+                                            label="Notifications"
+                                            icon="fa fa-comment-alt-lines"
+                                        >
+                                            <template v-for="{label, items} in notifications">
+                                                <q-item-label class="bg-primary text-white" header>{{label}}</q-item-label>
+                                                <q-item v-for="{label: nlabel, value} in items">
+                                                    <q-item-section>
+                                                        <div class="notification-label">{{nlabel}}</div>
+                                                    </q-item-section>
+                                                    <q-item-section side>
+                                                        <div>
+                                                            
+                                                            <q-toggle v-for="(v, k) in value" :label="notifLabels[k]" v-model="value[k]"></q-toggle>
+                                                        </div>
+                                                    </q-item-section>
+                                                </q-item>
+                                                
+                                            </template>
+                                                    <!-- <div>
+                                                        <q-toggle v-for="(v, k) in value" v-model="v" label=></q-toggle>
+                                                    </div> -->
+                                            <!-- <q-item-section class="q-pa-sm">
+                                                <div v-for="{label, items} in notifications" class="flex justify-between items-center">
                                                 </div>
-                                            </div>
-                                        </q-item-section>
-                                    </q-expansion-item>
-                                </q-list>
+                                            </q-item-section> -->
+                                        </q-expansion-item>
+                                    </q-list>
+                                </div>
+                                <div>
+                                    <q-list dense bordered>
+                                        <q-expansion-item
+                                            expand-separator
+                                            label="User settigns"
+                                            icon="fa fa-sliders-h"
+                                        >
+                                            <custom-settings dense ref="settingsRef" v-model="userSettings"></custom-settings>
+                                        </q-expansion-item>
+                                    </q-list>
+                                </div>
                             </profile-form>
                         </q-card>
                         <slot></slot>
@@ -67,40 +93,46 @@
 
     import ProfileForm from "../components/forms/ProfileForm";
     import GroupSettings from "../components/forms/GroupSettings";
+    import CustomSettings from "../components/forms/CustomSettings";
     export default {
         components: {
-            ProfileForm, GroupSettings
+            ProfileForm, GroupSettings, CustomSettings
         },
-        props: ["deviceBooking", "notifications"],
+        props: ["deviceBooking", "notifications", "settings"],
         setup(props){
 
-            const {notifications: notif} = toRefs(props);
+            const {notifications: notif, settings} = toRefs(props);
             const tab = ref("profile");
 
             const notifLabels = {
-                email: "E-mail"
+                email: "E-mail",
+                slack: "Slack",
             }
+            const notifications = ref({...notif.value});
+            // const notifications = ref([
+            //     {name: "Project created", key: "Project.created", notifications: {email: true}},
+            //     {name: "Project role changed", key: "Project.role", notifications: {email: true}},
+            //     {name: "Project status changed", key: "Project.status", notifications: {email: true}},
+            // ]);
 
-            const notifications = ref([
-                {name: "Project created", key: "Project.created", notifications: {email: true}},
-                {name: "Project role changed", key: "Project.role", notifications: {email: true}},
-                {name: "Project status changed", key: "Project.status", notifications: {email: true}},
-            ]);
-
-            for(const n of notifications.value){
-                for(const k of Object.keys(n.notifications)){
-                    if(hasKey(notif.value, n.key) && hasKey(notif.value[n.key], k)){
-                        n.notifications[k] = notif.value[n.key][k];
-                    }
-                }
-            }
+            // for(const n of notifications.value){
+            //     for(const k of Object.keys(n.notifications)){
+            //         if(hasKey(notif.value, n.key) && hasKey(notif.value[n.key], k)){
+            //             n.notifications[k] = notif.value[n.key][k];
+            //         }
+            //     }
+            // }
+            
+            const settingsRef = ref(null);
 
             const extraData = computed(function(){
                 const res = [];
-                for(const n of notifications.value){
-                    res.push({key: n.key, notifications: n.notifications})
+                for(const n of Object.values(notifications.value)){
+                    for(const {name, value} of n.items){
+                        res.push({name, value})
+                    }
                 }
-                return {notifications: res};
+                return {notifications: res, settings: settingsRef.value?.getFlatValue(userSettings.value)};
             });
 
             const user = inject("user");
@@ -114,8 +146,22 @@
                 return res;
             });
 
+            const userSettings = ref({...settings.value});
+
+            // const userSettings = ref({
+            //     test: {
+            //         label: "Test",
+            //         items: [
+            //             {name: "test", label: "Nasrat", type: "str", value: ""},
+            //             {name: "test 2 ", label: "A rozmazat", type: "str", value: ""},
+            //         ]
+            //     }
+            // });
+
+
             return{
-                notifications, notifLabels, extraData, tab, groups
+                notifications, notifLabels, extraData, tab, groups, userSettings,
+                settingsRef
             }
         }
     }

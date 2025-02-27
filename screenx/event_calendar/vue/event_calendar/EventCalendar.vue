@@ -1,5 +1,8 @@
 <template>
-    <booking-calendar focus-outside :booking-types="bookingTypes" :export-exclude="['resource']" :mine-filter="mineFilter">
+    <booking-calendar
+        :permissions="permissions" focus-outside
+        :export-exclude="['resource']" :mine-filter="mineFilter"
+    >
         <template #bookingForm="props">
             <booking-form no-repeat v-bind="props" :time-toggle="null" @mounted="mounted">
                 <template #afterTime="{fields, readonly, data}">
@@ -35,11 +38,11 @@
                         <div  >
                             
                         </div>
-                        <q-div class="flex justify-between">
+                        <div class="flex justify-between">
                             
                             <q-btn class="q-mt-md" color="primary" label="Add reminder" @click="addReminder(data.whole_day, readonly)" />
                             <q-btn v-if="readonly" class="q-mt-md" color="accent" label="Save reminders" @click="saveReminders(data.whole_day, props.booking.id)" />
-                        </q-div>
+                        </div>
                     </div>
                     <div v-if="readonly" class="q-mt-sm">
                         <div><strong>{{fields.description.label}}:</strong></div>
@@ -52,6 +55,10 @@
 
                     <model-autocomplete
                         v-bind="fields.users"
+                    />
+
+                    <model-autocomplete
+                        v-bind="fields.groups" :prefilter="groupPrefilter"
                     />
                 </template>
             </booking-form>
@@ -67,7 +74,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, inject} from "vue";
+    import {ref, inject, toRefs} from "vue";
     import {Cookies, Notify} from "quasar";
 
     import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
@@ -77,22 +84,31 @@
     import TinyMce from "./TinyMce";
 
     export default {
-        props: ["bookingTypes"],
+        props: ["permissions"],
         components: {BookingCalendar, BookingForm, TinyMce, ModelAutocomplete},
-        setup(){
+        setup(props){
+
+            const {permissions} = toRefs(props);
+
             function formatTime(d){
                 const date = new Date(d);
                 return date.toLocaleTimeString().split(":").slice(0, 2).join(":");
             }
+            const user = inject("user");
+            const ugs = new Set(user.groups.map(g=>g.id));
 
             const mineFilter = {
                 init: true,
                 filter(booking, user){
+                    for(const g of booking.groups){
+                        if(ugs.has(g)){
+                            return true;
+                        }
+                    }
                     return (new Set([booking.user, ...booking.users])).has(user.pk);
                 }
             };
 
-            const user = inject("user");
 
             const remindersT = ref([]);
             const remindersWD = ref([]);
@@ -137,7 +153,7 @@
                 if(booking){
                     const res = (await axios.get(await urls("event-calendar:reminder", [booking.id]))).data;
                     const rems = [];
-                    const ro = user.pk != booking.user;
+                    const ro = user.pk != booking.user && !permissions.value.modify_others;
                     for(const {ammount, ammount_time, id, unit, reminder_for} of res.reminders){
                         const reminderFor = forMap[reminder_for];
                         const mr = {
@@ -186,8 +202,10 @@
                 })
             }
 
+            const groupPrefilter = {pk__in: user.groups.map(g=>g.id)}
+
             return {
-                formatTime, mineFilter, mounted, addReminder, remindersT, remindersWD,
+                formatTime, mineFilter, mounted, addReminder, remindersT, remindersWD, groupPrefilter,
                 forOpts, unitOpts, unitWdOpts, delReminder, serializeReminders, saveReminders
             }
         }

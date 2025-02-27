@@ -1,18 +1,22 @@
 from collections import defaultdict
 import json
 
-from django.core.mail import send_mail
-from django.conf import settings
+# from django.core.mail import send_mail
+# from django.conf import settings
 from django.views import View
 from django.db.models import Q
+from django.db import transaction
 from django.http import JsonResponse
 
 from django_utils.urls import path
+from django_utils.middleware import get_current_user
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
+from screenx.utils_notification import Notify
 
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
+from .tasks import notify_group
 
 
 class EventSecurity(BookingSecurityBase):
@@ -46,10 +50,18 @@ class EventActions(BookingActionsBase):
             event_id__in=bids
         ).values_list("event_id", "user_id"):
             b2users[bid].add(uid)
+
+        b2groups = defaultdict(set)
+        for bid, gid in Event.groups.through.objects.filter(
+            event_id__in=bids
+        ).values_list("event_id", "usergroup_id"):
+            b2groups[bid].add(gid)
+
         for resources in ret.values():
             for bookings in resources.values():
                 for booking in bookings:
                     booking["users"] = list(b2users[booking["id"]])
+                    booking["groups"] = list(b2groups[booking["id"]])
         return ret
 
     def alert_users(self, form):
@@ -57,16 +69,51 @@ class EventActions(BookingActionsBase):
         users = set(obj.users.all())
         invite = users - form.init_users
 
+        usrs = set([obj.user, *users])
+        cu = get_current_user()
+        if cu in usrs:
+            usrs.remove(cu)
+        n = Notify(usrs)
+        link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
         if invite:
-            emails = [i.email for i in invite if i.email and i != obj.user]
-            link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
-            if emails:
-                send_mail(
-                    "ScreenX event invitation",
-                    f"{obj.user.fullname} invites you to event: {obj.label}\n\n{link}",
-                    from_email=obj.user.email or settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=emails
-                )
+            msg = f"{obj.user.fullname} invites you to event: {obj.label}"
+            n.add(
+                [*invite], "event_calendar.notification",
+                {
+                    "message": "{}\n\n{}".format(msg, link),
+                    "slack": "{}\n<{}|Got to event>".format(msg, link)
+                }
+            )
+
+        all_groups = obj.groups.all()
+        for grp in set(all_groups) - form.init_groups:
+            notify_group(
+                grp,
+                f"{cu.fullname} added new group event: <{link}|{obj.label}>"
+            )
+
+        if form.init_bf != (obj.booked_from or obj.dbooked_from):
+            df = "%Y-%m-%d"
+            nt = (
+                obj.dbooked_from.strftime(df) if obj.whole_day
+                else obj.booked_from.strftime(f"{df} %H:%M")
+            )
+            msg = (
+                f"{cu.fullname} changed satrting time of event {{}} "
+                f"to {nt}"
+            )
+            slack_msg = msg.format(f"<{link}|{obj.label}>")
+            n.add(
+                True, "event_calendar.notification",
+                {
+                    "message": "{}\n\n{}".format(msg.format(obj.label), link),
+                    "slack": slack_msg,
+                    # "{}\n<{}|Go to event>".format(msg.format(), link)
+                }
+            )
+            for grp in all_groups:
+                notify_group(grp, slack_msg)
+        n.send()
 
         return obj
 
@@ -116,6 +163,7 @@ class ReminderView(View):
             "reminders": res
         })
 
+    @transaction.atomic
     def post(self, req, pk):
         reminders = json.loads(req.POST["reminders"])
         event = Event.objects.get(pk=pk)

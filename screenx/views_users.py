@@ -29,10 +29,78 @@ from django_utils.urls import user_view_permission
 
 from . import forms, models as screenx_models
 from .base import ScreenxView
+from .utils_settings import CustomSettings, NotificationSettings
 
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
+
+user_settings = CustomSettings()
+user_settings.add_section("slack", "Slack notifications")
+
+user_notifications = NotificationSettings()
+user_notifications.add_section("project", "Project")
+user_notifications.add_setting("project", "Project.created", "Project created")
+user_notifications.add_setting("project", "Project.role", "Project role changed")
+user_notifications.add_setting("project", "Project.status", "Project status changed")
+
+
+# def add_section(section, label):
+#     user_settings.add_section(section, label)
+
+
+# def add_setting(*args, **kwargs):
+#     user_settings.add_setting(*args, **kwargs)
+
+
+# def add_dynamic_settings(*args, **kwargs):
+#     user_settings.add_dynamic_settings(*args, **kwargs)
+
+
+# USER_SETTINGS_SECTIONS = {
+#     "slack": "Slack notifications"
+# }
+
+
+def slack_name(user):
+    res = []
+    for ug in user.user_groups.all():
+        res.append({
+            "name": f"slack_name_{ug.pk}",
+            "label": f"Slack name ({ug.name})",
+            "type": str,
+            "default": "",
+        })
+    return res
+
+
+user_settings.add_dynamic_setting("slack", slack_name)
+
+
+# USER_SETTINGS = {
+#     "slack": [*slack_name]
+# }
+
+
+# def add_section(name, label):
+#     if name not in USER_SETTINGS:
+#         USER_SETTINGS_SECTIONS[name] = label
+#         USER_SETTINGS[name] = []
+
+
+# def add_setting(section, name, label, type, default=None):
+#     if section in USER_SETTINGS_SECTIONS:
+#         USER_SETTINGS[section].append({
+#             "name": name,
+#             "label": label,
+#             "type": type,
+#             "default": default,
+#         })
+
+
+# def add_dynamic_setting(section, fc):
+#     if section in USER_SETTINGS_SECTIONS:
+#         USER_SETTINGS[section].append(fc)
 
 
 class Login(ScreenxView):
@@ -132,9 +200,12 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        notificaitons = defaultdict(defaultdict)
-        for n in self.notifications:
-            notificaitons[n.key][n.type] = n.enabled
+        # notificaitons = defaultdict(defaultdict)
+        # for n in self.notifications:
+        #     notificaitons[n.key][n.type] = n.enabled
+
+        settings = user.settings or {}
+        usettings = user_settings.get_settings(settings.get("settings") or {}, user)
 
         ret = {
             **super().init_data(),
@@ -145,7 +216,9 @@ class ProfileUpdate(ScreenxView):
                 apps.is_installed("sxassay.device_booking")
                 and user_view_permission(user, name="device-calendar")
             ),
-            "notifications": notificaitons,
+            # "notifications": notificaitons,
+            "notifications": user_notifications.get_settings(user),
+            "settings": usettings,
         }
         return ret
 
@@ -185,9 +258,10 @@ class ProfileUpdate(ScreenxView):
             new_user.save()
             sform = forms.ScreenxSerializer(form).get_result()
             sform["data"].update(tfaval)
-            ed = req.POST.get("extraData")
+            # ed = req.POST.get("extraData")
+            ed = form.cleaned_data["extraData"]
             if ed:
-                ed = json.loads(ed)
+                # ed = json.loads(ed)
                 if "notifications" in ed:
                     cnot = defaultdict(defaultdict)
                     for cn in self.notifications:
@@ -195,8 +269,8 @@ class ProfileUpdate(ScreenxView):
                         # nl.append(cn)
                     new_not = []
                     for nn in ed["notifications"]:
-                        key = nn["key"]
-                        for t, val in nn["notifications"].items():
+                        key = nn["name"]
+                        for t, val in nn["value"].items():
                             if t in cnot[key]:
                                 cn = cnot[key][t]
                                 if cn.enabled != val:
