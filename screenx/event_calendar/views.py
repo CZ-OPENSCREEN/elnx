@@ -92,7 +92,7 @@ class EventActions(BookingActionsBase):
                 f"{cu.fullname} added new group event: <{link}|{obj.label}>"
             )
 
-        if form.init_bf != (obj.booked_from or obj.dbooked_from):
+        if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
             df = "%Y-%m-%d"
             nt = (
                 obj.dbooked_from.strftime(df) if obj.whole_day
