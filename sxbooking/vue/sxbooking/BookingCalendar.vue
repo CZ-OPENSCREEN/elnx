@@ -166,11 +166,11 @@
             </div>
         </div>
 
-        <q-page-sticky position="bottom-right" :offset="[18, 18]">
+        <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
             <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
                 <q-tooltip>Add new booking</q-tooltip>
             </q-btn>
-          </q-page-sticky>
+          </q-page-sticky> -->
 
         <q-dialog
             :model-value="bookingData !== null && (resources.length > 0 || resources === false)" persistent
@@ -244,14 +244,14 @@
         z-index: 100;
     }
 
-    .addFloat{
+ /*   .addFloat{
         opacity: 50%;
         transition: opacity 0.5s;
     }
 
     .addFloat:hover{
         opacity: 100%;   
-    }
+    }*/
 
     .rejected{
         opacity: 0.5;
@@ -528,6 +528,26 @@
             function exportCsv(){
                 exportRef.value.toCsv();
             }
+
+            const {addFab} = inject("fab");
+            addFab("booking-add", ref({
+                show: true,
+                props: {
+                    icon: "fa fa-plus",
+                    color: "accent",
+                    onClick(){
+                        addBooking()
+                    },
+                    class: "fab-transparent"
+                },
+                tooltip: "Add new booking",
+            }));
+
+          //   <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
+          //   <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
+          //       <q-tooltip>Add new booking</q-tooltip>
+          //   </q-btn>
+          // </q-page-sticky> -->
 
             return {
                 // local

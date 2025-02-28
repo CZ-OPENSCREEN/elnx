@@ -14,9 +14,12 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
     const {data, errors, getData, getErrors, fieldsCfg} = form(
         bookingForm,
         function(name, field, cfg){
-            if(readonly.value){
-                cfg.readonly = true;
+            if(name != "user"){
+                cfg.readonly = readonly;
             }
+            // if(readonly.value){
+            //     cfg.readonly = true;
+            // }
         }
     );
 

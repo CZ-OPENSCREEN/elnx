@@ -4,7 +4,7 @@
         :export-exclude="['resource']" :mine-filter="mineFilter"
     >
         <template #bookingForm="props">
-            <booking-form no-repeat v-bind="props" :time-toggle="null" @mounted="mounted">
+            <booking-form no-repeat v-bind="props" :time-toggle="null" @mounted="mounted" :auto-edit="false">
                 <template #afterTime="{fields, readonly, data}">
                     <div class="q-my-md">
                         <div><q-icon name="fa fa-bell" /><strong>Reminders:</strong></div>
