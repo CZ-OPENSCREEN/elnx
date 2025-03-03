@@ -137,7 +137,9 @@ class EventForm(BookingFormBase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.new = self.instance.pk is None
-        self.init_users = set() if self.new else set(self.instance.users.all())
+        self.init_users = set() if self.new else set(
+            [self.instance.user, *self.instance.users.all()]
+        )
         self.init_groups = set() if self.new else set(self.instance.groups.all())
         self.init_bf = (
             None if self.new else self.instance.booked_from or self.instance.dbooked_from

@@ -180,7 +180,7 @@
             });
 
             const bookingFormEl = ref(null);
-            const manualEdit = ref(autoEdit.value);
+            const manualEdit = ref(booking.value === null ? true : autoEdit.value);
             const ireadonly = computed(function(){
                 let res = false;
                 if(booking.value){
