@@ -27,8 +27,8 @@ def notify_group(group, message, files=None, notif=None):
         client = slack.WebClient(token=token)
         uf = []
         for f in files or []:
-            title, link = notif.slack_upload(f)
-            uf.append(f"<{title}|{link}>")
+            title, link = notif.slack_upload(client, f)
+            uf.append(f"<{link}|{title}>")
 
         if uf:
             message = "{}\n{}".format(

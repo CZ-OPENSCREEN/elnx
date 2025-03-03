@@ -98,8 +98,10 @@ class Notify(object):
             sf = client.files_upload_v2(
                 title=title,
                 filename=f.filename,
-                file=f,
+                content=f.read(),
             )
+            f.seek(0)
+
             self.files_uploaded_slack[client][f] = (
                 title or f.filename,
                 sf.get("file").get("permalink")
