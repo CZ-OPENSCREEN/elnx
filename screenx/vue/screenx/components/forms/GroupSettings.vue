@@ -16,13 +16,21 @@
                 <q-tab-panel name="users">
                     <browse-component
                         horizontal data-classes="col" :default-order="false" :cfg="usrCfg"
-                        :label-col="false" :id-col="false" :cols="userCols"
+                        :label-col="false" :id-col="false" :cols="userCols" ref="ubrowse"
                     >
                             <template #col-active="{object}">
+                                <div v-if="toggleIds.has(object.id)"
+                                    class="toggle-mark"
+                                    :class="`bg-${object.is_active ? 'negative' : 'positive'}`">
+                                </div>
+
                                 <q-icon
                                     :name="object.is_active ? 'fa fa-check' : 'fa fa-times'"
                                     :color="object.is_active ? 'positive' : 'negative'"
                                 />
+                            </template>
+                            <template #preData="{selection}">
+                                <q-btn label="Toggle active" color="primary" @click="toggle(selection)" />
                             </template>
                     </browse-component>
                 </q-tab-panel>
@@ -35,8 +43,20 @@
 
 </template>
 
+<style scoped>
+    .toggle-mark{
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: .22;
+    }
+</style>
+
 <script>
-    import {ref, toRefs, computed} from "vue";
+    import {ref, toRefs, computed, inject} from "vue";
     import axios from "axios";
     import {Cookies, Notify} from "quasar";
 
@@ -74,6 +94,8 @@
                 }
             }
 
+            const toggleIds = ref(new Set());
+            const ubrowse = ref(null);
             async function submit(){
                 const fd = new FormData();
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
@@ -82,6 +104,18 @@
                 const res = await axios.post(await urls("usergroup-settings", [group.value.id]), fd);
                 if(res.data.status){
                     await updateOnto()
+                    if(toggleIds.value.size){
+                        const ufd = new FormData();
+                        ufd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                        for(const i of toggleIds.value){
+                            ufd.append("id", i);
+                        }
+                        axios.post(await urls("users:deactivate"), ufd);
+                        toggleIds.value.clear();
+                        if(ubrowse.value){
+                            ubrowse.value.getQueryIds();
+                        }
+                    }
                     Notify.create({
                         message: "Groups settings saved",
                         type: "positive",
@@ -120,9 +154,28 @@
                 },
 
             ]);
+            const user = inject("user");
+
+            function toggle(ids){
+                for(const i of ids){
+                    if(user.pk == i){
+                        Notify.create({
+                            message: "Cannot deactivate yourself",
+                            type: "warning",
+                        });
+                        return;
+                    }
+                    if(toggleIds.value.has(i)){
+                        toggleIds.value.delete(i);
+                    }
+                    else{
+                        toggleIds.value.add(i);
+                    }
+                }
+            }
 
             return {
-                dialog, settings, submit, errors, tab, ontologies, usrCfg, userCols
+                dialog, settings, submit, errors, tab, ontologies, usrCfg, userCols, toggle, toggleIds, ubrowse
             }
         }
     }
