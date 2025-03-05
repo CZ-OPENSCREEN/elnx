@@ -333,7 +333,7 @@ class OntoDefinition(ScreenxView):
     def init_data(self):
         ret = super().init_data()
         ret["group"] = {
-            "pk": self.group.pk,
+            "id": self.group.pk,
             "name": self.group.name,
         }
         ret["form"] = ScreenxSerializer(

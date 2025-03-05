@@ -9,7 +9,7 @@ docker-compose/*
 /static/*
 /static_external
 /screenx/static/vue
-nginx
+/nginx
 /VERSION
 /vue
 webpack-stats.json

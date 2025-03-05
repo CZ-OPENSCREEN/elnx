@@ -81,9 +81,11 @@
     import axios from "axios";
     import {urls, keySort} from "@screenx/core/utils"
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordForm from "./RecordForm";
+    // import RecordForm from "./RecordForm";
     import RecordWrapper from "./RecordWrapper";
 
+    // side-steps circular import
+    const RecordForm = defineAsyncComponent(()=>import("./RecordForm"));
     export default {
         components: {RecordForm, DialogHeader, RecordWrapper},
         inheritAttrs: false,
@@ -104,13 +106,6 @@
                     form.value = (await axios.get(await urls("notebook:record-form"))).data.form;
                 }
             });
-
-            // async function newTemplate(){
-            //     dialog.value = true;
-            //     // if(form.value === null){
-            //     //     form.value = (await axios.get(await urls("notebook:record-form"))).data.form;
-            //     // }
-            // }
 
             async function getTemplateIds(){
                 return (await axios.get(await urls("notebook:get-template-ids"))).data.ids;
@@ -155,12 +150,6 @@
             getTemplates();
 
             const recView = ref(null);
-
-            // function revise(rec){
-            //     checkConcept(rec)
-            //     // revision.value = rec;
-            //     // dialog.value = true;
-            // }
 
             async function _copy(rec){
                 await checkConcept(rec, false);

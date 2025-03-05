@@ -12,8 +12,8 @@ import {getSortmap} from "./browseComponent";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
-    sortBy, sortMap, sortOrder,
-    eh, filtersChanged, filtersComp, actionsLinks,
+    sortBy, sortMap, sortOrder, eh,
+    filtersChanged, evalPrefilters, filtersComp, actionsLinks,
     prefiltersOptions, browseCfg, page, onPage
 ){
     const labels = ref({});
@@ -160,7 +160,7 @@ export default function(
     async function editSuccess(){
         Notify.create({
             message: (
-                this.editObject ? `Object ${this.editObject._label} successfully edited`
+                editCfg.value.objectId ? `Object ${editCfg.value.objectLabel} successfully edited`
                 : "Object successfully added"
             ),
             type: "positive",
@@ -170,8 +170,9 @@ export default function(
         }
         else{
             await loadIds();
-            recomputeFilters();
-            filtersChanged(filtersComp.value.filters);
+            await recomputeFilters();
+            await evalPrefilters();
+            await filtersChanged(filtersComp.value.filters);
             refreshPage();
         }
         editCfg.value = null;

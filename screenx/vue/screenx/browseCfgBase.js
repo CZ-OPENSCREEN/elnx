@@ -34,6 +34,7 @@ export default class BrowseBase{
     objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
     statisticsDefault = import("@screenx/core/components/browse/StatisticComponent")
 
+    editDialogAttrs = {}
     components = {}
     tableFields = {}
     static editFields = {}

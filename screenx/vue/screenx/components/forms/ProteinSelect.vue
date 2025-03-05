@@ -144,11 +144,11 @@
             processProtein(prot){
                 return {
                     accession: prot.accessions[0],
-                    name: prot.protein.fullName || prot.protein.shortName,
-                    gene_name: prot.gene.name,
-                    organism_name: prot.organism.scientific,
-                    organism_tax_iri: prot.organism.iri,
-                    organism_tax_id: prot.organism.tax_id
+                    name: prot.protein?.fullName || prot.protein?.shortName,
+                    gene_name: prot.gene?.name,
+                    organism_name: prot.organism?.scientific,
+                    organism_tax_iri: prot.organism?.iri,
+                    organism_tax_id: prot.organism?.tax_id
                 }
             },
             add(prot){

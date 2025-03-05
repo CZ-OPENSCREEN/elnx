@@ -3,7 +3,7 @@
         @filter="filterFn"
         :options="eoptions" use-input :model-value="modelValue" @update:model-value="updateModelValue"
 
-        :placeholder="modelValue ?  '' : `Search ${$attrs.label}`"
+        :placeholder="placeholder || (modelValue ?  '' : `Search ${$attrs.label}`)"
         options-selected-class="text-accent"
         v-intersection.once="visibilityChanged" :multiple="multiple"
     >
@@ -39,6 +39,10 @@
                 type: Object,
                 default: null,
             },
+            prefilterExclude: {
+                type: Object,
+                default: null,
+            },
             orderBy: null,
             processOptions: {
                 type: Function,
@@ -54,21 +58,22 @@
             multiple: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            placeholder: null,
         },
         setup(props, {attrs}){
             const {
-                model, disableLocalOptions, prefilter, orderBy, processOptions, optionsExtend, multiple,
+                model, disableLocalOptions, prefilter, prefilterExclude, orderBy, processOptions, optionsExtend, multiple,
                 autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue,
             } = toRefs(props);
             const visible = ref(false);
             const {
                 options, filter, optionsLocal, refreshLocalOptions, filterServer, init
             } = modelAutocomplete(
-                model, disableLocalOptions.value ? false : null, prefilter, orderBy, keepObject, autocompleteExtra, visible
+                model, disableLocalOptions.value ? false : null, prefilter, prefilterExclude, orderBy, keepObject, autocompleteExtra, visible
             );
 
-            watch(prefilter, function(){
+            watch([prefilter, prefilterExclude], function(){
                 refreshLocalOptions();
             }, {deep: true});
 

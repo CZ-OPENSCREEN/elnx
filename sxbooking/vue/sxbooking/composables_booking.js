@@ -496,6 +496,9 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     const resMap = computed(function(){
         const res = {};
+        if(resources.value === false){
+            return res;
+        }
         for(const d of resources.value){
             res[d.id] = d;
             if(d.children){
@@ -518,11 +521,11 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     const dragging = ref(false);
 
-    function onDragStart(evt, booking, device, timestamp){
+    function onDragStart(evt, booking, resource, timestamp){
         dragging.value = true;
         moveEvent.value = {
             event: booking,
-            resource: device.id,
+            resource: resource?.id,
             timestamp,
         }
         evt.dataTransfer.dropEffect = 'copy';
@@ -637,6 +640,12 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
             booked_to: date.formatDate(st + 2 * 60 * 60 * 1000, dfmt),
         };
         bookingObject.value = null;
+        if(resources.value.length == 0){
+            Notify.create({
+                message: "No resources found to be booked",
+                type: "info",
+            })
+        }
     }
 
     function clickTime({scope}){

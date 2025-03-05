@@ -63,19 +63,22 @@ class ScreenxView(abc.ABC, TemplateView):
                 "head", "usergroup__pk", "usergroup__short_name", "usergroup__name"
             ):
                 groups.append({"id": pk, "head": head, "name": name, "short_name": sn})
+        groups.sort(key=lambda g: g["name"])
         user = {
             "first_name": user.first_name,
             "last_name": user.last_name,
             "username": user.username,
             "pk": user.pk,
             "superuser": user.is_superuser,
+            "staff": user.is_staff,
             "groups": groups,
             # these 2 for backwards compatibility
             "user_groups": [*map(lambda x: x["id"], groups)],
             "group2label": {
                 g['id']: {"short_name": g['short_name'], "name": g['name']}
                 for g in groups
-            }
+            },
+            "fullname": user.fullname,
         } if user and not user.is_anonymous else None
 
         nav = getattr(settings, 'NAVIGATION', None)
@@ -85,6 +88,7 @@ class ScreenxView(abc.ABC, TemplateView):
             "user": user,
             "navigation": get_navigation(self.request, nav),
             "version": getattr(settings, "SCREENX_VERSION", None),
+            "support_url": settings.SUPPORT_URL,
         }
 
     def init_data(self):

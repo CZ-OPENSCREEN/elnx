@@ -13,7 +13,7 @@
                     <component
                         class="col"
                         :is="fieldType(f)"
-                        v-bind="fieldCfg(f)"
+                        v-bind="fieldsCfg[f]"
                         :disable="keepMap[f]"
                     >
                     </component>
@@ -56,7 +56,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, computed} from "vue";
     import {QInput, QSelect, QToggle} from "quasar";
 
     import DateTimeInput from "./DateTimeInput";
@@ -79,7 +79,6 @@
             const frm = ref(f);
             const keepMap = ref({});
             const {fieldType: ft, fieldCfg: fcfg, errors, getErrors, data} = form(frm);
-
             function fieldType(name){
                 const f = frm.value.fields[name];
                 if(f.widget == "ModelAutocomplete" && f.multiple){
@@ -95,17 +94,20 @@
                 return ft(name);
             }
 
-            function fieldCfg(name){
-                const type = fieldType(name);
-                const res = fcfg(name);
-                if(type == "BatchTagWidget"){
-                    res["ids"] = pks 
+            const fieldsCfg = computed(function(){
+                const res = {};
+                for(const field of f.value.field_list){
+                    res[field] = fcfg(field);
+                    if(field == "product"){
+                        console.log(res[field].modelValue);
+                    }
+                    const ft = fieldType(field);
+                    if(ft == "BatchTagWidget"){
+                        res[field]["ids"] = pks.value;
+                    }
                 }
                 return res;
-
-            }
-
-            data.value.product = [1];
+            });
 
             for(const f of frm.value.field_list){
                 keepMap.value[f] = true;
@@ -113,13 +115,13 @@
 
             return {
                 fieldType,
-                fieldCfg,
                 keepMap,
                 frm,
                 batchForm: ref(null),
                 errors,
                 getErrors,
                 data,
+                fieldsCfg,
             }
         },
         data(){

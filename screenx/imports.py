@@ -24,11 +24,6 @@ from .utils import ImportFiles
 from . import tasks
 
 
-TMP_DIR = getattr(settings, "CELERY_TMP", None)
-if TMP_DIR:
-    os.makedirs(TMP_DIR, exist_ok=True)
-
-
 def walk_dir(d):
     res = []
     for f in os.listdir(d):
@@ -210,7 +205,7 @@ def extract_archive(
         fn, ext = os.path.splitext(filename)
         ext = ext.lower()
 
-    output_dir = output_dir if output_dir else tempfile.mkdtemp(dir=TMP_DIR)
+    output_dir = output_dir if output_dir else tempfile.mkdtemp()
     if ext == ".zip":
         with zipfile.ZipFile(path, 'r') as zip_ref:
             if ignore_subfolders:
@@ -364,7 +359,7 @@ class Import(ScreenxView):
                 # Windows sometimes like to hijack CSV files as Excel
                 of.content_type = "text/csv"
             if self.run_async:
-                tmpd = tempfile.mkdtemp(dir=TMP_DIR)
+                tmpd = tempfile.mkdtemp()
                 _, fn = os.path.split(of.name)
                 fp = os.path.join(tmpd, fn)
                 with open(fp, "wb") as w:
@@ -453,13 +448,15 @@ class Import(ScreenxView):
             fm = i.get_meta(itype, fn)
             if "async" in fm:
                 ar = AsyncResult(fm["async"])
-                if ar.status != 'PENDING' and ar.ready():
+                if ar.status == 'PENDING' or ar.ready():
                     ar.forget()
                 else:
                     return JsonResponse({"status": False, "errors": ["Task is running"]})
             i.delete(fn, itype)
 
             return JsonResponse({"status": True})
+
+        return JsonResponse({"status": True})
 
         # else:
         #     return JsonResponse({

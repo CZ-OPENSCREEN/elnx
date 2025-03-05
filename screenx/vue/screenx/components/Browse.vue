@@ -211,7 +211,10 @@
                             </template>
                         </dialog-header>
                         <q-card-section>
-                            <component :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy" @update:config="configCopy=$event">
+                            <component
+                                :is="DetailComponent" v-bind="detailCfg" :cfg="cfg" :config="configCopy"
+                                @update:config="configCopy=$event" @refresh-object="objectsUpdated()" @edit="edit"
+                            >
                                 <template #actions>
                                     <div class="flex">
                                         <component
@@ -246,7 +249,7 @@
                 </q-card>
             </q-dialog>
 
-            <q-dialog :modelValue="editCfg !== null" persistent>
+            <q-dialog v-bind="browseCfg.editDialogAttrs" :modelValue="editCfg !== null" persistent>
                 <q-card :style="editDialogWidth">
                     <dialog-header :close-button="false">
                         {{ editCfg.objectId ? `Edit ${editCfg.objectLabel}` : `Create new ${editCfg.modelName}`}}
@@ -427,7 +430,7 @@
             }, {deep: true});
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
-            const {filtersChanged: _filtersChanged} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
+            const {filtersChanged: _filtersChanged, evalPrefilters} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
             watch(activePrefilters, function(){
                 const active = activePrefilters.value.map(x=>x.label);
                 browseSettings.value.prefilters = active;
@@ -526,8 +529,8 @@
 
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
-                sortBy, sortMap, sortOrder,
-                eh, filtersChanged, filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
+                sortBy, sortMap, sortOrder, eh, filtersChanged, evalPrefilters,
+                filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
             );
 
             return {

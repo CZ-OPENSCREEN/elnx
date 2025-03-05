@@ -1,11 +1,11 @@
 import os
 import shutil
-import time
-# import tempfile
+# import time
+import tempfile
 
-from django.conf import settings
+# from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db import transaction
+# from django.db import transaction
 
 from screenx.celery import app
 from screenx.models import Project
@@ -28,7 +28,7 @@ def archive_notebooks(self, ids, notebook_project_url):
     ne = NotebookExport(ids, notebook_project_url)
     res = ne.run()
     res.seek(0)
-    rd = os.path.join(settings.CELERY_TMP, "task-download", self.request.id)
+    rd = os.path.join(tempfile.gettempdir(), "task-download", self.request.id)
     os.makedirs(rd, exist_ok=True)
     name = export_name(ids)
     fp = os.path.join(rd, name)

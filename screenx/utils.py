@@ -159,9 +159,10 @@ def dumps(obj):
 def _model_autocomplete(
     model, query=None, pks=None, prefilter=None,
     exclude_fields=None, order_by=None, max_length=50,
-    serializer=None, serializer_params=None
+    serializer=None, serializer_params=None, prefilter_exclude=None
 ):
     prefilter = prefilter or {}
+    prefilter_exclude = prefilter_exclude or {}
     exclude_fields = set(exclude_fields or [])
 
     res = []
@@ -182,8 +183,10 @@ def _model_autocomplete(
             # if req.GET.get("get_all", False):
             if not max_length:
                 get_all = True
-                max_length = model.objects.filter(**prefilter).count()
-            elif model.objects.filter(**prefilter).count() <= max_length:
+                max_length = model.objects.filter(**prefilter).exclude(**prefilter_exclude).count()
+            elif model.objects.filter(**prefilter).exclude(
+                **prefilter_exclude
+            ).count() <= max_length:
                 get_all = True
             else:
                 return None, None
@@ -239,7 +242,7 @@ def _model_autocomplete(
 
         if pk_obj:  # pk goes on first
             res.append(pk_obj)
-        query = model.objects.filter(q, **prefilter).distinct()
+        query = model.objects.filter(q, **prefilter).exclude(**prefilter_exclude).distinct()
         if pk_obj:  # if we already got object by pk, remove it from the rest of the query
             query = query.exclude(pk=pk_obj.pk)
         if order_by:
@@ -262,12 +265,15 @@ def _model_autocomplete(
 def model_autocomplete(req):
     m = req.GET["model"]
     prefilter = req.GET.get("prefilter")
+    prefilter_exclude = req.GET.get("prefilter_exclude")
     # order_by = req.GET.get("order_by")
     exclude_fields = set()
     for ef in req.GET.getlist("exclude_fields[]"):
         exclude_fields.add(ef)
     if prefilter:
         prefilter = json.loads(prefilter)
+    if prefilter_exclude:
+        prefilter_exclude = json.loads(prefilter_exclude)
     # else:
     #     prefilter = {}
 
@@ -280,6 +286,7 @@ def model_autocomplete(req):
         "exclude_fields": exclude_fields,
         "order_by": req.GET.get("order_by"),
         "prefilter": prefilter,
+        "prefilter_exclude": prefilter_exclude,
     }
     if pks:
         params["pks"] = pks
@@ -761,9 +768,11 @@ def browse_model(queryset, search_fields, q=None, pagination_params=None):
 
 def get_number(val, type=float):
     try:
+        if val is None or val == "":
+            return None
         val = type(val)
         if math.isnan(val):
             return None
         return val
-    except (ValueError, TypeError):
+    except TypeError:
         return None

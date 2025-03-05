@@ -174,6 +174,21 @@ class UserGroup(ScreenxModel):
     description = models.TextField(blank=True)
     settings = models.JSONField(default=dict)
 
+    def get_settings(self, *settings):
+        res = []
+        for s in settings:
+            if(
+                self.settings
+                and "settings" in self.settings
+                and s in self.settings["settings"]
+            ):
+                res.append(self.settings["settings"][s])
+            else:
+                res.append(None)
+        if len(settings) == 1:
+            return res[0]
+        return res
+
     def __str__(self):
         return self.name
 
@@ -240,6 +255,28 @@ class User(ScreenxModel, auth_models.AbstractUser):
     ldap = models.BooleanField(default=False)
 
     user_groups = models.ManyToManyField(UserGroup, through=UserToGroup)
+
+    settings = models.JSONField(blank=True, default=dict)
+
+    def get_settings(self, *settings):
+        res = []
+        for s in settings:
+            if(
+                self.settings
+                and "settings" in self.settings
+                and s in self.settings["settings"]
+            ):
+                res.append(self.settings["settings"][s])
+            else:
+                res.append(None)
+        if len(settings) == 1:
+            return res[0]
+        return res
+
+    def has_usable_password(self):
+        if self.ldap:
+            return False
+        return super().has_usable_password()
 
     @property
     def fullname(self):
@@ -412,20 +449,38 @@ class Attachment(ScreenxModel):
         max_length=40,
     )
 
-    @classmethod
-    def add_attachment(cls, obj, of, filename=None, attachment_type="", ignore_existing=False):
-        fn = os.path.split(filename or of.name)[1]
+    content_type = models.CharField(max_length=256, blank=True, null=True)
 
-        djfile = File(of, fn)
-        fa = cls(object=obj, file=djfile, type=attachment_type)
-        if os.path.exists(os.path.join(
-            settings.MEDIA_ROOT,
-            filefiled_split_by_object(fa, fn),
-        )):
+    @classmethod
+    def add_attachment(
+        cls, obj, of, filename=None, attachment_type="", ignore_existing=False,
+        rename=False, content_type=None
+    ):
+        fn = os.path.split(filename or of.name)[1]
+        target_dir = os.path.join(
+            ".", "attachments", obj.__class__.__name__, str(obj.pk)
+        )
+
+        if os.path.exists(os.path.join(target_dir, fn)):
             if ignore_existing:
                 return
+            elif rename:
+                i = 1
+                fne, ext = os.path.splitext(fn)
+                while True:
+                    nfn = f"{fne}_{i}{ext}"
+                    nfp = os.path.join(
+                        target_dir, nfn
+                    )
+                    if not os.path.exists(nfp):
+                        fn = nfn
+                        break
+                    i += 1
             else:
                 raise Exception(f"File with name '{fn}' already exists for this object")
+
+        djfile = File(of, fn)
+        fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
         fa.save()
         return fa
 
@@ -469,6 +524,7 @@ class Attachment(ScreenxModel):
             "id": self.pk,
             "type": self.type,
             "filename": os.path.split(self.file.name)[1],
+            "content_type": self.content_type,
             "_label": str(self),
         }
 

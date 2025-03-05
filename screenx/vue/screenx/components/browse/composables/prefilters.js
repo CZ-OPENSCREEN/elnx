@@ -51,7 +51,7 @@ export function browsePrefilters(prefilters, filters, cfg, getQueryIds){
     });
 
     return {
-        filtersChanged
+        filtersChanged, evalPrefilters
     }
 }
 

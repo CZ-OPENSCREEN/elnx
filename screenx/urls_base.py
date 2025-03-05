@@ -5,6 +5,7 @@ from django_utils.urls import path as ppath
 from . import views
 from . import views_users as vu
 from . import utils
+from .views_usergroups import UserGroups
 
 
 urlpatterns = [
@@ -26,6 +27,7 @@ urlpatterns = [
         "unsubscribe-notifications/<str:model>/<str:pk>", vu.unsubscribe_notifications,
         name="unsubscribe-notifications"
     ),
+    ppath("usergroup-settings/<int:pk>", UserGroups.as_view(), name="usergroup-settings"),
 ]
 
 

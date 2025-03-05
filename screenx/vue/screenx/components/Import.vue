@@ -347,7 +347,9 @@
                 if(!res.aborted){
 
                     const files = res.imported;
-                    files.sort(keySort(f=>f.filename));
+                    if(files){
+                        files.sort(keySort(f=>f.filename));
+                    }
                     results.value[type] = {
                         files,
                         messages: res.messages,
@@ -399,14 +401,20 @@
                             watchResult(data.async, importType);
                             return
                         }
-                        else if(data.imported){
-                            const files = data.imported;
-                            files.sort(keySort(f=>f.filename));
-                            results.value[importType] = {
-                                files,
-                                messages: data.messages,
-                                errors: data.errors,
-                            };
+                        else{
+                            if(data.imported){
+                                const files = data.imported;
+                                files.sort(keySort(f=>f.filename));
+                                results.value[importType] = {
+                                    files,
+                                    messages: data.messages,
+                                    errors: data.errors,
+                                }
+                            }
+                            if(data.files){
+                                updateFiles(importType, data.files[importType]);
+                            }
+                            submitting.value = false;
                         }
 
                         return data;
@@ -420,6 +428,16 @@
                     }
                 }
             }
+
+            // else if(data.files){
+            //                 for(const it of Object.keys(data.files)){
+            //                     const itFIles = data.files[it];
+            //                     itFIles.sort(keySort(f.filename));
+            //                     results.value[it] = {
+                                    
+            //                     }
+            //                 }
+            //                 // const files = data.files;
 
             const asyncRes = ref(null);
 
