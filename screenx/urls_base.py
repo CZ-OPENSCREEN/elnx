@@ -28,6 +28,9 @@ urlpatterns = [
         name="unsubscribe-notifications"
     ),
     ppath("usergroup-settings/<int:pk>", UserGroups.as_view(), name="usergroup-settings"),
+    ppath("users/", include(
+        (vu.UserBrowse.urls(), vu.UserBrowse.app_namespace)
+    )),
 ]
 
 

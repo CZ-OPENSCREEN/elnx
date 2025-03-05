@@ -16,8 +16,8 @@ class UserSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.User
         exclude = [
-            "password", "date_joined", "is_active", "is_staff", "is_superuser", "last_login",
-            "ldap", "twofa", "twofa_method"
+            "password", "date_joined", "is_staff", "is_superuser", "last_login",
+            "ldap", "twofa", "twofa_method", "settings"
         ]
 
     def __init__(self, *args, **kwargs):

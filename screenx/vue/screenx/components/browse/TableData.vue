@@ -225,6 +225,7 @@
                         name,
                     });
                 }
+                console.log(res);
                 return res;
             },
             selCountBadge(){

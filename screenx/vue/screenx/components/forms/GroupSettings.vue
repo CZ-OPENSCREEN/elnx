@@ -1,30 +1,33 @@
 <template>
     <div>
-        <q-btn label="Ontology select" color="primary" @click="dialog=true" class="q-ma-md" />
-        <!-- <q-list v-if="settings !== null">
-            <template v-for="{label, items} in settings" :key="label">
-                <q-item-label class="bg-primary text-white" header>{{label}}</q-item-label>
-                <template v-for="i in items" :key="i.name">
-                    <q-item>
-                        <q-item-section>
-                            <q-input v-bind="i.props" :label="i.label" v-model="i.value"></q-input>
-                        </q-item-section>
-                    </q-item>
-                </template>
-            </template>
-            <q-item v-for="s in settings" :key="s.name">
-            </q-item>
-        </q-list> -->
-        <custom-settings ref="cs" v-if="settings !== null" v-model="settings" :errors="errors"></custom-settings>
-
-        <q-dialog full-width full-height v-model="dialog">
-            <q-card>
-                <dialog-header>Select group ontologies</dialog-header>
-                <q-card-section>
-                    <ontology-select :group="group"></ontology-select>
-                </q-card-section>
-            </q-card>
-        </q-dialog>
+        <div>
+            <q-tabs v-model="tab" align="justify" inline-label active-color="accent">
+                <q-tab name="general" label="General" icon="fa fa-sliders-h"></q-tab>
+                <q-tab name="ontology" label="Ontology" icon="fa fa-project-diagram"></q-tab>
+                <q-tab name="users" label="Users" icon="fa fa-users"></q-tab>
+            </q-tabs>
+            <q-tab-panels v-model="tab">
+                <q-tab-panel name="general">
+                    <custom-settings v-if="settings !== null" v-model="settings" :errors="errors" />
+                </q-tab-panel>
+                <q-tab-panel name="ontology">
+                    <ontology-select no-save-button :group="group" v-model="ontologies"></ontology-select>
+                </q-tab-panel>
+                <q-tab-panel name="users">
+                    <browse-component
+                        horizontal data-classes="col" :default-order="false" :cfg="usrCfg"
+                        :label-col="false" :id-col="false" :cols="userCols"
+                    >
+                            <template #col-active="{object}">
+                                <q-icon
+                                    :name="object.is_active ? 'fa fa-check' : 'fa fa-times'"
+                                    :color="object.is_active ? 'positive' : 'negative'"
+                                />
+                            </template>
+                    </browse-component>
+                </q-tab-panel>
+            </q-tab-panels>
+        </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray">
             <q-btn class="fs-08" icon="fas fa-check-circle" color="sx-dark-green" label="Update" @click="submit"></q-btn>
         </div>
@@ -39,12 +42,14 @@
 
     import OntologySelect from "@screenx/core/edit_project/UsergroupOntologySelect";
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls, hasKey} from "@screenx/core/utils";
+    import {urls, hasKey, browseCfg} from "@screenx/core/utils";
+    import BrowseComponent from "../BrowseComponent";
     import CustomSettings from "./CustomSettings";
+    import {getFlatValue} from "./CustomSettings";
 
     export default {
         components: {
-            OntologySelect, DialogHeader, CustomSettings,
+            OntologySelect, DialogHeader, CustomSettings, BrowseComponent
         },
         props: {
             group: Object,
@@ -59,15 +64,24 @@
                 settings.value = res.data.settings;
 
             })();
-            const cs = ref(null);
+            const ontologies = ref(null);
+            async function updateOnto(){
+                if(ontologies.value !== null){
+                    const fd = new FormData();
+                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                    fd.set("ontologies", JSON.stringify(ontologies.value));
+                    await axios.post(await urls("projects:onto-group-ontologies", [group.value.id]), fd);
+                }
+            }
 
             async function submit(){
                 const fd = new FormData();
                 fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-                fd.set("value", JSON.stringify(cs.value.flatValue));
+                fd.set("value", JSON.stringify(getFlatValue(settings.value)));
                 errors.value = {};
                 const res = await axios.post(await urls("usergroup-settings", [group.value.id]), fd);
                 if(res.data.status){
+                    await updateOnto()
                     Notify.create({
                         message: "Groups settings saved",
                         type: "positive",
@@ -78,8 +92,37 @@
                 }
             }
 
+            const tab = ref("general");
+            const usrCfg = ref(null);
+            browseCfg("users").then(async function(cfg){
+                usrCfg.value = cfg;
+            })
+
+            const userCols = ref([
+                {
+                    name: "firstName",
+                    label: "First name",
+                    value: "first_name"
+                },
+                {
+                    name: "lastName",
+                    label: "Last name",
+                    value: "last_name"
+                },
+                {
+                    name: "email",
+                    label: "E-mail",
+                    value: "email"
+                },
+                {
+                    name: "active",
+                    label: "Active",
+                },
+
+            ]);
+
             return {
-                dialog, settings, submit, errors,cs
+                dialog, settings, submit, errors, tab, ontologies, usrCfg, userCols
             }
         }
     }

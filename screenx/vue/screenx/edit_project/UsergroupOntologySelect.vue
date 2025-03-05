@@ -1,8 +1,8 @@
 <template>
      <ontology-list v-if="selected"
-        flat title="Select ontologies" v-model:selected-ids="selected"
+        flat title="Select ontologies" :selected-ids="modelValue || selected" @update:selected-ids="update"
      >
-         <template #top-right>
+         <template #top-right v-if="!noSaveButton">
             <div class="q-gutter-md flex items-center">
                  <q-btn label="Save" color="accent" icon="fa fa-check-circle" @click="submit"></q-btn>
             </div>
@@ -24,13 +24,27 @@
     import OntologyList from "@screenx/ontology/components/OntologyList";
 
     export default {
-        props: ["group"],
+        props: {
+            group: Object,
+            noSaveButton: {
+                type: Boolean,
+                default: false,
+            },
+            modelValue: Array,
+        },
+        emits: ["update:modelValue"],
         components: {OntologyList},
-        setup(props){
-            const {group} = toRefs(props);
+        setup(props, {emit}){
+            const {group, modelValue} = toRefs(props);
             const selected = ref(null);
             (async function(){
-                selected.value = (await axios.get(await urls("projects:onto-group-ontologies", [group.value.id]))).data.results;
+                if(!modelValue.value){
+                    selected.value = (await axios.get(await urls("projects:onto-group-ontologies", [group.value.id]))).data.results;
+                    emit("update:modelValue", selected.value);
+                }
+                else{
+                    selected.value = modelValue.value;
+                }
             })()
 
             async function submit(){
@@ -50,7 +64,13 @@
                 Notify.create({type, message});
             }
 
-            return {submit, selected}
+            function update(vals){
+                console.log("yo", vals);
+                emit("update:modelValue", vals);
+                selected.value = vals;
+            }
+
+            return {submit, selected, update}
         }
     }
 </script>
