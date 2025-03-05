@@ -29,3 +29,5 @@ INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if
 CELERY_BROKER_URL = os.environ.get('BROKER_URL')
 CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND')
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {}
+CELERY_BEAT_SCHEDULE_FILENAME = "/opt/celerybeat-schedule"
