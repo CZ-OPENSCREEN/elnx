@@ -60,17 +60,20 @@
                 default: false,
             },
             placeholder: null,
+            optionsSort: {
+                type: Function
+            }
         },
         setup(props, {attrs}){
             const {
                 model, disableLocalOptions, prefilter, prefilterExclude, orderBy, processOptions, optionsExtend, multiple,
-                autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue,
+                autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue, optionsSort
             } = toRefs(props);
-            const visible = ref(false);
+            // const visible = ref(false);
             const {
                 options, filter, optionsLocal, refreshLocalOptions, filterServer, init
             } = modelAutocomplete(
-                model, disableLocalOptions.value ? false : null, prefilter, prefilterExclude, orderBy, keepObject, autocompleteExtra, visible
+                model, disableLocalOptions.value ? false : null, prefilter, prefilterExclude, orderBy, keepObject, autocompleteExtra, /*visible,*/ optionsSort
             );
 
             watch([prefilter, prefilterExclude], function(){
@@ -188,7 +191,7 @@
 
             function visibilityChanged(entry){
                 if(entry.isIntersecting){
-                    visible.value = true;
+                    // visible.value = true;
                     mapValue();
                 }
             }

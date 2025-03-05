@@ -1,6 +1,7 @@
 <template>
     <div>        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
+             <q-scroll-observer @scroll="scrollHandler" />
             
             <div id="left-wrapper">
                 <!-- :collectionCount="collectionCount" -->
@@ -397,16 +398,16 @@
         </q-dialog> -->
         
 
-        <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
+        <!-- <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
             <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
-        </q-page-scroller>
+        </q-page-scroller> -->
 
-        <q-page-sticky class="notebook-button" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
+        <!-- <q-page-sticky class="notebook-button" style="z-index: 20;" :offset="[18, 18]" v-if="contributor">
             <q-btn @click="checkConcept()" color="sx-dark-green" fab icon="far fa-file-plus">
                 <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                 <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
             </q-btn>
-        </q-page-sticky>
+        </q-page-sticky> -->
         <import-notebooks :project="project" :collection="collection"
             v-model="importRecDialog" @submitted="importRecDialog=false"
         />
@@ -575,8 +576,8 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs, watch, nextTick, provide} from "vue";
-    import {Notify} from "quasar";
+    import {ref, computed, toRefs, watch, nextTick, provide, inject} from "vue";
+    import {Notify, scroll} from "quasar";
     import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
     import RecordForm from "./RecordForm";
@@ -588,11 +589,12 @@
     import {getSettings} from "./utils";
     import {archiveNotebooks} from "../utils";
     import ImportNotebooks from "./ImportNotebooks";
+    // import AddRecordFab from "./AddRecordFab";
 
     export default {
         components: {
             RecordForm, NotebookSearch, NotebookCollections,
-            RecordWrapper, PreferenceSettings, ImportNotebooks
+            RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
             "project", "collectionId", /*"collectionCount",*/ "contributor",
@@ -615,6 +617,7 @@
             const collections = ref(null);
             const fullscreen = ref(false);
             const settings = ref({});
+            
             // getSettings().then(res=>{
             //     settings.value = res;
             // });
@@ -659,6 +662,60 @@
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
             )
+
+            const {addFab} = inject("fab");
+            const bttShow = ref(false);
+            const btt = ref({
+                show: bttShow,
+                props: {
+                    icon: "fas fa-chevron-up",
+                    color: "sx-blue",
+                    onClick(){
+                        scroll.setVerticalScrollPosition(
+                            scroll.getScrollTarget(document.body), 0, 100
+                        );
+                    }
+                }
+            });
+            addFab("notebook-goto-top", btt)
+            // const addRecBadge = computed(function())
+            const addRecBtn = ref({
+                props:{
+                    color: "sx-dark-green",
+                    icon: "far fa-file-plus",
+                    onClick(){checkConcept()},
+                },
+                show: contributor,
+                badge: computed(function(){
+                    return newRecConcept.value ? {
+                        props: {
+                            color: "red",
+                            rounded: true
+                        }
+                    } : null;
+                }),
+                tooltip: computed(function(){
+                    return `Add record${newRecConcept.value ? ` (has concept)` : ''}`;
+                })
+                
+            });
+            addFab(
+                "notebook-addrec",
+                addRecBtn,
+                // ref({
+                //     concept: newRecConcept, onClick(){checkConcept()}, show: contributor
+                // }),
+                // contributor, null, AddRecordFab
+            );
+            function scrollHandler({position}){
+                if(position.top >= 150){
+                    bttShow.value = true;
+                }
+                else{
+                    bttShow.value = false;
+                }
+            }
+
 
             watch(objectsPage, async function(val, oldVal){
                 records.value = await getRecords(val);
@@ -830,7 +887,8 @@
                 hideBody, showBody, showBodyToggle, backFromDetail, lrec, dragEnd,
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
-                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog
+                sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
+                scrollHandler,
                 // prefDialog, prefRef, savePref,
             }
         },

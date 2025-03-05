@@ -242,8 +242,8 @@
             </slot>
         </q-page>
 
-        <async-tasks size="lg" id="at-fab"></async-tasks>
-        
+        <fab-manager />
+
         <q-btn
             v-if="$slots.left"
             class="ld-fab"
@@ -265,6 +265,7 @@
 </template>
 
 <style>
+    /*
     #at-fab{
         position: fixed;
         right: 1.5rem;
@@ -276,7 +277,15 @@
 
     #at-fab:hover{
         opacity: 1;
-    }
+    }*/
+
+    /*#floating-action-buttons{
+        position: fixed;
+        bottom: 0px;
+        right: 0px;
+        padding-bottom: 1.5em;
+        padding-right: 1.5em;
+    }*/
 </style>
 
 <style scoped>
@@ -359,17 +368,17 @@
 
 <script>
 import axios from 'axios';
-import {ref, inject, computed} from "vue";
+import {ref, inject, computed, provide} from "vue";
 import {QBtn, QBtnDropdown} from "quasar";
 
 import {hoverDropdown} from "@screenx/core/composables/dropdown";
 import {urls} from "@screenx/core/utils";
 
 import LoginForm from '@screenx/core/components/LoginForm';
-import asyncTasks from '@screenx/core/components/asyncTasks';
 import '@screenx/core/assets/css/screenx.css';
 
 import logoutNotify from "@screenx/core/composables/logoutNotify";
+import FabManager from "./components/FabManager";
 
 export default {
     name: 'LayoutDefault',
@@ -396,7 +405,7 @@ export default {
         // user: Object,
     },
     components: {
-        LoginForm, asyncTasks,
+        LoginForm, FabManager,
         // QBtn, QBtnDropdown
     },
     setup(){
@@ -492,8 +501,9 @@ export default {
             return null;
         });
 
-        
-        return {profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook, supportUrl: inject("support_url")};
+        return {
+            profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook, supportUrl: inject("support_url"),
+        };
     },
     data(){
         // let nav = "home";

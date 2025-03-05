@@ -18,13 +18,23 @@ from .models import Reminder
 # )
 
 
-def notify_group(group, message):
+def notify_group(group, message, files=None, notif=None):
     token, channel = group.get_settings(
         "slack_api_token",
         "event_calendar_slack_channel"
     )
     if token and channel:
         client = slack.WebClient(token=token)
+        uf = []
+        for f in files or []:
+            title, link = notif.slack_upload(client, f)
+            uf.append(f"<{link}|{title}>")
+
+        if uf:
+            message = "{}\n{}".format(
+                message, "\n".join(uf)
+            )
+
         client.chat_postMessage(
             channel=channel,
             text=message

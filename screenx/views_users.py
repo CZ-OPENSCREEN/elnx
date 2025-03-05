@@ -1,19 +1,20 @@
 import pyotp
 import datetime
 import re
-import json
+# import json
 from collections import defaultdict
 
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 # from django.views.generic import View
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponseBadRequest
+
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
 from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
 from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
@@ -26,10 +27,14 @@ from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
 from django_utils.urls import user_view_permission
+from django_utils.middleware import get_current_user
+
+from screenx.api.serializers import ScreenXSerializer
 
 from . import forms, models as screenx_models
-from .base import ScreenxView
+from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
+from .api.serializers import UserSerializer
 
 
 User = get_user_model()
@@ -67,7 +72,7 @@ def slack_name(user):
     for ug in user.user_groups.all():
         res.append({
             "name": f"slack_name_{ug.pk}",
-            "label": f"Slack name ({ug.name})",
+            "label": f"Slack member ID ({ug.name})",
             "type": str,
             "default": "",
         })
@@ -577,3 +582,52 @@ def unsubscribe_notifications(req, model, pk):
         info(req, "Missing parameters")
 
     return HttpResponseRedirect("/")
+
+
+class UserSerializerMod(ScreenXSerializer):
+    class Meta:
+        model = User
+        exclude = []
+
+
+class UserBrowse(Browse):
+
+    model = User
+    serializer = UserSerializerMod
+    idlist_fp = False
+    urls_secured = False
+    app_namespace = "users"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        print(self.serializer)
+
+    @classmethod
+    def get_groups_head(cls, user):
+        if not user.is_authenticated:
+            return []
+
+        utg = User.user_groups.through
+        groups = utg.objects.filter(head=True, user=user).values_list("usergroup_id", flat=True)
+        if not groups:
+            return []
+        return groups
+
+    @classmethod
+    def get_ids(cls):
+        user = get_current_user()
+        utg = User.user_groups.through
+        groups = cls.get_groups_head(user)
+        ret = utg.objects.filter(usergroup_id__in=groups).order_by(
+            "user__last_name", "user__first_name", "user__username"
+        ).values_list("user_id", flat=True)
+        return ret
+
+    def get_object(self, pk):
+        groups = set(self.get_groups_head(self.request.user))
+        ret = super().get_object(pk)
+        if ret and not (
+            set(ret.first().user_groups.all().values_list("pk", flat=True)) and groups
+        ):
+            raise PermissionDenied()
+        return ret

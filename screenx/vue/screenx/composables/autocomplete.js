@@ -2,7 +2,9 @@ import axios from "axios";
 import {ref} from "vue";
 import {urls} from "@screenx/core/utils";
 
-export function modelAutocomplete(model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null, keepObject=false, extraParams=null){
+export function modelAutocomplete(
+    model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null, keepObject=false, extraParams=null, optionsSort=null,
+){
 
     const optionsLocal = ref(opts);
     const options = ref([]);
@@ -40,6 +42,9 @@ export function modelAutocomplete(model, opts=null, prefilter=null, prefilterExc
                         opt.object = obj;
                     }
                     resOpts.push(opt);
+                }
+                if(optionsSort.value){
+                    resOpts.sort(optionsSort.value);
                 }
                 optionsLocal.value = resOpts;
                 options.value = [...optionsLocal.value];
@@ -108,6 +113,9 @@ export function modelAutocomplete(model, opts=null, prefilter=null, prefilterExc
                 opt.object = fk;
             }
             opts.push(opt);
+        }
+        if(optionsSort.value){
+            opts.sort(optionsSort.value);
         }
         options.value = opts;
         totalCount.value = res.count;

@@ -41,7 +41,7 @@
                     <model-autocomplete v-if="fields.funds" v-bind="fields.funds" class="col"></model-autocomplete>
                     <q-select v-if="fields.access" v-bind="fields.access"></q-select>
                     <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
-                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups" :prefilter="UserGroupPrefilter">
+                    <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups" :options-sort="usergroupOptionSort">
                         <template #selected-item="scope">
                             <q-chip @remove="scope.removeAtIndex(scope.index)" :tablindex="scope.tabindex" removable
                                 :color="scope.opt.value == data.main_group ? 'accent' : null" clickable
@@ -52,6 +52,14 @@
                                     {{data.main_group == scope.opt.value ? 'Main group' : 'Set as main group'}}
                                 </q-tooltip>
                             </q-chip>
+                        </template>
+                        <template #option="scope">
+                            <q-item v-bind="scope.itemProps">
+                                <q-item-section>{{scope.opt.label}}</q-item-section>
+                                <q-item-section side v-if="ugSet.has(scope.opt.value)">
+                                    <q-badge color="accent">My group</q-badge>
+                                </q-item-section>
+                            </q-item>
                         </template>
                     </model-autocomplete>
                     <input type="hidden" :name="fields.main_group.name" :value="data.main_group">
@@ -95,7 +103,32 @@
                                     <!-- <input type="hidden" :name="`${formCfg.prefix}-id`" :value="data.id">
                                     <input type="hidden" :name="`${formCfg.prefix}-experiment`" :value="data.experiment"> -->
                                     <input v-for="idf in rolesForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
-                                    <model-autocomplete v-bind='formCfg.fieldsCfg.user' :prefilter="UserPrefilter"/>
+                                    <model-autocomplete
+                                        v-bind='formCfg.fieldsCfg.user' keep-object
+                                        :autocomplete-extra="{
+                                            'serializer': 'screenx.api.serializers.UserSerializer',
+                                            'serializer_params': JSON.stringify({'include': ['groups']}),
+                                        }"
+                                    >
+                                        <template #option="scope">
+                                            <q-item v-bind="scope.itemProps">
+                                                <q-item-section>
+                                                    {{scope.opt.label}}
+                                                </q-item-section>
+                                                <q-item-section side>
+                                                    <div class="q-gutter-xs">
+                                                        <q-badge
+                                                            v-for="g in scope.opt.object?.groups || []"
+                                                            :color="ugSet.has(g.id) ? 'accent' : 'primary'"
+                                                        >
+                                                            {{g.short_name || g.name}} <span v-if="g.head">*</span>
+                                                            <q-tooltip v-if="g.short_name || g.head">{{g.name}} <strong v-if="g.head">HEAD</strong></q-tooltip>
+                                                        </q-badge>
+                                                    </div>
+                                                </q-item-section>
+                                            </q-item>
+                                        </template>
+                                    </model-autocomplete>
                                     <!-- <model-autocomplete v-bind='formCfg.fieldsCfg.organization'/> -->
                                 </div>
                             </div>
@@ -160,7 +193,7 @@
     import RemoveForm from "@screenx/core/components/forms/RemoveForm";
     import AttachmentManager from "@screenx/core/components/AttachmentManager";
     import {editFormSubmit} from "@screenx/core/components/forms/composables";
-    import {urls, hasKey} from "@screenx/core/utils";
+    import {urls, hasKey, keySort} from "@screenx/core/utils";
     import unloadCheck from "@screenx/core/unload";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
 
@@ -328,9 +361,13 @@
 
             }
             const user = inject("user");
-            const UserGroupPrefilter = ref({user: user.pk});
-            const UserPrefilter = ref({user_groups__in: user.user_groups});
+            // const UserGroupPrefilter = ref({user: user.pk});
+            // const UserPrefilter = ref({user_groups__in: user.user_groups});
             const siteTitle = window.SITE_TITLE;
+            const ugSet = new Set(user.groups.map(u=>u.id));
+            const usergroupOptionSort = keySort(function(ug){
+                return [ugSet.has(ug.value) ? 0 : 1, ug.label];
+            });
             
             return {
                 icon: require("@screenx/core/assets/img/icons/project_icon.svg"),
@@ -345,12 +382,12 @@
                 funds, unregister,
                 submit, loading,
                 attachments: ref([]),
-                UserGroupPrefilter,
-                UserPrefilter,
+                // UserGroupPrefilter,
+                // UserPrefilter,
                 headerTop,
                 siteTitle,
                 parentPrefilter: {project_parent__isnull: true},
-                ontoFields,
+                ontoFields, usergroupOptionSort, ugSet
             }
         },
     }

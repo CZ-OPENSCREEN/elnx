@@ -1,5 +1,7 @@
 from collections import defaultdict
 import json
+import ics
+import io
 
 # from django.core.mail import send_mail
 # from django.conf import settings
@@ -7,6 +9,7 @@ from django.views import View
 from django.db.models import Q
 from django.db import transaction
 from django.http import JsonResponse
+from django.utils import timezone
 
 from django_utils.urls import path
 from django_utils.middleware import get_current_user
@@ -66,15 +69,31 @@ class EventActions(BookingActionsBase):
 
     def alert_users(self, form):
         obj = form.instance
-        users = set(obj.users.all())
+        users = set([obj.user, *obj.users.all()])
         invite = users - form.init_users
 
         usrs = set([obj.user, *users])
         cu = get_current_user()
-        if cu in usrs:
-            usrs.remove(cu)
+        # if cu in usrs:
+        #     usrs.remove(cu)
         n = Notify(usrs)
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
+
+        cal = ics.Calendar()
+        ev = ics.Event()
+        ev.name = obj.label
+        ev.created = timezone.now()
+        ev.description = obj.description.replace("\r\n", "\n")
+        ev.begin = obj.booked_from or obj.dbooked_from
+        ev.end = obj.booked_to or obj.dbooked_to
+        for u in users:
+            ev.add_attendee(ics.Attendee(u.email, u.fullname))
+        cal.events.add(ev)
+        cal_file = io.StringIO(cal.serialize())
+        cal_file.filename = "calendar.ics"
+        cal_file.title = "Calendar"
+        cal_file.content_type = "text/calendar"
+
         if invite:
             msg = f"{obj.user.fullname} invites you to event: {obj.label}"
             n.add(
@@ -82,14 +101,16 @@ class EventActions(BookingActionsBase):
                 {
                     "message": "{}\n\n{}".format(msg, link),
                     "slack": "{}\n<{}|Got to event>".format(msg, link)
-                }
+                },
+                [cal_file]
             )
 
         all_groups = obj.groups.all()
         for grp in set(all_groups) - form.init_groups:
             notify_group(
                 grp,
-                f"{cu.fullname} added new group event: <{link}|{obj.label}>"
+                f"{cu.fullname} added new group event: <{link}|{obj.label}>",
+                [cal_file], n
             )
 
         if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
@@ -109,10 +130,11 @@ class EventActions(BookingActionsBase):
                     "message": "{}\n\n{}".format(msg.format(obj.label), link),
                     "slack": slack_msg,
                     # "{}\n<{}|Go to event>".format(msg.format(), link)
-                }
+                },
+                [cal_file]
             )
             for grp in all_groups:
-                notify_group(grp, slack_msg)
+                notify_group(grp, slack_msg, [cal_file], n)
         n.send()
 
         return obj

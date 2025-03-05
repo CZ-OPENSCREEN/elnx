@@ -21,6 +21,10 @@
         <template #resource="{event, bookingTypes, durationLabel}">
             {{bookingTypes[event.type].label}} {{durationLabel(event)}}
         </template>
+
+        <template #resourceNarrow="{durationLabel, event, bookingTypes}">
+            {{bookingTypes[event.type].label}} {{event.label}} {{durationLabel(event)}}
+        </template>
     </booking-calendar>
 </template>
 

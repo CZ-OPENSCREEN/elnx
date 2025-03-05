@@ -1,6 +1,13 @@
 <template>
     <q-card class="booking-dialog">
-        <dialog-header>{{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking</dialog-header>
+        <dialog-header>
+            {{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking
+            <template #right>
+                <q-btn v-if="!ireadonly && readonly" flat icon="fa fa-edit" @click="manualEdit=true">
+                    <q-tooltip>Edit</q-tooltip>
+                </q-btn>
+            </template>
+        </dialog-header>
         <q-card-section>
             <q-form ref="bookingFormEl" @submit.prevent="confirmBooking" novalidate>
                 <input v-bind="fields.clash_approve">
@@ -155,18 +162,26 @@
                 default: false,
             },
             resources: [Array, Boolean],
+            autoEdit: {
+                type: Boolean,
+                default: true,
+            }
         },
         emits: ["refresh", "mounted"],
         components: {DialogHeader, ModelAutocomplete, DateTimeInput},
         setup(props, {emit}){
-            const {form: bookingForm, date, data: initData, booking, permissions, urlName, timeToggle, bookingTypes} = toRefs(props);
+            const {
+                form: bookingForm, date, data: initData, booking,
+                permissions, urlName, timeToggle, bookingTypes, autoEdit
+            } = toRefs(props);
             const duration = ref(booking.value === null || booking.value.duration < 48 ? true : false);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
             });
 
             const bookingFormEl = ref(null);
-            const readonly = computed(function(){
+            const manualEdit = ref(booking.value === null ? true : autoEdit.value);
+            const ireadonly = computed(function(){
                 let res = false;
                 if(booking.value){
                     const bt = bookingTypes.value[booking.value.type];
@@ -190,6 +205,12 @@
                 }
                 return res;
             });
+
+            const readonly = computed(function(){
+                return ireadonly.value || !manualEdit.value;
+            });
+
+
             const {
                 data, errors, confirmBooking,
                 periodOptions, submitLoading, fields, dateLimit, deleteEvent, cancelEvent,
@@ -238,7 +259,8 @@
                 formData: data, errors, fields, bookingFormEl, eventColor, slotAttrs, submitLoading, readonly,
                 confirmBooking, periodOptions, duration, useEndDate, dateLimit,
                 deleteEvent: function(){deleteEvent(booking.value.id)}, cancelEvent: function(){cancelEvent(booking.value.id)},
-                syncDuration, syncEndTime, BFChanged, approve, updateEndTime, bookingType, rmNoLabel, approveButtons
+                syncDuration, syncEndTime, BFChanged, approve, updateEndTime, bookingType, rmNoLabel, approveButtons,
+                ireadonly, manualEdit
             };
 
         }

@@ -23,17 +23,21 @@ class Notify(object):
         self.request = request
         self.default_settings = {"email": True, "slack": False}
         self.settings = defaultdict(lambda: defaultdict(lambda: {**self.default_settings}))
+        self.files = set()
         for key, uid, val, t in Notification.objects.filter(
             user__in=users,
         ).values_list("key", "user__pk", "enabled", "type"):
             self.settings[uid][key][t] = val
 
-    def add(self, users, key, message):
+    def add(self, users, key, message, files=None):
+        for f in files or []:
+            self.files.add(f)
         if users is True:
             users = self.users
 
         if isinstance(message, str):
             message = {"message": message}
+        message["files"] = files
         if not isinstance(users, list):
             users = [users]
         uids = []
@@ -71,19 +75,45 @@ class Notify(object):
                     try:
                         getattr(self, hn)(user, messages)
                     except Exception as e:
+                        raise
                         errors.append(str(e))
             if email or errors:
                 self.handler_email(user, messages, errors)
 
     def handler_mock(self, user, messages, type):
         for m in messages:
-            print(f"{DEV_MARK or ''}Message for {user.fullname} via {type}: {m.get('message')}")
+            f = ""
+            files = m.get("files")
+            if files:
+                fs = [f.filename for f in files]
+                f = f"Files: {['; '.join(fs)]}"
+
+            print(f"{DEV_MARK or ''}Message for {user.fullname} via {type}: {m.get('message')}{f}")
+
+    def slack_upload(self, client, f):
+        if not hasattr(self, "files_uploaded_slack"):
+            self.files_uploaded_slack = defaultdict(lambda: defaultdict(lambda: None))
+        if f not in self.files_uploaded_slack[client]:
+            title = getattr(f, "title", None)
+            sf = client.files_upload_v2(
+                title=title,
+                filename=f.filename,
+                content=f.read(),
+            )
+            f.seek(0)
+
+            self.files_uploaded_slack[client][f] = (
+                title or f.filename,
+                sf.get("file").get("permalink")
+            )
+        return self.files_uploaded_slack[client][f]
 
     def handler_slack(self, user, messages):
         if slack is None:
             raise Exception("Slack notification is not installed")
         posted = False
         missing_name = False
+
         for ug in user.user_groups.all():
             token = ug.get_settings("slack_api_token")
             if token:
@@ -93,9 +123,19 @@ class Notify(object):
                 client = slack.WebClient(token=token)
                 if DEV_MARK:
                     messages = [{"slack": f"*{DEV_MARK}*", "mesage": DEV_MARK}, *messages]
+
+                msgs, files = [], []
+                for m in messages:
+                    msgs.append(m.get("slack") or m["message"])
+                    for f in m.get("files") or []:
+                        files.append(self.slack_upload(client, f))
+                        # files.append(self.files_uploaded_slack[f])
+                for fn, fl in files:
+                    msgs.append(f"<{fl}|{fn}>")
+
                 client.chat_postMessage(
                     channel=sname,
-                    text="\n".join([m.get("slack") or m["message"] for m in messages])
+                    text="\n".join(msgs)
                 )
                 posted = True
         if missing_name and not posted:
@@ -161,4 +201,8 @@ class Notify(object):
                 mail_html.append(f"<p><b>{errs[0]}</b></p>")
                 mail_html.extend([f"<p>{e}</p>" for e in errs[1:]])
             ema.attach_alternative("\n".join(mail_html), "text/html")
+        for m in messages:
+            for f in m.get("files") or []:
+                ema.attach(f.filename, f.read(), f.content_type)
+                f.seek(0)
         ema.send()

@@ -9,7 +9,8 @@ require("@screenx/core/assets/fontawesome/css/regular.min.css");
 require("@screenx/core/assets/fontawesome/css/light.min.css");
 require("@screenx/core/assets/fontawesome/css/duotone.min.css");
 // import apps from "/config/apps";
-import apps from "@screenx/core/config/apps";
+import apps from "@screenx/core/config/apps"
+import fab from "./composables/fab";
 
 import {hasKey, getSettings} from "@screenx/core/utils";
 
@@ -34,6 +35,9 @@ initData().then(props=>{
     for(const p of Object.keys(provide)){
         app.provide(p, provide[p]);
     }
+
+    const fabVals = fab();
+    app.provide("fab", fabVals);
 
     const settings = getSettings();
     app.use(Quasar, quasarUserOptions);

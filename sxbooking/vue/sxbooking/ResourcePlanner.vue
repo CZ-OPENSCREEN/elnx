@@ -88,6 +88,10 @@
         position: relative;
     }
 
+    .resource.narrow .event-list{
+        overflow: hidden;
+    }
+
     .rp-header{
         color: white;
         padding-top: 0px;

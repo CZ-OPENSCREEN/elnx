@@ -25,6 +25,16 @@
     import {computed, toRefs} from "vue";
     import {hasKey} from "@screenx/core/utils";
 
+    export function getFlatValue(data){
+        const res = {};
+        for(const {items} of Object.values(data)){
+            for(const {name, value} of items){
+                res[name] = value;
+            }
+        }
+        return res;
+    }
+
     export default {
         props: {
             modelValue: Object,
@@ -38,16 +48,6 @@
         emits: ["update:modelValue"],
         setup(props){
             const {modelValue, errors} = toRefs(props);
-
-            function getFlatValue(data){
-                const res = {};
-                for(const {items} of Object.values(data)){
-                    for(const {name, value} of items){
-                        res[name] = value;
-                    }
-                }
-                return res;
-            }
 
             const settings = computed(function(){
                 const res = {};

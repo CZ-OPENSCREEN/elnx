@@ -16,11 +16,45 @@ class UserSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.User
         exclude = [
-            "password", "date_joined", "is_active", "is_staff", "is_superuser", "last_login",
-            "ldap", "twofa", "twofa_method"
+            "password", "date_joined", "is_staff", "is_superuser", "last_login",
+            "ldap", "twofa", "twofa_method", "settings"
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "groups" in self.fields:
+            self._prepare_groups()
+
     fullname = serializers.CharField(read_only=True)
+
+    groups = serializers.SerializerMethodField()
+
+    def get_groups(self, obj):
+        res = UserGroupSerializer(
+            self._user2groups.get(obj.pk, []), many=True, exclude=("settings", )
+        ).data
+        for r in res:
+            r["head"] = r["id"] in self._uid2gid_head[obj.pk]
+        return res
+
+    def _prepare_groups(self):
+        uid2gid = defaultdict(set)
+        self._uid2gid_head = defaultdict(set)
+        for uid, gid, h in models.User.user_groups.through.objects.filter(
+            user_id__in=self.instance_ids
+        ).values_list("user_id", "usergroup_id", "head"):
+            uid2gid[uid].add(gid)
+            if h:
+                self._uid2gid_head[uid].add(gid)
+        groups = {
+            g.pk: g for g
+            in models.UserGroup.objects.filter(user__in=uid2gid.keys())
+        }
+
+        self._user2groups = {
+            uid: [groups[gid] for gid in gids]
+            for uid, gids in uid2gid.items()
+        }
 
 
 class UserGroupSerializer(ScreenXSerializer):
