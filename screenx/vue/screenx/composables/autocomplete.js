@@ -43,7 +43,7 @@ export function modelAutocomplete(
                     }
                     resOpts.push(opt);
                 }
-                if(optionsSort.value){
+                if(optionsSort && optionsSort.value){
                     resOpts.sort(optionsSort.value);
                 }
                 optionsLocal.value = resOpts;
@@ -114,7 +114,7 @@ export function modelAutocomplete(
             }
             opts.push(opt);
         }
-        if(optionsSort.value){
+        if(optionsSort && optionsSort.value){
             opts.sort(optionsSort.value);
         }
         options.value = opts;
