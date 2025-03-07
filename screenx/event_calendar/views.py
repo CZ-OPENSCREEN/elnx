@@ -40,6 +40,13 @@ class EventActions(BookingActionsBase):
     booking_extra_fields = ["description"]
     url_name = "events"
     url_namespace = "event-calendar"
+    booking_extra_fields = ["room__name", "room_id"]
+
+    @staticmethod
+    def booking_extra(booking, values):
+        rn, rid = values
+        booking["room"] = rid
+        booking["room_name"] = rn
 
     def get_bookings(self, *args, **kwargs):
         ret = super().get_bookings(*args, **kwargs)
@@ -70,13 +77,13 @@ class EventActions(BookingActionsBase):
     def alert_users(self, form):
         obj = form.instance
         users = set([obj.user, *obj.users.all()])
-        invite = users - form.init_users
+        invite = users - {*form.init_users}
 
-        usrs = set([obj.user, *users])
+        # usrs = set([obj.user, *users])
         cu = get_current_user()
         # if cu in usrs:
         #     usrs.remove(cu)
-        n = Notify(usrs)
+        n = Notify(users)
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
 
         cal = ics.Calendar()

@@ -4,10 +4,12 @@ from django import forms
 from django.utils import timezone
 from django.conf import settings
 from django.db import transaction
+from django.apps import apps
 
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.celery import app
-from sxbooking.forms import BookingFormBase
+# from screenx.models import Location
+from sxbooking.forms import BookingFormBase, check_resource_available
 
 from .models import Event, Reminder
 from .tasks import fire_reminder
@@ -116,12 +118,17 @@ def manage_event_reminders(user, event, reminders, evt_changed=False):
 
 
 class EventForm(BookingFormBase):
+    default_error_messages = {
+        "not_available": "Room is not available for this time"
+    }
+
     class Meta:
         model = Event
         field_classes = {
             "user": ModelField,
             "users": ModelMultipleField,
             "groups": ModelMultipleField,
+            "room": ModelField,
         }
         exclude = ["parent", "rejected_by"]
 
@@ -132,13 +139,22 @@ class EventForm(BookingFormBase):
         return get_permissions(user)
 
     def check_resource_available(self, *args, **kwargs):
+        room = self.cleaned_data.get("room")
+        if apps.is_installed("screenx.room_booking") and room:
+            from screenx.room_booking.models import RoomBooking
+            return check_resource_available(
+                RoomBooking, room, self.timezone, *args, **kwargs
+            ) and check_resource_available(
+                Event, room, self.timezone, *args, resource_name="room",
+                **kwargs
+            )
         return True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.new = self.instance.pk is None
         self.init_users = set() if self.new else set(
-            [self.instance.user, *self.instance.users.all()]
+            self.instance.users.all()
         )
         self.init_groups = set() if self.new else set(self.instance.groups.all())
         self.init_bf = (
@@ -149,4 +165,28 @@ class EventForm(BookingFormBase):
     def save(self, *args, **kwargs):
         obj = super().save(*args, **kwargs)
         manage_event_reminders(self.user, obj, self.cleaned_data["reminders"], not self.new)
+        cusers = set(self.cleaned_data["users"])
+        print(self.init_users, cusers)
+        users_add = cusers - self.init_users
+        users_remove = self.init_users - cusers
+        cgroups = set(self.cleaned_data["groups"])
+        grp_add = cgroups - self.init_groups
+        grp_remove = self.init_groups - cgroups
+
+        for robj in self.repeat_objects:
+            if self.new:
+                manage_event_reminders(
+                    self.user, robj, self.cleaned_data["reminders"], not self.new
+                )
+        print(self.repeat_changed_objects)
+        for robj in self.repeat_changed_objects:
+            if users_add:
+                robj.users.add(*users_add)
+            if users_remove:
+                robj.users.add(*users_remove)
+            if grp_add:
+                robj.groups.add(*grp_add)
+            if grp_remove:
+                robj.groups.add(*grp_remove)
+
         return obj

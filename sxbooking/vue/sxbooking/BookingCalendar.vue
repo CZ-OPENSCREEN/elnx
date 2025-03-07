@@ -74,7 +74,8 @@
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
                             @click="modifyEvent(booking)" clickable :class="{rejected: booking.rejected}"
                         >
-                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-if="mine"></q-avatar>
+                            <q-avatar icon="fa fa-external-link" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
+                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}}<span class="q-ml-xs" v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -92,7 +93,8 @@
                             :key="`${week[0].date}-${booking.id}`" :class="{rejected: booking.rejected}"
                             @click="modifyEvent(booking)" clickable
                         >
-                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-if="mine"></q-avatar>
+                            <q-avatar icon="fa fa-external-link" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
+                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -133,9 +135,13 @@
                                     v-bind="event.attrs" :class="{rejected: event.event.rejected}"
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
+                                    <q-avatar v-if="event.event.external"
+                                        icon="fa fa-external-link" :class="`text-${contrastColor(event.color)}`"
+                                        class="q-mr-none"
+                                    />
                                     <q-avatar
                                         icon="fa fa-star" :class="`text-${contrastColor(event.color)}`"
-                                        class="q-mr-none" v-if="event.event.user == userId"
+                                        class="q-mr-none" v-else-if="event.event.user == userId"
                                     />
                                     <slot name="resource" v-bind="resourceSlotScope(event)">
                                         {{event.event.username}}: {{event.event.label}}
@@ -396,6 +402,9 @@
                 let color;
                 if(bookingColor.value){
                     color = bookingColor.value(booking)
+                }
+                if(!color){
+                    color = booking.color;
                 }
                 if(!color){
                     color = bookingTypes.value[booking.type].color;
