@@ -27,6 +27,7 @@ class Event(BookingBase):
     users = models.ManyToManyField(User, related_name="+", blank=True)
     groups = models.ManyToManyField(UserGroup, related_name="+", blank=True)
     description = models.TextField(default="", blank=True)
+    room = models.ForeignKey("screenx.Location", on_delete=models.CASCADE, blank=True, null=True)
 
 
 class Reminder(ScreenxModel):

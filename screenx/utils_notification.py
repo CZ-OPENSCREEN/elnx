@@ -61,9 +61,14 @@ class Notify(object):
                 continue
             if not user.is_active:
                 continue
-            email = False
+            # if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
+            # else:
             errors = []
+            email = False
             for type, messages in types.items():
+                if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
+                    email = True
+                    break
                 if mock:
                     self.handler_mock(user, messages, type)
                     continue
