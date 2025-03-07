@@ -23,6 +23,9 @@ def notify_group(group, message, files=None, notif=None):
         "slack_api_token",
         "event_calendar_slack_channel"
     )
+    if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
+        print(message)
+        return
     if token and channel:
         client = slack.WebClient(token=token)
         uf = []
@@ -47,6 +50,7 @@ def check_reminders():
         time__lte=now() + timedelta(
             seconds=settings.EVENTS_CALENDAR_REMINDER_CHECK_INTERVAL
         ),
+        event__rejected=False,
         task__isnull=True,
     ):
         ares = fire_reminder.apply_async((r.id, ), eta=r.time)

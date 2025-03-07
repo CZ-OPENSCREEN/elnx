@@ -77,7 +77,7 @@ class EventActions(BookingActionsBase):
     def alert_users(self, form):
         obj = form.instance
         users = set([obj.user, *obj.users.all()])
-        invite = users - {*form.init_users}
+        invite = users - {obj.user, *form.init_users}
 
         # usrs = set([obj.user, *users])
         cu = get_current_user()
@@ -127,7 +127,7 @@ class EventActions(BookingActionsBase):
                 else obj.booked_from.strftime(f"{df} %H:%M")
             )
             msg = (
-                f"{cu.fullname} changed satrting time of event {{}} "
+                f"{cu.fullname} changed starting time of event {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")

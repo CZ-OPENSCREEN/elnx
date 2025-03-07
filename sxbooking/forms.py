@@ -134,7 +134,7 @@ class BookingFormBase(forms.ModelForm):
 
     @cached_property
     def repeat_time_changed(self):
-        i = self.orig_instance
+        i = self.instance
         d = self.cleaned_data
         check_list = [i.whole_day == d["whole_day"]]
         for dt in ["from", "to"]:
@@ -164,11 +164,12 @@ class BookingFormBase(forms.ModelForm):
         self.passable_clash = []
         self.not_passable_clash = []
         self.clash_approval_needed = False
+        self.change_repeat_all = False
         d = self.cleaned_data
         user = d["user"]
 
         perms = self.get_permissions(self.user)
-        self.orig_instance = self.instance
+        # self.orig_instance = self.instance
 
         try:
             duration = d.get("duration")
@@ -228,7 +229,8 @@ class BookingFormBase(forms.ModelForm):
                 if self.repeat_time_changed:
                     self.add_error(None, "Cannot change all when time is shifting")
                 else:
-                    self.instance = self.instance.parent
+                    # self.instance = self.instance.parent
+                    self.change_repeat_all = True
             if not d["period"]:
                 self.add_error("period", self.fields["period"].error_messages["required"])
 
@@ -290,11 +292,11 @@ class BookingFormBase(forms.ModelForm):
                 return
             #  no change in times or periodicity, we dont have to check
             if self.repeat_time_changed:
-                if self.orig_instance.parent:
+                if self.instance.parent:
                     to_del = self._meta.model.objects.filter(
                         Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
-                        parent=self.orig_instance.parent,
-                    )
+                        parent=self.instance.parent,
+                    ).order_by("booked_from", "dbooked_from")
                     check_exclude["pk__in"] = [o.pk for o in to_del]
                     self.edit_repeat = {
                         "type": "replace",
@@ -303,7 +305,7 @@ class BookingFormBase(forms.ModelForm):
             else:
                 changed_fields = {}
                 for f in ["user", "label"]:
-                    if self.cleaned_data[f] != getattr(self.orig_instance, f):
+                    if self.cleaned_data[f] != getattr(self.instance, f):
                         changed_fields[f] = self.cleaned_data[f]
                 self.edit_repeat = {
                     "type": "edit",
@@ -357,12 +359,18 @@ class BookingFormBase(forms.ModelForm):
                 if self.edit_repeat["type"] == "replace":
                     self.edit_repeat["delete"].delete()
                 elif self.edit_repeat["type"] == "edit":
-                    ibf = self.instance.booked_from or self.instance.dbooked_from
-                    objs = BookingCls.objects.filter(
-                        Q(booked_from__gt=ibf) | Q(dbooked_from__gt=ibf),
-                        parent=self.instance.parent,
-                    )
+                    if self.change_repeat_all:
+                        objs = BookingCls.objects.filter(parent=self.instance.parent).exclude(
+                            pk=self.instance.pk
+                        )
+                    else:
+                        ibf = self.instance.booked_from or self.instance.dbooked_from
+                        objs = BookingCls.objects.filter(
+                            Q(booked_from__gt=ibf) | Q(dbooked_from__gt=ibf),
+                            parent=self.instance.parent,
+                        )
                     self.repeat_changed_objects = list(objs)
+                    print(self.repeat_changed_objects, "<<")
 
                     objs.update(
                         **self.edit_repeat["changed_fields"]
