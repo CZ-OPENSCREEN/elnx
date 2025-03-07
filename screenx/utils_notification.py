@@ -206,8 +206,12 @@ class Notify(object):
                 mail_html.append(f"<p><b>{errs[0]}</b></p>")
                 mail_html.extend([f"<p>{e}</p>" for e in errs[1:]])
             ema.attach_alternative("\n".join(mail_html), "text/html")
+        afs = set()
         for m in messages:
             for f in m.get("files") or []:
+                if f in afs:
+                    continue
                 ema.attach(f.filename, f.read(), f.content_type)
                 f.seek(0)
+                afs.add(f)
         ema.send()
