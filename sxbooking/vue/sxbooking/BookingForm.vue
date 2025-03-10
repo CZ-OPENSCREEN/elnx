@@ -179,6 +179,7 @@
                 form: bookingForm, date, data: initData, booking,
                 permissions, urlName, timeToggle, bookingTypes, autoEdit
             } = toRefs(props);
+            console.log(booking.value);
             const duration = ref(booking.value === null || booking.value.duration < 48 ? true : false);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;

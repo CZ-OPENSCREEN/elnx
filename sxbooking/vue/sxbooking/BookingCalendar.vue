@@ -180,7 +180,7 @@
 
         <q-dialog
             :model-value="bookingData !== null && (resources.length > 0 || resources === false)" persistent
-            @hide="bookingData=null; bookingObject=null;" no-refocus ref="dialog" v-bind="dialogProps"
+            @hide="formHide" no-refocus ref="dialog" v-bind="dialogProps"
             :allow-focus-outside="focusOutside"
         >
             <slot name="bookingForm" v-bind="formAttrs">
@@ -552,11 +552,10 @@
                 tooltip: "Add new booking",
             }));
 
-          //   <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
-          //   <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
-          //       <q-tooltip>Add new booking</q-tooltip>
-          //   </q-btn>
-          // </q-page-sticky> -->
+            function formHide(){
+                bookingData.value = null;
+                bookingObject.value = null;
+            }
 
             return {
                 // local
@@ -581,7 +580,7 @@
                 moveMenu, moveMenuTarget, move, clone, canMove, canClone,
                 // month
                 monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding,
-                exportDialog, exportCsv, exportRef,
+                exportDialog, exportCsv, exportRef, formHide,
                 
             }
         },

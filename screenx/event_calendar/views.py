@@ -2,6 +2,9 @@ from collections import defaultdict
 import json
 import ics
 import io
+import html2text
+# from bs4 import BeautifulSoup as BS
+
 
 # from django.core.mail import send_mail
 # from django.conf import settings
@@ -10,6 +13,7 @@ from django.db.models import Q
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
+from django.contrib.auth import get_user_model
 
 from django_utils.urls import path
 from django_utils.middleware import get_current_user
@@ -20,6 +24,22 @@ from screenx.utils_notification import Notify
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
 from .tasks import notify_group
+from .utils import Text2HTML
+
+User = get_user_model()
+
+
+def html_text(html):
+    h2t = html2text.HTML2Text()
+    ignore = [
+        "links", "mailto_links", "anchors", "images", "emphasis", "tables"
+    ]
+    for i in ignore:
+        setattr(h2t, f"ignore_{i}", True)
+    h2t.body_width = 0
+    h2t.mark_code = False
+    h2t.single_line_break = True
+    return h2t.handle(html)
 
 
 class EventSecurity(BookingSecurityBase):
@@ -37,14 +57,14 @@ class EventActions(BookingActionsBase):
     form = EventForm
     resource_name = None
     resource_id_name = None
-    booking_extra_fields = ["description"]
     url_name = "events"
     url_namespace = "event-calendar"
-    booking_extra_fields = ["room__name", "room_id"]
+    booking_extra_fields = ["description", "room__name", "room_id"]
 
     @staticmethod
     def booking_extra(booking, values):
-        rn, rid = values
+        d, rn, rid = values
+        booking["description"] = d
         booking["room"] = rid
         booking["room_name"] = rn
 
@@ -90,7 +110,7 @@ class EventActions(BookingActionsBase):
         ev = ics.Event()
         ev.name = obj.label
         ev.created = timezone.now()
-        ev.description = obj.description.replace("\r\n", "\n")
+        ev.description = html_text(obj.description.replace("\r\n", "\n"))
         ev.begin = obj.booked_from or obj.dbooked_from
         ev.end = obj.booked_to or obj.dbooked_to
         for u in users:
@@ -153,6 +173,48 @@ class EventActions(BookingActionsBase):
         self.alert_users(forms[0])
 
 
+class ICSView(View):
+
+    def post(self, req):
+        f = req.FILES.get("calendar")
+        c = f.read().decode("utf-8")
+        res = []
+        try:
+            cal = ics.Calendar(c)
+            evts = list(cal.events)
+            evts.sort(key=lambda e: e.begin)
+            for e in evts:
+                emails = [e.email for e in e.attendees if e.email]
+                users = []
+                if emails:
+                    users = list(
+                        User.objects.filter(email__in=emails).values_list("pk", flat=True)
+                    )
+                desc = e.description
+                if desc:
+                    # check if description is HTML, if not, convert it
+                    t2h = Text2HTML(desc)
+                    desc = t2h.convert()
+                    # if not bool(BS(desc, "html.parser").find()):
+
+                res.append({
+                    "label": e.name,
+                    "description": desc,
+                    "booked_from": e.begin.isoformat(),
+                    "duration": round(e.duration.total_seconds() / 3600, 1),
+                    "users": users,
+                })
+        except Exception as e:
+            return JsonResponse({
+                "status": False,
+                "error": str(e),
+            })
+
+        return JsonResponse({
+            "status": True, "events": res
+        })
+
+
 class EventsView(BookingViewBase):
     app = "events"
     title = "Events"
@@ -172,6 +234,7 @@ class EventsView(BookingViewBase):
         ret.extend([
             # path("reminders", ReminderView.as_view(), name="reminder"),
             path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),
+            path("ics", ICSView.as_view(), name="ics")
         ])
 
         return ret
