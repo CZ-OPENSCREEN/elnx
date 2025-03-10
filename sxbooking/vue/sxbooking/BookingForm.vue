@@ -1,7 +1,12 @@
 <template>
     <q-card class="booking-dialog">
         <dialog-header>
-            {{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking
+            <template v-if="booking && booking.external">
+                <a :href="booking.bookingLink" class="href">External booking</a>
+            </template>
+            <template v-else>
+                {{booking === null ? 'Create' : readonly ? 'View' : 'Modify'}} booking
+            </template>
             <template #right>
                 <q-btn v-if="!ireadonly && readonly" flat icon="fa fa-edit" @click="manualEdit=true">
                     <q-tooltip>Edit</q-tooltip>
@@ -174,6 +179,7 @@
                 form: bookingForm, date, data: initData, booking,
                 permissions, urlName, timeToggle, bookingTypes, autoEdit
             } = toRefs(props);
+            console.log(booking.value);
             const duration = ref(booking.value === null || booking.value.duration < 48 ? true : false);
             const useEndDate = computed(function(){
                 return !duration.value || data.value.whole_day;
@@ -183,6 +189,9 @@
             const manualEdit = ref(booking.value === null ? true : autoEdit.value);
             const ireadonly = computed(function(){
                 let res = false;
+                if(booking.value?.external){
+                    return true;
+                }
                 if(booking.value){
                     const bt = bookingTypes.value[booking.value.type];
                     if(booking.rejected){
@@ -248,6 +257,9 @@
             });
 
             const approveButtons = computed(function(){
+                if(booking.value?.external){
+                    return false;
+                }
                 return bookingType.value.type == 'request' && permissions.value.approve && booking.value;
             });
 

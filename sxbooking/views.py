@@ -44,15 +44,6 @@ from .forms import get_booking_export_form
 User = get_user_model()
 
 
-def get_url_name(name, namespace=None):
-    if namespace:
-        ns = namespace
-        if isinstance(ns, list):
-            ns = ":".join(ns)
-        return f"{ns}:{name}"
-    return name
-
-
 class BookingViewBase(ScreenxView):
 
     app = "booking"
@@ -125,7 +116,7 @@ class BookingViewBase(ScreenxView):
             ).get_result(),
             "permissions": self.form.get_permissions(self.request.user),
             # "urlName": f"{self.url_namespace}:{self.url_name}",
-            "urlName": get_url_name(self.url_name, self.url_namespace),
+            "urlName": utils.get_url_name(self.url_name, self.url_namespace),
             "bookingTypes": booking_types,
             "settings": booking_setings,
             "settingsKey": settings_key,
@@ -292,7 +283,7 @@ class BookingActionsBase(View):
 
     @functional.cached_property
     def _url_name(self):
-        return get_url_name(self.url_name, self.url_namespace)
+        return utils.get_url_name(self.url_name, self.url_namespace)
 
     def booking_approved(self, booking, objects):
         pass
@@ -348,18 +339,21 @@ class BookingActionsBase(View):
         return self._resolve_link(booking, False)
 
     def booking_link(self, day, booking=None):
-        params = []
-        if isinstance(day, datetime.date):
-            day = day.strftime("%Y-%m-%d")
-            params.append(f"day={day}")
-        if booking:
-            params.append(f"event={booking.pk}")
-        sparams = f"?{'&'.join(params)}" if params else ""
-        return self.request.build_absolute_uri(
-            f'''{reverse(
-                f"{self._url_name}-calendar"
-            )}{sparams}'''
+        return utils.booking_link(
+            self.request, day, self.url_name, self.url_namespace, booking.pk if booking else None
         )
+        # params = []
+        # if isinstance(day, datetime.date):
+        #     day = day.strftime("%Y-%m-%d")
+        #     params.append(f"day={day}")
+        # if booking:
+        #     params.append(f"event={booking.pk}")
+        # sparams = f"?{'&'.join(params)}" if params else ""
+        # return self.request.build_absolute_uri(
+        #     f'''{reverse(
+        #         f"{self._url_name}-calendar"
+        #     )}{sparams}'''
+        # )
 
     def quick_request_resolve(self, req, *, booking_id, type, booking):
         res = self.approve(booking, type)

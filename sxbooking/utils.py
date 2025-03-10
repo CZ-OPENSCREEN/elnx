@@ -4,6 +4,7 @@ from dateutil.relativedelta import relativedelta
 
 from django.utils import timezone
 from django.db.models import Q
+from django.urls import reverse
 
 
 def month_booking_update_check(model, date, last_update):
@@ -20,24 +21,53 @@ def month_booking_update_check(model, date, last_update):
     ).count() > 0
 
 
+def get_url_name(name, namespace=None):
+    if namespace:
+        ns = namespace
+        if isinstance(ns, list):
+            ns = ":".join(ns)
+        return f"{ns}:{name}"
+    return name
+
+
+def booking_link(req, day, url_name, url_namespace=None, booking=None):
+    params = []
+    if isinstance(day, datetime.date):
+        day = day.strftime("%Y-%m-%d")
+        params.append(f"day={day}")
+    if booking:
+        params.append(f"event={booking}")
+    sparams = f"?{'&'.join(params)}" if params else ""
+    return req.build_absolute_uri(
+        f'''{reverse(
+            f"{get_url_name(url_name, url_namespace)}-calendar"
+        )}{sparams}'''
+    )
+
+
+def sort_bookings(ctz):
+    def ret(i):
+        if i["whole_day"]:
+            return datetime.datetime.combine(
+                datetime.date.fromisoformat(i["date"]),
+                datetime.time(0),
+                ctz,
+            )
+        return datetime.datetime.fromisoformat(i["date"])
+    return ret
+
+
 def get_bookings(
     model, date_from, date_to, resource_id_name,
     extra_fields=None, extra=None, custom_filter=None, margin=None
 ):
-    # date_end = date + relativedelta(months=1)
     ctz = timezone.get_current_timezone()
     margin = margin or datetime.timedelta(days=0)
     if date_from is not None and date_to is not None:
         bookings = (model.objects.filter(
             booked_from__lt=date_to + margin, booked_to__gt=date_from - margin
-            # booked_from__lt=date_end + datetime.timedelta(days=10),
-            # booked_to__gt=date - datetime.timedelta(days=10),
-            # rejected=False
         ) | model.objects.filter(
             dbooked_from__lt=date_to + margin, dbooked_to__gt=date_from - margin
-            # dbooked_from__lt=date_end + datetime.timedelta(days=10),
-            # dbooked_to__gt=date - datetime.timedelta(days=10),
-            # rejected=False
         ))
     else:
         bookings = model.objects.all()
@@ -134,19 +164,12 @@ def get_bookings(
                 else:
                     for i, ef in enumerate(extra_fields):
                         item[ef] = extra_values[i]
+            elif extra:
+                extra(item, None)
 
             res[day.strftime("%Y-%m-%d")][rid].append(item)
 
-    def sort_key(i):
-        if i["whole_day"]:
-            return datetime.datetime.combine(
-                datetime.date.fromisoformat(i["date"]),
-                datetime.time(0),
-                ctz,
-            )
-        return datetime.datetime.fromisoformat(i["date"])
-
     for ress in res.values():
         for bookings in ress.values():
-            bookings.sort(key=sort_key)
+            bookings.sort(key=sort_bookings(ctz))
     return res
