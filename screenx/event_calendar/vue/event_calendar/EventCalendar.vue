@@ -8,7 +8,7 @@
             <template #topRight>
                 <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" flat>
                     <q-tooltip>Import from .ICS</q-tooltip>
-                    <input type="file" accepts=".ics,text/calendar" class="cursor-pointer"
+                    <input type="file" accept=".ics,text/calendar" class="cursor-pointer"
                         style="position: absolute;top: 0;left: 0; width: 100%; height: 100%; opacity: 0; z-index: 20;"
                         @change="icsFileChanged"
                     >
@@ -258,6 +258,12 @@
                 const res = (await axios.post(await urls("event-calendar:ics"), fd)).data;
                 if(res.status){
                     const events = res.events;
+                    if(events.length == 0){
+                        Notify.create({
+                            message: "No events found",
+                            type: "info",
+                        })
+                    }
                     evt.target.value = null;
                     if(events.length == 1){
                         addEvent(events[0]);
