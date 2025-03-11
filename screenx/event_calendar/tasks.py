@@ -24,7 +24,7 @@ def notify_group(group, message, files=None, notif=None):
         "event_calendar_slack_channel"
     )
     if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
-        print(message)
+        print(f"Group Slack notification: {message}")
         return
     if token and channel:
         client = slack.WebClient(token=token)
@@ -66,12 +66,20 @@ def fire_reminder(rid):
         return
     event = reminder.event
     users = set()
+    groups = event.groups.all()
+    _users = list(event.users.all())  # just explicitely set users
     if reminder.user is None:
         users.add(event.user)
-        for u in event.users.all():
-            users.add(u)
+        users.update(_users)
     else:
         users.add(reminder.user)
+    if(  # purely group event
+        not _users
+        and groups
+        and event.user.user_groups.filter(pk__in=[g.pk for g in groups]).count()
+    ):
+        users = []
+
     # emails = [u.email for u in users if u.email]
 
     def plural(num):
@@ -109,6 +117,7 @@ def fire_reminder(rid):
         n.send(
             mock=settings.EVENTS_CALENDAR_REMINDER_MOCK
         )
+
     if reminder.user is None:
-        for g in event.groups.all():
+        for g in groups:
             notify_group(g, msg)

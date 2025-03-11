@@ -96,8 +96,9 @@ class EventActions(BookingActionsBase):
 
     def alert_users(self, form):
         obj = form.instance
-        users = set([obj.user, *obj.users.all()])
-        invite = users - {obj.user, *form.init_users}
+        _users = obj.users.all()
+        users = set([obj.user, *_users])
+        invite = users - set(form.init_users)
 
         # usrs = set([obj.user, *users])
         cu = get_current_user()
@@ -107,15 +108,20 @@ class EventActions(BookingActionsBase):
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
 
         cal = ics.Calendar()
-        ev = ics.Event()
-        ev.name = obj.label
-        ev.created = timezone.now()
-        ev.description = html_text(obj.description.replace("\r\n", "\n"))
-        ev.begin = obj.booked_from or obj.dbooked_from
-        ev.end = obj.booked_to or obj.dbooked_to
-        for u in users:
-            ev.add_attendee(ics.Attendee(u.email, u.fullname))
-        cal.events.add(ev)
+        for o in [
+            obj,
+            *(getattr(form, "repeat_changed_objects", None) or []),
+            *(getattr(form, "repeat_objects", None) or []),
+        ]:
+            ev = ics.Event()
+            ev.name = o.label
+            ev.created = timezone.now()
+            ev.description = html_text(o.description.replace("\r\n", "\n"))
+            ev.begin = o.booked_from or o.dbooked_from
+            ev.end = o.booked_to or o.dbooked_to
+            for u in users:
+                ev.add_attendee(ics.Attendee(u.email, u.fullname))
+            cal.events.add(ev)
         cal_file = io.StringIO(cal.serialize())
         cal_file.filename = "calendar.ics"
         cal_file.title = "Calendar"
@@ -151,15 +157,22 @@ class EventActions(BookingActionsBase):
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
-            n.add(
-                True, "event_calendar.notification",
-                {
-                    "message": "{}\n\n{}".format(msg.format(obj.label), link),
-                    "slack": slack_msg,
-                    # "{}\n<{}|Go to event>".format(msg.format(), link)
-                },
-                [cal_file]
-            )
+            if(  # purely group event
+                not _users
+                and all_groups
+                and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
+            ):
+                pass
+            else:
+                n.add(
+                    True, "event_calendar.notification",
+                    {
+                        "message": "{}\n\n{}".format(msg.format(obj.label), link),
+                        "slack": slack_msg,
+                        # "{}\n<{}|Go to event>".format(msg.format(), link)
+                    },
+                    [cal_file]
+                )
             for grp in all_groups:
                 notify_group(grp, slack_msg, [cal_file], n)
         n.send()
@@ -176,10 +189,10 @@ class EventActions(BookingActionsBase):
 class ICSView(View):
 
     def post(self, req):
-        f = req.FILES.get("calendar")
-        c = f.read().decode("utf-8")
         res = []
         try:
+            f = req.FILES.get("calendar")
+            c = f.read().decode("utf-8")
             cal = ics.Calendar(c)
             evts = list(cal.events)
             evts.sort(key=lambda e: e.begin)
@@ -192,10 +205,8 @@ class ICSView(View):
                     )
                 desc = e.description
                 if desc:
-                    # check if description is HTML, if not, convert it
                     t2h = Text2HTML(desc)
                     desc = t2h.convert()
-                    # if not bool(BS(desc, "html.parser").find()):
 
                 res.append({
                     "label": e.name,
@@ -232,7 +243,6 @@ class EventsView(BookingViewBase):
     def get_urls(self):
         ret = super().get_urls()
         ret.extend([
-            # path("reminders", ReminderView.as_view(), name="reminder"),
             path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),
             path("ics", ICSView.as_view(), name="ics")
         ])
