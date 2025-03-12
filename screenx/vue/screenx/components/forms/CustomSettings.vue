@@ -18,12 +18,19 @@
                 </q-item>
             </template>
         </template>
+        <q-item-label class="bg-primary text-white" header>Cryobase connetion</q-item-label>
+        <q-item tag="label">
+            <q-item-section @click="getCryobaseToken()">
+                Get token
+            </q-item-section>
+        </q-item>
     </q-list>
 </template>
 
 <script>
     import {computed, toRefs} from "vue";
     import {hasKey} from "@screenx/core/utils";
+    import axios from 'axios';
 
     export function getFlatValue(data){
         const res = {};
@@ -84,8 +91,13 @@
                 return getFlatValue(settings.value);
             });
 
+            async function getCryobaseToken() {
+                const response = await axios.get("cryo_auth/getCryobaseAuthURL");
+                location.href = response.data.url;
+            }
+
             return {
-                settings, flatValue, getFlatValue
+                settings, flatValue, getFlatValue, getCryobaseToken
             }
         }
     }
