@@ -539,6 +539,22 @@ def file_access_check(proj, rec, fid):
         proj, rec, fid
     )
 
+
+def file_access_check_alt(fid):
+    qd = query_to_dicts(
+        """SELECT rec.project_id as project_id FROM {} AS rec
+            LEFT JOIN {} AS rv ON rv.record_id  = rec.id
+            LEFT JOIN {} AS rvf ON rvf.recordversion_id = rv.id
+            WHERE rvf.recordfile_id = %s
+        """.format(
+            models.Record._meta.db_table,
+            models.RecordVersion._meta.db_table,
+            models.RecordVersion.files.through._meta.db_table,
+        ), str(fid)
+    )
+    pids = {q["project_id"] for q in qd}
+    return Project.objects.filter(pk__in=pids).count() > 0
+
 # def importMHTML(of):
 #     parser = MHTMLParser(of)
 #     html = parser.parts[0]["body"].decode('utf-8')

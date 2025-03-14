@@ -769,6 +769,8 @@ class NotebookView(ScreenxView):
 
     @staticmethod
     def get_file(req, fid, name=None, type=None):
+        if not dbutils.file_access_check_alt(fid):
+            return HttpResponseForbidden('Not authorized to access this file.')
         try:
             obj = models.RecordFile.objects.get(id=fid)
 
