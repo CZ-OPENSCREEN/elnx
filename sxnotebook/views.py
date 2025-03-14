@@ -3,6 +3,7 @@ import json
 import os
 import base64
 import shutil
+import tempfile
 # import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
@@ -18,6 +19,7 @@ from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
 from django.urls import reverse
+from django.conf import settings
 
 from django_utils.middleware import get_current_request
 
@@ -39,11 +41,11 @@ from .api.serializers import (
 from . import models  # , export as n_export
 from .utils import (
     preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, RECORD_FIELDS,
-    tex2svg, libre_convert, convert_videos
+    tex2svg, libre_convert  # , convert_videos
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
-from .tasks import archive_notebooks, export_name
+from .tasks import archive_notebooks, export_name, notebook_videos
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -405,7 +407,9 @@ class NotebookView(ScreenxView):
             pass
         concept = bool(req.POST.get("concept"))
         form = RecordForm(req.POST, concept=concept, instance=c_rv if concept else None)
+
         if form.is_valid():
+
             files = set(req.POST.getlist("file"))
             try:
                 obj = form.save(proj, col, files, req.user, c_rv)
@@ -425,7 +429,8 @@ class NotebookView(ScreenxView):
             ret = {
                 "status": True,
                 "extra_files": RecordFileSerializer(
-                    form.extra_files, many=True, include=["thumbnails"]
+                    form.extra_files, many=True, include=["thumbnails"],
+                    project=proj.pk, record=c_rv.pk if concept else obj.record.pk
                 ).data
             }
             if concept:
@@ -490,7 +495,8 @@ class NotebookView(ScreenxView):
             ret = {
                 "status": True,
                 "extra_files": RecordFileSerializer(
-                    form.extra_files, many=True, include=["thumbnails"]
+                    form.extra_files, many=True, include=["thumbnails"],
+                    project=data.get("project"), record=data.get("record")
                 ).data
             }
             if concept:
@@ -523,12 +529,17 @@ class NotebookView(ScreenxView):
             data = json.loads(req.body)
             file = data.get("file")
             name = data.get("name")
-            obj = cls.get_file(req, file, type="object")
-            obj.name = name
-            obj.save()
-            return JsonResponse({
-                "status": True
-            })
+            project = data.get("project")
+            record = data.get("record")
+            try:
+                obj = cls.get_file_new(req, project, record, file, "object")
+                obj.name = name
+                obj.save()
+                return JsonResponse({
+                    "status": True
+                })
+            except PermissionDenied:
+                return HttpResponseForbidden("Not authorized to access this file.")
 
         files = []
         if req.FILES and "files" in req.FILES:
@@ -557,11 +568,34 @@ class NotebookView(ScreenxView):
                 pass
 
         errors = []
+        project = req.POST.get("project")
+        record = req.POST.get("record")
+        concept = req.POST.get("concept")
+        print(record, concept)
         if req.POST.get("convert"):
-            files, errors = convert_videos(files)
+            task_files = []
+            for f in files:
+                td = tempfile.mkdtemp()
+                _, tdn = os.path.split(td)
+                fn = f.name.replace(" ", "")
+
+                with open(os.path.join(td, fn), "wb") as w:
+                    w.write(f.read())
+                task_files.append((tdn, fn, f.content_type))
+            ares = notebook_videos.delay(task_files, upload_params, project, concept or record)
+            return JsonResponse({
+                "async": ares.id,
+            })
+
+            # files, errors = convert_videos(files)
         for f in files:
             rf = dbutils.save_file(f, **upload_params)
-            res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
+            res.append(
+                RecordFileSerializer(
+                    rf, include=["thumbnails"],
+                    project=project, record=concept or record
+                ).data
+            )
 
         return JsonResponse({
             "files": res,
@@ -693,9 +727,51 @@ class NotebookView(ScreenxView):
         })
 
     @staticmethod
+    def get_file_new(req, project, record, fid, type=None, name=""):
+        if (
+            not Project.objects.filter(pk=project)
+            or dbutils.file_access_check(project, record, fid)
+        ):
+            # return HttpResponseForbidden('Not authorized to access this file.')
+            raise PermissionDenied()
+        if type == "object":
+            obj = models.RecordFile.objects.get(id=fid)
+            return obj
+
+        try:
+            download = bool(int(req.GET.get("download", "0")))
+        except Exception:
+            download = False
+        resp = HttpResponse()
+
+        # else:
+        #     del resp["Content-Type"]
+        fp, ft = models.RecordFile.objects.values_list("file", "type").get(id=fid)
+        if type == "json":
+            ft = "application/json"
+            fp = f"{fp}_json"
+        elif type and type != "original":
+            fp = f"{fp}_tn_{type}"
+            ft = "image/jpeg"
+
+        resp["Content-Type"] = "application/octet-stream" if download else ft
+        if getattr(settings, "NOTEBOOK_MEDIA_SERVE_DJANGO", False):
+            # resp["Content-Type"] = ft
+
+            with open(os.path.join(settings.MEDIA_ROOT, fp), "rb") as o:
+                resp.content = o.read()
+            return resp
+        else:
+            if not download:
+                del resp["Content-Type"]
+            resp["X-Accel-Redirect"] = f"/notebook-media/{fp}"
+        return resp
+
+    @staticmethod
     def get_file(req, fid, name=None, type=None):
         try:
             obj = models.RecordFile.objects.get(id=fid)
+
             content_type = obj.type
             try:
                 download = bool(int(req.GET.get("download", "0")))
@@ -808,33 +884,33 @@ class NotebookView(ScreenxView):
             "result": dbutils.search(proj, req.GET.get("q"), contributor)
         })
 
-    @classmethod
-    def import_file(cls, req):
-        if req.method != "POST":
-            return HttpResponseNotAllowed(["POST"])
-        try:
-            if "file" not in req.FILES:
-                return JsonResponse({
-                    "status": False,
-                    "message": f"File not given",
-                })
-            f = req.FILES["file"]
-            im = dbutils.ImportMHTML(f)
-            content, files = im.import_all()
-            # content, files = dbutils.importMHTML(f)
+    # @classmethod
+    # def import_file(cls, req):
+    #     if req.method != "POST":
+    #         return HttpResponseNotAllowed(["POST"])
+    #     try:
+    #         if "file" not in req.FILES:
+    #             return JsonResponse({
+    #                 "status": False,
+    #                 "message": f"File not given",
+    #             })
+    #         f = req.FILES["file"]
+    #         im = dbutils.ImportMHTML(f)
+    #         content, files = im.import_all()
+    #         # content, files = dbutils.importMHTML(f)
 
-            return JsonResponse({
-                "status": True,
-                "values": {
-                    "text": content,
-                    "files": RecordFileSerializer(files, many=True, include=["thumbnails"]).data,
-                }
-            })
-        except Exception as e:
-            return JsonResponse({
-                "status": False,
-                "message": f"Error in parsing file {f.name}: {str(e)}",
-            })
+    #         return JsonResponse({
+    #             "status": True,
+    #             "values": {
+    #                 "text": content,
+    #                 "files": RecordFileSerializer(files, many=True, include=["thumbnails"]).data,
+    #             }
+    #         })
+    #     except Exception as e:
+    #         return JsonResponse({
+    #             "status": False,
+    #             "message": f"Error in parsing file {f.name}: {str(e)}",
+    #         })
 
     @classmethod
     def get_record_ids(cls, req, **kwargs):
@@ -969,10 +1045,13 @@ class NotebookView(ScreenxView):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
         res = dbutils.sanitize_html(req, req.POST.get("html"), bool(req.POST.get("stripStyle")))
+        project = req.POST.get("project")
+        record = req.POST.get("record")
         return JsonResponse({
             "html": res["html"],
             "files": RecordFileSerializer(
-                res["files"], many=True, include=["thumbnails"]
+                res["files"], many=True, include=["thumbnails"],
+                project=project, record=record,
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })

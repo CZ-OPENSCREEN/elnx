@@ -4,7 +4,7 @@ import json
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
-from django.db.models import Q, Count
+from django.db.models import Q, Count, F
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
@@ -30,9 +30,17 @@ class RecordVersionSerializer(ScreenXSerializer):
         v2fmodel = models.RecordVersion.files.through
         for c in v2fmodel.objects.filter(
             recordversion_id__in=self.instance_ids
-        ).select_related("recordfile").order_by("recordfile__created"):
+        ).select_related("recordfile").order_by(
+            "recordfile__created"
+        ).annotate(
+            proj=F("recordversion__record__project_id"),
+            rec=F("recordversion__record_id"),
+        ):
             res[c.recordversion_id].append(
-                RecordFileSerializer(c.recordfile, include=["thumbnails"]).data
+                RecordFileSerializer(
+                    c.recordfile, include=["thumbnails"],
+                    project=c.proj, record=c.rec
+                ).data
             )
         self._files = res
 
@@ -264,16 +272,29 @@ class RecordFileSerializer(ScreenXSerializer):
     thumbnails = serializers.SerializerMethodField()
     json_data = serializers.CharField()
 
+    def __init__(self, rec, *args, project=0, record=0, **kwargs):
+        super().__init__(rec, *args, **kwargs)
+        self.project = project
+        self.record = record
+
     def get_thumbnails(self, obj):
+        obj.project = self.project
+        obj.record = self.record
         if obj.url_thumbnail_none:
             return None
-        sm = obj.url_thumbnail_small
-        lg = obj.url_thumbnail_large
+        sm = obj.url_thumbnail_small(self.project, self.record)
+        lg = obj.url_thumbnail_large(self.project, self.record)
         if sm or lg:
+            ret = {
+                "small": sm or lg,
+                "large": lg or sm,
+                "full": obj.url_thumbnail_full(self.project, self.record)
+            }
+            print(ret)
             return {
                 "small": sm or lg,
                 "large": lg or sm,
-                "full": obj.url_thumbnail_full
+                "full": obj.url_thumbnail_full(self.project, self.record)
             }
 
 

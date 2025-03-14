@@ -66,14 +66,21 @@ class RecordForm(forms.ModelForm):
             record = Record(
                 project=project, collection=collection, user=user, concept=self.concept
             )
+
+        # delete concept record so creation timestamp is correct
+        # recycle record ID so thumbnail URL is valid
+        crid = None
+        if not self.concept and concept_record:
+            crid = concept_record.pk
+            concept_version.delete()
+            concept_record.delete()
+        if crid:
+            record.id = crid
         record.save()
         obj.record = record
         obj.save()
         obj.tags.set(self.cleaned_data["tags"])
         obj.user_groups.set(self.cleaned_data["user_groups"])
-        if not self.concept and concept_record:
-            concept_version.delete()
-            concept_record.delete()
         return self.instance
 
     def update(self, record, files, user, concept_version=None):

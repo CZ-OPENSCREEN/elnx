@@ -106,9 +106,22 @@ class RecordFile(ScreenxModel):
 
     tags = None
 
-    @cached_property
-    def url(self):
-        return reverse("notebook:get-file", args=[self.id])
+    # def __init__(self, *args, project=0, record=0, **kwargs):
+    #     self.project = project
+    #     self.record = record
+    #     super().__init__(*args, **kwargs)
+
+    def url(self, project=None, record=None):
+        if project and record:
+            return reverse(
+                "notebook:get-file", args=[project, record, self.id]
+            )
+        else:
+            return reverse("notebook:get-file", args=[self.id])
+
+    # @property
+    # def new_files(self):
+    #     return bool(self.project and self.record)
 
     @cached_property
     def url_thumbnail_none(self):
@@ -118,29 +131,41 @@ class RecordFile(ScreenxModel):
             return False
         return True
 
-    @cached_property
-    def url_thumbnail_small(self):
+    def url_thumbnail_small(self, project=None, record=None):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_small"):
-                return reverse("notebook:get-thumbnail", args=[self.id, "small"])
+                if project and record:
+                    return reverse(
+                        "notebook:get-file", args=[project, record, self.id, "small"]
+                    )
+                else:
+                    return reverse("notebook:get-thumbnail", args=[self.id, "small"])
             else:
-                return self.url
+                return self.url(project, record)
 
-    @cached_property
-    def url_thumbnail_large(self):
+    def url_thumbnail_large(self, project=None, record=None):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_large"):
-                return reverse("notebook:get-thumbnail", args=[self.id, "large"])
+                if project and record:
+                    return reverse(
+                        "notebook:get-file", args=[project, record, self.id, "large"]
+                    )
+                else:
+                    return reverse("notebook:get-thumbnail", args=[self.id, "large"])
             else:
-                return self.url_thumbnail_full
+                return self.url_thumbnail_full(project, record)
 
-    @cached_property
-    def url_thumbnail_full(self):
+    def url_thumbnail_full(self, project=None, record=None):
         if self.type.split("/")[0] == "image":
             if os.path.exists(f"{self.file.path}_tn_full"):
-                return reverse("notebook:get-thumbnail", args=[self.id, "full"])
+                if project and record:
+                    return reverse(
+                        "notebook:get-file", args=[project, record, self.id, "full"]
+                    )
+                else:
+                    return reverse("notebook:get-thumbnail", args=[self.id, "full"])
             else:
-                return self.url
+                return self.url(project, record)
 
     @cached_property
     def json_data(self):

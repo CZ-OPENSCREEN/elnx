@@ -52,17 +52,19 @@
                     >
                 </q-btn>
 
-                <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="savingConcept || saving">
+                <q-btn size="sm" class="q-px-sm" v-if="concept" color="negative" @click="deleteConcept()" :disable="disableClose">
                     <q-tooltip>Delete concept</q-tooltip>
                     <i class="fas fa-trash-alt fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Delete</span>
                 </q-btn>
-                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose" :disable="savingConcept || saving">
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-gray" @click="handleClose" :disable="disableClose">
                     <q-tooltip>Close</q-tooltip>
                     <i class="fas fa-times-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
-                <q-btn size="sm" class="q-px-sm" color="sx-dark-green" @click="saveEntry()" :loading="savingConcept || saving">
+                <q-btn size="sm" class="q-px-sm" color="sx-dark-green"
+                    @click="saveEntry()" :disable="disableClose" :loading="savingConcept.value || saving.value"
+                >
                     <q-tooltip>Save record</q-tooltip>
                     <i class="fas fa-check-circle fs-15"></i>
                     <span class="fs-08 gt-sm q-mx-sm">Save</span>
@@ -400,7 +402,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, defineAsyncComponent} from "vue";
+    import {ref, toRefs, watch, defineAsyncComponent, computed} from "vue";
     import {Notify, Cookies} from "quasar";
     import axios from "axios";
 
@@ -512,7 +514,9 @@
                 try{
                     await axios.patch(rf.uploadUrl.value, {
                             file: f.id,
-                            name: scope.value
+                            name: scope.value,
+                            project: project.value.id,
+                            record: (concept.value || revision.value).pk,
                         },
                         {
                             headers: {
@@ -562,13 +566,15 @@
                 drawDialog.value = false;
             }
 
+            const disableClose = computed(()=> rf.savingConcept.value || rf.saving.value || rf.videoLoading.value);
+
             return {
                 ...rf,
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
-                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading
+                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading, disableClose
             }
             
         },

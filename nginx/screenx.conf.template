@@ -26,6 +26,11 @@ server {
         expires 30d;
     }
 
+    location /notebook-media/{
+        internal;
+        alias /mnt/media/;
+    }
+
     location / {
         uwsgi_pass django;
         include uwsgi_params;
