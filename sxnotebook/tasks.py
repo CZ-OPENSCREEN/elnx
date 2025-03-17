@@ -166,7 +166,7 @@ def convert_videos(files):
 
 
 @app.task()
-def notebook_videos(fs, upload_params, project, record):
+def notebook_videos(fs, upload_params):
 
     fpaths = []
     tpaths = []
@@ -188,8 +188,6 @@ def notebook_videos(fs, upload_params, project, record):
             errors.append(err)
         else:
             rf = save_file(f, **upload_params)
-            res.append(RecordFileSerializer(
-                rf, include=["thumbnails"]).data, project=project, record=record
-            )
+            res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
     return {"files": res, "errors": errors}

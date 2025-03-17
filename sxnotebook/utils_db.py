@@ -553,7 +553,7 @@ def file_access_check(fid):
         ), str(fid)
     )
     pids = {q["project_id"] for q in qd}
-    return Project.objects.filter(pk__in=pids).count() > 0
+    return not pids or Project.objects.filter(pk__in=pids).count() > 0
 
 # def importMHTML(of):
 #     parser = MHTMLParser(of)

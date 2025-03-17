@@ -515,8 +515,6 @@
                     await axios.patch(rf.uploadUrl.value, {
                             file: f.id,
                             name: scope.value,
-                            project: project.value.id,
-                            record: (concept.value || revision.value).pk,
                         },
                         {
                             headers: {

@@ -58,7 +58,6 @@ export default function(
     async function _uploadFiles(fd, timeout=5){
         fd.set("record", revision.value?.pk  || "");
         fd.set("concept", concept.value?.pk || "");
-        fd.set("project", project.value.id)
         try{
             let res = (await axios.post(
                 uploadUrl.value,

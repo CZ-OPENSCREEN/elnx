@@ -430,7 +430,6 @@ class NotebookView(ScreenxView):
                 "status": True,
                 "extra_files": RecordFileSerializer(
                     form.extra_files, many=True, include=["thumbnails"],
-                    project=proj.pk, record=c_rv.pk if concept else obj.record.pk
                 ).data
             }
             if concept:
@@ -496,7 +495,6 @@ class NotebookView(ScreenxView):
                 "status": True,
                 "extra_files": RecordFileSerializer(
                     form.extra_files, many=True, include=["thumbnails"],
-                    project=data.get("project"), record=data.get("record")
                 ).data
             }
             if concept:
@@ -529,10 +527,8 @@ class NotebookView(ScreenxView):
             data = json.loads(req.body)
             file = data.get("file")
             name = data.get("name")
-            project = data.get("project")
-            record = data.get("record")
             try:
-                obj = cls.get_file_new(req, project, record, file, "object")
+                obj = cls.get_file(req, file, type="object")
                 obj.name = name
                 obj.save()
                 return JsonResponse({
@@ -568,10 +564,6 @@ class NotebookView(ScreenxView):
                 pass
 
         errors = []
-        project = req.POST.get("project")
-        record = req.POST.get("record")
-        concept = req.POST.get("concept")
-        print(record, concept)
         if req.POST.get("convert"):
             task_files = []
             for f in files:
@@ -582,7 +574,7 @@ class NotebookView(ScreenxView):
                 with open(os.path.join(td, fn), "wb") as w:
                     w.write(f.read())
                 task_files.append((tdn, fn, f.content_type))
-            ares = notebook_videos.delay(task_files, upload_params, project, concept or record)
+            ares = notebook_videos.delay(task_files, upload_params)
             return JsonResponse({
                 "async": ares.id,
             })
@@ -593,7 +585,6 @@ class NotebookView(ScreenxView):
             res.append(
                 RecordFileSerializer(
                     rf, include=["thumbnails"],
-                    project=project, record=concept or record
                 ).data
             )
 
@@ -745,19 +736,24 @@ class NotebookView(ScreenxView):
 
         # else:
         #     del resp["Content-Type"]
-        fp, ft = models.RecordFile.objects.values_list("file", "type").get(id=fid)
+        fp, ft, fn = models.RecordFile.objects.values_list("file", "type", "name").get(id=fid)
         if type == "json":
             ft = "application/json"
             fp = f"{fp}_json"
-        elif type and type != "original":
+        elif type:
             fp = f"{fp}_tn_{type}"
             ft = "image/jpeg"
 
         resp["Content-Type"] = "application/octet-stream" if download else ft
+        resp["Content-Disposition"] = f'inline; filename="{fn}"'
+
         if getattr(settings, "MEDIA_SECURE_SERVE", False):
             # resp["Content-Type"] = ft
+            fpath = os.path.join(settings.MEDIA_ROOT, fp)
+            if ft.split("/")[0] == "video" and not download:
+                return stream_video(fpath, req, ft)
 
-            with open(os.path.join(settings.MEDIA_ROOT, fp), "rb") as o:
+            with open(fpath, "rb") as o:
                 resp.content = o.read()
             return resp
         else:
@@ -1046,13 +1042,10 @@ class NotebookView(ScreenxView):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
         res = dbutils.sanitize_html(req, req.POST.get("html"), bool(req.POST.get("stripStyle")))
-        project = req.POST.get("project")
-        record = req.POST.get("record")
         return JsonResponse({
             "html": res["html"],
             "files": RecordFileSerializer(
                 res["files"], many=True, include=["thumbnails"],
-                project=project, record=record,
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
