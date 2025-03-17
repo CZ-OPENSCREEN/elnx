@@ -68,7 +68,7 @@ class RecordForm(forms.ModelForm):
             )
 
         # delete concept record so creation timestamp is correct
-        # recycle record ID so thumbnail URL is valid
+        # recycle record ID
         crid = None
         if not self.concept and concept_record:
             crid = concept_record.pk
