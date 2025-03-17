@@ -54,6 +54,30 @@ services:
       - redis
     restart: unless-stopped
 
+  celery-beat:
+    image: elnx
+    pull_policy: never
+    command: ["celery", "-A", "screenx", "beat", "-l", "info"]
+    volumes:
+      - web_static:/opt/screenx/static:ro
+      - web_media:/opt/media:rw
+      - web_tmp:/opt/tmp:rw
+    environment:
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PORT=${DATABASE_PORT}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - DJANGO_DEBUG=${DJANGO_DEBUG}
+      - DJANGO_BEHIND_PROXY=${DJANGO_BEHIND_PROXY}
+      - SKIP_STATIC=1
+      - SKIP_MIGRATE=1
+    depends_on:
+      - redis
+    restart: unless-stopped
+
   redis:
     image: redis:7.4.0-alpine3.20
     restart: unless-stopped
@@ -67,6 +91,7 @@ services:
     volumes:
       - web_static:/mnt/static
       - web_tmp:/mnt/tmp
+      - web_media:/mnt/media
     depends_on:
       - web
     restart: unless-stopped

@@ -87,6 +87,7 @@ VOLUME /opt/tmp
 VOLUME /opt/screenx/static
 ARG DIR=elnx
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
+ENV TMPDIR=/opt/tmp
 USER screenx
 
 ENV UWSGI_PORT=9000
