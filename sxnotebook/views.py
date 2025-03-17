@@ -761,8 +761,8 @@ class NotebookView(ScreenxView):
                 resp.content = o.read()
             return resp
         else:
-            if not download:
-                del resp["Content-Type"]
+            # if not download:
+            #     del resp["Content-Type"]
             resp["X-Accel-Redirect"] = f"/media-secure/{fp}"
         return resp
 
