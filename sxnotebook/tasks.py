@@ -121,21 +121,21 @@ def convert_videos(files):
         with tempfile.NamedTemporaryFile(
             prefix="screenx-video-convert-output_", suffix=".mp4"
         ) as tfres:
-            probe = ffmpeg.probe(fp)
-            vs = None
-            pad = False
-            for s in probe["streams"]:
-                if s["codec_type"] == "video":
-                    vs = s
-                    break
-            if vs:
-                # if one dimension if not divisible by 2, scale it a little
-                # otherwise we got an error
-                w, h = vs["width"], vs["height"]
-                if w % 2 != 0 or h % 2 != 0:
-                    pad = True
-            duration = float(probe["format"]["duration"])
             try:
+                probe = ffmpeg.probe(fp)
+                vs = None
+                pad = False
+                for s in probe["streams"]:
+                    if s["codec_type"] == "video":
+                        vs = s
+                        break
+                if vs:
+                    # if one dimension if not divisible by 2, scale it a little
+                    # otherwise we got an error
+                    w, h = vs["width"], vs["height"]
+                    if w % 2 != 0 or h % 2 != 0:
+                        pad = True
+                duration = float(probe["format"]["duration"])
                 ffmp_obj = (
                     ffmpeg
                     .input(fp)
