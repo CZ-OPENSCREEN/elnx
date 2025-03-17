@@ -727,13 +727,12 @@ class NotebookView(ScreenxView):
         })
 
     @staticmethod
-    def get_file_new(req, project, record, fid, type=None, name=""):
-        if (
-            not Project.objects.filter(pk=project)
-            or dbutils.file_access_check(project, record, fid)
-        ):
-            # return HttpResponseForbidden('Not authorized to access this file.')
-            raise PermissionDenied()
+    def get_file(req, fid, name="", type=None):
+        if not dbutils.file_access_check(fid):
+            if type == "object":
+                raise PermissionDenied()
+            else:
+                return HttpResponseForbidden('Not authorized to access this file.')
         if type == "object":
             obj = models.RecordFile.objects.get(id=fid)
             return obj
@@ -755,57 +754,57 @@ class NotebookView(ScreenxView):
             ft = "image/jpeg"
 
         resp["Content-Type"] = "application/octet-stream" if download else ft
-        if getattr(settings, "NOTEBOOK_MEDIA_SERVE_DJANGO", False):
+        if getattr(settings, "MEDIA_SECURE_SERVE", False):
             # resp["Content-Type"] = ft
 
             with open(os.path.join(settings.MEDIA_ROOT, fp), "rb") as o:
                 resp.content = o.read()
             return resp
         else:
-            if not download:
-                del resp["Content-Type"]
-            resp["X-Accel-Redirect"] = f"/notebook-media/{fp}"
+            # if not download:
+            #     del resp["Content-Type"]
+            resp["X-Accel-Redirect"] = f"/media-secure/{fp}"
         return resp
 
-    @staticmethod
-    def get_file(req, fid, name=None, type=None):
-        if not dbutils.file_access_check_alt(fid):
-            return HttpResponseForbidden('Not authorized to access this file.')
-        try:
-            obj = models.RecordFile.objects.get(id=fid)
+    # @staticmethod
+    # def get_file(req, fid, name=None, type=None):
+    #     if not dbutils.file_access_check_alt(fid):
+    #         return HttpResponseForbidden('Not authorized to access this file.')
+    #     try:
+    #         obj = models.RecordFile.objects.get(id=fid)
 
-            content_type = obj.type
-            try:
-                download = bool(int(req.GET.get("download", "0")))
-            except Exception:
-                download = False
-            if type:
-                if type == "object":
-                    return obj
-                elif type == "json":
-                    content_type = "application/json"
-                    f = open(f"{obj.file.path}_json", "r")
-                else:
-                    f = open(f"{obj.file.path}_tn_{type}", "rb")
-                    # http://www.libpng.org/pub/png/spec/1.2/PNG-Structure.html
-                    PNG_singnature = [137, 80, 78, 71, 13, 10, 26, 10]
-                    fs = [b for b in f.read(8)]
-                    content_type = (
-                        "image/png" if fs == PNG_singnature else "image/jpeg"
-                    )
-                    f.seek(0)
-                # if obj.type == "image/svg+xml":
-            else:
-                f = obj.file
-            if obj.type.split("/")[0] == "video" and not download:
-                return stream_video(obj.file.path, req, obj.type)
-            resp = HttpResponse(f.read())
-            resp["Content-Type"] = "application/octet-stream" if download else content_type
-            resp["Content-Disposition"] = f'inline; filename="{obj.name}"'
+    #         content_type = obj.type
+    #         try:
+    #             download = bool(int(req.GET.get("download", "0")))
+    #         except Exception:
+    #             download = False
+    #         if type:
+    #             if type == "object":
+    #                 return obj
+    #             elif type == "json":
+    #                 content_type = "application/json"
+    #                 f = open(f"{obj.file.path}_json", "r")
+    #             else:
+    #                 f = open(f"{obj.file.path}_tn_{type}", "rb")
+    #                 # http://www.libpng.org/pub/png/spec/1.2/PNG-Structure.html
+    #                 PNG_singnature = [137, 80, 78, 71, 13, 10, 26, 10]
+    #                 fs = [b for b in f.read(8)]
+    #                 content_type = (
+    #                     "image/png" if fs == PNG_singnature else "image/jpeg"
+    #                 )
+    #                 f.seek(0)
+    #             # if obj.type == "image/svg+xml":
+    #         else:
+    #             f = obj.file
+    #         if obj.type.split("/")[0] == "video" and not download:
+    #             return stream_video(obj.file.path, req, obj.type)
+    #         resp = HttpResponse(f.read())
+    #         resp["Content-Type"] = "application/octet-stream" if download else content_type
+    #         resp["Content-Disposition"] = f'inline; filename="{obj.name}"'
 
-            return resp
-        except (FileNotFoundError, models.RecordFile.DoesNotExist):
-            return HttpResponseNotFound()
+    #         return resp
+    #     except (FileNotFoundError, models.RecordFile.DoesNotExist):
+    #         return HttpResponseNotFound()
 
     @classmethod
     @transaction.atomic

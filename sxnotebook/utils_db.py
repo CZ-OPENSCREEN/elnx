@@ -525,22 +525,22 @@ def record_tag_filter(project, data, deleted=False):
     return {}
 
 
-def file_access_check(proj, rec, fid):
-    query_to_dicts(
-        """SELECT * FROM sxnotebook_record AS rec
-            LEFT JOIN sxnotebook_recordversion AS rv ON rv.record_id  = rec.id
-            LEFT JOIN sxnotebook_recordversion_files AS rvf ON rvf.recordversion_id = rv.id
-            WHERE rec.project_id = %d AND rec.id = %d AND rvf.recordfile_id = %s
-        """.format(
-            models.Record._meta.db_table,
-            models.RecordVersion._meta.db_table,
-            models.RecordVersion.files.through._meta.db_table,
-        ),
-        proj, rec, fid
-    )
+# def file_access_check(proj, rec, fid):
+#     query_to_dicts(
+#         """SELECT * FROM sxnotebook_record AS rec
+#             LEFT JOIN sxnotebook_recordversion AS rv ON rv.record_id  = rec.id
+#             LEFT JOIN sxnotebook_recordversion_files AS rvf ON rvf.recordversion_id = rv.id
+#             WHERE rec.project_id = %d AND rec.id = %d AND rvf.recordfile_id = %s
+#         """.format(
+#             models.Record._meta.db_table,
+#             models.RecordVersion._meta.db_table,
+#             models.RecordVersion.files.through._meta.db_table,
+#         ),
+#         proj, rec, fid
+#     )
 
 
-def file_access_check_alt(fid):
+def file_access_check(fid):
     qd = query_to_dicts(
         """SELECT rec.project_id as project_id FROM {} AS rec
             LEFT JOIN {} AS rv ON rv.record_id  = rec.id

@@ -56,9 +56,9 @@ base_urlpatterns = [
     path(
         "get-file/<uuid:fid>", views.NotebookView.get_file, name="get-file",
     ),
-    # path(
-    #     "get-file/<uuid:fid>/<str:name>", views.NotebookView.get_file, name="get-file-name",
-    # ),
+    path(
+        "get-file/<uuid:fid>/<str:name>", views.NotebookView.get_file, name="get-file-name",
+    ),
     path(
         "get-json-data/<uuid:fid>", views.NotebookView.get_file, name="get-json-data",
         kwargs={"type": "json"}
@@ -69,18 +69,18 @@ base_urlpatterns = [
     path(
         "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),
-    path(
-        "get-file/<int:project>/<int:record>/<uuid:fid>/<str:type>/<str:name>",
-        views.NotebookView.get_file_new, name="get-file",
-    ),
-    path(
-        "get-file/<int:project>/<int:record>/<uuid:fid>/<str:type>",
-        views.NotebookView.get_file_new, name="get-file",
-    ),
-    path(
-        "get-file/<int:project>/<int:record>/<uuid:fid>",
-        views.NotebookView.get_file_new, name="get-file",
-    ),
+    # path(
+    #     "get-file/<int:project>/<int:record>/<uuid:fid>/<str:type>/<str:name>",
+    #     views.NotebookView.get_file_new, name="get-file",
+    # ),
+    # path(
+    #     "get-file/<int:project>/<int:record>/<uuid:fid>/<str:type>",
+    #     views.NotebookView.get_file_new, name="get-file",
+    # ),
+    # path(
+    #     "get-file/<int:project>/<int:record>/<uuid:fid>",
+    #     views.NotebookView.get_file_new, name="get-file",
+    # ),
     path(
         "sign", views.NotebookView.sign, name="sign"
     ),
