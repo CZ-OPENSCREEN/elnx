@@ -166,13 +166,17 @@
             </div>
         </div>
 
-        <q-page-sticky position="bottom-right" :offset="[18, 18]">
+        <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
             <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
                 <q-tooltip>Add new booking</q-tooltip>
             </q-btn>
-          </q-page-sticky>
+          </q-page-sticky> -->
 
-        <q-dialog :model-value="bookingData !== null && resources.length > 0" @hide="bookingData=null; bookingObject=null;" no-refocus ref="dialog" v-bind="dialogProps">
+        <q-dialog
+            :model-value="bookingData !== null && (resources.length > 0 || resources === false)" persistent
+            @hide="bookingData=null; bookingObject=null;" no-refocus ref="dialog" v-bind="dialogProps"
+            :allow-focus-outside="focusOutside"
+        >
             <slot name="bookingForm" v-bind="formAttrs">
                 <!-- <booking-form v-bind="formAttrs"></booking-form> -->
             </slot>
@@ -240,14 +244,14 @@
         z-index: 100;
     }
 
-    .addFloat{
+ /*   .addFloat{
         opacity: 50%;
         transition: opacity 0.5s;
     }
 
     .addFloat:hover{
         opacity: 100%;   
-    }
+    }*/
 
     .rejected{
         opacity: 0.5;
@@ -321,23 +325,51 @@
         components: {
             QCalendarMonth, ResourcePlanner, DialogHeader, BookingExport // BookingForm
         },
-        props: [
-            "bookingForm", "permissions", "initDay", "initEvent", "urlName", "exportForm",
-            "bookingTypes", "rejected", "settingsKey", "settings", "filter", "bookingColor",
-            "exportExclude", "resourceName", "exportExtraColumns"
-        ],
+        props: {
+
+            bookingForm: Object,
+            permissions: Object,
+            initDay: String,
+            initEvent: Number,
+            urlName: String,
+            exportForm: Object,
+            bookingTypes: Object,
+            rejected: Boolean,
+            settingsKey: String,
+            settings: Object,
+            filter: Function,
+            bookingColor: Function,
+            exportExclude: Array,
+            resourceName: String,
+            exportExtraColumns: Array,
+            focusOutside: {
+                type: Boolean,
+                default: false,
+            },
+            mineFilter: {
+                type: Object,
+                default(){
+                    return {
+                        init: false,
+                        filter(booking, user){
+                            return booking.user == user.pk;
+                        }
+                    }
+                }
+            }
+        },
         emits: ["resources"],
         setup(props, {emit}){
             const {
                 bookingForm, permissions, initDay, initEvent, urlName, bookingTypes,
-                rejected, settingsKey, settings, filter, bookingColor
+                rejected, settingsKey, settings, filter, bookingColor, mineFilter
             } = toRefs(props);
             const showRejected = ref(rejected.value !== undefined ? Boolean(rejected.value) : getDefault(settings.value, "showRejected", false));
             const autoRefresh = ref(getDefault(settings.value, "autoRefresh", true));
             const calendar = ref(null);
             const currentDay = ref(initDay.value || today());
             const user = inject("user");
-            const showMine = ref(false);
+            const showMine = ref(mineFilter.value.init);
 
             const {
                 resources, goToday, goNext, goPrev
@@ -354,8 +386,8 @@
                 if(filter.value && !filter.value(booking)){
                     return false;
                 }
-                if(showMine.value && booking.user != user.pk){
-                    return false;
+                if(showMine.value){
+                    return mineFilter.value.filter(booking, user);
                 }
                 return true;
             }
@@ -496,6 +528,26 @@
             function exportCsv(){
                 exportRef.value.toCsv();
             }
+
+            const {addFab} = inject("fab");
+            addFab("booking-add", ref({
+                show: true,
+                props: {
+                    icon: "fa fa-plus",
+                    color: "accent",
+                    onClick(){
+                        addBooking()
+                    },
+                    class: "fab-transparent"
+                },
+                tooltip: "Add new booking",
+            }));
+
+          //   <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
+          //   <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
+          //       <q-tooltip>Add new booking</q-tooltip>
+          //   </q-btn>
+          // </q-page-sticky> -->
 
             return {
                 // local

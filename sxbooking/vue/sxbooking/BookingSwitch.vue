@@ -19,6 +19,7 @@ export default {
             "Rooms": "fal fa-door-closed",
             "Absence": "fal fa-head-side-virus",
             "Devices": "fal fa-computer-classic",
+            "Events": "fal fa-calendar-check",
         };
         if(calendars.value){
             for(const [url, label, active] of calendars.value){

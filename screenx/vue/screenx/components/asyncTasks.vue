@@ -1,51 +1,54 @@
 <template>
-    <q-btn @click="dialog=true" v-bind="$attrs" round color="accent" v-show="!dialog && taskList.length">
-        <q-spinner v-if="running"></q-spinner>
-        <q-icon v-else name="fa fa-download"></q-icon>
-    </q-btn>
-    <q-dialog position="bottom" v-model="dialog">
-        <q-card>
-            <dialog-header>
-                Asynchronous tasks
-                <template #right>
-                    <q-btn flat icon="fa fa-trash" v-if="!running && taskList.length > 1" @click="removeAll">
-                        <q-tooltip>Remove all</q-tooltip>
-                    </q-btn>
-                </template>
-            </dialog-header>
-            <q-card-section>
+    <span>
+        <q-btn @click="dialog=true" v-bind="$attrs" fab color="accent" v-show="taskList.length">
+            <q-spinner v-if="running"></q-spinner>
+            <q-icon v-else name="fa fa-tasks"></q-icon>
+            <q-tooltip style="white-space: nowrap;">Asynchronous tasks</q-tooltip>
+        </q-btn>
+        <q-dialog position="bottom" v-model="dialog">
+            <q-card>
+                <dialog-header>
+                    Asynchronous tasks
+                    <template #right>
+                        <q-btn flat icon="fa fa-trash" v-if="!running && taskList.length > 1" @click="removeAll">
+                            <q-tooltip>Remove all</q-tooltip>
+                        </q-btn>
+                    </template>
+                </dialog-header>
                 <q-card-section>
-                    <q-list>
-                        <q-item v-for="task in taskList">
-                            <q-item-section>
-                                {{task.name}}
-                            </q-item-section>
-                            <q-item-section avatar>
-                                <div>
-                                    <q-spinner v-if="task.running"></q-spinner>
-                                    <template v-else>
-                                        <span v-if="task.status !== null">
-                                            <q-icon
-                                                :name="`fa fa-${task.status ? 'check' : 'times'}`"
-                                                :color="task.status ? 'positive' : 'negative'" size="sm"
-                                            />
-                                            <q-tooltip v-if="task.messages" v-html="task.messages.join('<br>')" />
-                                        </span>
-                                        <q-btn flat type="a" icon="fa fa-download" color="accent" :href="task.url" v-if="task.url">
-                                            <q-tooltip>Download file</q-tooltip>
-                                        </q-btn>
-                                        <q-btn flat @click="remove(task.taskId)" icon="fa fa-trash">
-                                            <q-tooltip>Remove task</q-tooltip>
-                                        </q-btn>
-                                    </template>
-                                </div>
-                            </q-item-section>
-                        </q-item>
-                    </q-list>
+                    <q-card-section>
+                        <q-list>
+                            <q-item v-for="task in taskList">
+                                <q-item-section>
+                                    {{task.name}}
+                                </q-item-section>
+                                <q-item-section avatar>
+                                    <div>
+                                        <q-spinner v-if="task.running"></q-spinner>
+                                        <template v-else>
+                                            <span v-if="task.status !== null">
+                                                <q-icon
+                                                    :name="`fa fa-${task.status ? 'check' : 'times'}`"
+                                                    :color="task.status ? 'positive' : 'negative'" size="sm"
+                                                />
+                                                <q-tooltip v-if="task.messages" v-html="task.messages.join('<br>')" />
+                                            </span>
+                                            <q-btn flat type="a" icon="fa fa-download" color="accent" :href="task.url" v-if="task.url">
+                                                <q-tooltip>Download file</q-tooltip>
+                                            </q-btn>
+                                            <q-btn flat @click="remove(task.taskId)" icon="fa fa-trash">
+                                                <q-tooltip>Remove task</q-tooltip>
+                                            </q-btn>
+                                        </template>
+                                    </div>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                    </q-card-section>
                 </q-card-section>
-            </q-card-section>
-        </q-card>
-    </q-dialog>
+            </q-card>
+        </q-dialog>
+    </span>
 </template>
 
 <script>

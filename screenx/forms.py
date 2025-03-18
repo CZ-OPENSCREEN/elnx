@@ -350,6 +350,8 @@ class UserForm(forms.ModelForm):
         required=False,
     )
 
+    extraData = forms.JSONField(required=False, initial={})
+
     def twofa_vals(self, user):
         res = {}
         if user:
@@ -384,6 +386,21 @@ class UserForm(forms.ModelForm):
             and not self.instance.email
         ):
             self.add_error("twofa_method", "Cannost set 2FA via E-mail when E-mail is not set.")
+
+        ed = self.cleaned_data["extraData"]
+        if "settings" in ed:
+            from .views_users import user_settings
+            user = self.instance
+            if not user.settings:
+                user.settings = {}
+            if "settings" not in user.settings:
+                user.settings["settings"] = {}
+            cs = user.settings["settings"]
+            try:
+                ns = user_settings.set_settings(ed["settings"], cs, user)
+                user.settings["settings"] = ns
+            except Exception as e:
+                self.add_error("extraData", str(e))
 
     def save(self, commit=True):
         user = super().save(commit=False)

@@ -30,7 +30,7 @@ class PeopleBookingSecurity(BookingSecurityBase):
     def check_approve(self, req, booking):
         return booking.resource == req.user
 
-    def check_edit(self, req, booking):
+    def check_edit(self, req, booking, data):
         bt = self.model.BookingTypes(booking.type)
         user = req.user
         if bt.type == "request":
@@ -55,6 +55,7 @@ class PeopleBookingActions(BookingActionsBase):
         "note", "project__name", "project__short_name", "project__id",
         "subject_id", "subject__label"
     ]
+    notification_key = "user_booking_calendar"
 
     export_form_extra_exclude = ["note"]
 
@@ -75,8 +76,8 @@ class PeopleBookingActions(BookingActionsBase):
             return bookings.filter(user__user_groups__in=user.user_groups.all()).distinct()
         return bookings
 
-    def get_email_template(self, name, type):
-        return f"people_booking/email/{name}_{type}.txt"
+    def get_email_template(self, name, type, fmt=None):
+        return f"people_booking/email/{name}_{type}{f'_{fmt}' if fmt else ''}.txt"
 
     def booking_added(self, type, forms, objects):
         if type.type == BOOKING_TYPES["request"]:
@@ -90,7 +91,7 @@ class PeopleBookingActions(BookingActionsBase):
                     "link_reject": self.quick_reject_link(obj),
                 }
                 self.send_mail(
-                    [obj.resource.email], obj, "booking_request", extra_context,
+                    [obj.resource], obj, "booking_request", extra_context,
                     (obj.user.email, )
                 )
 

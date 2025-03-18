@@ -1,19 +1,20 @@
 import pyotp
 import datetime
 import re
-import json
+# import json
 from collections import defaultdict
 
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 # from django.views.generic import View
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponseBadRequest
+
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
 from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
 from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
@@ -26,13 +27,85 @@ from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
 from django_utils.urls import user_view_permission
+from django_utils.middleware import get_current_user
+
+from screenx.api.serializers import ScreenXSerializer
 
 from . import forms, models as screenx_models
-from .base import ScreenxView
+from .base import ScreenxView, Browse
+from .utils_settings import CustomSettings, NotificationSettings
+from .api.serializers import UserSerializer
 
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
+
+user_settings = CustomSettings()
+user_settings.add_section("slack", "Slack notifications")
+
+user_notifications = NotificationSettings()
+user_notifications.add_section("project", "Project")
+user_notifications.add_setting("project", "Project.created", "Project created")
+user_notifications.add_setting("project", "Project.role", "Project role changed")
+user_notifications.add_setting("project", "Project.status", "Project status changed")
+
+
+# def add_section(section, label):
+#     user_settings.add_section(section, label)
+
+
+# def add_setting(*args, **kwargs):
+#     user_settings.add_setting(*args, **kwargs)
+
+
+# def add_dynamic_settings(*args, **kwargs):
+#     user_settings.add_dynamic_settings(*args, **kwargs)
+
+
+# USER_SETTINGS_SECTIONS = {
+#     "slack": "Slack notifications"
+# }
+
+
+def slack_name(user):
+    res = []
+    for ug in user.user_groups.all():
+        res.append({
+            "name": f"slack_name_{ug.pk}",
+            "label": f"Slack member ID ({ug.name})",
+            "type": str,
+            "default": "",
+        })
+    return res
+
+
+user_settings.add_dynamic_setting("slack", slack_name)
+
+
+# USER_SETTINGS = {
+#     "slack": [*slack_name]
+# }
+
+
+# def add_section(name, label):
+#     if name not in USER_SETTINGS:
+#         USER_SETTINGS_SECTIONS[name] = label
+#         USER_SETTINGS[name] = []
+
+
+# def add_setting(section, name, label, type, default=None):
+#     if section in USER_SETTINGS_SECTIONS:
+#         USER_SETTINGS[section].append({
+#             "name": name,
+#             "label": label,
+#             "type": type,
+#             "default": default,
+#         })
+
+
+# def add_dynamic_setting(section, fc):
+#     if section in USER_SETTINGS_SECTIONS:
+#         USER_SETTINGS[section].append(fc)
 
 
 class Login(ScreenxView):
@@ -132,9 +205,12 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        notificaitons = defaultdict(defaultdict)
-        for n in self.notifications:
-            notificaitons[n.key][n.type] = n.enabled
+        # notificaitons = defaultdict(defaultdict)
+        # for n in self.notifications:
+        #     notificaitons[n.key][n.type] = n.enabled
+
+        settings = user.settings or {}
+        usettings = user_settings.get_settings(settings.get("settings") or {}, user)
 
         ret = {
             **super().init_data(),
@@ -145,7 +221,9 @@ class ProfileUpdate(ScreenxView):
                 apps.is_installed("sxassay.device_booking")
                 and user_view_permission(user, name="device-calendar")
             ),
-            "notifications": notificaitons,
+            # "notifications": notificaitons,
+            "notifications": user_notifications.get_settings(user),
+            "settings": usettings,
         }
         return ret
 
@@ -185,9 +263,10 @@ class ProfileUpdate(ScreenxView):
             new_user.save()
             sform = forms.ScreenxSerializer(form).get_result()
             sform["data"].update(tfaval)
-            ed = req.POST.get("extraData")
+            # ed = req.POST.get("extraData")
+            ed = form.cleaned_data["extraData"]
             if ed:
-                ed = json.loads(ed)
+                # ed = json.loads(ed)
                 if "notifications" in ed:
                     cnot = defaultdict(defaultdict)
                     for cn in self.notifications:
@@ -195,8 +274,8 @@ class ProfileUpdate(ScreenxView):
                         # nl.append(cn)
                     new_not = []
                     for nn in ed["notifications"]:
-                        key = nn["key"]
-                        for t, val in nn["notifications"].items():
+                        key = nn["name"]
+                        for t, val in nn["value"].items():
                             if t in cnot[key]:
                                 cn = cnot[key][t]
                                 if cn.enabled != val:
@@ -503,3 +582,52 @@ def unsubscribe_notifications(req, model, pk):
         info(req, "Missing parameters")
 
     return HttpResponseRedirect("/")
+
+
+class UserSerializerMod(ScreenXSerializer):
+    class Meta:
+        model = User
+        exclude = []
+
+
+class UserBrowse(Browse):
+
+    model = User
+    serializer = UserSerializerMod
+    idlist_fp = False
+    urls_secured = False
+    app_namespace = "users"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        print(self.serializer)
+
+    @classmethod
+    def get_groups_head(cls, user):
+        if not user.is_authenticated:
+            return []
+
+        utg = User.user_groups.through
+        groups = utg.objects.filter(head=True, user=user).values_list("usergroup_id", flat=True)
+        if not groups:
+            return []
+        return groups
+
+    @classmethod
+    def get_ids(cls):
+        user = get_current_user()
+        utg = User.user_groups.through
+        groups = cls.get_groups_head(user)
+        ret = utg.objects.filter(usergroup_id__in=groups).order_by(
+            "user__last_name", "user__first_name", "user__username"
+        ).values_list("user_id", flat=True)
+        return ret
+
+    def get_object(self, pk):
+        groups = set(self.get_groups_head(self.request.user))
+        ret = super().get_object(pk)
+        if ret and not (
+            set(ret.first().user_groups.all().values_list("pk", flat=True)) and groups
+        ):
+            raise PermissionDenied()
+        return ret

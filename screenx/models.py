@@ -174,6 +174,21 @@ class UserGroup(ScreenxModel):
     description = models.TextField(blank=True)
     settings = models.JSONField(default=dict)
 
+    def get_settings(self, *settings):
+        res = []
+        for s in settings:
+            if(
+                self.settings
+                and "settings" in self.settings
+                and s in self.settings["settings"]
+            ):
+                res.append(self.settings["settings"][s])
+            else:
+                res.append(None)
+        if len(settings) == 1:
+            return res[0]
+        return res
+
     def __str__(self):
         return self.name
 
@@ -240,6 +255,28 @@ class User(ScreenxModel, auth_models.AbstractUser):
     ldap = models.BooleanField(default=False)
 
     user_groups = models.ManyToManyField(UserGroup, through=UserToGroup)
+
+    settings = models.JSONField(blank=True, default=dict)
+
+    def get_settings(self, *settings):
+        res = []
+        for s in settings:
+            if(
+                self.settings
+                and "settings" in self.settings
+                and s in self.settings["settings"]
+            ):
+                res.append(self.settings["settings"][s])
+            else:
+                res.append(None)
+        if len(settings) == 1:
+            return res[0]
+        return res
+
+    def has_usable_password(self):
+        if self.ldap:
+            return False
+        return super().has_usable_password()
 
     @property
     def fullname(self):

@@ -1,0 +1,92 @@
+<template>
+    <q-list>
+        <template v-for="{label, items} in settings" :key="label">
+            <q-item-label class="bg-primary text-white" header>{{label}}</q-item-label>
+            <template v-for="i in items" :key="i.name">
+                <q-item v-if="i.type == 'bool'" tag="label">
+                    <q-item-section>
+                        {{i.label}}
+                    </q-item-section>
+                    <q-item side>
+                        <q-toggle v-bind="i.props"></q-toggle>
+                    </q-item>
+                </q-item>
+                <q-item v-else>
+                    <q-item-section>
+                        <q-input v-bind="i.props" :label="i.label"></q-input>
+                    </q-item-section>
+                </q-item>
+            </template>
+        </template>
+    </q-list>
+</template>
+
+<script>
+    import {computed, toRefs} from "vue";
+    import {hasKey} from "@screenx/core/utils";
+
+    export function getFlatValue(data){
+        const res = {};
+        for(const {items} of Object.values(data)){
+            for(const {name, value} of items){
+                res[name] = value;
+            }
+        }
+        return res;
+    }
+
+    export default {
+        props: {
+            modelValue: Object,
+            errors: {
+                type: Object,
+                default(){
+                    return {}
+                }
+            }
+        },
+        emits: ["update:modelValue"],
+        setup(props){
+            const {modelValue, errors} = toRefs(props);
+
+            const settings = computed(function(){
+                const res = {};
+                if(modelValue.value === null){
+                    return null;
+                }
+                for(const section of Object.keys(modelValue.value)){
+                    const {label, items} = modelValue.value[section];
+                    res[section] = {label, items: []};
+                    let c = 0;
+                    for(const item of items){
+                        const update = (function(section, index){
+                            return function(val){
+                                modelValue.value[section].items[index].value = val;
+                            }
+                        })(section, c)
+                        const props = {
+                            "onUpdate:modelValue": update,
+                            "modelValue": item.value,
+                        };
+                        if(hasKey(errors.value, item.name)){
+                            props.error = true;
+                            props.errorMessage = errors.value[item.name];
+                        }
+                        const i = {...item, props};
+                        res[section].items.push(i);
+                        c++;
+                    }
+                }
+                return res;
+            });
+
+            const flatValue = computed(function(){
+                return getFlatValue(settings.value);
+            });
+
+            return {
+                settings, flatValue, getFlatValue
+            }
+        }
+    }
+</script>

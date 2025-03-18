@@ -1,0 +1,193 @@
+from collections import defaultdict
+import json
+import ics
+import io
+
+# from django.core.mail import send_mail
+# from django.conf import settings
+from django.views import View
+from django.db.models import Q
+from django.db import transaction
+from django.http import JsonResponse
+from django.utils import timezone
+
+from django_utils.urls import path
+from django_utils.middleware import get_current_user
+
+from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
+from screenx.utils_notification import Notify
+
+from .forms import EventForm, get_permissions, manage_event_reminders
+from .models import Event
+from .tasks import notify_group
+
+
+class EventSecurity(BookingSecurityBase):
+
+    model = Event
+
+    @classmethod
+    def get_permissions(cls, user, booking):
+        return get_permissions(user, booking)
+
+
+@EventSecurity.decorate_actions
+class EventActions(BookingActionsBase):
+    model = Event
+    form = EventForm
+    resource_name = None
+    resource_id_name = None
+    booking_extra_fields = ["description"]
+    url_name = "events"
+    url_namespace = "event-calendar"
+
+    def get_bookings(self, *args, **kwargs):
+        ret = super().get_bookings(*args, **kwargs)
+        bids = set()
+        for resources in ret.values():
+            for bookings in resources.values():
+                for booking in bookings:
+                    bids.add(booking["id"])
+        b2users = defaultdict(set)
+        for bid, uid in Event.users.through.objects.filter(
+            event_id__in=bids
+        ).values_list("event_id", "user_id"):
+            b2users[bid].add(uid)
+
+        b2groups = defaultdict(set)
+        for bid, gid in Event.groups.through.objects.filter(
+            event_id__in=bids
+        ).values_list("event_id", "usergroup_id"):
+            b2groups[bid].add(gid)
+
+        for resources in ret.values():
+            for bookings in resources.values():
+                for booking in bookings:
+                    booking["users"] = list(b2users[booking["id"]])
+                    booking["groups"] = list(b2groups[booking["id"]])
+        return ret
+
+    def alert_users(self, form):
+        obj = form.instance
+        users = set([obj.user, *obj.users.all()])
+        invite = users - form.init_users
+
+        usrs = set([obj.user, *users])
+        cu = get_current_user()
+        # if cu in usrs:
+        #     usrs.remove(cu)
+        n = Notify(usrs)
+        link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
+
+        cal = ics.Calendar()
+        ev = ics.Event()
+        ev.name = obj.label
+        ev.created = timezone.now()
+        ev.description = obj.description.replace("\r\n", "\n")
+        ev.begin = obj.booked_from or obj.dbooked_from
+        ev.end = obj.booked_to or obj.dbooked_to
+        for u in users:
+            ev.add_attendee(ics.Attendee(u.email, u.fullname))
+        cal.events.add(ev)
+        cal_file = io.StringIO(cal.serialize())
+        cal_file.filename = "calendar.ics"
+        cal_file.title = "Calendar"
+        cal_file.content_type = "text/calendar"
+
+        if invite:
+            msg = f"{obj.user.fullname} invites you to event: {obj.label}"
+            n.add(
+                [*invite], "event_calendar.notification",
+                {
+                    "message": "{}\n\n{}".format(msg, link),
+                    "slack": "{}\n<{}|Got to event>".format(msg, link)
+                },
+                [cal_file]
+            )
+
+        all_groups = obj.groups.all()
+        for grp in set(all_groups) - form.init_groups:
+            notify_group(
+                grp,
+                f"{cu.fullname} added new group event: <{link}|{obj.label}>",
+                [cal_file], n
+            )
+
+        if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
+            df = "%Y-%m-%d"
+            nt = (
+                obj.dbooked_from.strftime(df) if obj.whole_day
+                else obj.booked_from.strftime(f"{df} %H:%M")
+            )
+            msg = (
+                f"{cu.fullname} changed satrting time of event {{}} "
+                f"to {nt}"
+            )
+            slack_msg = msg.format(f"<{link}|{obj.label}>")
+            n.add(
+                True, "event_calendar.notification",
+                {
+                    "message": "{}\n\n{}".format(msg.format(obj.label), link),
+                    "slack": slack_msg,
+                    # "{}\n<{}|Go to event>".format(msg.format(), link)
+                },
+                [cal_file]
+            )
+            for grp in all_groups:
+                notify_group(grp, slack_msg, [cal_file], n)
+        n.send()
+
+        return obj
+
+    def booking_added(self, type, forms, objects):
+        self.alert_users(forms[0])
+
+    def booking_changed(self, type, forms, objects):
+        self.alert_users(forms[0])
+
+
+class EventsView(BookingViewBase):
+    app = "events"
+    title = "Events"
+    form = EventForm
+    url_name = "events"
+    url_namespace = "event-calendar"
+    actions = EventActions
+    module = "eventCalendar"
+
+    @staticmethod
+    def get_resources():
+        return False
+
+    @classmethod
+    def get_urls(self):
+        ret = super().get_urls()
+        ret.extend([
+            # path("reminders", ReminderView.as_view(), name="reminder"),
+            path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),
+        ])
+
+        return ret
+
+
+class ReminderView(View):
+    def get(self, req, pk):
+        evt = Event.objects.get(pk=pk)
+        reminders = evt.reminder_set.filter(
+            Q(user__isnull=True) | Q(user=self.request.user)
+        ).order_by("time")
+        res = []
+        for r in reminders:
+            rem = r.as_json(False, False, False)
+            rem["reminder_for"] = "me" if r.user else "all"
+            res.append(rem)
+        return JsonResponse({
+            "reminders": res
+        })
+
+    @transaction.atomic
+    def post(self, req, pk):
+        reminders = json.loads(req.POST["reminders"])
+        event = Event.objects.get(pk=pk)
+        manage_event_reminders(req.user, event, reminders)
+        return JsonResponse({"status": True})

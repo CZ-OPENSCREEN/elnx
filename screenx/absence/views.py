@@ -1,5 +1,5 @@
 try:
-    import slack
+    import slack_sdk as slack
 except ImportError:
     slack = None
 import datetime
@@ -41,19 +41,31 @@ class AbsenceActions(BookingActionsBase):
     booking_extra_fields = ["note", "request_for"]
 
     export_form_extra_exclude = ["note", "request_for", "resource"]
+    notification_key = "absence_calendar"
     # export_form = AbsenceExportForm
 
     @cached_property
-    def slack_client(self):
+    def slack_clients(self):
+        res = []
         if slack:
             token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
             channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
-            if token and channel:
+            tch = []
+            if not token and not channel:
+                tch = []
+                for ug in self.request.user.user_groups.all():
+                    t, ch = ug.get_settings("slack_api_token", "absence_slack_channel")
+                    if t and ch:
+                        tch.append((t, ch))
+            else:
+                tch = [(token, channel)]
+            for token, channel in tch:
                 if not channel.startswith("#"):
                     channel = f"#{channel}"
-                self.slack_channel = channel
+                # self.slack_channel = channel
                 try:
-                    return slack.WebClient(token=token)
+                    # return slack.WebClient(token=token)
+                    res.append((slack.WebClient(token=token), channel))
                 except Exception as e:
                     if settings.DEBUG:
                         raise
@@ -63,21 +75,22 @@ class AbsenceActions(BookingActionsBase):
                         if sm:
                             msg.insert(0, sm)
                         mail_admins("Slack client init failed", "\n".join(msg))
-        return None
+        return res
 
     def post_slack(self, msg):
         self.slack_message = msg
-        if self.slack_client:
-            try:
-                self.slack_client.chat_postMessage(
-                    channel=self.slack_channel,
-                    text=msg
-                )
-            except Exception as e:
-                if settings.DEBUG:
-                    raise
-                else:
-                    mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
+        if self.slack_clients:
+            for client, channel in self.slack_clients:
+                try:
+                    client.chat_postMessage(
+                        channel=channel,
+                        text=msg
+                    )
+                except Exception as e:
+                    if settings.DEBUG:
+                        raise
+                    else:
+                        mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
 
     def fd(self, d):
         if isinstance(d, datetime.datetime):
@@ -101,8 +114,8 @@ class AbsenceActions(BookingActionsBase):
             date_range = f"{self.fd(fr)} - {self.fd(to)}"
         return date_range
 
-    def get_email_template(self, name, type):
-        return f"absence/email/{name}_{type}.txt"
+    def get_email_template(self, name, type, fmt=None):
+        return f"absence/email/{name}_{type}{f'_{fmt}' if fmt else ''}.txt"
 
     @property
     def approvers(self):
@@ -122,17 +135,20 @@ class AbsenceActions(BookingActionsBase):
             req = req.filter(user_groups__in=rugs)
 
             # also add group heads
-            extra = UserToGroup.objects.filter(
-                usergroup__in=rugs, head=True
-            ).values_list("user__email", flat=True)
+            extra = [
+                utg.user for utg
+                in UserToGroup.objects.filter(
+                    usergroup__in=rugs, head=True
+                ).select_related("user")
+            ]
 
-        ret = set([*req.values_list("email", flat=True), *extra])
+        ret = set([*req, *extra])
 
         if not ret:
             ret = [
-                email for email in User.objects.filter(
+                u for u in User.objects.filter(
                     is_superuser=True
-                ).values_list("email", flat=True) if email
+                )
             ]
 
         return ret
@@ -184,7 +200,7 @@ class AbsenceActions(BookingActionsBase):
 
     def request_resolved(self, booking, type, reason=None):
         self.send_mail(
-            [booking.user.email], booking, "absence_resolved",
+            [booking.user], booking, "absence_resolved",
             {"type": type, "approved_by": self.request.user, "reason": reason},
             reply_to=[self.request.user.email]
         )

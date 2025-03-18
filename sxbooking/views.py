@@ -16,6 +16,7 @@ from django.utils.datastructures import MultiValueDict
 from django.core import signing
 from django.core.mail import EmailMultiAlternatives  # send_mail,
 from django.core.exceptions import ValidationError
+from django.template.exceptions import TemplateDoesNotExist
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
@@ -33,6 +34,7 @@ from screenx.base import ScreenxView
 from screenx.models import UserSetting
 from screenx.forms import ScreenxSerializer, ModelMultipleField
 from screenx.utils import parse_request_data
+from screenx.utils_notification import Notify
 
 # from .models import DeviceBooking, BOOKING_TYPES
 from .models import BOOKING_TYPES
@@ -146,7 +148,10 @@ class BookingViewBase(ScreenxView):
         if day:
             ret["initDay"] = day
         if event:
-            ret["initEvent"] = event
+            try:
+                ret["initEvent"] = int(event)
+            except (ValueError, TypeError):
+                pass
         # elif month:
         #     ret["initMonth"] = month
         booking_switch = getattr(settings, "BOOKING_CALENDARS", None)
@@ -247,12 +252,16 @@ class BookingActionsBase(View):
     def url_name(self):
         pass
 
+    url_namespace = None
+
     export_form = None
 
     email_from = None
 
     export_form_extra_fields = None
     export_form_extra_exclude = None
+
+    notification_key = None
 
     @classmethod
     def get_export_form(cls):
@@ -280,8 +289,6 @@ class BookingActionsBase(View):
 
     resource_id_name = "resource_id"  # DB id columns name
     resource_name = "resource"  # form field name
-
-    url_namespace = None
 
     @functional.cached_property
     def _url_name(self):
@@ -341,12 +348,17 @@ class BookingActionsBase(View):
         return self._resolve_link(booking, False)
 
     def booking_link(self, day, booking=None):
+        params = []
         if isinstance(day, datetime.date):
             day = day.strftime("%Y-%m-%d")
-        self.request.build_absolute_uri(
+            params.append(f"day={day}")
+        if booking:
+            params.append(f"event={booking.pk}")
+        sparams = f"?{'&'.join(params)}" if params else ""
+        return self.request.build_absolute_uri(
             f'''{reverse(
                 f"{self._url_name}-calendar"
-            )}?day={day}'''
+            )}{sparams}'''
         )
 
     def quick_request_resolve(self, req, *, booking_id, type, booking):
@@ -367,6 +379,9 @@ class BookingActionsBase(View):
 
     def custom_filter(self, bookings):
         return bookings
+
+    def get_bookings(self, *args, **kwargs):
+        return utils.get_bookings(*args, **kwargs)
 
     def export(self, req, *args, **kwargs):
         f = self.get_export_form()
@@ -398,7 +413,7 @@ class BookingActionsBase(View):
                     qp["rejected"] = rejected
                 return self.custom_filter(q).filter(**qp)
 
-            res = utils.get_bookings(
+            res = self.get_bookings(
                 self.model, date, date_to, self.resource_id_name,
                 self.booking_extra_fields, self.booking_extra,
                 qfilter,
@@ -440,7 +455,7 @@ class BookingActionsBase(View):
 
             date_to = date + relativedelta(months=1)
             margin = datetime.timedelta(days=10)
-            res = utils.get_bookings(
+            res = self.get_bookings(
                 self.model, date, date_to, self.resource_id_name,
                 self.booking_extra_fields, self.booking_extra,
                 lambda b: self.custom_filter(b), margin
@@ -704,7 +719,7 @@ class BookingActionsBase(View):
         }
 
     @abc.abstractmethod
-    def get_email_template(self, name, type):
+    def get_email_template(self, name, type, format=None):
         """
         Get path to email template
         @name: str - template name (parameter got from send_mail template_name argument)
@@ -715,37 +730,63 @@ class BookingActionsBase(View):
         pass
 
     def send_mail(self, to, booking, template_name, extra_context=None, reply_to=None):
+        if not self.notification_key:
+            return
         context = self.get_email_context(booking) if booking else {}
         if extra_context:
             context.update(extra_context)
 
         subject = render_to_string(
-            # template_name=f"email/{template_basename}_subject.txt",
             template_name=self.get_email_template(template_name, "subject"),
             context=context,
             request=self.request,
         )
 
         message = render_to_string(
-            # template_name=f"email/{template_basename}_body.txt",
             template_name=self.get_email_template(template_name, "body"),
             context=context,
             request=self.request,
         )
 
-        message_html = render_to_string(
-            # template_name=f"email/{template_basename}_body.txt",
-            template_name=self.get_email_template(template_name, "body"),
-            context={**context, "html": True},
-            request=self.request,
+        fmts = {"message": message}
+
+        try:
+            htmlt = self.get_email_template(template_name, "body", "html")
+            if htmlt:
+                message_html = render_to_string(
+                    template_name=htmlt,
+                    context={**context, "html": True},
+                    request=self.request,
+                )
+                fmts["email-html"] = message_html
+        except TemplateDoesNotExist:
+            pass
+
+        try:
+            slackt = self.get_email_template(template_name, "body", "slack")
+            if slackt:
+                message_slack = render_to_string(
+                    template_name=slackt,
+                    context={**context},
+                    request=self.request,
+                )
+                fmts["slack"] = message_slack
+        except TemplateDoesNotExist:
+            pass
+
+        n = Notify(to, self.request)
+        n.add(True, self.notification_key, fmts)
+        n.send(
+            subject=subject, reply_to=reply_to,
+            email_from=self.email_from
         )
 
-        mail = EmailMultiAlternatives(
-            subject, message, self.email_from or settings.DEFAULT_FROM_EMAIL, to,
-            reply_to=reply_to
-        )
-        mail.attach_alternative(message_html, "text/html")
-        mail.send()
+        # mail = EmailMultiAlternatives(
+        #     subject, message, self.email_from or settings.DEFAULT_FROM_EMAIL, to,
+        #     reply_to=reply_to
+        # )
+        # mail.attach_alternative(message_html, "text/html")
+        # mail.send()
 
         # send_mail(
         #     subject, message,
@@ -767,7 +808,7 @@ class BookingSecurityBase(abc.ABC):
 
     def __init__(
         self, permissions=None, edit=False, delete=False,
-        approve=False, parse_body=False
+        approve=False, parse_body=False,
     ):
         if isinstance(permissions, str):
             permissions = (permissions, )
@@ -790,7 +831,10 @@ class BookingSecurityBase(abc.ABC):
             if self.parse_body:
                 body = req.body
                 if body:
-                    data = json.loads(body)
+                    if self.parse_body == "json":
+                        data = json.loads(body)
+                    else:
+                        data, _ = parse_request_data(req)
                 kwargs["data"] = data
 
             if bid:
@@ -798,7 +842,7 @@ class BookingSecurityBase(abc.ABC):
                     booking = self.model.objects.select_related().get(pk=kwargs["booking_id"])
                     kwargs["booking"] = booking
                     if self.edit:
-                        if not self.check_edit(req, booking):
+                        if not self.check_edit(req, booking, data):
                             return HttpResponseForbidden()
                     elif self.approve:
                         if not self.check_approve(req, booking):
@@ -817,14 +861,14 @@ class BookingSecurityBase(abc.ABC):
             return fc(actions, req, **kwargs)
         return ret
 
-    def check_edit(self, req, booking):
+    def check_edit(self, req, booking, data):
         user = req.user
         BTS = self.model.BookingTypes
         bt = BTS(booking.type)
         perms = self.get_permissions(user, booking)
         if bt.type in (BOOKING_TYPES["maintenance"], BOOKING_TYPES["failure"]):
             return perms["administrate"]
-        if booking.user != user and not perms["change_user"]:
+        if booking.user.pk != int(data.get("user") or 0) and not perms["change_user"]:
             return False
         if perms["modify_others"]:
             return True
@@ -874,9 +918,9 @@ class BookingSecurityBase(abc.ABC):
     def decorate_actions(cls, actions):
         if not getattr(actions, "__decorated_security", False):
             actions.quick_request_resolve = cls(approve=True)(actions.quick_request_resolve)
-            actions.put = cls(edit=True)(actions.put)
-            actions.delete = cls(delete=True, parse_body=True)(actions.delete)
-            actions.patch = cls(approve=True, parse_body=True)(actions.patch)
+            actions.put = cls(edit=True, parse_body="multipart")(actions.put)
+            actions.delete = cls(delete=True, parse_body="json")(actions.delete)
+            actions.patch = cls(approve=True, parse_body="json")(actions.patch)
             actions.booking_security = cls
             actions.__decorated_security = True
         return actions
