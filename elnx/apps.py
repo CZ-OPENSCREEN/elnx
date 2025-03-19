@@ -9,8 +9,11 @@ class ElnxConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'elnx'
 
-    # def ready(self):
-
+    def ready(self):
+        from screenx.utils_settings import register_group_settings
+        register_group_settings(
+            "deviceManage", "Devices", "fa fa-computer-classic", "elnx", "deviceManage"
+        )
     #     User = get_user_model()
 
     #     @receiver(post_save, sender=User)

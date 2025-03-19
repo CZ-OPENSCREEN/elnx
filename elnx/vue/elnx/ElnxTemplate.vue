@@ -148,7 +148,7 @@
             </q-tooltip>
         </q-btn>
 
-        <async-tasks id="at-fab" size="lg"></async-tasks>
+        <fab-manager />
     </q-page-container>
 
 
@@ -231,13 +231,13 @@
     import {ref, inject, onMounted} from "vue";
     import {Screen, Notify} from "quasar";
 
-    import asyncTasks from "@screenx/core/components/asyncTasks";
-
+    // import asyncTasks from "@screenx/core/components/asyncTasks";
+    import FabManager from "@screenx/core/components/FabManager";
     import '@screenx/core/assets/css/screenx.css';
     import {urls} from "@screenx/core/utils";
 
     export default {
-        components: {asyncTasks},
+        components: {FabManager},
         setup(props, {slots}){
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);

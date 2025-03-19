@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_filters',
     'ModelTracker',
+    'screenx.event_calendar',
 ]
 
 MIDDLEWARE = [
@@ -247,6 +248,7 @@ BOOKING_CALENDARS = [
     ('absence:absence', 'Absence'),
     ('people-booking', 'People'),
     ('device-booking', 'Devices'),
+    ('event-calendar:events', 'Events'),
 ]
 
 PROJECT_DEFAULTS = {

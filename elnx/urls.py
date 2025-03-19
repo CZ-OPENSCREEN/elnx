@@ -11,6 +11,7 @@ from django_utils.urls import path as ppath
 from screenx import urls_base, views as sx_views
 from screenx.absence.views import AbsenceView
 from screenx.people_booking.views import PeopleBookingView
+from screenx.event_calendar.views import EventsView
 # from sxnotebook import views as ntb_views
 # from sxnotebook import urls as notebook_urls
 from screenx.imports import Import
@@ -43,6 +44,10 @@ urlpatterns = [
     path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
     path("booking/people/", include(PeopleBookingView.get_urls())),
     path("booking/device/", include(DeviceBookingView.get_urls())),
+    path(
+        "booking/events/",
+        include((EventsView.get_urls(), "event-calendar"))
+    ),
     ppath("ontology", include(onto_urls)),
     ppath("import", Import.as_view(), name="import"),
     # path("test", Test.as_view()),

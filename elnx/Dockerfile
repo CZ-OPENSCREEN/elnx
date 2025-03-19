@@ -1,21 +1,24 @@
 # syntax=docker/dockerfile:1
+FROM python:3.12.4-slim-bullseye AS frontend
+SHELL ["/bin/bash", "-c"]
+RUN apt update && apt install -y curl
+ENV NVM_NODEJS_ORG_MIRROR=http://nodejs.org/dist
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash && \
+    source ~/.bashrc && nvm install 16 && \
+    mkdir /root/frontend
+WORKDIR /root/frontend
+COPY ./frontend/package*.json .
+RUN source ~/.bashrc && npm i
+
 FROM python:3.12.4-slim-bullseye AS build
 
 SHELL ["/bin/bash", "-c"]
 
 # prerequisites
-RUN apt update && apt install -y git openssh-client gcc g++ curl \
+RUN apt update && apt install -y git openssh-client gcc g++ \
     imagemagick libmagic1 netcat libldap2-dev libssl-dev libsasl2-dev
 
-# node
 WORKDIR /opt
-ENV NVM_NODEJS_ORG_MIRROR=http://nodejs.org/dist
-ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
-ENV CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-RUN source ~/.bashrc && nvm install 16
-
-
 COPY ./requirements*.txt .
 RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
 
@@ -32,7 +35,6 @@ WORKDIR /opt/screenx
 RUN --mount=type=ssh if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
 
 ARG DIR=elnx
-# WORKDIR /opt/screenx/${DIR}
 
 COPY . ${DIR}
 
@@ -41,7 +43,10 @@ ARG SETTINGS_FILE=docker-cfg/settings_local.py
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontend
-RUN source ~/.bashrc && npm --prefix ./${DIR}/frontend i
+COPY --from=frontend /root/.bashrc /root/.bashrc
+COPY --from=frontend /root/.npm /root/.npm
+COPY --from=frontend /root/.nvm /root/.nvm
+COPY --from=frontend /root/frontend/node_modules ${DIR}/frontend/node_modules
 RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
     python manage.py link_frontend -d ${DIR}/frontend && \
     source ~/.bashrc && \

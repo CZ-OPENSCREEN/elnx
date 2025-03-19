@@ -3,7 +3,7 @@ psycopg2-binary
 django_better_admin_arrayfield
 djangorestframework<3.15
 django-webpack-loader===1.1.0
-django-taggit
+django-taggit == 5.0.1
 django-mptt
 django-auth-ldap
 pillow
@@ -31,7 +31,9 @@ GitPython
 importlib-metadata >= 7
 celery
 redis
+slack_sdk
+ics
 
 django-model-tracker @ git+git@git.example/czos/modeltracker.git
-django-utils @ git+git@git.example/czos/django_utils.git@v1.0.1
-django-ontology @ git+git@git.example/czos/ontology.git@v1.2.9
+django-utils @ git+git@git.example/czos/django_utils.git@v1.0.2
+django-ontology @ git+git@git.example/czos/ontology.git@v1.2.12
