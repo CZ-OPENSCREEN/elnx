@@ -778,7 +778,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
         subtype = req.GET.get("subtype")
         if subtype:
             args.append(subtype)
-        res = cls.get_filter(name)["sort"](*args)
+        f = res = cls.get_filter(name)
+        if "sort" in f:
+            res = f["sort"](*args)
+        else:
+            res = None
         return JsonResponse({
             "sorted": res,
         })
