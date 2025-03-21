@@ -37,13 +37,14 @@ from . import forms, models as screenx_models
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
-
+from .views_cryo import getCryobaseAuthorizationURL
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
 user_settings.add_section("slack", "Slack notifications")
+user_settings.add_section("cryobase", "Cryobase connection")
 
 user_notifications = NotificationSettings()
 user_notifications.add_section("project", "Project")
@@ -83,6 +84,27 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
+
+def cryobase(user):
+    def function(settings):
+        cryo_settings = settings.get("cryobase")
+        if cryo_settings and "code" not in cryo_settings:
+            res = {
+                "type": "label",
+                "label": f"Cryobase Connected",
+            }
+        else:
+            url = getCryobaseAuthorizationURL(user)
+            res = {
+                "type": "button",
+                "label": "Connect Cryobase",
+                "href": url
+            }
+        return res
+    return function
+
+
+user_settings.add_dynamic_setting("cryobase", cryobase)
 
 # USER_SETTINGS = {
 #     "slack": [*slack_name]

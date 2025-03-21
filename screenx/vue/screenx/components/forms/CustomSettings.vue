@@ -11,6 +11,16 @@
                         <q-toggle v-bind="i.props"></q-toggle>
                     </q-item>
                 </q-item>
+                <q-item v-else-if="i.type == 'label'" tag="label">
+                    <q-item-section>
+                        {{i.label}}
+                    </q-item-section>
+                </q-item>
+                <q-item v-else-if="i.type == 'button'" tag="label">
+                    <q-item-section>
+                        <q-btn type="link" :href="i.href">{{i.label}}</q-btn>
+                    </q-item-section>
+                </q-item>
                 <q-item v-else>
                     <q-item-section>
                         <q-input v-bind="i.props" :label="i.label"></q-input>
@@ -18,12 +28,6 @@
                 </q-item>
             </template>
         </template>
-        <q-item-label class="bg-primary text-white" header>Cryobase connetion</q-item-label>
-        <q-item tag="label">
-            <q-item-section @click="getCryobaseToken()">
-                Get token
-            </q-item-section>
-        </q-item>
     </q-list>
 </template>
 
@@ -91,13 +95,8 @@
                 return getFlatValue(settings.value);
             });
 
-            async function getCryobaseToken() {
-                const response = await axios.get("cryo_auth/getCryobaseAuthURL");
-                location.href = response.data.url;
-            }
-
             return {
-                settings, flatValue, getFlatValue, getCryobaseToken
+                settings, flatValue, getFlatValue
             }
         }
     }
