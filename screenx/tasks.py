@@ -1,11 +1,14 @@
+import datetime
 import os
 import shutil
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django_utils.middleware import set_current_user
 from celery.result import AsyncResult
 
+from . import views_cryo
 from .celery import app
 from .utils import ImportFiles
 
@@ -119,3 +122,18 @@ def import_files(self, user_id, type, params):
         "messages": messages,
         # "files": i.get_all(),
     }
+
+from django.utils import timezone
+
+@app.task(ignore_results=True)
+def refresh_cryobase_tokens():
+    refresh_period = datetime.timedelta(seconds=settings.CRYOBASE_REFRESH_PERIOD-600)
+    now = timezone.now()
+    for user in User.objects.filter(username="vorsilam"):
+        s = user.settings.get("settings", {})
+        c = s.get("cryobase", {})
+        if c:
+            valid = datetime.timedelta(seconds=int(c.get("expires_in"))-600)
+            obtained = datetime.datetime.fromisoformat(c.get("token_obtained"))
+            if now+refresh_period < obtained+valid:
+                views_cryo.refresh_cryobase_tokens(user)

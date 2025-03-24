@@ -94,7 +94,7 @@ def cryobase(user):
                 "label": f"Cryobase Connected",
             }
         else:
-            url = getCryobaseAuthorizationURL(user)
+            url = reverse("obtain_cryobase_token")
             res = {
                 "type": "button",
                 "label": "Connect Cryobase",
