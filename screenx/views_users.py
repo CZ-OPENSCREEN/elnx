@@ -33,7 +33,7 @@ from django_utils.middleware import get_current_user
 
 # from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models
+from . import forms, models as screenx_models, views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
@@ -88,6 +88,11 @@ user_settings.add_dynamic_setting("slack", slack_name)
 def cryobase(user):
     def function(settings):
         cryo_settings = settings.get("cryobase")
+        if cryo_settings:
+            resp = views_cryo.cryo_connetion(cryo_settings, "")
+            if resp["status"] != 200:
+                views_cryo.refresh_cryobase_tokens(user)
+                cryo_settings = user.settings.get("settings", {}).get("cryobase")
         if cryo_settings and "code" not in cryo_settings:
             res = {
                 "type": "label",
