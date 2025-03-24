@@ -44,7 +44,6 @@ REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
 user_settings.add_section("slack", "Slack notifications")
-user_settings.add_section("cryobase", "Cryobase connection")
 
 user_notifications = NotificationSettings()
 user_notifications.add_section("project", "Project")
@@ -84,32 +83,32 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
+if settings.CRYOBASE_CONNECTION:
+    user_settings.add_section("cryobase", "Cryobase connection")
+    def cryobase(user):
+        def function(settings):
+            cryo_settings = settings.get("cryobase")
+            if cryo_settings:
+                resp = views_cryo.cryo_connetion(cryo_settings, "")
+                if resp["status"] != 200:
+                    views_cryo.refresh_cryobase_tokens(user)
+                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
+            if cryo_settings and "code" not in cryo_settings:
+                res = {
+                    "type": "label",
+                    "label": f"Cryobase Connected",
+                }
+            else:
+                url = reverse("obtain_cryobase_token")
+                res = {
+                    "type": "button",
+                    "label": "Connect Cryobase",
+                    "href": url
+                }
+            return res
+        return function
 
-def cryobase(user):
-    def function(settings):
-        cryo_settings = settings.get("cryobase")
-        if cryo_settings:
-            resp = views_cryo.cryo_connetion(cryo_settings, "")
-            if resp["status"] != 200:
-                views_cryo.refresh_cryobase_tokens(user)
-                cryo_settings = user.settings.get("settings", {}).get("cryobase")
-        if cryo_settings and "code" not in cryo_settings:
-            res = {
-                "type": "label",
-                "label": f"Cryobase Connected",
-            }
-        else:
-            url = reverse("obtain_cryobase_token")
-            res = {
-                "type": "button",
-                "label": "Connect Cryobase",
-                "href": url
-            }
-        return res
-    return function
-
-
-user_settings.add_dynamic_setting("cryobase", cryobase)
+    user_settings.add_dynamic_setting("cryobase", cryobase)
 
 # USER_SETTINGS = {
 #     "slack": [*slack_name]
