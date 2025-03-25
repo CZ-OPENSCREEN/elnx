@@ -47,7 +47,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
-    'django_better_admin_arrayfield',
     'webpack_loader',
     'taggit',
     'sxassay.apps.AssayConfig',
