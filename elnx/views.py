@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model, logout, models as auth_models
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse,HttpResponseForbidden
 from django.conf import settings
 from django.db.models import Q
 from django.urls import reverse
@@ -8,13 +8,17 @@ from django.utils.functional import cached_property
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm
 from screenx.edit import ProjectEdit
+from screenx.base import Browse
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
 from sxnotebook.views import NotebookBrowse
+from screenx.models import Manufacturer
+from screenx.api.serializers import ManufacturerSerializer
 
 from .forms import DeviceBookingForm, get_permissions
 from .models import DeviceBooking, Device
+from .api.serializers import DeviceSerializer
 
 User = get_user_model()
 
@@ -181,3 +185,46 @@ class ElnxProjectBrowse(NotebookBrowse):
         ret = super().browse_cfg()
         ret["subprojects"] = False
         return ret
+
+
+def wrap_view(view):
+    def ret(req, *args, **kwargs):
+        if User.user_groups.through.objects.filter(user=req.user, head=True).count() == 0:
+            return HttpResponseForbidden()
+        return view(req, *args, **kwargs)
+
+    return ret
+
+
+class DeviceBrowse(Browse):
+    model = Device
+    serializer = DeviceSerializer
+    app_namespace = "devices"
+    urls_secured = False
+    view_switch = False
+    table = True
+    batch_edit_enabled = False
+    exports = {}
+
+    @classmethod
+    def process_url(cls, url, view, name, kwargs, dpath):
+        if name == {"browse", "add", "edit"}:
+            return dpath(url, wrap_view(view), name=name, **kwargs)
+
+
+class ManufacturerBrowse(Browse):
+    model = Manufacturer
+    serializer = ManufacturerSerializer
+    app_namespace = "manufacturers"
+    urls_secured = False
+    batch_edit_enabled = False
+    exports = {}
+    edit_exclude = ["tags"]
+
+    @classmethod
+    def process_url(cls, url, view, name, kwargs, dpath):
+        if name == "add":
+            return dpath(url, wrap_view(view), name=name, **kwargs)
+        # if name in {"edit"}:
+            # return HttpResponseForbidden()
+

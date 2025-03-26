@@ -16,7 +16,10 @@ from screenx.event_calendar.views import EventsView
 # from sxnotebook import urls as notebook_urls
 from screenx.imports import Import
 
-from .views import ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse, DeviceBookingView
+from .views import (
+    ElnxLogin, ElnxProfile, logout_view, ElnxProjectBrowse, DeviceBookingView,
+    DeviceBrowse, ManufacturerBrowse
+)
 # from sxnotebook.views import NotebookBrowse
 from sxnotebook import urls
 from ontology import urls as onto_urls
@@ -50,6 +53,11 @@ urlpatterns = [
     ),
     ppath("ontology", include(onto_urls)),
     ppath("import", Import.as_view(), name="import"),
+    ppath("devices/", include((DeviceBrowse.urls(), DeviceBrowse.app_namespace))),
+    ppath(
+        "manufacturers/",
+        include((ManufacturerBrowse.urls(), ManufacturerBrowse.app_namespace))
+    ),
     # path("test", Test.as_view()),
 ] + static(
     "/task-download/",

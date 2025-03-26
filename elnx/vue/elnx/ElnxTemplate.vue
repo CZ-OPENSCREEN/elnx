@@ -1,7 +1,7 @@
 <template>
   <q-layout view="hHh lpR fFf">
 
-    <q-header elevated class="bg-primary text-white">
+    <q-header elevated class="bg-primary text-white" v-if="!embedded">
       <q-toolbar class="justify-between">
         <div class="flex text-weight-bold full-width">
             <q-btn type="a" href="/" flat>
@@ -115,7 +115,7 @@
       bordered
       class="bg-grey-2 relative-position"
       :width="ldWidth"
-      :overlay="$q.screen.lt.lg"
+      :overlay="noLdFab ? false : $q.screen.lt.lg"
       behavior="desktop"
       style="padding-bottom: 5rem;"
     >
@@ -126,13 +126,13 @@
         </slot>
     </q-drawer>
 
-    <q-page-container style="padding-top: 48px">
+    <q-page-container>
         <q-page class='relative-position'>
             <slot name="page"></slot>
         </q-page>
 
         <q-btn
-            v-if="$slots.left"
+            v-if="$slots.left && !noLdFab"
             id="ld-fab"
             :class="{'opacity-05': ldOpen}"
             direction="right"
@@ -152,7 +152,10 @@
     </q-page-container>
 
 
-    <q-footer elevated class="q-px-sm q-pt-sm q-pb-xs flex items-center justify-center bg-primary text-white fw-500 fs-08 grid-gap-15" :reveal="true">
+    <q-footer
+        v-if="!embedded" elevated :reveal="true"
+        class="q-px-sm q-pt-sm q-pb-xs flex items-center justify-center bg-primary text-white fw-500 fs-08 grid-gap-15"
+    >
         <a href="https://img.cas.cz/en" target="_blank">
             <img height="24" style="filter: brightness(0) invert(1);" src="./assets/img/img-logo.png" id=""/>
         </a>
@@ -205,7 +208,7 @@
 
     .version-footer{
         font-size: .6em;
-    }
+        }
 
     
     .version-footer .version-row{
@@ -238,16 +241,35 @@
 
     export default {
         components: {FabManager},
+        props: {
+            embedded: {
+                type: Boolean,
+                default: false,
+            },
+            noLdFab: {
+                type: Boolean,
+                default: false,
+            },
+        },
         setup(props, {slots}){
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
             const ldWidth = ref(400);
 
             const navs = inject("navigation");
             
+
+            let relm;
             function resizeLd(evt){
-                let nv = evt.position.left;
-                nv = Math.max(Math.min(nv, 600), 200)
-                ldWidth.value = nv;
+                const tp = evt.evt.target.parentElement;
+                if(tp){
+                    relm = tp.getBoundingClientRect();
+                }
+                if(relm){
+                    let nv = evt.position.left - relm.left;
+                    nv = Math.max(Math.min(nv, 600), 200)
+                    ldWidth.value = nv;
+
+                }
             }
             const startYear = window.START_YEAR;
             const currentYear = window.CURRENT_YEAR;

@@ -53,7 +53,6 @@ class DeviceForm(forms.ModelForm):
         if not initial.get("groups"):
             initial["groups"] = list(groups)
         kwargs["initial"] = initial
-        print(kwargs)
         super().__init__(*args, **kwargs)
 
     def clean_groups(self):

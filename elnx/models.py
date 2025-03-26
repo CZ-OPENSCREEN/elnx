@@ -28,7 +28,11 @@ class Device(ScreenxModel):
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT)
     name = models.CharField(max_length=64)
     in_service = models.BooleanField(default=True)
-    groups = models.ManyToManyField(UserGroup)
+    group = models.ForeignKey(UserGroup, on_delete=models.PROTECT)
+    groups = models.ManyToManyField(
+        UserGroup, related_name="device_share_set", blank=True,
+        verbose_name="Shared with groups"
+    )
 
     def __str__(self):
         return f"{self.manufacturer.name} {self.name}"
