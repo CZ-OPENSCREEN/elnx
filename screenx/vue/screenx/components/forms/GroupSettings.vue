@@ -36,7 +36,7 @@
                     </browse-component>
                 </q-tab-panel>
                 <q-tab-panel v-for="(gs, name) in groupSettings" :name="name">
-                    <component :is="gsComponent[name]" />
+                    <component :is="gsComponent[name]" :group-id="group.id" />
                 </q-tab-panel>
             </q-tab-panels>
         </div>
@@ -185,7 +185,6 @@
                 gsComponent[name] = defineAsyncComponent(
                     async function(){
                         const a = await import(`@screenx/${app}/config/apps`);
-                        console.log(a.default[name], name);
                         return a.default[name];
                     }
                 )

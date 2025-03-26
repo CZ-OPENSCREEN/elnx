@@ -1,7 +1,7 @@
 <template>
-    <screenx-template>
+    <screenx-template :embedded="embedded">
         <template #page>
-            <div id="top-nav" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
+            <div id="top-nav" :style="{top: embedded ? 0 : '2.5rem'}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
                     <div class="sx-view-title">
                         <i class="icon fas fa-circle q-mr-sm text-sx-green"></i>
@@ -80,7 +80,7 @@
                         <q-tooltip>Switch table / objects view</q-tooltip>
                     </q-btn>
 
-                    <component :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
+                    <component v-if="cfg.exports.length" :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
                 </div>
             </div>
 
@@ -352,7 +352,6 @@
 
     #top-nav{
         position: sticky;
-        top: 2.5rem;
         z-index: 100;
         background-color: var(--sx-light-gray);
         border-bottom: solid var(--sx-gray) 1px;
@@ -400,9 +399,23 @@
             TagEditDialog,
             CustomFilters
         },
-        props: ["cfg", "actionsLinks", "addRedirect", "BaseTemplate", "module"],
+        props: {
+            cfg: Object,
+            actionsLinks: Array,
+            addRedirect: Boolean,
+            noHash: {
+                type: Boolean,
+                default: false,
+            },
+            embedded: {
+                type: Boolean,
+                default: false,
+            }
+            // BaseTemplate: Object,
+            // module: Object,
+        },
         setup(props){
-            const {cfg, module: mdl, actionsLinks} = toRefs(props);
+            const {cfg, module: mdl, actionsLinks, noHash} = toRefs(props);
             provide("browseCfg", cfg);
             const table = ref(cfg.value.table.default);
             const {
@@ -441,7 +454,9 @@
             const hashValue = ref("");
 
             function eh(){
-                hashValue.value = encodeHash(filters.value, sortBy.value, sortOrder.value, page.value, onPage.value);
+                if(!noHash.value){
+                    hashValue.value = encodeHash(filters.value, sortBy.value, sortOrder.value, page.value, onPage.value);
+                }
             }
 
             async function filtersChanged(f){
