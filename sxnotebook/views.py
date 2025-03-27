@@ -747,7 +747,7 @@ class NotebookView(ScreenxView):
         resp["Content-Type"] = "application/octet-stream" if download else ft
         resp["Content-Disposition"] = f'inline; filename="{fn}"'
 
-        if getattr(settings, "MEDIA_SECURE_SERVE", False):
+        if getattr(settings, "DEBUG", False):
             # resp["Content-Type"] = ft
             fpath = os.path.join(settings.MEDIA_ROOT, fp)
             if ft.split("/")[0] == "video" and not download:
