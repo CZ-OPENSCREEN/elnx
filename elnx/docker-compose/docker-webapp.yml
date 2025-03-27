@@ -14,6 +14,8 @@ services:
       - web_media:/opt/media
       - web_tmp:/opt/tmp
     environment:
+      - INIT_DB=1
+      - DATABASE_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_HOST=${DATABASE_HOST}
       - DATABASE_NAME=${DATABASE_NAME}
