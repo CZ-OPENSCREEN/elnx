@@ -2,6 +2,9 @@ import os
 import shutil
 # import time
 import tempfile
+import io
+
+import ffmpeg
 
 # from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -11,9 +14,11 @@ from screenx.celery import app
 from screenx.models import Project
 from screenx.utils import ImportFiles
 
+from .utils_db import save_file
 from .models import Collection
 from .export import NotebookExport
 from .imports import NotebookImport
+from .api.serializers import RecordFileSerializer
 
 User = get_user_model()
 
@@ -105,3 +110,84 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
     finally:
         if import_dir:
             shutil.rmtree(import_dir)
+
+
+def convert_videos(files):
+    res = []
+    for fp in files:
+        errors = []
+        _, fn = os.path.split(fp)
+        name, _ = os.path.splitext(fn)
+        with tempfile.NamedTemporaryFile(
+            prefix="screenx-video-convert-output_", suffix=".mp4"
+        ) as tfres:
+            try:
+                probe = ffmpeg.probe(fp)
+                vs = None
+                pad = False
+                for s in probe["streams"]:
+                    if s["codec_type"] == "video":
+                        vs = s
+                        break
+                if vs:
+                    # if one dimension if not divisible by 2, scale it a little
+                    # otherwise we got an error
+                    w, h = vs["width"], vs["height"]
+                    if w % 2 != 0 or h % 2 != 0:
+                        pad = True
+                duration = float(probe["format"]["duration"])
+                ffmp_obj = (
+                    ffmpeg
+                    .input(fp)
+                )
+                if pad:
+                    ffmp_obj = ffmp_obj.filter("pad", "ceil(iw/2)*2", "ceil(ih/2)*2")
+                ffmp_obj = ffmp_obj.output(
+                    tfres.name,
+                    **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
+                ).global_args("-y")
+                ffmp_obj.run(quiet=True)
+            except Exception:
+                errors.append(f"An error occured during video conversion of file {fn}")
+                continue
+
+            tfres.seek(0)
+            res_size = os.path.getsize(tfres.name)
+            if res_size > 1024**2 * 25:
+                errors.append(
+                    f"File {fn} after conversion still exceeds file size limit of 25 MB"
+                )
+            # else:
+            iores = io.BytesIO(tfres.read())
+            iores.name = f"{name}.mp4"
+            iores.content_type = "video/mp4"
+            res.append((iores, errors))
+    return res
+
+
+@app.task()
+def notebook_videos(fs, upload_params):
+
+    fpaths = []
+    tpaths = []
+    for tdir, fn, ft in fs:
+        tpath = os.path.join(tempfile.gettempdir(), tdir)
+        tpaths.append(tpath)
+        fpath = os.path.join(tpath, fn)
+        fpaths.append(fpath)
+
+    files = convert_videos(fpaths)
+
+    for tp in tpaths:
+        shutil.rmtree(tp)
+
+    res = []
+    errors = []
+    for f, err in files:
+        if err:
+            errors.append(err)
+        else:
+            rf = save_file(f, **upload_params)
+            res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
+
+    return {"files": res, "errors": errors}

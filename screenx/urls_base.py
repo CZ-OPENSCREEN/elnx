@@ -20,8 +20,8 @@ urlpatterns = [
     ppath("object-notifications", vu.object_notifications, name="object-notifications"),
     ppath("task-status/<uuid:task_id>", views.get_task_status, name="get-task-status"),
     ppath(
-        "remove-async-download/<uuid:task_id>", views.remove_async_download,
-        name="remove-async-download"
+        "remove-async-task/<uuid:task_id>", views.remove_async_task,
+        name="remove-async-task"
     ),
     ppath(
         "unsubscribe-notifications/<str:model>/<str:pk>", vu.unsubscribe_notifications,

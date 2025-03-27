@@ -134,3 +134,16 @@ class NotificationSettings(CustomSettingsBase):
                     "value": cn[i["name"]]
                 })
         return res
+
+
+GROUP_SETTINGS = {}
+
+
+def register_group_settings(name, label, icon, app, component):
+    if name not in GROUP_SETTINGS:
+        GROUP_SETTINGS[name] = {
+            "label": label,
+            "icon": icon,
+            "app": app,
+            "component": component,
+        }

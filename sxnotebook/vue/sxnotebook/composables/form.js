@@ -5,6 +5,7 @@ import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls /*, scrollToTarget*/} from "@screenx/core/utils";
 import MultiDialog from "@screenx/core/components/MultiDialog";
+import {watchTask, removeTask} from "@screenx/core/utilsAsync";
 import {extractUUIDs} from "../components/utils";
 
 const FILE_VALIDATION_ERRORS = {
@@ -55,16 +56,26 @@ export default function(
     }
 
     async function _uploadFiles(fd, timeout=5){
-        fd.set("record", revision.value?.pk  || null);
-        fd.set("concpet", concept.value?.pk || null);
+        fd.set("record", revision.value?.pk  || "");
+        fd.set("concept", concept.value?.pk || "");
         try{
-            const res = (await axios.post(
+            let res = (await axios.post(
                 uploadUrl.value,
                 fd,
                 {
                     timeout: timeout * 1000,
                 }
             )).data;
+            if(res.async){
+                const taskId = res.async;
+                try{
+                    res = await watchTask(taskId);
+                    removeTask(taskId);
+                }
+                catch(e){
+                    res = {"errors": [e]}
+                }
+            }
             if(res.errors?.length){
                 Notify.create({
                     message: res.errors.join("<br>"),
@@ -299,11 +310,11 @@ export default function(
         }
         if(files.length){
             videoLoading.value = true;
-            Loading.show({
-                message: "Converting video files..."
-            });
+            // Loading.show({
+            //     message: "Converting video files..."
+            // });
             await uploadFiles(files, true);
-            Loading.hide();
+            // Loading.hide();
             evt.target.value = "";
             videoLoading.value = false;
             evt.target.blur();
