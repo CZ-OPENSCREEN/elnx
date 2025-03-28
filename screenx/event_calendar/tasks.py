@@ -23,9 +23,9 @@ def notify_group(group, message, files=None, notif=None):
         "slack_api_token",
         "event_calendar_slack_channel"
     )
-    if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
-        print(f"Group Slack notification: {message}")
-        return
+    # if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
+    #     print(f"Group Slack notification: {message}")
+    #     return
     if token and channel:
         client = slack.WebClient(token=token)
         uf = []

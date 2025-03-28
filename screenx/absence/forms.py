@@ -24,10 +24,10 @@ def get_permissions(user, booking=None):
         approve = len(res_groups & groups_head) > 0
         if not approve:
             # group intersection of user and resource
-            group_is = True
-            if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
-                all_groups = set(user.user_groups.all().values_list("pk", flat=True))
-                group_is = len(all_groups & res_groups) > 0
+            # group_is = True
+            all_groups = set(user.user_groups.all().values_list("pk", flat=True))
+            group_is = len(all_groups & res_groups) > 0
+            # if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
             approve = approve_perm and group_is
     else:
         approve = len(groups_head) > 0 or approve_perm
