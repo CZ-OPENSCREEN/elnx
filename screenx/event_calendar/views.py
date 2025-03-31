@@ -2,6 +2,9 @@ from collections import defaultdict
 import json
 import ics
 import io
+import html2text
+# from bs4 import BeautifulSoup as BS
+
 
 # from django.core.mail import send_mail
 # from django.conf import settings
@@ -10,6 +13,7 @@ from django.db.models import Q
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
+from django.contrib.auth import get_user_model
 
 from django_utils.urls import path
 from django_utils.middleware import get_current_user
@@ -20,6 +24,22 @@ from screenx.utils_notification import Notify
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
 from .tasks import notify_group
+from .utils import Text2HTML
+
+User = get_user_model()
+
+
+def html_text(html):
+    h2t = html2text.HTML2Text()
+    ignore = [
+        "links", "mailto_links", "anchors", "images", "emphasis", "tables"
+    ]
+    for i in ignore:
+        setattr(h2t, f"ignore_{i}", True)
+    h2t.body_width = 0
+    h2t.mark_code = False
+    h2t.single_line_break = True
+    return h2t.handle(html)
 
 
 class EventSecurity(BookingSecurityBase):
@@ -37,9 +57,16 @@ class EventActions(BookingActionsBase):
     form = EventForm
     resource_name = None
     resource_id_name = None
-    booking_extra_fields = ["description"]
     url_name = "events"
     url_namespace = "event-calendar"
+    booking_extra_fields = ["description", "room__name", "room_id"]
+
+    @staticmethod
+    def booking_extra(booking, values):
+        d, rn, rid = values
+        booking["description"] = d
+        booking["room"] = rid
+        booking["room_name"] = rn
 
     def get_bookings(self, *args, **kwargs):
         ret = super().get_bookings(*args, **kwargs)
@@ -69,26 +96,32 @@ class EventActions(BookingActionsBase):
 
     def alert_users(self, form):
         obj = form.instance
-        users = set([obj.user, *obj.users.all()])
-        invite = users - form.init_users
+        _users = obj.users.all()
+        users = set([obj.user, *_users])
+        invite = users - set(form.init_users)
 
-        usrs = set([obj.user, *users])
+        # usrs = set([obj.user, *users])
         cu = get_current_user()
         # if cu in usrs:
         #     usrs.remove(cu)
-        n = Notify(usrs)
+        n = Notify(users)
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
 
         cal = ics.Calendar()
-        ev = ics.Event()
-        ev.name = obj.label
-        ev.created = timezone.now()
-        ev.description = obj.description.replace("\r\n", "\n")
-        ev.begin = obj.booked_from or obj.dbooked_from
-        ev.end = obj.booked_to or obj.dbooked_to
-        for u in users:
-            ev.add_attendee(ics.Attendee(u.email, u.fullname))
-        cal.events.add(ev)
+        for o in [
+            obj,
+            *(getattr(form, "repeat_changed_objects", None) or []),
+            *(getattr(form, "repeat_objects", None) or []),
+        ]:
+            ev = ics.Event()
+            ev.name = o.label
+            ev.created = timezone.now()
+            ev.description = html_text(o.description.replace("\r\n", "\n"))
+            ev.begin = o.booked_from or o.dbooked_from
+            ev.end = o.booked_to or o.dbooked_to
+            for u in users:
+                ev.add_attendee(ics.Attendee(u.email, u.fullname))
+            cal.events.add(ev)
         cal_file = io.StringIO(cal.serialize())
         cal_file.filename = "calendar.ics"
         cal_file.title = "Calendar"
@@ -120,19 +153,26 @@ class EventActions(BookingActionsBase):
                 else obj.booked_from.strftime(f"{df} %H:%M")
             )
             msg = (
-                f"{cu.fullname} changed satrting time of event {{}} "
+                f"{cu.fullname} changed starting time of event {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
-            n.add(
-                True, "event_calendar.notification",
-                {
-                    "message": "{}\n\n{}".format(msg.format(obj.label), link),
-                    "slack": slack_msg,
-                    # "{}\n<{}|Go to event>".format(msg.format(), link)
-                },
-                [cal_file]
-            )
+            if(  # purely group event
+                not _users
+                and all_groups
+                and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
+            ):
+                pass
+            else:
+                n.add(
+                    True, "event_calendar.notification",
+                    {
+                        "message": "{}\n\n{}".format(msg.format(obj.label), link),
+                        "slack": slack_msg,
+                        # "{}\n<{}|Go to event>".format(msg.format(), link)
+                    },
+                    [cal_file]
+                )
             for grp in all_groups:
                 notify_group(grp, slack_msg, [cal_file], n)
         n.send()
@@ -144,6 +184,46 @@ class EventActions(BookingActionsBase):
 
     def booking_changed(self, type, forms, objects):
         self.alert_users(forms[0])
+
+
+class ICSView(View):
+
+    def post(self, req):
+        res = []
+        try:
+            f = req.FILES.get("calendar")
+            c = f.read().decode("utf-8")
+            cal = ics.Calendar(c)
+            evts = list(cal.events)
+            evts.sort(key=lambda e: e.begin)
+            for e in evts:
+                emails = [e.email for e in e.attendees if e.email]
+                users = []
+                if emails:
+                    users = list(
+                        User.objects.filter(email__in=emails).values_list("pk", flat=True)
+                    )
+                desc = e.description
+                if desc:
+                    t2h = Text2HTML(desc)
+                    desc = t2h.convert()
+
+                res.append({
+                    "label": e.name,
+                    "description": desc,
+                    "booked_from": e.begin.isoformat(),
+                    "duration": round(e.duration.total_seconds() / 3600, 1),
+                    "users": users,
+                })
+        except Exception as e:
+            return JsonResponse({
+                "status": False,
+                "error": str(e),
+            })
+
+        return JsonResponse({
+            "status": True, "events": res
+        })
 
 
 class EventsView(BookingViewBase):
@@ -163,8 +243,8 @@ class EventsView(BookingViewBase):
     def get_urls(self):
         ret = super().get_urls()
         ret.extend([
-            # path("reminders", ReminderView.as_view(), name="reminder"),
             path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),
+            path("ics", ICSView.as_view(), name="ics")
         ])
 
         return ret

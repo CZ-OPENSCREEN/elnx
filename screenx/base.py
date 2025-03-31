@@ -434,6 +434,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
     icon = None
     view_title = None
 
+    @classmethod
+    def process_url(self, url, view, name, kwargs, dpath):
+        """Custom process view urls, return path or None to fallback to default"""
+        return None
+
     @property
     def title(self):
         return f"{self.model._meta.model_name.capitalize()} browse"
@@ -593,32 +598,61 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
         view_perm = {}
         if cls.urls_secured:
             view_perm = {"perm": cls.perm_name("view")}
-        return [
-            upath(
-                "", cls.as_view(), name="browse",
-                **view_perm
-            ),
-            # upath("objects", cls.get_objects, name="get-objects"),
-            upath("idlist", cls.idlist, name="idlist"),
-            upath("filter/<str:name>", cls.filter, name="filter"),
-            upath("filters", cls.get_filters, name="get-filters"),
-            upath("stats", cls.get_stats, name="get-stats"),
-            upath("sort/<str:name>", cls.sort_records, name="sort"),
-            upath(
-                "<int:pk>", cls.method_view("detail", "detail_data"), name="detail",
-                **view_perm,
-            ),
-            upath("export", cls.method_view("export"), name="export"),
-            upath("batch_edit", cls.batch_edit, name="batch-edit"),
-            ppath("add", Edit.as_view(), perm=cls.perm_name("add"), name="add"),
-            ppath("<str:pk>/edit", Edit.as_view(), perm=cls.perm_name("change"), name="edit"),
-            upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
-            upath("save_settings", cls.save_settings, name="save-settings"),
-            upath("data/<str:name>", cls.get_full_data, name="get-full-data"),
-            upath("options/<str:name>", cls.get_full_options_sets, name="get-options-sets"),
-            upath("saveCustomFilter", cls.save_custom_filter, name="save-custom-filter"),
-            upath("deleteCustomFilter", cls.delete_custom_filter, name="delete-custom-filter"),
-        ]
+
+        ret = []
+        for url, view, name, kwargs in [
+            ("", cls.as_view(), "browse", view_perm),
+            ("idlist", cls.idlist, "idlist", None),
+            ("filter/<str:name>", cls.filter, "filter", None),
+            ("filters", cls.get_filters, "get-filters", None),
+            ("stats", cls.get_stats, "get-stats", None),
+            ("sort/<str:name>", cls.sort_records, "sort", None),
+            ("<int:pk>", cls.method_view("detail", "detail_data"), "detail", view_perm),
+            ("export", cls.method_view("export"), "export", None),
+            ("batch_edit", cls.batch_edit, "batch-edit", None),
+            ("add", Edit.as_view(), "add", {"perm": cls.perm_name("add")}),
+            ("<str:pk>/edit", Edit.as_view(), "edit", {"perm": cls.perm_name("change")}),
+            ("cfg", cls.method_view("get_cfg"), "get-cfg", None),
+            ("save_settings", cls.save_settings, "save-settings", None),
+            ("data/<str:name>", cls.get_full_data, "get-full-data", None),
+            ("options/<str:name>", cls.get_full_options_sets, "get-options-sets", None),
+            ("saveCustomFilter", cls.save_custom_filter, "save-custom-filter", None),
+            ("deleteCustomFilter", cls.delete_custom_filter, "delete-custom-filter", None),
+        ]:
+
+            dpath = ppath if name in {'add', 'edit'} else upath
+            res = cls.process_url(url, view, name, kwargs, dpath)
+            if res is None:
+                res = dpath(url, view, name=name, **(kwargs or {}))
+            ret.append(res)
+
+        return ret
+        # return [
+        #     upath(
+        #         "", cls.as_view(), name="browse",
+        #         **view_perm
+        #     ),
+        #     # upath("objects", cls.get_objects, name="get-objects"),
+        #     upath("idlist", cls.idlist, name="idlist"),
+        #     upath("filter/<str:name>", cls.filter, name="filter"),
+        #     upath("filters", cls.get_filters, name="get-filters"),
+        #     upath("stats", cls.get_stats, name="get-stats"),
+        #     upath("sort/<str:name>", cls.sort_records, name="sort"),
+        #     upath(
+        #         "<int:pk>", cls.method_view("detail", "detail_data"), name="detail",
+        #         **view_perm,
+        #     ),
+        #     upath("export", cls.method_view("export"), name="export"),
+        #     upath("batch_edit", cls.batch_edit, name="batch-edit"),
+        #     ppath("add", Edit.as_view(), perm=cls.perm_name("add"), name="add"),
+        #     ppath("<str:pk>/edit", Edit.as_view(), perm=cls.perm_name("change"), name="edit"),
+        #     upath("cfg", cls.method_view("get_cfg"), name="get-cfg"),
+        #     upath("save_settings", cls.save_settings, name="save-settings"),
+        #     upath("data/<str:name>", cls.get_full_data, name="get-full-data"),
+        #     upath("options/<str:name>", cls.get_full_options_sets, name="get-options-sets"),
+        #     upath("saveCustomFilter", cls.save_custom_filter, name="save-custom-filter"),
+        #     upath("deleteCustomFilter", cls.delete_custom_filter, name="delete-custom-filter"),
+        # ]
 
     def get_cfg(self):
         return JsonResponse(self.browse_cfg())
@@ -778,7 +812,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
         subtype = req.GET.get("subtype")
         if subtype:
             args.append(subtype)
-        res = cls.get_filter(name)["sort"](*args)
+        f = res = cls.get_filter(name)
+        if "sort" in f:
+            res = f["sort"](*args)
+        else:
+            res = None
         return JsonResponse({
             "sorted": res,
         })

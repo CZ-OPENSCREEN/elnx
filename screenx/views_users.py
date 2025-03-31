@@ -7,7 +7,9 @@ from collections import defaultdict
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 # from django.views.generic import View
-from django.http import JsonResponse, HttpResponseRedirect, HttpResponseBadRequest
+from django.http import (
+    JsonResponse, HttpResponseRedirect, HttpResponseBadRequest, HttpResponseNotAllowed
+)
 
 from django.urls import reverse, reverse_lazy
 from django import forms as dj_forms
@@ -26,16 +28,16 @@ from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
-from django_utils.urls import user_view_permission
+from django_utils.urls import user_view_permission, path
 from django_utils.middleware import get_current_user
 
-from screenx.api.serializers import ScreenXSerializer
+# from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models
+from . import forms, models as screenx_models, views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
-
+from .utils_settings import GROUP_SETTINGS
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
@@ -81,6 +83,32 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
+if settings.CRYOBASE_CONNECTION:
+    user_settings.add_section("cryobase", "Cryobase connection")
+    def cryobase(user):
+        def function(settings):
+            cryo_settings = settings.get("cryobase")
+            if cryo_settings:
+                resp = views_cryo.cryo_connetion(cryo_settings, "")
+                if resp["status"] != 200:
+                    views_cryo.refresh_cryobase_tokens(user)
+                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
+            if cryo_settings and "code" not in cryo_settings:
+                res = {
+                    "type": "label",
+                    "label": f"Cryobase Connected",
+                }
+            else:
+                url = reverse("obtain_cryobase_token")
+                res = {
+                    "type": "button",
+                    "label": "Connect Cryobase",
+                    "href": url
+                }
+            return res
+        return function
+
+    user_settings.add_dynamic_setting("cryobase", cryobase)
 
 # USER_SETTINGS = {
 #     "slack": [*slack_name]
@@ -198,6 +226,12 @@ class ProfileUpdate(ScreenxView):
             user=self.request.user
         ).exclude(type="object")
 
+    def init_provide(self):
+        ret = super().init_provide()
+        if User.user_groups.through.objects.filter(head=True).count() > 0:
+            ret["groupSettings"] = GROUP_SETTINGS
+        return ret
+
     def init_data(self):
         user = self.request.user
         form = self.form_class(instance=user)
@@ -216,11 +250,11 @@ class ProfileUpdate(ScreenxView):
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(settings, "TWOFA_DISABLED", False),
-            "deviceBooking": (
-                # getattr(settings, "DEVICE_BOOKING", False)
-                apps.is_installed("sxassay.device_booking")
-                and user_view_permission(user, name="device-calendar")
-            ),
+            # "deviceBooking": (
+            #     # getattr(settings, "DEVICE_BOOKING", False)
+            #     apps.is_installed("sxassay.device_booking")
+            #     and user_view_permission(user, name="device-calendar")
+            # ),
             # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
@@ -584,16 +618,10 @@ def unsubscribe_notifications(req, model, pk):
     return HttpResponseRedirect("/")
 
 
-class UserSerializerMod(ScreenXSerializer):
-    class Meta:
-        model = User
-        exclude = []
-
-
 class UserBrowse(Browse):
 
     model = User
-    serializer = UserSerializerMod
+    serializer = UserSerializer
     idlist_fp = False
     urls_secured = False
     app_namespace = "users"
@@ -631,3 +659,25 @@ class UserBrowse(Browse):
         ):
             raise PermissionDenied()
         return ret
+
+    @classmethod
+    def urls(cls):
+        ret = super().urls()
+        ret.append(path("deactivate", cls.deactivate_users, name="deactivate"))
+        return ret
+
+    @classmethod
+    def deactivate_users(cls, req):
+        if not req.method == "POST":
+            return HttpResponseNotAllowed(["POST"])
+        user = req.user
+        groups = set(cls.get_groups_head(user))
+        td = User.objects.filter(pk__in=req.POST.getlist("id"))
+        for u in td:
+            if not(set(u.user_groups.all().values_list("pk")) and groups):
+                raise PermissionDenied()
+            u.is_active = not u.is_active
+        for u in td:
+            u.save()
+
+        return JsonResponse({"status": True})

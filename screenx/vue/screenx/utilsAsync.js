@@ -79,6 +79,14 @@ export function watchTask(task_id, settings=null, signal=null){
     });
 }
 
+export async function removeTask(taskId){
+    await axios.delete(await urls("remove-async-task", [taskId]), {
+        headers: {
+            "X-CSRFToken": Cookies.get("csrftoken"),
+        }
+    });
+}
+
 const asyncTaks = ref({});
 let init = false;
 const dialog = ref(false);
@@ -189,11 +197,13 @@ export function asyncTasks(){
     });
 
     async function remove(taskId){
-        await axios.delete(await urls("remove-async-download", [taskId]), {
-            headers: {
-                "X-CSRFToken": Cookies.get("csrftoken"),
-            }
-        });
+        // await axios.delete(await urls("remove-async-download", [taskId]), {
+        //     headers: {
+        //         "X-CSRFToken": Cookies.get("csrftoken"),
+        //     }
+        // });
+        // delete asyncTaks.value[taskId];
+        await removeTask(taskId);
         delete asyncTaks.value[taskId];
         save();
     }

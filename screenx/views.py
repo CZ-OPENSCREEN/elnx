@@ -566,7 +566,7 @@ def get_task_status(req, task_id):
 
 
 @require_http_methods(["DELETE"])
-def remove_async_download(req, task_id):
+def remove_async_task(req, task_id):
     task_id = str(task_id)
     ar = AsyncResult(task_id)
     ar.forget()

@@ -43,7 +43,7 @@ export function modelAutocomplete(
                     }
                     resOpts.push(opt);
                 }
-                if(optionsSort.value){
+                if(optionsSort && optionsSort.value){
                     resOpts.sort(optionsSort.value);
                 }
                 optionsLocal.value = resOpts;
@@ -66,10 +66,12 @@ export function modelAutocomplete(
             for(const ol of optionsLocal.value){
                 const chv = ol.label.toLowerCase();
                 let add = true;
-                for(const v of vs){
-                    if(chv.indexOf(v) < 0){
-                        add = false;
-                        break;
+                if(String(ol.value) != query){
+                    for(const v of vs){
+                        if(chv.indexOf(v) < 0){
+                            add = false;
+                            break;
+                        }
                     }
                 }
                 if(add){
@@ -114,7 +116,7 @@ export function modelAutocomplete(
             }
             opts.push(opt);
         }
-        if(optionsSort.value){
+        if(optionsSort && optionsSort.value){
             opts.sort(optionsSort.value);
         }
         options.value = opts;

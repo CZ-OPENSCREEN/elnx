@@ -1,16 +1,22 @@
 from datetime import timedelta, time, datetime
+from collections import defaultdict
 
 from django import forms
 from django.utils import timezone
 from django.conf import settings
 from django.db import transaction
+from django.apps import apps
+from django.contrib.auth import get_user_model
 
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.celery import app
-from sxbooking.forms import BookingFormBase
+# from screenx.models import Location
+from sxbooking.forms import BookingFormBase, check_resource_available
 
 from .models import Event, Reminder
 from .tasks import fire_reminder
+
+User = get_user_model()
 
 CHECK_INTERVAL = settings.EVENTS_CALENDAR_REMINDER_CHECK_INTERVAL
 
@@ -77,7 +83,8 @@ def check_reminder(robj, evt, user, r=None):
         countdown_reminder(robj)
 
 
-def manage_event_reminders(user, event, reminders, evt_changed=False):
+def manage_event_reminders(user, event, reminders, evt_changed=False, user_cache=None):
+    user_cache = user_cache or {}
     rids = {r["id"] for r in reminders if "id" in r}
     rids = set()
     current_map = {}
@@ -106,22 +113,34 @@ def manage_event_reminders(user, event, reminders, evt_changed=False):
         if d.task:
             app.control.revoke(d.task, terminate=True)
         d.delete()
-
     for n in nu:
+        euser = None
+        rf = n.get("reminderFor")
+        if rf == "me":
+            euser = user
+        elif isinstance(rf, int):
+            if rf not in user_cache:
+                user_cache[rf] = User.objects.get(pk=rf)
+            euser = user_cache[rf]
         r = Reminder(
             event=event,
-            user=user if n.get("reminderFor") == "me" or not ce else None
+            user=euser
         )
         check_reminder(r, event, user, n)
 
 
 class EventForm(BookingFormBase):
+    default_error_messages = {
+        "not_available": "Room is not available for this time"
+    }
+
     class Meta:
         model = Event
         field_classes = {
             "user": ModelField,
             "users": ModelMultipleField,
             "groups": ModelMultipleField,
+            "room": ModelField,
         }
         exclude = ["parent", "rejected_by"]
 
@@ -132,13 +151,22 @@ class EventForm(BookingFormBase):
         return get_permissions(user)
 
     def check_resource_available(self, *args, **kwargs):
+        room = self.cleaned_data.get("room")
+        if apps.is_installed("screenx.room_booking") and room:
+            from screenx.room_booking.models import RoomBooking
+            return check_resource_available(
+                RoomBooking, room, self.timezone, *args, **kwargs
+            ) and check_resource_available(
+                Event, room, self.timezone, *args, resource_name="room",
+                **kwargs
+            )
         return True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.new = self.instance.pk is None
         self.init_users = set() if self.new else set(
-            [self.instance.user, *self.instance.users.all()]
+            self.instance.users.all()
         )
         self.init_groups = set() if self.new else set(self.instance.groups.all())
         self.init_bf = (
@@ -147,6 +175,62 @@ class EventForm(BookingFormBase):
         self.fields["label"].required = True
 
     def save(self, *args, **kwargs):
+        saved_reminders = {}
+        if getattr(self, "edit_repeat", False) and self.edit_repeat["type"] == "replace":
+            reminders = defaultdict(list)
+            for a, at, u, uid, eid in Reminder.objects.filter(
+                event__in=self.edit_repeat["delete"]
+            ).values_list("ammount", "ammount_time", "unit", "user_id", "event_id"):
+                reminders[eid].append({
+                    "ammount": a, "ammount_time": at, "unit": u, "reminderFor": uid
+                })
+            # preserve reminders
+            for (idx, td) in enumerate(self.edit_repeat["delete"]):
+                saved_reminders[idx] = reminders[td.pk]
         obj = super().save(*args, **kwargs)
         manage_event_reminders(self.user, obj, self.cleaned_data["reminders"], not self.new)
+        cusers = set(self.cleaned_data["users"])
+        users_add = cusers - self.init_users
+        users_remove = self.init_users - cusers
+        cgroups = set(self.cleaned_data["groups"])
+        grp_add = cgroups - self.init_groups
+        grp_remove = self.init_groups - cgroups
+        backup_reminders = []
+        for r in self.cleaned_data["reminders"]:
+            if r.get("reminderFor") == "all":
+                backup_reminders.append({k: v} for k, v in r.items() if k != "id")
+
+        uc = {}
+        for idx, robj in enumerate(self.repeat_objects):
+            if self.new:
+                manage_event_reminders(
+                    self.user, robj, self.cleaned_data["reminders"], not self.new
+                )
+            else:
+                rs = False
+                if idx in saved_reminders:
+                    srs = saved_reminders[idx]
+                    if (
+                        (robj.whole_day and srs[0].get("ammount_time"))
+                        or (not robj.whole_day and not srs[0].get("ammount_time"))
+                    ):
+                        manage_event_reminders(
+                            self.user, robj, srs, not self.new, uc
+                        )
+                        rs = True
+                if not rs and backup_reminders:
+                    manage_event_reminders(
+                        self.user, robj, backup_reminders, not self.new, uc
+                    )
+
+        for robj in self.repeat_changed_objects:
+            if users_add:
+                robj.users.add(*users_add)
+            if users_remove:
+                robj.users.remove(*users_remove)
+            if grp_add:
+                robj.groups.add(*grp_add)
+            if grp_remove:
+                robj.groups.remove(*grp_remove)
+
         return obj

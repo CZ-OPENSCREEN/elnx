@@ -1,75 +1,106 @@
 <template>
-    <booking-calendar
-        :permissions="permissions" focus-outside
-        :export-exclude="['resource']" :mine-filter="mineFilter"
-    >
-        <template #bookingForm="props">
-            <booking-form no-repeat v-bind="props" :time-toggle="null" @mounted="mounted" :auto-edit="false">
-                <template #afterTime="{fields, readonly, data}">
-                    <div class="q-my-md">
-                        <div><q-icon name="fa fa-bell" /><strong>Reminders:</strong></div>
-                        <input type="hidden" name="reminders" :value="serializeReminders(data.whole_day)">
-                        <q-list>
-                            <q-item v-for="(r, idx) in (data.whole_day ? remindersWD : remindersT)">
-                                <q-item-section>
-                                    <div class="flex items-center">
-                                        <q-select :readonly="r.readonly || readonly" dense style="min-width: 70px;" :options="forOpts" label="For" v-model="r.reminderFor" />
-                                        <q-input :readonly="r.readonly" dense type="number" v-model.number="r.ammount" min="0" style="max-width: 70px;" />
-                                        <q-select :readonly="r.readonly" dense :options="data.whole_day ? unitWdOpts : unitOpts" v-model="r.unit" />
-                                        <template v-if="data.whole_day">
-                                            <span class="q-mx-sm">at</span>
-                                            <q-input :readonly="r.readonly" style="max-width: 100px;" dense label="Time" v-model="r.ammount_time" v-if="data.whole_day">
-                                                <template #append>
-                                                    <q-btn icon="fa fa-clock" flat>
-                                                        <q-popup-proxy>
-                                                            <q-time format24h v-model="r.ammount_time"></q-time>
-                                                        </q-popup-proxy>
-                                                    </q-btn>
-                                                </template>
-                                            </q-input>
-                                        </template>
-                                    </div>
-                                </q-item-section>
-                                <q-item-section side v-if="!r.readonly">
-                                    <q-btn icon="fa fa-times" flat @click="delReminder(data.whole_day, idx)"></q-btn>
-                                </q-item-section>
-                            </q-item>
-                        </q-list>
-                        <div  >
-                            
+    <div>
+        <booking-calendar ref="calendar"
+            :permissions="permissions" focus-outside
+            :export-exclude="['resource']" :mine-filter="mineFilter"
+            v-bind="$attrs"
+        >
+            <template #topRight>
+                <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" flat>
+                    <q-tooltip>Import from .ICS</q-tooltip>
+                    <input type="file" accept=".ics,text/calendar" class="cursor-pointer"
+                        style="position: absolute;top: 0;left: 0; width: 100%; height: 100%; opacity: 0; z-index: 20;"
+                        @change="icsFileChanged"
+                    >
+                </q-btn>
+            </template>
+            <template #bookingForm="props">
+                <booking-form v-bind="props" :time-toggle="null" @mounted="mounted" :auto-edit="false">
+                    <template #afterTime="{fields, readonly, data}">
+                        <model-autocomplete v-bind="fields.room" :prefilter="{bookable: true}" />
+                        <div class="q-my-md">
+                            <div><q-icon name="fa fa-bell" /><strong>Reminders:</strong></div>
+                            <input type="hidden" name="reminders" :value="serializeReminders(data.whole_day)">
+                            <q-list>
+                                <q-item v-for="(r, idx) in (data.whole_day ? remindersWD : remindersT)">
+                                    <q-item-section>
+                                        <div class="flex items-center">
+                                            <q-select :readonly="r.readonly || readonly" dense style="min-width: 70px;" :options="forOpts" label="For" v-model="r.reminderFor" />
+                                            <q-input :readonly="r.readonly" dense type="number" v-model.number="r.ammount" min="0" style="max-width: 70px;" />
+                                            <q-select :readonly="r.readonly" dense :options="data.whole_day ? unitWdOpts : unitOpts" v-model="r.unit" />
+                                            <template v-if="data.whole_day">
+                                                <span class="q-mx-sm">at</span>
+                                                <q-input :readonly="r.readonly" style="max-width: 100px;" dense label="Time" v-model="r.ammount_time" v-if="data.whole_day">
+                                                    <template #append>
+                                                        <q-btn icon="fa fa-clock" flat>
+                                                            <q-popup-proxy>
+                                                                <q-time format24h v-model="r.ammount_time"></q-time>
+                                                            </q-popup-proxy>
+                                                        </q-btn>
+                                                    </template>
+                                                </q-input>
+                                            </template>
+                                        </div>
+                                    </q-item-section>
+                                    <q-item-section side v-if="!r.readonly">
+                                        <q-btn icon="fa fa-times" flat @click="delReminder(data.whole_day, idx)"></q-btn>
+                                    </q-item-section>
+                                </q-item>
+                            </q-list>
+                            <div  >
+                                
+                            </div>
+                            <div class="flex justify-between">
+                                
+                                <q-btn class="q-mt-md" color="primary" label="Add reminder" @click="addReminder(data.whole_day, readonly)" />
+                                <q-btn v-if="readonly" class="q-mt-md" color="accent" label="Save reminders" @click="saveReminders(data.whole_day, props.booking.id)" />
+                            </div>
                         </div>
-                        <div class="flex justify-between">
-                            
-                            <q-btn class="q-mt-md" color="primary" label="Add reminder" @click="addReminder(data.whole_day, readonly)" />
-                            <q-btn v-if="readonly" class="q-mt-md" color="accent" label="Save reminders" @click="saveReminders(data.whole_day, props.booking.id)" />
+                        <div v-if="readonly" class="q-mt-sm">
+                            <div><strong>{{fields.description.label}}:</strong></div>
+                            <div v-html="fields.description.modelValue"></div>
                         </div>
-                    </div>
-                    <div v-if="readonly" class="q-mt-sm">
-                        <div><strong>{{fields.description.label}}:</strong></div>
-                        <div v-html="fields.description.modelValue"></div>
-                    </div>
-                    <tiny-mce v-else
-                        :name="fields.description.name" :model-value="fields.description.modelValue"
-                        @update:model-value="fields.description['onUpdate:modelValue']($event)"
-                    />
+                        <tiny-mce v-else
+                            :name="fields.description.name" :model-value="fields.description.modelValue"
+                            @update:model-value="fields.description['onUpdate:modelValue']($event)"
+                        />
 
-                    <model-autocomplete
-                        v-bind="fields.users"
-                    />
+                        <model-autocomplete
+                            v-bind="fields.users"
+                        />
 
-                    <model-autocomplete
-                        v-bind="fields.groups" :prefilter="groupPrefilter"
-                    />
-                </template>
-            </booking-form>
-        </template>
+                        <model-autocomplete
+                            v-bind="fields.groups" :prefilter="groupPrefilter"
+                        />
+                    </template>
+                </booking-form>
+            </template>
 
-        <template #day="{event, bookingTypes}">
-            {{bookingTypes[event.type].name}} {{event.label}}
-            <template v-if="!event.whole_day">{{formatTime(event.date)}}</template>
-        </template>
-        
-    </booking-calendar>
+            <template #day="{event, bookingTypes}">
+                {{bookingTypes[event.type].name}} {{event.label}}
+                <template v-if="!event.whole_day">{{formatTime(event.date)}}</template>
+            </template>
+
+            
+        </booking-calendar>
+        <q-dialog :model-value="icsImport.length > 0" @hide="icsImport.value = []">
+            <q-card>
+                <dialog-header>Events in file {{icsFilename}}</dialog-header>
+                <q-card-section>
+                    <q-list>
+                        <q-item v-for="i in icsImport" clickable @click="addEvent(i)">
+                            <q-item-section>
+                                <q-item-label>{{i.label}}</q-item-label>
+                                <q-item-label caption>
+                                    from {{(new Date(i.booked_from)).toLocaleString()}}, {{i.duration}} hour(s)
+                                </q-item-label>
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                </q-card-section>
+            </q-card>
+        </q-dialog>
+    </div>
 </template>
 
 <script>
@@ -80,12 +111,13 @@
     import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
     import BookingForm from "@screenx/sxbooking/BookingForm";
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
     import {urls} from "@screenx/core/utils";
     import TinyMce from "./TinyMce";
 
     export default {
         props: ["permissions"],
-        components: {BookingCalendar, BookingForm, TinyMce, ModelAutocomplete},
+        components: {BookingCalendar, BookingForm, TinyMce, ModelAutocomplete, DialogHeader},
         setup(props){
 
             const {permissions} = toRefs(props);
@@ -204,9 +236,55 @@
 
             const groupPrefilter = {pk__in: user.groups.map(g=>g.id)}
 
+            const calendar = ref(null);
+            function addEvent(data){
+                try{
+                    const d = new Date(data.booked_from);
+                    calendar.value.currentDay = (new Date(data.booked_from)).toISOString().split("T")[0];
+                }
+                catch(e){
+                }
+                calendar.value.bookingData = data;
+            }
+
+            const icsImport = ref([]);
+            const icsFilename = ref("");
+            async function icsFileChanged(evt){
+                const fd = new FormData();
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                const f = evt.target.files[0]
+                fd.set("calendar", f);
+                icsFilename.value = f.name;
+                const res = (await axios.post(await urls("event-calendar:ics"), fd)).data;
+                if(res.status){
+                    const events = res.events;
+                    if(events.length == 0){
+                        Notify.create({
+                            message: "No events found",
+                            type: "info",
+                        })
+                    }
+                    evt.target.value = null;
+                    if(events.length == 1){
+                        addEvent(events[0]);
+                    }
+                    else{
+                        icsImport.value = events;
+                    }
+                }
+                else{
+                    Notify.create({
+                        message: res.error,
+                        type: "negative",
+                    })
+                }
+            }
+
+
             return {
                 formatTime, mineFilter, mounted, addReminder, remindersT, remindersWD, groupPrefilter,
-                forOpts, unitOpts, unitWdOpts, delReminder, serializeReminders, saveReminders
+                forOpts, unitOpts, unitWdOpts, delReminder, serializeReminders, saveReminders, icsFileChanged,
+                calendar, addEvent, icsImport, icsFilename
             }
         }
     }
