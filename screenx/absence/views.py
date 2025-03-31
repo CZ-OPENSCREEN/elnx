@@ -129,18 +129,18 @@ class AbsenceActions(BookingActionsBase):
         extra = []
 
         # if groups are active
-        if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
-            # narrow approvers by resources group(s)
-            rugs = self.booking.resource.user_groups.all()
-            req = req.filter(user_groups__in=rugs)
+        #  narrow approvers by resources group(s)
+        # if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
+        rugs = self.booking.resource.user_groups.all()
+        req = req.filter(user_groups__in=rugs)
 
-            # also add group heads
-            extra = [
-                utg.user for utg
-                in UserToGroup.objects.filter(
-                    usergroup__in=rugs, head=True
-                ).select_related("user")
-            ]
+        # also add group heads
+        extra = [
+            utg.user for utg
+            in UserToGroup.objects.filter(
+                usergroup__in=rugs, head=True
+            ).select_related("user")
+        ]
 
         ret = set([*req, *extra])
 
@@ -213,10 +213,10 @@ class AbsenceActions(BookingActionsBase):
         self.request_resolved(booking, False, reason)
 
     def custom_filter(self, bookings):
-        if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
-            user = self.request.user
-            return bookings.filter(user__user_groups__in=user.user_groups.all())
-        return bookings
+        # if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
+        user = self.request.user
+        return bookings.filter(user__user_groups__in=user.user_groups.all())
+        # return bookings
 
 
 class AbsenceView(BookingViewBase):

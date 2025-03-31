@@ -37,7 +37,7 @@ from . import forms, models as screenx_models, views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
-from .views_cryo import getCryobaseAuthorizationURL
+from .utils_settings import GROUP_SETTINGS
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
@@ -226,6 +226,12 @@ class ProfileUpdate(ScreenxView):
             user=self.request.user
         ).exclude(type="object")
 
+    def init_provide(self):
+        ret = super().init_provide()
+        if User.user_groups.through.objects.filter(head=True).count() > 0:
+            ret["groupSettings"] = GROUP_SETTINGS
+        return ret
+
     def init_data(self):
         user = self.request.user
         form = self.form_class(instance=user)
@@ -244,11 +250,11 @@ class ProfileUpdate(ScreenxView):
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(settings, "TWOFA_DISABLED", False),
-            "deviceBooking": (
-                # getattr(settings, "DEVICE_BOOKING", False)
-                apps.is_installed("sxassay.device_booking")
-                and user_view_permission(user, name="device-calendar")
-            ),
+            # "deviceBooking": (
+            #     # getattr(settings, "DEVICE_BOOKING", False)
+            #     apps.is_installed("sxassay.device_booking")
+            #     and user_view_permission(user, name="device-calendar")
+            # ),
             # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,

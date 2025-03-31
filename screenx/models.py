@@ -532,7 +532,7 @@ class Attachment(ScreenxModel):
         return os.path.split(self.file.name)[1]
 
     def delete(self, using=None, keep_parents=False):
-        if Attachment.objects.filter(file=self.file).count()==1:
+        if Attachment.objects.filter(file=self.file).count() == 1:
             self.file.delete()
         super().delete(using, keep_parents)
 

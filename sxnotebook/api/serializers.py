@@ -4,7 +4,7 @@ import json
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
-from django.db.models import Q, Count
+from django.db.models import Q, Count, F
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer

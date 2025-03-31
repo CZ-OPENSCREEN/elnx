@@ -133,7 +133,7 @@ export function ontologySearch(ontology, subset, tree, defaultValues, name, sugg
 }
 
 
-export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess=false, modFd=null){
+export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess=null, modFd=null){
 
     const postUrl = computed(()=>{
         if(objectId.value){

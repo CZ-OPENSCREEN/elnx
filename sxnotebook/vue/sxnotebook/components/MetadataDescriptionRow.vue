@@ -12,7 +12,7 @@
                     </template>
                 </component>
                 <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
-                <div class="key-text sx-badge bg-grey-4 text-sx-black" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value}}</div>
+                <div class="key-text sx-badge bg-grey-4 text-sx-black" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value.trim() || "-- EMPTY --"}}</div>
                         
                 <q-menu v-model="keyMenu" no-parent-event :target="keyElm || false">
                     <q-list>
