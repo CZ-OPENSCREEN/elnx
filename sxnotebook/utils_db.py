@@ -21,6 +21,7 @@ from django.core.files import File
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse, resolve
 
+from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
 
 from screenx.models import UserToGroup, Project, ProjectRole
@@ -522,6 +523,37 @@ def record_tag_filter(project, data, deleted=False):
         except Exception as e:
             print(e)
     return {}
+
+
+# def file_access_check(proj, rec, fid):
+#     query_to_dicts(
+#         """SELECT * FROM sxnotebook_record AS rec
+#             LEFT JOIN sxnotebook_recordversion AS rv ON rv.record_id  = rec.id
+#             LEFT JOIN sxnotebook_recordversion_files AS rvf ON rvf.recordversion_id = rv.id
+#             WHERE rec.project_id = %d AND rec.id = %d AND rvf.recordfile_id = %s
+#         """.format(
+#             models.Record._meta.db_table,
+#             models.RecordVersion._meta.db_table,
+#             models.RecordVersion.files.through._meta.db_table,
+#         ),
+#         proj, rec, fid
+#     )
+
+
+def file_access_check(fid):
+    qd = query_to_dicts(
+        """SELECT rec.project_id as project_id FROM {} AS rec
+            LEFT JOIN {} AS rv ON rv.record_id  = rec.id
+            LEFT JOIN {} AS rvf ON rvf.recordversion_id = rv.id
+            WHERE rvf.recordfile_id = %s
+        """.format(
+            models.Record._meta.db_table,
+            models.RecordVersion._meta.db_table,
+            models.RecordVersion.files.through._meta.db_table,
+        ), str(fid)
+    )
+    pids = {q["project_id"] for q in qd}
+    return not pids or Project.objects.filter(pk__in=pids).count() > 0
 
 # def importMHTML(of):
 #     parser = MHTMLParser(of)

@@ -5,6 +5,7 @@
                 <q-tab name="general" label="General" icon="fa fa-sliders-h"></q-tab>
                 <q-tab name="ontology" label="Ontology" icon="fa fa-project-diagram"></q-tab>
                 <q-tab name="users" label="Users" icon="fa fa-users"></q-tab>
+                <q-tab v-for="(gs, name) in groupSettings" :name="name" :label="gs.label" :icon="gs.icon"></q-tab>
             </q-tabs>
             <q-tab-panels v-model="tab">
                 <q-tab-panel name="general">
@@ -34,6 +35,9 @@
                             </template>
                     </browse-component>
                 </q-tab-panel>
+                <q-tab-panel v-for="(gs, name) in groupSettings" :name="name">
+                    <component :is="gsComponent[name]" :group-id="group.id" />
+                </q-tab-panel>
             </q-tab-panels>
         </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray">
@@ -56,7 +60,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed, inject} from "vue";
+    import {ref, toRefs, computed, inject, defineAsyncComponent} from "vue";
     import axios from "axios";
     import {Cookies, Notify} from "quasar";
 
@@ -174,8 +178,21 @@
                 }
             }
 
+            const groupSettings = inject("groupSettings");
+            const gsComponent = {};
+            for(const name of Object.keys(groupSettings)){
+                const {app, component} = groupSettings[name];
+                gsComponent[name] = defineAsyncComponent(
+                    async function(){
+                        const a = await import(`@screenx/${app}/config/apps`);
+                        return a.default[name];
+                    }
+                )
+            }
+
             return {
-                dialog, settings, submit, errors, tab, ontologies, usrCfg, userCols, toggle, toggleIds, ubrowse
+                dialog, settings, submit, errors, tab, ontologies, usrCfg, userCols, toggle, toggleIds, ubrowse,
+                groupSettings, gsComponent
             }
         }
     }

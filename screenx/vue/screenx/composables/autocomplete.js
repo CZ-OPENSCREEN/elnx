@@ -66,10 +66,12 @@ export function modelAutocomplete(
             for(const ol of optionsLocal.value){
                 const chv = ol.label.toLowerCase();
                 let add = true;
-                for(const v of vs){
-                    if(chv.indexOf(v) < 0){
-                        add = false;
-                        break;
+                if(String(ol.value) != query){
+                    for(const v of vs){
+                        if(chv.indexOf(v) < 0){
+                            add = false;
+                            break;
+                        }
                     }
                 }
                 if(add){

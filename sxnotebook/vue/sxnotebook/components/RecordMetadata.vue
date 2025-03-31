@@ -48,7 +48,7 @@
                 <metadata-description ref="mdRef" :edit="edit" :init-data="modelValue || null"  class="q-pa-none"/>
             </q-card-section>
             
-            <q-card-actions align="left" v-if="!readonly" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+            <q-card-actions align="left" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
                 <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
                 <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
