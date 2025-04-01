@@ -11,7 +11,7 @@ require("@screenx/core/assets/fontawesome/css/duotone.min.css");
 // import apps from "/config/apps";
 import apps from "@screenx/core/config/apps"
 import fab from "./composables/fab";
-
+import AsyncComputed from 'vue-async-computed'
 import {hasKey, getSettings} from "@screenx/core/utils";
 
 initData().then(props=>{
@@ -46,5 +46,6 @@ initData().then(props=>{
     ) : settings.template;
     app.component("ScreenxTemplate", template);
     app.component("QList", QList);
+    app.use(AsyncComputed)
     app.mount('#app');
 });

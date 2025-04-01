@@ -33,12 +33,11 @@ from django_utils.middleware import get_current_user
 
 # from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models
+from . import forms, models as screenx_models, views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
 from .utils_settings import GROUP_SETTINGS
-
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
@@ -84,6 +83,32 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
+if settings.CRYOBASE_CONNECTION:
+    user_settings.add_section("cryobase", "Cryobase connection")
+    def cryobase(user):
+        def function(settings):
+            cryo_settings = settings.get("cryobase")
+            if cryo_settings:
+                resp = views_cryo.cryo_connetion(cryo_settings, "")
+                if resp["status"] != 200:
+                    views_cryo.refresh_cryobase_tokens(user)
+                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
+            if cryo_settings and "code" not in cryo_settings:
+                res = {
+                    "type": "label",
+                    "label": f"Cryobase Connected",
+                }
+            else:
+                url = reverse("obtain_cryobase_token")
+                res = {
+                    "type": "button",
+                    "label": "Connect Cryobase",
+                    "href": url
+                }
+            return res
+        return function
+
+    user_settings.add_dynamic_setting("cryobase", cryobase)
 
 # USER_SETTINGS = {
 #     "slack": [*slack_name]

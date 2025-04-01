@@ -50,17 +50,20 @@ class CustomSettings(CustomSettingsBase):
                 else:
                     ips.append(item)
             for item in ips:
-                name = item["name"]
-                if name in settings:
-                    val = settings[name]
+                if callable(item):
+                    res[grp]["items"].append(item(settings))
                 else:
-                    val = item["default"] if item["default"] is not None else item["type"]()
-                res[grp]["items"].append({
-                    "name": name,
-                    "label": item["label"],
-                    "value": val,
-                    "type": item["type"].__name__ if cast_type else item["type"]
-                })
+                    name = item["name"]
+                    if name in settings:
+                        val = settings[name]
+                    else:
+                        val = item["default"] if item["default"] is not None else item["type"]()
+                    res[grp]["items"].append({
+                        "name": name,
+                        "label": item["label"],
+                        "value": val,
+                        "type": item["type"].__name__ if cast_type else item["type"]
+                    })
         return res
 
     def set_settings(self, new_settings, current_settings, user):
