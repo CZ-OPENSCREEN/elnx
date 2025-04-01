@@ -2,11 +2,11 @@ services:
   db:
     image: "postgres:15-alpine"
     volumes:
-      - elnx_data:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql/data
     # container_name: postgres-elnx
     environment:
       POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-"scram-sha-256"}
       POSTGRES_PASSWORD: ${DATABASE_ROOT_PASSWORD}
 
 volumes:
-  elnx_data:
+  db_data:
