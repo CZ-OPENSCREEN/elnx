@@ -231,7 +231,7 @@ class NotebookView(ScreenxView):
 
             ret["collectionId"] = collection.pk if not collection.is_root_node() else None
 
-            ret["project"] = ProjectSerializer(proj, include=["roles"]).data
+            ret["project"] = ProjectSerializer(proj, include=["roles", "children", "project_parent"]).data
             ret["project"]["signed"] = dbutils.project_signed(proj)
             ret["project"]["edited"] = dbutils.project_last_rec(proj)
 
