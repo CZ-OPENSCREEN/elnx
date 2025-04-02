@@ -139,9 +139,11 @@ class BookingFormBase(forms.ModelForm):
         check_list = [i.whole_day == d["whole_day"]]
         for dt in ["from", "to"]:
             attr = f"{'d' if d['whole_day'] else ''}booked_{dt}"
-            check_list.append(
-                getattr(i, attr) == d[attr]
-            )
+            val = d.get(attr)
+            if val is not None:
+                check_list.append(
+                    getattr(i, attr) == val
+                )
         check_list.extend([
             i.period == d.get("period"),
             i.repetitions == (1 if d.get("repetitions") is None else d.get("repetitions"))

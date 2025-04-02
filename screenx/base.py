@@ -282,6 +282,7 @@ class EditViewBase(ScreenxView):
 
             return JsonResponse(self.post_success_return())
         except Exception as e:
+            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
