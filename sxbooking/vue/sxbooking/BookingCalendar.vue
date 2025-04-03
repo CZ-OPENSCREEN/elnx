@@ -74,7 +74,8 @@
                             dense class="month-chip text-white" :color="color" v-bind="dragProps(booking, resource, timestamp)"
                             @click="modifyEvent(booking)" clickable :class="{rejected: booking.rejected}"
                         >
-                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-if="mine"></q-avatar>
+                            <q-avatar icon="fa fa-external-link" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
+                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}}<span class="q-ml-xs" v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -92,7 +93,8 @@
                             :key="`${week[0].date}-${booking.id}`" :class="{rejected: booking.rejected}"
                             @click="modifyEvent(booking)" clickable
                         >
-                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-if="mine"></q-avatar>
+                            <q-avatar icon="fa fa-external-link" :class="`text-${contrastColor(color)}`" v-if="booking.external"></q-avatar>
+                            <q-avatar icon="fa fa-star" :class="`text-${contrastColor(color)}`" v-else-if="mine"></q-avatar>
                             <slot name="day" v-bind="resourceSlotScope({event: booking, resource})">
                                 {{resource.label}} <span v-if="!booking.whole_day">{{durationTooltip(booking)}}</span>
                             </slot>
@@ -133,9 +135,13 @@
                                     v-bind="event.attrs" :class="{rejected: event.event.rejected}"
                                     :clickable="event.event.type != 'groupSpan'"
                                 >
+                                    <q-avatar v-if="event.event.external"
+                                        icon="fa fa-external-link" :class="`text-${contrastColor(event.color)}`"
+                                        class="q-mr-none"
+                                    />
                                     <q-avatar
                                         icon="fa fa-star" :class="`text-${contrastColor(event.color)}`"
-                                        class="q-mr-none" v-if="event.event.user == userId"
+                                        class="q-mr-none" v-else-if="event.event.user == userId"
                                     />
                                     <slot name="resource" v-bind="resourceSlotScope(event)">
                                         {{event.event.username}}: {{event.event.label}}
@@ -174,7 +180,7 @@
 
         <q-dialog
             :model-value="bookingData !== null && (resources.length > 0 || resources === false)" persistent
-            @hide="bookingData=null; bookingObject=null;" no-refocus ref="dialog" v-bind="dialogProps"
+            @hide="formHide" no-refocus ref="dialog" v-bind="dialogProps"
             :allow-focus-outside="focusOutside"
         >
             <slot name="bookingForm" v-bind="formAttrs">
@@ -398,6 +404,9 @@
                     color = bookingColor.value(booking)
                 }
                 if(!color){
+                    color = booking.color;
+                }
+                if(!color){
                     color = bookingTypes.value[booking.type].color;
                 }
                 return color || "primary";
@@ -543,11 +552,10 @@
                 tooltip: "Add new booking",
             }));
 
-          //   <!-- <q-page-sticky position="bottom-right" :offset="[18, 18]">
-          //   <q-btn class="addFloat" fab icon="fa fa-plus" color="accent" @click="addBooking">
-          //       <q-tooltip>Add new booking</q-tooltip>
-          //   </q-btn>
-          // </q-page-sticky> -->
+            function formHide(){
+                bookingData.value = null;
+                bookingObject.value = null;
+            }
 
             return {
                 // local
@@ -572,7 +580,7 @@
                 moveMenu, moveMenuTarget, move, clone, canMove, canClone,
                 // month
                 monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding,
-                exportDialog, exportCsv, exportRef,
+                exportDialog, exportCsv, exportRef, formHide,
                 
             }
         },

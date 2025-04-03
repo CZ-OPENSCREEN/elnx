@@ -61,9 +61,14 @@ class Notify(object):
                 continue
             if not user.is_active:
                 continue
-            email = False
+            # if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
+            # else:
             errors = []
+            email = False
             for type, messages in types.items():
+                if getattr(settings, "NOTIFICATIONS_FORCE_EMAIL", False):
+                    email = True
+                    break
                 if mock:
                     self.handler_mock(user, messages, type)
                     continue
@@ -201,8 +206,12 @@ class Notify(object):
                 mail_html.append(f"<p><b>{errs[0]}</b></p>")
                 mail_html.extend([f"<p>{e}</p>" for e in errs[1:]])
             ema.attach_alternative("\n".join(mail_html), "text/html")
+        afs = set()
         for m in messages:
             for f in m.get("files") or []:
+                if f in afs:
+                    continue
                 ema.attach(f.filename, f.read(), f.content_type)
                 f.seek(0)
+                afs.add(f)
         ema.send()

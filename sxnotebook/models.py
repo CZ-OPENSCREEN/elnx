@@ -107,12 +107,16 @@ class RecordFile(ScreenxModel):
     tags = None
 
     @cached_property
-    def url(self):
+    def url(self, project=None, record=None):
         return reverse("notebook:get-file", args=[self.id])
 
     @cached_property
+    def is_image(self):
+        return self.type.split("/")[0] == "image"
+
+    @cached_property
     def url_thumbnail_none(self):
-        if self.type.split("/")[0] == "image":
+        if self.is_image:
             if os.path.exists(f"{self.file.path}_tn_none"):
                 return True
             return False
@@ -120,7 +124,7 @@ class RecordFile(ScreenxModel):
 
     @cached_property
     def url_thumbnail_small(self):
-        if self.type.split("/")[0] == "image":
+        if self.is_image:
             if os.path.exists(f"{self.file.path}_tn_small"):
                 return reverse("notebook:get-thumbnail", args=[self.id, "small"])
             else:
@@ -128,7 +132,7 @@ class RecordFile(ScreenxModel):
 
     @cached_property
     def url_thumbnail_large(self):
-        if self.type.split("/")[0] == "image":
+        if self.is_image:
             if os.path.exists(f"{self.file.path}_tn_large"):
                 return reverse("notebook:get-thumbnail", args=[self.id, "large"])
             else:
@@ -136,7 +140,7 @@ class RecordFile(ScreenxModel):
 
     @cached_property
     def url_thumbnail_full(self):
-        if self.type.split("/")[0] == "image":
+        if self.is_image:
             if os.path.exists(f"{self.file.path}_tn_full"):
                 return reverse("notebook:get-thumbnail", args=[self.id, "full"])
             else:

@@ -10,9 +10,8 @@ import base64
 import html2text
 import csv
 import os
-from tempfile import TemporaryDirectory, NamedTemporaryFile
+from tempfile import TemporaryDirectory  # , NamedTemporaryFile
 import subprocess
-import ffmpeg
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -583,62 +582,6 @@ def libre_convert(f, convert_to="pdf"):
         fn, _ = os.path.splitext(fname)
         with open(os.path.join(rd, f"{fn}.{convert_to}"), "rb") as o:
             return o.read()
-
-
-def convert_videos(files):
-    res = []
-    errors = []
-    for f in files:
-        name, ext = os.path.splitext(f.name)
-        with NamedTemporaryFile(
-            prefix="screenx-video-convert-input_", suffix=ext
-        ) as tf, NamedTemporaryFile(
-            prefix="screenx-video-convert-output_", suffix=".mp4"
-        ) as tfres:
-            tf.write(f.read())
-            probe = ffmpeg.probe(tf.name)
-            vs = None
-            pad = False
-            for s in probe["streams"]:
-                if s["codec_type"] == "video":
-                    vs = s
-                    break
-            if vs:
-                # if one dimension if not divisible by 2, scale it a little
-                # otherwise we got an error
-                w, h = vs["width"], vs["height"]
-                if w % 2 != 0 or h % 2 != 0:
-                    pad = True
-            duration = float(probe["format"]["duration"])
-            try:
-                ffmp_obj = (
-                    ffmpeg
-                    .input(tf.name)
-                )
-                if pad:
-                    ffmp_obj = ffmp_obj.filter("pad", "ceil(iw/2)*2", "ceil(ih/2)*2")
-                ffmp_obj = ffmp_obj.output(
-                    tfres.name,
-                    **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
-                ).global_args("-y")
-                ffmp_obj.run(quiet=True)
-            except Exception:
-                errors.append(f"An error occured during video conversion of file {f.name}")
-                continue
-
-            tfres.seek(0)
-            res_size = os.path.getsize(tfres.name)
-            if res_size > 1024**2 * 25:
-                errors.append(
-                    f"File {f.name} after conversion still exceeds file size limit of 25 MB"
-                )
-            # else:
-            iores = io.BytesIO(tfres.read())
-            iores.name = f"{name}.mp4"
-            iores.content_type = "video/mp4"
-            res.append(iores)
-    return res, errors
-
 
 #  FAILED attempt to render charts
 

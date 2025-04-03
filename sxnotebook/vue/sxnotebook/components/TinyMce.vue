@@ -270,7 +270,7 @@
             }
 
             function save(){ // 'save' means get content to form field, nothing more
-                const val = editor.getContent();
+                const val = editor?.getContent();
                 if(val != modelValue.value){
                     emit("update:modelValue", val);
                     return val;

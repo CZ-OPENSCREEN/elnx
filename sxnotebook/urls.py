@@ -69,6 +69,18 @@ base_urlpatterns = [
     path(
         "get-thumbnail/<uuid:fid>/<str:type>", views.NotebookView.get_file, name="get-thumbnail",
     ),
+    # path(
+    #     "get-file/<int:project>/<int:record>/<uuid:fid>/<str:type>/<str:name>",
+    #     views.NotebookView.get_file_new, name="get-file",
+    # ),
+    # path(
+    #     "get-file/<int:project>/<int:record>/<uuid:fid>/<str:type>",
+    #     views.NotebookView.get_file_new, name="get-file",
+    # ),
+    # path(
+    #     "get-file/<int:project>/<int:record>/<uuid:fid>",
+    #     views.NotebookView.get_file_new, name="get-file",
+    # ),
     path(
         "sign", views.NotebookView.sign, name="sign"
     ),
@@ -82,7 +94,7 @@ base_urlpatterns = [
         "preview-office/<uuid:file>/<str:name>", views.NotebookView.preview_office,
         name="preview-office-name"
     ),
-    path("import", views.NotebookView.import_file, name="import"),
+    # path("import", views.NotebookView.import_file, name="import"),
     path(
         "preview-xls/<uuid:file>/<str:sheet>", views.NotebookView.preview_xlsx,
         name="preview-xls-sheet"

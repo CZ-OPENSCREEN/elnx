@@ -40,6 +40,40 @@
             </div>
         </div>
 
+        <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="project.project_parent_id">
+            <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                    <img class="icon" :src="project_icon" alt="" />
+                    Parent project
+                </div>
+            </div>
+
+            <div class="q-pa-xs flex grid-gap-025">
+                <a :href="projectNotebookUrl(project.project_parent.pk)"  class="text-sx-white q-ma-none fs-07 lh-1">
+                <q-chip class="text-sx-white q-ma-none fs-07 lh-1" size="sm" color="sx-light-black">
+                    {{ project.project_parent.pk }}: {{ project.project_parent._label }}
+                </q-chip>
+                </a>
+            </div>
+        </div>
+
+        <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="project.children?.length > 0">
+            <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
+                <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
+                    <img class="icon" :src="project_icon" alt="" />
+                    Subprojects
+                </div>
+            </div>
+
+            <div class="q-pa-xs flex grid-gap-025">
+                <a :href="projectNotebookUrl(s.pk)"  class="text-sx-white q-ma-none fs-07 lh-1" v-for="s in project.children">
+                <q-chip class="text-sx-white q-ma-none fs-07 lh-1" size="sm" color="sx-light-black">
+                    {{ s.pk }}: {{ s._label }}
+                </q-chip>
+                </a>
+            </div>
+        </div>
+
         <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="nodes && nodes.length">
             <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                 <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
@@ -336,6 +370,8 @@
                 "reader": "far fa-book-reader",
             };
 
+            const project_icon = require("@screenx/core/assets/img/icons/project_icon.svg")
+
             const collFilter = ref("");
             const dropzone = ref(false);
             const dragItem = ref(null);
@@ -489,8 +525,18 @@
             }
 
             const projectDetailUrl = ref("");
-            urls("notebooks:detail", [project.value.pk]).then(u=>projectDetailUrl.value = u);
-
+            const projectNotebookUrlBase = ref("");
+            urls([
+                ["notebooks:detail", [project.value.pk]],
+                ["notebook:project", ["0000"]]]
+            ).then((u)=>{
+                projectDetailUrl.value = u[0];
+                projectNotebookUrlBase.value = u[1];
+            }
+            );
+            function projectNotebookUrl(pk){
+                return projectNotebookUrlBase.value.replace("0000", pk);
+            }
 
             const importDialog = ref(false);
             const importCollection = ref(null);
@@ -502,7 +548,8 @@
                 dragOver, dropzone, rename, del, dragLeave, filterCollections, role2icon, editColTags,
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
                 /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort, sortCol, handleSort,
-                projectDetailUrl, addCollectionTo, importDialog, importCollection, /*recordImportForm, submitImport, importFile, */
+                projectDetailUrl, projectNotebookUrl, addCollectionTo, importDialog, importCollection, /*recordImportForm, submitImport, importFile, */
+                project_icon
             }
         }
     }
