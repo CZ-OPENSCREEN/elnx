@@ -50,6 +50,7 @@
                         :ids2fp="ids2fp"
                         :ref="wrapRefs"
                         :filter-types="filterTypes"
+                        :allIds="idsAll"
                     ></filter-wrapper>
                 </template>
             </draggable>
@@ -86,6 +87,10 @@
             },
             ids2fp: Function,
             filterSelect: Function,
+            allIds: {
+                type: Boolean,
+                default: false,
+            }
         },
         emits: ["filtersChanged", "sort", "loaded:filters"],
         setup(props){

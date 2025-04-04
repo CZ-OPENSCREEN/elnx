@@ -642,7 +642,7 @@ class UserBrowse(Browse):
         return groups
 
     @classmethod
-    def get_ids(cls):
+    def get_ids(cls, *args, **kwargs):
         user = get_current_user()
         utg = User.user_groups.through
         groups = cls.get_groups_head(user)

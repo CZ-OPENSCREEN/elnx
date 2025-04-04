@@ -21,7 +21,7 @@ export async function getSortmap(cfg, name, subtype=null){
     return sm;
 }
 
-export function browseComponent(cfg, prefilters, autoInit=true){
+export function browseComponent(cfg, prefilters, autoInit=true, allIds=false){
     const {
         idsPage,
         filters,
@@ -35,7 +35,7 @@ export function browseComponent(cfg, prefilters, autoInit=true){
         ids,
     } = browse();
 
-    const {filtersChanged} = browsePrefilters(prefilters, filters, cfg, getQueryIds);
+    const {filtersChanged} = browsePrefilters(prefilters, filters, cfg, getQueryIds, allIds);
 
     const objectsPage = ref([]);
     // const prefiltersVal = ref([]);
@@ -51,7 +51,28 @@ export function browseComponent(cfg, prefilters, autoInit=true){
                     include: cfg.value.include || null
                 }
             })).data;
-            objectsPage.value = req.objects || req.results;
+            const _resData = req.objects || req.results;
+            let resData;
+            if(allIds){ // fill in misison objects
+                const resMap = new Map();
+                for(const r of _resData){
+                    resMap.set(r.id || r.pk, r);
+                }
+                resData = [];
+                for(const i of ids){
+                    if(resMap.has(i)){
+                        resData.push(resMap.get(i));
+                    }
+                    else{
+                        resData.push({id: i, pk: i});
+                    }
+
+                }
+            }
+            else{
+                resData = _resData;
+            }
+            objectsPage.value = resData
         }
         else{
             objectsPage.value = [];
@@ -100,7 +121,16 @@ export function browseComponent(cfg, prefilters, autoInit=true){
     }
 
     async function init(){
-        const res = (await axios.get(cfg.value.urls.idlist)).data;
+        const res = (
+            await axios.get(
+                cfg.value.urls.idlist,
+                {
+                    params: {
+                        "all": allIds ? "1" : null,
+                    }
+                }
+            )
+        ).data;
         if(res.ids){
             setIds(res.ids);
         }

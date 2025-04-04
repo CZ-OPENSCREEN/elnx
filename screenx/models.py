@@ -1052,7 +1052,7 @@ class CustomFilter(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    name = models.CharField(max_length=20)
+    name = models.CharField(max_length=64)
 
     objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE)
 

@@ -27,6 +27,7 @@ class Notify(object):
         for key, uid, val, t in Notification.objects.filter(
             user__in=users,
         ).values_list("key", "user__pk", "enabled", "type"):
+            print(val)
             self.settings[uid][key][t] = val
 
     def add(self, users, key, message, files=None):
@@ -47,7 +48,7 @@ class Notify(object):
         for uid in uids:
             if self.obj:
                 cn = self.obj.__class__.__name__
-                if not self.settings[uid][f"{cn}.ID-{self.obj.pk}"]["object"]:
+                if not self.settings[uid][f"{cn}.ID-{self.obj.pk}"].get("object", True):
                     return
             for type in self.default_settings.keys():
                 if self.settings[uid][key][type]:
