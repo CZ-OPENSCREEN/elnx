@@ -1,5 +1,4 @@
 import json
-from collections import defaultdict
 import pyotp
 
 from django import forms
@@ -10,13 +9,19 @@ from django.contrib.auth import forms as auth_forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
-# from taggit.forms import TagWidget
-
 from django.conf import settings
 
 from django_utils.forms import FormSerializer
 
+# from .models import UserGroup
+
 User = get_user_model()
+
+
+# class UserGroupForm(forms.ModelForm):
+#     class Meta:
+#         model = UserGroup
+#         fields = ("name", "short_name", "description")
 
 
 class ScreenxSerializer(FormSerializer):

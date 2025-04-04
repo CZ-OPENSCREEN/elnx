@@ -51,6 +51,7 @@ class AttachmentViewSet(
 class OntologiesViewSet(ViewSet):
 
     permission_classes = (IsAuthenticated,)
+
     def list(self, request):
         res = []
         if ontology_utils:

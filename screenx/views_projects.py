@@ -138,7 +138,7 @@ class ProjectBrowse(Browse):
         return res
 
     @classmethod
-    def get_ids(cls):
+    def get_ids(cls, *args, **kwargs):
         res = cls.model.objects.values_list("pk", flat=True).order_by("pk")
         return res
 

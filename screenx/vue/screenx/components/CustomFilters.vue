@@ -13,7 +13,7 @@
         <q-card-section class="q-pt-none">
             <sx-autocomplete
                 dense v-model="name" @select="name=$event.name" label="Filter set name"
-                :search="search" item-label="name" @confirm="save"
+                :search="search" item-label="name" @confirm="save" counter :maxlength="64"
             >
             </sx-autocomplete>
         </q-card-section>

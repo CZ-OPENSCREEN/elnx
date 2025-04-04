@@ -38,8 +38,13 @@ admin_site.register(models.FinancingModel)
 admin_site.register(models.Fund)
 admin_site.register(models.ExternalID)
 admin_site.register(models.ProjectRole)
-admin_site.register(models.UserGroup)
+# admin_site.register(models.UserGroup)
 admin_site.register(auth_models.Group, GroupAdmin)
+
+
+@admin.register(models.UserGroup, site=admin_site)
+class UserGroupAdmin(admin.ModelAdmin):
+    exclude = ["tags", "settings"]
 
 
 class UserGroupInline(admin.TabularInline):
