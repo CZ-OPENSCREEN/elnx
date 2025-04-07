@@ -6,6 +6,8 @@ from django.utils import timezone
 from django.db.models import Q
 from django.urls import reverse
 
+from screenx.utils import build_absolute_url
+
 
 def month_booking_update_check(model, date, last_update):
     date_end = date + relativedelta(months=1)
@@ -38,6 +40,10 @@ def booking_link(req, day, url_name, url_namespace=None, booking=None):
     if booking:
         params.append(f"event={booking}")
     sparams = f"?{'&'.join(params)}" if params else ""
+    if req is None:
+        return f"""{build_absolute_url(
+            f"{get_url_name(url_name, url_namespace)}-calendar"
+        )}{sparams}"""
     return req.build_absolute_uri(
         f'''{reverse(
             f"{get_url_name(url_name, url_namespace)}-calendar"
