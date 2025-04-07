@@ -20,7 +20,7 @@
                 @sort="filterSort"
                 @loaded:filters="filtersLoaded"
                 ref="fltr"
-                :all-ids="idsAll"
+                :ids-all="idsAll"
             ></filter-component>
             <slot name="prePagination" :selection="selection"></slot>
             <slot name="preData" :selection="selection"></slot>

@@ -175,7 +175,7 @@ class FilterMixin(object):
                     if "bool" in jsf:
                         f["bool"] = jsf["bool"]
                     res.append(f)
-                except Exception as e:
+                except Exception:
                     res.append({})
             return JsonResponse({
                 "filters": res
@@ -327,11 +327,11 @@ class FilterMixin(object):
                         fltr = {f"{f}__i{mode}": val}
                     sq |= models.Q(**fltr)
                 q &= sq
-        return [*pks, *getattr(cls.model, get_all).filter(q).values_list("pk", flat=True)]
+        return [*pks, *get_manager(cls.model, get_all).filter(q).values_list("pk", flat=True)]
 
     @classmethod
     def filter_attr_string(cls, attr, value, mode="contains", get_all=False, **kwargs):
-        return filter_attr_string(cls.model, attr, value, mode, cls.model, **kwargs)
+        return filter_attr_string(cls.model, attr, value, mode, **kwargs)
 
     @staticmethod
     def num_filter(attr, value, value2=None, mode="exact"):
@@ -442,20 +442,17 @@ class FilterMixin(object):
         f = cls.get_filter(name)
         data = bfp = None
         try:
+            # if "get_all" in params and f["type"] != "id":
+            #     print("yep", params)
+            #     del params["get_all"]
             res = f["filter"](**params)
             if res is None:
                 return f, bfp, data
             if isinstance(res, tuple):
                 res, data = res
             res = set(res)
-            # arr = [id in res for id in ids]
-            # arr.extend([False for x in range(4 - (len(arr) % 4))])
-            # arr.reverse()
-            # ba = bitarray(arr)
-            # bfp = f"0x{ba2hex(ba)}"
             bfp = cls.get_bfp(res, ids)
         except Exception as e:
-            raise
             print(e)
         return f, bfp, data
 
@@ -464,13 +461,15 @@ class FilterMixin(object):
         dic = req.GET if req.method == "GET" else req.POST
         all_ids = False
         try:
-            all_ids = bool(int(req.GET.get("all", "0")))
+            all_ids = bool(int(dic.get("all", "0")))
         except (ValueError, TypeError):
             pass
         params = json.loads(dic.get("params", "{}"))
-        if all_ids:
-            params["get_all"] = True
         ids = cls.get_ids(all_ids)
+        if all_ids:
+            f = cls.get_filter(name)
+            if f["type"] == "id":
+                params["get_all"] = True
         f, bfp, data = cls._filter(ids, name, params)
         res = {
             "bfp": bfp
