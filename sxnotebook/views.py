@@ -12,7 +12,7 @@ from html_diff import diff as html_diff
 
 from django.http import (
     Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
-    HttpResponseNotFound, HttpResponseForbidden
+    HttpResponseForbidden,  # HttpResponseNotFound,
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
 from django.utils import timezone  # , decorators
@@ -231,7 +231,9 @@ class NotebookView(ScreenxView):
 
             ret["collectionId"] = collection.pk if not collection.is_root_node() else None
 
-            ret["project"] = ProjectSerializer(proj, include=["roles", "children", "project_parent"]).data
+            ret["project"] = ProjectSerializer(
+                proj, include=["roles", "children", "project_parent"]
+            ).data
             ret["project"]["signed"] = dbutils.project_signed(proj)
             ret["project"]["edited"] = dbutils.project_last_rec(proj)
 
