@@ -177,6 +177,8 @@ class Import(NavItem):
 
     @property
     def perm(self):
+        if not self.user.is_authenticated:
+            return False
         for s in get_imports():
             if not s.permissions or self.user.has_perms(s.permissions):
                 return True
