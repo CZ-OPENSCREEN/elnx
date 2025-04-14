@@ -22,13 +22,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 from django.apps import apps
 
-from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
-
-# try:
-#     from ontology.utils import get_ontology
-# except ImportError:
-#     def get_ontology(*args, **kwargs):
-#         raise Exception("Ontology is not installed")
+from ontology.models_base import ParameterTypeBase, ParameterBase
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
@@ -64,6 +58,8 @@ def fields(cls):
             "component": field_to_component(f)
         } for f in cls._meta.get_fields()
     }
+
+
 
 
 class ScreenxModel(models.Model):
@@ -348,56 +344,55 @@ class LoginVerification(models.Model):
         super().save(*args, **kwargs)
 
 
-class ParameterBase(models.Model):
-
-    class Meta:
-        abstract = True
-
-    name = models.CharField(
-        max_length=128,
-        default="",
-    )
-
-    ontology = models.CharField(
-        max_length=128,
-        null=True,
-        blank=True
-    )
-
-    iri = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True
-    )
-
-    label = models.CharField(
-        max_length=255,
-        default="",
-    )
-
-    group = models.CharField(
-        max_length=255,
-        default="",
-        blank=True
-    )
-
-    def as_json(self):
-        from ontology.utils import get_ontology
-        res = {}
-        for n in ["id", "name", "ontology", "iri", "label"]:
-            res[n] = getattr(self, n)
-        if self.ontology and self.iri:
-            get_accession = get_ontology(self.ontology)["accession"]
-            ontology = get_ontology(self.ontology)["ontology"]
-            term = ontology[self.iri]
-            accession = None
-            try:
-                accession = term.id.first()
-            except AttributeError:
-                accession = get_accession(self.iri)
-            res["accession"] = accession
-
-        return res
+# class ParameterBase(models.Model):
+#
+#     class Meta:
+#         abstract = True
+#
+#     name = models.CharField(
+#         max_length=128,
+#         default="",
+#     )
+#
+#     ontology = models.CharField(
+#         max_length=128,
+#         null=True,
+#         blank=True
+#     )
+#
+#     iri = models.CharField(
+#         max_length=255,
+#         null=True,
+#         blank=True
+#     )
+#
+#     label = models.CharField(
+#         max_length=255,
+#         default="",
+#     )
+#
+#     group = models.CharField(
+#         max_length=255,
+#         default="",
+#         blank=True
+#     )
+#
+#     def as_json(self):
+#         res = {}
+#         for n in ["id", "name", "ontology", "iri", "label"]:
+#             res[n] = getattr(self, n)
+#         if self.ontology and self.iri:
+#             get_accession = get_ontology(self.ontology)["accession"]
+#             ontology = get_ontology(self.ontology)["ontology"]
+#             term = ontology[self.iri]
+#             accession = None
+#             try:
+#                 accession = term.id.first()
+#             except AttributeError:
+#                 accession = get_accession(self.iri)
+#             res["accession"] = accession
+#
+#         return res
 
 
 class Role(models.Model):
@@ -1080,7 +1075,7 @@ class ProjectParameterTypes(ParameterTypeBase):
     deleted = models.DateTimeField(blank=True, null=True, default=None)
 
 
-class ProjectParameter(OntologyParameterBase):
+class ProjectParameter(ParameterBase):
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")
 
