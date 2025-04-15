@@ -39,7 +39,7 @@ class MetadataBase(models.Model):
         blank=True
     )
 
-    iri = models.CharField(
+    value = models.CharField(
         max_length=255,
         null=True,
         blank=True
