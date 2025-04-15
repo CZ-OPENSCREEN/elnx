@@ -27,7 +27,6 @@ class Notify(object):
         for key, uid, val, t in Notification.objects.filter(
             user__in=users,
         ).values_list("key", "user__pk", "enabled", "type"):
-            print(val)
             self.settings[uid][key][t] = val
 
     def add(self, users, key, message, files=None):

@@ -342,18 +342,6 @@ class BookingActionsBase(View):
         return utils.booking_link(
             self.request, day, self.url_name, self.url_namespace, booking.pk if booking else None
         )
-        # params = []
-        # if isinstance(day, datetime.date):
-        #     day = day.strftime("%Y-%m-%d")
-        #     params.append(f"day={day}")
-        # if booking:
-        #     params.append(f"event={booking.pk}")
-        # sparams = f"?{'&'.join(params)}" if params else ""
-        # return self.request.build_absolute_uri(
-        #     f'''{reverse(
-        #         f"{self._url_name}-calendar"
-        #     )}{sparams}'''
-        # )
 
     def quick_request_resolve(self, req, *, booking_id, type, booking):
         res = self.approve(booking, type)
