@@ -190,9 +190,9 @@
                             "csrfmiddlewaretoken": this.$q.cookies.get("csrftoken"),
                         };
                         // ignore for now
-                        // if(this.idsAll){
-                        //     data.all = "1";
-                        // }
+                        if(this.idsAll){
+                            data.all = "1";
+                        }
                         const params = qs.stringify(data);
                         res = (await axios.post(this.filterUrl.replace("0000", this.filter.name), params)).data;
                         if(res.bfp){

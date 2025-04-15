@@ -148,12 +148,14 @@ def convert_videos(files):
                 ).global_args("-y")
                 ffmp_obj.run(quiet=True)
             except Exception:
+
                 errors.append(f"An error occured during video conversion of file {fn}")
                 continue
 
             tfres.seek(0)
             res_size = os.path.getsize(tfres.name)
-            if res_size > 1024**2 * 25:
+            if res_size > 1024**2 * 30:
+                # print(res_size / (1024**2))
                 errors.append(
                     f"File {fn} after conversion still exceeds file size limit of 25 MB"
                 )

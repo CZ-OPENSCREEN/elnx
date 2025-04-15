@@ -144,6 +144,7 @@ class EditViewBase(ScreenxView):
     #  component uses the main template, i.e. if True, the component will be used
     #  without base template; when False, component will be mounted in #page slot of base template
     template_component = False
+    wide_edit = False  # take full width of page for edit form
 
     @property
     @abc.abstractmethod
@@ -176,6 +177,7 @@ class EditViewBase(ScreenxView):
             "urlEdit": reverse(f"{self.app_namespace}:edit", args=('0000', )),
             "objectLabel": str(self.object) if self.object else None,
             "templateComponent": self.template_component,
+            "width": "calc(100% - 50px)" if self.wide_edit else None,
         }
 
     def serialize_form(self, data=None):
@@ -292,6 +294,8 @@ class EditViewBase(ScreenxView):
 class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
 
     app = "browse"
+
+    wide_edit = False  # take full width of page for edit form when using autocreated Edit
 
     @abc.abstractmethod
     def model(self):
@@ -469,6 +473,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
             )
         except UserSetting.DoesNotExist:
             browse_setings = {}
+        wide_edit = self.edit_class.wide_edit if self.edit_class else self.wide_edit
         ret = {
             "module": self.module or self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
@@ -544,6 +549,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
             "settings": browse_setings,
             "statEnabled": self.stat_enabled,
             "actionsEmptyHide": self.actions_empty_hide,
+            "wideEdit": wide_edit,
         }
         return ret
 
@@ -832,6 +838,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
                     "model": cls.model,
                     "form": cls.edit_form(),
                     "app_namespace": cls.app_namespace,
+                    "wide_edit": cls.wide_edit,
                 }
             )
         return cls.edit_class
