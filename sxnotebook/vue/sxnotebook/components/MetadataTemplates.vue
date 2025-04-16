@@ -58,7 +58,7 @@
                 <dialog-header class="dialog-header-dark">
                     <span v-if="editId">Edit template {{initObj.name}}</span>
                     <span v-else-if="readonly">View template {{initObj.name}}</span>
-                    <span v-else="readonly">Create new metadata template</span>
+                    <span v-else>Create new metadata template</span>
                 </dialog-header>
                 <q-card-section class="sx-form q-pb-xs">
                     <div class="d-grid grid-md-col-4 grid-gap-05 q-px-md q-pt-md bg-grey-3">

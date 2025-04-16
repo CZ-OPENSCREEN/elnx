@@ -268,7 +268,7 @@
 
                             const min = [null, ""].includes(m.value.min) ? null : Number(m.value.min);
                             const max = [null, ""].includes(m.value.max) ? null : Number(m.value.max);
-                            if(isNaN(min) || isNaN(max) || max < min){
+                            if(isNaN(min) && isNaN(max) && max < min){
                                 errs[m._key].value = "Invalid range";
                             }
                             else if((min !== null && nv < min) || (max !== null && nv > max)){
