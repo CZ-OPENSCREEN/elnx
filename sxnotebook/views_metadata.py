@@ -39,18 +39,18 @@ class MetadataTemplateView(View):
                 })
             except MetadataTemplate.DoesNotExist:
                 raise Http404()
+        else:
+            for r in self.queryset.only(
+                "pk", "name", "user_id", "public"
+            ).prefetch_related("user_groups"):
+                res.append({
+                    "pk": r.pk, "name": r.name, "user": r.user_id, "public": r.public,
+                    "user_groups": [g.pk for g in r.user_groups.all()],
+                })
 
-        for r in self.queryset.only(
-            "pk", "name", "user_id", "public"
-        ).prefetch_related("user_groups"):
-            res.append({
-                "pk": r.pk, "name": r.name, "user": r.user_id, "public": r.public,
-                "user_groups": [g.pk for g in r.user_groups.all()],
+            return JsonResponse({
+                "results": res
             })
-
-        return JsonResponse({
-            "results": res
-        })
 
     def save(self, obj):
         d = json.loads(self.request.body)
