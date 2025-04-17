@@ -8,7 +8,10 @@ export async function startRegistration() {
 
 export async function completeRegistration(attestationResponse) {
   const csrfToken = Cookies.get("csrftoken")
-  const response = await axios.post('/webauthn/verify-registration/', attestationResponse, {headers: {"HTTP_X_CSRFToken": csrfToken}});
+  const fd = new FormData();
+  fd.set("csrfmiddlewaretoken", csrfToken);
+  fd.set("attestationResponse", attestationResponse);
+  const response = await axios.post('/webauthn/verify-registration/', fd);
   return response.data;
 }
 
@@ -19,6 +22,9 @@ export async function startAuthentication() {
 
 export async function completeAuthentication(credential) {
   const csrfToken = Cookies.get("csrftoken")
-  const response = await axios.post('/webauthn/verify-authentication/', credential, {headers: {"HTTP_X_CSRFToken": csrfToken}});
+  const fd = new FormData();
+  fd.set("csrfmiddlewaretoken", csrfToken);
+  fd.set("credential", credential);
+  const response = await axios.post('/webauthn/verify-authentication/', fd);
   return response.data;
 }
