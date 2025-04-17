@@ -113,7 +113,7 @@ def webauthn_register(request):
     return JsonResponse(registration_options, safe=False)
 
 def webauthn_verify_registration(request):
-    response = json.loads(request.body)
+    response = json.loads(request.POST["attestationResponse"])
     #response["response"] = json.loads(request.POST["response"])
     challenge = request.session['challenge'].encode()
 
@@ -176,7 +176,7 @@ def webauthn_authenticate(request):
 
 
 def webauthn_verify_authentication(request):
-    response = json.loads(request.body)
+    response = json.loads(request.POST["credential"])
     challenge = request.session['challenge'].encode()
     raw_id = response["rawId"]
     device = get_device_by_raw_id(raw_id)
