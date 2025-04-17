@@ -61,6 +61,7 @@
                 class="fs-08"
             />
         </div>
+      <webauth-login></webauth-login>
     </q-form>
 </template>
 
@@ -69,10 +70,12 @@
     import {ref, toRefs} from "vue";
 
     import {urls} from "@screenx/core/utils";
+    import WebauthLogin from "./webauth-login.vue";
 
     const otpFormat = /^\d{6}$/;
 
     export default {
+      components: {WebauthLogin},
         emits: ["persistence"],
         props: {
             defaultRedirect: String,
@@ -94,7 +97,7 @@
                 twofaHint: "",
                 expiration: null,
                 expirationProgress: null,
-                expiationTimer: null,
+                expirationTimer: null,
                 loginSuccess: false,
             }
         },
@@ -157,13 +160,13 @@
                         this.twofaHint = "Enter one time password from email";
                         this.expiration = [new Date(), new Date(res.twofa_expires)];
                         this.expirationProgress = 1;
-                        this.expiationTimer = setInterval(()=>{
+                        this.expirationTimer = setInterval(()=>{
                             const [s, e] = this.expiration;
                             let val = (e - new Date())/(e - s)
                             if(val <= 0){
                                 val = 0
-                                clearInterval(this.expiationTimer);
-                                this.expiationTimer = null;
+                                clearInterval(this.expirationTimer);
+                                this.expirationTimer = null;
                                 // this.expiration = null;
                                 // this.expirationProgress = null;
                             }
