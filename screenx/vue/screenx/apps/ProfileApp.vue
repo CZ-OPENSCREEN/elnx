@@ -69,6 +69,7 @@
                     </q-tab-panel>
                 </q-tab-panels>
             </div>
+<register></register>
         </template>
 
     </screenx-template>
@@ -94,9 +95,10 @@
     import ProfileForm from "../components/forms/ProfileForm";
     import GroupSettings from "../components/forms/GroupSettings";
     import CustomSettings from "../components/forms/CustomSettings";
+    import Register from "../components/forms/Register.vue";
     export default {
         components: {
-            ProfileForm, GroupSettings, CustomSettings
+          Register, ProfileForm, GroupSettings, CustomSettings
         },
         props: ["deviceBooking", "notifications", "settings"],
         setup(props){
