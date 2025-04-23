@@ -28,3 +28,13 @@ export async function completeAuthentication(credential) {
   const response = await axios.post('/webauthn/verify-authentication/', fd);
   return response.data;
 }
+
+export async function authenticate() {
+      const options = JSON.parse(await startAuthentication());
+      const enc = new TextEncoder();
+      options.challenge = enc.encode(options.challenge);
+
+      const credential = await navigator.credentials.get({ publicKey: options });
+      const res = await completeAuthentication(JSON.stringify(credential));
+      return res.status;
+}

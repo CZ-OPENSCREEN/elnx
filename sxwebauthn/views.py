@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth import login
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
@@ -12,6 +13,8 @@ from django.views import View
 from django.views.generic.edit import DeleteView
 from django.views.generic.list import ListView
 
+import webauthn
+from webauthn.helpers import generate_challenge, options_to_json, bytes_to_base64url, base64url_to_bytes
 from webauthn import verify_authentication_response, verify_registration_response
 from webauthn.helpers.structs import AuthenticationCredential, RegistrationCredential
 
@@ -94,10 +97,6 @@ class Verification(LoginRequiredMixin, View):
         request.session["webauth_device_id"] = device.id
 
         return HttpResponse()
-
-import webauthn
-from webauthn.helpers import generate_challenge, options_to_json, bytes_to_base64url, base64url_to_bytes
-from django.contrib.auth import login
 
 def webauthn_register(request):
     challenge = generate_challenge()
@@ -198,9 +197,9 @@ def webauthn_verify_authentication(request):
     # credential_public_key: bytes,
     # credential_current_sign_count: int,
     # require_user_verification: bool = False,
-    if verification.user_verified:
+    if verification:
         login(request, device.user, backend=settings.AUTHENTICATION_BACKENDS[0])
-        # Authenticate the user
+        request.session["webauth_device_id"] = device.id
         return JsonResponse({'status': 'success'})
     else:
         return JsonResponse({'status': 'failure'}, status=400)

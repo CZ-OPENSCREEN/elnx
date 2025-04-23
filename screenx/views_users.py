@@ -118,7 +118,9 @@ class Login(ScreenxView):
         ret = super().init_data()
         ret["component"] = "login"
         ret["label"] = "Login"
-        # ret["defaultRedirect"] = "/"
+        ret["login_options"] = []
+        if apps.is_installed("sxwebauthn"):
+            ret["login_options"].append({"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"})
         return ret
 
     def post(self, req):
