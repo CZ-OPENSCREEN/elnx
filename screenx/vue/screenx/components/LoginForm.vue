@@ -31,7 +31,6 @@
                 </q-input>
 
             </div>
-
             <q-input
                 stack-label
                 v-show="otpRequired === false"
@@ -49,8 +48,24 @@
                 :loading="loading"
                 class="fs-08"
                 size="sm"
+                v-if="login_options.length == 0"
             >
             </q-btn>
+            <q-btn-dropdown
+                v-bind="loginButton"
+                split
+                :loading="loading"
+                @click="submit()"
+                v-else
+            >
+                 <q-list>
+                    <q-item clickable v-close-popup @click="onLoginClick(loginItem)" v-for="loginItem in login_options">
+                      <q-item-section>
+                        <q-item-label>{{ loginItem.label }}</q-item-label>
+                      </q-item-section>
+                    </q-item>
+                  </q-list>
+            </q-btn-dropdown>
             <q-btn
                 color="primary"
                 label="Forgot password"
@@ -61,21 +76,16 @@
                 class="fs-08"
             />
         </div>
-      <webauth-login></webauth-login>
     </q-form>
 </template>
 
 <script>
     import axios from "axios";
     import {ref, toRefs} from "vue";
-
     import {urls} from "@screenx/core/utils";
-    import WebauthLogin from "./webauth-login.vue";
-
     const otpFormat = /^\d{6}$/;
 
     export default {
-      components: {WebauthLogin},
         emits: ["persistence"],
         props: {
             defaultRedirect: String,
@@ -83,34 +93,65 @@
                 type: Boolean,
                 default: true
             },
-        },
-        data(){
-            return {
-                name: "",
-                pass: "",
-                loading: false,
-                error: null,
-                otp: "",
-                otpRequired: false,
-                otpError: null,
-                twofaMethod: null,
-                twofaHint: "",
-                expiration: null,
-                expirationProgress: null,
-                expirationTimer: null,
-                loginSuccess: false,
+            login_options: {
+                type: Object,
+                default: []
             }
         },
         setup(props){
-            const {reset} = toRefs(props);
+            const {reset, defaultRedirect} = toRefs(props);
             const resetHref = ref("");
+            const name = ref("");
+            const pass = ref("");
+            const loading = ref(false);
+            const error = ref(null);
+            const otp = ref("");
+            const otpRequired = ref(false);
+            const otpError = ref(null);
+            const twofaMethod = ref(null);
+            const twofaHint = ref("");
+            const expiration = ref(null);
+            const expirationProgress = ref(null);
+            const expirationTimer = ref(null);
+            const loginSuccess= ref(false);
             if(reset.value){
                 urls("reset-password").then(u=>{
                     resetHref.value = u;
                 });
             }
+
+            function redirect() {
+                loginSuccess.value = true;
+                error.value = false;
+                otpError.value = null;
+                setTimeout(()=>{
+                    if(window.location.search.startsWith("?next=")){
+                        window.location = window.location.search.substr(6) + window.location.hash;
+                    }
+                    else if(defaultRedirect.value){
+                        window.location = defaultRedirect.value;
+                    }
+                    else{
+                        window.location.reload();
+                    }
+                }, 500);
+            }
+
+            async function onLoginClick(loginItem) {
+                let imp = require(`@screenx/${loginItem.function}`);
+                const res = await imp.authenticate();
+                if (res) {
+                    redirect();
+                } else {
+                    this.error = true;
+                }
+            }
+
             return {
-                otpField: ref(null), resetHref,
+                otpField: ref(null), resetHref, onLoginClick, redirect,
+                expiration, expirationTimer, expirationProgress,
+                loginSuccess, name, pass, loading, error, otp, otpRequired, otpError,
+                twofaMethod, twofaHint
             }
         },
         methods: {
@@ -181,20 +222,7 @@
                     this.otpField.$el.getElementsByClassName('q-field__native')[0].setSelectionRange(0, 0);
                 }
                 else if(res.status){
-                    this.loginSuccess = true;
-                    this.error = false;
-                    this.otpError = null;
-                    setTimeout(()=>{
-                        if(window.location.search.startsWith("?next=")){
-                            window.location = window.location.search.substr(6) + window.location.hash;
-                        }
-                        else if(this.defaultRedirect){
-                            window.location = this.defaultRedirect;
-                        }
-                        else{
-                            window.location.reload();
-                        }
-                    }, 500);
+                    this.redirect();
                 }
                 else{
                     this.error = true;

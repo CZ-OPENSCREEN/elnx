@@ -222,7 +222,7 @@
     
 
     <q-page-container style="padding-top: 48px">
-        <div v-if="!user && loginOpened" class="flex justify-center q-my-xl q-mx-md">
+        <!--div v-if="!user && loginOpened" class="flex justify-center q-my-xl q-mx-md">
             <div style="width: clamp(350px, 100%, 450px)">
                 <div class="fw-600 fs-15 flex items-center grid-gap-025">
                     <img height="24" :src="screenxIcon" />
@@ -234,9 +234,9 @@
                     />
                 </q-card>
             </div>
-        </div>
+        </div-->
 
-        <q-page class='relative-position' :class="pageClasses" v-else>
+        <q-page class='relative-position' :class="pageClasses">
             <slot name="page" :navs="navs">
             </slot>
         </q-page>
@@ -404,7 +404,7 @@ export default {
         // user: Object,
     },
     components: {
-        LoginForm, FabManager,
+        /*LoginForm,*/ FabManager,
         // QBtn, QBtnDropdown
     },
     setup(){
@@ -507,14 +507,14 @@ export default {
     data(){
         // let nav = "home";
         
-        const loginOpened = window.location.search.startsWith("?next=") || (window.USER == null && window.location.pathname == "/");
+        //const loginOpened = window.location.search.startsWith("?next=") || (window.USER == null && window.location.pathname == "/");
         
         return {
             ldOpen: Boolean(this.$slots.left && this.$q.screen.gt.sm),
             rdOpen: true,
             ldWidth: this.ldStartWidth,
             rdWidth: this.rdStartWidth,
-            loginOpened,
+            //loginOpened,
             instanceLabel: window.INSTANCE_LABEL,
             /*screenxLogo: require("./assets/img/screenx-logo-light-2.svg"),*/
             screenxIcon: require("@screenx/core/assets/img/screenx-icon.svg"),
