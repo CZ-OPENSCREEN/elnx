@@ -21,6 +21,11 @@
                         <q-btn type="link" :href="i.href">{{i.label}}</q-btn>
                     </q-item-section>
                 </q-item>
+                <q-item v-else-if="i.component" tag="label">
+                    <q-item-section>
+                        <component :is="i.component" v-bind="i"></component>
+                    </q-item-section>
+                </q-item>
                 <q-item v-else>
                     <q-item-section>
                         <q-input v-bind="i.props" :label="i.label"></q-input>
@@ -35,7 +40,7 @@
     import {computed, toRefs} from "vue";
     import {hasKey} from "@screenx/core/utils";
     import axios from 'axios';
-
+    import Register from "@screenx/sxwebauthn/components/Register";
     export function getFlatValue(data){
         const res = {};
         for(const {items} of Object.values(data)){
@@ -56,6 +61,7 @@
                 }
             }
         },
+        components: {Register},
         emits: ["update:modelValue"],
         setup(props){
             const {modelValue, errors} = toRefs(props);
