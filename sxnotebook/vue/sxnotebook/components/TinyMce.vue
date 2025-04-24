@@ -30,6 +30,7 @@
     import 'tinymce/plugins/lists';
     import 'tinymce/plugins/link';
     import 'tinymce/plugins/autolink';
+    import 'tinymce/plugins/codesample';
     import 'tinymce/plugins/media';
     // import '../tinymce-powerpaste-plugin';
     // import '../tinymce-wordimport-plugin';
@@ -103,7 +104,7 @@
                     target: val,
                     plugins: [
                         'table', 'code', 'lists', 'fullscreen', 'image', 'emoticons', 'charmap',
-                        'link', 'autolink', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
+                        'link', 'autolink', 'codesample', 'insertImage', 'media', 'pasteAs'// 'powerpaste'
                     ],
                     toolbar: 'undo redo | blocks | fontsizeinput bold italic strikethrough forecolor backcolor alignment | ' +
                         'bullist numlist | link emoticons charmap tex | removeformat fullscreen' + (templates.value ? ' drawMol insertImage template' : ''),
@@ -270,7 +271,7 @@
             }
 
             function save(){ // 'save' means get content to form field, nothing more
-                const val = editor.getContent();
+                const val = editor?.getContent();
                 if(val != modelValue.value){
                     emit("update:modelValue", val);
                     return val;

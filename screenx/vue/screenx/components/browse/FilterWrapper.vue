@@ -97,6 +97,10 @@
             ids2fp: Function,
             // filterComponents: Object,
             filterTypes: Object,
+            idsAll: {
+                type: Boolean,
+                default: false,
+            }
         },
         setup(props, {emit}){
             const {filter, filterTypes} = toRefs(props);
@@ -181,15 +185,15 @@
                         bfp = this.ids2fp(this.filter.filter(fval));
                     }
                     else{
-                        // res = await axios.get(this.filterUrl.replace("0000", this.filter.name), {
-                        //     params: {
-                        //         "params": JSON.stringify(fval)
-                        //     }
-                        // });
-                        const params = qs.stringify({
+                        const data = {
                             "params": JSON.stringify(fval),
                             "csrfmiddlewaretoken": this.$q.cookies.get("csrftoken"),
-                        });
+                        };
+                        // ignore for now
+                        if(this.idsAll){
+                            data.all = "1";
+                        }
+                        const params = qs.stringify(data);
                         res = (await axios.post(this.filterUrl.replace("0000", this.filter.name), params)).data;
                         if(res.bfp){
                             bfp = new BitSet(res.bfp);

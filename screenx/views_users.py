@@ -33,11 +33,11 @@ from django_utils.middleware import get_current_user
 
 # from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models
+from . import forms, models as screenx_models, views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
-
+from .utils_settings import GROUP_SETTINGS
 
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
@@ -83,6 +83,32 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
+if settings.CRYOBASE_CONNECTION:
+    user_settings.add_section("cryobase", "Cryobase connection")
+    def cryobase(user):
+        def function(settings):
+            cryo_settings = settings.get("cryobase")
+            if cryo_settings:
+                resp = views_cryo.cryo_connetion(cryo_settings, "")
+                if resp["status"] != 200:
+                    views_cryo.refresh_cryobase_tokens(user)
+                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
+            if cryo_settings and "code" not in cryo_settings:
+                res = {
+                    "type": "label",
+                    "label": f"Cryobase Connected",
+                }
+            else:
+                url = reverse("obtain_cryobase_token")
+                res = {
+                    "type": "button",
+                    "label": "Connect Cryobase",
+                    "href": url
+                }
+            return res
+        return function
+
+    user_settings.add_dynamic_setting("cryobase", cryobase)
 
 # USER_SETTINGS = {
 #     "slack": [*slack_name]
@@ -202,6 +228,12 @@ class ProfileUpdate(ScreenxView):
             user=self.request.user
         ).exclude(type="object")
 
+    def init_provide(self):
+        ret = super().init_provide()
+        if User.user_groups.through.objects.filter(head=True).count() > 0:
+            ret["groupSettings"] = GROUP_SETTINGS
+        return ret
+
     def init_data(self):
         user = self.request.user
         form = self.form_class(instance=user)
@@ -220,11 +252,11 @@ class ProfileUpdate(ScreenxView):
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(settings, "TWOFA_DISABLED", False),
-            "deviceBooking": (
-                # getattr(settings, "DEVICE_BOOKING", False)
-                apps.is_installed("sxassay.device_booking")
-                and user_view_permission(user, name="device-calendar")
-            ),
+            # "deviceBooking": (
+            #     # getattr(settings, "DEVICE_BOOKING", False)
+            #     apps.is_installed("sxassay.device_booking")
+            #     and user_view_permission(user, name="device-calendar")
+            # ),
             # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
@@ -612,7 +644,7 @@ class UserBrowse(Browse):
         return groups
 
     @classmethod
-    def get_ids(cls):
+    def get_ids(cls, *args, **kwargs):
         user = get_current_user()
         utg = User.user_groups.through
         groups = cls.get_groups_head(user)

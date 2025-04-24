@@ -27,6 +27,7 @@ from django.core.exceptions import ValidationError
 from taggit import models as tg_models
 from charset_normalizer import from_bytes
 from django.http import StreamingHttpResponse
+from django.urls import reverse
 
 from api.renderers import ScreenxJSONEncoder
 
@@ -776,3 +777,25 @@ def get_number(val, type=float):
         return val
     except TypeError:
         return None
+
+
+def build_absolute_url(name, *args, **kwargs):
+    """
+    Heavily relies on having correct domain in ALLOWED_HOSTS settings
+    at first index, but don't require request to work
+    """
+    ah = settings.ALLOWED_HOSTS
+    protocol = getattr(settings, "PROTOCOL", None)
+    domain = None
+    local = not ah or ah[0] in {"127.0.0.1", "localhost"}
+    if protocol is None:
+        if local:
+            protocol = "http"
+        else:
+            protocol = "https"
+    port = getattr(settings, "PORT", None) or "8000" if local else ""
+    domain = ah[0] if ah else "127.0.0.1"
+    return (
+        f"{protocol}://{domain}{f':{port}' if port else ''}"
+        f"{reverse(name, args=args, kwargs=kwargs)}"
+    )

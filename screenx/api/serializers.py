@@ -425,7 +425,7 @@ class ProjectSerializer(ProjectSerializerBase):
         return ProjectSerializerBase(self._children_cache[obj.pk], many=True).data
 
     project_parent = ProjectSerializerBase(
-        allowed=("id", "name", "detail_url", "api_url"), allow_null=True, foreign=True
+        allowed=("pk", "id", "name", "detail_url", "api_url", "_label"), allow_null=True, foreign=True
     )
     # samples = SampleToProjectSerializer(
     #     source="sampletoproject_set", many=True, include=("sample",)

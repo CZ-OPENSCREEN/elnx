@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 import datetime
+
 # import tempfile
 
 START_YEAR = 2023
@@ -46,7 +47,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
-    'django_better_admin_arrayfield',
     'webpack_loader',
     'taggit',
     'sxassay.apps.AssayConfig',
@@ -307,3 +307,7 @@ ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
 IMPORT_ASYNC = True
 
 SUPPORT_URL = None
+
+CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
+
+CRYOBASE_CONNECTION = False

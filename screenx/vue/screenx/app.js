@@ -11,7 +11,6 @@ require("@screenx/core/assets/fontawesome/css/duotone.min.css");
 // import apps from "/config/apps";
 import apps from "@screenx/core/config/apps"
 import fab from "./composables/fab";
-
 import {hasKey, getSettings} from "@screenx/core/utils";
 
 initData().then(props=>{

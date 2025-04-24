@@ -10,6 +10,7 @@ from django.conf import settings
 from screenx.celery import app
 from pandas import Timedelta
 from screenx.utils_notification import Notify
+from sxbooking.utils import booking_link
 
 from .models import Reminder
 # from .settings import (
@@ -60,6 +61,7 @@ def check_reminders():
 
 @app.task(ignore_results=True)
 def fire_reminder(rid):
+    from .views import EventActions
     try:
         reminder = Reminder.objects.select_related("event").get(pk=rid)
     except Reminder.DoesNotExist:
@@ -110,7 +112,17 @@ def fire_reminder(rid):
                 sp.append(f"{minutes} minute{plural(minutes)}")
             starts = f"in {' '.join(sp)}"
 
-    msg = f"{event.label} starts {starts}"
+    event_url = booking_link(
+        None,
+        event.booked_from or event.dbooked_from,
+        EventActions.url_name, EventActions.url_namespace,
+        event.pk
+    )
+
+    msg = {
+        "message": f"{event.label} starts {starts}\n{event_url}",
+        "slack": f"<{event_url}|{event.label} starts {starts}>"
+    }
     if users:
         n = Notify(users)
         n.add(True, "event_calendar.reminder", msg)
@@ -120,4 +132,4 @@ def fire_reminder(rid):
 
     if reminder.user is None:
         for g in groups:
-            notify_group(g, msg)
+            notify_group(g, msg["slack"])

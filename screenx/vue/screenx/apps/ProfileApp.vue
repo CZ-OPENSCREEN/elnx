@@ -51,7 +51,7 @@
                                     <q-list dense bordered>
                                         <q-expansion-item
                                             expand-separator
-                                            label="User settigns"
+                                            label="User settings"
                                             icon="fa fa-sliders-h"
                                         >
                                             <custom-settings dense ref="settingsRef" v-model="userSettings"></custom-settings>

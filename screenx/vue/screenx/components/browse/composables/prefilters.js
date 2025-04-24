@@ -6,19 +6,23 @@ import {Cookies} from "quasar";
 import {watch, ref, computed} from "vue";
 
 
-export function browsePrefilters(prefilters, filters, cfg, getQueryIds){
+export function browsePrefilters(prefilters, filters, cfg, getQueryIds, allIds=false){
     const prefiltersVal = ref([]);
 
     async function evalPrefilters(){
         const pf = [];
         if(prefilters && prefilters.value.length){
+            const data = {
+                csrfmiddlewaretoken: Cookies.get("csrftoken"),
+                action: "filter",
+                filters: JSON.stringify(prefilters.value),
+            };
+            if(allIds){
+                data.all = "1";
+            }
             const res = await axios.post(
                 cfg.value.urls.getFilters,
-                qs.stringify({
-                    csrfmiddlewaretoken: Cookies.get("csrftoken"),
-                    action: "filter",
-                    filters: JSON.stringify(prefilters.value),
-                })
+                qs.stringify(data),
             );
             // params: {
             // }

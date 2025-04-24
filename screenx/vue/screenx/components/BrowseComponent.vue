@@ -20,6 +20,7 @@
                 @sort="filterSort"
                 @loaded:filters="filtersLoaded"
                 ref="fltr"
+                :ids-all="idsAll"
             ></filter-component>
             <slot name="prePagination" :selection="selection"></slot>
             <slot name="preData" :selection="selection"></slot>
@@ -109,17 +110,21 @@
             },
             dataClasses: {
                 default: "",
+            },
+            idsAll: {
+                type: Boolean,
+                default: false,
             }
         },
         emits: ["selection"],
         setup(props){
-            const {cfg, prefilters, init, defaultOrder} = toRefs(props);
+            const {cfg, prefilters, init, defaultOrder, idsAll} = toRefs(props);
 
             // let prefilterId = 1;
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
 
-            const res = browseComponent(cfg, activePrefilters);
+            const res = browseComponent(cfg, activePrefilters, true, idsAll.value);
             const isInit = ref(false);
             watch(res.objectsPage, function(){
                 isInit.value = true;

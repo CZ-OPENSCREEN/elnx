@@ -1,7 +1,7 @@
 <template>
     <q-td :props="props" class="cursor-pointer" @click="$emit('addFilter', 'status', {value: [props.value.pk]})">
         <div>{{props.value?._label}}</div>
-        <div v-if="dateV">{{dateV}}</div>
+        <!--div v-if="dateV">{{dateV}}</div-->
     </q-td>
 </template>
 
@@ -20,7 +20,7 @@
                     for (const e of ps.value.row.events) {
                         if (e.type === `experiment_${status}`) {
                             return date.formatDate(e.start, 'DD-MM-YYYY');
-                        } else if (d < new Date(e.start)) {
+                        } else if (d < new Date(e.start)) { // TODO it is not obvious which date should be shown
                             d = e.start;
                         }
                         // else {

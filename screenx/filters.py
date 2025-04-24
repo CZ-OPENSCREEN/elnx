@@ -20,7 +20,13 @@ NUMBERS = (models.IntegerField, models.FloatField)
 DATES = (models.DateTimeField, models.DateField)
 
 
-def filter_attr_string(model, attr, value, mode="contains", **kwargs):
+def get_manager(model, get_all=False):
+    if get_all and hasattr(model, "objects_all"):
+        return model.objects_all
+    return model.objects
+
+
+def filter_attr_string(model, attr, value, mode="contains", all_ids=False, **kwargs):
     if isinstance(value, str):
         value = value.strip()
     q = models.Q()
@@ -35,10 +41,10 @@ def filter_attr_string(model, attr, value, mode="contains", **kwargs):
             q &= models.Q(**{
                 f"{attr}__i{mode}": val
             })
-    return model.objects.filter(q).values_list("pk", flat=True)
+    return get_manager(model, all_ids).filter(q).values_list("pk", flat=True)
 
 
-def filter_fk(model, attr, value, **kwargs):
+def filter_fk(model, attr, value, all_ids=False, **kwargs):
     if value is None:
         fil = {
             f"{attr}__isnull": True,
@@ -47,14 +53,18 @@ def filter_fk(model, attr, value, **kwargs):
         fil = {
             f"{attr}{'__in' if isinstance(value, list) else ''}": value
         }
-    return model.objects.filter(**fil).values_list("pk", flat=True)
+    return get_manager(model, all_ids).filter(**fil).values_list("pk", flat=True)
 
 
 class FilterMixin(object):
 
     @classmethod
-    def get_ids(cls):
-        return cls.model.objects.all().values_list("pk", flat=True).order_by("pk")
+    def get_ids(cls, get_all=False):
+        # if get_all and hasattr(cls.model, "objects_all"):
+        #     manager = cls.model.objects_all
+        # else:
+        #     manager = cls.model.objects
+        return get_manager(cls.model, get_all).all().values_list("pk", flat=True).order_by("pk")
 
     @classmethod
     def _get_bfp(cls, arr):
@@ -74,7 +84,7 @@ class FilterMixin(object):
 
     @classmethod
     def idlist(cls, req):
-        ids = list(cls.get_ids())
+        ids = list(cls.get_ids(req.GET.get("all")))
         if not cls.idlist_fp:
             return JsonResponse({
                 "ids": ids,
@@ -132,6 +142,11 @@ class FilterMixin(object):
         # TODO : unify!
         qdict = req.GET if req.method == "GET" else req.POST
         action = qdict.get("action", "list")
+        all_ids = False
+        try:
+            all_ids = bool(int(qdict.get("all", "0")))
+        except (ValueError, TypeError):
+            pass
         if action == "list":
             flist = [f for f in cls.get_all_filters().values() if f.get("public", True)]
             flist.sort(key=lambda f: f["label"])
@@ -144,11 +159,14 @@ class FilterMixin(object):
             })
         elif action == "filter":
             filters = json.loads(qdict.get("filters", "[]"))
-            ids = cls.get_ids()
+            ids = cls.get_ids(all_ids)
             res = []
             for jsf in filters:
                 try:
-                    f, bfp, data = cls._filter(ids, jsf["name"], jsf.get("value", {}))
+                    params = jsf.get("value", {})
+                    if all_ids:
+                        params["get_all"] = True
+                    f, bfp, data = cls._filter(ids, jsf["name"], params)
                     f = cls.serialize_filter(f)
                     f["bfp"] = bfp
                     if data:
@@ -280,7 +298,7 @@ class FilterMixin(object):
         return list(cls.model.objects.all().order_by(attr).values_list("pk", flat=True))
 
     @classmethod
-    def fulltext_filter(cls, value, mode="contains", **kwargs):
+    def fulltext_filter(cls, value, mode="contains", get_all=False, **kwargs):
         pk_field = cls.get_edit_class().pk_field
         pks = []
         try:
@@ -309,10 +327,10 @@ class FilterMixin(object):
                         fltr = {f"{f}__i{mode}": val}
                     sq |= models.Q(**fltr)
                 q &= sq
-        return [*pks, *cls.model.objects.filter(q).values_list("pk", flat=True)]
+        return [*pks, *get_manager(cls.model, get_all).filter(q).values_list("pk", flat=True)]
 
     @classmethod
-    def filter_attr_string(cls, attr, value, mode="contains", **kwargs):
+    def filter_attr_string(cls, attr, value, mode="contains", get_all=False, **kwargs):
         return filter_attr_string(cls.model, attr, value, mode, **kwargs)
 
     @staticmethod
@@ -332,9 +350,9 @@ class FilterMixin(object):
         return f
 
     @classmethod
-    def filter_attr_num(cls, attr, value, value2=None, mode="exact", **kwargs):
+    def filter_attr_num(cls, attr, value, value2=None, mode="exact", get_all=False, **kwargs):
         nf = cls.num_filter(attr, value, value2, mode)
-        return cls.model.objects.filter(**nf).values_list("pk", flat=True)
+        return get_manager(cls.model, get_all).filter(**nf).values_list("pk", flat=True)
 
     @staticmethod
     def bool_filter(attr, value):
@@ -342,13 +360,13 @@ class FilterMixin(object):
         return f
 
     @classmethod
-    def filter_attr_bool(cls, attr, value):
+    def filter_attr_bool(cls, attr, value, get_all=False):
         nf = cls.bool_filter(attr, value)
-        return cls.model.objects.filter(**nf).values_list("pk", flat=True)
+        return get_manager(cls.model, get_all).filter(**nf).values_list("pk", flat=True)
 
     @classmethod
-    def filter_fk(cls, attr, value, **kwargs):
-        return filter_fk(cls.model, attr, value)
+    def filter_fk(cls, attr, value, get_all=False, **kwargs):
+        return filter_fk(cls.model, attr, value, get_all)
         # if value is None:
         #     fil = {
         #         f"{attr}__isnull": True,
@@ -360,14 +378,18 @@ class FilterMixin(object):
         # return cls.model.objects.filter(**fil).values_list("pk", flat=True)
 
     @classmethod
-    def filter_id(cls, attr, values, **kwargs):
+    def filter_id(cls, attr, values, get_all=False, **kwargs):
         v2idx = {}
         if isinstance(values, str):
             values = [v for v in re.split(",| |\n", values) if v]
         for idx, val in enumerate(values):
             v2idx[str(val)] = idx
         try:
-            res = list(cls.model.objects.filter(**{f"{attr}__in": values}).values_list("pk", attr))
+            res = list(
+                get_manager(cls.model, get_all).filter(
+                    **{f"{attr}__in": values}
+                ).values_list("pk", attr)
+            )
         except ValueError:
             res = []
 
@@ -403,41 +425,51 @@ class FilterMixin(object):
         return date, date2, mode
 
     @classmethod
-    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", **kwargs):
+    def filter_attr_date(cls, attr, date=None, date2=None, mode="exact", get_all=False, **kwargs):
         if mode == "null":
             return cls.model.objects.filter(
                 **{f"{attr}__isnull": True}
             ).values_list("pk", flat=True)
 
-        return cls.filter_attr_num(attr, *cls.process_attr_date(date, date2, mode), **kwargs)
+        return cls.filter_attr_num(
+            attr,
+            *cls.process_attr_date(date, date2, mode),
+            get_all=get_all, **kwargs
+        )
 
     @classmethod
     def _filter(cls, ids, name, params):
         f = cls.get_filter(name)
         data = bfp = None
         try:
+            # if "get_all" in params and f["type"] != "id":
+            #     print("yep", params)
+            #     del params["get_all"]
             res = f["filter"](**params)
             if res is None:
                 return f, bfp, data
             if isinstance(res, tuple):
                 res, data = res
             res = set(res)
-            # arr = [id in res for id in ids]
-            # arr.extend([False for x in range(4 - (len(arr) % 4))])
-            # arr.reverse()
-            # ba = bitarray(arr)
-            # bfp = f"0x{ba2hex(ba)}"
             bfp = cls.get_bfp(res, ids)
         except Exception as e:
-            raise
             print(e)
         return f, bfp, data
 
     @classmethod
     def filter(cls, req, name):
         dic = req.GET if req.method == "GET" else req.POST
+        all_ids = False
+        try:
+            all_ids = bool(int(dic.get("all", "0")))
+        except (ValueError, TypeError):
+            pass
         params = json.loads(dic.get("params", "{}"))
-        ids = cls.get_ids()
+        ids = cls.get_ids(all_ids)
+        if all_ids:
+            f = cls.get_filter(name)
+            if f["type"] == "id":
+                params["get_all"] = True
         f, bfp, data = cls._filter(ids, name, params)
         res = {
             "bfp": bfp

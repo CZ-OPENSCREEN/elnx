@@ -47,7 +47,7 @@ class Notify(object):
         for uid in uids:
             if self.obj:
                 cn = self.obj.__class__.__name__
-                if not self.settings[uid][f"{cn}.ID-{self.obj.pk}"]["object"]:
+                if not self.settings[uid][f"{cn}.ID-{self.obj.pk}"].get("object", True):
                     return
             for type in self.default_settings.keys():
                 if self.settings[uid][key][type]:

@@ -576,7 +576,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs, watch, nextTick, provide, inject} from "vue";
+    import {ref, computed, toRefs, watch, nextTick, provide, inject, onUpdated} from "vue";
     import {Notify, scroll} from "quasar";
     import {pagination} from "@maddogcz/pagination";
     import {urls} from "@screenx/core/utils";
@@ -589,6 +589,9 @@
     import {getSettings} from "./utils";
     import {archiveNotebooks} from "../utils";
     import ImportNotebooks from "./ImportNotebooks";
+
+    import "@screenx/core/prism/prism.css";
+    import ps from "@screenx/core/prism/prism.js";
     // import AddRecordFab from "./AddRecordFab";
 
     export default {
@@ -877,6 +880,8 @@
             }
 
             const importRecDialog = ref(false);
+
+            onUpdated(ps.highlightAll);
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,
