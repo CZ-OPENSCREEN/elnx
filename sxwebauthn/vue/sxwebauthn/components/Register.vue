@@ -1,15 +1,43 @@
 <template>
   <div>
-    <h1>Register Your Device</h1>
-    <button @click="register">Register</button>
+      <div v-if="!isRegisteredDevice">
+        <q-input v-model="deviceName" label="Device name" />
+        <button @click="register">Register</button>
+      </div>
+      <div v-for="device in devices" :key="device.id">
+        <span v-if="this_device_id==device.id">This device</span> {{ device.name }} <button @click="removeDevice(device.id)">Remove device</button>
+      </div>
   </div>
 </template>
 
 <script>
-import { startRegistration, completeRegistration } from '../../composables/webauthn';
-
+import { startRegistration, completeRegistration } from '../composables/webauthn';
+import {ref, toRefs, computed} from 'vue';
 import qs from "qs";
 export default {
+  props: {
+    devices: {
+      type: Object,
+      default: []
+    },
+    this_device_id: {
+      type: Number
+    }
+  },
+  setup(props){
+    const {devices, this_device_id} = toRefs(props);
+    const isRegisteredDevice = computed(() => {
+       return devices.value.map((d) => d.id).includes(this_device_id.value);
+    })
+
+    const deviceName = ref("");
+
+    function removeDevice(id) {
+      window.location.href = `/webauthn/devices/${id}/delete/`;
+    }
+
+    return {isRegisteredDevice, removeDevice, deviceName}
+  },
   methods: {
     async register() {
       try {
@@ -33,8 +61,7 @@ export default {
             attestationObject: Array.from(new Uint8Array(credential.response.attestationObject)),
           },
         });*/
-
-        const result = await completeRegistration(JSON.stringify(credential));
+        const result = await completeRegistration(JSON.stringify(credential), this.deviceName);
         if (result.status === 'success') {
           alert('Registration successful!');
         } else {

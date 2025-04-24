@@ -6,11 +6,12 @@ export async function startRegistration() {
   return response.data;
 }
 
-export async function completeRegistration(attestationResponse) {
+export async function completeRegistration(attestationResponse, deviceName="DEVICE") {
   const csrfToken = Cookies.get("csrftoken")
   const fd = new FormData();
   fd.set("csrfmiddlewaretoken", csrfToken);
   fd.set("attestationResponse", attestationResponse);
+  fd.set("deviceName", deviceName);
   const response = await axios.post('/webauthn/verify-registration/', fd);
   return response.data;
 }

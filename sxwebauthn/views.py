@@ -33,7 +33,7 @@ class DeviceListView(ListView, LoginRequiredMixin):
 
 class DeleteDevice(DeleteView):
     model = WebAuthDevice
-    success_url = reverse_lazy("webauth:devices")
+    success_url = reverse_lazy("profile")
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -113,6 +113,7 @@ def webauthn_register(request):
 
 def webauthn_verify_registration(request):
     response = json.loads(request.POST["attestationResponse"])
+    deviceName = request.POST["deviceName"]
     #response["response"] = json.loads(request.POST["response"])
     challenge = request.session['challenge'].encode()
 
@@ -124,15 +125,16 @@ def webauthn_verify_registration(request):
         expected_origin=settings.WEBAUTHN_ORIGIN,
         require_user_verification=False,
     )
-    WebAuthDevice.objects.create(
+    device = WebAuthDevice.objects.create(
         user=request.user,
-        name="",
+        name=deviceName,
         credential_id=verification.credential_id,
         public_key=verification.credential_public_key,
         format=verification.fmt,
         type=verification.credential_type,
         sign_count=verification.sign_count,
     )
+    request.session["webauth_device_id"] = device.id
     return JsonResponse({'status': 'success'})
 
     # verification = webauthn.verify_registration_response(
