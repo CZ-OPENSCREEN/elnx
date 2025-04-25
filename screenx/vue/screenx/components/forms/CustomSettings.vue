@@ -23,7 +23,7 @@
                 </q-item>
                 <q-item v-else-if="i.component" tag="label">
                     <q-item-section>
-                        <component :is="i.component" v-bind="i"></component>
+                        <component v-bind="i" :is="i.is"></component>
                     </q-item-section>
                 </q-item>
                 <q-item v-else>
@@ -37,10 +37,8 @@
 </template>
 
 <script>
-    import {computed, toRefs} from "vue";
+    import {computed, toRefs, defineAsyncComponent} from "vue";
     import {hasKey} from "@screenx/core/utils";
-    import axios from 'axios';
-    import Register from "@screenx/sxwebauthn/components/Register";
     export function getFlatValue(data){
         const res = {};
         for(const {items} of Object.values(data)){
@@ -61,11 +59,9 @@
                 }
             }
         },
-        components: {Register},
         emits: ["update:modelValue"],
         setup(props){
             const {modelValue, errors} = toRefs(props);
-
             const settings = computed(function(){
                 const res = {};
                 if(modelValue.value === null){
@@ -76,6 +72,10 @@
                     res[section] = {label, items: []};
                     let c = 0;
                     for(const item of items){
+                        if (item.component && item.settings){
+                            const settings = require(`@screenx/${item.settings}`);
+                            item.is = defineAsyncComponent(()=>settings.default.components[item.component]);
+                        }
                         const update = (function(section, index){
                             return function(val){
                                 modelValue.value[section].items[index].value = val;
