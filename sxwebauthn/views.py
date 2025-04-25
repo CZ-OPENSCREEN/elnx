@@ -180,8 +180,10 @@ def webauthn_verify_authentication(request):
     response = json.loads(request.POST["credential"])
     challenge = request.session['challenge'].encode()
     raw_id = response["rawId"]
-    device = get_device_by_raw_id(raw_id)
-    #device = user.webauth_devices.first()
+    try:
+        device = get_device_by_raw_id(raw_id)
+    except WebAuthDevice.DoesNotExist:
+        return JsonResponse({'status': 'failure', 'message': 'Invalid credentials'}, status=400)
     credential_public_key = device.public_key
     sign_count = device.sign_count
     verification = webauthn.verify_authentication_response(
@@ -204,4 +206,4 @@ def webauthn_verify_authentication(request):
         request.session["webauth_device_id"] = device.id
         return JsonResponse({'status': 'success'})
     else:
-        return JsonResponse({'status': 'failure'}, status=400)
+        return JsonResponse({'status': 'failure', 'message': 'Invalid credentials'}, status=400)
