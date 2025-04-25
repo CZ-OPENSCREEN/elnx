@@ -2,7 +2,6 @@ try:
     import slack_sdk as slack
 except ImportError:
     slack = None
-import datetime
 
 from django.contrib.auth.models import Permission
 from django.contrib.auth import get_user_model
@@ -17,6 +16,7 @@ from screenx.models import UserToGroup
 
 from .forms import AbsenceForm, get_permissions  # , AbsenceExportForm
 from .models import Absence
+from .utils import format_notification, this_week_bounds, slack_clients
 
 
 User = get_user_model()
@@ -46,41 +46,22 @@ class AbsenceActions(BookingActionsBase):
 
     @cached_property
     def slack_clients(self):
-        res = []
-        if slack:
-            token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
-            channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
-            tch = []
-            if not token and not channel:
-                tch = []
-                for ug in self.request.user.user_groups.all():
-                    t, ch = ug.get_settings("slack_api_token", "absence_slack_channel")
-                    if t and ch:
-                        tch.append((t, ch))
-            else:
-                tch = [(token, channel)]
-            for token, channel in tch:
-                if not channel.startswith("#"):
-                    channel = f"#{channel}"
-                # self.slack_channel = channel
-                try:
-                    # return slack.WebClient(token=token)
-                    res.append((slack.WebClient(token=token), channel))
-                except Exception as e:
-                    if settings.DEBUG:
-                        raise
-                    else:
-                        msg = [str(e)]
-                        sm = getattr(self, "slack_message", None)
-                        if sm:
-                            msg.insert(0, sm)
-                        mail_admins("Slack client init failed", "\n".join(msg))
-        return res
+        try:
+            return slack_clients(self.request.user.user_groups.all())
+        except Exception as e:
+            msg = [str(e)]
+            sm = getattr(self, "slack_message", None)
+            if sm:
+                msg.insert(0, sm)
+            mail_admins("Slack client init failed", "\n".join(msg))
 
     def post_slack(self, msg):
+        if settings.ABSENCE_NOTIFICATION_MOCK:
+            print(f"SLACK absence notification:\n{msg}")
+            return
         self.slack_message = msg
         if self.slack_clients:
-            for client, channel in self.slack_clients:
+            for client, channel in self.slack_clients.values():
                 try:
                     client.chat_postMessage(
                         channel=channel,
@@ -92,27 +73,8 @@ class AbsenceActions(BookingActionsBase):
                     else:
                         mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
 
-    def fd(self, d):
-        if isinstance(d, datetime.datetime):
-            d = d.astimezone(self.timezone)
-            return f"{d.strftime('%a')} {d.date()} {d.time().strftime('%H:%M')}"
-        else:
-            return f"{d.strftime('%a')} {str(d)}"
-
     def approve_type(self, booking):
         return self.model.BookingTypes(booking.request_for)
-
-    def date_range(self, booking):
-        date_range = ""
-        if booking.dbooked_from:
-            fr, to = booking.dbooked_from, booking.dbooked_to
-        else:
-            fr, to = booking.booked_from, booking.booked_to
-        if fr == to:
-            date_range = self.fd(fr)
-        else:
-            date_range = f"{self.fd(fr)} - {self.fd(to)}"
-        return date_range
 
     def get_email_template(self, name, type, fmt=None):
         return f"absence/email/{name}_{type}{f'_{fmt}' if fmt else ''}.txt"
@@ -153,12 +115,16 @@ class AbsenceActions(BookingActionsBase):
 
         return ret
 
-    def booking_label(self, booking):
-        btype = booking.BookingTypes(booking.type)
-        ret = [btype.label]
-        if booking.label:
-            ret.append(booking.label)
-        return " ".join(ret)
+    @cached_property
+    def this_week_bounds(self):
+        return this_week_bounds()
+
+    def notify_now(self, obj):
+        (sd, ed), (sdt, edt) = self.this_week_bounds
+        if obj.whole_day:
+            return obj.dbooked_from >= sd and obj.dbooked_to < ed
+        else:
+            return obj.booked_from >= sdt and obj.booked_to < edt
 
     def booking_added(self, type, forms, objects):
         if type.type == BOOKING_TYPES["request"]:
@@ -177,26 +143,28 @@ class AbsenceActions(BookingActionsBase):
                 )
 
         else:
-            obj = objects[0]
+            msgs = []
+            for obj in objects:
+                if self.notify_now(obj):
+                    msgs.append(format_notification(obj, handle_periodic=True, tz=self.timezone))
+            if msgs:
+                self.post_slack("\n".join(msgs))
+
+    def _booking_action(self, objs, name):
+        msgs = []
+        for obj in objs:
+            if self.notify_now(obj):
+                msgs.append(format_notification(obj, name, True, self.timezone))
+        if msgs:
             self.post_slack(
-                f"{obj.user.fullname} will be {self.date_range(obj)} on "
-                f"{'periodic ' if obj.period is not None else ''}"
-                f"{self.booking_label(obj)}"
-                f"{f': {obj.note}' if obj.note else ''}"
+                "\n".join(msgs)
             )
 
-    def _booking_action(self, obj, name):
-        self.post_slack(
-            f"{obj.user.fullname} {name} his/hers {'periodic ' if obj.period is not None else ''}"
-            f"{self.booking_label(obj)}  on {self.date_range(obj)}"
-            f"{f': {obj.note}' if obj.note else ''}"
-        )
-
     def booking_changed(self, type, forms, objects):
-        self._booking_action(objects[0], "changed")
+        self._booking_action(objects, "changed")
 
     def booking_deleted(self, type, obj):
-        self._booking_action(obj, "cancelled")
+        self._booking_action([obj], "cancelled")
 
     def request_resolved(self, booking, type, reason=None):
         self.send_mail(
@@ -213,10 +181,8 @@ class AbsenceActions(BookingActionsBase):
         self.request_resolved(booking, False, reason)
 
     def custom_filter(self, bookings):
-        # if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):
         user = self.request.user
         return bookings.filter(user__user_groups__in=user.user_groups.all())
-        # return bookings
 
 
 class AbsenceView(BookingViewBase):
@@ -227,15 +193,6 @@ class AbsenceView(BookingViewBase):
     url_namespace = "absence"
     actions = AbsenceActions
     module = "absence"
-
-    # def init_data(self):
-    #     ret = super().init_data()
-    #     res = {"active": True}
-    #     grp = getattr(settings, "ABSENCE_USER_GROUP", None)
-    #     if grp:
-    #         res["groups__name__in"] = [grp]
-    #     ret["user_filter"] = res
-    #     return ret
 
     @staticmethod
     def get_resources():
