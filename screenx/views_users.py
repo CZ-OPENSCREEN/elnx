@@ -116,7 +116,7 @@ if apps.is_installed("sxwebauthn"):
     def webauthn(user):
         def function(settings):
             devices = [{"name": d.name, "created": d.created_at, "id": d.id} for d in wmodels.WebAuthDevice.objects.filter(user=user)]
-            return {"devices": devices, "type": "webauthn", "component": "register","import": "sxwebauthn/components/Register", "this_device_id": get_current_request().session.get("webauth_device_id")}
+            return {"devices": devices, "type": "webauthn", "component": "register", "settings": "sxwebauthn/config/settings", "this_device_id": get_current_request().session.get("webauth_device_id")}
         return function
     user_settings.add_dynamic_setting("webauthn", webauthn)
 
