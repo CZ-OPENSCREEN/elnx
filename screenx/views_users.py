@@ -85,10 +85,11 @@ user_settings.add_dynamic_setting("slack", slack_name)
 
 if settings.CRYOBASE_CONNECTION:
     user_settings.add_section("cryobase", "Cryobase connection")
+
     def cryobase(user):
         def function(settings):
             cryo_settings = settings.get("cryobase")
-            if cryo_settings:
+            if cryo_settings and cryo_settings.get("access_token"):
                 resp = views_cryo.cryo_connetion(cryo_settings, "")
                 if resp["status"] != 200:
                     views_cryo.refresh_cryobase_tokens(user)
@@ -113,10 +114,18 @@ if settings.CRYOBASE_CONNECTION:
 if apps.is_installed("sxwebauthn"):
     from sxwebauthn import models as wmodels
     user_settings.add_section("webauthn", "Webauthn devices")
+
     def webauthn(user):
         def function(settings):
-            devices = [{"name": d.name, "created": d.created_at, "id": d.id} for d in wmodels.WebAuthDevice.objects.filter(user=user)]
-            return {"devices": devices, "type": "webauthn", "component": "register", "settings": "sxwebauthn/config/settings", "this_device_id": get_current_request().session.get("webauth_device_id")}
+            devices = [
+                {"name": d.name, "created": d.created_at, "id": d.id}
+                for d in wmodels.WebAuthDevice.objects.filter(user=user)
+            ]
+            return {
+                "devices": devices, "type": "webauthn", "component": "register",
+                "settings": "sxwebauthn/config/settings",
+                "this_device_id": get_current_request().session.get("webauth_device_id")
+            }
         return function
     user_settings.add_dynamic_setting("webauthn", webauthn)
 
@@ -156,7 +165,9 @@ class Login(ScreenxView):
         ret["label"] = "Login"
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
-            ret["login_options"].append({"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"})
+            ret["login_options"].append(
+                {"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"}
+            )
         return ret
 
     def post(self, req):
