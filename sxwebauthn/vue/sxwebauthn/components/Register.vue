@@ -2,7 +2,7 @@
   <div>
       <div v-if="!isRegisteredDevice">
         <q-input v-model="deviceName" label="Device name" />
-        <button @click="register">Register</button>
+        <button type="button" @click="register">Register</button>
       </div>
       <div v-for="device in devices" :key="device.id">
         <span v-if="this_device_id==device.id">This device</span> {{ device.name }} <button @click="removeDevice(device.id)">Remove device</button>
