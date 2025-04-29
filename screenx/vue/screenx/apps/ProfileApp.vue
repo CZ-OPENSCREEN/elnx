@@ -96,7 +96,7 @@
     import CustomSettings from "../components/forms/CustomSettings";
     export default {
         components: {
-            ProfileForm, GroupSettings, CustomSettings
+          ProfileForm, GroupSettings, CustomSettings
         },
         props: ["deviceBooking", "notifications", "settings"],
         setup(props){
@@ -109,19 +109,6 @@
                 slack: "Slack",
             }
             const notifications = ref({...notif.value});
-            // const notifications = ref([
-            //     {name: "Project created", key: "Project.created", notifications: {email: true}},
-            //     {name: "Project role changed", key: "Project.role", notifications: {email: true}},
-            //     {name: "Project status changed", key: "Project.status", notifications: {email: true}},
-            // ]);
-
-            // for(const n of notifications.value){
-            //     for(const k of Object.keys(n.notifications)){
-            //         if(hasKey(notif.value, n.key) && hasKey(notif.value[n.key], k)){
-            //             n.notifications[k] = notif.value[n.key][k];
-            //         }
-            //     }
-            // }
             
             const settingsRef = ref(null);
 
@@ -147,17 +134,6 @@
             });
 
             const userSettings = ref({...settings.value});
-
-            // const userSettings = ref({
-            //     test: {
-            //         label: "Test",
-            //         items: [
-            //             {name: "test", label: "Nasrat", type: "str", value: ""},
-            //             {name: "test 2 ", label: "A rozmazat", type: "str", value: ""},
-            //         ]
-            //     }
-            // });
-
 
             return{
                 notifications, notifLabels, extraData, tab, groups, userSettings,

@@ -41,8 +41,9 @@ class Command(BaseCommand):
         return self._pd
 
     def get_distribution(self, pkg_name):
-
-        return importlib_metadata.distribution(self.pd[pkg_name][0])
+        if pkg_name in self.pd:
+            return importlib_metadata.distribution(self.pd[pkg_name][0])
+        return None
 
     def handle(self, *args, **options):
         if options["unlink_old"]:
@@ -113,28 +114,33 @@ class Command(BaseCommand):
             ):
                 print(f"Check {name} frontend...", end="")
                 dist = self.get_distribution(cfg.module.__name__)
-                origin = dist.origin
-                meta = {"version": dist.metadata.get("version")}
-                pth = pathlib.Path(origin.url)
-                if pth.as_posix().startswith("file:"):
-                    print(" file source...", end="")
-                    ldir = pth.as_posix().lstrip("file:")
-                    pkg_path = self.process_src_dir(ldir, vue_frontend, meta)
-                elif hasattr(origin, "vcs_info"):
-                    if origin.vcs_info.vcs == "git":
-                        print(" GIT source...", end="")
-                        meta["vcs"] = "git"
-                        with tempfile.TemporaryDirectory() as td:
-                            repo = Repo.clone_from(origin.url, td)
-                            if hasattr(origin.vcs_info, "commit_id"):
-                                commit_id = origin.vcs_info.commit_id
-                                repo.git.checkout(commit_id)
-                                meta["commit_id"] = commit_id
-                            pkg_path = self.process_src_dir(td, vue_frontend, meta)
+                if dist:
+                    origin = dist.origin
+                    meta = {"version": dist.metadata.get("version")}
+                    pth = pathlib.Path(origin.url)
+                    if pth.as_posix().startswith("file:"):
+                        print(" file source...", end="")
+                        ldir = pth.as_posix().lstrip("file:")
+                        pkg_path = self.process_src_dir(ldir, vue_frontend, meta)
+                    elif hasattr(origin, "vcs_info"):
+                        if origin.vcs_info.vcs == "git":
+                            print(" GIT source...", end="")
+                            meta["vcs"] = "git"
+                            with tempfile.TemporaryDirectory() as td:
+                                repo = Repo.clone_from(origin.url, td)
+                                if hasattr(origin.vcs_info, "commit_id"):
+                                    commit_id = origin.vcs_info.commit_id
+                                    repo.git.checkout(commit_id)
+                                    meta["commit_id"] = commit_id
+                                pkg_path = self.process_src_dir(td, vue_frontend, meta)
+                        else:
+                            print(f"Unknown VCS '{origin.vcs_info.vcs}'")
                     else:
-                        print(f"Unknown VCS '{origin.vcs_info.vcs}'")
-                else:
-                    print(" unknown origin")
+                        print(" unknown origin")
+                vfd = os.path.join(settings.BASE_DIR, "vue", cfg.module.__name__)
+                if vfd:
+                    fe_apps[cfg.module.__name__] = vfd
+                    print(" unknown origin, but frontend found")
 
             else:
                 pkg_path = os.path.join(cfg.path, "vue", name)
