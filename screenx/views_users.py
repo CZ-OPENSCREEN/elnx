@@ -28,12 +28,12 @@ from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
-from django_utils.urls import user_view_permission, path
-from django_utils.middleware import get_current_user, get_current_request
+from django_utils.urls import path  # , user_view_permission
+from django_utils.middleware import get_current_user  # , get_current_request
 
 # from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models, views_cryo
+from . import forms, models as screenx_models  # , views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
@@ -83,76 +83,33 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
-if settings.CRYOBASE_CONNECTION:
-    user_settings.add_section("cryobase", "Cryobase connection")
+# if settings.CRYOBASE_CONNECTION:
+#     user_settings.add_section("cryobase", "Cryobase connection")
 
-    def cryobase(user):
-        def function(settings):
-            cryo_settings = settings.get("cryobase")
-            if cryo_settings and cryo_settings.get("access_token"):
-                resp = views_cryo.cryo_connetion(cryo_settings, "")
-                if resp["status"] != 200:
-                    views_cryo.refresh_cryobase_tokens(user)
-                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
-            if cryo_settings and "code" not in cryo_settings:
-                res = {
-                    "type": "label",
-                    "label": f"Cryobase Connected",
-                }
-            else:
-                url = reverse("obtain_cryobase_token")
-                res = {
-                    "type": "button",
-                    "label": "Connect Cryobase",
-                    "href": url
-                }
-            return res
-        return function
+#     def cryobase(user):
+#         def function(settings):
+#             cryo_settings = settings.get("cryobase")
+#             if cryo_settings and cryo_settings.get("access_token"):
+#                 resp = views_cryo.cryo_connetion(cryo_settings, "")
+#                 if resp["status"] != 200:
+#                     views_cryo.refresh_cryobase_tokens(user)
+#                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
+#             if cryo_settings and "code" not in cryo_settings:
+#                 res = {
+#                     "type": "label",
+#                     "label": f"Cryobase Connected",
+#                 }
+#             else:
+#                 url = reverse("obtain_cryobase_token")
+#                 res = {
+#                     "type": "button",
+#                     "label": "Connect Cryobase",
+#                     "href": url
+#                 }
+#             return res
+#         return function
 
-    user_settings.add_dynamic_setting("cryobase", cryobase)
-
-if apps.is_installed("sxwebauthn"):
-    from sxwebauthn import models as wmodels
-    user_settings.add_section("webauthn", "Webauthn devices")
-
-    def webauthn(user):
-        def function(settings):
-            devices = [
-                {"name": d.name, "created": d.created_at, "id": d.id}
-                for d in wmodels.WebAuthDevice.objects.filter(user=user)
-            ]
-            return {
-                "devices": devices, "type": "webauthn", "component": "register",
-                "settings": "sxwebauthn/config/settings",
-                "this_device_id": get_current_request().session.get("webauth_device_id")
-            }
-        return function
-    user_settings.add_dynamic_setting("webauthn", webauthn)
-
-# USER_SETTINGS = {
-#     "slack": [*slack_name]
-# }
-
-
-# def add_section(name, label):
-#     if name not in USER_SETTINGS:
-#         USER_SETTINGS_SECTIONS[name] = label
-#         USER_SETTINGS[name] = []
-
-
-# def add_setting(section, name, label, type, default=None):
-#     if section in USER_SETTINGS_SECTIONS:
-#         USER_SETTINGS[section].append({
-#             "name": name,
-#             "label": label,
-#             "type": type,
-#             "default": default,
-#         })
-
-
-# def add_dynamic_setting(section, fc):
-#     if section in USER_SETTINGS_SECTIONS:
-#         USER_SETTINGS[section].append(fc)
+#     user_settings.add_dynamic_setting("cryobase", cryobase)
 
 
 class Login(ScreenxView):

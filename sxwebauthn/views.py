@@ -1,4 +1,3 @@
-from http import HTTPStatus
 import json
 from secrets import token_hex
 from django.contrib.auth import get_user_model
@@ -14,31 +13,57 @@ from django.views.generic.edit import DeleteView
 from django.views.generic.list import ListView
 
 import webauthn
-from webauthn.helpers import generate_challenge, options_to_json, bytes_to_base64url, base64url_to_bytes
+from webauthn.helpers import (
+    generate_challenge, options_to_json, bytes_to_base64url, base64url_to_bytes
+)
 from webauthn import verify_authentication_response, verify_registration_response
-from webauthn.helpers.structs import AuthenticationCredential, RegistrationCredential
+from webauthn.helpers.structs import AuthenticationCredential
 
 from .models import WebAuthDevice
 
 User = get_user_model()
 
-class DeviceListView(ListView, LoginRequiredMixin):
-    model = WebAuthDevice
 
-    def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(user=self.request.user)
-        return qs
+class Device(View):
+
+    def get(self, req):
+        res = []
+        for pk, name, created in WebAuthDevice.objects.filter(user=req.user).values_list(
+            "pk", "name", "created_at"
+        ):
+            res.append({
+                "name": name,
+                "created": created.isoformat(),
+                "id": pk,
+            })
+        return JsonResponse({
+            "devices": res,
+            "currentDeviceId": req.session.get("webauth_device_id"),
+        })
+
+    def delete(self, req, pk=None):
+        WebAuthDevice.objects.filter(user=req.user, pk=pk).delete()
+        return JsonResponse({"status": True})
 
 
-class DeleteDevice(DeleteView):
-    model = WebAuthDevice
-    success_url = reverse_lazy("profile")
+# class DeviceListView(ListView, LoginRequiredMixin):
+#     model = WebAuthDevice
 
-    def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(user=self.request.user)
-        return qs
+#     def get_queryset(self):
+#         qs = super().get_queryset()
+#         qs = qs.filter(user=self.request.user)
+#         return qs
+
+
+# class DeleteDevice(DeleteView):
+#     model = WebAuthDevice
+#     success_url = reverse_lazy("profile")
+
+#     def get_queryset(self):
+#         qs = super().get_queryset()
+#         qs = qs.filter(user=self.request.user)
+#         return qs
+
 
 @login_required
 def verify(request):
@@ -98,6 +123,7 @@ class Verification(LoginRequiredMixin, View):
 
         return HttpResponse()
 
+
 def webauthn_register(request):
     challenge = generate_challenge()
     registration_options = options_to_json(webauthn.generate_registration_options(
@@ -111,13 +137,14 @@ def webauthn_register(request):
     request.session["challenge"] = bytes_to_base64url(challenge)
     return JsonResponse(registration_options, safe=False)
 
+
 def webauthn_verify_registration(request):
     response = json.loads(request.POST["attestationResponse"])
     deviceName = request.POST["deviceName"]
-    #response["response"] = json.loads(request.POST["response"])
+    # response["response"] = json.loads(request.POST["response"])
     challenge = request.session['challenge'].encode()
 
-    #credential = AuthenticationCredential.parse_raw(request.body.decode())
+    # credential = AuthenticationCredential.parse_raw(request.body.decode())
     verification = verify_registration_response(
         credential=response,
         expected_challenge=challenge,
@@ -161,6 +188,7 @@ def webauthn_verify_registration(request):
     #     return JsonResponse({'status': 'success'})
     # else:
     #     return JsonResponse({'status': 'failure'}, status=400)
+
 
 def get_device_by_raw_id(raw_id):
     return WebAuthDevice.objects.get(credential_id=base64url_to_bytes(raw_id))

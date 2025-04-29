@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { Cookies } from 'quasar';
+import {urls} from "@screenx/core/utils";
 
 export async function startRegistration() {
-  const response = await axios.get('/webauthn/register/');
+  const response = await axios.get(await urls('sxwebauthn:register'));
   return response.data;
 }
 
@@ -12,21 +13,20 @@ export async function completeRegistration(attestationResponse, deviceName="DEVI
   fd.set("csrfmiddlewaretoken", csrfToken);
   fd.set("attestationResponse", attestationResponse);
   fd.set("deviceName", deviceName);
-  const response = await axios.post('/webauthn/verify-registration/', fd);
+  const response = await axios.post(await urls('sxwebauthn:verify-registration'), fd);
   return response.data;
 }
 
 export async function startAuthentication() {
-  const response = await axios.get('/webauthn/authenticate/');
+  const response = await axios.get(await urls('sxwebauthn:authenticate'));
   return response.data;
 }
 
 export async function completeAuthentication(credential) {
-  const csrfToken = Cookies.get("csrftoken")
   const fd = new FormData();
-  fd.set("csrfmiddlewaretoken", csrfToken);
+  fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
   fd.set("credential", credential);
-  const response = await axios.post('/webauthn/verify-authentication/', fd);
+  const response = await axios.post(await urls('sxwebauthn:verify-authentication'), fd);
   return response.data;
 }
 
