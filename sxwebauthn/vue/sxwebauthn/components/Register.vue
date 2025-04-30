@@ -81,7 +81,7 @@ export default {
     async function register() {
         try {
             // Step 1: Get registration options from the server
-            const options = JSON.parse(await startRegistration());
+            const options = await startRegistration();
             const enc = new TextEncoder();
             options.challenge = enc.encode(options.challenge);
             options.user.id = enc.encode(options.user.id);
