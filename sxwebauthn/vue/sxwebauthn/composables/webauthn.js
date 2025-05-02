@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Cookies } from 'quasar';
+import {Cookies} from 'quasar';
 import {urls} from "@screenx/core/utils";
 
 export async function startRegistration() {
@@ -28,11 +28,20 @@ export async function completeAuthentication(credential) {
 }
 
 export async function authenticate() {
-      const options = await startAuthentication();
-      const enc = new TextEncoder();
-      options.challenge = enc.encode(options.challenge);
+    const options = await startAuthentication();
+    const enc = new TextEncoder();
+    options.challenge = enc.encode(options.challenge);
 
-      const credential = await navigator.credentials.get({ publicKey: options });
-      const res = await completeAuthentication(JSON.stringify(credential));
-      return res.status;
+    try{
+        const credential = await navigator.credentials.get({ publicKey: options });
+        return await completeAuthentication(JSON.stringify(credential));
+    }
+    catch(e){
+        if(e?.response?.data){
+            return e.response.data;
+        }
+        else{
+            return {status: false, message: e.message.split(".")[0]};
+        }
+    }
 }

@@ -86,9 +86,23 @@ export default {
             options.challenge = enc.encode(options.challenge);
             options.user.id = enc.encode(options.user.id);
             // Step 2: Start WebAuthn registration
+            if(!navigator?.credential?.create){
+                Notify.create({
+                    message: "Your brower is not compatible with WebAuthn",
+                    type: "warning",
+                });
+                return;
+            }
             const credential = await navigator.credentials.create({
                 publicKey: options,
             });
+            if(Object.keys(credential).length == 0){
+                Notify.create({
+                    message: "Your OS is not compatible with WebAuthn it this moment",
+                    type: "warning",
+                });
+                return;
+            }
 
             // Step 3: Send the response to the server for verification
             /*const attestationResponse = JSON.stringify({

@@ -23,7 +23,7 @@ class SXWebauthnConfig(AppConfig):
                     "props": {
                         # "devices": devices,
                         # "thisDeviceId": get_current_request().session.get("webauth_device_id")
-                    }
+                    }, "name": "webauthn",
                 }
             return function
         user_settings.add_dynamic_setting("webauthn", webauthn)
