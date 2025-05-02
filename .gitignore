@@ -30,3 +30,4 @@ webpack-stats.json
 VERSION
 
 celerybeat-schedule
+sxpromiscuity/logs/extraction_pipeline.log
