@@ -196,7 +196,7 @@ STATIC_URL = '/static/'
 
 # VUE_FRONTEND_DIR = os.path.join(BASE_DIR, 'vue_frontend')
 
-LOGIN_URL = "/"
+LOGIN_URL = "/login"
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 

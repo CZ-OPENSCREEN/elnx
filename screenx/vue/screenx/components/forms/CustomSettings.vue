@@ -11,14 +11,9 @@
                         <q-toggle v-bind="i.props"></q-toggle>
                     </q-item>
                 </q-item>
-                <q-item v-else-if="i.type == 'label'" tag="label">
+                <q-item v-else-if="i.component">
                     <q-item-section>
-                        {{i.label}}
-                    </q-item-section>
-                </q-item>
-                <q-item v-else-if="i.type == 'button'" tag="label">
-                    <q-item-section>
-                        <q-btn type="link" :href="i.href">{{i.label}}</q-btn>
+                        <component v-bind="i.props" :is="components[i.component]"></component>
                     </q-item-section>
                 </q-item>
                 <q-item v-else>
@@ -32,10 +27,8 @@
 </template>
 
 <script>
-    import {computed, toRefs} from "vue";
+    import {computed, toRefs, defineAsyncComponent} from "vue";
     import {hasKey} from "@screenx/core/utils";
-    import axios from 'axios';
-
     export function getFlatValue(data){
         const res = {};
         for(const {items} of Object.values(data)){
@@ -60,6 +53,8 @@
         setup(props){
             const {modelValue, errors} = toRefs(props);
 
+            const components = {};
+
             const settings = computed(function(){
                 const res = {};
                 if(modelValue.value === null){
@@ -70,21 +65,41 @@
                     res[section] = {label, items: []};
                     let c = 0;
                     for(const item of items){
-                        const update = (function(section, index){
-                            return function(val){
-                                modelValue.value[section].items[index].value = val;
+                        if(item.component){
+
+                            // const settings = require(`@screenx/${item.settings}`);
+                            const {module: mdl, name} = item.component;
+                            const cname = `${mdl}.${name}`;
+                            if(!hasKey(components, cname)){
+                                (function(cname, mdl, name){
+                                    components[cname] = defineAsyncComponent(async function(){
+                                        const md = await import(`@screenx/${mdl}/config/userSettings`);
+                                        return md.default.components[name];
+                                    });
+                                })(cname, mdl, name)
                             }
-                        })(section, c)
-                        const props = {
-                            "onUpdate:modelValue": update,
-                            "modelValue": item.value,
-                        };
-                        if(hasKey(errors.value, item.name)){
-                            props.error = true;
-                            props.errorMessage = errors.value[item.name];
+                            res[section].items.push({
+                                component: cname,
+                                props: item.props,
+                            });
                         }
-                        const i = {...item, props};
-                        res[section].items.push(i);
+                        else{
+                            const update = (function(section, index){
+                                return function(val){
+                                    modelValue.value[section].items[index].value = val;
+                                }
+                            })(section, c)
+                            const props = {
+                                "onUpdate:modelValue": update,
+                                "modelValue": item.value,
+                            };
+                            if(hasKey(errors.value, item.name)){
+                                props.error = true;
+                                props.errorMessage = errors.value[item.name];
+                            }
+                            const i = {...item, props};
+                            res[section].items.push(i);
+                        }
                         c++;
                     }
                 }
@@ -96,7 +111,7 @@
             });
 
             return {
-                settings, flatValue, getFlatValue
+                settings, flatValue, getFlatValue, components
             }
         }
     }

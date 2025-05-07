@@ -3,7 +3,7 @@
         <template #page>
             <div class="flex justify-center q-py-xl q-px-md">
                 <div style="width: clamp(300px, 100%, 450px)">
-                    <component :label="label" :icon="icon" :is="header" />
+                    <component v-bind="$attrs" :label="label" :icon="icon" :is="header" />
                     <q-card class="sx-form q-pa-md">
                         <component v-bind="$attrs" :is="form" />
                     </q-card>

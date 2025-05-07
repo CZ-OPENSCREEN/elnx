@@ -28,12 +28,12 @@ from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
-from django_utils.urls import user_view_permission, path
-from django_utils.middleware import get_current_user
+from django_utils.urls import path  # , user_view_permission
+from django_utils.middleware import get_current_user  # , get_current_request
 
 # from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models, views_cryo
+from . import forms, models as screenx_models  # , views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
@@ -83,57 +83,33 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
-if settings.CRYOBASE_CONNECTION:
-    user_settings.add_section("cryobase", "Cryobase connection")
-    def cryobase(user):
-        def function(settings):
-            cryo_settings = settings.get("cryobase")
-            if cryo_settings:
-                resp = views_cryo.cryo_connetion(cryo_settings, "")
-                if resp["status"] != 200:
-                    views_cryo.refresh_cryobase_tokens(user)
-                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
-            if cryo_settings and "code" not in cryo_settings:
-                res = {
-                    "type": "label",
-                    "label": f"Cryobase Connected",
-                }
-            else:
-                url = reverse("obtain_cryobase_token")
-                res = {
-                    "type": "button",
-                    "label": "Connect Cryobase",
-                    "href": url
-                }
-            return res
-        return function
+# if settings.CRYOBASE_CONNECTION:
+#     user_settings.add_section("cryobase", "Cryobase connection")
 
-    user_settings.add_dynamic_setting("cryobase", cryobase)
+#     def cryobase(user):
+#         def function(settings):
+#             cryo_settings = settings.get("cryobase")
+#             if cryo_settings and cryo_settings.get("access_token"):
+#                 resp = views_cryo.cryo_connetion(cryo_settings, "")
+#                 if resp["status"] != 200:
+#                     views_cryo.refresh_cryobase_tokens(user)
+#                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
+#             if cryo_settings and "code" not in cryo_settings:
+#                 res = {
+#                     "type": "label",
+#                     "label": f"Cryobase Connected",
+#                 }
+#             else:
+#                 url = reverse("obtain_cryobase_token")
+#                 res = {
+#                     "type": "button",
+#                     "label": "Connect Cryobase",
+#                     "href": url
+#                 }
+#             return res
+#         return function
 
-# USER_SETTINGS = {
-#     "slack": [*slack_name]
-# }
-
-
-# def add_section(name, label):
-#     if name not in USER_SETTINGS:
-#         USER_SETTINGS_SECTIONS[name] = label
-#         USER_SETTINGS[name] = []
-
-
-# def add_setting(section, name, label, type, default=None):
-#     if section in USER_SETTINGS_SECTIONS:
-#         USER_SETTINGS[section].append({
-#             "name": name,
-#             "label": label,
-#             "type": type,
-#             "default": default,
-#         })
-
-
-# def add_dynamic_setting(section, fc):
-#     if section in USER_SETTINGS_SECTIONS:
-#         USER_SETTINGS[section].append(fc)
+#     user_settings.add_dynamic_setting("cryobase", cryobase)
 
 
 class Login(ScreenxView):
@@ -144,7 +120,11 @@ class Login(ScreenxView):
         ret = super().init_data()
         ret["component"] = "login"
         ret["label"] = "Login"
-        # ret["defaultRedirect"] = "/"
+        ret["login_options"] = []
+        if apps.is_installed("sxwebauthn"):
+            ret["login_options"].append(
+                {"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"}
+            )
         return ret
 
     def post(self, req):
