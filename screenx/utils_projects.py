@@ -45,19 +45,6 @@ TABLE_FIELDS = {
     },
 }
 
-if "sxnotebook" in apps.app_configs:
-    TABLE_FIELDS["notebook"] = {
-        "label": "ELN",
-        "name": "notebook",
-        "component": "NotebookField",
-    }
-
-    TABLE_FIELDS["notebook_dates"] = {
-        "label": "ELN MODIFIED / SIGNED",
-        "name": "notebook_dates",
-        "component": "NotebookDatesField",
-    }
-
 PROJECT_ACTION_LINKS = []
 
 if "curves" in apps.app_configs:

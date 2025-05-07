@@ -236,7 +236,7 @@
                 return this.twofaMethod == 'email' ? "###-###" : "### ###";
             },
             loginButton(){
-                if(this.error === false){
+                if(this.loginSuccess){
                     return {
                         icon: "fa fa-check",
                         type: "button",
