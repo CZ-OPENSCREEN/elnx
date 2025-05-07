@@ -31,3 +31,5 @@ VERSION
 
 celerybeat-schedule
 sxpromiscuity/logs/extraction_pipeline.log
+
+sxpromiscuity/storage/*
