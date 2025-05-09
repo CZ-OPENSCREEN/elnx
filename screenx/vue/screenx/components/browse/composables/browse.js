@@ -1,4 +1,4 @@
-import {ref, computed} from "vue";
+import {ref, computed, watch} from "vue";
 import BitSet from "bitset";
 
 
@@ -107,6 +107,12 @@ export function browse(){
         baseFp.clear();
         baseFp.setRange(0, ids.value.length - 1, 1);
     }
+
+    watch(queryIds, function(){
+        if(page.value > pages.value){
+            page.value = 1;
+        }
+    }, {deep: true});
 
     return {
         page,
