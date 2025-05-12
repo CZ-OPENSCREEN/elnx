@@ -1,4 +1,9 @@
 from django.apps import AppConfig
+try:
+    from screenx.apps import ScreenxURLsAutohook
+except ImportError:
+    ScreenxURLsAutohook = AppConfig
+
 # import re
 
 # COMMON_ACCESSION = re.compile(r"[A-Za-z]+:\d+")
@@ -22,10 +27,14 @@ from django.apps import AppConfig
 #             return match.group(1)
 #         else:
 #             raise Exception("Getting accession from id '{}' failed".format(node_id))
+class OntologyConfigURLs(ScreenxURLsAutohook):
+    name = 'ontology'
+    prefix = "ontology/"
 
 
 class OntologyConfig(AppConfig):
     name = 'ontology'
+    default = True
     """
     ontologies structure:
 
