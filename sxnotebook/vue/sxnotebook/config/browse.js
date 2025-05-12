@@ -11,6 +11,7 @@ export default class NotebookBrowse extends Browse{
             topLeft: import("../browse/TemplateBrowseButton"),
             objectActions: import("../browse/NotebookObjectActions.vue"),
         }
+        this.tableFields.NotebookDatesField = import("../browse/fields/NotebookDatesField")
     }
 
     // components = {

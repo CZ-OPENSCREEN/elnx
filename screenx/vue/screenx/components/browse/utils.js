@@ -1,3 +1,6 @@
+import {defineAsyncComponent, ref} from "vue";
+import {keySort, hasKey} from "@screenx/core/utils";
+
 export function simpleFilter(objects, filterMap, filterValues){
     return objects.filter((obj)=>{
         for(const fname of Object.keys(filterValues)){
@@ -96,4 +99,86 @@ export function idFilterSortMap(filter){
     }
     return null;
 
+}
+
+
+export function getHooks(cfg, type){
+    // const components = [], props = [];
+    // if(!names){
+    //     names = [];
+    // }
+    // if(!names.includes("default")){
+    //     names.push("default");
+    // }
+    const res = {};
+    for(const h of cfg.hooks[type] || []){
+        const name = h.name || "default";
+        if(!hasKey(res, name)){
+            res[name] = [];
+        }
+        res[name].push({
+            ...h,
+            _component: defineAsyncComponent(
+                ()=>import(`@screenx/${h.module}/browse/hooks/${h.component}`)
+            )
+        })
+        if(h.name == name || (name == "default" && !h.name)){
+            // props.push({...h});
+            // components.push();
+        }
+
+    }
+    for(const rn of Object.keys(res)){
+        const attributes = res[rn];
+        const components = []
+        attributes.sort(keySort(o=>o.sort ?? 100));
+        for(const k of attributes){
+            components.push(k._component);
+            delete k._component;
+        }
+        res[rn] = {
+            components, attributes: ref(attributes),
+        }
+
+
+    }
+
+    return res;
+}
+
+
+export function getHookMap(cfg, type){
+    const res = {};
+    const hooks = getHooks(cfg, type)
+    for(const ht of Object.keys(hooks)){
+        const {components, attributes} = hooks[ht];
+        for(let i=0; i<components.length; i++){
+            res[attributes.value[i].component] = components[i];
+        }
+    }
+    return res;
+}
+
+
+export function hookProps(){
+    const enrich = ref({});
+
+    function onEnrich(name, value){
+        const v = {...enrich.value}
+        v[name] = value;
+        enrich.value = v;
+    }
+    return {enrich, onEnrich}
+
+}
+
+
+export function getHooksProps(cfg, type){
+    const props = hookProps();
+    const res = {};
+    const hooks = getHooks(cfg, type);
+    for(const hn of Object.keys(hooks)){
+        res[hn] = {...props, ...hooks[hn]};
+    }
+    return res;
 }
