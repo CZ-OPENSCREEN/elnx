@@ -21,8 +21,5 @@
 <script>
     export default {
         props: ["object"],
-        setup(props){
-            console.log(props);
-        }
     }
 </script>

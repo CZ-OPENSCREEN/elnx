@@ -4,9 +4,10 @@ import os
 # import io
 # import tempfile
 # import requests
-from django.apps import AppConfig
+# from django.apps import AppConfig
+from screenx.apps import ScreenxURLsAutohook
 from django.conf import settings
-from django.urls import reverse
+from django.urls import reverse, path, include
 
 from screenx.utils_static import get_static_project
 
@@ -56,11 +57,22 @@ def project_notebooks(instance_ids):
     # self._project2records = utils.group_by(records, "record__project_id")
 
 
-class SxnotebookConfig(AppConfig):
+class SxnotebookConfig(ScreenxURLsAutohook):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'sxnotebook'
+    default = True
+    prefix = "notebooks/"
+
+    def hook_urls(self):
+        from sxnotebook.views import NotebookBrowse
+        from sxnotebook import urls
+        self.root_urlconf.extend([
+            path("notebooks/", include((NotebookBrowse.urls(), NotebookBrowse.app_namespace))),
+            path("notebook/", include((urls.base_urlpatterns, urls.app_name)))
+        ])
 
     def ready(self):
+        super().ready()
         from screenx.views_projects import ProjectBrowse
         from screenx.api.serializers import ProjectSerializer
 
