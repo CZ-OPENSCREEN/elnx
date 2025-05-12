@@ -1,11 +1,16 @@
-from django.apps import AppConfig
+# from django.apps import AppConfig
+from screenx.apps import ScreenxURLsAutohook
 
 
-class SXWebauthnConfig(AppConfig):
+class SXWebauthnConfig(ScreenxURLsAutohook):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'sxwebauthn'
+    default = True
+    prefix = "webauthn/"
+    secure_urls = False
 
     def ready(self):
+        super().ready()
         # from sxwebauthn import models as wmodels
         from screenx.views_users import user_settings
         # from django_utils.middleware import get_current_request

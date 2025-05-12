@@ -1,6 +1,5 @@
 from django.db.models import Q, CharField, TextField
 from django.urls import reverse_lazy, reverse
-from django.apps import apps
 from django.http import JsonResponse
 
 from screenx.api.serializers import ProjectSerializer
