@@ -86,7 +86,7 @@ export default {
             options.challenge = enc.encode(options.challenge);
             options.user.id = enc.encode(options.user.id);
             // Step 2: Start WebAuthn registration
-            if(!navigator?.credential?.create){
+            if(!navigator?.credentials?.create){
                 Notify.create({
                     message: "Your brower is not compatible with WebAuthn",
                     type: "warning",
