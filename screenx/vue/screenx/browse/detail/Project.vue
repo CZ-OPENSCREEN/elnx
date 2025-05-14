@@ -163,24 +163,6 @@
                 
                 <div class="d-grid grid-gap-1">
 
-                    <!-- <q-btn v-if="object.notebook" color="primary" padding="sm" type="link" class="full-width" square :href="object.notebook.url">
-                        <div class="flex justify-between full-width q-pl-sm">
-                            <div class="flex items-center grid-gap-05">
-                                <i class="far fa-book fs-12 text-sx-green"></i>
-                                Notebook
-                                <span class="sx-count fs-08 fw-600 bg-sx-light-black lh-1 flex items-center grid-gap-025">
-                                    {{ object.notebook.records }}
-                                    <i class="fs-07 far fa-file-alt"></i>
-                                    /
-                                    {{ object.notebook.collections }}
-                                    <i class="fs-07 far fa-copy"></i>
-                                </span>
-                            </div>
-                            <i class="fas fa-chevron-right fs-15"></i>
-                            <q-tooltip>Go to notebook</q-tooltip>
-                        </div>
-                    </q-btn> -->
-
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 
                     <q-card class="q-pb-sm">
@@ -197,7 +179,7 @@
                                               <span class="row">{{p.user.fullname}}</span>
                                               <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
                                               <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
-                                              <span class="row">{{ p.organization.name }}</span>
+                                              <span class="row">{{ p.organization?.name }}</span>
                                             </q-banner>
                                           </q-popup-proxy>
                                         </span>
@@ -301,7 +283,7 @@ export default {
         const hrefEdit = ref(cfg.value.urls.edit.replace("0000", object.value.id));
 
         const parameters = computed(function(){
-            if(!object.value.parameters){
+            if(!object.value.parameters?.length){
                 return [];
             }
             const params = [...(object.value.parameter_types || [])];
