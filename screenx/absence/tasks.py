@@ -18,8 +18,8 @@ def format_duration(booking, tz):
         bt = booking.dbooked_to
         if bf == bt:
             return ""
-        (_, _, sw) = bf.isocalendar()
-        (_, _, ew) = bt.isocalendar()
+        (_, sw, _) = bf.isocalendar()
+        (_, ew, _) = bt.isocalendar()
         if sw == ew:
             return f"until {bt.strftime('%a')}"
         else:
@@ -29,8 +29,8 @@ def format_duration(booking, tz):
         bt = booking.booked_to.astimezone(tz)
         if bf.date() == bt.date():
             return f"{utils.format_time(bf)} - {utils.format_time(bt)}"
-        (_, _, sw) = bf.isocalendar()
-        (_, _, ew) = bt.isocalendar()
+        (_, sw, _) = bf.isocalendar()
+        (_, ew, _) = bt.isocalendar()
         if sw == ew:  # same week:
             fmt = "%a"
         else:
@@ -46,7 +46,7 @@ def weekly_absence_notification():
     tz = get_current_timezone()
     objs = list(models.Absence.objects.filter(
         (Q(booked_from__gte=sdt) | Q(dbooked_from__gte=sd)),
-        (Q(booked_to__lt=edt) | Q(dbooked_to__lt=ed)),
+        (Q(booked_from__lt=edt) | Q(dbooked_from__lt=ed)),
         rejected=False,
     ).order_by("dbooked_from", "booked_from"))
     objs.sort(
@@ -105,7 +105,10 @@ def weekly_absence_notification():
                 " ".join(name),
                 # utils.date_range(obj),
                 format_duration(obj, tz),
-                obj.BookingTypes(obj.type).label
+                "{}{}".format(
+                    obj.BookingTypes(obj.type).label,
+                    "\n({})".format(obj.label) if obj.label else ""
+                )
             ])
         if rows:
             table.add_rows(rows, divider=True)
