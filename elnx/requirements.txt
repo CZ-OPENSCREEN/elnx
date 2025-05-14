@@ -36,4 +36,4 @@ ics
 
 django-model-tracker @ git+git@git.example/czos/modeltracker.git
 django-utils @ git+git@git.example/czos/django_utils.git@v1.0.2
-django-ontology @ git+git@git.example/czos/ontology.git@v1.2.12
+django-ontology @ git+git@git.example/czos/ontology.git@v1.2.13

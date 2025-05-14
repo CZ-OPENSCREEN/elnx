@@ -9,9 +9,9 @@ from django.conf.urls.static import static
 from django_utils.urls import path as ppath
 
 from screenx import urls_base, views as sx_views
-from screenx.absence.views import AbsenceView
-from screenx.people_booking.views import PeopleBookingView
-from screenx.event_calendar.views import EventsView
+# from screenx.absence.views import AbsenceView
+# from screenx.people_booking.views import PeopleBookingView
+# from screenx.event_calendar.views import EventsView
 # from sxnotebook import views as ntb_views
 # from sxnotebook import urls as notebook_urls
 from screenx.imports import Import
@@ -22,7 +22,7 @@ from .views import (
 )
 # from sxnotebook.views import NotebookBrowse
 from sxnotebook import urls
-from ontology import urls as onto_urls
+# from ontology import urls as onto_urls
 
 pb_urls = ElnxProjectBrowse.urls()
 
@@ -44,14 +44,14 @@ urlpatterns = [
     path("login", ElnxLogin.as_view(), name="login"),
     ppath("logout", logout_view, name="logout"),
     ppath("profile", ElnxProfile.as_view(), name="profile"),
-    path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
-    path("booking/people/", include(PeopleBookingView.get_urls())),
+    # path("booking/absence/", include((AbsenceView.get_urls(), "absence"))),
+    # path("booking/people/", include(PeopleBookingView.get_urls())),
     path("booking/device/", include(DeviceBookingView.get_urls())),
-    path(
-        "booking/events/",
-        include((EventsView.get_urls(), "event-calendar"))
-    ),
-    ppath("ontology", include(onto_urls)),
+    # path(
+    #     "booking/events/",
+    #     include((EventsView.get_urls(), "event-calendar"))
+    # ),
+    # ppath("ontology", include(onto_urls)),
     ppath("import", Import.as_view(), name="import"),
     ppath("devices/", include((DeviceBrowse.urls(), DeviceBrowse.app_namespace))),
     ppath(

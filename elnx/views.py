@@ -1,9 +1,9 @@
-from django.contrib.auth import get_user_model, logout, models as auth_models
-from django.http import HttpResponseRedirect, JsonResponse,HttpResponseForbidden
+from django.contrib.auth import get_user_model, logout  # , models as auth_models
+from django.http import HttpResponseRedirect, JsonResponse, HttpResponseForbidden
 from django.conf import settings
-from django.db.models import Q
+# from django.db.models import Q
 from django.urls import reverse
-from django.utils.functional import cached_property
+# from django.utils.functional import cached_property
 
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm
@@ -11,7 +11,7 @@ from screenx.edit import ProjectEdit
 from screenx.base import Browse
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
-from sxbooking.models import BOOKING_TYPES
+# from sxbooking.models import BOOKING_TYPES
 from sxnotebook.views import NotebookBrowse
 from screenx.models import Manufacturer
 from screenx.api.serializers import ManufacturerSerializer
@@ -227,4 +227,3 @@ class ManufacturerBrowse(Browse):
             return dpath(url, wrap_view(view), name=name, **kwargs)
         # if name in {"edit"}:
             # return HttpResponseForbidden()
-

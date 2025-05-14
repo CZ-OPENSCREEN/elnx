@@ -8,6 +8,7 @@ from sxcm.apps import link_static_hook
 class ElnxConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'elnx'
+    default = True
 
     def ready(self):
         from screenx.utils_settings import register_group_settings
