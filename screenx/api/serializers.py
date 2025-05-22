@@ -286,17 +286,17 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     api_url = serializers.CharField(read_only=True)
     project_parent_id = serializers.CharField()
 
-    def _prepare_collections(self):
-        if apps.is_installed("sxnotebook"):
-            from sxnotebook.api.serializers import CollectionSerializer
-            from sxnotebook.models import Collection
+    # def _prepare_collections(self):
+    #     if apps.is_installed("sxnotebook"):
+    #         from sxnotebook.api.serializers import CollectionSerializer
+    #         from sxnotebook.models import Collection
 
-            collections = CollectionSerializer(
-                Collection.objects.filter(
-                    project_id__in=self.instance_ids, parent=None
-                ), many=True
-            ).data
-            self._project2collections = utils.group_by(collections, "project")
+    #         collections = CollectionSerializer(
+    #             Collection.objects.filter(
+    #                 project_id__in=self.instance_ids, parent=None
+    #             ), many=True
+    #         ).data
+    #         self._project2collections = utils.group_by(collections, "project")
 
     # def _prepare_notebook(self):
     #     if apps.is_installed("sxnotebook"):

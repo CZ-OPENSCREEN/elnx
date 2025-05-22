@@ -77,7 +77,7 @@ class SxnotebookConfig(ScreenxURLsAutohook):
             props={"name": "right-top", "sort": 10}
         )
         browse.hook(
-            "browse", "sxnotebook", "ProjectNotebookBrowse",
+            "browseTable", "sxnotebook", "ProjectNotebookBrowse",
             props={"after": "name", "name": "notebook", "label": "ELN"}
         )
         browse.hook_include("detail", "notebook")
