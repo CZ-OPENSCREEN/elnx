@@ -198,7 +198,11 @@ class EventForm(BookingFormBase):
         backup_reminders = []
         for r in self.cleaned_data["reminders"]:
             if r.get("reminderFor") == "all":
-                backup_reminders.append({k: v} for k, v in r.items() if k != "id")
+                br = {}
+                for k, v in r.items():
+                    if k != "id":
+                        br[k] = v
+                backup_reminders.append(br)
 
         uc = {}
         for idx, robj in enumerate(self.repeat_objects):

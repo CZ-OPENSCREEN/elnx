@@ -775,7 +775,7 @@ def get_number(val, type=float):
         if math.isnan(val):
             return None
         return val
-    except TypeError:
+    except (TypeError, ValueError):
         return None
 
 

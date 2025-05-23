@@ -138,6 +138,33 @@ class FilterMixin(object):
             return filters
 
     @classmethod
+    def get_prop_details(cls, name):
+        try:
+            field = cls.model._meta.get_field(name)
+            if isinstance(field, (models.FloatField, models.IntegerField)):
+                ag = cls.model.objects.all().aggregate(
+                    maxval=models.Max(name), minval=models.Min(name)
+                )
+                return {
+                    # "label": field.verbose_name,
+                    "min": ag["minval"],
+                    "max": ag["maxval"],
+                }
+        except Exception:
+            return None
+
+    @classmethod
+    def prop_details(cls, req, name):
+        return JsonResponse(cls.get_prop_details(name))
+
+    @classmethod
+    def filter_attributes(cls, req, name):
+        f = cls.get_filter(name)
+        if "get_attributes" in f:
+            return f["get_attributes"](req)
+        return {}
+
+    @classmethod
     def get_filters(cls, req):
         # TODO : unify!
         qdict = req.GET if req.method == "GET" else req.POST
@@ -237,8 +264,8 @@ class FilterMixin(object):
             if isinstance(field, models.CharField) and not field.choices:
                 sort = cls.fc_attr_factory(cls.sort_attr, field.name)
         elif isinstance(field, NUMBERS):
-            ftype = "num"
-            fc = cls.filter_attr_num
+            ftype = "prop"
+            fc = cls.filter_attr_prop
             sort = cls.fc_attr_factory(cls.sort_attr, field.name)
         elif isinstance(field, BOOLS):
             ftype = "bool"
@@ -289,6 +316,7 @@ class FilterMixin(object):
 
     @staticmethod
     def fc_attr_factory(fc, attr):
+
         def ret(**kwargs):
             return fc(attr, **kwargs)
         return ret
@@ -353,6 +381,15 @@ class FilterMixin(object):
     def filter_attr_num(cls, attr, value, value2=None, mode="exact", get_all=False, **kwargs):
         nf = cls.num_filter(attr, value, value2, mode)
         return get_manager(cls.model, get_all).filter(**nf).values_list("pk", flat=True)
+
+    @classmethod
+    def filter_attr_prop(cls, attr, min, max, get_all=False, **kwargs):
+        return get_manager(cls.model, get_all).filter(
+            **{
+                f"{attr}__gte": min,
+                f"{attr}__lte": max,
+            }
+        ).values_list("pk", flat=True)
 
     @staticmethod
     def bool_filter(attr, value):
@@ -442,9 +479,6 @@ class FilterMixin(object):
         f = cls.get_filter(name)
         data = bfp = None
         try:
-            # if "get_all" in params and f["type"] != "id":
-            #     print("yep", params)
-            #     del params["get_all"]
             res = f["filter"](**params)
             if res is None:
                 return f, bfp, data

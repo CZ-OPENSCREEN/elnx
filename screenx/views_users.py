@@ -484,7 +484,7 @@ class ScreenxPasswordResetView(ScreenxView):
 
     def post(self, req, key=None):
         if key is None:
-            email = req.POST["email"]
+            email = req.POST["email"].strip()
             try:
                 user = User.objects.get(email=email)
                 if not user.has_usable_password() or user.ldap:

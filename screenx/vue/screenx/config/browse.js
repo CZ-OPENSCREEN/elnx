@@ -6,16 +6,17 @@ const style = "max-width: 250px; white-space: pre-wrap; word-break: break-word;"
 export default class Browse extends BrowseBase{
 
     static filters = {
-        bool: import("@screenx/core/components/browse/filters/FilterBool"),
-        date: import("@screenx/core/components/browse/filters/FilterDate"),
-        id: import("@screenx/core/components/browse/filters/FilterId"),
-        num: import("@screenx/core/components/browse/filters/FilterNum"),
-        numplus: import("@screenx/core/components/browse/filters/FilterNumPlus"),
-        select: import("@screenx/core/components/browse/filters/FilterSelect"),
-        ontologyselect: import("@screenx/core/components/browse/filters/FilterOntologySelect"),
-        str: import("@screenx/core/components/browse/filters/FilterStr"),
+        bool: import("../components/browse/filters/FilterBool"),
+        date: import("../components/browse/filters/FilterDate"),
+        id: import("../components/browse/filters/FilterId"),
+        num: import("../components/browse/filters/FilterNum"),
+        numplus: import("../components/browse/filters/FilterNumPlus"),
+        select: import("../components/browse/filters/FilterSelect"),
+        ontologyselect: import("../components/browse/filters/FilterOntologySelect"),
+        str: import("../components/browse/filters/FilterStr"),
         // structure: import("@screenx/sxcm/browse/filters/FilterStructure"),
-        tags: import("@screenx/core/components/browse/filters/FilterTags"),
+        tags: import("../components/browse/filters/FilterTags"),
+        prop: import("../components/browse/filters/FilterProp"),
     }
 
     tableFields = {

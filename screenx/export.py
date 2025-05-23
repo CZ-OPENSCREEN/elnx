@@ -52,6 +52,55 @@ class ExportFormat(abc.ABC):
         """
         pass
 
+    max = None
+    min = None
+
+    @classmethod
+    def serialize(cls):
+        return {
+            "name": cls.name,
+            "label": cls.label,
+            "streaming": cls.streaming,
+            "async": cls.async_export,
+            "max": cls.max,
+            "min": cls.min,
+        }
+
+
+class UIExport(abc.ABC):
+
+    @abc.abstractmethod
+    def name(self):
+        pass
+
+    @abc.abstractmethod
+    def label(self):
+        pass
+
+    @abc.abstractmethod
+    def module(self):
+        pass
+
+    @abc.abstractmethod
+    def component(self):
+        pass
+
+    max = None
+    min = None
+
+    @classmethod
+    def serialize(cls):
+        return {
+            "name": cls.name,
+            "label": cls.label,
+            "component": {
+                "module": cls.module,
+                "name": cls.component,
+            },
+            "max": cls.max,
+            "min": cls.min,
+        }
+
 
 class ExportJSON(ExportFormat):
     name = "json"
@@ -204,7 +253,6 @@ class ExportMixin:
     @classmethod
     def get_include_exclude(cls, export_obj):
         Model = cls.serializer.Meta.model
-
         include = [*(
             cls.export_include if export_obj.include is None
             else export_obj.include
@@ -244,6 +292,7 @@ class ExportMixin:
                     many=True,
                     include=include,
                     exclude=exclude,
+                    hooks=self._hook_include["export"],
                 ).data
             ):
                 if export_obj.serialize_many:

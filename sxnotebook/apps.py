@@ -71,6 +71,18 @@ class SxnotebookConfig(ScreenxURLsAutohook):
             path("notebook/", include((urls.base_urlpatterns, urls.app_name)))
         ])
 
+    def hook_browse(self, browse):
+        browse.hook(
+            "detail", "sxnotebook", "ProjectNotebook",
+            props={"name": "right-top", "sort": 10}
+        )
+        browse.hook(
+            "browseTable", "sxnotebook", "ProjectNotebookBrowse",
+            props={"after": "name", "name": "notebook", "label": "ELN"}
+        )
+        browse.hook_include("detail", "notebook")
+        browse.hook_include("browse", "notebook")
+
     def ready(self):
         super().ready()
         from screenx.views_projects import ProjectBrowse
@@ -81,16 +93,7 @@ class SxnotebookConfig(ScreenxURLsAutohook):
         ProjectSerializer.hook("notebook", project_notebooks)
 
         for b in [ProjectBrowse, NotebookBrowse]:
-            b.hook(
-                "detail", "sxnotebook", "ProjectNotebook",
-                props={"name": "right-top", "sort": 10}
-            )
-            b.hook(
-                "browse", "sxnotebook", "ProjectNotebookBrowse",
-                props={"after": "name", "name": "notebook", "label": "ELN"}
-            )
-            b.hook_include("detail", "notebook")
-            b.hook_include("browse", "notebook")
+            self.hook_browse(b)
 
     def link_static_hook(self):
         mpu = getattr(settings, "MINIPAINT_URL", None)

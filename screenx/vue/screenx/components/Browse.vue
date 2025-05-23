@@ -100,6 +100,7 @@
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
+                        :hooks="tilHooks"
                     />
                 </slot>
             </q-card>
@@ -481,8 +482,8 @@
             const StatisticComponent =  bcfg.getComponent('statistics');
 
             const tableCells = {};
-            const hookComps = getHookMap(cfg.value, "browse");
-            for(const h of cfg.value.hooks.browse){
+            const hookComps = getHookMap(cfg.value, "browseTable");
+            for(const h of cfg.value.hooks.browseTable){
                 tableCells[h.name] = hookComps[h.component];
             }
             for(const f of cfg.value.table.fields){
@@ -555,7 +556,7 @@
 
             const tableColsHooks = computed(function(){
                 const ret = [...browseMain.tableCols.value];
-                for(const h of cfg.value.hooks.browse){
+                for(const h of cfg.value.hooks.browseTable){
                     const col = {
                         name: h.name, label: h.label, component: h.compoennt,
                         align: h.align || "left"
@@ -580,6 +581,9 @@
                 return ret;
             });
 
+            // const tileHooks = getHooksProps(cfg.value, "browseTile");
+            // const tileHooks = getHooks(cfg.value, "browseTile");
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
@@ -590,7 +594,7 @@
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, prefilterSelect, hasFilters,
-                ...browseMain, tableColsHooks
+                ...browseMain, tableColsHooks //, tileHooks
             }
         },
     }
