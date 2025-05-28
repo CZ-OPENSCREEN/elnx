@@ -32,6 +32,10 @@ class AbsenceConfig(ScreenxURLsAutohook):
         from screenx.views_usergroups import group_settings
         from screenx.views_users import user_notifications
         group_settings.add_setting("slack", "absence_slack_channel", "Absence slack channel", str)
+        group_settings.add_setting(
+            "slack", "absence_slack_reporting", "Absence reporting", str, default="weekly",
+            choices=[("immediate", "Immediately"), ("weekly", "Weekly")]
+        )
         user_notifications.add_section("booking", "Booking")
         user_notifications.add_setting("booking", "absence_calendar", "Absence calendar")
 
