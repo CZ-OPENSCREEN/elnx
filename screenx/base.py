@@ -291,7 +291,21 @@ class EditViewBase(ScreenxView):
             })
 
 
-class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
+class BrowseMeta(type(ScreenxView), type):
+
+    def __init__(cls, name, bases, attrs):
+        cls._hooks = {
+            "browse": [],
+            "detail": [],
+        }
+        cls._hook_include = {
+            "browse": [],
+            "detail": [],
+            "export": [],
+        }
+
+
+class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseMeta):
 
     app = "browse"
 
@@ -439,6 +453,28 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
     icon = None
     view_title = None
 
+    # _hooks = {
+    #     "bowse": [],
+    #     "detail": [],
+    # }
+
+    @classmethod
+    def hook(cls, type, module, component, props=None):
+        """
+        Hook custom component to detail or browse view, usually from app
+        that depends on this one
+
+        hooked component should reside in @screenx/{module}/browse/hooks/{component}.vue
+        """
+        cls._hooks[type].append({
+            **(props or {}),
+            "module": module, "component": component,
+        })
+
+    @classmethod
+    def hook_include(cls, type, field):
+        cls._hook_include[type].append(field)
+
     @classmethod
     def process_url(self, url, view, name, kwargs, dpath):
         """Custom process view urls, return path or None to fallback to default"""
@@ -503,7 +539,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
                     f"{self.app_namespace}:delete-custom-filter"
                 )
             },
-            "include": self.browse_include,
+            "include": [*self.browse_include, *self._hook_include["browse"]],
             "exclude": self.browse_exclude,
             "detailInclude": self.detail_include,
             "fields": self.model.fields(),
@@ -550,6 +586,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
             "statEnabled": self.stat_enabled,
             "actionsEmptyHide": self.actions_empty_hide,
             "wideEdit": wide_edit,
+            "hooks": self._hooks,
         }
         return ret
 
@@ -582,6 +619,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin):
             query.first(),
             include=self.detail_include,
             exclude=self.detail_exclude,
+            hooks=self._hook_include["detail"]
         ).data
 
         labels = {}

@@ -106,6 +106,13 @@ class NotebookExport(export.ExportFormat):
     content_type = "application/zip"
 
 
+notebook_dates = {
+    "label": "ELN MODIFIED / SIGNED",
+    "name": "notebook_dates",
+    "component": "NotebookDatesField",
+}
+
+
 class NotebookBrowse(ProjectBrowse):
     exports = OrderedDict()  # ProjectBrowse.exports.copy()
     exports["zip"] = NotebookExport
@@ -129,7 +136,7 @@ class NotebookBrowse(ProjectBrowse):
     table = True
 
     table_fields = [
-        TF["name"], TF["notebook"], TF["notebook_dates"], TF["screener"],
+        TF["name"], notebook_dates, TF["screener"],
         Browse.tags_field, "created"
     ]
     on_page = 50

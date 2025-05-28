@@ -1,7 +1,7 @@
 <template>
   <div>
       <div v-if="!isRegisteredDevice">
-        <q-input v-model="deviceName" label="Device name" @keydown.enter="register" placeholder="Write device name and press ENTER" />
+        <q-input v-model="deviceName" label="Device name" @keydown.enter.prevent="register" placeholder="Write device name and press ENTER" />
         <!-- <button type="button" @click="register">Register</button> -->
       </div>
       <q-list>
@@ -86,7 +86,7 @@ export default {
             options.challenge = enc.encode(options.challenge);
             options.user.id = enc.encode(options.user.id);
             // Step 2: Start WebAuthn registration
-            if(!navigator?.credential?.create){
+            if(!navigator?.credentials?.create){
                 Notify.create({
                     message: "Your brower is not compatible with WebAuthn",
                     type: "warning",
@@ -96,7 +96,7 @@ export default {
             const credential = await navigator.credentials.create({
                 publicKey: options,
             });
-            if(Object.keys(credential).length == 0){
+            if(!credential.id){
                 Notify.create({
                     message: "Your OS is not compatible with WebAuthn it this moment",
                     type: "warning",
@@ -118,7 +118,7 @@ export default {
                 JSON.stringify(credential),
                 deviceName.value
             );
-            if (result.status === 'success') {
+            if (result.status) {
               // alert('Registration successful!');
                 Notify.create({
                     message: "Registration successful!",

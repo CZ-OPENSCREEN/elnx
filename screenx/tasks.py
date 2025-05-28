@@ -19,7 +19,6 @@ User = get_user_model()
 
 @app.task(bind=True)
 def upload_file(self, user_id, type, path, content_type, params, filename=None):
-    print(path)
     from .imports import get_import_cls
     user = User.objects.get(pk=user_id)
     set_current_user(user)
