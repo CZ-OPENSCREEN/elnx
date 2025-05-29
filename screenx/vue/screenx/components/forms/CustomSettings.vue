@@ -18,7 +18,8 @@
                 </q-item>
                 <q-item v-else>
                     <q-item-section>
-                        <q-input v-bind="i.props" :label="i.label"></q-input>
+                        <q-select emit-value map-options v-bind="i.props" :label="i.label" v-if="i.choices" />
+                        <q-input v-bind="i.props" :label="i.label" v-else />
                     </q-item-section>
                 </q-item>
             </template>
@@ -91,11 +92,22 @@
                             })(section, c)
                             const props = {
                                 "onUpdate:modelValue": update,
-                                "modelValue": item.value,
+                                modelValue: item.value,
                             };
                             if(hasKey(errors.value, item.name)){
                                 props.error = true;
                                 props.errorMessage = errors.value[item.name];
+                            }
+                            if(item.choices){
+                                const opts = [];
+                                for(const ch of item.choices){
+                                    const opt = {label: ch[1], value: ch[0]};
+                                    // if(item.value == ch[0]){
+                                    //     props.modelValue = opt;
+                                    // }
+                                    opts.push(opt);
+                                }
+                                props.options = opts;
                             }
                             const i = {...item, props};
                             res[section].items.push(i);

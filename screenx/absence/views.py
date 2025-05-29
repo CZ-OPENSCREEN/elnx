@@ -55,13 +55,15 @@ class AbsenceActions(BookingActionsBase):
                 msg.insert(0, sm)
             mail_admins("Slack client init failed", "\n".join(msg))
 
-    def post_slack(self, msg):
+    def post_slack(self, msg, groups=None):
         if settings.ABSENCE_NOTIFICATION_MOCK:
-            print(f"SLACK absence notification:\n{msg}")
+            print(f"SLACK absence notification{groups or ''}:\n{msg}")
             return
         self.slack_message = msg
         if self.slack_clients:
-            for client, channel in self.slack_clients.values():
+            for ug, (client, channel) in self.slack_clients.items():
+                if groups is not None and ug not in groups:
+                    continue
                 try:
                     client.chat_postMessage(
                         channel=channel,
@@ -143,22 +145,34 @@ class AbsenceActions(BookingActionsBase):
                 )
 
         else:
-            msgs = []
-            for obj in objects:
-                if self.notify_now(obj):
-                    msgs.append(format_notification(obj, handle_periodic=True, tz=self.timezone))
-            if msgs:
-                self.post_slack("\n".join(msgs))
+            self._booking_action(objects, None)
 
     def _booking_action(self, objs, name):
-        msgs = []
-        for obj in objs:
-            if self.notify_now(obj):
-                msgs.append(format_notification(obj, name, True, self.timezone))
-        if msgs:
-            self.post_slack(
-                "\n".join(msgs)
-            )
+        fobj = objs[0]
+        for ug in fobj.user.user_groups.all():
+            arep = ug.get_settings("absence_slack_reporting")
+            if arep == "immediate":
+                self.post_slack(
+                    format_notification(fobj, name, tz=self.timezone),
+                    groups=[ug]
+                )
+            elif arep == "weekly":
+                msgs = []
+                for obj in objs:
+                    if self.notify_now(obj):
+                        msgs.append(
+                            format_notification(obj, name, handle_periodic=True, tz=self.timezone)
+                        )
+                if msgs:
+                    self.post_slack("\n".join(msgs), groups=[ug])
+        # msgs = []
+        # for obj in objs:
+        #     if self.notify_now(obj):
+        #         msgs.append(format_notification(obj, name, True, self.timezone))
+        # if msgs:
+        #     self.post_slack(
+        #         "\n".join(msgs)
+        #     )
 
     def booking_changed(self, type, forms, objects):
         self._booking_action(objects, "changed")
