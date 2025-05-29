@@ -80,7 +80,6 @@ class Notify(object):
                     try:
                         getattr(self, hn)(user, messages)
                     except Exception as e:
-                        raise
                         errors.append(str(e))
             if email or errors:
                 self.handler_email(user, messages, errors)
@@ -118,13 +117,13 @@ class Notify(object):
             raise Exception("Slack notification is not installed")
         posted = False
         missing_name = False
-
         for ug in user.user_groups.all():
             token = ug.get_settings("slack_api_token")
             if token:
                 sname = user.get_settings(f"slack_name_{ug.pk}")
                 if not sname:
                     missing_name = True
+                    continue
                 client = slack.WebClient(token=token)
                 if DEV_MARK:
                     messages = [{"slack": f"*{DEV_MARK}*", "mesage": DEV_MARK}, *messages]
@@ -143,6 +142,7 @@ class Notify(object):
                     text="\n".join(msgs)
                 )
                 posted = True
+                break
         if missing_name and not posted:
             raise Exception("Your slack name is not filled")
 
