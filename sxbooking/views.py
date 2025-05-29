@@ -756,6 +756,7 @@ class BookingActionsBase(View):
         except TemplateDoesNotExist:
             pass
 
+        print(to)
         n = Notify(to, self.request)
         n.add(True, self.notification_key, fmts)
         n.send(
