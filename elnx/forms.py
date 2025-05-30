@@ -11,7 +11,8 @@ from .models import DeviceBooking, Device
 
 def get_permissions(user, booking=None):
     return {
-        "book": user.has_perm("elnx.create_booking"),
+        # "book": user.has_perm("elnx.create_booking"),
+        "book": True,
         # "request": True,
         "request": False,
         "approve": user.has_perm("elnx.approve_booking"),

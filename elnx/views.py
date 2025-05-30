@@ -3,7 +3,7 @@ from django.http import HttpResponseRedirect, JsonResponse, HttpResponseForbidde
 from django.conf import settings
 # from django.db.models import Q
 from django.urls import reverse
-# from django.utils.functional import cached_property
+from django.utils.functional import cached_property
 
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm
@@ -187,9 +187,13 @@ class ElnxProjectBrowse(NotebookBrowse):
         return ret
 
 
+def user_is_head(user):
+    return User.user_groups.through.objects.filter(user=user, head=True).count() > 0
+
+
 def wrap_view(view):
     def ret(req, *args, **kwargs):
-        if User.user_groups.through.objects.filter(user=req.user, head=True).count() == 0:
+        if not user_is_head(req.user):
             return HttpResponseForbidden()
         return view(req, *args, **kwargs)
 
@@ -207,9 +211,16 @@ class DeviceBrowse(Browse):
     exports = {}
 
     @classmethod
+    def get_permissions(self, user):
+        val = user_is_head(user)
+        return {
+            p: val for p in ["add", "change", "view"]
+        }
+
+    @classmethod
     def process_url(cls, url, view, name, kwargs, dpath):
-        if name == {"browse", "add", "edit"}:
-            return dpath(url, wrap_view(view), name=name, **kwargs)
+        if name in {"browse", "add", "edit"}:
+            return dpath(url, wrap_view(view), name=name)
 
 
 class ManufacturerBrowse(Browse):
@@ -222,8 +233,15 @@ class ManufacturerBrowse(Browse):
     edit_exclude = ["tags"]
 
     @classmethod
+    def get_permissions(self, user):
+        val = user_is_head(user)
+        return {
+            p: val for p in ["add", "change", "view"]
+        }
+
+    @classmethod
     def process_url(cls, url, view, name, kwargs, dpath):
-        if name == "add":
-            return dpath(url, wrap_view(view), name=name, **kwargs)
+        if name in "add":
+            return dpath(url, wrap_view(view), name=name)
         # if name in {"edit"}:
             # return HttpResponseForbidden()

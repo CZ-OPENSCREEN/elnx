@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 
 from django_utils.middleware import get_current_user
 
@@ -14,8 +15,9 @@ class DeviceManager(models.Manager):
         if user.is_anonymous:
             return queryset.none()
         if not user.is_superuser:
+            grps = user.user_groups.all()
             queryset = queryset.filter(
-                groups__in=user.user_groups.all()
+                Q(groups__in=grps) | Q(group__in=grps)
             ).distinct().select_related()
         return queryset
 
