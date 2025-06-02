@@ -212,9 +212,21 @@ class EditViewBase(ScreenxView):
                 if raise_err:
                     raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
+    @classmethod
+    def get_permissions(cls, user):
+        return {
+            p: user.has_perm(cls.perm_name())
+            for p in ["add", "change"]
+        }
+
+    @cached_property
+    def permissions(self):
+        return self.get_permissions(self.request.user)
+
     def check_permission(self, pk):
-        perm = self.perm_name("change" if pk else "add")
-        if not self.request.user.has_perm(perm):
+        # perm = self.perm_name("change" if pk else "add")
+        # if not self.request.user.has_perm(perm):
+        if not self.permissions["change" if pk else "add"]:
             raise PermissionDenied()
 
     def get(self, req, pk=None):
@@ -489,12 +501,15 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     def title(self):
         return f"{self.model._meta.model_name.capitalize()} browse"
 
+    @classmethod
+    def get_permissions(cls, user):
+        return {
+            p: user.has_perm(cls.perm_name(p)) for p in ["add", "change", "view"]
+        }
+
     @cached_property
     def permissions(self):
-        user = self.request.user
-        return {
-            p: user.has_perm(self.perm_name(p)) for p in ["add", "change", "view"]
-        }
+        return self.get_permissions(self.request.user)
 
     def get(self, request):
         ret = super().get(request)
@@ -886,6 +901,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                     "form": cls.edit_form(),
                     "app_namespace": cls.app_namespace,
                     "wide_edit": cls.wide_edit,
+                    "get_permissions": cls.get_permissions,
                 }
             )
         return cls.edit_class
