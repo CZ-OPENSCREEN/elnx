@@ -175,6 +175,7 @@ class UserGroup(ScreenxModel):
     settings = models.JSONField(default=dict)
 
     def get_settings(self, *settings):
+        from .views_usergroups import group_settings
         res = []
         for s in settings:
             if(
@@ -184,7 +185,15 @@ class UserGroup(ScreenxModel):
             ):
                 res.append(self.settings["settings"][s])
             else:
-                res.append(None)
+                default = False
+                for gss in group_settings.settings.values():
+                    for gs in gss:
+                        if gs["name"] == s:
+                            res.append(gs["default"])
+                            default = True
+                            break
+                if not default:
+                    res.append(None)
         if len(settings) == 1:
             return res[0]
         return res

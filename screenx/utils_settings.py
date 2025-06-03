@@ -17,7 +17,7 @@ class CustomSettingsBase(object):
 
 class CustomSettings(CustomSettingsBase):
 
-    def add_setting(self, section, name, label, type, default=None, choices=None):
+    def add_setting(self, section, name, label, type, default=None, choices=None, props=None):
         if section in self.sections:
             self.settings[section].append({
                 "name": name,
@@ -25,6 +25,7 @@ class CustomSettings(CustomSettingsBase):
                 "type": type,
                 "default": default,
                 "choices": choices,
+                "props": props or {},
             })
 
     def add_dynamic_setting(self, section, fc):
@@ -65,6 +66,7 @@ class CustomSettings(CustomSettingsBase):
                         "value": val,
                         "type": item["type"].__name__ if cast_type else item["type"],
                         "choices": item.get("choices"),
+                        "props": item.get("props") or {},
                     })
         return res
 

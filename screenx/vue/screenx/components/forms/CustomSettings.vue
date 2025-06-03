@@ -108,6 +108,11 @@
                                     opts.push(opt);
                                 }
                                 props.options = opts;
+                                if(item.type == "list"){
+                                    props.multiple = true;
+                                    props.useChips = true;
+                                    props.optionsSelectedClass = "text-accent";
+                                }
                             }
                             const i = {...item, props};
                             res[section].items.push(i);
