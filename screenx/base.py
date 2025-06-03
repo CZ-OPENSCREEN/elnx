@@ -215,8 +215,7 @@ class EditViewBase(ScreenxView):
     @classmethod
     def get_permissions(cls, user):
         return {
-            p: user.has_perm(cls.perm_name())
-            for p in ["add", "change"]
+            p: user.has_perm(cls.perm_name(p)) for p in ["add", "change"]
         }
 
     @cached_property
