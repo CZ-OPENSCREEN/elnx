@@ -1,5 +1,5 @@
 <template>
-    <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true" v-if="cfg.permissions.add">
+    <q-btn color="primary" icon="fa fa-file-invoice" @click="dialog=true">
         <q-tooltip>Manage record templates</q-tooltip>
     </q-btn>
     <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" v-if="cfg.permissions.add" @click="inDialog=true">
