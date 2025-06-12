@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.generic import View  # , UpdateView
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.urls.exceptions import NoReverseMatch
@@ -19,6 +20,8 @@ from django.conf import settings
 from django.db.models import Count
 from taggit import models as tg_models
 from celery.result import AsyncResult
+
+from screenx.models import UserGroup
 
 from . import models as screenx_models
 from .base import ScreenxView
@@ -539,6 +542,8 @@ class InviteView(views_users.ScreenxInviteView):
         ret = super().init_data()
         ret["component"] = "invite"
         ret["label"] = "invite user"
+        ret["groups"] = [{"label": g.name, "value": g.pk} for g in Group.objects.all()]
+        ret["userGroups"] = [{"label": g.name, "value": g.pk} for g in UserGroup.objects.all()]
         return ret
 
 
