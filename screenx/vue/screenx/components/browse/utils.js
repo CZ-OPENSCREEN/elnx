@@ -116,15 +116,17 @@ export function getHooks(cfg, type){
         if(!hasKey(res, name)){
             res[name] = [];
         }
-        res[name].push({
-            ...h,
-            _component: defineAsyncComponent(
-                ()=>import(`@screenx/${h.module}/browse/hooks/${h.component}`)
-            )
-        })
-        if(h.name == name || (name == "default" && !h.name)){
-            // props.push({...h});
-            // components.push();
+        if(h.component){
+            res[name].push({
+                ...h,
+                _component: defineAsyncComponent(
+                    ()=>import(`@screenx/${h.module}/browse/hooks/${h.component}`)
+                )
+            })
+            if(h.name == name || (name == "default" && !h.name)){
+                // props.push({...h});
+                // components.push();
+            }
         }
 
     }
@@ -181,4 +183,38 @@ export function getHooksProps(cfg, type){
         res[hn] = {...props, ...hooks[hn]};
     }
     return res;
+}
+
+
+export function getHookScripts(cfg, type){
+    const res = {};
+    for(const h of cfg.hooks[type] || []){
+        if(h.script){
+            const name = h.name || "default";
+            if(!hasKey(res, name)){
+                res[name] = [];
+            }
+            res[name].push(import(`@screenx/${h.module}/browse/hooks/${h.script}`));
+        }
+        // const name = h.name || "default";
+        // if(!hasKey(res, name)){
+        //     res[name] = [];
+        // }
+        // if(h.component){
+        //     res[name].push({
+        //         ...h,
+        //         _component: defineAsyncComponent(
+        //             ()=>import(`@screenx/${h.module}/browse/hooks/${h.component}`)
+        //         )
+        //     })
+        //     if(h.name == name || (name == "default" && !h.name)){
+        //         // props.push({...h});
+        //         // components.push();
+        //     }
+        // }
+
+    }
+
+    return res;
+
 }
