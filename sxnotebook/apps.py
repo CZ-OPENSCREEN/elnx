@@ -8,6 +8,7 @@ import os
 from screenx.apps import ScreenxURLsAutohook
 from django.conf import settings
 from django.urls import reverse, path, include
+from . import settings as s  # noqa
 
 from screenx.utils_static import get_static_project
 

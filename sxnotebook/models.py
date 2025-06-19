@@ -192,6 +192,7 @@ class RecordVersion(ScreenxModel):
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
     public = models.BooleanField(default=False, blank=False)
+    lock = models.CharField(max_length=512, default=None, null=True)
 
     def save(self, *args, disable_all_processing=False, **kwargs):
         # for extremely rare cases

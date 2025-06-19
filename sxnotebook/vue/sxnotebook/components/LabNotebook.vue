@@ -321,9 +321,9 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg"
-
-                        ></record-form>
+                            :project="lproject" :collection="collection" v-bind="$attrs"
+                        />
+                            <!-- :record-lock-duration="recordLockDuration" :ffmpeg="ffmpeg" :form="form" -->
                     </q-card>
                 </q-dialog>
             
@@ -600,8 +600,8 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
-            "project", "collectionId", /*"collectionCount",*/ "contributor",
-            "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
+            "project", "collectionId", /*"collectionCount",*/ "contributor", 
+            "supervisor", "hasConcept", "record", "recordVersion", // "ffmpeg", "recordLockDuration", "form",
         ],
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);
