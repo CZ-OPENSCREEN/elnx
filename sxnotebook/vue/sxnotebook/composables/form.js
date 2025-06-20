@@ -16,7 +16,7 @@ const FILE_VALIDATION_ERRORS = {
 
 export default function(
     emit, frm, project, collection, revision,
-    concept, defaults, editor, template
+    concept, defaults, editor, template, lockDuration
 ){
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
@@ -25,6 +25,70 @@ export default function(
     const initObj = computed(function(){
         return concept.value || revision.value?.latest || {};
     });
+    const _lock = ref(null);
+    let lockTimeout = null;
+    let unlockAt = null;
+    const lock = computed({
+        get(){
+            return _lock.value;
+        },
+        set(val){
+            if(lockTimeout){
+                clearTimeout(lockTimeout);
+                lockTimeout = null;
+                unlockAt = null;
+            }
+            if(val?.concept?.lock){
+                _lock.value = val.concept.lock;
+                if(val.lockTime){
+                    unlockAt = (val.lockTime + lockDuration.value) * 1000;
+                    lockTimeout = setTimeout(
+                        function(){
+                            _lock.value = null;
+                            lockTimeout = null;
+                            Dialog.create({
+                                title: "Record lock expired",
+                                message: "Lock ont this recod has expired. Do you wan to re-lock the record and continue editing?",
+                                cancel: true,
+                                persistent: true,
+                            }).onOk(function(){
+                                saveEntry(true, false, true);
+                            }).onCancel(function(){
+                                emit("cancel");
+                            });
+                        },
+                        unlockAt - (new Date()).getTime(),
+                    );
+                }
+            }
+            else{
+                _lock.value = null;
+            }
+        }
+    });
+
+    const lockInfo = ref({locked: false, toUnlock: ""});
+
+    let lockInfoInterval = setInterval(function(){
+        lockInfo.value.locked = _lock.value !== null;
+        if(unlockAt){
+            let lf = (unlockAt - new Date().getTime()) / 1000;
+            if(lf > 60){
+                lockInfo.value.toUnlock = `${parseInt(lf / 60)} m`;
+            }
+            else{
+                lockInfo.value.toUnlock = `${parseInt(lf)} s`;
+            }
+        }
+    }, 500);
+
+    if(initObj.value.lock){
+        const linit = {concept: {lock: initObj.value.lock}};
+        if(initObj.value.lockTime){
+            linit.lockTime = initObj.value.lockTime;
+        }
+        lock.value = linit;
+    }
     // const settings = inject("settings");
     for(const a of ["label", "text", "tags", "public", "user_groups", "metadata"]){
         for(const o of [initObj, defaults]){
@@ -44,6 +108,22 @@ export default function(
     urls("notebook:upload-file").then(u=>{
         uploadUrl.value = u;
     });
+
+    function handleLock(obj){
+        if(obj.lock){
+            Dialog.create({
+                title: "Record locked",
+                message: `This record is currently being modified by user: ${obj.lock.user}`,
+            }).onOk(function(){
+                emit("cancel");
+            });
+            return false;
+        }
+        return true;
+    }
+
+
+    // handleLock(initObj.value);
 
     function mergeFiles(files){
         const cfiles = new Set();
@@ -84,7 +164,7 @@ export default function(
                 });
             }
             mergeFiles(res.files);
-            saveConceptNow();
+            saveConceptNow(true);
             return res;
         }
         catch(e){
@@ -151,15 +231,16 @@ export default function(
         return str;
     }
 
-    async function saveEntry(concept=false){
+    async function saveEntry(concept=false, unlock=false, allowEmpty=false){
         if(formEl.value === null){
             return;
         }
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value);
+        
+        let change = false;
         if(concept){
-            let change = false;
             for(const [k, v] of fd){
                 let dataVal = data.value[k];
                 const field = frm.value.fields[k];
@@ -182,15 +263,30 @@ export default function(
                 }
             }
             if(!change){
+                if(!lock.value && !allowEmpty){
+                    emit("cancel");
+                    return;
+                }
                 const initFiles = new ESet((initObj.value.files || []).map(f=>f.id));
                 const currentFiels = new ESet(recFiles.value.map(f=>f.id));
                 if(initFiles.equals(currentFiels)){
-                    return true;
+                    if(unlock){
+                        fd.set("noChange", 1);
+                    }
+                    else if(!allowEmpty){
+                        return true;
+                    }
                 }
             }
             fd.set("concept", true);
+            if(unlock){
+                fd.set("unlock", 1);
+            }
         }
-        
+        if(lock.value){
+            fd.set("lock", lock.value);
+        }
+
         let res
         if(!concept){
             saving.value = true;
@@ -207,6 +303,9 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
+                if(!handleLock(res)){
+                    return;
+                }
             }
             else{
                 fd.set("csrfmiddlewaretoken", csrf);
@@ -216,20 +315,30 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
+                if(!handleLock(res)){
+                    return;
+                }
+                
             }
             // recFiles.value.push(...(res.extra_files || []));
             mergeFiles(res.extra_files || []);
             if(concept){
                 emit("update:concept", res.concept, revision.value || false, res.collection || null);
+                lock.value = unlock ? null : res;
                 return res;
             }
             if(res.status){
                 emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
+                lock.value = null;
             }
             else{
+                lock.value = res;
                 if(res.form){
                     errors.value = getErrors(res.form.errors);
                 }
+                // if(res.lock){
+                //     lock.value = res.lock;
+                // }
                 else if(res.message){
                     Notify.create({
                         message: res.message,
@@ -340,7 +449,7 @@ export default function(
         // recFiles.value.push(...data.files);
         mergeFiles(data.files);
         uploader.value.removeUploadedFiles();
-        saveConceptNow();
+        saveConceptNow(true);
     }
 
     const type2icon = {
@@ -376,12 +485,12 @@ export default function(
 
     const conceptStatus = ref(null);
 
-    async function saveConceptNow(){
+    async function saveConceptNow(allowEmpty=false){
         if(formEl.value === null || saving.value){
             return;
         }
         savingConcept.value = true;
-        const se = (await saveEntry(true));
+        const se = (await saveEntry(true, false, allowEmpty));
         savingConcept.value = false;
     }
 
@@ -407,15 +516,18 @@ export default function(
         savingConcept.value = true;
         try{
 
+            const data = {lock: lock.value};
+            if(revision.value){
+                data.revision = true;
+            }
+
             const res = (await axios.delete(
                 await urls(`notebook:${name}`, params),
                 {
                     headers: {
                         "X-CSRFToken": csrf,
                     },
-                    data: revision.value ? {
-                        revision: true
-                    } : null,
+                    data,
                     timeout: 5000,
                 }
             )).data;
@@ -425,6 +537,7 @@ export default function(
             });
             emit("update:concept", null, revision.value || false, res.collection || null);
             emit('cancel');
+            lock.value = null;
         }
         catch(e){
             Notify.create({
@@ -525,6 +638,7 @@ export default function(
 
     onUnmounted(function(){
         clearInterval(interval);
+        clearInterval(lockInfoInterval);;
     });
 
     const viewabeCt = new Set([
@@ -551,7 +665,7 @@ export default function(
 
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
-            if(await saveEntry(true)){
+            if(await saveEntry(true, true)){
                 emit('cancel');
             }
         }
@@ -1002,6 +1116,6 @@ export default function(
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
         sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading,
-        pasteAs, uploadImageMeta
+        pasteAs, uploadImageMeta, lockInfo
     }
 }

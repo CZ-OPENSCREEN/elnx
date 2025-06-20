@@ -59,8 +59,12 @@ class AbsenceForm(BookingFormBase):
 
     def filter_choices(self, field, fltr):
         res = []
+        allowed_types = set(self.ug.get_settings("absence_types"))
+        allowed_types.add("request")
+        # if self.instance.pk:
+        #     allowed_types.add(self.instance.type)
         for v, lbl in field.choices:
-            if not v or fltr(Absence.BookingTypes(v)):
+            if not v or (v in allowed_types and fltr(Absence.BookingTypes(v))):
                 res.append((v, lbl))
         field.choices = res
 
@@ -74,9 +78,24 @@ class AbsenceForm(BookingFormBase):
         tf = self.fields['type']
         rff = self.fields['request_for']
         perms = self.get_permissions(self.user)
-        if not self.instance.pk:
-            self.filter_choices(tf, lambda ch: perms["approve"] or not ch.request_only)
-            self.filter_choices(rff, lambda ch: ch.request_only)
+        self.ug = self.user.user_groups.all().order_by("pk").first()
+        rqt = set(self.ug.get_settings("absence_request_types"))
+        # if self.instance.pk and self.instance.type not in rqt:
+        #     rqt.add(self.instance.type)
+
+        self.filter_choices(rff, lambda ch: ch.value in rqt)
+        add = set()
+        if len(rff.choices) == 1:
+            add.add("request")
+        self.filter_choices(
+            tf,
+            lambda ch: (
+                ch.value not in add
+                and (perms["approve"] or ch.value not in rqt)
+            )
+        )
+        if add:
+            tf.initial = tf.choices[0][0]
         # ch = []
         # for v, lb in tf.choices:
         #     if perms["approve"] or not Absence.BookingTypes(v).request_only:
@@ -90,7 +109,8 @@ class AbsenceForm(BookingFormBase):
     def clean(self):
         cd = self.cleaned_data
         rt = Absence.BookingTypes(cd["type"])
-        if rt.request_only:
+        rqt = set(self.ug.get_settings("absence_request_types"))
+        if rt.value in rqt:
             if self.instance.pk:
                 self.add_error("type", "Approved booking cannot be modified")
         else:

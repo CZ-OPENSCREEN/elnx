@@ -608,7 +608,6 @@ class UserBrowse(Browse):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        print(self.serializer)
 
     @classmethod
     def get_groups_head(cls, user):

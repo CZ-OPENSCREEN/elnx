@@ -133,7 +133,21 @@ export default function(
         }
 
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
-        
+        if(res.lock){
+            if(res.lock.edit){
+                Notify.create({
+                    message: `A revision concept was already created for this record by: ${res.lock.user}`,
+                    type: "warning",
+                });
+                return;
+            }
+            Notify.create({
+                message: `This record is currently locked by user: ${res.lock.user}`,
+                type: "warning",
+            });
+            return;
+        }
+
         if(openRec){
             if(evt){
                 const indexArray = [];
