@@ -22,7 +22,9 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.messages import success, info
 from django.apps import apps
+from django.contrib.auth.models import Group
 from django.db import transaction
+from django.utils.datastructures import MultiValueDict
 
 from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
@@ -406,6 +408,9 @@ class UserInviteForm(dj_forms.ModelForm):
         model = User
         fields = ("username", "email")
 
+    usergroup = forms.ModelMultipleField(screenx_models.UserGroup.objects.all(), required=False)
+    group = forms.ModelMultipleField(Group.objects.all(), required=False)
+
     def clean_email(self):
         mail = self.cleaned_data["email"]
         if not mail:
@@ -430,10 +435,12 @@ class ScreenxInviteView(ScreenxView):
             if not mail or mail in mail_set:
                 continue
             mail_set.add(mail)
-            form = UserInviteForm({
-                "email": mail,
-                "username": f"__TEMP_{mail}"[:160],
-            })
+            form = UserInviteForm(MultiValueDict({
+                "email": [mail],
+                "username": [f"__TEMP_{mail}"[:160]],
+                "group": req.POST.getlist("group"),
+                "usergroup": req.POST.getlist("usergroup"),
+            }))
             forms.append(form)
             try:
                 User.objects.get(email=mail)
@@ -458,7 +465,13 @@ class ScreenxInviteView(ScreenxView):
         else:
             for form in forms:
                 rv = RegistrationView(request=req)
-                rv.register(form)
+                new_user = rv.register(form)
+                ugs = form.cleaned_data.get("usergroup")
+                if ugs:
+                    new_user.user_groups.set(ugs)
+                grp = form.cleaned_data.get("group")
+                if grp:
+                    new_user.groups.set(grp)
             return JsonResponse({
                 "status": True,
                 "count": len(mail_set),
