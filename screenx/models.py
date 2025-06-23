@@ -33,6 +33,51 @@ from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyPar
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
 
+def object2json(obj, follow_fk=True, attachments=True, include_labels=True):
+    res = {}
+    labels = {}
+    for field in obj._meta.fields:
+        add = False
+        if isinstance(field, models.ForeignKey):
+            fobj = getattr(obj, field.name)
+            if fobj is None:
+                res[field.name] = None
+                add = True
+            elif follow_fk and fobj:
+                if hasattr(fobj, "as_json"):
+                    add = True
+                    res[field.name] = fobj.as_json(False, attachments, include_labels)
+                else:
+                    add = True
+                    res[field.name] = {"pk": fobj.pk}
+        else:
+            val = getattr(obj, field.name)
+            if isinstance(field, models.JSONField):
+                add = True
+                res[field.name] = val
+            elif isinstance(val, (str, int, float, bool)):
+                add = True
+                res[field.name] = val
+            elif isinstance(val, (datetime.datetime)):
+                add = True
+                res[field.name] = val.isoformat()
+            elif isinstance(val, dict):
+                add = True
+                res[field.name] = json.dumps(val)
+            else:
+                add = True
+                res[field.name] = None
+        if add:
+            labels[field.name] = str(field.verbose_name)
+    res["_label"] = str(obj)
+    if include_labels:
+        res["_labels"] = labels
+    res["pk"] = obj.pk
+    if attachments:
+        res["attachments"] = [a.as_json() for a in Attachment.get_attachments(obj)]
+    return res
+
+
 def field_to_component(field):
     cls = type(field)
     if issubclass(cls, models.ForeignKey):
@@ -93,48 +138,49 @@ class ScreenxModel(models.Model):
         return labels
 
     def as_json(self, follow_fk=True, attachments=True, include_labels=True):
-        res = {}
-        labels = {}
-        for field in self._meta.fields:
-            add = False
-            if isinstance(field, models.ForeignKey):
-                fobj = getattr(self, field.name)
-                if fobj is None:
-                    res[field.name] = None
-                    add = True
-                elif follow_fk and fobj:
-                    if hasattr(fobj, "as_json"):
-                        add = True
-                        res[field.name] = fobj.as_json(False, attachments, include_labels)
-                    else:
-                        add = True
-                        res[field.name] = {"pk": fobj.pk}
-            else:
-                val = getattr(self, field.name)
-                if isinstance(field, models.JSONField):
-                    add = True
-                    res[field.name] = val
-                elif isinstance(val, (str, int, float, bool)):
-                    add = True
-                    res[field.name] = val
-                elif isinstance(val, (datetime.datetime)):
-                    add = True
-                    res[field.name] = val.isoformat()
-                elif isinstance(val, dict):
-                    add = True
-                    res[field.name] = json.dumps(val)
-                else:
-                    add = True
-                    res[field.name] = None
-            if add:
-                labels[field.name] = str(field.verbose_name)
-        res["_label"] = str(self)
-        if include_labels:
-            res["_labels"] = labels
-        res["pk"] = self.pk
-        if attachments:
-            res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
-        return res
+        return object2json(self, follow_fk, attachments, include_labels)
+        # res = {}
+        # labels = {}
+        # for field in self._meta.fields:
+        #     add = False
+        #     if isinstance(field, models.ForeignKey):
+        #         fobj = getattr(self, field.name)
+        #         if fobj is None:
+        #             res[field.name] = None
+        #             add = True
+        #         elif follow_fk and fobj:
+        #             if hasattr(fobj, "as_json"):
+        #                 add = True
+        #                 res[field.name] = fobj.as_json(False, attachments, include_labels)
+        #             else:
+        #                 add = True
+        #                 res[field.name] = {"pk": fobj.pk}
+        #     else:
+        #         val = getattr(self, field.name)
+        #         if isinstance(field, models.JSONField):
+        #             add = True
+        #             res[field.name] = val
+        #         elif isinstance(val, (str, int, float, bool)):
+        #             add = True
+        #             res[field.name] = val
+        #         elif isinstance(val, (datetime.datetime)):
+        #             add = True
+        #             res[field.name] = val.isoformat()
+        #         elif isinstance(val, dict):
+        #             add = True
+        #             res[field.name] = json.dumps(val)
+        #         else:
+        #             add = True
+        #             res[field.name] = None
+        #     if add:
+        #         labels[field.name] = str(field.verbose_name)
+        # res["_label"] = str(self)
+        # if include_labels:
+        #     res["_labels"] = labels
+        # res["pk"] = self.pk
+        # if attachments:
+        #     res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
+        # return res
 
 
 class Timestamps(ScreenxModel):
@@ -246,7 +292,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     url = models.URLField(blank=True)
 
-    organizations = models.ManyToManyField(Organization)
+    organizations = models.ManyToManyField(Organization, blank=True)
 
     twofa = models.CharField(max_length=40, null=True, blank=True)
 

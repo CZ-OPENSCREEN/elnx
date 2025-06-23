@@ -538,7 +538,7 @@ class InviteView(views_users.ScreenxInviteView):
     def init_data(self):
         ret = super().init_data()
         ret["component"] = "invite"
-        ret["label"] = "invite user"
+        ret["label"] = "Invite users"
         return ret
 
 
