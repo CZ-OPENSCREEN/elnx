@@ -816,11 +816,18 @@ class NotebookView(ScreenxView):
             #     ), include=RECORD_VERSION_FIELDS
             # ).data
             ret["lockTime"] = lock;
-        return JsonResponse({
+        ret_data = {
             "status": True,
             "result": ret,
 
-        })
+        }
+        if recid and ret is None:
+            ret_data["record"] = RecordSerializer(
+                models.Record.objects.get(pk=recid),
+                include=RECORD_FIELDS
+            ).data
+
+        return JsonResponse(ret_data)
 
     @staticmethod
     def get_file(req, fid, name="", type=None):
