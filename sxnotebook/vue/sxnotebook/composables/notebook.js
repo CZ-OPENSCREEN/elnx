@@ -197,7 +197,8 @@ export default function(
             }
 
             concept.value = res.result;
-            addRecord.value = rec || true;
+            console.log(rec, res);
+            addRecord.value = rec ? res.record : true;
         }
         return res.result;
     }
