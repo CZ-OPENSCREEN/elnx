@@ -584,7 +584,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
 
     function move(){
         const evt = moveEvent.value.event;
-        modifyEvent(moveEvent.value.event, timeShift(evt));
+        modifyEvent(moveEvent.value.event, timeShift(evt), true);
     }
 
     function clone(){
@@ -658,7 +658,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         bookingObject.value = null;
     }
     
-    function modifyEvent(evt, data){
+    function modifyEvent(evt, data, dragMove=false){
         bookingObject.value = evt;
         const bd = data || {};
         if(!bd.booked_from){
@@ -666,6 +666,9 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         }
         if(!bd.booked_to){
             bd.booked_to = evt.whole_day ? evt.end : date.formatDate(evt.end, dfmt);
+        }
+        if(dragMove){
+            bd._move = true;
         }
         bookingData.value = bd;
     }

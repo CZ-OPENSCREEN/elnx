@@ -20,6 +20,7 @@ from django_utils.middleware import get_current_user
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from screenx.utils_notification import Notify
+from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
@@ -94,11 +95,43 @@ class EventActions(BookingActionsBase):
                     booking["groups"] = list(b2groups[booking["id"]])
         return ret
 
+    @classmethod
+    def format_time(cls, obj):
+        df = "%Y-%m-%d"
+        return (
+            obj.dbooked_from.strftime(df) if obj.whole_day
+            else obj.booked_from.strftime(f"{df} %H:%M")
+        )
+
+    def users_outside_groups(self, obj, users, groups):
+        if not groups:
+            return users
+        res = set()
+        # gmap = {g.pk: g for g in groups}
+        gid_set = {g.pk for g in groups}
+        umap = {u.pk: u for u in users}
+        u2gs = defaultdict(set)
+        for uid, gid in UserToGroup.objects.filter(
+            user_id__in=[u.pk for u in users]
+        ).values_list("user_id", "usergroup_id"):
+            u2gs[uid].add(gid)
+        for uid, gids in u2gs.items():
+            if not gids & gid_set:
+                res.add(umap[uid])
+        return res
+
+
     def alert_users(self, form):
         obj = form.instance
+
+        all_groups = obj.groups.all()
         _users = obj.users.all()
         users = set([obj.user, *_users])
-        invite = users - set(form.init_users)
+        invite = self.users_outside_groups(
+            obj,
+            users - set([*form.init_users, obj.user]),
+            all_groups,
+        )
 
         # usrs = set([obj.user, *users])
         cu = get_current_user()
@@ -138,7 +171,6 @@ class EventActions(BookingActionsBase):
                 [cal_file]
             )
 
-        all_groups = obj.groups.all()
         for grp in set(all_groups) - form.init_groups:
             notify_group(
                 grp,
@@ -146,26 +178,19 @@ class EventActions(BookingActionsBase):
                 [cal_file], n
             )
 
+        # time changed
         if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
-            df = "%Y-%m-%d"
-            nt = (
-                obj.dbooked_from.strftime(df) if obj.whole_day
-                else obj.booked_from.strftime(f"{df} %H:%M")
-            )
+            nt = self.format_time(obj)
             msg = (
                 f"{cu.fullname} changed starting time of event {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
-            if(  # purely group event
-                not _users
-                and all_groups
-                and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
-            ):
-                pass
-            else:
+
+            users_notify = self.users_outside_groups(obj, users, all_groups)
+            if users_notify:
                 n.add(
-                    True, "event_calendar.notification",
+                    list(users_notify), "event_calendar.notification",
                     {
                         "message": "{}\n\n{}".format(msg.format(obj.label), link),
                         "slack": slack_msg,
@@ -173,6 +198,13 @@ class EventActions(BookingActionsBase):
                     },
                     [cal_file]
                 )
+            # if(  # purely group event
+            #     not _users
+            #     and all_groups
+            #     and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
+            # ):
+            #     pass
+            # else:
             for grp in all_groups:
                 notify_group(grp, slack_msg, [cal_file], n)
         n.send()
@@ -184,6 +216,24 @@ class EventActions(BookingActionsBase):
 
     def booking_changed(self, type, forms, objects):
         self.alert_users(forms[0])
+
+    def booking_deleted(self, type, booking):
+        _users = booking.users.all()
+        users = set([booking.user, *_users])
+        cu = get_current_user()
+        users -= {cu}
+        msg = (
+            f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
+            f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
+        )
+        all_groups = booking.groups.all()
+        for grp in all_groups:
+            notify_group(grp, msg)
+        user_alert = self.users_outside_groups(booking, users, all_groups)
+        if user_alert:
+            n = Notify(user_alert)
+            n.add(True, "event_calendar.notification", msg)
+            n.send()
 
 
 class ICSView(View):
