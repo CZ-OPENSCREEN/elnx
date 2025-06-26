@@ -1,4 +1,5 @@
 from collections import defaultdict
+import html
 try:
     import slack_sdk as slack
 except ImportError:
@@ -201,10 +202,10 @@ class Notify(object):
                 mail_html.append(mail["email-html"])
         if mail_html:
             if unsub:
-                mail_html.extend([f"<p>{u}</p>" for u in unsub])
+                mail_html.extend([f"<p>{html.escape(u)}</p>" for u in unsub])
             if errors:
-                mail_html.append(f"<p><b>{errs[0]}</b></p>")
-                mail_html.extend([f"<p>{e}</p>" for e in errs[1:]])
+                mail_html.append(f"<p><b>{html.escape(errs[0])}</b></p>")
+                mail_html.extend([f"<p>{html.escape(e)}</p>" for e in errs[1:]])
             ema.attach_alternative("\n".join(mail_html), "text/html")
         afs = set()
         for m in messages:

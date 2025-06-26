@@ -193,7 +193,7 @@
     import RemoveForm from "@screenx/core/components/forms/RemoveForm";
     import AttachmentManager from "@screenx/core/components/AttachmentManager";
     import {editFormSubmit} from "@screenx/core/components/forms/composables";
-    import {urls, hasKey, keySort} from "@screenx/core/utils";
+    import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
     import unloadCheck from "@screenx/core/unload";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
 
@@ -332,7 +332,7 @@
                     if(res.confirm_access){
                         Dialog.create({
                             title: "Confirm submission",
-                            message: `With current settings you will <strong>lose ${res.confirm_access == 'write' ? 'write permission' : 'complete access'}</strong> to this project. Are you sure you want to continue?`,
+                            message: safeHtml`With current settings you will <strong>lose ${res.confirm_access == 'write' ? 'write permission' : 'complete access'}</strong> to this project. Are you sure you want to continue?`,
                             cancel: true,
                             html: true,
                             persistent: true,

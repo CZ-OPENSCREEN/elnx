@@ -36,7 +36,7 @@
                                                     :name="`fa fa-${task.status ? 'check' : 'times'}`"
                                                     :color="task.status ? 'positive' : 'negative'" size="sm"
                                                 />
-                                                <q-tooltip v-if="task.messages" v-html="task.messages.join('<br>')" />
+                                                <q-tooltip v-if="task.messages" v-html="task.messages.map(escapeHtml).join('<br>')" />
                                             </span>
                                             <q-btn flat type="a" icon="fa fa-download" color="accent" :href="task.url" v-if="task.url">
                                                 <q-tooltip>Download file</q-tooltip>
@@ -58,6 +58,7 @@
 
 <script>
     import {ref, watch} from "vue";
+    import {escapeHtml} from "@vue/shared";
     import {asyncTasks} from "../utilsAsync";
     import dialogHeader from "@screenx/core/components/DialogHeader";
 

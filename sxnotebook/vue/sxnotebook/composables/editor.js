@@ -1,6 +1,7 @@
 import {ref, computed, nextTick} from "vue";
 import {Notify, Cookies} from "quasar";
 import axios from "axios";
+import {safeHtml} from "@screenx/core/utils";
 
 export const formatting = {
     label: "Formatting",
@@ -69,7 +70,7 @@ export default function(recFiles, editor, rf){
             editor.value.save();
         }
         else{
-            editor.value.runCmd("insertHTML", `<img class="TeXFormula" src='${src}'>`);
+            editor.value.runCmd("insertHTML", safeHtml`<img class="TeXFormula" src='${src}'>`);
             // insertHtml(`<img class="TeXFormula" src='${src}'>`);
         }
         imgMenu.value = null;

@@ -3,7 +3,7 @@ import {computed, ref, watch, nextTick} from "vue";
 import {date as qdate, Cookies, Notify, Dialog} from "quasar";
 import {form} from "@maddogcz/djangoforms";
 
-import {hasKey, urls} from "@screenx/core/utils";
+import {hasKey, urls, safeHtml} from "@screenx/core/utils";
 import MultiDialog from "@screenx/core/components/MultiDialog";
 
 import {periodLabel, parseMonthlyVals, dayOrd} from "./composables_calendar";
@@ -126,7 +126,7 @@ export default function(bookingForm, date, initData, booking, readonly, bookingF
                 errors.value = getErrors();
                 const clashLi = [];
                 for(const [d, t, ct] of respData.passable_clashes){
-                    clashLi.push(`<li>${ct != 'booking' ? `(${ct})` : ''} ${d}: ${new Date(t).toLocaleString()}</li>`);
+                    clashLi.push(safeHtml`<li>${ct != 'booking' ? `(${ct})` : ''} ${d}: ${new Date(t).toLocaleString()}</li>`);
                 }
                 Dialog.create({
                     component: MultiDialog,

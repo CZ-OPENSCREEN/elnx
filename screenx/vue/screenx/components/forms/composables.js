@@ -178,7 +178,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         }
         if(res.errors){
             Notify.create({
-                message: [...res.errors, ...(res.form?.errors.__all__ || [])].join("<br>"),
+                message: [...res.errors, ...(res.form?.errors.__all__ || [])].map(htmlEscape).join("<br>"),
                 html: true,
                 type: "negative",
             });
