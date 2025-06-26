@@ -280,8 +280,8 @@ class BookingActionsBase(View):
     resource_id_name = "resource_id"  # DB id columns name
     resource_name = "resource"  # form field name
 
-    def __init__(self, *args, **kwargs):
-        super.__init__(*args, **kwargs)
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
         self.timezone = None
 
     @functional.cached_property
