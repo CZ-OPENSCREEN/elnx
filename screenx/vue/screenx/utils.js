@@ -758,7 +758,7 @@ export function downloadFile(blob, fileName){
 export function keySort(getKey, reverse=false){
     function _sort(a, b){
         let k1 = getKey(a), k2 = getKey(b);
-        if(k1.constructor !== Array){
+        if(!k1 || k1.constructor !== Array){
             k1 = [k1];
             k2 = [k2];
         }

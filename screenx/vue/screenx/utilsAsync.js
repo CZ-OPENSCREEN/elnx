@@ -48,7 +48,7 @@ export function watchTask(task_id, settings=null, signal=null){
                 return true;
             }
             else if(successStates.has(resp.status)){
-                resolve(resp.result);
+                resolve(resp.result, resp.date);
                 return true;
             }
             else if(failedStates.has(resp.status)){
@@ -107,7 +107,9 @@ export function asyncTasks(){
 
     async function processAd(taskId, forceOpen){
         try{
-            const {status, result} = (await axios.get(await urls("get-task-status", [taskId]))).data;
+            const {status, result, date} = (await axios.get(await urls("get-task-status", [taskId]))).data;
+            const pdate = date ? new Date(date) : null;
+            asyncTaks.value[taskId].date = pdate;
             switch(status){
                 case "SUCCESS":
                     const {status, url, messages} = result;

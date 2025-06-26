@@ -1,9 +1,9 @@
 import datetime
 import json
+import abc
 import pytz
 from dateutil.relativedelta import relativedelta
 from dateutil.parser import isoparse
-import abc
 
 from django.views.generic import View
 from django.http import (
@@ -14,7 +14,7 @@ from django.apps import apps
 from django.utils import timezone, functional
 from django.utils.datastructures import MultiValueDict
 from django.core import signing
-from django.core.mail import EmailMultiAlternatives  # send_mail,
+# from django.core.mail import EmailMultiAlternatives  # send_mail,
 from django.core.exceptions import ValidationError
 from django.template.exceptions import TemplateDoesNotExist
 from django.urls import reverse
@@ -32,7 +32,7 @@ from django_utils.urls import path, user_view_permission
 
 from screenx.base import ScreenxView
 from screenx.models import UserSetting
-from screenx.forms import ScreenxSerializer, ModelMultipleField
+from screenx.forms import ScreenxSerializer
 from screenx.utils import parse_request_data
 from screenx.utils_notification import Notify
 
@@ -258,12 +258,11 @@ class BookingActionsBase(View):
     def get_export_form(cls):
         if cls.export_form:
             return cls.export_form
-        else:
-            return get_booking_export_form(
-                cls.model, cls.resource_name,
-                extra_fields=cls.export_form_extra_fields,
-                extra_exclude=cls.export_form_extra_exclude,
-            )
+        return get_booking_export_form(
+            cls.model, cls.resource_name,
+            extra_fields=cls.export_form_extra_fields,
+            extra_exclude=cls.export_form_extra_exclude,
+        )
 
     #  list of extra fileds to pullfrom DB to bookings
     booking_extra_fields = []
@@ -281,6 +280,10 @@ class BookingActionsBase(View):
     resource_id_name = "resource_id"  # DB id columns name
     resource_name = "resource"  # form field name
 
+    def __init__(self, *args, **kwargs):
+        super.__init__(*args, **kwargs)
+        self.timezone = None
+
     @functional.cached_property
     def _url_name(self):
         return utils.get_url_name(self.url_name, self.url_namespace)
@@ -296,6 +299,7 @@ class BookingActionsBase(View):
 
     def approve(self, booking, type, reason=None):
         BTS = self.model.BookingTypes
+
         objs = []
         btype = BTS(booking.type)
         if btype.type == BOOKING_TYPES["request"] and not booking.rejected:
@@ -405,7 +409,7 @@ class BookingActionsBase(View):
         #     print("nope")
         return JsonResponse(res)
 
-    def get(self, req, key=None, *args, **kwargs):
+    def get(self, req, *args, key=None, **kwargs):
         if key:
             try:
                 val = signing.loads(key)
@@ -454,7 +458,7 @@ class BookingActionsBase(View):
         pass
 
     @transaction.atomic
-    def post(self, req, export=False, *args, **kwargs):
+    def post(self, req, *args, export=False, **kwargs):
         if export:
             return self.export(req, *args, **kwargs)
         forms = []
@@ -520,7 +524,7 @@ class BookingActionsBase(View):
     # @utils.BookingSecurity(edit=True)
     @transaction.atomic
     def put(self, req, booking_id, *args, **kwargs):
-        data, files = parse_request_data(req)
+        data, _ = parse_request_data(req)
         form = None
         repeat = data.get("repeating", "this")
         tz = data.get("timezone")
@@ -548,11 +552,10 @@ class BookingActionsBase(View):
                     "status": True,
                     "message": "Booking modified",
                 })
-            else:
-                return JsonResponse({
-                    "status": False,
-                    "form": ScreenxSerializer(form).get_result()
-                })
+            return JsonResponse({
+                "status": False,
+                "form": ScreenxSerializer(form).get_result()
+            })
         except self.model.DoesNotExist:
             return JsonResponse({
                 "status": False,
@@ -785,7 +788,7 @@ class BookingSecurityBase(abc.ABC):
 
     @classmethod
     @abc.abstractmethod
-    def get_permissions(cls):
+    def get_permissions(cls, user, booking):
         pass
 
     def __init__(
@@ -864,6 +867,7 @@ class BookingSecurityBase(abc.ABC):
         perms = self.get_permissions(user, booking)
         if perms["approve"]:
             return True
+        return None
 
     def check_delete(self, req, booking, data):
         perms = self.get_permissions(req.user, booking)
@@ -872,13 +876,9 @@ class BookingSecurityBase(abc.ABC):
                 return True
                 # if timezone.now() > (booking.booked_from or booking.dbooked_from):
                 # raise ValidationError("Cannot cancel booking after it has started")
-            else:
-                return perms["administrate"]
-
-        else:
             return perms["administrate"]
 
-        return True
+        return perms["administrate"]
 
     @classmethod
     def check_create(cls, req, booking):
@@ -892,7 +892,7 @@ class BookingSecurityBase(abc.ABC):
             return False
         if bt.type == BOOKING_TYPES["booking"]:
             return perms["book"]
-        elif bt.type == BOOKING_TYPES["request"]:
+        if bt.type == BOOKING_TYPES["request"]:
             return perms["request"]
         return False
 

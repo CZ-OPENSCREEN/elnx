@@ -7,13 +7,13 @@ from ModelTracker.Tracker import ModelTracker
 from taggit.managers import TaggableManager
 
 from django_utils.middleware import get_current_user
+from django_utils.middleware import get_current_request
 
 from django.db import models
 from django.contrib.auth import models as auth_models
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib.contenttypes import fields as ctt_fields
 from django.conf import settings
-from django_utils.middleware import get_current_request
 from django.core import signing
 from django.core.files import File
 from django.urls import reverse
@@ -122,7 +122,9 @@ class ScreenxModel(models.Model):
     tags = TaggableManager(help_text="", blank=True)
 
     @classmethod
-    def fields(cls, include=[], exclude=[]):
+    def fields(cls, include=None, exclude=None):
+        include = include or []
+        exclude = include or []
         labels = {}
         include += [f.name for f in cls._meta.fields]
         for f in cls._meta.get_fields():
@@ -220,11 +222,11 @@ class UserGroup(ScreenxModel):
     description = models.TextField(blank=True)
     settings = models.JSONField(default=dict)
 
-    def get_settings(self, *settings):
+    def get_settings(self, *stngs):
         from .views_usergroups import group_settings
         res = []
-        for s in settings:
-            if(
+        for s in stngs:
+            if (
                 self.settings
                 and "settings" in self.settings
                 and s in self.settings["settings"]
@@ -240,7 +242,7 @@ class UserGroup(ScreenxModel):
                             break
                 if not default:
                     res.append(None)
-        if len(settings) == 1:
+        if len(stngs) == 1:
             return res[0]
         return res
 
@@ -313,10 +315,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     settings = models.JSONField(blank=True, default=dict)
 
-    def get_settings(self, *settings):
+    def get_settings(self, *stngs):
         res = []
-        for s in settings:
-            if(
+        for s in stngs:
+            if (
                 self.settings
                 and "settings" in self.settings
                 and s in self.settings["settings"]
@@ -324,7 +326,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
                 res.append(self.settings["settings"][s])
             else:
                 res.append(None)
-        if len(settings) == 1:
+        if len(stngs) == 1:
             return res[0]
         return res
 
@@ -351,7 +353,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
     def save(self, *args, **kwargs):
         if self.email == '':
             self.email = None
-        super(User, self).save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
     def get_activation_key(self):
         """
@@ -518,7 +520,7 @@ class Attachment(ScreenxModel):
 
         if os.path.exists(os.path.join(target_dir, fn)):
             if ignore_existing:
-                return
+                return None
             elif rename:
                 i = 1
                 fne, ext = os.path.splitext(fn)
@@ -564,7 +566,7 @@ class Attachment(ScreenxModel):
         old_path = os.path.join(settings.MEDIA_ROOT, self.file.name)
         reldir = os.path.split(self.file.name)[0]
         new_path = os.path.join(settings.MEDIA_ROOT, reldir, name)
-        if(os.path.exists(new_path)):
+        if os.path.exists(new_path):
             raise Exception(
                 f"File with name '{name}' already exists for this object"
             )
@@ -573,7 +575,7 @@ class Attachment(ScreenxModel):
         self.save()
         os.rename(old_path, new_path)
 
-    def as_json(self):
+    def as_json(self, *args):
         return {
             "pk": self.pk,
             "id": self.pk,
@@ -779,6 +781,7 @@ class AddAttributes(abc.ABC):
                 f.related_model not in (AttributeValue, ExternalDB)
             ]):
                 return f
+        return None
 
     @cached_property
     def linker_name(self):

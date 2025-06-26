@@ -20,7 +20,12 @@
                         <q-list>
                             <q-item v-for="task in taskList">
                                 <q-item-section>
-                                    {{task.name}}
+                                    <q-item-label>{{task.name}}</q-item-label>
+                                    <q-item-label style="font-size: .8em" caption v-if="task.date">
+                                        {{task.date.toLocaleString()}}
+                                        <q-tooltip>Date finished</q-tooltip>
+                                    </q-item-label>
+                                    
                                 </q-item-section>
                                 <q-item-section avatar>
                                     <div>
