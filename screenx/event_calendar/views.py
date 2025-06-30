@@ -1,6 +1,7 @@
 from collections import defaultdict
 import json
-import ics
+# import ics
+import icalendar
 import io
 import html2text
 # from bs4 import BeautifulSoup as BS
@@ -140,22 +141,27 @@ class EventActions(BookingActionsBase):
         n = Notify(users)
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
 
-        cal = ics.Calendar()
+        # cal = ics.Calendar()
+        calendar = icalendar.Calendar()
         for o in [
             obj,
             *(getattr(form, "repeat_changed_objects", None) or []),
             *(getattr(form, "repeat_objects", None) or []),
         ]:
-            ev = ics.Event()
-            ev.name = o.label
-            ev.created = timezone.now()
-            ev.description = html_text(o.description.replace("\r\n", "\n"))
-            ev.begin = o.booked_from or o.dbooked_from
-            ev.end = o.booked_to or o.dbooked_to
+            ev = icalendar.Event()
+            ev.add("summary", o.label)
+            ev.add("created", timezone.now())
+            ev.add("description", html_text(o.description.replace("\r\n", "\n")))
+            ev.add("dtstart", o.booked_from or o.dbooked_from)
+            ev.add("dtend", o.booked_to or o.dbooked_to)
             for u in users:
-                ev.add_attendee(ics.Attendee(u.email, u.fullname))
-            cal.events.add(ev)
-        cal_file = io.StringIO(cal.serialize())
+                attendee = icalendar.vCalAddress(f"MAILTO:{u.email}")
+                attendee.params["name"] = u.fullname
+                ev.add("attendee", attendee)
+                # ev.add_attendee(ics.Attendee(u.email, u.fullname))
+            calendar.add_component(ev)
+            # cal.events.add(ev)
+        cal_file = io.StringIO(calendar.to_ical().decode("utf-8"))
         cal_file.filename = "calendar.ics"
         cal_file.title = "Calendar"
         cal_file.content_type = "text/calendar"
@@ -242,27 +248,29 @@ class ICSView(View):
         res = []
         try:
             f = req.FILES.get("calendar")
-            c = f.read().decode("utf-8")
-            cal = ics.Calendar(c)
-            evts = list(cal.events)
-            evts.sort(key=lambda e: e.begin)
+            # c = f.read().decode("utf-8")
+            calendar = icalendar.Calendar.from_ical(f.read())
+
+            # cal = ics.Calendar(c)
+            evts = list(calendar.events)
+            evts.sort(key=lambda e: e.start)
             for e in evts:
-                emails = [e.email for e in e.attendees if e.email]
+                emails = [e.email for e in e.get("attendee") if e.email]
                 users = []
                 if emails:
                     users = list(
                         User.objects.filter(email__in=emails).values_list("pk", flat=True)
                     )
-                desc = e.description
+                desc = e.get("description")
                 if desc:
                     t2h = Text2HTML(desc)
                     desc = t2h.convert()
 
                 res.append({
-                    "label": e.name,
+                    "label": e.get("name"),
                     "description": desc,
-                    "booked_from": e.begin.isoformat(),
-                    "duration": round(e.duration.total_seconds() / 3600, 1),
+                    "date": e.start.isoformat(),
+                    "duration": round((e.end - e.start).total_seconds() / 3600, 1),
                     "users": users,
                 })
         except Exception as e:

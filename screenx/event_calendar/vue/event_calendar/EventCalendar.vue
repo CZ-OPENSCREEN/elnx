@@ -106,7 +106,7 @@
 <script>
     import axios from "axios";
     import {ref, inject, toRefs} from "vue";
-    import {Cookies, Notify} from "quasar";
+    import {Cookies, Notify, date} from "quasar";
 
     import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
     import BookingForm from "@screenx/sxbooking/BookingForm";
@@ -114,6 +114,7 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import {urls} from "@screenx/core/utils";
     import TinyMce from "./TinyMce";
+    import {dfmt} from "@screenx/sxbooking/composables_booking";
 
     export default {
         props: ["permissions"],
@@ -239,8 +240,9 @@
             const calendar = ref(null);
             function addEvent(data){
                 try{
-                    const d = new Date(data.booked_from);
-                    calendar.value.currentDay = (new Date(data.booked_from)).toISOString().split("T")[0];
+                    const d = new Date(data.date);
+                    calendar.value.currentDay = (new Date(data.date)).toISOString().split("T")[0];
+                    data.booked_from = date.formatDate(d, dfmt);
                 }
                 catch(e){
                 }

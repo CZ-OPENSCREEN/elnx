@@ -48,7 +48,7 @@ export function watchTask(task_id, settings=null, signal=null){
                 return true;
             }
             else if(successStates.has(resp.status)){
-                resolve(resp.result, resp.date);
+                resolve({...resp.result, date: resp.date});
                 return true;
             }
             else if(failedStates.has(resp.status)){
@@ -130,11 +130,12 @@ export function asyncTasks(){
                 case "STARTED":
                     asyncTaks.value[taskId].running = true;
                     watchTask(taskId).then(
-                        function({url, status, messages}){
+                        function({url, status, messages, date}){
                             asyncTaks.value[taskId].running = false;
                             asyncTaks.value[taskId].url = url || null;
                             asyncTaks.value[taskId].status = status !== undefined ? status : null;
                             asyncTaks.value[taskId].messages = messages || null;
+                            asyncTaks.value[taskId].date = date ? new Date(date) : null;
                             dialog.value = true;
 
                         },
