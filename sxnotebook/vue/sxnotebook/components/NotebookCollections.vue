@@ -338,7 +338,7 @@
     import TagEditDialog from "@screenx/core/components/TagEditDialog";
     import TagWidget from "@screenx/core/components/forms/TagWidget";
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls} from "@screenx/core/utils";
+    import {urls, safeHtml} from "@screenx/core/utils";
     import CollectionCount from "./CollectionCount";
     import RootCollection from "./RootCollection";
     import collectionTree from "../composables/collections";
@@ -423,7 +423,7 @@
                     if(dragItem.value){
                         const item = dragItem.value;
                         Dialog.create({
-                            message: `Do you rally want to move collection <b>${item.name}</b> to <b>${(node || project.value).name}</b>`,
+                            message: safeHtml`Do you rally want to move collection <b>${item.name}</b> to <b>${(node || project.value).name}</b>`,
                             html: true,
                             cancel: true,
                         }).onOk(function(){
@@ -460,7 +460,7 @@
 
             function rename(coll){
                 Dialog.create({
-                    message: `Rename collection <b>${coll.name}</b>`,
+                    message: safeHtml`Rename collection <b>${coll.name}</b>`,
                     html: true,
                     prompt: {
                         model: coll.name,
@@ -474,7 +474,7 @@
 
             function del(coll){
                 Dialog.create({
-                    message: `Are you sure you want to <b>DELETE</b> collection <b>${coll.name}</b> and all its sub-collections`,
+                    message: safeHtml`Are you sure you want to <b>DELETE</b> collection <b>${coll.name}</b> and all its sub-collections`,
                     html: true,
                     cancel: true,
                 }).onOk(val=>{

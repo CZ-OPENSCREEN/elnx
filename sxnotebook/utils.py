@@ -8,6 +8,7 @@ import csv
 import os
 from tempfile import TemporaryDirectory  # , NamedTemporaryFile
 import subprocess
+import html
 from collections import defaultdict
 
 from PIL import Image, ImageOps
@@ -312,7 +313,7 @@ def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
         tds = []
         reader = csv.DictReader(sio, dialect=dialect)
         for h in reader.fieldnames:
-            tds.append(f"<td style='font-weight: bold;'>{h}</td>")
+            tds.append(f"<td style='font-weight: bold;'>{html.escape(h)}</td>")
         thead = f"<thead><tr>{''.join(tds)}</tr></thead>"
 
     else:
@@ -331,7 +332,7 @@ def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
         for v in vals(r):
             tds.append(f"""<td
                 style="border: 1px solid lightGray;border-collapse: collapse;"
-            >{v}</td>""")
+            >{html.escape(str(v))}</td>""")
 
         rows.append(f"<tr>{''.join(tds)}</tr>")
         if limit and idx >= limit:

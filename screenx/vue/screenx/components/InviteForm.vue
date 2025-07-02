@@ -20,6 +20,7 @@
 
 <script>
     import {ref} from "vue";
+    import {escapeHtml} from "@vue/shared"
     import {Cookies, Notify} from "quasar";
     import axios from "axios";
 
@@ -50,9 +51,9 @@
                     error.value = null;
                 }
                 else{
-                    if(res.message){
+                    if(res.messages){
                         Notify.create({
-                            message: res.message,
+                            message: res.messages.map(escapeHtml).join("<br>"),
                             type: "negative",
                             html: true,
                         });
