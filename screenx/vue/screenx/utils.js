@@ -566,7 +566,7 @@ export class DefaultDict{
 export function safeHtml(strings, ...args) {
     const result = []
     for (let i = 0; i < strings.length; i++) {
-        result.push(strings)
+        result.push(strings[i])
         if (i < args.length) {
             result.push(escapeHtml(args[i]))
         }
