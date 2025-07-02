@@ -1,17 +1,19 @@
-from PIL import Image, ImageOps
-from wand.image import Image as wima
 from typing import BinaryIO
 # import cairosvg
-import openpyxl
 import re
 import io
 import quopri
 import base64
-import html2text
 import csv
 import os
 from tempfile import TemporaryDirectory  # , NamedTemporaryFile
 import subprocess
+from collections import defaultdict
+
+from PIL import Image, ImageOps
+from wand.image import Image as wima
+import openpyxl
+import html2text
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -19,15 +21,14 @@ from bs4.element import Tag
 from matplotlib.figure import Figure
 
 # import io
-from collections import defaultdict
 
 from xlsx2html.core import (
     render_table, get_cell_id, get_styles_from_cell, images_to_data
 )
 from xlsx2html.compat import OPENPYXL_24
+from xlsx2html.format import format_cell
 # from xlsx2html.utils.image import bytes_to_datauri
 from openpyxl.utils import rows_from_range, column_index_from_string
-from xlsx2html.format import format_cell
 # from spire.xls import Workbook
 # from spire.xls.common import Stream
 
@@ -127,6 +128,7 @@ def create_thumbnails(file, json_data=None, save=True):
     if json_data:
         with open(f"{f.path}_json", "w") as w:
             w.write(json_data)
+    return None
 
 
 def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", charts=None):
@@ -175,7 +177,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
         img_maxcol = max(col, img_maxcol)
 
     data_list = []
-    for row_i, row in enumerate(
+    for _, row in enumerate(
         ws.iter_rows(
             max_row=max(ws.max_row, img_maxrow),
             max_col=max(ws.max_column, img_maxcol)
@@ -369,7 +371,7 @@ def html_text(html):
     return h2t.handle(html)
 
 
-class MHTMLParser(object):
+class MHTMLParser:
     def __init__(self, of):
         self.file = of
         self.boundary = None
@@ -420,7 +422,7 @@ class MHTMLParser(object):
             line = self.file.readline()
             if not line:
                 self.eof = True
-                return
+                return None
             line = line.strip()
             bmatch = self.boundary_re.match(line)
             if bmatch:
@@ -429,8 +431,8 @@ class MHTMLParser(object):
                 break
             # elif not line:
             #     break
-            else:
-                lines.append(line)
+            # else:
+            lines.append(line)
         return b"\n".join(lines)
 
     def decode_body(self, body, encoding):
@@ -473,10 +475,11 @@ def tex2svg(formula, fontsize=14, dpi=300):
     return output.read()
 
 
-class Html2Fragment(object):
+class Html2Fragment:
 
     def __init__(self, soup):
         self.soup = soup
+        self.css = None
 
     def prop_filter(self, prop, val):
         if prop.startswith("mso-"):
@@ -569,7 +572,7 @@ class Html2Fragment(object):
         self.css = self.get_selectors(sc)
         self.iter_element(self.soup)
         return self.soup.body
-        return "".join([str(c) for c in self.soup.body.contents])
+        # return "".join([str(c) for c in self.soup.body.contents])
 
 
 def libre_convert(f, convert_to="pdf"):

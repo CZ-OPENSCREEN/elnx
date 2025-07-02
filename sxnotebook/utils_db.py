@@ -2,16 +2,16 @@ import re
 import uuid
 import hashlib
 import os
-from bs4 import BeautifulSoup
-from bs4.element import Tag
 from collections import defaultdict
 import io
 from urllib.parse import urlparse
 from urllib.request import urlopen
 from urllib.error import URLError
 import base64
-import magic
 import json
+import magic
+from bs4 import BeautifulSoup
+from bs4.element import Tag
 
 from django.http import Http404
 from django.db.models import Q
@@ -54,8 +54,8 @@ def get_project_collection(kwargs):
                     project=proj, name=f"ROOT PROJECT {proj.pk}"
                 )
         return proj, collection
-    except (Project.DoesNotExist, models.Collection.DoesNotExist, ValueError):
-        raise Http404
+    except (Project.DoesNotExist, models.Collection.DoesNotExist, ValueError) as exc:
+        raise Http404 from exc
 
 
 def project_permissions(user, project):
@@ -107,7 +107,7 @@ def clean_files(ids):
         del_paths = [(do.pk, do.file.path) for do in del_objs]
         del_objs.delete()
         for pk, dp in del_paths:
-            pth, fn = os.path.split(dp)
+            pth, _ = os.path.split(dp)
             for f in os.listdir(pth):
                 if f.startswith(pk):
                     os.remove(os.path.join(pth, f))
@@ -141,7 +141,7 @@ def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
         start, end = chunks.pop(0)
         while True:
             if chunks:
-                nstart, nend = chunks[0]
+                nstart, _ = chunks[0]
                 if nstart - chunk_join_limit <= end:
                     nch = chunks.pop(0)
                     end = max(nch[1], end)
@@ -345,7 +345,7 @@ def set_files(rv, file_ids):
     clean_files(deleted)
 
 
-class ImportMHTML(object):
+class ImportMHTML:
 
     def __init__(self, of):
         parser = MHTMLParser(of)
@@ -425,30 +425,100 @@ class ImportMHTML(object):
         return res, files
 
 
-def sanitize_html(req, html, strip_styles=False):
+ELEMENT_WHITELIST = {
+    "div": None,
+    "br": None,
+    "p": None,
+    "sub": None,
+    "img": {"attrs": {"src", "width", "height"}},
+    "sup": None,
+    "strong": None,
+    "b": None,
+    "em": None,
+    "u": None,
+    "a": {"attrs": {"href"}},
+    "s": None,
+    "span": None,
+    "ul": None,
+    "li": None,
+    "ol": None,
+    "dl": None,
+    "dt": None,
+    "dd": None,
+    "blockquote": None,
+    "h1": None,
+    "h2": None,
+    "h3": None,
+    "h4": None,
+    "h5": None,
+    "h6": None,
+    "hr": None,
+    "table": {"attrs": {"data-table-sort", "border"}},
+    "tbody": None,
+    "thead": None,
+    "tr": None,
+    "td": {"attrs": {"colspan", "rowspan"}},
+    "th": {"attrs": {"colspan", "rowspan"}},
+    "code": None,
+    "source": {"attrs": {"src", "type"}},
+    "video": {"attrs": {"src", "controls", "width", "height"}},
+    "audio": {"attrs": {"src", "controls"}},
+    "pre": None,
+    "details": None,
+    "summary": None,
+    "caption": None,
+    "figure": None,
+    "figcaption": None,
+    "font": None,
+    "nav": {"convert": "div"},
+    "main": {"convert": "div"},
+    "aside": {"convert": "div"},
+    "article": {"convert": "div"},
+    "header": {"convert": "div"},
+    "section": {"convert": "div"},
+}
+
+
+def sanitize_html(req, html, strip_styles=False, upload_images=True):
+
     soup = BeautifulSoup(html, features="html.parser")
+
     if soup.body:
         htf = Html2Fragment(soup)
         soup = htf.get_fragment()
 
-    style_attrs = set(["style", "bgcolor", "fontcolor", "color"])
+    style_attrs = {"style", "bgcolor", "fontcolor", "color"}
 
-    def _strip_attributes(elements, attrs):
+    to_decompose = []
+
+    def _strip_attributes(elements):
         for e in elements:
             if not isinstance(e, Tag):
                 continue
-            for attr in attrs:
-                if attr in e.attrs:
-                    del e.attrs[attr]
-            if e.children:
-                _strip_attributes(e.children, attrs)
-    attrs = set(["class"])
-    if strip_styles:
-        attrs.update(style_attrs)
-    _strip_attributes(soup.children, attrs)
+            if e.name not in ELEMENT_WHITELIST:
+                to_decompose.append(e)
+                continue
+            to_del = set()
+            el = ELEMENT_WHITELIST[e.name]
+            allowed_attrs = {*(el["attrs"] if el and "attrs" in el else set())}
+            if not strip_styles:
+                allowed_attrs.update(style_attrs)
+            if el and "convert" in el:
+                e.name = el["convert"]
+            for attr, val in e.attrs.items():
+                if attr not in allowed_attrs:
+                    to_del.add(attr)
+                elif attr == "style":  # disallow problematic positions
+                    e.attrs[attr] = re.sub(
+                        r"(position:\s*(?:absolute|fixed|sticky)\s*;?)", "", val
+                    )
+            for td in to_del:
+                del e.attrs[td]
+            _strip_attributes(e.children)
+    _strip_attributes(soup.children)
+    for td in to_decompose:
+        td.decompose()
     img_upload = []
-    # for style in soup.find_all("style"):
-    #     style.clear()
 
     # if not req:
     #     print(
@@ -465,11 +535,11 @@ def sanitize_html(req, html, strip_styles=False):
             del img.attrs["srcset"]
         if src.startswith("data:"):  # data src: decode
             match = re.match(r"^data:image/(.*?);(\w+?),(.*)", src)
-            subtype, encoding, data = match.groups()
+            _, encoding, data = match.groups()
             if encoding == "base64":
                 img_upload.append((io.BytesIO(base64.b64decode(data)), img))
             continue
-        elif src.startswith("file://"):
+        if src.startswith("file://"):
             warnings.append("HTML contains reference to local file")
             continue
         psrc = urlparse(src)
@@ -481,27 +551,30 @@ def sanitize_html(req, html, strip_styles=False):
                 continue
         else:  # href: download
             try:
-                d_img = io.BytesIO(urlopen(src).read())
+                d_img = None
+                if upload_images:
+                    d_img = io.BytesIO(urlopen(src).read())
                 img_upload.append((d_img, img))
             except URLError:
                 warnings.append(f"error opening URL: {src}")
         # print(img)
 
-    res_files = []
-    for idx, (iu, img) in enumerate(img_upload, 1):
-        ct = magic.from_buffer(iu.read(), mime=True)
-        iu.content_type = ct
-        iu.name = f"image_{idx}.{ct.split('/')[1]}"
-        iu.seek(0)
-        sf = save_file(iu)
-        img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
-        res_files.append(sf)
+    if upload_images:
+        res_files = []
+        for idx, (iu, img) in enumerate(img_upload, 1):
+            ct = magic.from_buffer(iu.read(), mime=True)
+            iu.content_type = ct
+            iu.name = f"image_{idx}.{ct.split('/')[1]}"
+            iu.seek(0)
+            sf = save_file(iu)
+            img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
+            res_files.append(sf)
 
     # print(soup)
     return {
         # "html": "<p>Hello world</p>",
         "html": str(soup),
-        "files": res_files,
+        "files": res_files if upload_images else img_upload,
         "warnings": warnings,
     }
 

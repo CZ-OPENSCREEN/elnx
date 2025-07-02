@@ -267,7 +267,7 @@ class ICSView(View):
                     desc = t2h.convert()
 
                 res.append({
-                    "label": e.get("name"),
+                    "label": e.get("summary"),
                     "description": desc,
                     "date": e.start.isoformat(),
                     "duration": round((e.end - e.start).total_seconds() / 3600, 1),
