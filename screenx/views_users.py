@@ -450,7 +450,7 @@ class ScreenxInviteView(ScreenxView):
         if errors:
             return JsonResponse({
                 "status": False,
-                "message": "<br />".join(errors)
+                "messages": errors
             })
         ferrors = defaultdict(set)
         for form in forms:

@@ -1,22 +1,25 @@
 <template>
     <div>
-        {{details.label || name}}
-        <q-range
-            v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
-            v-model="model" @change="val=>{value=val}" :step="step"
-        />
-        <div class="row justify-between items-center">
-            <q-input
-                type="number" dense label="Min" :model-value="model.min" style="width: 80px"
-                @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+        <q-skeleton style="height: 130px;" v-if="detailsEmpty"></q-skeleton>
+        <template v-else>
+            
+            {{details.label || name}}
+            <q-range
+                v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
+                v-model="model" @change="val=>{value=val}" :step="step"
             />
-            <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
-            <q-input
-                type="number" dense label="Max" :model-value="model.max" style="width: 80px"
-                @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
-            />
-                <!-- :onUpdate:model-value="updateValue('max')" -->
-        </div>
+            <div class="row justify-between items-center">
+                <q-input
+                    type="number" dense label="Min" :model-value="model.min" style="width: 80px"
+                    @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+                />
+                <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
+                <q-input
+                    type="number" dense label="Max" :model-value="model.max" style="width: 80px"
+                    @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
+                />
+            </div>
+        </template>
     </div>
 </template>
 
@@ -92,6 +95,11 @@
                 details.value = res;
             })()
 
+            const detailsEmpty = computed(function(v){
+                return Object.keys(details.value).length == 0;
+            });
+
+
             // propDetails(name).then((res)=>{
             //     if(Object.keys(model.value).length == 0){
             //         model.value = {min: Math.floor(res.min), max: Math.ceil(res.max)};
@@ -141,7 +149,7 @@
                 // modEval,
                 name, details, model, value,
                 updateMax: debounce(updateMax, 700), updateMin: debounce(updateMin, 700),
-                minErr, maxErr, step
+                minErr, maxErr, step, detailsEmpty
             }
         }
 

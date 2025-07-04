@@ -1,7 +1,7 @@
 import {ref, computed, reactive} from "vue";
 import {Cookies, Notify} from "quasar";
 import axios from "axios";
-import {urls, DefaultDict, hasKey, keySort} from "@screenx/core/utils";
+import {urls, DefaultDict, hasKey, keySort, safeHtml} from "@screenx/core/utils";
 
 
 export default function(project, collectionId, emit){
@@ -324,7 +324,7 @@ export default function(project, collectionId, emit){
                 nodesExpanded.value.push(target.id);
             }
             Notify.create({
-                message: `Collection <b>${coll.name}</b> moved`,
+                message: safeHtml`Collection <b>${coll.name}</b> moved`,
                 html: true,
                 type: "positive",
             })
@@ -359,7 +359,7 @@ export default function(project, collectionId, emit){
             //     nodesExpanded.value.push(target.id);
             // }
             Notify.create({
-                message: coll.is_root_node ? "Root collections were sorted" : `Sub-collection of <b>${coll.name}</b> were sorted`,
+                message: coll.is_root_node ? "Root collections were sorted" : safeHtml`Sub-collection of <b>${coll.name}</b> were sorted`,
                 html: true,
                 type: "positive",
             })
@@ -390,7 +390,7 @@ export default function(project, collectionId, emit){
         if(rd.status){
             updateCollectionTree(rd.object);
             Notify.create({
-                message: `Collection <b>${coll.name}</b> renamed to <b>${rd.object.name}</b>`,
+                message: safeHtml`Collection <b>${coll.name}</b> renamed to <b>${rd.object.name}</b>`,
                 html: true,
                 type: "positive",
             })

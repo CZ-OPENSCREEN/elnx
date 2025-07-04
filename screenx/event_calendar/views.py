@@ -1,6 +1,7 @@
 from collections import defaultdict
 import json
-import ics
+# import ics
+import icalendar
 import io
 import html2text
 # from bs4 import BeautifulSoup as BS
@@ -20,6 +21,7 @@ from django_utils.middleware import get_current_user
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from screenx.utils_notification import Notify
+from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
@@ -94,11 +96,43 @@ class EventActions(BookingActionsBase):
                     booking["groups"] = list(b2groups[booking["id"]])
         return ret
 
+    @classmethod
+    def format_time(cls, obj):
+        df = "%Y-%m-%d"
+        return (
+            obj.dbooked_from.strftime(df) if obj.whole_day
+            else obj.booked_from.strftime(f"{df} %H:%M")
+        )
+
+    def users_outside_groups(self, obj, users, groups):
+        if not groups:
+            return users
+        res = set()
+        # gmap = {g.pk: g for g in groups}
+        gid_set = {g.pk for g in groups}
+        umap = {u.pk: u for u in users}
+        u2gs = defaultdict(set)
+        for uid, gid in UserToGroup.objects.filter(
+            user_id__in=[u.pk for u in users]
+        ).values_list("user_id", "usergroup_id"):
+            u2gs[uid].add(gid)
+        for uid, gids in u2gs.items():
+            if not gids & gid_set:
+                res.add(umap[uid])
+        return res
+
+
     def alert_users(self, form):
         obj = form.instance
+
+        all_groups = obj.groups.all()
         _users = obj.users.all()
         users = set([obj.user, *_users])
-        invite = users - set(form.init_users)
+        invite = self.users_outside_groups(
+            obj,
+            users - set([*form.init_users, obj.user]),
+            all_groups,
+        )
 
         # usrs = set([obj.user, *users])
         cu = get_current_user()
@@ -107,22 +141,27 @@ class EventActions(BookingActionsBase):
         n = Notify(users)
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
 
-        cal = ics.Calendar()
+        # cal = ics.Calendar()
+        calendar = icalendar.Calendar()
         for o in [
             obj,
             *(getattr(form, "repeat_changed_objects", None) or []),
             *(getattr(form, "repeat_objects", None) or []),
         ]:
-            ev = ics.Event()
-            ev.name = o.label
-            ev.created = timezone.now()
-            ev.description = html_text(o.description.replace("\r\n", "\n"))
-            ev.begin = o.booked_from or o.dbooked_from
-            ev.end = o.booked_to or o.dbooked_to
+            ev = icalendar.Event()
+            ev.add("summary", o.label)
+            ev.add("created", timezone.now())
+            ev.add("description", html_text(o.description.replace("\r\n", "\n")))
+            ev.add("dtstart", o.booked_from or o.dbooked_from)
+            ev.add("dtend", o.booked_to or o.dbooked_to)
             for u in users:
-                ev.add_attendee(ics.Attendee(u.email, u.fullname))
-            cal.events.add(ev)
-        cal_file = io.StringIO(cal.serialize())
+                attendee = icalendar.vCalAddress(f"MAILTO:{u.email}")
+                attendee.params["name"] = u.fullname
+                ev.add("attendee", attendee)
+                # ev.add_attendee(ics.Attendee(u.email, u.fullname))
+            calendar.add_component(ev)
+            # cal.events.add(ev)
+        cal_file = io.StringIO(calendar.to_ical().decode("utf-8"))
         cal_file.filename = "calendar.ics"
         cal_file.title = "Calendar"
         cal_file.content_type = "text/calendar"
@@ -138,7 +177,6 @@ class EventActions(BookingActionsBase):
                 [cal_file]
             )
 
-        all_groups = obj.groups.all()
         for grp in set(all_groups) - form.init_groups:
             notify_group(
                 grp,
@@ -146,26 +184,19 @@ class EventActions(BookingActionsBase):
                 [cal_file], n
             )
 
+        # time changed
         if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
-            df = "%Y-%m-%d"
-            nt = (
-                obj.dbooked_from.strftime(df) if obj.whole_day
-                else obj.booked_from.strftime(f"{df} %H:%M")
-            )
+            nt = self.format_time(obj)
             msg = (
                 f"{cu.fullname} changed starting time of event {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
-            if(  # purely group event
-                not _users
-                and all_groups
-                and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
-            ):
-                pass
-            else:
+
+            users_notify = self.users_outside_groups(obj, users, all_groups)
+            if users_notify:
                 n.add(
-                    True, "event_calendar.notification",
+                    list(users_notify), "event_calendar.notification",
                     {
                         "message": "{}\n\n{}".format(msg.format(obj.label), link),
                         "slack": slack_msg,
@@ -173,6 +204,13 @@ class EventActions(BookingActionsBase):
                     },
                     [cal_file]
                 )
+            # if(  # purely group event
+            #     not _users
+            #     and all_groups
+            #     and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
+            # ):
+            #     pass
+            # else:
             for grp in all_groups:
                 notify_group(grp, slack_msg, [cal_file], n)
         n.send()
@@ -185,6 +223,24 @@ class EventActions(BookingActionsBase):
     def booking_changed(self, type, forms, objects):
         self.alert_users(forms[0])
 
+    def booking_deleted(self, type, booking):
+        _users = booking.users.all()
+        users = set([booking.user, *_users])
+        cu = get_current_user()
+        users -= {cu}
+        msg = (
+            f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
+            f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
+        )
+        all_groups = booking.groups.all()
+        for grp in all_groups:
+            notify_group(grp, msg)
+        user_alert = self.users_outside_groups(booking, users, all_groups)
+        if user_alert:
+            n = Notify(user_alert)
+            n.add(True, "event_calendar.notification", msg)
+            n.send()
+
 
 class ICSView(View):
 
@@ -192,27 +248,29 @@ class ICSView(View):
         res = []
         try:
             f = req.FILES.get("calendar")
-            c = f.read().decode("utf-8")
-            cal = ics.Calendar(c)
-            evts = list(cal.events)
-            evts.sort(key=lambda e: e.begin)
+            # c = f.read().decode("utf-8")
+            calendar = icalendar.Calendar.from_ical(f.read())
+
+            # cal = ics.Calendar(c)
+            evts = list(calendar.events)
+            evts.sort(key=lambda e: e.start)
             for e in evts:
-                emails = [e.email for e in e.attendees if e.email]
+                emails = [e.email for e in e.get("attendee") if e.email]
                 users = []
                 if emails:
                     users = list(
                         User.objects.filter(email__in=emails).values_list("pk", flat=True)
                     )
-                desc = e.description
+                desc = e.get("description")
                 if desc:
                     t2h = Text2HTML(desc)
                     desc = t2h.convert()
 
                 res.append({
-                    "label": e.name,
+                    "label": e.get("summary"),
                     "description": desc,
-                    "booked_from": e.begin.isoformat(),
-                    "duration": round(e.duration.total_seconds() / 3600, 1),
+                    "date": e.start.isoformat(),
+                    "duration": round((e.end - e.start).total_seconds() / 3600, 1),
                     "users": users,
                 })
         except Exception as e:

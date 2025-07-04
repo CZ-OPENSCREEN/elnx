@@ -1,7 +1,7 @@
 import axios from "axios";
 import {ref, nextTick, computed, reactive, watch} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
-import {urls, hasKey, keySort} from "@screenx/core/utils";
+import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -9,7 +9,7 @@ const { getScrollTarget, setVerticalScrollPosition } = scroll;
 export async function moveRecords(ids, collection, project, callback=null){
     if(ids.length){
         Dialog.create({
-            message: `Do you really wish to move ${ids.length} selected record(s)
+            message: safeHtml`Do you really wish to move ${ids.length} selected record(s)
             to collection <b>${collection?.name || project.value.name}</b>`,
             html: true,
             cancel: true,

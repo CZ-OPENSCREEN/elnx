@@ -1,9 +1,10 @@
 import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive, inject} from "vue";
+import {escapeHtml} from "@vue/shared";
 import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls /*, scrollToTarget*/} from "@screenx/core/utils";
+import {urls, safeHtml /*, scrollToTarget*/} from "@screenx/core/utils";
 import MultiDialog from "@screenx/core/components/MultiDialog";
 import {watchTask, removeTask} from "@screenx/core/utilsAsync";
 import {extractUUIDs} from "../components/utils";
@@ -158,7 +159,7 @@ export default function(
             }
             if(res.errors?.length){
                 Notify.create({
-                    message: res.errors.join("<br>"),
+                    message: res.errors.map(escapeHtml).join("<br>"),
                     html: true,
                     type: "warning",
                 });
@@ -237,7 +238,7 @@ export default function(
         }
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
-        const fd = new FormData(formEl.value);
+        const fd = new FormData(formEl.value); // TODO: tady stačí nastavit nějaké img onerror na repro
         
         let change = false;
         if(concept){
@@ -435,10 +436,10 @@ export default function(
         const msg = [];
         for(const f of files){
             const m = FILE_VALIDATION_ERRORS[f.failedPropValidation];
-              msg.push(`<li>${f.file.name}: ${m}</li>`);
+              msg.push(safeHtml`<li>${f.file.name}: ${m}</li>`);
         }
         Notify.create({
-            message: `<div><b>Rejected files(s):</b><div><ul>${msg.join('')}</ul>`,
+            message: safeHtml`<div><b>Rejected files(s):</b><div><ul>${msg.join('')}</ul>`,
             html: true,
             type: "warning",
         })
@@ -683,7 +684,7 @@ export default function(
         const src = thumbnail ? file.thumbnails.large : file.thumbnails.full;
         editor.value.runCmd(
             "insertHTML",
-            `<img
+            safeHtml`<img
                 src='${src}' loading="lazy"
                 style='max-width: 100%;' alt='${file.name}'
             />`
@@ -725,7 +726,7 @@ export default function(
             )).data;
             if(res.warnings && res.warnings.length){
                 Notify.create({
-                    message: res.warnings.join("<br>"),
+                    message: res.warnings.map(escapeHtml).join("<br>"),
                     html: true,
                     type: "warning",
                 });
@@ -1061,7 +1062,7 @@ export default function(
             async function handle(val){
                 if(val == "plain"){
                     const txt = await (await cb.getType("text/plain")).text();
-                    editor.value.runCmd("mceInsertContent", txt.replace(/\n/g, "<br />"));
+                    editor.value.runCmd("mceInsertContent", escapeHtml(txt).replace(/\n/g, "<br />"));
                 }
                 else if(val.startsWith("html")){
                     insertSanitizedHTML(await (await cb.getType("text/html")).text(), false, val=="html-nostyles")

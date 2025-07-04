@@ -261,7 +261,7 @@ class NotebookView(ScreenxView):
         return ret
 
     @classmethod
-    def record_form(self, req):
+    def record_form(cls, req):
         return JsonResponse({
             "form": ScreenxSerializer(RecordForm()).get_result()
         })
@@ -332,6 +332,7 @@ class NotebookView(ScreenxView):
                     if r != rec_keep:
                         r.delete()
                 q.get(**lookup)
+        return None
 
     @classmethod
     def get_lock(cls, request):

@@ -218,7 +218,7 @@ export default function(
     }
 
     async function filtersLoaded(filters, customFilters){
-        const dh = decodeHash();
+        const dh = decodeHash(showDetail);
         filterList.value = filters;
         customFilterList.value = customFilters;
         await idsPromise;
