@@ -1,9 +1,10 @@
 from collections import defaultdict
 import json
 # import ics
-import icalendar
 import io
+import icalendar
 import html2text
+from dateutil import rrule
 # from bs4 import BeautifulSoup as BS
 
 
@@ -121,9 +122,10 @@ class EventActions(BookingActionsBase):
                 res.add(umap[uid])
         return res
 
-
     def alert_users(self, form):
         obj = form.instance
+        if obj.parent and form.repeat == "all":
+            obj = obj.parent
 
         all_groups = obj.groups.all()
         _users = obj.users.all()
@@ -143,24 +145,51 @@ class EventActions(BookingActionsBase):
 
         # cal = ics.Calendar()
         calendar = icalendar.Calendar()
-        for o in [
-            obj,
+
+        ev = icalendar.Event()
+        ev.add("summary", obj.label)
+        ev.add("created", timezone.now())
+        ev.add("description", html_text(obj.description.replace("\r\n", "\n")))
+        ev.add("dtstart", obj.booked_from or obj.dbooked_from)
+        ev.add("dtend", obj.booked_to or obj.dbooked_to)
+        for u in users:
+            attendee = icalendar.vCalAddress(f"MAILTO:{u.email}")
+            attendee.params["name"] = u.fullname
+            ev.add("attendee", attendee)
+            # ev.add_attendee(ics.Attendee(u.email, u.fullname))
+        reps = [
             *(getattr(form, "repeat_changed_objects", None) or []),
             *(getattr(form, "repeat_objects", None) or []),
-        ]:
-            ev = icalendar.Event()
-            ev.add("summary", o.label)
-            ev.add("created", timezone.now())
-            ev.add("description", html_text(o.description.replace("\r\n", "\n")))
-            ev.add("dtstart", o.booked_from or o.dbooked_from)
-            ev.add("dtend", o.booked_to or o.dbooked_to)
-            for u in users:
-                attendee = icalendar.vCalAddress(f"MAILTO:{u.email}")
-                attendee.params["name"] = u.fullname
-                ev.add("attendee", attendee)
-                # ev.add_attendee(ics.Attendee(u.email, u.fullname))
-            calendar.add_component(ev)
-            # cal.events.add(ev)
+        ]
+        # reps = Event.objects.filter(parent=obj, rejected__isnull=True).exclude(pk=obj.pk).count()
+        bf = obj.booked_from or obj.dbooked_from
+        if reps:
+            wd = rrule.weekday(bf.weekday())
+            wd_ord = (bf.day - 1) // 7 + 1
+
+            pmap = {
+                "daily": ["FREQ=DAILY"],
+                "weekly": ["FREQ=WEEKLY"],
+                "eoweek": ["FREQ=WEEKLY", "INTERVAL=2"],
+                "monthly": ["FREQ=MONTHLY"],
+                "monthly_ord": ["FREQ=MONTHLY", f"BYDAY={wd_ord}{wd}"],
+                "monthly_last": ["FREQ=MONTHLY", f"BYDAY=-1{wd}"],
+                "quarterly": ["FREQ=MONTHLY", "INRTERVAL=3", f"BYDAY={wd_ord}{wd}"],
+                "semianually": ["FREQ=MONTHLY", "INRTERVAL=6", f"BYDAY={wd_ord}{wd}"],
+                "yearly": ["FREQ=YEARLY"],
+            }
+
+            ext = [f"COUNT={len(reps) + 1}"]
+            period = obj.period
+            if period.startswith("eomonthly"):
+                ext.append("INTERVAL=2")
+                period = period[2:]
+            attrs = pmap[period]
+            attrs.extend(ext)
+
+            ev.add("RRULE", ";".join(attrs))
+        calendar.add_component(ev)
+        # cal.events.add(ev)
         cal_file = io.StringIO(calendar.to_ical().decode("utf-8"))
         cal_file.filename = "calendar.ics"
         cal_file.title = "Calendar"
@@ -185,7 +214,7 @@ class EventActions(BookingActionsBase):
             )
 
         # time changed
-        if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
+        if not form.new and (form.init_bf != bf or form.repeat_changed):
             nt = self.format_time(obj)
             msg = (
                 f"{cu.fullname} changed starting time of event {{}} "
@@ -298,7 +327,7 @@ class EventsView(BookingViewBase):
         return False
 
     @classmethod
-    def get_urls(self):
+    def get_urls(cls):
         ret = super().get_urls()
         ret.extend([
             path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),

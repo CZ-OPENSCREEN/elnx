@@ -75,6 +75,17 @@ class BookingFormBase(forms.ModelForm):
         super().__init__(*args, **kwargs)
         error_messages = self.error_messages
         self.error_messages = {**self.default_error_messages, **error_messages}
+        self.passable_clash = []
+        self.not_passable_clash = []
+        self.clash_approval_needed = False
+        self.change_repeat_all = False
+        self.duration_delta = None
+        # self.repeat_time_changed = None
+        self.repetitions = []
+        self.edit_repeat = None
+        self.repeat_objects = []
+        self.repeat_changed_objects = []
+        self.new = None
         pf = self.fields["period"]
         pf.choices = filter(lambda ch: ch[0], pf.choices)
         pf.initial = "weekly"
@@ -144,11 +155,21 @@ class BookingFormBase(forms.ModelForm):
                 check_list.append(
                     getattr(i, attr) == val
                 )
-        check_list.extend([
+        return not all(check_list)
+
+    @cached_property
+    def repeat_period_changed(self):
+        i = self.instance
+        d = self.cleaned_data
+        check_list = [
             i.period == d.get("period"),
             i.repetitions == (1 if d.get("repetitions") is None else d.get("repetitions"))
-        ])
+        ]
         return not all(check_list)
+
+    @cached_property
+    def repeat_changed(self):
+        return self.repeat_time_changed or self.repeat_period_changed
 
     @classmethod
     @abc.abstractmethod
@@ -163,10 +184,10 @@ class BookingFormBase(forms.ModelForm):
         )
 
     def clean(self):
-        self.passable_clash = []
-        self.not_passable_clash = []
-        self.clash_approval_needed = False
-        self.change_repeat_all = False
+        # self.passable_clash = []
+        # self.not_passable_clash = []
+        # self.clash_approval_needed = False
+        # self.change_repeat_all = False
         d = self.cleaned_data
         user = d["user"]
 
@@ -213,7 +234,7 @@ class BookingFormBase(forms.ModelForm):
         else:
             bt = booking_type
 
-        if(
+        if (
             bt.type not in (BOOKING_TYPES['booking'], BOOKING_TYPES['request'])
             and not perms["administrate"]
         ):
@@ -237,7 +258,7 @@ class BookingFormBase(forms.ModelForm):
                 self.add_error("period", self.fields["period"].error_messages["required"])
 
         if (self.instance.pk is None or self.repeat_time_changed):
-            if(
+            if (
                 bt.type != BOOKING_TYPES["failure"]  # failure don't check for availabality
                 and not self.check_resource_available(
                     booked_from, booked_to, {"pk": self.instance.pk}, user
@@ -277,8 +298,6 @@ class BookingFormBase(forms.ModelForm):
 
     def repeat_clean(self):
         """Repeat specific clean method"""
-        self.repetitions = []
-        self.edit_repeat = None
         check_exclude = {}
         d = self.cleaned_data
         if d["whole_day"]:
@@ -288,12 +307,13 @@ class BookingFormBase(forms.ModelForm):
             bf = d["booked_from"]
             bt = d["booked_to"]
         user = d["user"]
+        del_replace = None
         if self.instance.pk:
             # if editing only one of repeating events
             if self.repeat == "this":
                 return
             #  no change in times or periodicity, we dont have to check
-            if self.repeat_time_changed:
+            if self.repeat_changed:
                 if self.instance.parent:
                     to_del = self._meta.model.objects.filter(
                         Q(booked_from__gt=bf) | Q(dbooked_from__gt=bf),
@@ -304,6 +324,9 @@ class BookingFormBase(forms.ModelForm):
                         "type": "replace",
                         "delete": to_del
                     }
+                    # onyly time changed -> just replace delted events
+                    if not self.repeat_period_changed:
+                        del_replace = len(to_del)
             else:
                 changed_fields = {}
                 for f in ["user", "label"]:
@@ -318,7 +341,7 @@ class BookingFormBase(forms.ModelForm):
         reps = 1000 if d["endless"] else d["repetitions"]
         orig_bf = bf
         wd = d["whole_day"]
-        for x in range(reps - 1):
+        for x in range(del_replace if del_replace is not None else (reps - 1)):
             period = self.convert_period(bf, orig_bf)
             if not wd:
                 utcoffset = bf.utcoffset()
@@ -346,8 +369,8 @@ class BookingFormBase(forms.ModelForm):
         self.new = self.instance.pk is None
         # return self.instance
         obj = super().save(*args, **kwargs)
-        self.repeat_objects = []
-        self.repeat_changed_objects = []
+        # self.repeat_objects = []
+        # self.repeat_changed_objects = []
         BookingCls = self._meta.model
         if self.cleaned_data.get("repeat") and (self.new or self.repeat != "this"):
             m2ms = {}
@@ -372,7 +395,6 @@ class BookingFormBase(forms.ModelForm):
                             parent=self.instance.parent,
                         )
                     self.repeat_changed_objects = list(objs)
-                    print(self.repeat_changed_objects, "<<")
 
                     objs.update(
                         **self.edit_repeat["changed_fields"]
@@ -407,7 +429,7 @@ class BookingFormBase(forms.ModelForm):
                 robj.save()
                 for attr, vals in m2ms.items():
                     if vals:
-                        getattr(robj, attr).set(m2ms[attr])
+                        getattr(robj, attr).set(vals)
                 self.repeat_objects.append(robj)
         return obj
 
@@ -469,7 +491,7 @@ def get_booking_export_form(
         }
     )
 
-    for name, f in Form.base_fields.items():
+    for f in Form.base_fields.values():
         f.required = False
 
     return Form
