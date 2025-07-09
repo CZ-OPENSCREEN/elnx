@@ -275,6 +275,7 @@ class ICSView(View):
 
     def post(self, req):
         res = []
+        warnings = []
         try:
             f = req.FILES.get("calendar")
             # c = f.read().decode("utf-8")
@@ -283,25 +284,87 @@ class ICSView(View):
             # cal = ics.Calendar(c)
             evts = list(calendar.events)
             evts.sort(key=lambda e: e.start)
-            for e in evts:
-                emails = [e.email for e in e.get("attendee") if e.email]
+            for evt in evts:
+                attendees = evt.get("attendee")
+                if attendees and not isinstance(attendees, list):
+                    attendees = [attendees]
+                emails = [att.email for att in attendees if att.email]
                 users = []
                 if emails:
                     users = list(
                         User.objects.filter(email__in=emails).values_list("pk", flat=True)
                     )
-                desc = e.get("description")
+                desc = evt.get("description")
                 if desc:
                     t2h = Text2HTML(desc)
                     desc = t2h.convert()
 
-                res.append({
-                    "label": e.get("summary"),
+                evt_res = {
+                    "label": evt.get("summary"),
                     "description": desc,
-                    "date": e.start.isoformat(),
-                    "duration": round((e.end - e.start).total_seconds() / 3600, 1),
+                    "date": evt.start.isoformat(),
+                    "duration": round((evt.end - evt.start).total_seconds() / 3600, 1),
                     "users": users,
-                })
+                }
+
+                reps = evt.get("rrule")
+                pch = Event.PeriodChoices
+                try:
+                    if reps:
+                        count = reps.get("count")
+                        if count:
+                            count = count[0]
+                            evt_res["repetitions"] = count
+                        else:
+                            evt_res["endless"] = True
+                        freq = reps.get("freq")[0]
+                        interval = reps.get("interval")
+                        if interval:
+                            interval = interval[0]
+                        byday = reps.get("byday")
+                        if byday:
+                            byday = byday[0]
+                        period = None
+                        if freq == "DAILY":
+                            if interval or byday:
+                                raise Exception("nope")
+                            period = pch.daily
+                        elif freq == "WEEKLY":
+                            if byday or (interval and interval not in {1, 2}):
+                                raise Exception("nope")
+                            period = pch.eoweek if interval == 2 else pch.weekly
+                        elif freq == "MONTHLY":
+                            prefix = ""
+                            suffix = ""
+                            # period = None
+                            if interval and interval != 1:
+                                if interval == 2:
+                                    prefix = "eo"
+                                elif interval == 3:
+                                    period = "quarterly"
+                                elif interval == 6:
+                                    period = "semianually"
+                                else:
+                                    raise Exception("nope")
+                            if byday:
+                                if byday.startswith("-1"):
+                                    suffix == "_last"
+                                elif byday[0] in {"1", "2", "3", "4"}:
+                                    suffix == "_ord"
+                                else:
+                                    raise Exception("nope")
+
+                            if not period:
+                                period = f"{prefix}monthly{suffix}"
+
+                        if period:
+                            evt_res["period"] = period
+                            evt_res["repeat"] = True
+
+                except Exception:
+                    warnings.append("Incompatible reoccurence")
+            res.append(evt_res)
+
         except Exception as e:
             return JsonResponse({
                 "status": False,
@@ -309,7 +372,7 @@ class ICSView(View):
             })
 
         return JsonResponse({
-            "status": True, "events": res
+            "status": True, "events": res, "warnings": warnings,
         })
 
 

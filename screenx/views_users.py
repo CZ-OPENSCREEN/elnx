@@ -599,7 +599,7 @@ def object_notifications(req):
 
 def unsubscribe_notifications(req, model, pk):
     if model and pk:
-        obj, created = screenx_models.Notification.objects.get_or_create(
+        obj, _ = screenx_models.Notification.objects.get_or_create(
             user=req.user, key=f"{model}.ID-{pk}", type="object"
         )
         obj.enabled = False
@@ -619,6 +619,31 @@ class UserBrowse(Browse):
     urls_secured = False
     app_namespace = "users"
 
+    filters = {
+        "user_groups": {
+            "type": "select",
+            "name": "user_groups",
+            "label": "User groups",
+            # "public": False,
+            "model": "screenx.UserGroup",
+            "public": False,
+            "filter": lambda value: User.objects.filter(
+                user_groups__in=value
+            ).values_list("pk", flat=True),
+        },
+        "twofa": None,
+        "twofa_method": None,
+        "date_joined": None,
+        "ldap": None,
+        "password": None,
+        "is_superuser": None,
+        "is_staff": None,
+        "phone_numbers": None,
+        "tags": None,
+
+
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -636,12 +661,15 @@ class UserBrowse(Browse):
     @classmethod
     def get_ids(cls, *args, **kwargs):
         user = get_current_user()
-        utg = User.user_groups.through
-        groups = cls.get_groups_head(user)
-        ret = utg.objects.filter(usergroup_id__in=groups).order_by(
-            "user__last_name", "user__first_name", "user__username"
-        ).values_list("user_id", flat=True)
-        return ret
+        # utg = User.user_groups.through
+        # groups = cls.get_groups_head(user)
+        # ret = utg.objects.filter(usergroup_id__in=groups).order_by(
+        #     "user__last_name", "user__first_name", "user__username"
+        # ).values_list("user_id", flat=True)
+        # return ret
+        return User.objects.filter(
+            user_groups__in=user.user_groups.all()
+        ).order_by("last_name", "first_name", "username").values_list("pk", flat=True)
 
     def get_object(self, pk):
         groups = set(self.get_groups_head(self.request.user))
@@ -666,7 +694,7 @@ class UserBrowse(Browse):
         groups = set(cls.get_groups_head(user))
         td = User.objects.filter(pk__in=req.POST.getlist("id"))
         for u in td:
-            if not(set(u.user_groups.all().values_list("pk")) and groups):
+            if not (set(u.user_groups.all().values_list("pk")) and groups):
                 raise PermissionDenied()
             u.is_active = not u.is_active
         for u in td:

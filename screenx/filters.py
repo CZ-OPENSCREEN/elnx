@@ -56,7 +56,7 @@ def filter_fk(model, attr, value, all_ids=False, **kwargs):
     return get_manager(model, all_ids).filter(**fil).values_list("pk", flat=True)
 
 
-class FilterMixin(object):
+class FilterMixin:
 
     @classmethod
     def get_ids(cls, get_all=False):
@@ -103,7 +103,7 @@ class FilterMixin(object):
         # fp = f"0x{ba2hex(ba)}"
 
         return JsonResponse({
-            "from": ids[0] if len(ids) else 1,
+            "from": ids[0] if len(ids) > 0 else 1,
             "fp": cls._get_bfp(arr),
         })
 
@@ -151,7 +151,8 @@ class FilterMixin(object):
                     "max": ag["maxval"],
                 }
         except Exception:
-            return None
+            pass
+        return None
 
     @classmethod
     def prop_details(cls, req, name):
@@ -202,7 +203,7 @@ class FilterMixin(object):
                     if "bool" in jsf:
                         f["bool"] = jsf["bool"]
                     res.append(f)
-                except Exception:
+                except Exception as e:
                     res.append({})
             return JsonResponse({
                 "filters": res
