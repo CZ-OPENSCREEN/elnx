@@ -8,9 +8,10 @@ from .models import OntologyCache
 from .utils_ols import OLS
 from .utils_cellosaurus import Cellosaurus
 from .utils_kegg import KEGG
+from .utils_reactome import Reactome
 
 
-services = [OLS(), Cellosaurus(), KEGG()]
+services = [OLS(), Cellosaurus(), KEGG(), Reactome()]
 
 
 def cache_ols():
