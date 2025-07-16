@@ -1,6 +1,5 @@
 from django.db.models import Q, CharField, TextField
 from django.urls import reverse_lazy, reverse
-from django.apps import apps
 from django.http import JsonResponse
 
 from screenx.api.serializers import ProjectSerializer
@@ -10,7 +9,7 @@ from django_utils.urls import path as ppath
 
 from .base import Browse
 from .models import Project, UserGroup, UserToGroup, ProjectParameterTypes
-from .utils_projects import TABLE_FIELDS as TF, PROJECT_ACTION_LINKS
+from .utils_projects import TABLE_FIELDS as TF  # , PROJECT_ACTION_LINKS
 from .edit import ProjectEdit, OntoDefinition
 from .forms_edit import get_project_form
 
@@ -28,25 +27,22 @@ class ProjectBrowse(Browse):
     serializer = ProjectSerializer
     view_title = "Projects"
     app_namespace = "projects"
-    actions_links = PROJECT_ACTION_LINKS
+    # actions_links = PROJECT_ACTION_LINKS
     browse_include = ["roles", "tags", "financing_model", "status", "user_can_edit"]
-
-    if apps.is_installed("sxnotebook"):
-        browse_include.append('notebook')
 
     browse_exclude = ["description"]
 
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags", "created_by", "user_can_edit", "parameters",
+        "tags", "created_by", "user_can_edit", "parameters",
         "parameter_types", "project_parent"
     ]
     add_redirect = True
     table = True
 
     table_fields = [
-        TF["name"], TF.get("notebook"), TF["screener"],
+        TF["name"], TF["screener"],
         TF["type"], TF["finmodel"], "created",
         Browse.tags_field
     ]

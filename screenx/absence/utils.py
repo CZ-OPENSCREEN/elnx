@@ -86,7 +86,6 @@ def slack_clients(groups):
         channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
         tch = {}
         if not token and not channel:
-            tch = []
             for ug in groups:
                 t, ch = ug.get_settings("slack_api_token", "absence_slack_channel")
                 if t and ch:

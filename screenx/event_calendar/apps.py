@@ -1,12 +1,16 @@
-from django.apps import AppConfig
+# from django.apps import AppConfig
 from django.conf import settings
+from screenx.apps import ScreenxURLsAutohook
 from . import settings as s  # noqa
 
 
-class EventCalendarConfig(AppConfig):
+class EventCalendarConfig(ScreenxURLsAutohook):
     name = 'screenx.event_calendar'
+    default = True
+    prefix = "booking/events/"
 
     def ready(self):
+        super().ready()
         settings.CELERY_BEAT_SCHEDULE["events_check_reminders"] = {
             "task": "screenx.event_calendar.tasks.check_reminders",
             "schedule": settings.EVENTS_CALENDAR_REMINDER_CHECK_INTERVAL,

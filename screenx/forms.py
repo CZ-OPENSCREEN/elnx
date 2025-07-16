@@ -33,7 +33,7 @@ class ScreenxSerializer(FormSerializer):
     def get_fields(self):
         res = super().get_fields()
         if self.d2ro:
-            for fn, f in res.items():
+            for f in res.values():
                 if f["disabled"]:
                     f["disabled"] = False
                     f["readonly"] = True
@@ -75,7 +75,7 @@ class ScreenxSerializer(FormSerializer):
             # "existing": field.allow_existing,
         }
 
-    def data_postprocess(cls, name, field, value, index):
+    def data_postprocess(self, name, field, value, index):
         if name == "tags" and value:
             return [t if isinstance(t, str) else t.name for t in value]
         return super().data_postprocess(name, field, value, index)
@@ -321,7 +321,10 @@ class UserForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["username", "first_name", "last_name", "email", "twofa_method"]
+        fields = [
+            "username", "first_name", "last_name", "email",
+            "twofa_method", "phone_numbers", "url"
+        ]
 
     passwd = forms.CharField(
         widget=forms.PasswordInput,

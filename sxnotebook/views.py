@@ -106,6 +106,13 @@ class NotebookExport(export.ExportFormat):
     content_type = "application/zip"
 
 
+notebook_dates = {
+    "label": "ELN MODIFIED / SIGNED",
+    "name": "notebook_dates",
+    "component": "NotebookDatesField",
+}
+
+
 class NotebookBrowse(ProjectBrowse):
     exports = OrderedDict()  # ProjectBrowse.exports.copy()
     exports["zip"] = NotebookExport
@@ -129,7 +136,7 @@ class NotebookBrowse(ProjectBrowse):
     table = True
 
     table_fields = [
-        TF["name"], TF["notebook"], TF["notebook_dates"], TF["screener"],
+        TF["name"], notebook_dates, TF["screener"],
         Browse.tags_field, "created"
     ]
     on_page = 50
@@ -251,7 +258,7 @@ class NotebookView(ScreenxView):
         return ret
 
     @classmethod
-    def record_form(self, req):
+    def record_form(cls, req):
         return JsonResponse({
             "form": ScreenxSerializer(RecordForm()).get_result()
         })
@@ -322,6 +329,7 @@ class NotebookView(ScreenxView):
                     if r != rec_keep:
                         r.delete()
                 q.get(**lookup)
+        return None
 
     def _get_concept(
             self, project=None, collection=None, record=None, user=None, select_related=None

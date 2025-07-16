@@ -35,7 +35,7 @@ ONTOLOGIES = {
     },
     "brenda": {
         "label": "BRENDA",
-        "file": "https://www.ebi.ac.uk/ols/ontologies/bto/download",
+        "file": "http://purl.obolibrary.org/obo/bto.owl",
         "construct_subclass": {'some'},
         "subsets": {
             "root": "http://purl.obolibrary.org/obo/BTO_0000000",

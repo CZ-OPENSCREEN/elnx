@@ -50,10 +50,17 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
         return self.get_model().objects.order_by("pk")
 
     def serializer_params(self, request):
+        include, hooks = [], []
+        for i in self.get_list_param(request, "include"):
+            if i in self.serializer_class._hooks:
+                hooks.append(i)
+            else:
+                include.append(i)
         return {
             "allowed": self.get_list_param(request, "allowed") or None,
-            "include": self.get_list_param(request, "include") or None,
+            "include": include or None,
             "exclude": self.get_list_param(request, "exclude") or None,
+            "hooks": hooks or None,
             "include_params": json.loads(request.query_params.get("include_params") or "{}"),
         }
 

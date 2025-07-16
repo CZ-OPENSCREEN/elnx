@@ -20,6 +20,10 @@ def re_invite_action(cls=RegistrationView):
                 return
         rv = cls(request=request)
         for obj in queryset:
+            obj.username = f"__TEMP_{obj.email}"
+            if not obj.has_usable_password():
+                obj.password = ""
+            obj.save()
             rv.send_activation_email(obj)
         success(request, f"{queryset.count()} user(s) re-invited")
 

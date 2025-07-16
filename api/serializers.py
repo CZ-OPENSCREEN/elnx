@@ -41,17 +41,27 @@ class TagsMixin(serializers.Serializer):
 # import os
 
 
-class ScreenXSerializer(serializers.ModelSerializer, TagsMixin):
+class SSMEta(type(serializers.ModelSerializer)):
+    def __init__(cls, name, bases, attrs):
+        cls._hooks = {}
+        cls._hooks_cache = {}
+
+
+class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, metaclass=SSMEta):
 
     class Meta:
         exclude = []
+
+    @classmethod
+    def hook(cls, name, fc):
+        cls._hooks[name] = fc
 
     pk = serializers.IntegerField(read_only=True)
     _label = serializers.CharField(source='__str__', read_only=True)
 
     def __init__(
         self, instance=None, allowed=None, include=None, exclude=None,
-        foreign=False, include_params=None, **kwargs
+        foreign=False, include_params=None, hooks=None, **kwargs
     ):
         super().__init__(instance, **kwargs)
         Model = self.Meta.model
@@ -123,6 +133,12 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin):
         for fn in list(self.fields.keys()):
             if fn not in all_fields:
                 del self.fields[fn]
+
+        if hooks:
+            for h in hooks:
+                if h in self._hooks:
+                    self._hooks_cache[h] = self._hooks[h](self.instance_ids)
+        self.hooks = hooks
 
     def run_validation(self, data=serializers.empty):
         """
@@ -235,6 +251,11 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin):
                 else:
                     if fn not in excludes:
                         ret[fn] = field.to_representation(attribute)
+
+        pk = getattr(instance, "pk", None)
+        for h in self.hooks or []:
+            if h in self._hooks_cache and pk in self._hooks_cache[h]:
+                ret[h] = self._hooks_cache[h][pk]
         return ret
 
     @classmethod

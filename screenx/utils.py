@@ -31,6 +31,8 @@ from django.urls import reverse
 
 from api.renderers import ScreenxJSONEncoder
 
+from screenx.models import object2json
+
 
 logger = logging.getLogger(__name__)
 
@@ -258,7 +260,10 @@ def _model_autocomplete(
         # serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
         res = serializer(res, many=True, **(serializer_params or {})).data
     else:
-        res = [r.as_json(False) for r in res]
+        res = [
+            r.as_json(False) if hasattr(r, "as_json") else object2json(r, False)
+            for r in res
+        ]
 
     return res, count
 
@@ -278,9 +283,9 @@ def model_autocomplete(req):
     # else:
     #     prefilter = {}
 
-    app, model_name = m.split(".")
-    app = apps.get_app_config(app)
-    model = app.get_model(model_name)
+    ps = m.split(".")
+    app = apps.get_app_config(".".join(ps[:-1]))
+    model = app.get_model(ps[-1])
     pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
     params = {
         # "model": model,
@@ -775,7 +780,7 @@ def get_number(val, type=float):
         if math.isnan(val):
             return None
         return val
-    except TypeError:
+    except (TypeError, ValueError):
         return None
 
 

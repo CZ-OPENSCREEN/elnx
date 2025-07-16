@@ -5,6 +5,7 @@ import shutil
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 from django_utils.middleware import set_current_user
 from celery.result import AsyncResult
 
@@ -33,14 +34,16 @@ def upload_file(self, user_id, type, path, content_type, params, filename=None):
         else:
             shutil.rmtree(path)
     else:
+        dn, _ = os.path.split(path)
         with open(path, "rb") as of:
             of.content_type = content_type
             status, msg = import_obj.file_check(of, params)
             if status:
                 of.seek(0)
                 i.upload(of, import_obj.name, msg)
+                shutil.rmtree(dn)
                 return {"status": True, "filename": filename, "result": msg}
-        os.remove(path)
+        shutil.rmtree(dn)
     if status:
         return {"status": True, "filename": filename, "result": msg}
     else:
@@ -123,17 +126,16 @@ def import_files(self, user_id, type, params):
         # "files": i.get_all(),
     }
 
-from django.utils import timezone
 
 @app.task(ignore_results=True)
 def refresh_cryobase_tokens():
-    refresh_period = datetime.timedelta(seconds=settings.CRYOBASE_REFRESH_PERIOD-600)
+    refresh_period = datetime.timedelta(seconds=settings.CRYOBASE_REFRESH_PERIOD - 600)
     now = timezone.now()
     for user in User.objects.filter(username="vorsilam"):
         s = user.settings.get("settings", {})
         c = s.get("cryobase", {})
         if c:
-            valid = datetime.timedelta(seconds=int(c.get("expires_in"))-600)
+            valid = datetime.timedelta(seconds=int(c.get("expires_in")) - 600)
             obtained = datetime.datetime.fromisoformat(c.get("token_obtained"))
-            if now+refresh_period < obtained+valid:
+            if now + refresh_period < obtained + valid:
                 views_cryo.refresh_cryobase_tokens(user)

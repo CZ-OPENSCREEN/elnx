@@ -48,7 +48,7 @@ export function watchTask(task_id, settings=null, signal=null){
                 return true;
             }
             else if(successStates.has(resp.status)){
-                resolve(resp.result);
+                resolve({...resp.result, date: resp.date});
                 return true;
             }
             else if(failedStates.has(resp.status)){
@@ -107,7 +107,9 @@ export function asyncTasks(){
 
     async function processAd(taskId, forceOpen){
         try{
-            const {status, result} = (await axios.get(await urls("get-task-status", [taskId]))).data;
+            const {status, result, date} = (await axios.get(await urls("get-task-status", [taskId]))).data;
+            const pdate = date ? new Date(date) : null;
+            asyncTaks.value[taskId].date = pdate;
             switch(status){
                 case "SUCCESS":
                     const {status, url, messages} = result;
@@ -128,11 +130,12 @@ export function asyncTasks(){
                 case "STARTED":
                     asyncTaks.value[taskId].running = true;
                     watchTask(taskId).then(
-                        function({url, status, messages}){
+                        function({url, status, messages, date}){
                             asyncTaks.value[taskId].running = false;
                             asyncTaks.value[taskId].url = url || null;
                             asyncTaks.value[taskId].status = status !== undefined ? status : null;
                             asyncTaks.value[taskId].messages = messages || null;
+                            asyncTaks.value[taskId].date = date ? new Date(date) : null;
                             dialog.value = true;
 
                         },

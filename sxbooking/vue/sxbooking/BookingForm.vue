@@ -185,7 +185,7 @@
             });
 
             const bookingFormEl = ref(null);
-            const manualEdit = ref(booking.value === null ? true : autoEdit.value);
+            const manualEdit = ref(booking.value === null || initData.value._move ? true : autoEdit.value);
             const ireadonly = computed(function(){
                 let res = false;
                 if(booking.value?.external){

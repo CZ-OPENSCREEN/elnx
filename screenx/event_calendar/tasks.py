@@ -67,6 +67,8 @@ def fire_reminder(rid):
     except Reminder.DoesNotExist:
         return
     event = reminder.event
+    if event.rejected:
+        return
     users = set()
     groups = event.groups.all()
     _users = list(event.users.all())  # just explicitely set users

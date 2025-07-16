@@ -8,37 +8,62 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth import login
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
-from django.urls import reverse_lazy
+# from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic.edit import DeleteView
-from django.views.generic.list import ListView
+# from django.views.generic.edit import DeleteView
+# from django.views.generic.list import ListView
 
 import webauthn
-from webauthn.helpers import generate_challenge, options_to_json, bytes_to_base64url, base64url_to_bytes
+from webauthn.helpers import (
+    generate_challenge, options_to_json, bytes_to_base64url, base64url_to_bytes
+)
 from webauthn import verify_authentication_response, verify_registration_response
-from webauthn.helpers.structs import AuthenticationCredential, RegistrationCredential
+from webauthn.helpers.structs import AuthenticationCredential
 
 from .models import WebAuthDevice
 
 User = get_user_model()
 
-class DeviceListView(ListView, LoginRequiredMixin):
-    model = WebAuthDevice
+class Device(View):
 
-    def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(user=self.request.user)
-        return qs
+    def get(self, req):
+        res = []
+        for pk, name, created in WebAuthDevice.objects.filter(user=req.user).values_list(
+            "pk", "name", "created_at"
+        ):
+            res.append({
+                "name": name,
+                "created": created.isoformat(),
+                "id": pk,
+            })
+        return JsonResponse({
+            "devices": res,
+            "currentDeviceId": req.session.get("webauth_device_id"),
+        })
+
+    def delete(self, req, pk=None):
+        WebAuthDevice.objects.filter(user=req.user, pk=pk).delete()
+        return JsonResponse({"status": True})
 
 
-class DeleteDevice(DeleteView):
-    model = WebAuthDevice
-    success_url = reverse_lazy("profile")
+# class DeviceListView(ListView, LoginRequiredMixin):
+#     model = WebAuthDevice
 
-    def get_queryset(self):
-        qs = super().get_queryset()
-        qs = qs.filter(user=self.request.user)
-        return qs
+#     def get_queryset(self):
+#         qs = super().get_queryset()
+#         qs = qs.filter(user=self.request.user)
+#         return qs
+
+
+# class DeleteDevice(DeleteView):
+#     model = WebAuthDevice
+#     success_url = reverse_lazy("profile")
+
+#     def get_queryset(self):
+#         qs = super().get_queryset()
+#         qs = qs.filter(user=self.request.user)
+#         return qs
+
 
 @login_required
 def verify(request):
@@ -100,24 +125,26 @@ class Verification(LoginRequiredMixin, View):
 
 def webauthn_register(request):
     challenge = generate_challenge()
-    registration_options = options_to_json(webauthn.generate_registration_options(
-        rp_id=settings.WEBAUTHN_RP_ID,
-        rp_name=settings.WEBAUTHN_RP_NAME,
-        user_id=str(request.user.id).encode("utf8"),
-        user_name=request.user.username,
-        user_display_name=request.user.fullname,
-        challenge=challenge
-    ))
-    request.session["challenge"] = bytes_to_base64url(challenge)
-    return JsonResponse(registration_options, safe=False)
+    registration_options = json.loads(
+        options_to_json(webauthn.generate_registration_options(
+            rp_id=settings.WEBAUTHN_RP_ID,
+            rp_name=settings.WEBAUTHN_RP_NAME,
+            user_id=str(request.user.id).encode("utf8"),
+            user_name=request.user.username,
+            user_display_name=request.user.fullname,
+            challenge=challenge
+        ))
+    )
+    request.session["challenge"] = registration_options["challenge"]
+    return JsonResponse(registration_options)
 
 def webauthn_verify_registration(request):
     response = json.loads(request.POST["attestationResponse"])
     deviceName = request.POST["deviceName"]
-    #response["response"] = json.loads(request.POST["response"])
+    # response["response"] = json.loads(request.POST["response"])
     challenge = request.session['challenge'].encode()
 
-    #credential = AuthenticationCredential.parse_raw(request.body.decode())
+    # credential = AuthenticationCredential.parse_raw(request.body.decode())
     verification = verify_registration_response(
         credential=response,
         expected_challenge=challenge,
@@ -135,7 +162,7 @@ def webauthn_verify_registration(request):
         sign_count=verification.sign_count,
     )
     request.session["webauth_device_id"] = device.id
-    return JsonResponse({'status': 'success'})
+    return JsonResponse({'status': True})
 
     # verification = webauthn.verify_registration_response(
     #     expected_rp_id=settings.WEBAUTHN_RP_ID,
@@ -162,6 +189,7 @@ def webauthn_verify_registration(request):
     # else:
     #     return JsonResponse({'status': 'failure'}, status=400)
 
+
 def get_device_by_raw_id(raw_id):
     return WebAuthDevice.objects.get(credential_id=base64url_to_bytes(raw_id))
 
@@ -173,7 +201,7 @@ def webauthn_authenticate(request):
         rp_id=settings.WEBAUTHN_RP_ID,
         challenge=challenge,
     )
-    return JsonResponse(options_to_json(authentication_options), safe=False)
+    return JsonResponse(json.loads(options_to_json(authentication_options)))
 
 
 def webauthn_verify_authentication(request):
@@ -183,7 +211,7 @@ def webauthn_verify_authentication(request):
     try:
         device = get_device_by_raw_id(raw_id)
     except WebAuthDevice.DoesNotExist:
-        return JsonResponse({'status': 'failure', 'message': 'Invalid credentials'}, status=400)
+        return JsonResponse({'status': False, 'message': 'Invalid credentials'}, status=400)
     credential_public_key = device.public_key
     sign_count = device.sign_count
     verification = webauthn.verify_authentication_response(
@@ -204,6 +232,6 @@ def webauthn_verify_authentication(request):
     if verification:
         login(request, device.user, backend=settings.AUTHENTICATION_BACKENDS[0])
         request.session["webauth_device_id"] = device.id
-        return JsonResponse({'status': 'success'})
+        return JsonResponse({'status': True})
     else:
-        return JsonResponse({'status': 'failure', 'message': 'Invalid credentials'}, status=400)
+        return JsonResponse({'status': False, 'message': 'Invalid credentials'}, status=400)

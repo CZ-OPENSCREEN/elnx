@@ -163,51 +163,7 @@
                 
                 <div class="d-grid grid-gap-1">
 
-                    <q-btn v-if="object.notebook" color="primary" padding="sm" type="link" class="full-width" square :href="object.notebook.url">
-                        <div class="flex justify-between full-width q-pl-sm">
-                            <div class="flex items-center grid-gap-05">
-                                <i class="far fa-book fs-12 text-sx-green"></i>
-                                Notebook
-                                <span class="sx-count fs-08 fw-600 bg-sx-light-black lh-1 flex items-center grid-gap-025">
-                                    {{ object.notebook.records }}
-                                    <i class="fs-07 far fa-file-alt"></i>
-                                    /
-                                    {{ object.notebook.collections }}
-                                    <i class="fs-07 far fa-copy"></i>
-                                </span>
-                            </div>
-                            <i class="fas fa-chevron-right fs-15"></i>
-                            <q-tooltip>Go to notebook</q-tooltip>
-                        </div>
-                    </q-btn>
-
-                    <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
-                    </q-skeleton>
-
-                    <q-card class="bg-sx-black text-sx-white grid-gap-1 q-py-md q-px-lg" v-else-if="summary['all'].experiments > 0" style="border-color: var(--sx-dark-green)">
-                        <div class="flex items-end justify-between">
-                            <div class="fs-2 flex justify-center fw-600 items-center grid-gap-05">
-                                <q-tooltip>Experiments</q-tooltip>
-                                <img class="icon" :src="expIconLight" alt="" style="height: 1.75rem">
-                                {{summary['all'].experiments}}
-                            </div>
-                            <div class="fw-600 fs-06 flex text-uppercase q-pb-sm" style="height: fit-content;">ALL ASSAYS</div>
-                        </div>
-                        <div class="q-pt-sm flex justify-center grid-gap-1" style="border-top: dashed #d2d2d2 1px;">
-                            <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                <q-tooltip>Plates</q-tooltip>
-                                <i class="text-sx-green fas fa-th"></i> {{summary['all'].plates.size}}
-                            </div>
-                            <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                <q-tooltip>Plate samples</q-tooltip>
-                                <i class="text-sx-green fas fa-square"></i> {{summary['all'].wells}}
-                            </div>
-                            <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                <q-tooltip>Samples</q-tooltip>
-                                <i class="text-sx-green fas fa-tint"></i> {{summary['all'].samples.size}}
-                            </div>
-                        </div>
-                    </q-card>
+                    <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 
                     <q-card class="q-pb-sm">
                         <div class="sx-table">
@@ -223,7 +179,7 @@
                                               <span class="row">{{p.user.fullname}}</span>
                                               <span class="row" v-if="p.user.email">{{ p.user.email }}</span>
                                               <span class="row" v-if="p.user.phone_numbers"><template v-for="number in p.user.phone_numbers"><template v-if="index > 0">,</template>{{number}}</template></span>
-                                              <span class="row">{{ p.organization.name }}</span>
+                                              <span class="row">{{ p.organization?.name }}</span>
                                             </q-banner>
                                           </q-popup-proxy>
                                         </span>
@@ -258,74 +214,13 @@
 
             </div>
         </div>
-
-        <q-skeleton v-if="summary === null" type="rect" style="height: 90px;">
-        </q-skeleton>
-        
-        <div v-else>
-            <div id="stages" class="d-grid grid-gap-1 q-mt-lg" v-if="summary['all'].experiments > 0">
-                <template v-for="stage in stages" :key="stage">
-                    <q-card class="grid-gap-05 q-py-md q-px-lg" v-if="summary[stage] !== undefined">
-                        <div class="flex items-end justify-between">
-                            <div class="fs-2 flex justify-center fw-600 items-center grid-gap-05">
-                                <q-tooltip>Experiments</q-tooltip>
-                                <img class="icon" :src="expIcon" alt="" style="height: 1.75rem">
-                                {{summary[stage].experiments}}
-                            </div>
-                            <div class="fw-600 fs-06 flex text-uppercase text-sx-black q-pb-sm" style="height: fit-content;">{{ stage }}</div>
-                        </div>
-            
-                        <div class="q-pt-sm flex justify-center grid-gap-1" style="border-top: dashed #d2d2d2 1px;">
-                            <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                <q-tooltip>Plates</q-tooltip>
-                                <i class="fas fa-th"></i> {{summary[stage].plates.size}}
-                            </div>
-                            <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                <q-tooltip>Plate samples</q-tooltip>
-                                <i class="fas fa-square"></i> {{summary[stage].wells}}
-                            </div>
-                            <div class="flex justify-center items-center grid-gap-05 fw-600">
-                                <q-tooltip>Samples</q-tooltip>
-                                <i class="fas fa-tint"></i> {{summary[stage].samples.size}}
-                            </div>
-                        </div>
-                    </q-card>
-                </template>
-            </div>
+        <div class="q-gutter-y-md q-mt-md">
+            <detail-hook :object="object" :cfg="cfg" v-bind="hooks.default"></detail-hook>
         </div>
-
-        <div class="sx-object-section q-mt-lg" v-if="summary && summary['all'].experiments > 0">
-            <div class="sx-object-title">
-                <div class="left">
-                    <img class="icon" :src="expIcon" alt="">
-                    <div>Experiments</div>
-                </div>
-            </div>
-
-            <q-card class="q-pa-sm">
-                <project-tree :project="object" :cfg="cfg"></project-tree>
-            </q-card>
-        </div>
-
-
-        <!-- <q-field :label="cfg.fields.attachments.label" stack-label>
-            <template v-slot:control>
-                <q-chip v-for="attachment in object.attachments" :key="attachment.id" removable @remove="$emit('dettached', attachment);">
-                    <q-badge color="secondary">{{attachment.type}}</q-badge>
-                    <a :href="urls.attachment.replace('0000', attachment.id)">{{attachment.filename}}</a>
-                </q-chip>
-            </template>
-            <template v-slot:append>
-                <add-attachment v-show="object.id" :options="['Invoice', 'Report', 'Others']" url="/api/attachments/" @attached="$emit('attached', $event);" />
-            </template>
-        </q-field> -->
 	</div>
 </template>
 
 <style scoped>
-    #stages{
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-    }
 
     #main-table .sx-row{
         grid-template-columns: 140px auto;
@@ -342,11 +237,11 @@ import axios from "axios";
 import {format} from 'quasar'
 const {capitalize} = format
 
-import ProjectTree from "./ProjectTree";
-
 import AttachmentList from "@screenx/core/components/AttachmentList";
 import {hasKey} from "@screenx/core/utils";
 import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe";
+import {getHooksProps} from "@screenx/core/components/browse/utils";
+import DetailHook from "@screenx/core/browse/DetailHook";
 //import AddAttachment from "@screenx/core/components/add/AddAttachment";
 
 const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
@@ -354,15 +249,14 @@ const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg
 const expIconLight = require("@screenx/core/assets/img/icons/experiment_icon.svg");
 
 export default {
-    // components: {AddAttachment, ProjectTree},
-    components: {AttachmentList, ProjectTree, EventSubscribe},
+    components: {AttachmentList, EventSubscribe, DetailHook},
 
     props: ["cfg", "object", "editUrl", "labels"],
 
     setup(props){
         const {object, cfg} = toRefs(props);
         const experiments = ref(null);
-        const stages = ["assay development", "primary assay", "secondary assay", "confirmatory assay", "counter screening assay", "other"];
+        // const stages = ["assay development", "primary assay", "secondary assay", "confirmatory assay", "counter screening assay", "other"];
         const projectFields = ['type', 'status', 'financing_model', 'created_by'];
 
         axios.get(cfg.value.urls.getObjects, {
@@ -372,47 +266,6 @@ export default {
             }
         }).then((res)=>{
             experiments.value = res.data.results[0].experiments_summary;
-        });
-
-        const summary = computed(() => {
-            if(experiments.value !== null){
-                const sum = {
-                    "all": {
-                        "experiments": 0,
-                        "plates": new Set(),
-                        "wells": 0,
-                        "samples": new Set(),
-                        "sources": new Set(),
-                    }
-                };
-                for (const experiment of experiments.value) {
-                    const stage = experiment.summary.stage;
-                    if (!(stage in sum)) {
-                        sum[stage] = 
-                        {
-                            "experiments": 0,
-                            "plates": new Set(),
-                            "wells": 0,
-                            "samples": new Set(),
-                            "sources": new Set(),
-                        };
-                    }
-                    sum[stage].experiments += 1;
-                    experiment.summary.plates.forEach(item => sum[stage].plates.add(item));
-                    experiment.summary.samples.forEach(item => sum[stage].samples.add(item));
-                    experiment.summary.sources.forEach(item => sum[stage].sources.add(item));
-                    sum[stage].wells += experiment.summary.wells;
-
-                    sum["all"].experiments += 1;
-                    experiment.summary.plates.forEach(item => sum["all"].plates.add(item));
-                    experiment.summary.samples.forEach(item => sum["all"].samples.add(item));
-                    experiment.summary.sources.forEach(item => sum["all"].sources.add(item));
-                    sum["all"].wells += experiment.summary.wells;
-                }
-                return sum;
-            }
-            return null;
-
         });
 
         const roles = computed(() => {
@@ -430,7 +283,7 @@ export default {
         const hrefEdit = ref(cfg.value.urls.edit.replace("0000", object.value.id));
 
         const parameters = computed(function(){
-            if(!object.value.parameters){
+            if(!object.value.parameters?.length){
                 return [];
             }
             const params = [...(object.value.parameter_types || [])];
@@ -475,15 +328,15 @@ export default {
             return users.has(user.pk);
         });
 
+        const hooks = getHooksProps(cfg.value, "detail");
+
         return {
-            stages,
-            summary,
             roles,
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
             projectFields, parameters, serviceHref, projectHref,
-            subscribeDefault,
+            subscribeDefault, hooks
         }
     },
 

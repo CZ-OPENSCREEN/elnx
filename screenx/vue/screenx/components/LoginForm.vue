@@ -35,8 +35,8 @@
                 stack-label
                 v-show="otpRequired === false"
                 v-model="pass"
-                error-message="Username or password is not correct"
-                :error="error === true"
+                :error-message="error || ''"
+                :error="error !== false"
                 type="password"
                 name="password"
                 label="Password"
@@ -85,6 +85,7 @@
     import {urls} from "@screenx/core/utils";
     const otpFormat = /^\d{6}$/;
 
+    const defaultError = "Username or password is not correct";
     export default {
         emits: ["persistence"],
         props: {
@@ -104,7 +105,7 @@
             const name = ref("");
             const pass = ref("");
             const loading = ref(false);
-            const error = ref(null);
+            const error = ref(false);
             const otp = ref("");
             const otpRequired = ref(false);
             const otpError = ref(null);
@@ -140,10 +141,11 @@
             async function onLoginClick(loginItem) {
                 let imp = require(`@screenx/${loginItem.function}`);
                 const res = await imp.authenticate();
-                if (res) {
+                if(res.status){
                     redirect();
-                } else {
-                    this.error = true;
+                }
+                else{
+                    this.error = res.message || defaultError;
                 }
             }
 
@@ -225,7 +227,7 @@
                     this.redirect();
                 }
                 else{
-                    this.error = true;
+                    this.error = defaultError;
                 }
             }
         },
@@ -234,7 +236,7 @@
                 return this.twofaMethod == 'email' ? "###-###" : "### ###";
             },
             loginButton(){
-                if(this.error === false){
+                if(this.loginSuccess){
                     return {
                         icon: "fa fa-check",
                         type: "button",

@@ -7,13 +7,13 @@ from ModelTracker.Tracker import ModelTracker
 from taggit.managers import TaggableManager
 
 from django_utils.middleware import get_current_user
+from django_utils.middleware import get_current_request
 
 from django.db import models
 from django.contrib.auth import models as auth_models
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib.contenttypes import fields as ctt_fields
 from django.conf import settings
-from django_utils.middleware import get_current_request
 from django.core import signing
 from django.core.files import File
 from django.urls import reverse
@@ -25,6 +25,51 @@ from django.apps import apps
 from ontology.models_base import ParameterTypeBase, ParameterBase
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
+
+
+def object2json(obj, follow_fk=True, attachments=True, include_labels=True):
+    res = {}
+    labels = {}
+    for field in obj._meta.fields:
+        add = False
+        if isinstance(field, models.ForeignKey):
+            fobj = getattr(obj, field.name)
+            if fobj is None:
+                res[field.name] = None
+                add = True
+            elif follow_fk and fobj:
+                if hasattr(fobj, "as_json"):
+                    add = True
+                    res[field.name] = fobj.as_json(False, attachments, include_labels)
+                else:
+                    add = True
+                    res[field.name] = {"pk": fobj.pk}
+        else:
+            val = getattr(obj, field.name)
+            if isinstance(field, models.JSONField):
+                add = True
+                res[field.name] = val
+            elif isinstance(val, (str, int, float, bool)):
+                add = True
+                res[field.name] = val
+            elif isinstance(val, (datetime.datetime)):
+                add = True
+                res[field.name] = val.isoformat()
+            elif isinstance(val, dict):
+                add = True
+                res[field.name] = json.dumps(val)
+            else:
+                add = True
+                res[field.name] = None
+        if add:
+            labels[field.name] = str(field.verbose_name)
+    res["_label"] = str(obj)
+    if include_labels:
+        res["_labels"] = labels
+    res["pk"] = obj.pk
+    if attachments:
+        res["attachments"] = [a.as_json() for a in Attachment.get_attachments(obj)]
+    return res
 
 
 def field_to_component(field):
@@ -73,7 +118,9 @@ class ScreenxModel(models.Model):
     tags = TaggableManager(help_text="", blank=True)
 
     @classmethod
-    def fields(cls, include=[], exclude=[]):
+    def fields(cls, include=None, exclude=None):
+        include = include or []
+        exclude = include or []
         labels = {}
         include += [f.name for f in cls._meta.fields]
         for f in cls._meta.get_fields():
@@ -89,48 +136,49 @@ class ScreenxModel(models.Model):
         return labels
 
     def as_json(self, follow_fk=True, attachments=True, include_labels=True):
-        res = {}
-        labels = {}
-        for field in self._meta.fields:
-            add = False
-            if isinstance(field, models.ForeignKey):
-                fobj = getattr(self, field.name)
-                if fobj is None:
-                    res[field.name] = None
-                    add = True
-                elif follow_fk and fobj:
-                    if hasattr(fobj, "as_json"):
-                        add = True
-                        res[field.name] = fobj.as_json(False, attachments, include_labels)
-                    else:
-                        add = True
-                        res[field.name] = {"pk": fobj.pk}
-            else:
-                val = getattr(self, field.name)
-                if isinstance(field, models.JSONField):
-                    add = True
-                    res[field.name] = val
-                elif isinstance(val, (str, int, float, bool)):
-                    add = True
-                    res[field.name] = val
-                elif isinstance(val, (datetime.datetime)):
-                    add = True
-                    res[field.name] = val.isoformat()
-                elif isinstance(val, dict):
-                    add = True
-                    res[field.name] = json.dumps(val)
-                else:
-                    add = True
-                    res[field.name] = None
-            if add:
-                labels[field.name] = str(field.verbose_name)
-        res["_label"] = str(self)
-        if include_labels:
-            res["_labels"] = labels
-        res["pk"] = self.pk
-        if attachments:
-            res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
-        return res
+        return object2json(self, follow_fk, attachments, include_labels)
+        # res = {}
+        # labels = {}
+        # for field in self._meta.fields:
+        #     add = False
+        #     if isinstance(field, models.ForeignKey):
+        #         fobj = getattr(self, field.name)
+        #         if fobj is None:
+        #             res[field.name] = None
+        #             add = True
+        #         elif follow_fk and fobj:
+        #             if hasattr(fobj, "as_json"):
+        #                 add = True
+        #                 res[field.name] = fobj.as_json(False, attachments, include_labels)
+        #             else:
+        #                 add = True
+        #                 res[field.name] = {"pk": fobj.pk}
+        #     else:
+        #         val = getattr(self, field.name)
+        #         if isinstance(field, models.JSONField):
+        #             add = True
+        #             res[field.name] = val
+        #         elif isinstance(val, (str, int, float, bool)):
+        #             add = True
+        #             res[field.name] = val
+        #         elif isinstance(val, (datetime.datetime)):
+        #             add = True
+        #             res[field.name] = val.isoformat()
+        #         elif isinstance(val, dict):
+        #             add = True
+        #             res[field.name] = json.dumps(val)
+        #         else:
+        #             add = True
+        #             res[field.name] = None
+        #     if add:
+        #         labels[field.name] = str(field.verbose_name)
+        # res["_label"] = str(self)
+        # if include_labels:
+        #     res["_labels"] = labels
+        # res["pk"] = self.pk
+        # if attachments:
+        #     res["attachments"] = [a.as_json() for a in Attachment.get_attachments(self)]
+        # return res
 
 
 class Timestamps(ScreenxModel):
@@ -170,18 +218,27 @@ class UserGroup(ScreenxModel):
     description = models.TextField(blank=True)
     settings = models.JSONField(default=dict)
 
-    def get_settings(self, *settings):
+    def get_settings(self, *stngs):
+        from .views_usergroups import group_settings
         res = []
-        for s in settings:
-            if(
+        for s in stngs:
+            if (
                 self.settings
                 and "settings" in self.settings
                 and s in self.settings["settings"]
             ):
                 res.append(self.settings["settings"][s])
             else:
-                res.append(None)
-        if len(settings) == 1:
+                default = False
+                for gss in group_settings.settings.values():
+                    for gs in gss:
+                        if gs["name"] == s:
+                            res.append(gs["default"])
+                            default = True
+                            break
+                if not default:
+                    res.append(None)
+        if len(stngs) == 1:
             return res[0]
         return res
 
@@ -233,7 +290,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     url = models.URLField(blank=True)
 
-    organizations = models.ManyToManyField(Organization)
+    organizations = models.ManyToManyField(Organization, blank=True)
 
     twofa = models.CharField(max_length=40, null=True, blank=True)
 
@@ -254,10 +311,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     settings = models.JSONField(blank=True, default=dict)
 
-    def get_settings(self, *settings):
+    def get_settings(self, *stngs):
         res = []
-        for s in settings:
-            if(
+        for s in stngs:
+            if (
                 self.settings
                 and "settings" in self.settings
                 and s in self.settings["settings"]
@@ -265,7 +322,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
                 res.append(self.settings["settings"][s])
             else:
                 res.append(None)
-        if len(settings) == 1:
+        if len(stngs) == 1:
             return res[0]
         return res
 
@@ -292,7 +349,7 @@ class User(ScreenxModel, auth_models.AbstractUser):
     def save(self, *args, **kwargs):
         if self.email == '':
             self.email = None
-        super(User, self).save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
     def get_activation_key(self):
         """
@@ -458,7 +515,7 @@ class Attachment(ScreenxModel):
 
         if os.path.exists(os.path.join(target_dir, fn)):
             if ignore_existing:
-                return
+                return None
             elif rename:
                 i = 1
                 fne, ext = os.path.splitext(fn)
@@ -504,7 +561,7 @@ class Attachment(ScreenxModel):
         old_path = os.path.join(settings.MEDIA_ROOT, self.file.name)
         reldir = os.path.split(self.file.name)[0]
         new_path = os.path.join(settings.MEDIA_ROOT, reldir, name)
-        if(os.path.exists(new_path)):
+        if os.path.exists(new_path):
             raise Exception(
                 f"File with name '{name}' already exists for this object"
             )
@@ -513,7 +570,7 @@ class Attachment(ScreenxModel):
         self.save()
         os.rename(old_path, new_path)
 
-    def as_json(self):
+    def as_json(self, *args):
         return {
             "pk": self.pk,
             "id": self.pk,
@@ -719,6 +776,7 @@ class AddAttributes(abc.ABC):
                 f.related_model not in (AttributeValue, ExternalDB)
             ]):
                 return f
+        return None
 
     @cached_property
     def linker_name(self):

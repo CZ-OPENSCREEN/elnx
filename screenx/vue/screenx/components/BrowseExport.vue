@@ -13,7 +13,14 @@
                 <q-list>
                     <template :key="e.name" v-for="e in cfg.exports">
                         <slot name="format" :export-object="e" :run-export="()=>{exportSubmit(e)}">
-                            <q-item :disable="Array.isArray(ids) && ids.length == 0" clickable v-close-popup @click="exportSubmit(e)">
+                            <q-item v-if="e.component" @click="uiExport=e" clickable
+                                :disable="(e.min !== null && exportIds.length < e.min) || (e.max !== null && exportIds.length > e.max)"
+                            >   
+                                <q-item-section>
+                                    {{e.label}}
+                                </q-item-section>
+                            </q-item>
+                            <q-item v-else :disable="Array.isArray(ids) && ids.length == 0" clickable v-close-popup @click="exportSubmit(e)">
                                 <q-item-section>{{e.label}}</q-item-section>
                             </q-item>
                         </slot>
@@ -23,6 +30,16 @@
             </q-btn-dropdown>
             <q-tooltip>Export</q-tooltip>
         </form>
+        <q-dialog :model-value="uiExport !== null" @hide="uiExport=null" v-bind="componentDialogProps[uiExport?.name]?.dialog || {}">
+            <q-card v-bind="componentDialogProps[uiExport?.name]?.card">
+                <dialog-header>
+                    {{uiExport.label}}
+                </dialog-header>
+                <q-card-section>
+                    <component :is="exportComponents[uiExport.name]" :ids="exportIds" :cfg="cfg" />
+                </q-card-section>
+            </q-card>
+        </q-dialog>
         <q-dialog :modelValue="check!==null" persistent>
             <q-card>
                 <q-card-section>
@@ -45,25 +62,58 @@
 </template>
 
 <script>
-    import {ref} from "vue";
+    import {ref, defineAsyncComponent, toRefs, computed} from "vue";
     import {Cookies} from "quasar";
     import {v4 as uuid} from "uuid";
     import axios from "axios";
     import {asyncTasks} from "@screenx/core/utilsAsync";
+    import DialogHeader from "@screenx/core/components/DialogHeader";
 
     export default {
         props: ["cfg", "ids"],
-        setup(){
+        components: {DialogHeader},
+        setup(props){
+            const {cfg, ids} = toRefs(props);
             const {add: addAsyncTask} = asyncTasks();
+            const uiExportDialog = ref(false);
+            const exportComponents = {};
+            const uiExport = ref(null);
+            const componentDialogProps = ref({});
+            for(const e of cfg.value.exports){
+                if(e.component){
+                    (function(e){
+                        const {module: cm, name} = e.component;
+                        exportComponents[e.name] = defineAsyncComponent(
+                            async function(){
+                                const component = await import(`@screenx/${cm}/export/${name}`);
+                                if(component.props){
+                                    componentDialogProps.value[e.name] = component.props || {};
+                                }
+                                return component;
+                                
+                            },
+                        )
+                    })(e);
+                }
+            }
+
+            const exportIds = computed(function(){
+                if(typeof(ids.value) == 'function'){
+                    return ids.value();
+                }
+                return [...ids.value];
+            });
+
             return {
-                exportForm: ref(null), addAsyncTask
+                exportForm: ref(null), addAsyncTask, exportIds,
+                uiExportDialog, exportComponents, uiExport, componentDialogProps
             }
         },
         data(){
             return {
                 format: "",
                 check: null,
-                exportIds: [],
+                // exportIds: [],
                 exportIdsVal: "",
                 token: "",
                 loading: false,
@@ -71,13 +121,6 @@
         },
         methods: {
             exportSubmit(exp){
-                if(typeof(this.ids) == 'function'){
-                    this.exportIds = this.ids();
-                }
-                else{
-                    this.exportIds = [...this.ids];
-                }
-
                 if(this.exportIds.length == 0){
                     this.$q.notify({
                         message: "Nothing to export",

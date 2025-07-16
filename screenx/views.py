@@ -538,7 +538,7 @@ class InviteView(views_users.ScreenxInviteView):
     def init_data(self):
         ret = super().init_data()
         ret["component"] = "invite"
-        ret["label"] = "invite user"
+        ret["label"] = "Invite users"
         return ret
 
 
@@ -556,6 +556,7 @@ def get_task_status(req, task_id):
             res["result"] = tres
         else:
             res["result"] = {"errors": [str(ar.result)]}
+        res["date"] = ar.date_done.isoformat()
     try:
         return JsonResponse(res)
     except Exception as e:

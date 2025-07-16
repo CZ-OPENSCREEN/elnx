@@ -100,6 +100,7 @@
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
+                        :hooks="tilHooks"
                     />
                 </slot>
             </q-card>
@@ -107,7 +108,7 @@
                 <q-table
                     v-if="table"
                     class="q-pa-sm"
-                    :rows="objectsPage" :columns="tableCols"
+                    :rows="objectsPage" :columns="tableColsHooks"
                     :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
                     :pagination="{sortBy, descending: sortOrder, page, rowsPerPage: onPage, rowsNumber: records}"
                     @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
@@ -389,6 +390,7 @@
     import StatisticComponent from "./browse/StatisticComponent";
     import CustomFilters from "./CustomFilters";
     import main from "./browse/composables/main";
+    import {getHookMap} from "@screenx/core/components/browse/utils";
 
     export default {
         components: {
@@ -480,6 +482,10 @@
             const StatisticComponent =  bcfg.getComponent('statistics');
 
             const tableCells = {};
+            const hookComps = getHookMap(cfg.value, "browseTable");
+            for(const h of cfg.value.hooks.browseTable){
+                tableCells[h.name] = hookComps[h.component];
+            }
             for(const f of cfg.value.table.fields){
                 if(f.component){
                     tableCells[f.name] = bcfg.getTableCol(f.component);
@@ -548,6 +554,36 @@
                 filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
             );
 
+            const tableColsHooks = computed(function(){
+                const ret = [...browseMain.tableCols.value];
+                for(const h of cfg.value.hooks.browseTable){
+                    const col = {
+                        name: h.name, label: h.label, component: h.compoennt,
+                        align: h.align || "left"
+                    };
+                    if(h.after){
+                        // if(h.after === true){
+
+                        // }
+                        const idx = ret.findIndex(i=>i.name == h.after);
+                        if(idx >= 0){
+                            ret.splice(idx + 1, 0, col);
+                        }
+                        else{
+                            ret.push(col)
+                        }
+
+                    }
+                    else{
+                        ret.push(col);
+                    }
+                }
+                return ret;
+            });
+
+            // const tileHooks = getHooksProps(cfg.value, "browseTile");
+            // const tileHooks = getHooks(cfg.value, "browseTile");
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
@@ -558,7 +594,7 @@
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, prefilterSelect, hasFilters,
-                ...browseMain,
+                ...browseMain, tableColsHooks //, tileHooks
             }
         },
     }

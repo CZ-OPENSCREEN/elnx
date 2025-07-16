@@ -1,4 +1,5 @@
 from collections import defaultdict
+import html
 try:
     import slack_sdk as slack
 except ImportError:
@@ -80,7 +81,6 @@ class Notify(object):
                     try:
                         getattr(self, hn)(user, messages)
                     except Exception as e:
-                        raise
                         errors.append(str(e))
             if email or errors:
                 self.handler_email(user, messages, errors)
@@ -118,13 +118,13 @@ class Notify(object):
             raise Exception("Slack notification is not installed")
         posted = False
         missing_name = False
-
         for ug in user.user_groups.all():
             token = ug.get_settings("slack_api_token")
             if token:
                 sname = user.get_settings(f"slack_name_{ug.pk}")
                 if not sname:
                     missing_name = True
+                    continue
                 client = slack.WebClient(token=token)
                 if DEV_MARK:
                     messages = [{"slack": f"*{DEV_MARK}*", "mesage": DEV_MARK}, *messages]
@@ -143,6 +143,7 @@ class Notify(object):
                     text="\n".join(msgs)
                 )
                 posted = True
+                break
         if missing_name and not posted:
             raise Exception("Your slack name is not filled")
 
@@ -201,10 +202,10 @@ class Notify(object):
                 mail_html.append(mail["email-html"])
         if mail_html:
             if unsub:
-                mail_html.extend([f"<p>{u}</p>" for u in unsub])
+                mail_html.extend([f"<p>{html.escape(u)}</p>" for u in unsub])
             if errors:
-                mail_html.append(f"<p><b>{errs[0]}</b></p>")
-                mail_html.extend([f"<p>{e}</p>" for e in errs[1:]])
+                mail_html.append(f"<p><b>{html.escape(errs[0])}</b></p>")
+                mail_html.extend([f"<p>{html.escape(e)}</p>" for e in errs[1:]])
             ema.attach_alternative("\n".join(mail_html), "text/html")
         afs = set()
         for m in messages:

@@ -22,18 +22,20 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.messages import success, info
 from django.apps import apps
+from django.contrib.auth.models import Group
 from django.db import transaction
+from django.utils.datastructures import MultiValueDict
 
 from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
     ActivationView, RegistrationView as BaseRegistrationView
 )
-from django_utils.urls import user_view_permission, path
-from django_utils.middleware import get_current_user, get_current_request
+from django_utils.urls import path  # , user_view_permission
+from django_utils.middleware import get_current_user  # , get_current_request
 
 # from screenx.api.serializers import ScreenXSerializer
 
-from . import forms, models as screenx_models, views_cryo
+from . import forms, models as screenx_models  # , views_cryo
 from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
@@ -83,67 +85,32 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
-if settings.CRYOBASE_CONNECTION:
-    user_settings.add_section("cryobase", "Cryobase connection")
-    def cryobase(user):
-        def function(settings):
-            cryo_settings = settings.get("cryobase")
-            if cryo_settings:
-                resp = views_cryo.cryo_connetion(cryo_settings, "")
-                if resp["status"] != 200:
-                    views_cryo.refresh_cryobase_tokens(user)
-                    cryo_settings = user.settings.get("settings", {}).get("cryobase")
-            if cryo_settings and "code" not in cryo_settings:
-                res = {
-                    "type": "label",
-                    "label": f"Cryobase Connected",
-                }
-            else:
-                url = reverse("obtain_cryobase_token")
-                res = {
-                    "type": "button",
-                    "label": "Connect Cryobase",
-                    "href": url
-                }
-            return res
-        return function
+# if settings.CRYOBASE_CONNECTION:
+#     user_settings.add_section("cryobase", "Cryobase connection")
 
-    user_settings.add_dynamic_setting("cryobase", cryobase)
-
-if apps.is_installed("sxwebauthn"):
-    from sxwebauthn import models as wmodels
-    user_settings.add_section("webauthn", "Webauthn devices")
-    def webauthn(user):
-        def function(settings):
-            devices = [{"name": d.name, "created": d.created_at, "id": d.id} for d in wmodels.WebAuthDevice.objects.filter(user=user)]
-            return {"devices": devices, "type": "webauthn", "component": "register", "settings": "sxwebauthn/config/settings", "this_device_id": get_current_request().session.get("webauth_device_id")}
-        return function
-    user_settings.add_dynamic_setting("webauthn", webauthn)
-
-# USER_SETTINGS = {
-#     "slack": [*slack_name]
-# }
-
-
-# def add_section(name, label):
-#     if name not in USER_SETTINGS:
-#         USER_SETTINGS_SECTIONS[name] = label
-#         USER_SETTINGS[name] = []
-
-
-# def add_setting(section, name, label, type, default=None):
-#     if section in USER_SETTINGS_SECTIONS:
-#         USER_SETTINGS[section].append({
-#             "name": name,
-#             "label": label,
-#             "type": type,
-#             "default": default,
-#         })
-
-
-# def add_dynamic_setting(section, fc):
-#     if section in USER_SETTINGS_SECTIONS:
-#         USER_SETTINGS[section].append(fc)
+#     def cryobase(user):
+#         def function(settings):
+#             cryo_settings = settings.get("cryobase")
+#             if cryo_settings and cryo_settings.get("access_token"):
+#                 resp = views_cryo.cryo_connetion(cryo_settings, "")
+#                 if resp["status"] != 200:
+#                     views_cryo.refresh_cryobase_tokens(user)
+#                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
+#             if cryo_settings and "code" not in cryo_settings:
+#                 res = {
+#                     "type": "label",
+#                     "label": f"Cryobase Connected",
+#                 }
+#             else:
+#                 url = reverse("obtain_cryobase_token")
+#                 res = {
+#                     "type": "button",
+#                     "label": "Connect Cryobase",
+#                     "href": url
+#                 }
+#             return res
+#         return function
+#     user_settings.add_dynamic_setting("cryobase", cryobase)
 
 
 class Login(ScreenxView):
@@ -156,7 +123,9 @@ class Login(ScreenxView):
         ret["label"] = "Login"
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
-            ret["login_options"].append({"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"})
+            ret["login_options"].append(
+                {"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"}
+            )
         return ret
 
     def post(self, req):
@@ -438,6 +407,9 @@ class UserInviteForm(dj_forms.ModelForm):
         model = User
         fields = ("username", "email")
 
+    usergroup = forms.ModelMultipleField(screenx_models.UserGroup.objects.all(), required=False)
+    group = forms.ModelMultipleField(Group.objects.all(), required=False)
+
     def clean_email(self):
         mail = self.cleaned_data["email"]
         if not mail:
@@ -462,10 +434,12 @@ class ScreenxInviteView(ScreenxView):
             if not mail or mail in mail_set:
                 continue
             mail_set.add(mail)
-            form = UserInviteForm({
-                "email": mail,
-                "username": f"__TEMP_{mail}"[:160],
-            })
+            form = UserInviteForm(MultiValueDict({
+                "email": [mail],
+                "username": [f"__TEMP_{mail}"[:160]],
+                "group": req.POST.getlist("group"),
+                "usergroup": req.POST.getlist("usergroup"),
+            }))
             forms.append(form)
             try:
                 User.objects.get(email=mail)
@@ -475,7 +449,7 @@ class ScreenxInviteView(ScreenxView):
         if errors:
             return JsonResponse({
                 "status": False,
-                "message": "<br />".join(errors)
+                "messages": errors
             })
         ferrors = defaultdict(set)
         for form in forms:
@@ -490,7 +464,13 @@ class ScreenxInviteView(ScreenxView):
         else:
             for form in forms:
                 rv = RegistrationView(request=req)
-                rv.register(form)
+                new_user = rv.register(form)
+                ugs = form.cleaned_data.get("usergroup")
+                if ugs:
+                    new_user.user_groups.set(ugs)
+                grp = form.cleaned_data.get("group")
+                if grp:
+                    new_user.groups.set(grp)
             return JsonResponse({
                 "status": True,
                 "count": len(mail_set),
@@ -516,7 +496,7 @@ class ScreenxPasswordResetView(ScreenxView):
 
     def post(self, req, key=None):
         if key is None:
-            email = req.POST["email"]
+            email = req.POST["email"].strip()
             try:
                 user = User.objects.get(email=email)
                 if not user.has_usable_password() or user.ldap:
@@ -618,7 +598,7 @@ def object_notifications(req):
 
 def unsubscribe_notifications(req, model, pk):
     if model and pk:
-        obj, created = screenx_models.Notification.objects.get_or_create(
+        obj, _ = screenx_models.Notification.objects.get_or_create(
             user=req.user, key=f"{model}.ID-{pk}", type="object"
         )
         obj.enabled = False
@@ -638,9 +618,33 @@ class UserBrowse(Browse):
     urls_secured = False
     app_namespace = "users"
 
+    filters = {
+        "user_groups": {
+            "type": "select",
+            "name": "user_groups",
+            "label": "User groups",
+            # "public": False,
+            "model": "screenx.UserGroup",
+            "public": False,
+            "filter": lambda value: User.objects.filter(
+                user_groups__in=value
+            ).values_list("pk", flat=True),
+        },
+        "twofa": None,
+        "twofa_method": None,
+        "date_joined": None,
+        "ldap": None,
+        "password": None,
+        "is_superuser": None,
+        "is_staff": None,
+        "phone_numbers": None,
+        "tags": None,
+
+
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        print(self.serializer)
 
     @classmethod
     def get_groups_head(cls, user):
@@ -656,12 +660,15 @@ class UserBrowse(Browse):
     @classmethod
     def get_ids(cls, *args, **kwargs):
         user = get_current_user()
-        utg = User.user_groups.through
-        groups = cls.get_groups_head(user)
-        ret = utg.objects.filter(usergroup_id__in=groups).order_by(
-            "user__last_name", "user__first_name", "user__username"
-        ).values_list("user_id", flat=True)
-        return ret
+        # utg = User.user_groups.through
+        # groups = cls.get_groups_head(user)
+        # ret = utg.objects.filter(usergroup_id__in=groups).order_by(
+        #     "user__last_name", "user__first_name", "user__username"
+        # ).values_list("user_id", flat=True)
+        # return ret
+        return User.objects.filter(
+            user_groups__in=user.user_groups.all()
+        ).order_by("last_name", "first_name", "username").values_list("pk", flat=True)
 
     def get_object(self, pk):
         groups = set(self.get_groups_head(self.request.user))
@@ -686,7 +693,7 @@ class UserBrowse(Browse):
         groups = set(cls.get_groups_head(user))
         td = User.objects.filter(pk__in=req.POST.getlist("id"))
         for u in td:
-            if not(set(u.user_groups.all().values_list("pk")) and groups):
+            if not (set(u.user_groups.all().values_list("pk")) and groups):
                 raise PermissionDenied()
             u.is_active = not u.is_active
         for u in td:

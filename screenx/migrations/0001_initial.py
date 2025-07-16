@@ -396,7 +396,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='user',
             name='organizations',
-            field=models.ManyToManyField(to='screenx.organization'),
+            field=models.ManyToManyField(to='screenx.organization', blank=True),
         ),
         migrations.AddField(
             model_name='user',

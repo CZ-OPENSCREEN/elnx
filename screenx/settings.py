@@ -62,7 +62,7 @@ INSTALLED_APPS = [
     'screenx.people_booking',
     'screenx.event_calendar',
     'sxnotebook.apps.SxnotebookConfig',
-    'ontology',
+    'ontology.apps.OntologyConfigURLs',
     'rest_framework',
     'rest_framework.authtoken',
     'django_filters',
