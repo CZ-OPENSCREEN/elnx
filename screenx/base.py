@@ -304,14 +304,14 @@ class EditViewBase(ScreenxView):
 
 class BrowseMeta(type(ScreenxView), type):
 
-    def __init__(cls, name, bases, attrs):
-        cls._hooks = {
+    def __init__(self, name, bases, attrs):
+        self._hooks = {
             "browseTable": [],
             "browseTile": [],
             "detail": [],
             "filterType": {},
         }
-        cls._hook_include = {
+        self._hook_include = {
             "browse": [],
             "detail": [],
             "export": [],
@@ -522,12 +522,15 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         return self.prefilters
 
     def browse_cfg(self):
-        try:
-            browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
-                key=f"browse.{self.app_namespace}", user=self.request.user,
-            )
-        except UserSetting.DoesNotExist:
-            browse_setings = {}
+        browse_setings = {}
+        if not self.request.user.is_anonymous:
+            try:
+                browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
+                    key=f"browse.{self.app_namespace}", user=self.request.user,
+                )
+            except UserSetting.DoesNotExist:
+                pass
+
         wide_edit = self.edit_class.wide_edit if self.edit_class else self.wide_edit
         ret = {
             "module": self.module or self.model._meta.app_label,

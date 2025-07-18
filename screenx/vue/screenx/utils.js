@@ -1,6 +1,6 @@
 import axios from "axios";
 import qs from "qs";
-import { Cookies, copyToClipboard as QcopyToClipboard, scroll} from 'quasar';
+import { Cookies, copyToClipboard as QcopyToClipboard, scroll, colors} from 'quasar';
 import { escapeHtml } from "@vue/shared"
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
@@ -574,6 +574,58 @@ export function safeHtml(strings, ...args) {
     return result.join('')
 }
 
+
+
+const defaultVarPattern = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
+
+export function interpolateString(string, replaceMap, varPattern=null, htmlEscape=false){
+    /*
+        Interpolates string by replacing defined patterns with values form map or fnuction
+
+        @param string {String} - input string
+        @param replaceMap {object} - object containing mapping of replacement or function
+        @param varPattern [{String, RegExp}] - string or RegExp instance to find replace instances, default is eg. `{{ NAME }}`
+        @param htmlEscape [{Boolean}] - wheter to HTML escape unmatched parts
+
+        examples interpolateString("Hello {{ VAR }}!", {VAR: 'World'}) -> "Hello World!"
+
+    */
+    if(varPattern === null){
+        varPattern = defaultVarPattern;
+    }
+    if(varPattern.constructor === String){
+        varPattern = new RegExp(varPattern);
+    }
+
+    const resultParts = []
+
+    let ix = 0
+    for(const match of string.matchAll(varPattern)){
+        let notMatchPart = string.substring(ix, match.index);
+        if(htmlEscape){
+            notMatchPart = escapeHtml(notMatchPart);
+        }
+        resultParts.push(notMatchPart);
+
+        let resVal;
+        const toReplace = match.length > 1 ? match[1] : match[0];
+        if(replaceMap.constructor === Function){
+            resVal = replaceMap(toReplace);
+        }
+        else{
+            resVal = replaceMap[toReplace] || "";
+        }
+        resultParts.push(resVal);
+
+        ix = match.index + match[0].length;
+    }
+
+    resultParts.push(string.substring(ix))
+    return resultParts.join("")
+
+}
+
+
 /**
 Wraps 'terms' hits in 'label' in HTML tags
 @param label {string} - label to highlight
@@ -596,19 +648,20 @@ export function highlight(label, terms, wrap=(x)=> safeHtml`<span class='highlig
     }
 
     const re = new RegExp(terms_esc.map(t => `(${t})`).join('|'), "gi");
-    const result_parts = []
+    return interpolateString(label, wrap, re, true);
+    // const result_parts = []
 
-    let ix = 0
-    for (const match of label.matchAll(re)) {
-        result_parts.push(escapeHtml(label.substring(ix, match.index)))
+    // let ix = 0
+    // for (const match of label.matchAll(re)) {
+    //     result_parts.push(escapeHtml(label.substring(ix, match.index)))
 
-        result_parts.push(wrap(match[0]))
+    //     result_parts.push(wrap(match[0]))
 
-        ix = match.index + match[0].length
-    }
+    //     ix = match.index + match[0].length
+    // }
 
-    result_parts.push(label.substring(ix))
-    return result_parts.join("")
+    // result_parts.push(label.substring(ix))
+    // return result_parts.join("")
 }
 
 
@@ -875,4 +928,13 @@ export function getSettings(){
         
     //     return require(default_settings).default
     // }
+}
+
+
+export function isDark(color){
+    if(!color){
+        return false;
+    }
+    const a = colors.textToRgb(color).a;
+    return a !== undefined && a <= 65 ? false : colors.luminosity(color) <= 0.4;
 }

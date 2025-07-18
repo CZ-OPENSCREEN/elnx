@@ -248,7 +248,7 @@
                     return {
                         icon: "fa fa-sign-in",
                         type: "submit",
-                        color: "sx-dark-green",
+                        color: "accent",
                         label: "Sign in",
                     }
                 }

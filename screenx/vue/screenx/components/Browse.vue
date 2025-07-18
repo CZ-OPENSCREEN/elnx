@@ -4,7 +4,7 @@
             <div id="top-nav" :style="{top: embedded ? 0 : '2.5rem'}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
                     <div class="sx-view-title">
-                        <i class="icon fas fa-circle q-mr-sm text-sx-green"></i>
+                        <q-icon :name="cfg.icon || 'fa fa-circle'" class="q-mr-sm" color="accent"/>
                         {{ cfg.viewTitle }}
                     </div>
                     <q-btn icon="fa fa-plus" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add">
@@ -47,7 +47,7 @@
                     />
                     
                     <div>
-                        <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-sx-dark-green">{{records}}</span>
+                        <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-accent">{{records}}</span>
                         <q-popup-edit v-model="page" v-slot="scope" auto-save :validate="val=>val>=1 && val<=pages">
                             <q-input
                                 type="number" v-model.number="scope.value" @keyup.enter="scope.set"

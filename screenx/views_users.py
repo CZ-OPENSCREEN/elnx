@@ -202,6 +202,15 @@ class ProfileUpdate(ScreenxView):
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
 
+    _hooks = {"main": [], "tab": []}
+
+    @classmethod
+    def hook(cls, module, component, type="main", props=None):
+        cls._hooks["tab" if type == "tab" else "main"].append({
+            "module": module, "component": component, "type": type,
+            **(props or {})
+        })
+
     @property
     def notifications(self):
         return screenx_models.Notification.objects.filter(
@@ -240,6 +249,7 @@ class ProfileUpdate(ScreenxView):
             # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
+            "hooks": self._hooks,
         }
         return ret
 

@@ -2,7 +2,7 @@ import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive, inject
 import {escapeHtml} from "@vue/shared";
 import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
-import { EnhancedSet as ESet } from '@datastructures-js/set';
+// import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
 import {urls, safeHtml /*, scrollToTarget*/} from "@screenx/core/utils";
 import MultiDialog from "@screenx/core/components/MultiDialog";
@@ -165,12 +165,12 @@ export default function(
                 let dataVal = data.value[k];
                 const field = frm.value.fields[k];
                 if(field && ((field.widget == "ModelAutocomplete" && field.multiple) || field.widget == "TagWidget")){
-                    const init = new ESet(initObj.value[k] || []);
+                    const init = new Set(initObj.value[k] || []);
                     if(dataVal.length && dataVal[0].constructor === Object){
                         dataVal = dataVal.map(v=>v.value || v.name);
                     }
-                    const cval = new ESet(dataVal);
-                    if(!init.equals(cval)){
+                    const cval = new Set(dataVal);
+                    if(init.union(cval).size != init.size){ # not equals
                         change = true;
                     }
                 }
@@ -183,9 +183,9 @@ export default function(
                 }
             }
             if(!change){
-                const initFiles = new ESet((initObj.value.files || []).map(f=>f.id));
-                const currentFiels = new ESet(recFiles.value.map(f=>f.id));
-                if(initFiles.equals(currentFiels)){
+                const initFiles = new Set((initObj.value.files || []).map(f=>f.id));
+                const currentFiels = new Set(recFiles.value.map(f=>f.id));
+                if(initFiles.union(currentFiels).size == initFiles.size){  # equals
                     return true;
                 }
             }
