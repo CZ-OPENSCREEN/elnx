@@ -56,7 +56,6 @@
                         </q-popup-edit>
                     </div>
                 </div>
-                
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
                         <component :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
@@ -83,7 +82,6 @@
                     <component v-if="cfg.exports.length" :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
                 </div>
             </div>
-
             <!-- <q-card class="q-ma-md" v-if="statsOn">
                 <statistic-component
                     :activeIds="queryIds"
@@ -172,10 +170,9 @@
                             </template>
                         </component>
                     </div>
-                    
                 </template>
             </template>
-            
+
             <q-banner v-else class="sx-hint q-ma-md q-pa-md">
                 <div class="flex items-center grid-gap-05 fs-1">
                     <i class="fas fa-info-circle fs-2"></i>
@@ -191,6 +188,38 @@
                 </div>
 
             </q-banner>
+            <div id="bot-nav" :style="{top: embedded ? 0 : '2.5rem'}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
+                <div class="flex grid-gap-025">
+
+                </div>
+                <div class="flex items-center grid-gap-05">
+                    <q-select
+                        dense class="on-page q-mr-sm" :options="onPageChoices" v-model="onPage" label="On page" :input-debounce="100"
+                        use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter"
+                    ></q-select>
+
+                    <q-pagination class="pagination" id="browse-pagination"
+                        :max-pages="2"
+                        active-color='secondary'
+                        :max="pages"
+                        v-model="page"
+                        size="0.8rem"
+                    />
+
+                    <div>
+                        <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-sx-dark-green">{{records}}</span>
+                        <q-popup-edit v-model="page" v-slot="scope" auto-save :validate="val=>val>=1 && val<=pages">
+                            <q-input
+                                type="number" v-model.number="scope.value" @keyup.enter="scope.set"
+                                label="Page" min="1" :max="pages" step="1" autofocus
+                            />
+                        </q-popup-edit>
+                    </div>
+                </div>
+                <div class="flex grid-gap-025">
+
+                </div>
+            </div>
         
             <q-dialog v-model="detailDialog" full-width full-height @hide="configCopy=null">
                 <q-card>
