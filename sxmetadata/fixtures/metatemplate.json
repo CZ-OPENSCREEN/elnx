@@ -1,0 +1,101 @@
+[
+{
+  "model": "sxmetadata.metadatatemplate",
+  "pk": 1,
+  "fields": {
+    "created": "2025-07-17T13:22:00.827Z",
+    "modified": "2025-07-17T13:49:28.048Z",
+    "name": "Target context",
+    "public": false,
+    "data": [
+      {
+        "name": {
+          "value": "Pathway",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "reactome"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Cell line",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "cellosaurus"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Cellular component",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Organism",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "ncbitaxon"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Tissue",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bto"
+          ]
+        }
+      }
+    ],
+    "user": [
+      "vorsilam"
+    ],
+    "objecttype": [
+      "sxassay",
+      "experiment"
+    ],
+    "user_groups": [
+      [
+        "CZ‑OPENSCREEN"
+      ]
+    ]
+  }
+}
+]
