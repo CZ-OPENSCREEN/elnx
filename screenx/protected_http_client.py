@@ -1,0 +1,115 @@
+import pycurl, socket, logging, ipaddress as ip
+from io import BytesIO
+
+logger = logging.getLogger(__name__)
+# curl-based HTTP client which offers partial protection against SSRF
+# (unauthorized access to local resources), see: https://curl.se/libcurl/security.html#Local
+
+# Partial protection means that access to local IP addresses is prohibited, but
+# the attacker might still be able to bypass firewalls by using the public IP of the current server
+# Simply put:
+# * Service listening on 127.0.0.1, or 192.168.1.13 host cannot be accessed
+# * Service listening on 0.0.0.0 can be accessed, even when protected by a firewall
+#   (doesn't matter if external or internal one)
+
+blocked_networks = list(map(ip.ip_network, [
+    # https://en.wikipedia.org/wiki/Reserved_IP_addresses
+    "0.0.0.0/8",
+    "10.0.0.0/8",
+    "100.64.0.0/10",
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "172.16.0.0/12",
+    "192.0.0.0/24",
+    "192.0.2.0/24",
+    "192.31.196.0/24",
+    "192.52.193.0/24",
+    "192.88.99.0/24",
+    "192.88.99.2/32",
+    "192.168.0.0/16",
+    "192.175.48.0/24",
+    "198.18.0.0/15",
+    "198.51.100.0/24",
+    "203.0.113.0/24",
+    "224.0.0.0/4",
+    "233.252.0.0/24",
+    "240.0.0.0/4",
+    "255.255.255.255/32",
+    "::/128",
+    "::1/128",
+    "::ffff:0:0/96",
+    "::ffff:0:0:0/96",
+    "64:ff9b::/96",
+    "64:ff9b:1::/48",
+    "100::/64",
+    "2001::/32",
+    "2001:20::/28",
+    "2001:db8::/32",
+    "2002::/16",
+    "3fff::/20",
+    "5f00::/16",
+    "fc00::/7",
+    "fe80::/10",
+    "ff00::/8",
+]))
+
+def _validate_ip(address: str):
+    parsed = ip.ip_address(address)
+    return not any(parsed in net for net in blocked_networks)
+
+def _validate_port(port: int):
+    if port == 80 or port == 443:
+        return True
+
+    return port > 1024
+
+class ConnectionRejected(Exception):
+    pass
+
+def _opensocket(curl, purpose, curl_address):
+    family, socktype, protocol, address = curl_address
+    logger.debug(f"Validating HTTP connection to '{address}'")
+    if not _validate_ip(address[0]):
+        curl.exception = ConnectionRejected(f"Connecting to '{address[0]}' is not allowed.")
+        return pycurl.SOCKET_BAD
+
+    if not _validate_port(address[1]):
+        curl.exception = ConnectionRejected(f"Connecting to port '{address[1]}' is not allowed.")
+        return pycurl.SOCKET_BAD
+
+    s = socket.socket(family, socktype, protocol)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    return s
+
+def _prepare(url):
+    buffer = BytesIO()
+    c = pycurl.Curl()
+    c.setopt(pycurl.URL, url)
+    c.setopt(pycurl.WRITEDATA, buffer)
+    c.setopt(pycurl.FOLLOWLOCATION, True)
+    c.setopt(pycurl.VERBOSE, True)
+    c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTP | pycurl.PROTO_HTTPS) # TODO: allow only HTTPS? together with cert validation, it will prevent most local-service accesses
+    c.setopt(pycurl.OPENSOCKETFUNCTION, lambda purpose, address: _opensocket(c, purpose, address))
+    c.exception = None
+
+    # TODO: route requests through proxy?
+
+    return buffer, c
+
+def _perform(c):
+    try:
+        c.perform()
+    except pycurl.error as e:
+        if c.exception:
+            raise c.exception
+        else:
+            raise e
+
+def get(url: str) -> bytes:
+    buffer, c = _prepare(url)
+    try:
+        _perform(c)
+        return buffer.getvalue()
+    finally:
+        c.close()
+
