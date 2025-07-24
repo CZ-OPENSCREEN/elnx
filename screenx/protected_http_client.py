@@ -1,5 +1,6 @@
 import pycurl, socket, logging, ipaddress as ip
 from io import BytesIO
+import re
 
 logger = logging.getLogger(__name__)
 # curl-based HTTP client which offers partial protection against SSRF
@@ -81,14 +82,19 @@ def _opensocket(curl, purpose, curl_address):
     s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     return s
 
-def _prepare(url):
+def _prepare(url, force_tls=True):
     buffer = BytesIO()
     c = pycurl.Curl()
+    if force_tls:
+        # forcing TLS effectively disallows access to a large fraction of local services,
+        # which do support TLS or use self-signed certificates and the handshake will fail
+        # it also makes things like this way less likely: https://infosecwriteups.com/exploiting-redis-through-ssrf-attack-be625682461b
+        url = re.sub("^http:", "https:", url)
     c.setopt(pycurl.URL, url)
     c.setopt(pycurl.WRITEDATA, buffer)
     c.setopt(pycurl.FOLLOWLOCATION, True)
     c.setopt(pycurl.VERBOSE, True)
-    c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTP | pycurl.PROTO_HTTPS) # TODO: allow only HTTPS? together with cert validation, it will prevent most local-service accesses
+    c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
     c.setopt(pycurl.OPENSOCKETFUNCTION, lambda purpose, address: _opensocket(c, purpose, address))
     c.exception = None
 
