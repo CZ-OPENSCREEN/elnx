@@ -24,6 +24,7 @@ from django.urls import reverse, resolve
 from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
 
+from screenx import html_sanitization
 from screenx.models import UserToGroup, Project, ProjectRole
 
 from . import models
@@ -487,7 +488,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
         htf = Html2Fragment(soup)
         soup = htf.get_fragment()
 
-    style_attrs = {"style", "bgcolor", "fontcolor", "color"}
+    style_attrs = {"style", "bgcolor", "fontcolor", "color", "class"}
 
     to_decompose = []
 
@@ -508,10 +509,6 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
             for attr, val in e.attrs.items():
                 if attr not in allowed_attrs:
                     to_del.add(attr)
-                elif attr == "style":  # disallow problematic positions
-                    e.attrs[attr] = re.sub(
-                        r"(position:\s*(?:absolute|fixed|sticky)\s*;?)", "", val
-                    )
             for td in to_del:
                 del e.attrs[td]
             _strip_attributes(e.children)
@@ -573,7 +570,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     # print(soup)
     return {
         # "html": "<p>Hello world</p>",
-        "html": str(soup),
+        "html": html_sanitization.SANITIZER.clean(str(soup)),
         "files": res_files if upload_images else img_upload,
         "warnings": warnings,
     }
