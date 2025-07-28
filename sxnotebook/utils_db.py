@@ -5,7 +5,6 @@ import os
 from collections import defaultdict
 import io
 from urllib.parse import urlparse
-from urllib.request import urlopen
 from urllib.error import URLError
 import base64
 import json
@@ -24,6 +23,7 @@ from django.urls import reverse, resolve
 from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
 
+from screenx import protected_http_client
 from screenx.models import UserToGroup, Project, ProjectRole
 
 from . import models
@@ -553,7 +553,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
             try:
                 d_img = None
                 if upload_images:
-                    d_img = io.BytesIO(urlopen(src).read())
+                    d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
             except URLError:
                 warnings.append(f"error opening URL: {src}")
