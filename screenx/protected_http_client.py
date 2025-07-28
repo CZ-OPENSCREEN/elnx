@@ -1,6 +1,9 @@
-import pycurl, socket, logging, ipaddress as ip
-from io import BytesIO
+import socket
+import logging
 import re
+import ipaddress as ip
+from io import BytesIO
+import pycurl
 
 logger = logging.getLogger(__name__)
 # curl-based HTTP client which offers partial protection against SSRF
@@ -54,22 +57,26 @@ blocked_networks = list(map(ip.ip_network, [
     "ff00::/8",
 ]))
 
+
 def _validate_ip(address: str):
     parsed = ip.ip_address(address)
     return not any(parsed in net for net in blocked_networks)
 
+
 def _validate_port(port: int):
-    if port == 80 or port == 443:
+    if port in {80, 443}:
         return True
 
     return port > 1024
 
+
 class ConnectionRejected(Exception):
     pass
 
+
 def _opensocket(curl, purpose, curl_address):
     family, socktype, protocol, address = curl_address
-    logger.debug(f"Validating HTTP connection to '{address}'")
+    logger.debug("Validating HTTP connection to '%s'", address)
     if not _validate_ip(address[0]):
         curl.exception = ConnectionRejected(f"Connecting to '{address[0]}' is not allowed.")
         return pycurl.SOCKET_BAD
@@ -82,13 +89,15 @@ def _opensocket(curl, purpose, curl_address):
     s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     return s
 
+
 def _prepare(url, force_tls=True):
     buffer = BytesIO()
     c = pycurl.Curl()
     if force_tls:
         # forcing TLS effectively disallows access to a large fraction of local services,
         # which do support TLS or use self-signed certificates and the handshake will fail
-        # it also makes things like this way less likely: https://infosecwriteups.com/exploiting-redis-through-ssrf-attack-be625682461b
+        # it also makes things like this way less likely:
+        #  https://infosecwriteups.com/exploiting-redis-through-ssrf-attack-be625682461b
         url = re.sub("^http:", "https:", url)
     c.setopt(pycurl.URL, url)
     c.setopt(pycurl.WRITEDATA, buffer)
@@ -102,14 +111,15 @@ def _prepare(url, force_tls=True):
 
     return buffer, c
 
+
 def _perform(c):
     try:
         c.perform()
     except pycurl.error as e:
         if c.exception:
             raise c.exception
-        else:
-            raise e
+        raise e
+
 
 def get(url: str) -> bytes:
     buffer, c = _prepare(url)
@@ -118,4 +128,3 @@ def get(url: str) -> bytes:
         return buffer.getvalue()
     finally:
         c.close()
-
