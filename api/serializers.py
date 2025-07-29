@@ -1,4 +1,7 @@
 from collections import OrderedDict
+
+from ModelTracker.Tracker import ModelTracker
+from ModelTracker.models import History
 from django.db.models import ForeignKey, ManyToManyField, QuerySet
 
 from rest_framework import serializers
@@ -38,7 +41,33 @@ class TagsMixin(serializers.Serializer):
         ).values_list("object_id", "tag__name"):
             obj2tags[oid].append(tag)
         self.object_tags = obj2tags
-# import os
+
+
+class ModelTrackerMixin(serializers.Serializer):
+    last_record = serializers.SerializerMethodField()
+    all_records = serializers.SerializerMethodField()
+
+    def get_last_record(self, obj):
+        if hasattr(self, "object_tracks") and self.object_tracks[str(self.instance.pk)]:
+            return self.object_tracks[str(self.instance.pk)][0]
+        else:
+            return None
+
+    def get_all_records(self, obj):
+        if hasattr(self, "object_tracks"):
+            return self.object_tracks[str(self.instance.pk)]
+        else:
+            return []
+
+    def _prepare_tracks(self):
+        obj2tracks = defaultdict(list)
+        table_name = self.Meta.model.objects.model._meta.db_table
+
+        for track in History.objects.filter(
+            primary_key__in=self.instance_ids, table=table_name
+        ).order_by("-done_on").values("name", "primary_key", "old_state", "new_state", 'done_by', 'done_on'):
+            obj2tracks[track["primary_key"]].append(track)
+        self.object_tracks = obj2tracks
 
 
 class SSMEta(type(serializers.ModelSerializer)):
@@ -47,7 +76,7 @@ class SSMEta(type(serializers.ModelSerializer)):
         cls._hooks_cache = {}
 
 
-class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, metaclass=SSMEta):
+class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, ModelTrackerMixin, metaclass=SSMEta):
 
     class Meta:
         exclude = []
@@ -70,6 +99,11 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, metaclass=SSMEta
             and getattr(Model, "tags", None)
         ):
             self._prepare_tags()
+        if (
+            self.instance and ("last_record" in self.fields or "all_records" in self.fields)
+            and issubclass(Model, ModelTracker)
+        ):
+            self._prepare_tracks()
         self.foreign = foreign
         self.nested = not foreign
         all_fields = set(self.fields.keys())

@@ -5,7 +5,6 @@ import os
 from collections import defaultdict
 import io
 from urllib.parse import urlparse
-from urllib.request import urlopen
 from urllib.error import URLError
 import base64
 import json
@@ -24,6 +23,8 @@ from django.urls import reverse, resolve
 from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
 
+from screenx import protected_http_client
+from screenx import html_sanitization
 from screenx.models import UserToGroup, Project, ProjectRole
 
 from . import models
@@ -487,7 +488,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
         htf = Html2Fragment(soup)
         soup = htf.get_fragment()
 
-    style_attrs = {"style", "bgcolor", "fontcolor", "color"}
+    style_attrs = {"style", "bgcolor", "fontcolor", "color", "class"}
 
     to_decompose = []
 
@@ -505,13 +506,9 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
                 allowed_attrs.update(style_attrs)
             if el and "convert" in el:
                 e.name = el["convert"]
-            for attr, val in e.attrs.items():
+            for attr in e.attrs.keys():
                 if attr not in allowed_attrs:
                     to_del.add(attr)
-                elif attr == "style":  # disallow problematic positions
-                    e.attrs[attr] = re.sub(
-                        r"(position:\s*(?:absolute|fixed|sticky)\s*;?)", "", val
-                    )
             for td in to_del:
                 del e.attrs[td]
             _strip_attributes(e.children)
@@ -553,7 +550,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
             try:
                 d_img = None
                 if upload_images:
-                    d_img = io.BytesIO(urlopen(src).read())
+                    d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
             except URLError:
                 warnings.append(f"error opening URL: {src}")
@@ -573,7 +570,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     # print(soup)
     return {
         # "html": "<p>Hello world</p>",
-        "html": str(soup),
+        "html": html_sanitization.SANITIZER.clean(str(soup)),
         "files": res_files if upload_images else img_upload,
         "warnings": warnings,
     }
@@ -638,7 +635,7 @@ def file_access_check(fid):
 #         src = img.get("src")
 #         if src:
 #             srcs.add(src)
-    
+
 #     src2file = {}
 #     path2file = {}
 #     files_list = {}  # 'ordered set'
