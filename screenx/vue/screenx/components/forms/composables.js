@@ -3,7 +3,8 @@ import {ref,computed} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
-import {highlight, htmlEscape} from "@screenx/core/utils";
+import {highlight} from "@screenx/core/utils";
+import {escapeHtml} from "@vue/shared"
 
 
 function processNodes(nodes){
@@ -178,7 +179,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         }
         if(res.errors){
             Notify.create({
-                message: [...res.errors, ...(res.form?.errors.__all__ || [])].map(htmlEscape).join("<br>"),
+                message: [...res.errors, ...(res.form?.errors.__all__ || [])].map(escapeHtml).join("<br>"),
                 html: true,
                 type: "negative",
             });
