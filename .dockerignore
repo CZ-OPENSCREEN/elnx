@@ -17,3 +17,4 @@ webpack-stats.json
 docker-entrypoint-dev.sh
 .dockerignore
 local-override.yml
+celerybeat-schedule
