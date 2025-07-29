@@ -97,5 +97,137 @@
       ]
     ]
   }
+},
+{
+  "model": "sxmetadata.metadatatemplate",
+  "pk": 2,
+  "fields": {
+    "created": "2025-07-29T14:43:43.124Z",
+    "modified": "2025-07-29T14:43:43.124Z",
+    "name": "Assay",
+    "public": false,
+    "data": [
+      {
+        "name": {
+          "value": "Stage",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "BAO tags",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Design",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Format",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Organism",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Setting",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Luciferase",
+          "ontology": false
+        },
+        "type": "Select",
+        "value": {
+          "value": "",
+          "options": [
+            "NanoLuc",
+            "Renilla",
+            "Ultra-Glo™ Recombinant Luciferase",
+            "Firefly luc",
+            "Firefly luc"
+          ],
+          "required": false
+        }
+      }
+    ],
+    "user": [
+      "vorsilam"
+    ],
+    "objecttype": [
+      "sxassay",
+      "experiment"
+    ],
+    "user_groups": [
+      [
+        "CZ‑OPENSCREEN"
+      ]
+    ]
+  }
 }
 ]
