@@ -164,7 +164,7 @@ class ProjectBrowse(Browse):
         ret["subprojects"] = True
         return ret
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         # group_head = []
         for ugid, name in UserToGroup.objects.filter(

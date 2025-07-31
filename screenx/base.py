@@ -91,7 +91,7 @@ class ScreenxView(abc.ABC, TemplateView):
             "support_url": settings.SUPPORT_URL,
         }
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         module = self.module
         if not module:
             app = apps.get_containing_app_config(self.__module__)
@@ -105,7 +105,7 @@ class ScreenxView(abc.ABC, TemplateView):
     @method_decorator(never_cache)
     def get(self, req, *args, **kwargs):
         if len(req.accepted_types) == 1 and req.accepts("application/json"):
-            return JsonResponse(self.init_data(), encoder=ScreenxJSONEncoder)
+            return JsonResponse(self.init_data(*args, **kwargs), encoder=ScreenxJSONEncoder)
         return super().get(req, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -146,6 +146,12 @@ class EditViewBase(ScreenxView):
     template_component = False
     wide_edit = False  # take full width of page for edit form
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.form_instance = None
+        self.object = None
+        self.saved = False
+
     @property
     @abc.abstractmethod
     def model(self):
@@ -164,7 +170,7 @@ class EditViewBase(ScreenxView):
             instance=self.object, initial=self.form_initial, prefix=self.form_prefix
         )
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         self.get_form_instance()
         form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
@@ -208,9 +214,9 @@ class EditViewBase(ScreenxView):
         if pk:
             try:
                 self.object = self.model.objects.get(**{self.pk_field: pk})
-            except self.model.DoesNotExist:
+            except self.model.DoesNotExist as e:
                 if raise_err:
-                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
+                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist") from e
 
     @classmethod
     def get_permissions(cls, user):
@@ -228,10 +234,10 @@ class EditViewBase(ScreenxView):
         if not self.permissions["change" if pk else "add"]:
             raise PermissionDenied()
 
-    def get(self, req, pk=None):
+    def get(self, req, pk=None, *args, **kwargs):
         self.check_permission(pk)
         self.get_object(pk)
-        return super().get(req)
+        return super().get(req, *args, **kwargs)
 
     def validate_form(self, form):
         return form.is_valid()
@@ -295,7 +301,6 @@ class EditViewBase(ScreenxView):
 
             return JsonResponse(self.post_success_return())
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
@@ -629,7 +634,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                     res.append(lnk)
         return res
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         return {
             **super().init_data(),
             "cfg": self.browse_cfg(),

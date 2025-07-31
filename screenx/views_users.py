@@ -118,7 +118,7 @@ class Login(ScreenxView):
 
     app = "simpleForm"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["component"] = "login"
         ret["label"] = "Login"
@@ -223,7 +223,7 @@ class ProfileUpdate(ScreenxView):
             ret["groupSettings"] = GROUP_SETTINGS
         return ret
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         user = self.request.user
         form = self.form_class(instance=user)
         form.fields["username"].disabled = True
@@ -350,7 +350,7 @@ class RegistrationView(BaseRegistrationView):
 
 class ScreenxActivationView(ScreenxView):
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         # rv = RegistrationView(request=self.request)
         # print(rv.get_activation_key(User.objects.get(username="test")))
 
@@ -492,7 +492,7 @@ class ScreenxPasswordResetView(ScreenxView):
 
     app = "simpleForm"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["resetKey"] = self.key
         ret["component"] = "passwordReset"

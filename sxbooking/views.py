@@ -85,7 +85,7 @@ class BookingViewBase(ScreenxView):
     def form_initial(self):
         return {}
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         model = self.form._meta.model
         booking_types = {}
         settings_key = f"booking.{self.url_name}"

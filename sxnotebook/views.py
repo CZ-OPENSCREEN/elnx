@@ -209,7 +209,7 @@ class NotebookView(ScreenxView):
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
         # if "project" in rma:

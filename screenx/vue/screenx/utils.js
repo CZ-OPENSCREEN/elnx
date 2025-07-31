@@ -580,7 +580,7 @@ const defaultVarPattern = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
 
 export function interpolateString(string, replaceMap, varPattern=null, htmlEscape=false){
     /*
-        Interpolates string by replacing defined patterns with values form map or fnuction
+        Interpolates string by replacing defined patterns with values form map or function
 
         @param string {String} - input string
         @param replaceMap {object} - object containing mapping of replacement or function
