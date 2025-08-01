@@ -24,6 +24,7 @@ from django.http.multipartparser import MultiPartParser
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.core.exceptions import ValidationError
+from django_utils.middleware import get_current_request
 from taggit import models as tg_models
 from charset_normalizer import from_bytes
 from django.http import StreamingHttpResponse
@@ -789,6 +790,13 @@ def build_absolute_url(name, *args, **kwargs):
     Heavily relies on having correct domain in ALLOWED_HOSTS settings
     at first index, but don't require request to work
     """
+    path = reverse(name, args=args, kwargs=kwargs)
+    req = get_current_request()
+    if req:
+        return req.build_absolute_uri(path)
+    dd = getattr(settings, "DEFAULT_DOMAIN", None)
+    if dd:
+        return f"{dd.strip('/')}/{path}"
     ah = settings.ALLOWED_HOSTS
     protocol = getattr(settings, "PROTOCOL", None)
     domain = None
@@ -802,5 +810,5 @@ def build_absolute_url(name, *args, **kwargs):
     domain = ah[0] if ah else "127.0.0.1"
     return (
         f"{protocol}://{domain}{f':{port}' if port else ''}"
-        f"{reverse(name, args=args, kwargs=kwargs)}"
+        f"{path}"
     )
