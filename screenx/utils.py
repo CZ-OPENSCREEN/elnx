@@ -58,9 +58,9 @@ def get_cursor(db="default"):
     return cursor
 
 
-def sql(sql, db="default"):
+def sql(sql_val, db="default"):
     cursor = get_cursor(db)
-    cursor.execute(sql)
+    cursor.execute(sql_val)
     return dictfetchall(cursor)
 
 
@@ -89,7 +89,7 @@ def json_dir2data(datadir):
     for ln, lds in lists.items():
         lds.sort(key=lambda x: x[0])
         rl = []
-        for li, ld in lds:
+        for _, ld in lds:
             rl.extend(ld)
         res[ln] = rl
         # res[ln] = map(lambda x: x[1], ld)
@@ -136,7 +136,7 @@ def group_by(records, field):
 
 @transaction.atomic
 def bulk_store(objects, table=None, app=None):
-    logger.debug("STORE {} OBJECTS".format(len(objects)))
+    logger.debug("STORE %d OBJECTS", len(objects))
     if table is None or app is None:
         for obj in objects:
             obj.save()
@@ -517,7 +517,7 @@ class ImportFiles(object):
             )
 
 
-class Progress(object):
+class Progress:
     """
     Display some nice progress bar in console
     Combined solution of:

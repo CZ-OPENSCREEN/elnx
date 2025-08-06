@@ -608,7 +608,15 @@ export function interpolateString(string, replaceMap, varPattern=null, htmlEscap
         resultParts.push(notMatchPart);
 
         let resVal;
-        const toReplace = match.length > 1 ? match[1] : match[0];
+        let toReplace = match[0];
+        if(match.length > 1){ // if grouping was used, take only grouped value
+            for(let i=1; i<match.length; i++){
+                if(match[i]){
+                    toReplace = match[i];
+                    break;
+                }
+            }
+        }
         if(replaceMap.constructor === Function){
             resVal = replaceMap(toReplace);
         }
@@ -645,9 +653,9 @@ export function highlight(label, terms, wrap=(x)=> safeHtml`<span class='highlig
 
     if (terms_esc.length == 0) {
         return escapeHtml(label);
-    }
+    }       
 
-    const re = new RegExp(terms_esc.map(t => `(${t})`).join('|'), "gi");
+    const re = new RegExp(terms_esc.join('|'), "gi");
     return interpolateString(label, wrap, re, true);
     // const result_parts = []
 

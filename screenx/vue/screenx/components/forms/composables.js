@@ -184,6 +184,9 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
                 type: "negative",
             });
         }
+        else{
+            errors.value = {};
+        }
         if(res.form){
             errors.value = res.form.errors;
         }

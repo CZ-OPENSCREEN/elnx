@@ -252,25 +252,13 @@ def common(req):
     # user = req.user
     messages = defaultdict(list)
     levels = set(['success', 'warning', 'error', 'info'])
-
     for msg in get_messages(req):
         lt = msg.level_tag
         if lt in levels:
             messages[lt].append(msg.message)
-
     return {
         "html_head": getattr(settings, "HTML_HEAD", []),
         "site_title": getattr(settings, "SITE_TITLE", ""),
-        # 'user_json': json.dumps(
-        #     {
-        #         "first_name": user.first_name,
-        #         "last_name": user.last_name,
-        #         "username": user.username,
-        #         "pk": user.pk,
-        #         "superuser": user.is_superuser,
-        #         "user_groups": [g.pk for g in user.user_groups.all()],
-        #     } if user and not user.is_anonymous else None
-        # ),
         'messages_js': json.dumps(messages),
         "instance_label": settings.INSTANCE_LABEL,
         'printwes_uri': getattr(settings, 'PRINTWES_URI', None),
