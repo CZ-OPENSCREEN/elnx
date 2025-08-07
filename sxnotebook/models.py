@@ -16,6 +16,7 @@ from django.utils.functional import cached_property
 # from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 
+from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
 
 from .utils import html_text
@@ -198,6 +199,7 @@ class RecordVersion(ScreenxModel):
         # for extremely rare cases
         if disable_all_processing:
             return super().save(*args, **kwargs)
+        self.text = SANITIZER.clean(self.text)
         if self.concept:
             self.latest = False
         elif not self.pk:

@@ -106,6 +106,7 @@
 <script>
     import axios from "axios";
     import {ref, inject, toRefs} from "vue";
+    import {escapeHtml} from "@vue/shared"
     import {Cookies, Notify, date} from "quasar";
 
     import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
@@ -264,6 +265,13 @@
                         Notify.create({
                             message: "No events found",
                             type: "info",
+                        })
+                    }
+                    if(res.warnings){
+                        Notify.create({
+                            message: res.warnings.map(escapeHtml).join("<br />"),
+                            type: "warning",
+                            html: true
                         })
                     }
                     evt.target.value = null;

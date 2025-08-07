@@ -492,7 +492,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         cls._hook_include[type].append(field)
 
     @classmethod
-    def process_url(self, url, view, name, kwargs, dpath):
+    def process_url(cls, url, view, name, kwargs, dpath):
         """Custom process view urls, return path or None to fallback to default"""
         return None
 
@@ -510,7 +510,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     def permissions(self):
         return self.get_permissions(self.request.user)
 
-    def get(self, request):
+    def get(self, request, *args, **kwargs):
         ret = super().get(request)
         if self.urls_secured and not self.permissions["view"]:
             return HttpResponseForbidden(
