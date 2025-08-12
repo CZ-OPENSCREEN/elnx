@@ -48,14 +48,14 @@ class ModelTrackerMixin(serializers.Serializer):
     all_records = serializers.SerializerMethodField()
 
     def get_last_record(self, obj):
-        if hasattr(self, "object_tracks") and self.object_tracks[str(self.instance.pk)]:
-            return self.object_tracks[str(self.instance.pk)][0]
+        if hasattr(self, "object_tracks") and self.object_tracks[str(obj.pk)]:
+            return self.object_tracks[str(obj.pk)][0]
         else:
             return None
 
     def get_all_records(self, obj):
         if hasattr(self, "object_tracks"):
-            return self.object_tracks[str(self.instance.pk)]
+            return self.object_tracks[str(obj.pk)]
         else:
             return []
 
