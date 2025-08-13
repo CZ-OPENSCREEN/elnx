@@ -7,7 +7,7 @@ RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | b
     source ~/.bashrc && nvm install 16 && \
     mkdir /root/frontend
 WORKDIR /root/frontend
-COPY ./frontend/package*.json .
+COPY ./frontend/package*.json ./
 RUN source ~/.bashrc && npm i
 
 FROM python:3.12.4-slim-bullseye AS build
@@ -19,7 +19,7 @@ RUN apt update && apt install -y git openssh-client gcc g++ \
     imagemagick libmagic1 netcat libldap2-dev libssl-dev libsasl2-dev
 
 WORKDIR /opt
-COPY ./requirements*.txt .
+COPY ./requirements*.txt ./
 RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
 
 
@@ -48,8 +48,8 @@ COPY --from=frontend /root/.npm /root/.npm
 COPY --from=frontend /root/.nvm /root/.nvm
 COPY --from=frontend /root/frontend/node_modules ${DIR}/frontend/node_modules
 RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
-    python manage.py link_frontend -d ${DIR}/frontend && \
     source ~/.bashrc && \
+    python manage.py link_frontend -d ${DIR}/frontend && \
     npm --prefix ./${DIR}/frontend i && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \

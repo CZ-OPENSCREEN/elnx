@@ -21,6 +21,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='device',
             name='groups',
-            field=models.ManyToManyField(related_name='device_share_set', to='screenx.usergroup'),
+            field=models.ManyToManyField(related_name='device_share_set', to='screenx.usergroup', verbose_name='Shared with groups'),
         ),
     ]
