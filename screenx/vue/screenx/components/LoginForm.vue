@@ -127,7 +127,8 @@
                 otpError.value = null;
                 setTimeout(()=>{
                     if(window.location.search.startsWith("?next=")){
-                        window.location = window.location.search.substr(6) + window.location.hash;
+                        const location = `${decodeURIComponent(window.location.search.substr(6))}${window.location.hash}`
+                        window.location = location;
                     }
                     else if(defaultRedirect.value){
                         window.location = defaultRedirect.value;
