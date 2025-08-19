@@ -128,9 +128,14 @@
                 setTimeout(()=>{
                     if(window.location.search.startsWith("?next=")){
                         const location = `${decodeURIComponent(window.location.search.substr(6))}${window.location.hash}`
-                        window.location = location;
+                        const absoluteUrl = new URL(location, window.location.href)
+                        if (absoluteUrl.origin == window.location.origin){
+                            // check the link is internal (basic phishing protection)
+                            window.location.href = absoluteUrl.href
+                            return
+                        }
                     }
-                    else if(defaultRedirect.value){
+                    if(defaultRedirect.value){
                         window.location = defaultRedirect.value;
                     }
                     else{

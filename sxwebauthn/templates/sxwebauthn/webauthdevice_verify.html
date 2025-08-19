@@ -65,7 +65,13 @@ async function verify_on_server(assertion) {
             },
             body: JSON.stringify(data),
         });
-        window.location.href = nextUrl;
+        const nextAbsoluteUrl = new URL(nextUrl, window.location.href)
+        if (nextAbsoluteUrl.origin == window.location.origin) {
+            // check the link is internal
+            window.location.href = nextAbsoluteUrl.href;
+        } else {
+            window.location.href = window.location.origin;
+        }
     } catch (e) {
         console.error("Verifying on server failed", e);
     }
