@@ -7,6 +7,7 @@
             multiple
             :use-input="useInput"
             :options="options"
+            :option-value="item => (item === null ? null : `${item.value} ${item.label}`)"
             :model-value="modelValue || []"
             :options-html="true"
             :max-values="maxValues || undefined"
