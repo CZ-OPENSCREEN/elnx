@@ -53,7 +53,7 @@ def format_duration(booking, tz, week_start):
 
 @app.task
 def weekly_absence_notification():
-    (sd, ed), (sdt, edt) = utils.this_week_bounds(weeks)
+    (sd, ed), (sdt, edt) = utils.this_week_bounds(2)
     sw_num = sd.isocalendar().week
     tz = get_current_timezone()
     objs = list(models.Absence.objects.filter(
@@ -140,6 +140,8 @@ def weekly_absence_notification():
             ical = start_date.isocalendar()
             week_end = datetime.date.fromisocalendar(ical.year, ical.week, 7)
             str_key = (ical.year, ical.week)
+            if str_key not in struc:
+                continue
             struc[str_key][ical.weekday].append(obj)
             if end > week_end:
                 for r in range(str_keys[str_key]["idx"] + 1, len(str_keys)):
@@ -179,5 +181,7 @@ def weekly_absence_notification():
             client, channel = clients[grp]
             client.chat_postMessage(
                 channel=channel,
-                text=f"Weekly absence summary\n```{'\n\n'.join(res)}```"
+                text="Weekly absence summary\n```{{}}```".format(
+                    '\n\n'.join(res)
+                )
             )
