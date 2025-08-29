@@ -62,14 +62,15 @@ class EventActions(BookingActionsBase):
     resource_id_name = None
     url_name = "events"
     url_namespace = "event-calendar"
-    booking_extra_fields = ["description", "room__name", "room_id"]
+    booking_extra_fields = ["description", "room__name", "room_id", "url"]
 
     @staticmethod
     def booking_extra(booking, values):
-        d, rn, rid = values
+        d, rn, rid, url = values
         booking["description"] = d
         booking["room"] = rid
         booking["room_name"] = rn
+        booking["url"] = url
 
     def get_bookings(self, *args, **kwargs):
         ret = super().get_bookings(*args, **kwargs)

@@ -196,7 +196,8 @@ class RecordVersion(ScreenxModel):
     def save(self, *args, disable_all_processing=False, **kwargs):
         # for extremely rare cases
         if disable_all_processing:
-            return super().save(*args, **kwargs)
+            super().save(*args, **kwargs)
+            return
         self.text = SANITIZER.clean(self.text)
         if self.concept:
             self.latest = False
