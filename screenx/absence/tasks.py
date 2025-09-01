@@ -84,6 +84,7 @@ def weekly_absence_notification():
         u2gs[uid].append(gid)
     groups = {g.pk: g for g in UserGroup.objects.filter(pk__in=gids)}
     clients = utils.slack_clients(list(groups.values()))
+    print(clients)
 
     g2objs = defaultdict(list)
     for o in objs:
@@ -117,7 +118,7 @@ def weekly_absence_notification():
         elif report == "2weeks":
             weeks = 2
         else:
-            return
+            continue
         rows = []
         week = None
         struc = {}
@@ -176,12 +177,15 @@ def weekly_absence_notification():
             res.append(get_table(weeks, rows, w))
 
         if settings.ABSENCE_NOTIFICATION_MOCK:
-            print("\n\n".join(res))
+            # print("\n\n".join(res))
+            print("Weekly absence summary\n```{}```".format(
+                    '\n\n'.join(res)
+                ))
         else:
             client, channel = clients[grp]
             client.chat_postMessage(
                 channel=channel,
-                text="Weekly absence summary\n```{{}}```".format(
+                text="Weekly absence summary\n```{}```".format(
                     '\n\n'.join(res)
                 )
             )
