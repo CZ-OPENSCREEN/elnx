@@ -223,9 +223,10 @@ def extract_archive(
                     if zip_info.filename[-1] == '/':
                         continue
                     zip_info.filename = os.path.basename(zip_info.filename)
-                    tar.extract(zip_info, output_dir)
+                    tar.extract(zip_info, output_dir, filter='data')
             else:
-                tar.extractall(output_dir)
+                # filter=data prevents various path traversal attacks: https://docs.python.org/3.12/library/tarfile.html#tarfile.data_filter
+                tar.extractall(output_dir, filter='data')
     else:
         raise Exception("Only zip/gtar archives can be extracted")
 
