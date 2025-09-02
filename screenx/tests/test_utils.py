@@ -1,10 +1,11 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from screenx.utils import (
-    dictfetchall, json_dir2data, setify, group_by, dumps,
+    dictfetchall, setify, group_by, dumps,
     parse_request_data, comma_splitter, tag_update, get_number,
     build_absolute_url
 )
+import screenx.utils_user_data as user_data
 from django.http import HttpRequest
 from django.contrib.contenttypes.models import ContentType
 from taggit.models import Tag, TaggedItem
@@ -48,19 +49,15 @@ class JsonDir2DataTest(TestCase):
         self.data_dir = os.path.join(tempfile.gettempdir(), 'test_data')
         os.makedirs(self.data_dir, exist_ok=True)
 
-        # Create test JSON files
-        with open(os.path.join(self.data_dir, 'file1.json'), 'w') as f:
-            json.dump({'key1': 'value1'}, f)
+        test_files = {
+            'file1': {'key1': 'value1'},
+            'file2': {'key2': 'value2'},
+            '_list_0_items': ['item1', 'item2'],
+            '_list_1_items': ['item3', 'item4'],
+        }
 
-        with open(os.path.join(self.data_dir, 'file2.json'), 'w') as f:
-            json.dump({'key2': 'value2'}, f)
-
-        # Create list JSON files
-        with open(os.path.join(self.data_dir, '_list_0_items.json'), 'w') as f:
-            json.dump(['item1', 'item2'], f)
-
-        with open(os.path.join(self.data_dir, '_list_1_items.json'), 'w') as f:
-            json.dump(['item3', 'item4'], f)
+        for key, data in test_files.items():
+            user_data.write_json_file(user_data.key_path(self.data_dir, key), data)
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir)
@@ -68,7 +65,7 @@ class JsonDir2DataTest(TestCase):
 
     def test_json_dir2data(self):
         """Test json_dir2data function"""
-        result = json_dir2data('test_data')
+        result = user_data.json_dir2data(os.path.join(tempfile.gettempdir(), 'test_data'))
         self.assertEqual(result['file1'], {'key1': 'value1'})
         self.assertEqual(result['file2'], {'key2': 'value2'})
         self.assertEqual(result['items'], ['item1', 'item2', 'item3', 'item4'])
