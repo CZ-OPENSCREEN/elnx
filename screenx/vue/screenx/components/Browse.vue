@@ -1,7 +1,7 @@
 <template>
     <screenx-template :embedded="embedded">
         <template #page>
-            <div id="top-nav" :style="{top: embedded ? 0 : '2.5rem'}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
+            <div id="top-nav" :style="{top: embedded ? 0 : `${headerHeight}px`}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
                     <div class="sx-view-title">
                         <q-icon :name="cfg.icon || 'fa fa-circle'" class="q-mr-sm" color="accent"/>
@@ -581,12 +581,33 @@
                 return ret;
             });
 
+            const headerHeight = ref(0);
+
+            const getHeader = new Promise(function(resolve, reject){
+                let c = 0;
+                const i = setInterval(function(){
+                    const header = document.getElementsByTagName("header");
+                    c++;
+                    if(header.length){
+                        clearInterval(i);
+                        resolve(header[0])
+                    }
+                    if(c > 50){
+                        clearInterval(i);
+                        reject(null);
+                    }
+                }, 50);
+            });
+            getHeader.then(function(header){
+                headerHeight.value = header.clientHeight;
+            });
+
             // const tileHooks = getHooksProps(cfg.value, "browseTile");
             // const tileHooks = getHooks(cfg.value, "browseTile");
 
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
-                queryIds, sortMap, sortOrder, filters, records,
+                queryIds, sortMap, sortOrder, filters, records, headerHeight,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent,
