@@ -767,9 +767,9 @@ def maybe_safe_return_file(file_path: str, content_type: str, request: HttpReque
     """
     Returns a user-supplied attachement while trying to prevent script injection attacks.
     """
-    sec_fetch_dest = request.headers["Sec-Fetch-Dest"]
-    sec_fetch_mode = request.headers["Sec-Fetch-Mode"]
-    sec_fetch_site = request.headers["Sec-Fetch-Site"]
+    sec_fetch_dest = request.headers.get("Sec-Fetch-Dest")
+    sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
+    sec_fetch_site = request.headers.get("Sec-Fetch-Site")
 
     # disable cross-origin sharing (navigate is OK, that's a link click)
     if sec_fetch_site is not None and sec_fetch_site != "same-origin" and sec_fetch_site != "none" and sec_fetch_mode != "navigate":
