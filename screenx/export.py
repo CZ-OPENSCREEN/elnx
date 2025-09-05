@@ -3,6 +3,7 @@ import json
 import io
 import csv
 import math
+from django.utils.http import content_disposition_header
 import pytz
 
 import pandas
@@ -363,7 +364,7 @@ class ExportMixin:
             now = timezone.now().astimezone(tz)
             timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
             resp["Content-Disposition"] = (
-                f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
+                content_disposition_header(True, f"export_{name}_{timestamp}{export_cls.extension}")
             )
 
             if self.download_token:
