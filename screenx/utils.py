@@ -688,7 +688,7 @@ def file_iterator(file_path, chunk_size=8192, offset=0, length=None):
 
 def stream_returned_file(path, request, content_type):
     if not getattr(settings, "DEBUG", False) and not os.path.isabs(path):
-        response = HttpResponse()
+        response = HttpResponse(content_type=content_type)
         response["X-Accel-Redirect"] = f"/media-secure/{path}"
         return response
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
@@ -714,10 +714,11 @@ def stream_returned_file(path, request, content_type):
             content_type=content_type,
         )
         response["Content-Range"] = f"bytes {first_byte}-{last_byte}/{size}"
+        response["Content-Length"] = length
 
     else:
-        response = StreamingHttpResponse(
-            FileWrapper(open(path, "rb")), content_type=content_type
+        response = FileResponse(
+            open(path, "rb"), content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response
@@ -757,7 +758,7 @@ def _svg_image_wrapper(req, img_path: str, file_name: str):
     Simple HTML page containing SVG image. Browsers then block JS and foreignObjects are not interactive
     """
 
-    with open(os.path.join(settings.MEDIA_ROOT, img_path), 'rb') as file:
+    with open(join_path(settings.MEDIA_ROOT, img_path), 'rb') as file:
         content = file.read()
 
     data_uri = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
