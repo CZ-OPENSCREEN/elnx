@@ -64,7 +64,7 @@ export function sum(values){
     return values.reduce((a, b) => a + b, 0);
 }
 
-export function roundNumber(num, dec) { // round number to specified number of decimal places
+export function roundNumber(num, dec=1) { // round number to specified number of decimal places
     return Math.round(num * 10**dec) / 10**dec;
 }
 

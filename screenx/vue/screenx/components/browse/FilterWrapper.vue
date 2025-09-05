@@ -2,7 +2,7 @@
     <q-card class="sx-filter q-ma-xs">
         <q-linear-progress :animation-speed="500" v-bind="progressCfg" color="accent" v-show="true"></q-linear-progress>
         <q-card-section class="q-pa-sm">
-            <div class="sx-filter-top flex q-py-sm q-pl-md q-pr-sm bg-sx-light-black text-sx-white">
+            <div class="sx-filter-top flex q-py-sm q-pl-md q-pr-sm bg-primary text-sx-white">
                 <div class="sort-handle fw-500 flex grid-gap-05 items-center">
                     <div class="text-white q-px-xs rounded-borders" 
                         :class="[count > 0 ? 'bg-accent': count === 0 ? 'bg-negative' : 'bg-primary']">
@@ -24,6 +24,20 @@
                     >
                     </q-btn>
                     <q-btn-toggle
+                        dense flat :options="bool"
+                        v-model="boolVal" toggle-text-color="accent"
+                    >
+                        <template #and>
+                            <q-tooltip>And</q-tooltip>
+                        </template>
+                        <template #not>
+                            <q-tooltip>Not</q-tooltip>
+                        </template>
+                        <template #or>
+                            <q-tooltip>Or</q-tooltip>
+                        </template>
+                    </q-btn-toggle>
+                    <!-- <q-btn-toggle
                         dense
                         color="sx-light-gray"
                         text-color="primary"
@@ -31,7 +45,7 @@
                         class="sx-bool"
                         :options="bool"
                         v-model="boolVal"
-                    ></q-btn-toggle>
+                    ></q-btn-toggle> -->
                 </div>
                 
                 <q-btn class="q-pa-sm" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
@@ -138,9 +152,9 @@
         },
         data(){
             const bool = [
-                {label: "And", value: "and"},
-                {label: "Or", value: "or"},
-                {label: "Not", value: "andNot"},
+                {slot: "and", value: "and", icon: "fa fa-intersection"},
+                {slot: "or", value: "or", icon: "fa fa-union"},
+                {slot: "not", value: "andNot", icon: "fa fa-minus"},
             ];
             let filterType = this.filter.type;
             if(this.filter.choices){
@@ -244,7 +258,7 @@
         computed: {
             sortColor(){
                 if(this.sortFilter === this.filter){
-                    return "primary";
+                    return "accent";
                 }
                 else{
                     return "white";

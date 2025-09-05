@@ -664,7 +664,7 @@ a:hover .sx-title{
     grid-template-columns: 100px auto;
 }
 
-.sx-row .sx-value{
+.sx-table:NOT(.align-left) .sx-row .sx-value{
     justify-content: right;
     font-weight: 500;
     padding: 0.25rem 0.75rem;
@@ -672,7 +672,7 @@ a:hover .sx-title{
     text-align: right;
 }
 
-.sx-row .sx-label{
+.sx-table:NOT(.align-left) .sx-row .sx-label{
     text-align: right;
     background-color: white;
     font-size: 0.6rem;
@@ -711,8 +711,12 @@ a:hover .sx-title{
     font-weight: 500;
     font-size: 0.65rem;
     color: var(--sx-black);
-    text-transform: uppercase;
     /*background-color: var(--sx-light-gray);*/
+}
+
+.sx-label:NOT(.no-uppercase){
+    text-transform: uppercase;
+
 }
 
 .sx-value{

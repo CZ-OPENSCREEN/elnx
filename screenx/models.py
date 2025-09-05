@@ -427,6 +427,12 @@ class ParameterBase(models.Model):
         blank=True
     )
 
+    short_form = models.CharField(
+        max_length=64,
+        blank=True,
+        null=True,
+    )
+
     label = models.CharField(
         max_length=255,
         default="",
