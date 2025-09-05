@@ -1,7 +1,10 @@
+import uuid
+from django.http import StreamingHttpResponse
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.conf import settings
+from django.utils.http import content_disposition_header, parse_header_parameters
 from screenx.models import (
     UserGroup, Organization, Attachment, Event, Project,
     ProjectStatus, ProjectType, FinancingModel, Fund, ExternalID,
@@ -13,6 +16,8 @@ import json
 import os
 import tempfile
 import shutil
+
+from screenx.file_utils import join_path
 
 User = get_user_model()
 
@@ -37,11 +42,11 @@ class AttachmentViewTest(TestCase):
 
         # Create an attachment
         with open(self.temp_file_path, 'rb') as f:
-            self.attachment = Attachment.objects.create(
-                objecttype=self.content_type,
-                object_id=self.user.id,
-                file=SimpleUploadedFile('test_file.txt', f.read()),
-                type='test'
+            self.attachment = Attachment.add_attachment(
+                self.user,
+                of=SimpleUploadedFile('test_file.txt', f.read()),
+                attachment_type='test',
+                content_type='text/plain'
             )
 
     def tearDown(self):
@@ -61,7 +66,7 @@ class AttachmentViewTest(TestCase):
         self.assertEqual(len(data['results']), 1)
         self.assertEqual(data['results'][0]['pk'], self.attachment.pk)
         self.assertEqual(data['results'][0]['type'], 'test')
-        self.assertEqual(data['results'][0]['filename'], 'test_file.txt')
+        self.assertEqual(data['results'][0]['filename'], 'test_file.txt', str(data))
 
     def test_get_attachment_file(self):
         """Test getting an attachment file"""
@@ -70,9 +75,114 @@ class AttachmentViewTest(TestCase):
           #  {'model': 'screenx.User', 'pk': self.user.id}
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.content, b'Test content')
         self.assertEqual(response['Content-Type'], 'text/plain')
-        self.assertTrue('attachment; filename=test_file.txt' in response['Content-Disposition'])
+        self.assertEqual('attachment; filename="test_file.txt"', response['Content-Disposition'])
+        if isinstance(response, StreamingHttpResponse): # DEBUG = True
+            self.assertEqual(next(iter(response.streaming_content)), b'Test content')
+        else:
+            self.assertEqual(response["X-Accel-Redirect"], f"/media-secure/{self.attachment.file.name}")
+
+    def test_upload_attachment(self):
+        """Test uploading an attachment to an object"""
+        # Create a new temporary file for upload
+        upload_file_path = join_path(self.temp_dir, 'upload_test.txt')
+        with open(upload_file_path, 'w') as f:
+            f.write('Upload test content')
+        
+        with open(upload_file_path, 'rb') as f:
+            upload_file = SimpleUploadedFile('upload_test.txt', f.read(), content_type='text/plain')
+            
+            response = self.client.post(
+                reverse('attachments'),
+                {
+                    'model': 'screenx.User',
+                    'pk': self.user.id,
+                    'file': upload_file,
+                    'type': 'upload_test'
+                }
+            )
+        
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertTrue('created' in data)
+        
+        # Verify the attachment was created
+        attachments = Attachment.get_attachments(self.user)
+        self.assertEqual(attachments.count(), 2)  # Original + uploaded
+        
+        # Check the uploaded attachment
+        uploaded_attachment = attachments.filter(type='upload_test').first()
+        self.assertIsNotNone(uploaded_attachment)
+        self.assertEqual(uploaded_attachment.name, 'upload_test.txt')
+
+    def test_upload_attachment_with_various_filenames(self):
+        """Test uploading attachments with various filenames that could cause filesystem issues"""
+        test_cases = [
+            ('normal.txt', None),
+            ('file with spaces.txt', None),
+            ('fíleñame.txt', None),
+            ('../../etc/passwd', 'passwd'),
+            ('/bin/bash', 'bash'),
+            ('a' * 240 + '.txt', None),
+        ]
+
+        for filename, expected_name in test_cases:
+            expected_name = expected_name or filename
+            with self.subTest(filename=filename):
+                upload_file_path = join_path(self.temp_dir, 'tmp_file.txt')
+                with open(upload_file_path, 'w') as f:
+                    f.write(f'Content for {filename}')
+                id = str(uuid.uuid4())[:25]
+
+                with open(upload_file_path, 'rb') as f:
+                    upload_file = SimpleUploadedFile(filename, f.read(), content_type='text/plain')
+
+                    response = self.client.post(
+                        reverse('attachments'),
+                        { 'model': 'screenx.User',
+                          'pk': self.user.id,
+                          'file': upload_file,
+                          'type': f'test_{id}' })
+
+                self.assertEqual(response.status_code, 200, f"response: {response.content}")
+                data = json.loads(response.content)
+                self.assertTrue('created' in data)
+
+                # check the uploaded attachment in DB
+                attachments = Attachment.get_attachments(self.user)
+                uploaded_attachment = attachments.filter(type=f'test_{id}').first()
+                self.assertIsNotNone(uploaded_attachment)
+                self.assertEqual(uploaded_attachment.name, expected_name)
+
+                # check the attachment can be downloaded
+                response = self.client.get(
+                    reverse('get-attachment', args=[uploaded_attachment.pk])
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(parse_header_parameters(response["Content-Disposition"])[1]["filename"], expected_name)
+
+                if uploaded_attachment:
+                    uploaded_attachment.delete()
+
+    def test_rename_attachment(self):
+        """Test renaming an attachment"""
+        response = self.client.patch(
+            reverse('attachments'),
+            json.dumps({
+                'attachment': self.attachment.pk,
+                'filename': '../nasty/new name.txt'
+            }),
+            content_type='application/json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertTrue('modified' in data)
+        self.assertEqual(data['modified']['filename'], 'new name.txt')
+
+        self.attachment.refresh_from_db()
+        self.assertEqual(self.attachment.name, 'new name.txt')
+        self.assertIn("new+name.txt", self.attachment.file.name)
 
 
 class UserDataViewTest(TestCase):

@@ -2,10 +2,11 @@ import json
 import os
 import tempfile
 import shutil
+import uuid
 import magic
 
 from django.http import (
-    JsonResponse, HttpResponse, HttpResponseBadRequest, HttpResponseNotFound
+    HttpRequest, JsonResponse, HttpResponse, HttpResponseBadRequest, HttpResponseNotFound
 )
 from django.views.decorators.http import require_http_methods
 from django.views.generic import View  # , UpdateView
@@ -130,7 +131,7 @@ class BigRequest(View):
         return JsonResponse({"status": False})
 
 
-def get_attachment(req, aid):
+def get_attachment(req: HttpRequest, aid):
     obj = screenx_models.Attachment.objects.get(pk=aid)
     mime_type = req.GET.get("response_type")
     try:
@@ -138,7 +139,7 @@ def get_attachment(req, aid):
             mime_type = magic.from_buffer(obj.file.read(2048), mime=True)
         download = mime_type.split("/")[0] not in {'application', 'image'}
 
-        fn = os.path.split(obj.file.name)[-1]
+        fn = obj.name
         return utils.maybe_safe_return_file(obj.file.name, mime_type, req, download, fn)
 
     except FileNotFoundError:
@@ -154,7 +155,7 @@ class Attachment(View):
         except Exception as e:
             raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
 
-    def get(self, req):
+    def get(self, req: HttpRequest):
         obj = self.get_object(req.GET)
         att = screenx_models.Attachment.get_attachments(obj)
         return JsonResponse({
@@ -163,7 +164,7 @@ class Attachment(View):
             ]
         })
 
-    def post(self, req):
+    def post(self, req: HttpRequest):
         try:
             obj = self.get_object(req.POST)
             for f in req.FILES.getlist("file"):
@@ -177,7 +178,7 @@ class Attachment(View):
         except Exception as e:
             raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
 
-    def patch(self, req):
+    def patch(self, req: HttpRequest):
         try:
             data = json.loads(req.body)
             # obj = self.get_object(data)
@@ -193,7 +194,7 @@ class Attachment(View):
         except Exception as e:
             raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
 
-    def delete(self, req):
+    def delete(self, req: HttpRequest):
         try:
             data = json.loads(req.body)
             att = screenx_models.Attachment.objects.get(
@@ -563,7 +564,7 @@ def get_task_status(req, task_id):
 
 @require_http_methods(["DELETE"])
 def remove_async_task(req, task_id):
-    task_id = str(task_id)
+    task_id = str(uuid.UUID(task_id))
     ar = AsyncResult(task_id)
     ar.forget()
     dp = os.path.join(tempfile.gettempdir(), "task-download", task_id)

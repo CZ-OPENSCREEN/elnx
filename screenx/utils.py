@@ -21,7 +21,7 @@ import pandas
 from wsgiref.util import FileWrapper
 
 from django.apps import apps
-from django.http import HttpRequest, HttpResponse, HttpResponseBase, JsonResponse
+from django.http import FileResponse, HttpRequest, HttpResponse, HttpResponseBase, JsonResponse
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
@@ -34,10 +34,8 @@ from charset_normalizer import from_bytes
 from django.http import StreamingHttpResponse
 from django.urls import reverse
 
-from api.renderers import ScreenxJSONEncoder
 
-from screenx.models import object2json
-
+from screenx.file_utils import join_path, sanitize_filename
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +65,13 @@ def sql(sql, db="default"):
     cursor.execute(sql)
     return dictfetchall(cursor)
 
+def get_next_id(model_class: type[models.Model]):
+    """ Manually assigns model ID from the PostgreSQL serial sequence """
+    table = model_class._meta.db_table
+    id_column = model_class._meta.pk.name
+    with get_cursor() as cur:
+        cur.execute("SELECT nextval(pg_get_serial_sequence(%s, %s))", [table, id_column])
+        return cur.fetchone()[0]
 
 def json_dir2data(datadir):
     res = {}
@@ -161,6 +166,7 @@ def order_by_pks(ids, field="pk"):
 
 
 def dumps(obj):
+    from api.renderers import ScreenxJSONEncoder
     return json.dumps(obj, cls=ScreenxJSONEncoder)
 
 
@@ -265,6 +271,7 @@ def _model_autocomplete(
         # serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
         res = serializer(res, many=True, **(serializer_params or {})).data
     else:
+        from screenx.models import object2json
         res = [
             r.as_json(False) if hasattr(r, "as_json") else object2json(r, False)
             for r in res
