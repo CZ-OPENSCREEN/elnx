@@ -163,7 +163,7 @@ def convert_videos(files):
             iores = io.BytesIO(tfres.read())
             iores.name = f"{name}.mp4"
             iores.content_type = "video/mp4"
-            res.append((iores, errors))
+            res.append((fp, iores, errors))
     return res
 
 
@@ -172,11 +172,12 @@ def notebook_videos(fs, upload_params):
 
     fpaths = []
     tpaths = []
-    for tdir, fn, ft in fs:
-        tpath = os.path.join(tempfile.gettempdir(), tdir)
+    fnames = dict()
+    for tpath, fn, name, ft in fs:
         tpaths.append(tpath)
-        fpath = os.path.join(tpath, fn)
+        fpath = join_path(tpath, fn)
         fpaths.append(fpath)
+        fnames[fpath] = name
 
     files = convert_videos(fpaths)
 
@@ -185,11 +186,11 @@ def notebook_videos(fs, upload_params):
 
     res = []
     errors = []
-    for f, err in files:
+    for orig_path, f, err in files:
         if err:
             errors.append(err)
         else:
-            rf = save_file(f, **upload_params)
+            rf = save_file(f, name=fnames[orig_path], **upload_params)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
     return {"files": res, "errors": errors}

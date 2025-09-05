@@ -295,7 +295,7 @@ def project_last_rec(project):
     return latest_rec_date[0] if len(latest_rec_date) else None
 
 
-def save_file(f, record=None, concept=None):
+def save_file(f, name: str, record=None, concept=None):
     fid = str(uuid.uuid4())
     while models.RecordFile.objects.filter(id=fid).count() > 0:
         fid = str(uuid.uuid4())
@@ -317,7 +317,7 @@ def save_file(f, record=None, concept=None):
         rf = models.RecordFile(
             id=fid,
             file=File(f),
-            name=os.path.basename(f.name),
+            name=os.path.basename(name),
             type=ct,
             md5hash=md5,
         )
@@ -383,10 +383,10 @@ class ImportMHTML:
                 rf = self.path2file.get(loc)
                 if rf is None:
                     fio = io.BytesIO(f["body"])
-                    fio.name = loc.decode("utf-8")
+                    name = loc.decode("utf-8")
                     fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
                     if direct_upload:
-                        rf = save_file(fio)
+                        rf = save_file(fio, fio.name)
                     else:
                         ftype = getattr(fio, "content_type") or "application/octet-stream"
                         ff = models.RecordFile(
@@ -561,9 +561,9 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
         for idx, (iu, img) in enumerate(img_upload, 1):
             ct = magic.from_buffer(iu.read(), mime=True)
             iu.content_type = ct
-            iu.name = f"image_{idx}.{ct.split('/')[1]}"
+            name = f"image_{idx}.{ct.split('/')[1]}"
             iu.seek(0)
-            sf = save_file(iu)
+            sf = save_file(iu, name)
             img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
             res_files.append(sf)
 

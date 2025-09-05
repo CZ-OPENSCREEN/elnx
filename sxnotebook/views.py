@@ -28,6 +28,7 @@ from screenx.views_projects import ProjectBrowse
 from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
+from screenx.file_utils import join_path, sanitize_filename
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
@@ -538,7 +539,7 @@ class NotebookView(ScreenxView):
             file = data.get("file")
             name = data.get("name")
             try:
-                obj = cls.get_file(req, file, type="object")
+                obj = cls.get_file_obj(file)
                 obj.name = name
                 obj.save()
                 return JsonResponse({
@@ -577,13 +578,12 @@ class NotebookView(ScreenxView):
         if req.POST.get("convert"):
             task_files = []
             for f in files:
-                td = tempfile.mkdtemp()
-                _, tdn = os.path.split(td)
-                fn = f.name.replace(" ", "")
+                td = tempfile.mkdtemp(prefix='sxnotebook-convert')
+                fn = sanitize_filename(f.name)
 
-                with open(os.path.join(td, fn), "wb") as w:
+                with open(join_path(td, fn), "wb") as w:
                     w.write(f.read())
-                task_files.append((tdn, fn, f.content_type))
+                task_files.append((td, fn, f.name, f.content_type))
             ares = notebook_videos.delay(task_files, upload_params)
             return JsonResponse({
                 "async": ares.id,
@@ -591,7 +591,7 @@ class NotebookView(ScreenxView):
 
             # files, errors = convert_videos(files)
         for f in files:
-            rf = dbutils.save_file(f, **upload_params)
+            rf = dbutils.save_file(f, f.name, **upload_params)
             res.append(
                 RecordFileSerializer(
                     rf, include=["thumbnails"],
@@ -731,16 +731,18 @@ class NotebookView(ScreenxView):
             "result": ret,
         })
 
-    @staticmethod
-    def get_file(req: HttpRequest, fid, name="", type=None):
+    @classmethod
+    def get_file_obj(cls, fid: int) -> models.RecordFile:
         if not dbutils.file_access_check(fid):
-            if type == "object":
-                raise PermissionDenied()
-            else:
-                return HttpResponseForbidden('Not authorized to access this file.')
-        if type == "object":
-            obj = models.RecordFile.objects.get(id=fid)
-            return obj
+            raise PermissionDenied()
+        return models.RecordFile.objects.get(id=fid)
+
+    @classmethod
+    def get_file(cls, req: HttpRequest, fid, name=""):
+        try:
+            obj = cls.get_file_obj(fid)
+        except PermissionDenied:
+            return HttpResponseForbidden('Not authorized to access this file.')
 
         try:
             download = bool(int(req.GET.get("download", "0")))
