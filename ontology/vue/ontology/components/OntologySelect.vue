@@ -99,7 +99,12 @@
                 </q-item>
                 <q-item v-bind="itemProps" v-else>
                     <q-item-section>
-                        <div v-html="opt.longLabel || label"></div>
+                        <q-item-label>
+                            <div v-html="opt.longLabel || label"></div>
+                        </q-item-label>
+                        <q-item-label caption v-if="opt.synonym && opt.synonym.length" style="font-size: .6em">
+                            <strong>Synonyms:</strong> {{opt.synonym.join(", ")}}
+                        </q-item-label>
                     </q-item-section>
                     <q-item-section side top class="q-gutter-y-xs">
                         <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>
@@ -202,12 +207,12 @@
 <script>
     import axios from "axios";
     import {ref, toRefs, computed} from "vue";
-    import {Notify} from "quasar";
+    import {Notify, colors} from "quasar";
 
     import OntologyTreeDialog from "./OntologyTreeDialog";
     import {ontologySearch, ontologyLabels, serviceOntologyHref, serviceTermHref} from "./composables";
 
-    const valueKeys = new Set(["value", "label", "custom", "ontology"]);
+    const valueKeys = new Set(["value", "label", "custom", "ontology", "synonym", "short_form"]);
 
     export default {
         props: {

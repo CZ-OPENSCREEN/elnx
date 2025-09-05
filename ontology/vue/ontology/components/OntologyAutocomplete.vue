@@ -24,8 +24,6 @@
                 :removable="!readonly"
             > 
                 <div class="ellipsis">
-
-
                     <a @click.stop="$emit('click', $event)" class="onta" :href="ontoHref(opt)" target="_blank">{{ontologyLabel(opt)}}</a>
                 </div>
             </q-chip>
@@ -108,16 +106,16 @@
             const selected = computed(function(){
                 return modelValue.value.map(x=>x.value || x);
             });
-
             function updateSelected(val){
                 const res = [];
                 for(const v of val){
                     const ont = ontologyLabels.get(v);
-                    res.push({
+                    const val = {
                         value: v,
                         service: ont.service,
                         label: ont.title,
-                    });
+                    };
+                    res.push(val);
                 }
                 emit("update:modelValue", res);
             }

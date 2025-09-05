@@ -1,10 +1,9 @@
 import json
+from collections import defaultdict
 
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
-
-from collections import defaultdict
 
 
 class OntologySelect(forms.Widget):
@@ -16,8 +15,8 @@ class OntologyField(forms.Field):
     widget = OntologySelect
 
     def __init__(
-        self, ontology, name, subset=None, max_values=None,
-        group=None, service=False, children_of=None, *args, **kwargs
+        self, ontology, name, *args, subset=None, max_values=None,
+        group=None, service=False, children_of=None, **kwargs
     ):
         super().__init__(*args, **kwargs)
         self.name = name
@@ -86,13 +85,14 @@ class OntologyModelForm(forms.ModelForm):
         instance = kwargs.get("instance")
         if instance:
             params = defaultdict(list)
-            for name, iri, lbl, ont in instance.parameters.all().values_list(
-                "name", "iri", "label", "ontology"
+            for name, iri, lbl, ont, sf in instance.parameters.all().values_list(
+                "name", "iri", "label", "ontology", "short_form"
             ):
                 sp = {
                     "value": iri,
                     "label": lbl,
                     "ontology": ont,
+                    "short_form": sf,
                 }
                 if iri is None:
                     sp["custom"] = True
@@ -143,6 +143,7 @@ class OntologyModelForm(forms.ModelForm):
                     iri=p["value"],
                     label=p["label"],
                     group=f.group or "",
+                    short_form=p.get("short_form", ""),
                     **{
                         self.parameter_field: self.instance
                     }

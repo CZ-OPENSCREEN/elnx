@@ -25,16 +25,26 @@ def cache_ols():
 
 
 def search_terms(ontology, q, children_of=None, idx=0):
+    if isinstance(children_of, str):
+        children_of = [children_of]
     try:
         idx = int(idx)
     except Exception:
         idx = 0
     onts = ontology.split(",")
-    svc2onts = defaultdict(list)
-    for ont, svc in OntologyCache.objects.filter(
-        pk__in=onts
-    ).values_list("pk", "service"):
-        svc2onts[svc].append(ont)
+
+    def get_svc2onts(onts):
+        res = defaultdict(list)
+        for ont, svc in OntologyCache.objects.filter(
+            pk__in=onts
+        ).values_list("pk", "service"):
+            res[svc].append(ont)
+        return res
+
+    svc2onts = get_svc2onts(onts)
+    if not svc2onts and not OntologyCache.objects.all().count():
+        cache_ols()
+        svc2onts = get_svc2onts(onts)
 
     res = []
     for service in services:

@@ -50,7 +50,11 @@ def search_term(ontology, q, children_of=None, idx=0):
     # }
     params = {
         "ontology": ontology, "type": "class", "queryFields": "label,synonym", "rows": 20,
-        "q": q, "exact": "false", "start": idx * 20
+        "q": q, "exact": "false", "start": idx * 20,
+        "fieldList": (
+            "iri,ontology_name,ontology_prefix,"
+            "short_form,description,id,label,obo_id,synonym"
+        )
     }
     if children_of:
         params["childrenOf"] = children_of
@@ -64,6 +68,7 @@ def search_term(ontology, q, children_of=None, idx=0):
     )
     if resp.status_code == 200:
         res = json.loads(resp.text)
+
         return {
             "results": res["response"]["docs"],
             "count": res["response"]["numFound"],

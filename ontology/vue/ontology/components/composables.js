@@ -26,6 +26,9 @@ async function getOntologies(onts){
     const fonts = onts.filter(o=>!ontologyLabels.has(o) || ontologyLabels.get(o) === null);
 
     if(fonts.length){
+        for(const o of fonts){
+            ontologyLabels.set(o, {});
+        }
         const resp = await axios(await urls("ontology:ols-ontology"), {
             params: {
                 ontology: fonts.join(","),
@@ -65,6 +68,8 @@ export function serviceOntologyHref(val, subset=null){
             return "https://www.cellosaurus.org";
         case "kegg":
             return "https://www.kegg.jp";
+        case "reactome":
+            return "https://reactome.org/PathwayBrowser";
     }
 
 }
@@ -147,15 +152,23 @@ export function ontologySearch(ontology, activeOntology, subset, tree, defaultVa
         });
         const res = [];
         for(const r of resp.data.results){
+            let hl
+            if(r.highlightLabel){
+                hl = r.highlightLabel;
+            }
+            else{
+                hl = highlight(r.label, val.split(/\s+/));
+            }
             res.push({
                 value: r.iri,
-                highlightLabel: r.highlightLabel || r.label,
+                highlightLabel: hl,
                 label: r.label,
                 ontology: r.ontology_name,
                 obo_id: r.obo_id,
+                synonym: r.synonym || null,
+                short_form: r.short_form,
             });
         }
-
         return res;
     }
 

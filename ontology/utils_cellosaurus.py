@@ -22,13 +22,13 @@ class Cellosaurus(OntologyService):
         BASE_URL = "https://api.cellosaurus.org/search/cell-line"
         resp = requests.get(
             BASE_URL,
-            params={"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox", "start": idx * 20},
+            params={"q": q, "rows": "20", "fields": "idsy,ac,sx,ca,ag,ox,sy", "start": idx * 20},
             headers={"Accept": "application/json"},
             proxies=PROXIES
         )
+        res = []
         if resp.status_code == 200:
             data = json.loads(resp.text)
-            res = []
             for d in data["Cellosaurus"]["cell-line-list"]:
                 clid = None
                 for al in d["accession-list"]:
@@ -36,10 +36,12 @@ class Cellosaurus(OntologyService):
                         clid = al["value"]
                         break
                 name = None
+                synonym = set()
                 for nl in d["name-list"]:
                     if nl["type"] == "identifier":
                         name = nl["value"]
-                        break
+                    elif nl["type"] == "synonym":
+                        synonym.add(nl["value"])
                 species = map(lambda s: s["label"], d["species-list"])
                 vals = {}
                 if species:
@@ -59,6 +61,7 @@ class Cellosaurus(OntologyService):
                     "ontology_name": "cellosaurus",
                     "ontology_prefix": "CVCL",
                     "short_form": clid,
+                    "synonym": list(synonym),
                 }
                 res.append(r)
 
