@@ -10,6 +10,8 @@ import os
 import tempfile
 import shutil
 
+from screenx.file_utils import join_path
+
 User = get_user_model()
 
 class UserModelTest(TestCase):
@@ -113,7 +115,7 @@ class AttachmentModelTest(TestCase):
 
         # Create a temporary file for testing
         self.temp_dir = tempfile.mkdtemp()
-        self.temp_file_path = os.path.join(self.temp_dir, 'test_file.txt')
+        self.temp_file_path = join_path(self.temp_dir, 'test_file.txt')
         with open(self.temp_file_path, 'w') as f:
             f.write('Test content')
 

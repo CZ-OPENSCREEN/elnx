@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from screenx.celery import app
 from screenx.models import Project
 from screenx.utils import ImportFiles
+from screenx.file_utils import join_path, sanitize_filename
 
 from .utils_db import save_file
 from .models import Collection
@@ -24,7 +25,7 @@ User = get_user_model()
 
 
 def export_name(ids):
-    return f"notebook_export_{'-'.join([str(i) for i in ids])}.zip"
+    return f"notebook_export_{sanitize_filename('-'.join([str(i) for i in ids]), max_len=192)}.zip"
 
 
 # def archive_notebooks(self, ids, url_template, notebook_project_url):
@@ -33,10 +34,10 @@ def archive_notebooks(self, ids, notebook_project_url):
     ne = NotebookExport(ids, notebook_project_url)
     res = ne.run()
     res.seek(0)
-    rd = os.path.join(tempfile.gettempdir(), "task-download", self.request.id)
+    rd = join_path(tempfile.gettempdir(), "task-download", self.request.id)
     os.makedirs(rd, exist_ok=True)
     name = export_name(ids)
-    fp = os.path.join(rd, name)
+    fp = join_path(rd, name)
     with open(fp, "wb") as w:
         w.write(res.read())
 
@@ -67,14 +68,14 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             params = {}
         imp = NotebookImport(user=user, **params)
         imp.name = f"notebook-task-{self.request.id}"
-        status, msgs = imp.file_check(os.path.join(d, fn))
+        status, msgs = imp.file_check(join_path(d, fn))
         if not status:
             return {
                 "status": False, "messages": msgs
             }
         else:
             i.upload_dir(
-                os.path.join(d, fn),
+                join_path(d, fn),
                 imp.name,
                 msgs,
                 fn

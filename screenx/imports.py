@@ -21,13 +21,14 @@ from django.db import transaction
 
 from screenx.views import ScreenxView
 from .utils import ImportFiles
+from .file_utils import join_path
 from . import tasks
 
 
 def walk_dir(d):
     res = []
     for f in os.listdir(d):
-        path = os.path.join(d, f)
+        path = join_path(d, f)
         if os.path.isfile(path):
             res.append(path)
         elif os.path.isdir(path):
@@ -158,7 +159,7 @@ class ImportBase(abc.ABC):
                 with open(fp, "rb") as o:
                     yield o, fn, False
         # for f in os.listdir(directory):
-        #     fp = os.path.join(directory, f)
+        #     fp = join_path(directory, f)
         #     if os.path.isdir(fp):
         #         yield fp, True
         #     else:

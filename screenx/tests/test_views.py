@@ -33,7 +33,7 @@ class AttachmentViewTest(TestCase):
 
         # Create a temporary file for testing
         self.temp_dir = tempfile.mkdtemp()
-        self.temp_file_path = os.path.join(self.temp_dir, 'test_file.txt')
+        self.temp_file_path = join_path(self.temp_dir, 'test_file.txt')
         with open(self.temp_file_path, 'w') as f:
             f.write('Test content')
 
@@ -196,12 +196,12 @@ class UserDataViewTest(TestCase):
         self.client.login(username='testuser', password='testpassword')
 
         # Create user data directory
-        self.user_data_dir = os.path.join(tempfile.gettempdir(), 'user_data', str(self.user.pk), 'test')
+        self.user_data_dir = join_path(tempfile.gettempdir(), 'user_data', str(self.user.pk), 'test')
         os.makedirs(self.user_data_dir, exist_ok=True)
 
         # Create a test data file
         self.test_data = {'key': 'value'}
-        self.test_file_path = os.path.join(self.user_data_dir, 'test_data.json')
+        self.test_file_path = join_path(self.user_data_dir, 'test_data.json')
         with open(self.test_file_path, 'w') as f:
             json.dump(self.test_data, f)
 
@@ -238,7 +238,7 @@ class UserDataViewTest(TestCase):
             self.assertTrue(data['status'])
 
             # Verify the data was saved
-            new_file_path = os.path.join(self.user_data_dir, 'new_data.json')
+            new_file_path = join_path(self.user_data_dir, 'new_data.json')
             self.assertTrue(os.path.exists(new_file_path))
             with open(new_file_path, 'r') as f:
                 saved_data = json.load(f)

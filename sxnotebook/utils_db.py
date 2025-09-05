@@ -26,6 +26,7 @@ from django_utils.db import query_to_dicts
 from screenx import protected_http_client
 from screenx import html_sanitization
 from screenx.models import UserToGroup, Project, ProjectRole
+from screenx.file_utils import join_path
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
@@ -111,7 +112,7 @@ def clean_files(ids):
             pth, _ = os.path.split(dp)
             for f in os.listdir(pth):
                 if f.startswith(pk):
-                    os.remove(os.path.join(pth, f))
+                    os.remove(join_path(pth, f))
 
 
 def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):

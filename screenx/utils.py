@@ -346,7 +346,7 @@ class ImportFiles(object):
     def finished_dir(self, itype):
         now = datetime.datetime.now()
         now_str = now.strftime("%Y%m%d-%H%M%S")
-        return os.path.join(
+        return join_path(
             settings.MEDIA_ROOT, "import", "finished",
             f"{now_str}_{self.user.username}_{itype}"
         )
@@ -357,7 +357,7 @@ class ImportFiles(object):
         return os.path.join(self.user_dir, itype)
 
     def dir_meta(self, itype):
-        return os.path.join(self.type_dir(itype), "__meta.json")
+        return join_path(self.type_dir(itype), "__meta.json")
 
     def file_path(self, itype, filename):
         return os.path.join(self.type_dir(itype), filename)
@@ -369,7 +369,7 @@ class ImportFiles(object):
         itd = self.type_dir(itype)
         if not os.path.exists(itd):
             os.makedirs(itd)
-        return os.path.join(itd, self.meta_file(filename))
+        return join_path(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
         ret = {}
@@ -494,7 +494,7 @@ class ImportFiles(object):
         If only some of the files in archive were used, remove the rest
         """
         for i in os.listdir(d):
-            p = os.path.join(d, i)
+            p = join_path(d, i)
             if os.path.isdir(p):
                 self.clean_archive(p, keep)
             elif os.path.isfile(p) and i not in keep:
@@ -515,16 +515,16 @@ class ImportFiles(object):
             if os.path.isdir(fp) and archive_used:
                 self.clean_archive(fp, archive_used)
             if trash:
-                shutil.rmtree(os.path.join(self.type_dir(itype), f))
+                shutil.rmtree(join_path(self.type_dir(itype), f))
             else:
-                np = os.path.join(res_dir, f)
+                np = join_path(res_dir, f)
                 os.rename(fp, np)
             meta = self.get_meta(itype, f)
             meta["import"] = res
             self.write_meta(itype, f, meta)
             os.rename(
                 self.meta_path(itype, f),
-                os.path.join(res_dir, self.meta_file(f))
+                join_path(res_dir, self.meta_file(f))
             )
 
 
@@ -700,7 +700,7 @@ def stream_returned_file(path, request, content_type):
         return response
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
     # content_type = "video/mp4"
-    path = os.path.join(settings.MEDIA_ROOT, path)
+    path = join_path(settings.MEDIA_ROOT, path)
 
     range_header = request.META.get("HTTP_RANGE", "").strip()
     range_match = RANGE_RE.match(range_header)

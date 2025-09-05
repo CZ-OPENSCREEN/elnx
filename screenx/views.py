@@ -567,7 +567,7 @@ def remove_async_task(req, task_id):
     task_id = str(uuid.UUID(task_id))
     ar = AsyncResult(task_id)
     ar.forget()
-    dp = os.path.join(tempfile.gettempdir(), "task-download", task_id)
+    dp = utils.join_path(tempfile.gettempdir(), "task-download", task_id)
     if os.path.exists(dp):
         shutil.rmtree(dp)
     return JsonResponse({
