@@ -1,6 +1,8 @@
 <template>
     <div>
-        {{details.label || name}}
+        <slot>
+            {{details.label || name}}
+        </slot>
         <q-range
             v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
             v-model="model" @change="val=>{value=val}" :step="step"
@@ -30,11 +32,19 @@
     // import {propDetails} from "./utils";
 
     export default {
-        props: ["filter", "cfg"],
-        emits: ["eval"],
+        props: {
+            filter: Object,
+            cfg: Object,
+            detailParams: {
+                type: Object,
+                default(){
+                    return {};
+                }
+            }
+        },
+        emits: ["eval", "update:details"],
         setup(props, {emit}){
-            const {filter, cfg} = toRefs(props);
-            const name = filter.value.value?.name;
+            const {filter, cfg, detailParams} = toRefs(props);
             // const name = ref(null);
             const details = ref({});
             const model = ref({});
@@ -84,22 +94,17 @@
                         await urls(
                             `${cfg.value.appNamespace}:prop-details`,
                             [name || filter.value.name]
-                        )
+                        ),
+                        {
+                            params: detailParams.value,
+                        }
                     )
                 ).data;
+                emit("update:details", res);
                 model.value = {min: Math.floor(res.min), max: Math.ceil(res.max)};
                 value.value = {...model.value};
                 details.value = res;
             })()
-
-            // propDetails(name).then((res)=>{
-            //     if(Object.keys(model.value).length == 0){
-            //         model.value = {min: Math.floor(res.min), max: Math.ceil(res.max)};
-            //         value.value = {...model.value};
-            //     }
-            //     details.value = res;
-            //     // emit("eval", filterVal.value);
-            // });
 
             const minErr = ref(null);
             const maxErr = ref(null);

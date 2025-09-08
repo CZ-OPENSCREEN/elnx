@@ -138,7 +138,7 @@ class FilterMixin:
             return filters
 
     @classmethod
-    def get_prop_details(cls, name):
+    def get_prop_details(cls, req, name):
         try:
             field = cls.model._meta.get_field(name)
             if isinstance(field, (models.FloatField, models.IntegerField)):
@@ -146,7 +146,7 @@ class FilterMixin:
                     maxval=models.Max(name), minval=models.Min(name)
                 )
                 return {
-                    # "label": field.verbose_name,
+                    "label": getattr(field, "verbose_name", None),
                     "min": ag["minval"],
                     "max": ag["maxval"],
                 }
@@ -156,7 +156,7 @@ class FilterMixin:
 
     @classmethod
     def prop_details(cls, req, name):
-        return JsonResponse(cls.get_prop_details(name))
+        return JsonResponse(cls.get_prop_details(req, name))
 
     @classmethod
     def filter_attributes(cls, req, name):
