@@ -170,7 +170,7 @@ export default function(
                         dataVal = dataVal.map(v=>v.value || v.name);
                     }
                     const cval = new Set(dataVal);
-                    if(init.union(cval).size != init.size){ # not equals
+                    if(init.union(cval).size != init.size){ // not equals
                         change = true;
                     }
                 }

@@ -45,6 +45,7 @@
         emits: ["eval", "update:details"],
         setup(props, {emit}){
             const {filter, cfg, detailParams} = toRefs(props);
+            const name = filter.value.value?.name;
             // const name = ref(null);
             const details = ref({});
             const model = ref({});
@@ -79,9 +80,7 @@
                 if(name){
                     ret.name = name;
                 }
-                return {
-                    name, min: value.value.min, max: value.value.max,
-                }
+                return ret;
             });
 
             watch(filterVal, function(){

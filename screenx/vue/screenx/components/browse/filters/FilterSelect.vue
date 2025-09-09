@@ -1,47 +1,50 @@
 <template>
-    <q-select
-        :label="filter.label"
-        use-input
-        :options="options"
-        @filter="filterFn"
-        @blur="blurFn"
-        v-model="value"
-        :loading="loading"
-        :input-debounce="optionsLocal && optionsLocal.length ? 0 : 300"
-        dense
-        :disable="isNull"
-        autofocus
-        use-chips
-        :multiple="true"
-        options-dense
-        options-selected-class="text-accent"
-        @new-value="enter"
-        ref="select"
-    >
-        <template v-if="filter.null" #before>
-            <q-btn
-                dense
-                @click="nullClick"
-                flat
-                icon="fa fa-empty-set"
-                :style="`opacity: ${isNull ? 1 : 0.3};`"
-            >
-                <q-tooltip>
-                    NULL
-                </q-tooltip>
-            </q-btn>
-        </template>
-        <template #no-option>
-            <q-item>
-                <q-item-section>
-                    {{nooptsMsg}}
-                </q-item-section>
-            </q-item>
-        </template>
-        <template #append v-if="overflow">
-            + {{totalCount - options.length}}
-        </template>
-    </q-select>
+    <div>
+        <slot></slot>
+        <q-select
+            :label="filter.label"
+            use-input
+            :options="options"
+            @filter="filterFn"
+            @blur="blurFn"
+            v-model="value"
+            :loading="loading"
+            :input-debounce="optionsLocal && optionsLocal.length ? 0 : 300"
+            dense
+            :disable="isNull"
+            autofocus
+            use-chips
+            :multiple="true"
+            options-dense
+            options-selected-class="text-accent"
+            @new-value="enter"
+            ref="select"
+        >
+            <template v-if="filter.null" #before>
+                <q-btn
+                    dense
+                    @click="nullClick"
+                    flat
+                    icon="fa fa-empty-set"
+                    :style="`opacity: ${isNull ? 1 : 0.3};`"
+                >
+                    <q-tooltip>
+                        NULL
+                    </q-tooltip>
+                </q-btn>
+            </template>
+            <template #no-option>
+                <q-item>
+                    <q-item-section>
+                        {{nooptsMsg}}
+                    </q-item-section>
+                </q-item>
+            </template>
+            <template #append v-if="overflow">
+                + {{totalCount - options.length}}
+            </template>
+        </q-select>
+    </div>
 </template>
 
 <script>
@@ -56,6 +59,7 @@
         },
         emits: ["eval"],
         setup(props){
+            console.log("yo");
             const {filter} = toRefs(props);
             let choices;
             if(filter.value.choices){
