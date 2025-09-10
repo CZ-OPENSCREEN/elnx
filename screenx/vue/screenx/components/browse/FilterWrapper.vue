@@ -190,7 +190,15 @@
                 if(val){
                     if(!this.filter.bfp){
                         if(this.filter.value && !this.filter.async && this.filter.type != "date"){
-                            this.evaluateFilter(this.filter.value, val.postEval || null);
+                            this.evaluateFilter(
+                                this.filter.value,
+                                (f)=>{
+                                    this.$emit("addFilter");
+                                    if(val.postEval){
+                                        val.postEval(f);
+                                    }
+                                }
+                            );
                         }
                         else{
                             this.$emit("addFilter");
