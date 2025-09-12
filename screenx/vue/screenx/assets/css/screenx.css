@@ -664,20 +664,35 @@ a:hover .sx-title{
     grid-template-columns: 100px auto;
 }
 
-.sx-table:NOT(.align-left) .sx-row .sx-value{
-    justify-content: right;
+.sx-table.label-200 .sx-row{
+    grid-template-columns: 200px auto;
+}
+
+.sx-table.label-300 .sx-row{
+    grid-template-columns: 300px auto;
+}
+
+
+.sx-table .sx-row .sx-value{
     font-weight: 500;
     padding: 0.25rem 0.75rem;
     overflow-wrap: anywhere;
+}
+
+.sx-table:NOT(.align-left) .sx-row .sx-value{
+    justify-content: right;
     text-align: right;
 }
 
-.sx-table:NOT(.align-left) .sx-row .sx-label{
-    text-align: right;
+.sx-table .sx-row .sx-label{
     background-color: white;
     font-size: 0.6rem;
     font-weight: 600;
     color: var(--sx-light-black);
+}
+
+.sx-table:NOT(.align-left) .sx-row .sx-label{
+    text-align: right;
     justify-content: right;
 }
 

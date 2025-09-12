@@ -281,7 +281,7 @@ export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1,
         }
 
         if(args.length){
-            res.push(`${bool2symbol[f.bool]}${f.name}{${args.join(",")}}`);
+            res.push(`${bool2symbol[f.bool || "and"]}${f.name}{${args.join(",")}}`);
         }
     }
     if(page > 1){
