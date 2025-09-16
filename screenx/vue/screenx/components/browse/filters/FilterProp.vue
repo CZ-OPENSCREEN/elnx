@@ -100,8 +100,9 @@
                     )
                 ).data;
                 emit("update:details", res);
-                model.value = {min: Math.floor(res.min), max: Math.ceil(res.max)};
-                value.value = {...model.value};
+                const mv = {...model.value};
+                model.value = {min: Math.floor(res.min), max: Math.ceil(res.max), ...mv};
+                value.value = {...mv};
                 details.value = res;
             })()
 
