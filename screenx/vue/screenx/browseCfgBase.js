@@ -36,6 +36,7 @@ export default class BrowseBase{
 
     editDialogAttrs = {}
     components = {}
+    templateComponents = {}
     tableFields = {}
     static editFields = {}
 
@@ -79,6 +80,17 @@ export default class BrowseBase{
         else{
             return null;
         }
+    }
+
+    getTemplateComponents(){
+        const res = {};
+        for(const key of Object.keys(this.templateComponents)){
+            const val = this.templateComponents[key];
+            res[key] = defineAsyncComponent({
+                loader: ()=>val
+            })
+        }
+        return res;
     }
 
     constructor(cfg){

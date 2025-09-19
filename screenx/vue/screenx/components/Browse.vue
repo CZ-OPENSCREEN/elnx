@@ -1,5 +1,9 @@
 <template>
     <screenx-template :embedded="embedded">
+        <template v-for="(tc, tcn) in templateComponents" #[tcn]>
+            <component :is="tc" :add-filter="addFilter" :cfg="cfg" />
+        </template>
+
         <template #page>
             <div id="top-nav" :style="{top: embedded ? 0 : `${headerHeight}px`}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
@@ -615,7 +619,8 @@
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, prefilterSelect, hasFilters,
-                ...browseMain, tableColsHooks //, tileHooks
+                ...browseMain, tableColsHooks, //, tileHooks
+                templateComponents: bcfg.getTemplateComponents(),
             }
         },
     }

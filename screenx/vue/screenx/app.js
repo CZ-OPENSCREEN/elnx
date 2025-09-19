@@ -46,5 +46,8 @@ initData().then(props=>{
     ) : settings.template;
     app.component("ScreenxTemplate", template);
     app.component("QList", QList);
+    for(const [name, comp] of settings.globalComponents){
+        app.component(name, comp);
+    }
     app.mount('#app');
 });

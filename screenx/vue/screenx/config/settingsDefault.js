@@ -19,4 +19,5 @@ export default {
     structure: null,
     imports: null,
     curves: true,
+    globalComponents: [],
 }
