@@ -1,22 +1,23 @@
+import json
+import os
+import tempfile
+import shutil
 from urllib.parse import urlencode
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.conf import settings
-from screenx import utils_user_data as user_data
-from screenx.models import (
-    UserGroup, Organization, Attachment, Event, Project,
-    ProjectStatus, ProjectType, FinancingModel, Fund, ExternalID,
-    UserSetting
-)
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
-import json
-import os
-import tempfile
-import shutil
+from screenx import utils_user_data as user_data
+from screenx.models import (
+    Attachment, UserSetting,
+    # UserGroup, Organization, Event,
+    # ProjectStatus, ProjectType, FinancingModel, Fund, ExternalID,
+)
 
 User = get_user_model()
+
 
 class AttachmentViewTest(TestCase):
     def setUp(self):
@@ -76,6 +77,7 @@ class AttachmentViewTest(TestCase):
         self.assertEqual(response['Content-Type'], 'text/plain')
         self.assertTrue('attachment; filename=test_file.txt' in response['Content-Disposition'])
 
+
 weird_names = [
     "../../../../../etc/passwd",
     "/test/name",
@@ -85,6 +87,7 @@ weird_names = [
     ''.join(chr(i) for i in range(96, 128)),
     "a+b", "a b", "a/b", "a_b", "a%2Fb", "a%2Bb", "a%252Fb", "a%20b", "b"
 ]
+
 
 class UserDataViewTest(TestCase):
     def setUp(self):
@@ -133,7 +136,6 @@ class UserDataViewTest(TestCase):
         self.assertEqual(response.status_code, 200, f"Response: {response.content}")
         data = json.loads(response.content)
         return data['data']
-
 
     def save_data(self, dtype, name, new_data):
         response = self.client.post(
@@ -196,6 +198,7 @@ class UserDataViewTest(TestCase):
                 self.assertIn(k, items)
                 data = self.load_data('test', k)
                 self.assertEqual(data, {"case": k})
+
 
 class BigRequestViewTest(TestCase):
     def setUp(self):
@@ -282,7 +285,6 @@ class BigRequestViewTest(TestCase):
             for key in weird_names:
                 data = self.load_big_request_data('test', 'test_data', key)
                 self.assertEqual(data, {'test': key})
-
 
     def test_weird_names(self):
         with self.settings(MEDIA_ROOT=tempfile.gettempdir()):

@@ -7,7 +7,7 @@ import urllib.parse
 import uuid
 
 from django.conf import settings
-from django.core import exceptions
+# from django.core import exceptions
 from django.http import HttpResponseBadRequest
 
 
@@ -52,7 +52,7 @@ def list_keys(dir: str, encoded: bool, prefix: str = "k:") -> dict[str, str]:
     if os.path.isdir(dir):
         for i in os.listdir(dir):
             fn, fext = os.path.splitext(i)
-            if fext.lower() != ".json":
+            if encoded and prefix == "k:" and fext.lower() != ".json":
                 continue
             if encoded:
                 if not fn.startswith(prefix):
@@ -73,15 +73,19 @@ def key_path(dir: str, key: str) -> str:
 def write_json_file(path: str, data):
     """ Atomically writes JSON file """
     try:
-        with open(path + ".tmp", "w") as w:
+        with open(f"{path}.tmp", "w") as w:
             json.dump(data, w)
-        os.rename(path + ".tmp", path)
+        os.rename(f"{path}.tmp", path)
     finally:
-        try: os.remove(path + ".tmp")
-        except FileNotFoundError: pass
+        try:
+            os.remove(f"{path}.tmp")
+        except FileNotFoundError:
+            pass
 
 
 _list_pattern = re.compile(r"_list_(\d+)_(.+)")
+
+
 def json_dir2data(datadir: str):
     """
     Converts BigRequest-created directory to the single JSON object
@@ -107,7 +111,7 @@ def json_dir2data(datadir: str):
     for ln, lds in lists.items():
         lds.sort(key=lambda x: x[0])
         rl = []
-        for li, ld in lds:
+        for _, ld in lds:
             rl.extend(ld)
         res[ln] = rl
         # res[ln] = map(lambda x: x[1], ld)
@@ -118,8 +122,10 @@ def user_dir(user, dtype: str):
     """ Returns full path of the /media/user_data/{user.id}/{dtype} directory """
     if len(dtype) == 0 or not dtype[0].isalpha():
         raise ValueError(f"Invalid dtype: '{dtype}'")
-    path = os.path.join(settings.MEDIA_ROOT, "user_data", str(user.pk), urllib.parse.quote_plus(dtype))
+    path = os.path.join(
+        settings.MEDIA_ROOT, "user_data",
+        str(user.pk), urllib.parse.quote_plus(dtype)
+    )
     if not os.path.exists(path):
         os.makedirs(path)
     return path
-

@@ -1,4 +1,4 @@
-from collections import defaultdict
+# from collections import defaultdict
 import json
 import os
 import tempfile
@@ -7,7 +7,8 @@ import uuid
 import magic
 
 from django.http import (
-    HttpRequest, JsonResponse, HttpResponse, HttpResponseBadRequest, HttpResponseNotFound
+    HttpRequest, JsonResponse, HttpResponseBadRequest, HttpResponseNotFound,
+    # HttpResponse,
 )
 from django.views.decorators.http import require_http_methods
 from django.views.generic import View  # , UpdateView
@@ -31,13 +32,13 @@ from . import views_users
 User = get_user_model()
 
 
-class BigRequest(View): # TODO: test
+class BigRequest(View):  # TODO: test
 
     def get(self, req: HttpRequest):
         name = req.GET.get("name")
         rewrite = bool(int(req.GET.get("rewrite", "0")))
         init = bool(int(req.GET.get("init", "0")))
-        dtype = req.GET["type"]
+        dtype = req.GET.get("type")
         if init:
             dir = user_data.init_tmpdir(req.user, dtype, name, rewrite)
             return JsonResponse({
@@ -72,17 +73,16 @@ class BigRequest(View): # TODO: test
                     return HttpResponseBadRequest(f"Data key doesn't exist: {key}")
             else:
                 return JsonResponse({
-                    "keys": keys,
+                    "keys": [*keys.keys()],
                 })
         return HttpResponseBadRequest()
-
 
     def post(self, req: HttpRequest):
         post = json.loads(req.body)
         tmpdir = user_data.tmpdir(req.user, str(post["dir"]))
         finish = bool(int(post.get("finish", "0")))
         if finish:  # all data transfered -> move it to user folder
-            name = str(post["name"])
+            name = str(post["name"])  # TODO: fix - dont move when finish??
             dtype = str(post["type"])
             rewrite = bool(int(post.get("rewrite", "0")))
             dpath = user_data.targetpath(req.user, dtype, name)
@@ -91,7 +91,7 @@ class BigRequest(View): # TODO: test
                     shutil.rmtree(dpath)
                 else:
                     return HttpResponseBadRequest()
-            shutil.move(tmpdir, dpath) # TODO: transactional move?
+            shutil.move(tmpdir, dpath)  # TODO: transactional move?
             return JsonResponse({"status": True})
         key = str(post["key"])
         fpath = user_data.key_path(tmpdir, key)
@@ -100,7 +100,6 @@ class BigRequest(View): # TODO: test
         return JsonResponse({
             "status": True,
         })
-
 
     def delete(self, req: HttpRequest):
         data = json.loads(req.body)
@@ -249,16 +248,17 @@ class UserData(View):
                     })
         udir = user_data.user_dir(req.user, dtype)
         res_compat = {
-            k: v for k,v in user_data.list_keys(udir, encoded=False).items()
-                 if not k.startswith("ud:")
+            k: v for k, v in user_data.list_keys(udir, encoded=False).items()
+            if not k.startswith("ud:")
         }
+
         res_encoded = user_data.list_keys(udir, encoded=True, prefix="ud:")
         res = [*res_compat.keys(), *res_encoded.keys()]
         res.sort()
         return JsonResponse({"items": res})
 
     def put(self, req):
-        data, files = utils.parse_request_data(req)
+        data, _ = utils.parse_request_data(req)
 
         return self.save_data(req, data, True)
 

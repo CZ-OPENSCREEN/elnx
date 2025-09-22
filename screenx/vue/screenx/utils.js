@@ -409,7 +409,6 @@ export class BigRequest{
                             {
                                 key,
                                 data: val,
-
                                 ...cfg,
                             }, {
                                 timeout: 10000,
