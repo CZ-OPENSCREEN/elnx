@@ -180,7 +180,7 @@ class BookingFormBase(forms.ModelForm):
         resource = self.cleaned_data.get("resource")
         return check_resource_available(
             self._meta.model, resource, self.timezone,
-            tfrom, tto, exclude=None, user=None, return_query=False
+            tfrom, tto, exclude=exclude, user=user, return_query=return_query
         )
 
     def clean(self):
