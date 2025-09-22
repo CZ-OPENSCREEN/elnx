@@ -363,12 +363,16 @@ export class BigRequest{
         const sendBatch = (arr, idx, key)=>{
             return axios.post(
                 this.url,
-                qs.stringify({
-                    csrfmiddlewaretoken,
+                {
                     key: `_list_${idx}_${key}`,
-                    data: JSON.stringify(arr),
+                    data: arr,
                     ...cfg
-                }), {timeout: 10000}
+                }, {
+                    timeout: 10000,
+                    headers: {
+                        "X-CSRFToken": csrfmiddlewaretoken
+                    }
+                }
             );
         }
 
@@ -402,13 +406,16 @@ export class BigRequest{
                     promiseRetry(
                         ()=>axios.post(
                             this.url,
-                            qs.stringify({
-                                csrfmiddlewaretoken,
+                            {
                                 key,
-                                data: JSON.stringify(val),
-                                
+                                data: val,
                                 ...cfg,
-                            }), {timeout: 10000}
+                            }, {
+                                timeout: 10000,
+                                headers: {
+                                    "X-CSRFToken": csrfmiddlewaretoken
+                                },
+                            }
                         )
                     )
                     
@@ -438,6 +445,7 @@ export class BigRequest{
                     if(i >= 10){
                         clearInterval(interval);
                     }
+                    i += 1;
                     try{
                         await _revert();
                         clearInterval(interval);
@@ -458,12 +466,15 @@ export class BigRequest{
                 promiseRetry(
                     ()=>axios.post(
                         this.url,
-                        qs.stringify({
-                            csrfmiddlewaretoken,
+                        {
                             finish: 1,
                             ...cfg,
-                            
-                        }), {timeout: 5000,}
+                        }, {
+                            timeout: 5000,
+                            headers: {
+                                "X-CSRFToken": csrfmiddlewaretoken
+                            }
+                        }
                     )
                 )
             }
