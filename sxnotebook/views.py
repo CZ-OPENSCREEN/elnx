@@ -204,8 +204,8 @@ class NotebookView(ScreenxView):
         pid = kwargs["project"]
         try:
             name = Project.objects.values_list("name", flat=True).get(pk=pid)
-        except Project.DoesNotExist:
-            raise Http404
+        except Project.DoesNotExist as e:
+            raise Http404 from e
 
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
@@ -677,11 +677,11 @@ class NotebookView(ScreenxView):
             fv = models.RecordVersion.objects.get(record=rv.record_id, latest=True)
             rv.text = html_diff(rv.text, fv.text)
 
-        # NOTE: text should already be safe HTML, but glitches in the diff libs could expose new weakpoints
+        # NOTE: text should already be safe HTML,
+        # but glitches in the diff libs could expose new weakpoints
         rv.text = SANITIZER.clean(rv.text)
         if prev_rv:
             prev_rv.text = SANITIZER.clean(prev_rv.text)
-
 
         return JsonResponse({
             "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data
@@ -840,6 +840,7 @@ class NotebookView(ScreenxView):
                 })
             except Exception:
                 return HttpResponseBadRequest()
+        return HttpResponseBadRequest()
 
     @classmethod
     def perm_check(cls, user, project, ptype="contributor"):
@@ -874,8 +875,8 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def search(cls, req):
-        proj, col = dbutils.get_project_collection(req.GET)
-        contributor, supervisor = dbutils.project_permissions(req.user, proj)
+        proj, _ = dbutils.get_project_collection(req.GET)
+        contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
             "result": dbutils.search(proj, req.GET.get("q"), contributor)
         })
@@ -963,7 +964,7 @@ class NotebookView(ScreenxView):
     @classmethod
     def get_records(cls, req, **kwargs):
         data = req.GET if req.method == "GET" else req.POST
-        proj, col = dbutils.get_project_collection(kwargs)
+        proj, _ = dbutils.get_project_collection(kwargs)
         fltr = {
             "project": proj,
             "concept": False
