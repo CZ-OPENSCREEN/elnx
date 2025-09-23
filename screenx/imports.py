@@ -399,22 +399,26 @@ class Import(ScreenxView):
             return resp
 
     @transaction.atomic
-    def post(self, req):
+    def post(self, req: HttpRequest):
         itype = req.POST.get("importType")
         self.run_async = bool(int(req.POST.get("async", "0")))
+        importCls = get_import_cls(itype)
+        if not importCls:
+            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
+        import_obj = importCls(self.request)
+
+        if not req.user.has_perms(import_obj.permissions):
+            return HttpResponseForbidden()
+
         i = ImportFiles(req.user)
         if i.get_meta(itype).get("importing", False):
             JsonResponse({
                 "errors": ["Import is in progress"],
             })
-        importCls = get_import_cls(itype)
         # for si in IMPORTS:
         #     if si.name == itype:
         #         importCls = si
         #         break
-        if not importCls:
-            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
-        import_obj = importCls(self.request)
 
         params = {**json.loads(req.POST.get("params", "{}")), **import_obj.extra_params()}
         if req.POST.get("import"):

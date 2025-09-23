@@ -1,3 +1,4 @@
+# from collections import defaultdict
 import json
 import os
 import tempfile
@@ -6,7 +7,7 @@ import uuid
 import magic
 
 from django.http import (
-    HttpRequest, JsonResponse, HttpResponse, HttpResponseBadRequest, HttpResponseNotFound
+    HttpRequest, JsonResponse, HttpResponseBadRequest, HttpResponseNotFound,
 )
 from django.views.decorators.http import require_http_methods
 from django.views.generic import View  # , UpdateView
@@ -16,12 +17,12 @@ from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.urls.exceptions import NoReverseMatch
 from django.apps import apps
-from django.conf import settings
 from django.db.models import Count
 from taggit import models as tg_models
 from celery.result import AsyncResult
 
 from . import models as screenx_models
+from . import utils_user_data as user_data
 from .base import ScreenxView
 from . import utils
 from . import views_users
@@ -30,33 +31,37 @@ from . import views_users
 User = get_user_model()
 
 
-class BigRequest(View):
+class BigRequest(View):  # TODO: test
 
-    def get(self, req):
+    def get(self, req: HttpRequest):
         name = req.GET.get("name")
-        # dtype = req.GET.get("type")
         rewrite = bool(int(req.GET.get("rewrite", "0")))
         init = bool(int(req.GET.get("init", "0")))
-        # name = req.GET.get("name")
         dtype = req.GET.get("type")
         if init:
-            if name and not rewrite:  # is user data - check name
-                upath = os.path.join(UserData.user_dir(req.user, dtype), name)
-                if os.path.exists(upath):
-                    return HttpResponseBadRequest(f"Name '{name}' already exists")
-            dpath = tempfile.mkdtemp("bigrequest")
-            d = os.path.split(dpath)[1]
+            dir = user_data.init_tmpdir(req.user, dtype, name, rewrite)
             return JsonResponse({
-                "dir": d
+                "dir": dir
             })
         elif name and dtype:  # getting user data
+            ddir = user_data.targetpath(req.user, dtype, name)
+            encoded_keys = True
+            if not os.path.exists(ddir):
+                # Previous versions did not use any encoding scheme.
+                # For compatibility, try raw `name` as the directory name
+                # Similarly, keys were not encoded, so we disable encoding if we detect old folder
+                user_dir = os.path.dirname(ddir)
+                if os.path.exists(user_dir) and name in os.listdir(user_dir):
+
+                    ddir = os.path.join(user_dir, name)
+                    encoded_keys = False
+
+            keys = user_data.list_keys(ddir, encoded_keys)
+
             key = req.GET.get("key")
-            udir = UserData.user_dir(req.user, dtype)
-            ddir = os.path.join(udir, name)
             if key:
-                fpath = os.path.join(ddir, f"{key}.json")
-                if os.path.exists(fpath):
-                    with open(fpath, "r") as r:
+                if key in keys and os.path.exists(keys[key]):
+                    with open(keys[key], "r") as r:
                         try:
                             return JsonResponse({
                                 "data": json.load(r)
@@ -66,65 +71,38 @@ class BigRequest(View):
                 else:
                     return HttpResponseBadRequest(f"Data key doesn't exist: {key}")
             else:
-                res = []
-                if os.path.isdir(ddir):
-                    for i in os.listdir(ddir):
-                        fn, fext = os.path.splitext(i)
-                        res.append(fn)
                 return JsonResponse({
-                    "keys": res,
+                    "keys": [*keys.keys()],
                 })
         return HttpResponseBadRequest()
 
-    def post(self, req):
-        d = req.POST.get("dir")
-        tmpdir = os.path.join(tempfile.gettempdir(), d)
-        finish = bool(int(req.POST.get("finish", "0")))
+    def post(self, req: HttpRequest):
+        post = json.loads(req.body)
+        tmpdir = user_data.tmpdir(req.user, str(post["dir"]))
+        finish = bool(int(post.get("finish", "0")))
         if finish:  # all data transfered -> move it to user folder
-            name = req.POST.get("name")
-            dtype = req.POST.get("type")
-            rewrite = bool(int(req.POST.get("rewrite", "0")))
-            dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
+            name = str(post["name"])  # TODO: fix - dont move when finish??
+            dtype = str(post["type"])
+            rewrite = bool(int(post.get("rewrite", "0")))
+            dpath = user_data.targetpath(req.user, dtype, name)
             if os.path.exists(dpath):
                 if rewrite:
                     shutil.rmtree(dpath)
                 else:
                     return HttpResponseBadRequest()
-            shutil.move(tmpdir, dpath)
+            shutil.move(tmpdir, dpath)  # TODO: transactional move?
             return JsonResponse({"status": True})
-        fpath = None
-        key = req.POST.get("key")
-        fpath = os.path.join(tmpdir, f"{key}.json")
-        # if key and d:
-        # else:
-        #     # init = req.POST.get("init")
-        #     if name and dtype:
-        #         dpath = os.path.join(UserData.user_dir(req.user, dtype), name)
-        #         if init:
-        #             if os.path.exists(dpath):
-        #                 if rewrite:
-        #                     shutil.rmtree(dpath)
-        #                 else:
-        #                     return HttpResponseBadRequest(f"Name '{name}' already exists")
-        #             os.mkdir(dpath)
-        #             return JsonResponse({"status": True})
-        #         fpath = os.path.join(dpath, f"{key}.json")
-        if not fpath:
-            return HttpResponseBadRequest(
-                "Either 'dir' or 'type' and 'name' parameters must be specified to establish "
-                "output dir. I dunno where to put it."
-            )
-        data = req.POST["data"]
-        with open(fpath, "w") as w:
-            w.write(data)
+        key = str(post["key"])
+        fpath = user_data.key_path(tmpdir, key)
+        data = post["data"]
+        user_data.write_json_file(fpath, data)
         return JsonResponse({
             "status": True,
         })
 
-    def delete(self, req):
+    def delete(self, req: HttpRequest):
         data = json.loads(req.body)
-        d = data["dir"]
-        dpath = os.path.join(tempfile.gettempdir(), d)
+        dpath = user_data.tmpdir(req.user, str(data["dir"]))
         if os.path.exists(dpath):
             shutil.rmtree(dpath)
             return JsonResponse({"status": True})
@@ -206,7 +184,6 @@ class Attachment(View):
                 "deleted": atts
             })
         except Exception as e:
-            raise
             raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
 
     def dispatch(self, request, *args, **kwargs):
@@ -218,26 +195,28 @@ class Attachment(View):
 
 class UserData(View):
 
-    @staticmethod
-    def user_dir(user, dtype):
-        path = os.path.join(settings.MEDIA_ROOT, "user_data", str(user.pk), dtype)
-        if not os.path.exists(path):
-            os.makedirs(path)
-        return path
-
-    def item(self, name, *, path=None, user=None, type=None):
+    def item(self, name, *, user=None, type=None):
         """Get item path and is_dir flag"""
-        if path is None:
-            if user and type:
-                path = self.user_dir(user, type)
-            else:
-                raise exceptions.BadRequest("Path or user and type must be given")
-        ipath = os.path.join(path, name)
+        if not user or not type:
+            raise exceptions.BadRequest("Path or user and type must be given")
+        ipath = user_data.targetpath(user, type, name)
         ipath_file = f"{ipath}.json"
         if os.path.exists(ipath_file):
             return ipath_file, False
         elif os.path.exists(ipath) and os.path.isdir(ipath):
             return ipath, True
+
+        # compat: older versions did not have any name encoding scheme
+        udir = os.path.dirname(ipath)
+        if os.path.isdir(udir):
+            udir_list = os.listdir(udir)
+            if name in udir_list:
+                return os.path.join(udir, name), True
+            if f"{name}.json" in udir_list:
+                return os.path.join(udir, f"{name}.json"), False
+            raise exceptions.BadRequest(f"Item {name} does not exist. {udir}: {udir_list}")
+        else:
+            raise exceptions.BadRequest(f"User data directory {udir} does not exist")
 
         raise exceptions.BadRequest(f"Item {name} does not exist")
 
@@ -256,9 +235,8 @@ class UserData(View):
     def get(self, req):
         dtype = self.type(req.GET)
         name = self.name(req.GET, False)
-        udir = self.user_dir(req.user, dtype)
         if name:
-            path, isdir = self.item(name, path=udir)
+            path, isdir = self.item(name, user=req.user, type=dtype)
             if isdir:
                 pass
             else:
@@ -266,19 +244,19 @@ class UserData(View):
                     return JsonResponse({
                         "data": json.load(r)
                     })
-        res = []
-        if os.path.exists(udir):
-            for i in os.listdir(udir):
-                ipath = os.path.join(udir, i)
-                if os.path.isfile(ipath):
-                    res.append(os.path.splitext(i)[0])
-                elif os.path.isdir(ipath):
-                    res.append(i)
+        udir = user_data.user_dir(req.user, dtype)
+        res_compat = {
+            k: v for k, v in user_data.list_keys(udir, encoded=False).items()
+            if not k.startswith("ud:")
+        }
+
+        res_encoded = user_data.list_keys(udir, encoded=True, prefix="ud:")
+        res = [*res_compat.keys(), *res_encoded.keys()]
         res.sort()
         return JsonResponse({"items": res})
 
     def put(self, req):
-        data, files = utils.parse_request_data(req)
+        data, _ = utils.parse_request_data(req)
 
         return self.save_data(req, data, True)
 
@@ -291,18 +269,17 @@ class UserData(View):
         data = data.get("data")
         if data is None:
             return HttpResponseBadRequest("No data supplied")
-        udir = self.user_dir(req.user, dtype)
         try:
-            self.item(name, path=udir)
+            self.item(name, user=req.user, type=dtype)
             if not overwrite:
                 return HttpResponseBadRequest(f"Name '{name}' already exist")
         except exceptions.BadRequest:
             pass
-        path = os.path.join(udir, f"{name}.json")
+        path = f"{user_data.targetpath(req.user, dtype, name)}.json"
         try:
             data = json.loads(data)
-            with open(path, "w") as w:
-                json.dump(data, w)
+            user_data.write_json_file(path, data)
+
             return JsonResponse({
                 "status": True,
             })
@@ -329,16 +306,17 @@ class UserData(View):
     def patch(self, req):
         try:
             data = json.loads(req.body)
-            dtype = data["type"]
-            udir = self.user_dir(req.user, dtype)
-            path, is_dir = self.item(data["oldName"], path=udir)
-            new_name = data["newName"]
+            dtype = str(data["type"])
+            old_name = str(data["oldName"])
+            new_name = str(data["newName"])
+            path, is_dir = self.item(old_name, user=req.user, type=dtype)
             try:
                 self.item(new_name, user=req.user, type=dtype)
                 return HttpResponseBadRequest(f"Name '{new_name}' already exists")
             except exceptions.BadRequest:
                 pass
-            os.rename(path, os.path.join(udir, f"{new_name}{'' if is_dir else '.json'}"))
+            new_path = user_data.targetpath(req.user, dtype, new_name)
+            os.rename(path, f"{new_path}{'' if is_dir else '.json'}")
             return JsonResponse({
                 "status": True,
             })
@@ -564,7 +542,7 @@ def get_task_status(req, task_id):
 
 @require_http_methods(["DELETE"])
 def remove_async_task(req, task_id):
-    task_id = str(task_id)
+    task_id = str(uuid.UUID(task_id))
     ar = AsyncResult(task_id)
     ar.forget()
     dp = utils.join_path(tempfile.gettempdir(), "task-download", task_id)
