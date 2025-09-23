@@ -11,6 +11,7 @@ from screenx.api import serializers as s_serializers
 from screenx.models import Project
 # from screenx import export
 from .api import serializers as n_serializers
+from types import MappingProxyType
 
 INDENT = 2
 
@@ -216,3 +217,67 @@ class NotebookExport(object):
         root_collection = project.collection_set.filter(parent__isnull=True)
         if root_collection:
             self.write_collection(zf, root_collection.first(), root_path, root=True)
+
+
+class ELNFormatExport(NotebookExport):
+
+    RO_CRATE_NODE = MappingProxyType({
+        "@id": "ro-crate-metadata.json",
+        "@type": "CreativeWork",
+        # define the RO-Crate specification being used
+        "conformsTo": {"@id": "https://w3id.org/ro/crate/1.1"
+        },
+        "about": {"@id": "./"}
+    })
+
+    ROOT_NODE = {
+        "@id": "./",
+        "@type": "Dataset",
+        "schema:name": None,
+        "schema:hasPart": []
+    }
+
+    RO_CRATE_METADATA = {
+        # defines JSON-LD context to interpret JSON keys
+        "@context": {
+            "schema": "http://schema.org/"
+        },
+        "@graph": None
+    }
+
+    def __init__(self, ids, project_url):
+        super().__init__(ids, project_url)
+        # To archive the structure of the notebook for RO-Crate metadata file
+        self.archive_structure = {}
+        self.current_project_structure = None
+
+    def run(self):
+        zip_io = io.BytesIO()
+        self.archive_structure = {}
+        with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
+            for project in Project.objects_all.filter(id__in=self.ids):
+                self.current_project = project
+
+                # Add the initial part of RO-crate metadata
+                # self.arcive_structure = 
+                # self.current_project_structure = 
+                self.current_project_structure = {slugify(project.name)}
+
+                # I need to track how the structure is created when making the zip
+                self.write2zip(backup_zip, project)
+            self.add_ro_crate_metadata(backup_zip)
+        return zip_io
+    
+    def add_ro_crate_metadata(self, backup_zip):
+        graph = []
+
+        graph.append(self.RO_CRATE_NODE)
+
+        root_node = self.ROOT_NODE.copy()
+        root_node["schema:name"] = self.current_project.name
+        # but still need to add hasParts
+        graph.append(self.ROOT_NODE)
+
+        ro_crate_metadata = self.RO_CRATE_METADATA.copy()
+        ro_crate_metadata["@graph"] = graph
+        backup_zip.writestr("ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=2))
