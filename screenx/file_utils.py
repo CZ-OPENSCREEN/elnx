@@ -26,12 +26,16 @@ def join_path(*fragments: str | pathlib.Path) -> str:
 
         new_path = os.path.normpath(os.path.join(result, f))
         if re.match(r"^(/|..[\\/\b])", os.path.relpath(new_path, result)):
-            raise ValueError(f"fragments[{i}] moves outside the current directory: '{f}' -> '{os.path.relpath(new_path, result)}")
+            raise ValueError(
+                f"fragments[{i}] moves outside the current directory: "
+                f"'{f}' -> '{os.path.relpath(new_path, result)}"
+            )
         result = new_path
 
     return result
 
-def sanitize_filename(fn:str, prefix='', suffix='', max_len=100, basename=False) -> str:
+
+def sanitize_filename(fn: str, prefix='', suffix='', max_len=100, basename=False) -> str:
     """
     Strips or replaces dangerous characters from a filename:
     * performs unicode normalization (composite normal form)
@@ -40,20 +44,25 @@ def sanitize_filename(fn:str, prefix='', suffix='', max_len=100, basename=False)
     * strips all combining and non-printabe characters
     * URL-encodes the rest (converts character to '%12')
        - only special ASCII characters in the result should be % + _ - . ~ ( )
-       - most reasonable distict filenames will remain distinct after sanitization, but it's not guaranteed
+       - most reasonable distict filenames will remain distinct after sanitization,
+         but it's not guaranteed
     * limits the resulting name length
 
-    The function can be applied multiple times without effect, no double encoding will be performed.
+    The function can be applied multiple times without effect,
+    no double encoding will be performed.
 
-    Note that when using user input as a file name, the file should be always given a prefix and suffix.
+    Note that when using user input as a file name,
+    the file should be always given a prefix and suffix.
     This prevents the user from choosing a file name with special meaning to some other software
     (think .php extension, math.py, COM1.txt, .htaccess, web.config, .env, .somethingignore, ...)
     """
     if basename:
         fn = os.path.basename(os.path.normpath(fn))
     fn = unicodedata.normalize('NFC', fn)
-    fn = re.sub(r'^[-.\\/`~\s]+', '', fn) # strip start: / \ . - (avoid hidden files and CLI switch confusion)
-    fn = re.sub(r'[\s.\\/]+$', '', fn) # strip end: / \ . (forbidden on Windows)
+    # strip start: / \ . - (avoid hidden files and CLI switch confusion)
+    fn = re.sub(r'^[-.\\/`~\s]+', '', fn)
+    # strip end: / \ . (forbidden on Windows)
+    fn = re.sub(r'[\s.\\/]+$', '', fn)
     # URL-encode all weird characters (non-printables and combining chars are simply thrown out)
     fn = ''.join(char if char.isalnum() else urllib.parse.quote_plus(char, safe="+%())")
                  for char in fn

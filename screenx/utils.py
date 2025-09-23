@@ -1,5 +1,5 @@
 import base64
-import html
+# import html
 import os
 import re
 import json
@@ -15,27 +15,30 @@ import io
 import math
 # import codecs
 import csv
-import urllib.parse
-from django.shortcuts import render
+# import urllib.parse
 import pandas
-from wsgiref.util import FileWrapper
+# from wsgiref.util import FileWrapper
 
+from django.shortcuts import render
 from django.apps import apps
-from django.http import FileResponse, HttpRequest, HttpResponse, HttpResponseBase, JsonResponse
+from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
+    JsonResponse, StreamingHttpResponse
+)
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
+from django.http import Http404
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.utils.http import content_disposition_header
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 from taggit import models as tg_models
 from charset_normalizer import from_bytes
-from django.http import StreamingHttpResponse
-from django.urls import reverse
 
 
-from screenx.file_utils import join_path, sanitize_filename
+from screenx.file_utils import join_path  # , sanitize_filename
 
 logger = logging.getLogger(__name__)
 
@@ -60,10 +63,11 @@ def get_cursor(db="default"):
     return cursor
 
 
-def sql(sql, db="default"):
+def sql(sql_val, db="default"):
     cursor = get_cursor(db)
-    cursor.execute(sql)
+    cursor.execute(sql_val)
     return dictfetchall(cursor)
+
 
 def get_next_id(model_class: type[models.Model]):
     """ Manually assigns model ID from the PostgreSQL serial sequence """
@@ -72,6 +76,7 @@ def get_next_id(model_class: type[models.Model]):
     with get_cursor() as cur:
         cur.execute("SELECT nextval(pg_get_serial_sequence(%s, %s))", [table, id_column])
         return cur.fetchone()[0]
+
 
 def json_dir2data(datadir):
     res = {}
@@ -98,7 +103,7 @@ def json_dir2data(datadir):
     for ln, lds in lists.items():
         lds.sort(key=lambda x: x[0])
         rl = []
-        for li, ld in lds:
+        for _, ld in lds:
             rl.extend(ld)
         res[ln] = rl
         # res[ln] = map(lambda x: x[1], ld)
@@ -334,7 +339,7 @@ def parse_request_data(request):
     return data, files
 
 
-class ImportFiles(object):
+class ImportFiles:
 
     def __init__(self, user):
         self.user = user
@@ -468,7 +473,7 @@ class ImportFiles(object):
                         yield d, m, None
 
     def get_files(self, itype):
-        for t, fn, fp in self._get_files(itype):
+        for _, fn, fp in self._get_files(itype):
             yield fn, fp
 
     def get_all(self, itype=None, file_only=False, meta_only=False):
@@ -479,7 +484,7 @@ class ImportFiles(object):
             if "content_type" in meta:
                 content_type = meta["content_type"]
             elif fp:
-                content_type, enc = mimetypes.guess_type(fp)
+                content_type, _ = mimetypes.guess_type(fp)
             files[t].append({
                 "filename": f,
                 "props": {
@@ -528,7 +533,7 @@ class ImportFiles(object):
             )
 
 
-class Progress(object):
+class Progress:
     """
     Display some nice progress bar in console
     Combined solution of:
@@ -574,8 +579,8 @@ class Progress(object):
         if total is not None:
             percent = (f"{{0:.{self.decimals}f}}").format(100 * (current / total))
             filled_length = self.length * (current or 0) // total
-            bar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
-            self.scr.addstr(i, 0, f'{self.prefix} |{bar}| {percent}% {self.suffix}')
+            pbar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
+            self.scr.addstr(i, 0, f'{self.prefix} |{pbar}| {percent}% {self.suffix}')
             i += 1
         if details:
             for d in self.detail_list(details):
@@ -598,7 +603,7 @@ def tag_update(queryset, tag, add=True):
         ).delete()
         return
 
-    tag, created = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
+    tag, _ = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
     tagged = set(tg_models.TaggedItem.objects.filter(
         tag=tag, object_id__in=pks, content_type=ct
     ).values_list("object_id", flat=True))
@@ -654,13 +659,13 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 reader = csv.reader(sio, **params)
             for row in reader:
                 yield row
-        except UnicodeDecodeError:
-            raise Exception("Error reading CSV file")
+        except UnicodeDecodeError as e:
+            raise Exception("Error reading CSV file") from e
     elif type == excel_ct:
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
-            for idx, row in df.iterrows():
+            for _, row in df.iterrows():
                 yield row
         else:
             sheet = xl_file.book.get_sheet_by_name(xl_file.sheet_names[0])
@@ -701,6 +706,8 @@ def stream_returned_file(path, request, content_type):
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
     # content_type = "video/mp4"
     path = join_path(settings.MEDIA_ROOT, path)
+    if not os.path.exists(path):
+        raise Http404("File not found")
 
     range_header = request.META.get("HTTP_RANGE", "").strip()
     range_match = RANGE_RE.match(range_header)
@@ -730,8 +737,10 @@ def stream_returned_file(path, request, content_type):
     response["Accept-Ranges"] = "bytes"
     return response
 
+
 _safe_inline_mime_types = {
- 'application/pdf', # hope that the JavaScript in PDFs actually can't do any IO
+ # hope that the JavaScript in PDFs actually can't do any IO
+ 'application/pdf',
  'audio/3gpp',
  'audio/3gpp2',
  'audio/aac',
@@ -760,18 +769,26 @@ _safe_inline_mime_types = {
  'video/ogg',
  'video/x-msvideo'}
 
+
 def _svg_image_wrapper(req, img_path: str, file_name: str):
     """
-    Simple HTML page containing SVG image. Browsers then block JS and foreignObjects are not interactive
+    Simple HTML page containing SVG image.
+    Browsers then block JS and foreignObjects are not interactive
     """
 
     with open(join_path(settings.MEDIA_ROOT, img_path), 'rb') as file:
         content = file.read()
 
     data_uri = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
-    return render(req, "svg_image.html", context={"img_src": data_uri, "title": f"SVG image {file_name}"})
+    return render(
+        req, "svg_image.html",
+        context={"img_src": data_uri, "title": f"SVG image {file_name}"}
+    )
 
-def maybe_safe_return_file(file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str) -> HttpResponseBase:
+
+def maybe_safe_return_file(
+    file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str
+) -> HttpResponseBase:
     """
     Returns a user-supplied attachement while trying to prevent script injection attacks.
     """
@@ -780,11 +797,19 @@ def maybe_safe_return_file(file_path: str, content_type: str, request: HttpReque
     sec_fetch_site = request.headers.get("Sec-Fetch-Site")
 
     # disable cross-origin sharing (navigate is OK, that's a link click)
-    if sec_fetch_site is not None and sec_fetch_site != "same-origin" and sec_fetch_site != "none" and sec_fetch_mode != "navigate":
+    if (
+        sec_fetch_site is not None
+        and sec_fetch_site != "same-origin"
+        and sec_fetch_site != "none"
+        and sec_fetch_mode != "navigate"
+    ):
         return HttpResponse("Cross-origin requests not allowed", status=400)
 
     # any kind of script -> no, thanks
-    if sec_fetch_dest in ["audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker", "sharedworker", "style", "webidentity", "worker", "xslt"]:
+    if sec_fetch_dest in [
+        "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
+        "sharedworker", "style", "webidentity", "worker", "xslt"
+    ]:
         return HttpResponse("This is attachement, not a script", status=400)
 
     if content_type == "image/svg+xml" and not download:
@@ -792,9 +817,16 @@ def maybe_safe_return_file(file_path: str, content_type: str, request: HttpReque
             # when loaded as top-level document, SVG supports JS and can contain
             # any interactive HTML through foreignObject
             # so we make a HTML page with img tag to make the SVG static
-            res = HttpResponse(_svg_image_wrapper(request, file_path, file_name), content_type="text/html")
+            res = HttpResponse(
+                _svg_image_wrapper(request, file_path, file_name),
+                content_type="text/html"
+            )
         else:
-            res = stream_returned_file(file_path, request, content_type if sec_fetch_dest == 'image' else 'application/octet-stream')
+            res = stream_returned_file(
+                file_path, request, content_type
+                if sec_fetch_dest == 'image'
+                else 'application/octet-stream'
+            )
     elif content_type in _safe_inline_mime_types:
         # probably safe to display to the user directory
         res = stream_returned_file(file_path, request, content_type)
@@ -809,7 +841,8 @@ def maybe_safe_return_file(file_path: str, content_type: str, request: HttpReque
     res["X-Content-Type-Options"] = "nosniff"
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
     #          * our images, no 3rd party request can be made
-    #             - Together with upgrade-insecure-requests, it should be impossible to smuggle any info out
+    #             - Together with upgrade-insecure-requests,
+    #               it should be impossible to smuggle any info out
     # Sandbox among other things prevents sessions cookies being used in the page requests
     res['Content-Security-Policy'] = "default-src 'none';" +\
                                      "style-src 'unsafe-inline';" +\
@@ -818,6 +851,7 @@ def maybe_safe_return_file(file_path: str, content_type: str, request: HttpReque
                                      "upgrade-insecure-requests;" +\
                                      "sandbox"
     return res
+
 
 bool_map = {"true": True, "false": False, "1": True, "0": False}
 pagination_defaults = {

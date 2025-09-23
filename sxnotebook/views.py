@@ -738,9 +738,9 @@ class NotebookView(ScreenxView):
         return models.RecordFile.objects.get(id=fid)
 
     @classmethod
-    def get_file(cls, req: HttpRequest, fid, name=""):
+    def get_file(cls, req: HttpRequest, fid, name="", type=None):
         try:
-            obj = cls.get_file_obj(fid)
+            cls.get_file_obj(fid)
         except PermissionDenied:
             return HttpResponseForbidden('Not authorized to access this file.')
 

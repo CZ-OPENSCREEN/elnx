@@ -564,7 +564,7 @@ def get_task_status(req, task_id):
 
 @require_http_methods(["DELETE"])
 def remove_async_task(req, task_id):
-    task_id = str(uuid.UUID(task_id))
+    task_id = str(task_id)
     ar = AsyncResult(task_id)
     ar.forget()
     dp = utils.join_path(tempfile.gettempdir(), "task-download", task_id)
