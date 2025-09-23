@@ -809,6 +809,7 @@ def maybe_safe_return_file(
 
     res["Content-Disposition"] = content_disposition_header(download, file_name)
     res["X-Content-Type-Options"] = "nosniff"
+    res["X-Frame-Options"] = "SAMEORIGIN" # PDF preview
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
     #          * our images, no 3rd party request can be made
     #             - Together with upgrade-insecure-requests,
