@@ -363,7 +363,7 @@ class Import(ScreenxView):
             if self.run_async:
                 tmpd = tempfile.mkdtemp()
                 _, fn = os.path.split(of.name)
-                fp = os.path.join(tmpd, fn)
+                fp = join_path(tmpd, fn)
                 with open(fp, "wb") as w:
                     w.write(of.read())
                 # with tempfile.NamedTemporaryFile(delete_on_close=False, delete=False) as of:

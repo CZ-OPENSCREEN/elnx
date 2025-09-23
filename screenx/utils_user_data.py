@@ -10,12 +10,13 @@ from django.conf import settings
 # from django.core import exceptions
 from django.http import HttpResponseBadRequest
 
+from screenx.file_utils import join_path
 
 def tmpdir(user, id: str):
     """ Returns full path of user's temporary directory """
     uid = int(user.pk)
     id = str(uuid.UUID(id))
-    return os.path.join(tempfile.gettempdir(), "screenx-BigRequest", f"u{uid}-{id}")
+    return join_path(tempfile.gettempdir(), "screenx-BigRequest", f"u{uid}-{id}")
 
 
 def targetpath(user, dtype: str, name: str):
@@ -24,7 +25,7 @@ def targetpath(user, dtype: str, name: str):
     (the name will be encoded to prevent special characters getting into filenames)
     """
     name_enc = "ud:" + urllib.parse.quote_plus(name)
-    return os.path.join(user_dir(user, dtype), name_enc)
+    return join_path(user_dir(user, dtype), name_enc)
 
 
 def init_tmpdir(user, dtype: str, name: str | None, rewrite: bool):
@@ -60,14 +61,14 @@ def list_keys(dir: str, encoded: bool, prefix: str = "k:") -> dict[str, str]:
                 key = urllib.parse.unquote_plus(fn.removeprefix(prefix))
             else:
                 key = fn
-            keys[key] = os.path.join(dir, i)
+            keys[key] = join_path(dir, i)
     return keys
 
 
 def key_path(dir: str, key: str) -> str:
     """ Encodes `key` into a file path """
     assert os.path.isabs(dir)
-    return os.path.join(dir, f"k:{urllib.parse.quote_plus(key)}.json")
+    return join_path(dir, f"k:{urllib.parse.quote_plus(key)}.json")
 
 
 def write_json_file(path: str, data):
@@ -122,7 +123,7 @@ def user_dir(user, dtype: str):
     """ Returns full path of the /media/user_data/{user.id}/{dtype} directory """
     if len(dtype) == 0 or not dtype[0].isalpha():
         raise ValueError(f"Invalid dtype: '{dtype}'")
-    path = os.path.join(
+    path = join_path(
         settings.MEDIA_ROOT, "user_data",
         str(user.pk), urllib.parse.quote_plus(dtype)
     )

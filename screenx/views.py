@@ -53,7 +53,7 @@ class BigRequest(View):  # TODO: test
                 user_dir = os.path.dirname(ddir)
                 if os.path.exists(user_dir) and name in os.listdir(user_dir):
 
-                    ddir = os.path.join(user_dir, name)
+                    ddir = utils.join_path(user_dir, name)
                     encoded_keys = False
 
             keys = user_data.list_keys(ddir, encoded_keys)
@@ -211,9 +211,9 @@ class UserData(View):
         if os.path.isdir(udir):
             udir_list = os.listdir(udir)
             if name in udir_list:
-                return os.path.join(udir, name), True
+                return utils.join_path(udir, name), True
             if f"{name}.json" in udir_list:
-                return os.path.join(udir, f"{name}.json"), False
+                return utils.join_path(udir, f"{name}.json"), False
             raise exceptions.BadRequest(f"Item {name} does not exist. {udir}: {udir_list}")
         else:
             raise exceptions.BadRequest(f"User data directory {udir} does not exist")

@@ -38,7 +38,7 @@ from taggit import models as tg_models
 from charset_normalizer import from_bytes
 
 
-from screenx.file_utils import join_path  # , sanitize_filename
+from .file_utils import join_path
 
 logger = logging.getLogger(__name__)
 
@@ -314,7 +314,7 @@ class ImportFiles:
 
     @property
     def user_dir(self):
-        return os.path.join(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
@@ -327,13 +327,13 @@ class ImportFiles:
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):
             os.makedirs(self.user_dir)
-        return os.path.join(self.user_dir, itype)
+        return join_path(self.user_dir, itype)
 
     def dir_meta(self, itype):
         return join_path(self.type_dir(itype), "__meta.json")
 
     def file_path(self, itype, filename):
-        return os.path.join(self.type_dir(itype), filename)
+        return join_path(self.type_dir(itype), filename)
 
     def meta_file(self, filename):
         return f"{filename}.json"
@@ -390,7 +390,7 @@ class ImportFiles:
     def upload_dir(self, path, itype, check=None, filename=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        shutil.move(path, os.path.join(dir_path, os.path.basename(filename)))
+        shutil.move(path, join_path(dir_path, os.path.basename(filename)))
 
         meta = self.get_meta(itype, filename)
         if check:
@@ -417,16 +417,16 @@ class ImportFiles:
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
-                type_dir = os.path.join(ud, d)
+                type_dir = join_path(ud, d)
                 if itype and d != itype:
                     continue
                 files = set()
                 meta = set()
                 for fn in os.listdir(type_dir):
-                    fpath = os.path.join(type_dir, fn)
+                    fpath = join_path(type_dir, fn)
                     # if os.path.isdir(fpath):
                     #     for nfn in os.listdir(fpath):
-                    #         yield d, nfn, os.path.join(fpath, nfn)
+                    #         yield d, nfn, join_paths(fpath, nfn)
                     #     continue
                     fne, ext = os.path.splitext(fn)
                     if fne == "__meta":
