@@ -3,6 +3,7 @@ import json
 import io
 import csv
 import math
+from django.utils.http import content_disposition_header
 import pytz
 
 import pandas
@@ -31,6 +32,7 @@ class ExportFormat(abc.ABC):
 
     async_export = False
     streaming = False
+    export_batch_size = 1000
     serialize_many = False
     join = ""
     content_type = "application/octet-stream"
@@ -152,7 +154,9 @@ class ExportCSV(ExportFormat):
     default_headers = None
     content_type = "text/csv"
 
-    handle_header = {}
+    handle_header = {
+        "tags": lambda o: "; ".join(o["tags"])
+    }
     exclude_headers = set()
 
     def __init__(self, *args, **kwargs):
@@ -189,8 +193,8 @@ class ExportCSV(ExportFormat):
                 val = val["_label"]
             if val is not None and not isinstance(val, (list, dict)):
                 row[h] = val
-            if h == "tags" and val:
-                row[h] = ";".join(val)
+            if h == "tags" and val: # handler already put it to string
+                row[h] = val # ";".join(val)
         return row
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
@@ -270,8 +274,8 @@ class ExportMixin:
             include.append("tags")
         return tuple(include), tuple(exclude)
 
-    def export_iterator(self, ids, export_obj):
-        bs = self.export_batch_size
+    def export_iterator(self, ids, export_obj: ExportFormat):
+        bs = export_obj.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
         buffer = []
@@ -361,7 +365,7 @@ class ExportMixin:
             now = timezone.now().astimezone(tz)
             timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
             resp["Content-Disposition"] = (
-                f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
+                content_disposition_header(True, f"export_{name}_{timestamp}{export_cls.extension}")
             )
 
             if self.download_token:

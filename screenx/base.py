@@ -414,7 +414,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     detail_exclude = []
     export_include = []
     export_exclude = []
-    export_batch_size = 1000
 
     filters = {}
     prefilters = []

@@ -121,9 +121,11 @@ def fire_reminder(rid):
         event.pk
     )
 
+    slack_url = f": <{event.url}|{event.url}>" if event.url else ""
+
     msg = {
-        "message": f"{event.label} starts {starts}\n{event_url}",
-        "slack": f"<{event_url}|{event.label} starts {starts}>"
+        "message": f"{event.label} starts {starts}\n{event_url} {event.url}",
+        "slack": f"<{event_url}|{event.label} starts {starts}>{slack_url}"
     }
     if users:
         n = Notify(users)

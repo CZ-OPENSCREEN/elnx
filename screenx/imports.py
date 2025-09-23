@@ -11,7 +11,7 @@ import tempfile
 from django.apps import apps
 from django.utils import timezone
 # from django.views.generic import TemplateView
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import HttpRequest, HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
 # from django.conf import settings
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
@@ -43,7 +43,7 @@ def register_import(i):
     return i
 
 
-def get_import_cls(type):
+def get_import_cls(type) -> type['ImportBase'] | None:
     res = None
     for si in IMPORTS:
         if si.name == type:
@@ -73,9 +73,9 @@ class ImportBase(abc.ABC):
         """Import VUE component to use"""
         pass
 
-    permissions = None  # a tuple of permission(s) to check the user for
+    permissions: tuple[str,...] | None = None  # a tuple of permission(s) to check the user for
     extract_archive = False  # automatically extract archive files
-    import_files = None  # ImportFiles instance
+    import_files: ImportFiles | None = None  # ImportFiles instance
 
     def file_check(self, file, *args):  # -> tuple[bool, dict | list]:
         """
@@ -223,9 +223,10 @@ def extract_archive(
                     if zip_info.filename[-1] == '/':
                         continue
                     zip_info.filename = os.path.basename(zip_info.filename)
-                    tar.extract(zip_info, output_dir)
+                    tar.extract(zip_info, output_dir, filter='data')
             else:
-                tar.extractall(output_dir)
+                # filter=data prevents various path traversal attacks: https://docs.python.org/3.12/library/tarfile.html#tarfile.data_filter
+                tar.extractall(output_dir, filter='data')
     else:
         raise Exception("Only zip/gtar archives can be extracted")
 
@@ -264,7 +265,7 @@ class Import(ScreenxView):
             })
         return super().get(req)
 
-    def import_files(self, user, obj, params):
+    def import_files(self, user, obj: ImportBase, params):
         i = ImportFiles(user)
         imported = []
         imported_res = []
@@ -314,7 +315,7 @@ class Import(ScreenxView):
             "files": i.get_all(),
         })
 
-    def upload_file(self, user, obj, of, params):
+    def upload_file(self, user, obj: ImportBase, of, params):
         try:
             if (
                 os.path.splitext(of.name)[1].lower() == ".zip"
@@ -397,22 +398,26 @@ class Import(ScreenxView):
             return resp
 
     @transaction.atomic
-    def post(self, req):
+    def post(self, req: HttpRequest):
         itype = req.POST.get("importType")
         self.run_async = bool(int(req.POST.get("async", "0")))
+        importCls = get_import_cls(itype)
+        if not importCls:
+            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
+        import_obj = importCls(self.request)
+
+        if not req.user.has_perms(import_obj.permissions):
+            return HttpResponseForbidden()
+
         i = ImportFiles(req.user)
         if i.get_meta(itype).get("importing", False):
             JsonResponse({
                 "errors": ["Import is in progress"],
             })
-        importCls = get_import_cls(itype)
         # for si in IMPORTS:
         #     if si.name == itype:
         #         importCls = si
         #         break
-        if not importCls:
-            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
-        import_obj = importCls(self.request)
 
         params = {**json.loads(req.POST.get("params", "{}")), **import_obj.extra_params()}
         if req.POST.get("import"):

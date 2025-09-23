@@ -127,9 +127,15 @@
                 otpError.value = null;
                 setTimeout(()=>{
                     if(window.location.search.startsWith("?next=")){
-                        window.location = window.location.search.substr(6) + window.location.hash;
+                        const location = `${decodeURIComponent(window.location.search.substr(6))}${window.location.hash}`
+                        const absoluteUrl = new URL(location, window.location.href)
+                        if (absoluteUrl.origin == window.location.origin){
+                            // check the link is internal (basic phishing protection)
+                            window.location.href = absoluteUrl.href
+                            return
+                        }
                     }
-                    else if(defaultRedirect.value){
+                    if(defaultRedirect.value){
                         window.location = defaultRedirect.value;
                     }
                     else{

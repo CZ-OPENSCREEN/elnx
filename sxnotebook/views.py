@@ -11,7 +11,7 @@ from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 
 from django.http import (
-    Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
+    Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseForbidden,  # HttpResponseNotFound,
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
@@ -19,7 +19,6 @@ from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
 from django.urls import reverse
-from django.conf import settings
 
 from django_utils.middleware import get_current_request
 
@@ -28,9 +27,10 @@ from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
 from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
-from screenx.utils import parse_request_data, stream_video
+from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.forms import ScreenxSerializer
 from screenx import export
+from screenx.html_sanitization import SANITIZER
 
 from screenx.utils_projects import TABLE_FIELDS as TF
 
@@ -636,9 +636,9 @@ class NotebookView(ScreenxView):
         # is diff, we gotta recreate the record
         if rv.text.startswith("@@") or (rv.text == "" and not rv.latest):
             try:
-                rvs = models.RecordVersion.objects.filter(
+                rvs = list(models.RecordVersion.objects.filter(
                     record_id=rv.record_id, created__gt=rv.created, concept=False
-                ).order_by("-created")
+                ).order_by("-created"))
                 if not rvs[0].latest:
                     raise Exception("Whoops")
                 text = rvs[0].text
@@ -649,9 +649,8 @@ class NotebookView(ScreenxView):
                 if diff == "prev":
                     prev_rv = models.RecordVersion.objects.filter(
                         record_id=rv.record_id, created__lt=rv.created, concept=False
-                    ).order_by("-created")
-                    if prev_rv.count():
-                        prev_rv = prev_rv[0]
+                    ).order_by("-created").first()
+                    if prev_rv:
                         prev_text, _ = dmp.patch_apply(dmp.patch_fromText(prev_rv.text), text)
                         prev_rv.text = prev_text
                     else:
@@ -663,9 +662,8 @@ class NotebookView(ScreenxView):
         elif diff == "prev":
             prev_rv = models.RecordVersion.objects.filter(
                 record_id=rv.record_id, created__lt=rv.created, concept=False
-            ).order_by("-created")
-            if prev_rv.count():
-                prev_rv = prev_rv[0]
+            ).order_by("-created").first()
+            if prev_rv:
                 if prev_rv.text.startswith("@@") or prev_rv.text == "":
                     if not dmp:
                         dmp = diff_match_patch()
@@ -678,6 +676,12 @@ class NotebookView(ScreenxView):
         if diff == "latest":
             fv = models.RecordVersion.objects.get(record=rv.record_id, latest=True)
             rv.text = html_diff(rv.text, fv.text)
+
+        # NOTE: text should already be safe HTML, but glitches in the diff libs could expose new weakpoints
+        rv.text = SANITIZER.clean(rv.text)
+        if prev_rv:
+            prev_rv.text = SANITIZER.clean(prev_rv.text)
+
 
         return JsonResponse({
             "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data
@@ -728,7 +732,7 @@ class NotebookView(ScreenxView):
         })
 
     @staticmethod
-    def get_file(req, fid, name="", type=None):
+    def get_file(req: HttpRequest, fid, name="", type=None):
         if not dbutils.file_access_check(fid):
             if type == "object":
                 raise PermissionDenied()
@@ -742,7 +746,6 @@ class NotebookView(ScreenxView):
             download = bool(int(req.GET.get("download", "0")))
         except Exception:
             download = False
-        resp = HttpResponse()
 
         # else:
         #     del resp["Content-Type"]
@@ -754,23 +757,7 @@ class NotebookView(ScreenxView):
             fp = f"{fp}_tn_{type}"
             ft = "image/jpeg"
 
-        resp["Content-Type"] = "application/octet-stream" if download else ft
-        resp["Content-Disposition"] = f'inline; filename="{fn}"'
-
-        if getattr(settings, "DEBUG", False):
-            # resp["Content-Type"] = ft
-            fpath = os.path.join(settings.MEDIA_ROOT, fp)
-            if ft.split("/")[0] == "video" and not download:
-                return stream_video(fpath, req, ft)
-
-            with open(fpath, "rb") as o:
-                resp.content = o.read()
-            return resp
-        else:
-            # if not download:
-            #     del resp["Content-Type"]
-            resp["X-Accel-Redirect"] = f"/media-secure/{fp}"
-        return resp
+        return maybe_safe_return_file(fp, ft, req, download, fn)
 
     # @staticmethod
     # def get_file(req, fid, name=None, type=None):

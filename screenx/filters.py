@@ -203,7 +203,7 @@ class FilterMixin:
                     if "bool" in jsf:
                         f["bool"] = jsf["bool"]
                     res.append(f)
-                except Exception as e:
+                except Exception:
                     res.append({})
             return JsonResponse({
                 "filters": res

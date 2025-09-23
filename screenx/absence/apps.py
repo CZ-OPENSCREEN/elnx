@@ -35,7 +35,11 @@ class AbsenceConfig(ScreenxURLsAutohook):
         group_settings.add_setting("slack", "absence_slack_channel", "Absence slack channel", str)
         group_settings.add_setting(
             "slack", "absence_slack_reporting", "Absence reporting", str, default="weekly",
-            choices=[("immediate", "Immediately"), ("weekly", "Weekly")]
+            choices=[
+                ("immediate", "Immediately"),
+                ("weekly", "Weekly"),
+                ("2weeks", "2 weeks"),
+            ]
         )
         group_settings.add_section("absence", "Absence")
         choices = [(v, l) for v, l in AbsenceChoices.choices if v != "request"]

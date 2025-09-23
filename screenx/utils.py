@@ -1,3 +1,5 @@
+import base64
+import html
 import os
 import re
 import json
@@ -13,16 +15,19 @@ import io
 import math
 # import codecs
 import csv
+import urllib.parse
+from django.shortcuts import render
 import pandas
 from wsgiref.util import FileWrapper
 
 from django.apps import apps
-from django.http import JsonResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseBase, JsonResponse
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
+from django.utils.http import content_disposition_header
 from django.core.exceptions import ValidationError
 from django_utils.middleware import get_current_request
 from taggit import models as tg_models
@@ -682,9 +687,14 @@ def file_iterator(file_path, chunk_size=8192, offset=0, length=None):
             yield data
 
 
-def stream_video(path, request, content_type):
+def stream_returned_file(path, request, content_type):
+    if not getattr(settings, "DEBUG", False) and not os.path.isabs(path):
+        response = HttpResponse(content_type=content_type)
+        response["X-Accel-Redirect"] = f"/media-secure/{path}"
+        return response
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
     # content_type = "video/mp4"
+    path = os.path.join(settings.MEDIA_ROOT, path)
 
     range_header = request.META.get("HTTP_RANGE", "").strip()
     range_match = RANGE_RE.match(range_header)
@@ -705,14 +715,103 @@ def stream_video(path, request, content_type):
             content_type=content_type,
         )
         response["Content-Range"] = f"bytes {first_byte}-{last_byte}/{size}"
+        response["Content-Length"] = length
 
     else:
-        response = StreamingHttpResponse(
-            FileWrapper(open(path, "rb")), content_type=content_type
+        response = FileResponse(
+            open(path, "rb"), content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response
 
+_safe_inline_mime_types = {
+ 'application/pdf', # hope that the JavaScript in PDFs actually can't do any IO
+ 'audio/3gpp',
+ 'audio/3gpp2',
+ 'audio/aac',
+ 'audio/midi',
+ 'audio/mpeg',
+ 'audio/ogg',
+ 'audio/wav',
+ 'audio/webm',
+ 'audio/x-midi',
+ 'image/apng',
+ 'image/avif',
+ 'image/bmp',
+ 'image/gif',
+ 'image/jpeg',
+ 'image/jxl',
+ 'image/png',
+ 'image/tiff',
+ 'image/vnd.microsoft.icon',
+ 'image/webp',
+ 'text/csv',
+ 'text/plain',
+ 'video/3gpp',
+ 'video/3gpp2',
+ 'video/mp4',
+ 'video/mpeg',
+ 'video/ogg',
+ 'video/x-msvideo'}
+
+def _svg_image_wrapper(req, img_path: str, file_name: str):
+    """
+    Simple HTML page containing SVG image. Browsers then block JS and foreignObjects are not interactive
+    """
+
+    with open(join_path(settings.MEDIA_ROOT, img_path), 'rb') as file:
+        content = file.read()
+
+    data_uri = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
+    return render(req, "svg_image.html", context={"img_src": data_uri, "title": f"SVG image {file_name}"})
+
+def maybe_safe_return_file(file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str) -> HttpResponseBase:
+    """
+    Returns a user-supplied attachement while trying to prevent script injection attacks.
+    """
+    sec_fetch_dest = request.headers.get("Sec-Fetch-Dest")
+    sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
+    sec_fetch_site = request.headers.get("Sec-Fetch-Site")
+
+    # disable cross-origin sharing (navigate is OK, that's a link click)
+    if sec_fetch_site is not None and sec_fetch_site != "same-origin" and sec_fetch_site != "none" and sec_fetch_mode != "navigate":
+        return HttpResponse("Cross-origin requests not allowed", status=400)
+
+    # any kind of script -> no, thanks
+    if sec_fetch_dest in ["audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker", "sharedworker", "style", "webidentity", "worker", "xslt"]:
+        return HttpResponse("This is attachement, not a script", status=400)
+
+    if content_type == "image/svg+xml" and not download:
+        if sec_fetch_dest == "document":
+            # when loaded as top-level document, SVG supports JS and can contain
+            # any interactive HTML through foreignObject
+            # so we make a HTML page with img tag to make the SVG static
+            res = HttpResponse(_svg_image_wrapper(request, file_path, file_name), content_type="text/html")
+        else:
+            res = stream_returned_file(file_path, request, content_type if sec_fetch_dest == 'image' else 'application/octet-stream')
+    elif content_type in _safe_inline_mime_types:
+        # probably safe to display to the user directory
+        res = stream_returned_file(file_path, request, content_type)
+    elif content_type.startswith("text/"):
+        res = stream_returned_file(file_path, request, 'text/plain')
+    else:
+        # otherwise force download
+        res = stream_returned_file(file_path, request, 'application/octet-stream')
+        download = True
+
+    res["Content-Disposition"] = content_disposition_header(download, file_name)
+    res["X-Content-Type-Options"] = "nosniff"
+    # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
+    #          * our images, no 3rd party request can be made
+    #             - Together with upgrade-insecure-requests, it should be impossible to smuggle any info out
+    # Sandbox among other things prevents sessions cookies being used in the page requests
+    res['Content-Security-Policy'] = "default-src 'none';" +\
+                                     "style-src 'unsafe-inline';" +\
+                                     "img-src 'self' data:;" +\
+                                     "form-action 'none';" +\
+                                     "upgrade-insecure-requests;" +\
+                                     "sandbox"
+    return res
 
 bool_map = {"true": True, "false": False, "1": True, "0": False}
 pagination_defaults = {

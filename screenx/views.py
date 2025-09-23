@@ -134,18 +134,13 @@ def get_attachment(req, aid):
     obj = screenx_models.Attachment.objects.get(pk=aid)
     mime_type = req.GET.get("response_type")
     try:
-
         if not mime_type:
             mime_type = magic.from_buffer(obj.file.read(2048), mime=True)
-        cd = "attachment"
-        if mime_type.split("/")[0] in {'application', 'image'}:
-            cd = "inline"
-        obj.file.seek(0)
-        resp = HttpResponse(obj.file.read(), content_type=mime_type)
+        download = mime_type.split("/")[0] not in {'application', 'image'}
+
         fn = os.path.split(obj.file.name)[-1]
-        # if not req.GET.get("content"):
-        resp["Content-Disposition"] = f'{cd}; filename={fn}'
-        return resp
+        return utils.maybe_safe_return_file(obj.file.name, mime_type, req, download, fn)
+
     except FileNotFoundError:
         return HttpResponseNotFound()
 

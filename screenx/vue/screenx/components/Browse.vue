@@ -60,7 +60,6 @@
                         </q-popup-edit>
                     </div>
                 </div>
-                
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
                         <component :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
@@ -87,7 +86,6 @@
                     <component v-if="cfg.exports.length" :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
                 </div>
             </div>
-
             <!-- <q-card class="q-ma-md" v-if="statsOn">
                 <statistic-component
                     :activeIds="queryIds"
@@ -176,10 +174,9 @@
                             </template>
                         </component>
                     </div>
-                    
                 </template>
             </template>
-            
+
             <q-banner v-else class="sx-hint q-ma-md q-pa-md">
                 <div class="flex items-center grid-gap-05 fs-1">
                     <i class="fas fa-info-circle fs-2"></i>
@@ -195,7 +192,7 @@
                 </div>
 
             </q-banner>
-        
+
             <q-dialog v-model="detailDialog" full-width full-height @hide="configCopy=null">
                 <q-card>
                     <q-inner-loading :showing="detailCfg===null">
