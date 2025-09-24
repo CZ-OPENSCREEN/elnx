@@ -91,19 +91,25 @@ class NotebookExport(export.ExportFormat):
             ids,
             # req.build_absolute_uri(r"/task-download/__task_id__/__name__"),
             req.build_absolute_uri(reverse("notebook:project", args=(9999,))),
+            self.name,
         )
 
         return {
             "async": ar.id,
-            "name": export_name(ids),
+            "name": export_name(ids, self.extension),
         }
 
     name = "zip"
-    label = "Archive notebooks"
+    label = "Archive as zip"
     extension = ".zip"
     streaming = False
     join = "\n"
     content_type = "application/zip"
+
+class ELNFormatExport(NotebookExport):
+    name = "eln"
+    label = "Archive as ELN"
+    extension = ".eln"
 
 
 notebook_dates = {
@@ -116,6 +122,7 @@ notebook_dates = {
 class NotebookBrowse(ProjectBrowse):
     exports = OrderedDict()  # ProjectBrowse.exports.copy()
     exports["zip"] = NotebookExport
+    exports["eln"] = ELNFormatExport
     view_title = "Project notebooks"
     browse_include = [
         "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"

@@ -16,26 +16,31 @@ from screenx.utils import ImportFiles
 
 from .utils_db import save_file
 from .models import Collection
-from .export import NotebookExport
+from .export import NotebookExport, ELNFormatExport
 from .imports import NotebookImport
 from .api.serializers import RecordFileSerializer
 
 User = get_user_model()
 
 
-def export_name(ids):
-    return f"notebook_export_{'-'.join([str(i) for i in ids])}.zip"
-
+def export_name(ids, extension):
+    return f"notebook_export_{'-'.join([str(i) for i in ids])}{extension}"
 
 # def archive_notebooks(self, ids, url_template, notebook_project_url):
 @app.task(bind=True)
-def archive_notebooks(self, ids, notebook_project_url):
-    ne = NotebookExport(ids, notebook_project_url)
+def archive_notebooks(self, ids, notebook_project_url, format):
+    export_classes = {
+        'eln': ELNFormatExport,
+        'zip': NotebookExport,
+    }
+    export_class = export_classes.get(format, NotebookExport)
+    ne = export_class(ids, notebook_project_url)
+
     res = ne.run()
     res.seek(0)
     rd = os.path.join(tempfile.gettempdir(), "task-download", self.request.id)
     os.makedirs(rd, exist_ok=True)
-    name = export_name(ids)
+    name = export_name(ids, extension=f".{format}") 
     fp = os.path.join(rd, name)
     with open(fp, "wb") as w:
         w.write(res.read())
@@ -44,7 +49,6 @@ def archive_notebooks(self, ids, notebook_project_url):
         # "url": url_template.replace("__task_id__", self.request.id).replace("__name__", name)
         "file": name,
     }
-
 
 @app.task(bind=True)
 def import_records(self, user_id, d, fn, import_args, project=None, collection=None):
