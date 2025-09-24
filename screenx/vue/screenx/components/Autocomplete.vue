@@ -92,10 +92,12 @@
             }
 
             async function enter(){
-                if(focusedIdx.value != null){
+                console.log("yo", focusedIdx.value);
+                if(focusedIdx.value !== null){
                     select(results.value[focusedIdx.value])
                 }
                 else{
+                    console.log("nigger");
                     emit("confirm", results.value);
                 }
             }
