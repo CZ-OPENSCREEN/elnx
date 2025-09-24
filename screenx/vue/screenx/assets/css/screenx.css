@@ -696,7 +696,7 @@ a:hover .sx-title{
     justify-content: right;
 }
 
-.q-card{
+.q-card:NOT(.no-border){
     border-radius: 0px !important;
     border-top: solid var(--sx-dark-gray) 3px;
 }
