@@ -218,36 +218,39 @@ class NotebookExport(object):
         if root_collection:
             self.write_collection(zf, root_collection.first(), root_path, root=True)
 
-
+# ELNFormat specification: https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
 class ELNFormatExport(NotebookExport):
 
-    RO_CRATE_NODE = MappingProxyType({
-        "@id": "ro-crate-metadata.json",
-        "@type": "CreativeWork",
-        # define the RO-Crate specification being used
-        "conformsTo": {"@id": "https://w3id.org/ro/crate/1.1"
-        },
-        "about": {"@id": "./"}
-    })
-
-    ROOT_NODE = {
-        "@id": "./",
-        "@type": "Dataset",
-        "schema:name": None,
-        "schema:hasPart": []
-    }
-
     RO_CRATE_METADATA = {
-        # defines JSON-LD context to interpret JSON keys
         "@context": {
             "schema": "http://schema.org/"
         },
-        "@graph": None
+        "@graph": [
+            {
+                "@id": "ro-crate-metadata.json",
+                "@type": "CreativeWork",
+                "conformsTo": {"@id": "https://w3id.org/ro/crate/1.1"
+                },
+                "about": {"@id": "./"}
+            }
+        ]
     }
+
+    DATASET_NODE = {
+                "@id": None,
+                "@type": "Dataset",
+                "schema:name": None,
+                "schema:hasPart": []
+            }
+
+    FILE_NODE = {
+                "@id": None,
+                "@type": "File",
+                "encodingFormat": None
+            }
 
     def __init__(self, ids, project_url):
         super().__init__(ids, project_url)
-        # To archive the structure of the notebook for RO-Crate metadata file
         self.archive_structure = {}
         self.current_project_structure = None
 
@@ -257,27 +260,130 @@ class ELNFormatExport(NotebookExport):
         with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
             for project in Project.objects_all.filter(id__in=self.ids):
                 self.current_project = project
-
-                # Add the initial part of RO-crate metadata
-                # self.arcive_structure = 
-                # self.current_project_structure = 
-                self.current_project_structure = {slugify(project.name)}
-
-                # I need to track how the structure is created when making the zip
                 self.write2zip(backup_zip, project)
             self.add_ro_crate_metadata(backup_zip)
         return zip_io
     
     def add_ro_crate_metadata(self, backup_zip):
-        graph = []
-
-        graph.append(self.RO_CRATE_NODE)
-
-        root_node = self.ROOT_NODE.copy()
+        zip_files = backup_zip.namelist()
+        
+        graph = self.RO_CRATE_METADATA["@graph"].copy()
+        root_node = self.DATASET_NODE.copy()
+        root_node["@id"] = "./"
+        
+        file_entries = []
+        directory_structure = {}
+        
+        for file_path in zip_files: 
+            file_entries.append(self.fill_file_node(file_path))            
+            self.build_directory_structure(directory_structure, file_path)
+        
+        directory_entries = self.convert_directory_structure(directory_structure)
+        
+        root_has_parts = []
+        for file_path in zip_files:
+            if file_path != "ro-crate-metadata.json":
+                root_has_parts.append(file_path)
+        
         root_node["schema:name"] = self.current_project.name
-        # but still need to add hasParts
-        graph.append(self.ROOT_NODE)
+        root_node["schema:hasPart"] = root_has_parts
+        graph.append(root_node)
+        
+        graph.extend(directory_entries)
+        graph.extend(file_entries)
+        
+        ro_crate_metadata = {
+            "@context": {"schema": "http://schema.org/"},
+            "@graph": graph
+        }
+        
+        first_folder_name = next(iter(zip_files)).split("/")[0]
+        backup_zip.writestr(f"{first_folder_name}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=2))
 
-        ro_crate_metadata = self.RO_CRATE_METADATA.copy()
-        ro_crate_metadata["@graph"] = graph
-        backup_zip.writestr("ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=2))
+    def get_encoding_format(self, file_path):
+        extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
+        format_map = {
+            'json': 'application/json',
+            'html': 'text/html',
+            'txt': 'text/plain',
+            'png': 'image/png',
+            'jpg': 'image/jpeg',
+            'jpeg': 'image/jpeg',
+            'pdf': 'application/pdf',
+        }
+        return format_map.get(extension, 'application/octet-stream')
+
+    def build_directory_structure2(self, directory_structure, file_path):
+        parts = file_path.strip('/').split('/')
+        current = directory_structure
+        
+        for part in parts[:-1]:
+            if part:
+                if part not in current:
+                    current[part] = {}
+                current = current[part]
+        
+        filename = parts[-1]
+        if filename:
+            if 'files' not in current:
+                current['files'] = []
+            print("curent[files] type", type(current['files']))
+            current['files'].append(filename)
+
+    def build_directory_structure(self, directory_structure, file_path):
+        parts = file_path.strip('/').split('/')
+        current = directory_structure
+        
+        for part in parts[:-1]:
+            if part:
+                if part not in current:
+                    current[part] = {}
+                current = current[part]
+        
+        filename = parts[-1]
+        if filename:
+            if 'files' in current and isinstance(current['files'], dict):
+                file_list_key = '_actual_files'
+            else:
+                file_list_key = 'files'
+            
+            if file_list_key not in current:
+                current[file_list_key] = []
+            elif not isinstance(current[file_list_key], list):
+                current[file_list_key] = []
+                
+            current[file_list_key].append(filename)
+
+    def convert_directory_structure(self, directory_structure, current_path=""):
+        entries = []
+        
+        for name, contents in directory_structure.items():
+            dir_path = f"{current_path}{name}/" if current_path else f"{name}/"
+            
+            has_parts = []
+            
+            subdirs = {k: v for k, v in contents.items() if isinstance(v, dict)}
+            for subdir_name in subdirs:
+                has_parts.append(f"{dir_path}{subdir_name}/")
+            
+            if 'files' in contents:
+                for filename in contents['files']:
+                    has_parts.append(f"{dir_path}{filename}")
+            
+            entries.append(self.fill_dataset_node(name, has_parts, dir_path))            
+            entries.extend(self.convert_directory_structure(subdirs, dir_path))
+        
+        return entries
+    
+    def fill_file_node(self, file_path):
+        filled_file_node = self.FILE_NODE.copy()
+        filled_file_node["@id"] = file_path
+        filled_file_node["encodingFormat"] = self.get_encoding_format(file_path)
+        return filled_file_node
+    
+    def fill_dataset_node(self, name, has_parts, dir_path):
+        filled_dataset_node = self.DATASET_NODE.copy()
+        filled_dataset_node["@id"] = dir_path
+        filled_dataset_node["schema:name"] = name
+        filled_dataset_node["schema:hasPart"] = has_parts
+        return filled_dataset_node
