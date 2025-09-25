@@ -185,7 +185,7 @@ export default function(
             if(!change){
                 const initFiles = new Set((initObj.value.files || []).map(f=>f.id));
                 const currentFiels = new Set(recFiles.value.map(f=>f.id));
-                if(initFiles.union(currentFiels).size == initFiles.size){  # equals
+                if(initFiles.union(currentFiels).size == initFiles.size){  // equals
                     return true;
                 }
             }
