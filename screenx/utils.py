@@ -38,7 +38,7 @@ from taggit import models as tg_models
 from charset_normalizer import from_bytes
 
 
-from screenx.file_utils import join_path  # , sanitize_filename
+from .file_utils import join_path
 
 logger = logging.getLogger(__name__)
 
@@ -314,7 +314,7 @@ class ImportFiles:
 
     @property
     def user_dir(self):
-        return os.path.join(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
@@ -327,13 +327,13 @@ class ImportFiles:
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):
             os.makedirs(self.user_dir)
-        return os.path.join(self.user_dir, itype)
+        return join_path(self.user_dir, itype)
 
     def dir_meta(self, itype):
         return join_path(self.type_dir(itype), "__meta.json")
 
     def file_path(self, itype, filename):
-        return os.path.join(self.type_dir(itype), filename)
+        return join_path(self.type_dir(itype), filename)
 
     def meta_file(self, filename):
         return f"{filename}.json"
@@ -390,7 +390,7 @@ class ImportFiles:
     def upload_dir(self, path, itype, check=None, filename=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        shutil.move(path, os.path.join(dir_path, os.path.basename(filename)))
+        shutil.move(path, join_path(dir_path, os.path.basename(filename)))
 
         meta = self.get_meta(itype, filename)
         if check:
@@ -417,16 +417,16 @@ class ImportFiles:
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
-                type_dir = os.path.join(ud, d)
+                type_dir = join_path(ud, d)
                 if itype and d != itype:
                     continue
                 files = set()
                 meta = set()
                 for fn in os.listdir(type_dir):
-                    fpath = os.path.join(type_dir, fn)
+                    fpath = join_path(type_dir, fn)
                     # if os.path.isdir(fpath):
                     #     for nfn in os.listdir(fpath):
-                    #         yield d, nfn, os.path.join(fpath, nfn)
+                    #         yield d, nfn, join_paths(fpath, nfn)
                     #     continue
                     fne, ext = os.path.splitext(fn)
                     if fne == "__meta":
@@ -666,20 +666,19 @@ def file_iterator(file_path, chunk_size=8192, offset=0, length=None):
             yield data
 
 
-def stream_returned_file(path, request, content_type):
+def stream_returned_file(path, abs_path, request, content_type):
     if not getattr(settings, "DEBUG", False) and not os.path.isabs(path):
         response = HttpResponse(content_type=content_type)
         response["X-Accel-Redirect"] = f"/media-secure/{path}"
         return response
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
     # content_type = "video/mp4"
-    path = join_path(settings.MEDIA_ROOT, path)
-    if not os.path.exists(path):
+    if not os.path.exists(abs_path):
         raise Http404("File not found")
 
     range_header = request.META.get("HTTP_RANGE", "").strip()
     range_match = RANGE_RE.match(range_header)
-    size = os.path.getsize(path)
+    size = os.path.getsize(abs_path)
 
     if range_match:
         first_byte, last_byte = range_match.groups()
@@ -691,7 +690,7 @@ def stream_returned_file(path, request, content_type):
             last_byte = size - 1
         length = last_byte - first_byte + 1
         response = StreamingHttpResponse(
-            file_iterator(path, offset=first_byte, length=length),
+            file_iterator(abs_path, offset=first_byte, length=length),
             status=206,
             content_type=content_type,
         )
@@ -700,7 +699,7 @@ def stream_returned_file(path, request, content_type):
 
     else:
         response = FileResponse(
-            open(path, "rb"), content_type=content_type
+            open(abs_path, "rb"), content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response
@@ -744,7 +743,7 @@ def _svg_image_wrapper(req, img_path: str, file_name: str):
     Browsers then block JS and foreignObjects are not interactive
     """
 
-    with open(join_path(settings.MEDIA_ROOT, img_path), 'rb') as file:
+    with open(img_path, 'rb') as file:
         content = file.read()
 
     data_uri = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
@@ -755,7 +754,7 @@ def _svg_image_wrapper(req, img_path: str, file_name: str):
 
 
 def maybe_safe_return_file(
-    file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str
+    file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str, *, is_absolute_path = False
 ) -> HttpResponseBase:
     """
     Returns a user-supplied attachement while trying to prevent script injection attacks.
@@ -764,6 +763,12 @@ def maybe_safe_return_file(
     sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
     sec_fetch_site = request.headers.get("Sec-Fetch-Site")
 
+    if is_absolute_path:
+        abs_path = file_path
+    else:
+        assert not os.path.isabs(file_path), "use the is_absolute_path if you are sure"
+        abs_path = join_path(settings.MEDIA_ROOT, file_path)
+
     # disable cross-origin sharing (navigate is OK, that's a link click)
     if (
         sec_fetch_site is not None
@@ -771,42 +776,40 @@ def maybe_safe_return_file(
         and sec_fetch_site != "none"
         and sec_fetch_mode != "navigate"
     ):
-        return HttpResponse("Cross-origin requests not allowed", status=400)
+        return HttpResponse(b"Cross-origin requests not allowed", status=400)
 
     # any kind of script -> no, thanks
     if sec_fetch_dest in [
         "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
         "sharedworker", "style", "webidentity", "worker", "xslt"
     ]:
-        return HttpResponse("This is attachement, not a script", status=400)
+        return HttpResponse(b"This is attachement, not a script", status=400)
 
     if content_type == "image/svg+xml" and not download:
         if sec_fetch_dest == "document":
             # when loaded as top-level document, SVG supports JS and can contain
             # any interactive HTML through foreignObject
             # so we make a HTML page with img tag to make the SVG static
-            res = HttpResponse(
-                _svg_image_wrapper(request, file_path, file_name),
-                content_type="text/html"
-            )
+            res = _svg_image_wrapper(request, abs_path, file_name)
         else:
             res = stream_returned_file(
-                file_path, request, content_type
+                file_path, abs_path, request, content_type
                 if sec_fetch_dest == 'image'
                 else 'application/octet-stream'
             )
     elif content_type in _safe_inline_mime_types:
         # probably safe to display to the user directory
-        res = stream_returned_file(file_path, request, content_type)
+        res = stream_returned_file(file_path, abs_path, request, content_type)
     elif content_type.startswith("text/"):
-        res = stream_returned_file(file_path, request, 'text/plain')
+        res = stream_returned_file(file_path, abs_path, request, 'text/plain')
     else:
         # otherwise force download
-        res = stream_returned_file(file_path, request, 'application/octet-stream')
+        res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
         download = True
 
     res["Content-Disposition"] = content_disposition_header(download, file_name)
     res["X-Content-Type-Options"] = "nosniff"
+    res["X-Frame-Options"] = "SAMEORIGIN" # PDF preview
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
     #          * our images, no 3rd party request can be made
     #             - Together with upgrade-insecure-requests,
