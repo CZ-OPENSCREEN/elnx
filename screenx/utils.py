@@ -342,6 +342,8 @@ class ImportFiles:
         itd = self.type_dir(itype)
         if not os.path.exists(itd):
             os.makedirs(itd)
+        if os.path.isabs(filename):
+            filename = os.path.basename(filename)
         return join_path(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
@@ -371,12 +373,13 @@ class ImportFiles:
     def upload(self, of, itype, check=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        file_path = self.file_path(itype, os.path.basename(of.name))
 
+        basename = os.path.basename(of.name)
+        file_path = self.file_path(itype, basename)
         with open(file_path, "wb") as w:
             w.write(of.read())
 
-        meta = self.get_meta(itype, file_path)
+        meta = self.get_meta(itype, basename)
         if check:
             meta["check"] = check
         elif "check" in meta:
