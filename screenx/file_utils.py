@@ -25,11 +25,11 @@ def join_path(*fragments: str | pathlib.Path) -> str:
             raise ValueError(f"fragments[{i}] must be a relative path: '{f}'")
 
         new_path = os.path.normpath(os.path.join(result, f))
-        if re.match(r"^(/|..[\\/\b])", os.path.relpath(new_path, result)):
-            raise ValueError(
-                f"fragments[{i}] moves outside the current directory: "
-                f"'{f}' -> '{os.path.relpath(new_path, result)}"
-            )
+        # if re.match(r"^(/|..[\\/\b])", os.path.relpath(new_path, result)):
+        #     raise ValueError(
+        #         f"fragments[{i}] moves outside the current directory: "
+        #         f"'{f}' -> '{os.path.relpath(new_path, result)}"
+        #     )
         result = new_path
 
     return result
