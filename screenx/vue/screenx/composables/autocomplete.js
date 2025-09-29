@@ -3,7 +3,8 @@ import {ref} from "vue";
 import {urls} from "@screenx/core/utils";
 
 export function modelAutocomplete(
-    model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null, keepObject=false, extraParams=null, optionsSort=null,
+    model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null,
+    keepObject=false, extraParams=null, optionsSort=null, naturalKey=false
 ){
 
     const optionsLocal = ref(opts);
@@ -36,7 +37,7 @@ export function modelAutocomplete(
                 for(const obj of res){
                     const opt = {
                         label: obj._label,
-                        value: obj.pk,
+                        value: obj[naturalKey ? '_natural_key' : "pk"],
                     };
                     if(keepObject.value){
                         opt.object = obj;
@@ -109,7 +110,7 @@ export function modelAutocomplete(
         for(const fk of res.results){
             const opt = {
                 label: fk._label,
-                value: fk.pk,
+                value: fk[naturalKey ? "_natural_key" : "pk"],
             }
             if(keepObject.value){
                 opt.object = fk;

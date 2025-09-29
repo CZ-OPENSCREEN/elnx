@@ -168,13 +168,18 @@ def dumps(obj):
 def _model_autocomplete(
     model, query=None, pks=None, prefilter=None,
     exclude_fields=None, order_by=None, max_length=50,
-    serializer=None, serializer_params=None, prefilter_exclude=None
+    serializer=None, serializer_params=None, prefilter_exclude=None,
+    nks=None
 ):
     prefilter = prefilter or {}
     prefilter_exclude = prefilter_exclude or {}
     exclude_fields = set(exclude_fields or [])
 
     res = []
+    if nks:
+        pks = []
+        for nk in nks:
+            pks.append(str(model.objects.get_by_natural_key(nk).pk))
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
         objs = model.objects.filter(pk__in=pks).select_related()
@@ -293,6 +298,7 @@ def model_autocomplete(req):
     app = apps.get_app_config(".".join(ps[:-1]))
     model = app.get_model(ps[-1])
     pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
+    nks = req.GET.getlist("nk", req.GET.getlist("nk[]"))
     params = {
         # "model": model,
         "exclude_fields": exclude_fields,
@@ -300,7 +306,9 @@ def model_autocomplete(req):
         "prefilter": prefilter,
         "prefilter_exclude": prefilter_exclude,
     }
-    if pks:
+    if nks:
+        params["nks"] = nks
+    elif pks:
         params["pks"] = pks
     else:
         params["query"] = req.GET["q"]
@@ -328,7 +336,7 @@ def parse_request_data(request):
     return data, files
 
 
-class ImportFiles(object):
+class ImportFiles:
 
     def __init__(self, user):
         self.user = user

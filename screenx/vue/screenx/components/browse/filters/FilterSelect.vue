@@ -59,7 +59,6 @@
         },
         emits: ["eval"],
         setup(props){
-            console.log("yo");
             const {filter} = toRefs(props);
             let choices;
             if(filter.value.choices){
@@ -78,7 +77,9 @@
             } = modelAutocomplete(
                 ref(filter.value.model),
                 // ref(filter.value.modelAutocomplete),
-                choices
+                choices, null, null, null, false, null, null,
+                filter.value.natural_key || false
+
             );
             refreshLocalOptions();
             return {
@@ -194,19 +195,22 @@
                     this.value = res;
                 }
                 else{
+                    const params = {
+                        model: this.filter.model,
+                    };
+                    const nk = this.filter.natural_key
+                    params[nk ? "nk" : "pk"] = [...val]
+
                     const req = await axios.get(
                         (this.filter.modelAutocomplete) || (await urls("model-autocomplete")),
                         {
-                            params: {
-                                model: this.filter.model,
-                                pk: [...val],
-                            }
+                            params,
                         }
                     );
 
                     this.value = req.data.results.map(r=>{
                         return {
-                            value: r.pk,
+                            value: r[nk ? "_natural_key" : "pk"],
                             label: r._label,
                         }
                     });
