@@ -4,6 +4,7 @@ import os
 import re
 import io
 import zipfile
+import datetime
 from collections import defaultdict
 
 from django.utils.text import slugify
@@ -76,7 +77,6 @@ class NotebookExport(object):
     def run(self):
         zip_io = io.BytesIO()
         with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
-            print("zip name", backup_zip.filename)
             for project in Project.objects_all.filter(id__in=self.ids):
                 self.current_project = project
                 self.write2zip(backup_zip, project)
@@ -227,13 +227,10 @@ class NotebookExport(object):
             self.write_collection(zf, root_collection.first(), root_path, root=True)
 
 # ELNFormat specification: https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
-# TODO: check and match the specification
 class ELNFormatExport(NotebookExport):
 
     RO_CRATE_METADATA = {
-        "@context": {
-            "schema": "http://schema.org/"
-        },
+        "@context": "https://w3id.org/ro/crate/1.1/context",
         "@graph": [
             {
                 "@id": "ro-crate-metadata.json",
@@ -241,9 +238,17 @@ class ELNFormatExport(NotebookExport):
                 "conformsTo": {"@id": "https://w3id.org/ro/crate/1.1"
                 },
                 "about": {"@id": "./"},
-                  "sdPublisher": {
+                "sdPublisher": {
                     "@id": "https://elnx.org/"
-                }
+                },
+                "dateCreated": datetime.datetime.now().isoformat()
+            },
+            {
+                "@id": "https://elnx.org/",
+                "@type": "Organization",
+                "name": "ELNX",
+                "description": "ELNX is a universal electronic laboratory notebook (ELN) designed for seamless integration into your everyday work routine with user-friendliness in mind.",
+                "url": "https://elnx.org/"
             }
         ]
     }
@@ -251,14 +256,15 @@ class ELNFormatExport(NotebookExport):
     DATASET_NODE = {
                 "@id": None,
                 "@type": "Dataset",
-                "schema:name": None,
-                "schema:hasPart": []
+                "name": None,
+                "hasPart": []
     }
 
     FILE_NODE = {
                 "@id": None,
                 "@type": "File",
-                "encodingFormat": None
+                "encodingFormat": None,
+                "name": None
     }
 
     def __init__(self, ids, project_url):
@@ -325,6 +331,9 @@ class ELNFormatExport(NotebookExport):
             'jpg': 'image/jpeg',
             'jpeg': 'image/jpeg',
             'pdf': 'application/pdf',
+            'csv': 'text/csv',
+            'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xls': 'application/vnd.ms-excel',
         }
         return format_map.get(extension, 'application/octet-stream')
 
@@ -357,7 +366,6 @@ class ELNFormatExport(NotebookExport):
                 file_path = dir_path + subdir_name
                 has_parts.append({"@id": file_path})
 
-                print()
                 self.add_unique_entry(entries, seen_ids,
                     self.build_dataset_node(name, has_parts, dir_path)
                 )
@@ -393,13 +401,14 @@ class ELNFormatExport(NotebookExport):
         node = self.FILE_NODE.copy()
         node["@id"] = file_path
         node["encodingFormat"] = self.get_encoding_format(file_path)
+        node["name"] = file_path.strip('/').split('/')[-1]
         return node
     
     def build_dataset_node(self, name, has_parts, dir_path):
         node = self.DATASET_NODE.copy()
         node["@id"] = dir_path
-        node["schema:name"] = name
-        node["schema:hasPart"] = has_parts
+        node["name"] = name
+        node["hasPart"] = has_parts
         return node
     
     def build_ro_create_metadata(self, root_node, directory_entries, file_entries):
