@@ -100,11 +100,16 @@
                 <q-item v-bind="itemProps" v-else>
                     <q-item-section>
                         <q-item-label>
-                            <div v-html="opt.longLabel || label"></div>
+                            <div v-html="opt.longLabel || opt.label"></div>
                         </q-item-label>
                         <q-item-label caption v-if="opt.synonym && opt.synonym.length" style="font-size: .6em">
                             <strong>Synonyms:</strong> {{opt.synonym.join(", ")}}
                         </q-item-label>
+                    </q-item-section>
+                    <q-item-section side v-if="opt.cnt">
+                        <span class="text-bold">
+                            {{opt.cnt}}x
+                        </span>
                     </q-item-section>
                     <q-item-section side top class="q-gutter-y-xs">
                         <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>
