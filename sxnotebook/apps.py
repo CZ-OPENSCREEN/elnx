@@ -9,6 +9,7 @@ from screenx.apps import ScreenxURLsAutohook
 from django.conf import settings
 from django.urls import reverse, path, include
 
+from screenx.file_utils import join_path
 from screenx.utils_static import get_static_project
 
 
@@ -102,7 +103,7 @@ class SxnotebookConfig(ScreenxURLsAutohook):
             bd = os.listdir(d)[0]
             res = []
             for tgt in ["dist", "images", "index.html"]:
-                res.append((os.path.join(bd, tgt), ""))
+                res.append((join_path(bd, tgt), ""))
             return res
 
         if mpu:

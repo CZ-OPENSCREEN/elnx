@@ -31,6 +31,8 @@ from openpyxl.utils import rows_from_range, column_index_from_string
 
 from django.utils.functional import cached_property
 
+from screenx.file_utils import join_path
+
 COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node", "tags",
     "parent_id", "name", "slug", "created", "summary", "has_concept"
@@ -83,7 +85,7 @@ def create_thumbnails(file, json_data=None, save=True):
                     img = img.convert("RGB")
                     fallback_conversion = True
                 except Exception as e:
-                    with open(os.path.join(f"{f.path}_tn_none"), "w") as w:
+                    with open(f"{f.path}_tn_none", "w") as w:
                         w.write(str(e))
                     return
             # fmt = img.format
@@ -580,7 +582,7 @@ def libre_convert(f, convert_to="pdf"):
         ])
         _, fname = os.path.split(f.name)
         fn, _ = os.path.splitext(fname)
-        with open(os.path.join(rd, f"{fn}.{convert_to}"), "rb") as o:
+        with open(join_path(rd, f"{fn}.{convert_to}"), "rb") as o:
             return o.read()
 
 #  FAILED attempt to render charts

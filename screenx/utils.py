@@ -1,5 +1,5 @@
 import base64
-import html
+# import html
 import os
 import re
 import json
@@ -15,30 +15,31 @@ import io
 import math
 # import codecs
 import csv
-import urllib.parse
-from django.shortcuts import render
+# import urllib.parse
 import pandas
-from wsgiref.util import FileWrapper
+# from wsgiref.util import FileWrapper
+from charset_normalizer import from_bytes
 
+from django.shortcuts import render
 from django.apps import apps
-from django.http import HttpRequest, HttpResponse, HttpResponseBase, JsonResponse
+from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
+    JsonResponse, StreamingHttpResponse
+)
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
+from django.http import Http404
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.utils.http import content_disposition_header
 from django.core.exceptions import ValidationError
 from django_utils.middleware import get_current_request
-from taggit import models as tg_models
-from charset_normalizer import from_bytes
-from django.http import StreamingHttpResponse
 from django.urls import reverse
+from taggit import models as tg_models
 
-from api.renderers import ScreenxJSONEncoder
 
-from screenx.models import object2json
-
+from .file_utils import join_path
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,15 @@ def json_dir2data(datadir):
         res[ln] = rl
         # res[ln] = map(lambda x: x[1], ld)
     return res
+
+
+def get_next_id(model_class: type[models.Model]):
+    """ Manually assigns model ID from the PostgreSQL serial sequence """
+    table = model_class._meta.db_table
+    id_column = model_class._meta.pk.name
+    with get_cursor() as cur:
+        cur.execute("SELECT nextval(pg_get_serial_sequence(%s, %s))", [table, id_column])
+        return cur.fetchone()[0]
 
 
 def setify(records, field=None):
@@ -162,6 +172,7 @@ def order_by_pks(ids, field="pk"):
 
 
 def dumps(obj):
+    from api.renderers import ScreenxJSONEncoder
     return json.dumps(obj, cls=ScreenxJSONEncoder)
 
 
@@ -271,6 +282,7 @@ def _model_autocomplete(
         # serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
         res = serializer(res, many=True, **(serializer_params or {})).data
     else:
+        from screenx.models import object2json
         res = [
             r.as_json(False) if hasattr(r, "as_json") else object2json(r, False)
             for r in res
@@ -343,12 +355,12 @@ class ImportFiles:
 
     @property
     def user_dir(self):
-        return os.path.join(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
         now_str = now.strftime("%Y%m%d-%H%M%S")
-        return os.path.join(
+        return join_path(
             settings.MEDIA_ROOT, "import", "finished",
             f"{now_str}_{self.user.username}_{itype}"
         )
@@ -356,13 +368,13 @@ class ImportFiles:
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):
             os.makedirs(self.user_dir)
-        return os.path.join(self.user_dir, itype)
+        return join_path(self.user_dir, itype)
 
     def dir_meta(self, itype):
-        return os.path.join(self.type_dir(itype), "__meta.json")
+        return join_path(self.type_dir(itype), "__meta.json")
 
     def file_path(self, itype, filename):
-        return os.path.join(self.type_dir(itype), filename)
+        return join_path(self.type_dir(itype), filename)
 
     def meta_file(self, filename):
         return f"{filename}.json"
@@ -371,7 +383,9 @@ class ImportFiles:
         itd = self.type_dir(itype)
         if not os.path.exists(itd):
             os.makedirs(itd)
-        return os.path.join(itd, self.meta_file(filename))
+        if os.path.isabs(filename):
+            filename = os.path.basename(filename)
+        return join_path(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
         ret = {}
@@ -400,12 +414,13 @@ class ImportFiles:
     def upload(self, of, itype, check=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        file_path = self.file_path(itype, os.path.basename(of.name))
 
+        basename = os.path.basename(of.name)
+        file_path = self.file_path(itype, basename)
         with open(file_path, "wb") as w:
             w.write(of.read())
 
-        meta = self.get_meta(itype, file_path)
+        meta = self.get_meta(itype, basename)
         if check:
             meta["check"] = check
         elif "check" in meta:
@@ -419,7 +434,7 @@ class ImportFiles:
     def upload_dir(self, path, itype, check=None, filename=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        shutil.move(path, os.path.join(dir_path, os.path.basename(filename)))
+        shutil.move(path, join_path(dir_path, os.path.basename(filename)))
 
         meta = self.get_meta(itype, filename)
         if check:
@@ -446,16 +461,16 @@ class ImportFiles:
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
-                type_dir = os.path.join(ud, d)
+                type_dir = join_path(ud, d)
                 if itype and d != itype:
                     continue
                 files = set()
                 meta = set()
                 for fn in os.listdir(type_dir):
-                    fpath = os.path.join(type_dir, fn)
+                    fpath = join_path(type_dir, fn)
                     # if os.path.isdir(fpath):
                     #     for nfn in os.listdir(fpath):
-                    #         yield d, nfn, os.path.join(fpath, nfn)
+                    #         yield d, nfn, join_paths(fpath, nfn)
                     #     continue
                     fne, ext = os.path.splitext(fn)
                     if fne == "__meta":
@@ -470,7 +485,7 @@ class ImportFiles:
                         yield d, m, None
 
     def get_files(self, itype):
-        for t, fn, fp in self._get_files(itype):
+        for _, fn, fp in self._get_files(itype):
             yield fn, fp
 
     def get_all(self, itype=None, file_only=False, meta_only=False):
@@ -481,7 +496,7 @@ class ImportFiles:
             if "content_type" in meta:
                 content_type = meta["content_type"]
             elif fp:
-                content_type, enc = mimetypes.guess_type(fp)
+                content_type, _ = mimetypes.guess_type(fp)
             files[t].append({
                 "filename": f,
                 "props": {
@@ -496,7 +511,7 @@ class ImportFiles:
         If only some of the files in archive were used, remove the rest
         """
         for i in os.listdir(d):
-            p = os.path.join(d, i)
+            p = join_path(d, i)
             if os.path.isdir(p):
                 self.clean_archive(p, keep)
             elif os.path.isfile(p) and i not in keep:
@@ -517,16 +532,16 @@ class ImportFiles:
             if os.path.isdir(fp) and archive_used:
                 self.clean_archive(fp, archive_used)
             if trash:
-                shutil.rmtree(os.path.join(self.type_dir(itype), f))
+                shutil.rmtree(join_path(self.type_dir(itype), f))
             else:
-                np = os.path.join(res_dir, f)
+                np = join_path(res_dir, f)
                 os.rename(fp, np)
             meta = self.get_meta(itype, f)
             meta["import"] = res
             self.write_meta(itype, f, meta)
             os.rename(
                 self.meta_path(itype, f),
-                os.path.join(res_dir, self.meta_file(f))
+                join_path(res_dir, self.meta_file(f))
             )
 
 
@@ -576,8 +591,8 @@ class Progress:
         if total is not None:
             percent = (f"{{0:.{self.decimals}f}}").format(100 * (current / total))
             filled_length = self.length * (current or 0) // total
-            bar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
-            self.scr.addstr(i, 0, f'{self.prefix} |{bar}| {percent}% {self.suffix}')
+            pbar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
+            self.scr.addstr(i, 0, f'{self.prefix} |{pbar}| {percent}% {self.suffix}')
             i += 1
         if details:
             for d in self.detail_list(details):
@@ -600,7 +615,7 @@ def tag_update(queryset, tag, add=True):
         ).delete()
         return
 
-    tag, created = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
+    tag, _ = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
     tagged = set(tg_models.TaggedItem.objects.filter(
         tag=tag, object_id__in=pks, content_type=ct
     ).values_list("object_id", flat=True))
@@ -656,13 +671,13 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 reader = csv.reader(sio, **params)
             for row in reader:
                 yield row
-        except UnicodeDecodeError:
-            raise Exception("Error reading CSV file")
+        except UnicodeDecodeError as e:
+            raise Exception("Error reading CSV file") from e
     elif type == excel_ct:
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
-            for idx, row in df.iterrows():
+            for _, row in df.iterrows():
                 yield row
         else:
             sheet = xl_file.book.get_sheet_by_name(xl_file.sheet_names[0])
@@ -695,18 +710,19 @@ def file_iterator(file_path, chunk_size=8192, offset=0, length=None):
             yield data
 
 
-def stream_returned_file(path, request, content_type):
+def stream_returned_file(path, abs_path, request, content_type):
     if not getattr(settings, "DEBUG", False) and not os.path.isabs(path):
         response = HttpResponse(content_type=content_type)
         response["X-Accel-Redirect"] = f"/media-secure/{path}"
         return response
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
     # content_type = "video/mp4"
-    path = os.path.join(settings.MEDIA_ROOT, path)
+    if not os.path.exists(abs_path):
+        raise Http404("File not found")
 
     range_header = request.META.get("HTTP_RANGE", "").strip()
     range_match = RANGE_RE.match(range_header)
-    size = os.path.getsize(path)
+    size = os.path.getsize(abs_path)
 
     if range_match:
         first_byte, last_byte = range_match.groups()
@@ -718,7 +734,7 @@ def stream_returned_file(path, request, content_type):
             last_byte = size - 1
         length = last_byte - first_byte + 1
         response = StreamingHttpResponse(
-            file_iterator(path, offset=first_byte, length=length),
+            file_iterator(abs_path, offset=first_byte, length=length),
             status=206,
             content_type=content_type,
         )
@@ -727,13 +743,15 @@ def stream_returned_file(path, request, content_type):
 
     else:
         response = FileResponse(
-            open(path, "rb"), content_type=content_type
+            open(abs_path, "rb"), content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response
 
+
 _safe_inline_mime_types = {
- 'application/pdf', # hope that the JavaScript in PDFs actually can't do any IO
+ # hope that the JavaScript in PDFs actually can't do any IO
+ 'application/pdf',
  'audio/3gpp',
  'audio/3gpp2',
  'audio/aac',
@@ -762,56 +780,85 @@ _safe_inline_mime_types = {
  'video/ogg',
  'video/x-msvideo'}
 
+
 def _svg_image_wrapper(req, img_path: str, file_name: str):
     """
-    Simple HTML page containing SVG image. Browsers then block JS and foreignObjects are not interactive
+    Simple HTML page containing SVG image.
+    Browsers then block JS and foreignObjects are not interactive
     """
 
-    with open(join_path(settings.MEDIA_ROOT, img_path), 'rb') as file:
+    with open(img_path, 'rb') as file:
         content = file.read()
 
     data_uri = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
-    return render(req, "svg_image.html", context={"img_src": data_uri, "title": f"SVG image {file_name}"})
+    return render(
+        req, "svg_image.html",
+        context={"img_src": data_uri, "title": f"SVG image {file_name}"}
+    )
 
-def maybe_safe_return_file(file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str) -> HttpResponseBase:
+
+def maybe_safe_return_file(
+    file_path: str, content_type: str, request: HttpRequest, download: bool,
+    file_name: str, *, is_absolute_path=False
+) -> HttpResponseBase:
     """
-    Returns a user-supplied attachement while trying to prevent script injection attacks.
+    returns a user-supplied attachement while trying to prevent script injection attacks.
     """
     sec_fetch_dest = request.headers.get("Sec-Fetch-Dest")
     sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
     sec_fetch_site = request.headers.get("Sec-Fetch-Site")
 
+    if is_absolute_path:
+        abs_path = file_path
+    else:
+        assert not os.path.isabs(file_path), "use the is_absolute_path if you are sure"
+        abs_path = join_path(settings.MEDIA_ROOT, file_path)
+
     # disable cross-origin sharing (navigate is OK, that's a link click)
-    if sec_fetch_site is not None and sec_fetch_site != "same-origin" and sec_fetch_site != "none" and sec_fetch_mode != "navigate":
-        return HttpResponse("Cross-origin requests not allowed", status=400)
+    if (
+        sec_fetch_site is not None
+        and sec_fetch_site != "same-origin"
+        and sec_fetch_site != "none"
+        and sec_fetch_mode != "navigate"
+    ):
+        return HttpResponse(b"Cross-origin requests not allowed", status=400)
 
     # any kind of script -> no, thanks
-    if sec_fetch_dest in ["audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker", "sharedworker", "style", "webidentity", "worker", "xslt"]:
-        return HttpResponse("This is attachement, not a script", status=400)
+    if sec_fetch_dest in [
+        "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
+        "sharedworker", "style", "webidentity", "worker", "xslt"
+    ]:
+        return HttpResponse(b"This is attachement, not a script", status=400)
 
     if content_type == "image/svg+xml" and not download:
         if sec_fetch_dest == "document":
             # when loaded as top-level document, SVG supports JS and can contain
             # any interactive HTML through foreignObject
             # so we make a HTML page with img tag to make the SVG static
-            res = HttpResponse(_svg_image_wrapper(request, file_path, file_name), content_type="text/html")
+            res = _svg_image_wrapper(request, abs_path, file_name)
         else:
-            res = stream_returned_file(file_path, request, content_type if sec_fetch_dest == 'image' else 'application/octet-stream')
+            res = stream_returned_file(
+                file_path, abs_path, request, content_type
+                if sec_fetch_dest == 'image'
+                else 'application/octet-stream'
+            )
     elif content_type in _safe_inline_mime_types:
         # probably safe to display to the user directory
-        res = stream_returned_file(file_path, request, content_type)
+        res = stream_returned_file(file_path, abs_path, request, content_type)
     elif content_type.startswith("text/"):
-        res = stream_returned_file(file_path, request, 'text/plain')
+        res = stream_returned_file(file_path, abs_path, request, 'text/plain')
     else:
         # otherwise force download
-        res = stream_returned_file(file_path, request, 'application/octet-stream')
+        res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
         download = True
 
     res["Content-Disposition"] = content_disposition_header(download, file_name)
     res["X-Content-Type-Options"] = "nosniff"
+    res["X-Frame-Options"] = "SAMEORIGIN" # PDF preview
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
     #          * our images, no 3rd party request can be made
-    #             - Together with upgrade-insecure-requests, it should be impossible to smuggle any info out
+    #             - Together with upgrade-insecure-requests,
+    #               it should be impossible to smuggle any info out
     # Sandbox among other things prevents sessions cookies being used in the page requests
     res['Content-Security-Policy'] = "default-src 'none';" +\
                                      "style-src 'unsafe-inline';" +\
@@ -820,6 +867,7 @@ def maybe_safe_return_file(file_path: str, content_type: str, request: HttpReque
                                      "upgrade-insecure-requests;" +\
                                      "sandbox"
     return res
+
 
 bool_map = {"true": True, "false": False, "1": True, "0": False}
 pagination_defaults = {
