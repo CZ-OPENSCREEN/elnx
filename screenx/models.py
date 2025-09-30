@@ -75,7 +75,7 @@ def object2json(obj, follow_fk=True, attachments=True, include_labels=True):
     res["pk"] = obj.pk
     if hasattr(obj, "natural_key"):
         nk = obj.natural_key()
-        if type(nk, tuple) and len(nk) == 1:
+        if isinstance(nk, tuple) and len(nk) == 1:
             nk = nk[0]
         res["_natural_key"] = nk
     if attachments:
