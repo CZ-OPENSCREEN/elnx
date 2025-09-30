@@ -239,13 +239,23 @@ class ELNFormatExport(NotebookExport):
                 },
                 "about": {"@id": "./"},
                 "sdPublisher": {
+                    "@id": "https://www.openscreen.cz/"
+                },
+                "instrument": {
                     "@id": "https://elnx.org/"
                 },
                 "dateCreated": datetime.datetime.now().isoformat()
             },
             {
-                "@id": "https://elnx.org/",
+                "@id": "https://www.openscreen.cz/",
                 "@type": "Organization",
+                "name": "CZ-OPENSCREEN",   
+                "description": "CZ-OPENSCREEN is a state-of-the-art infrastructure for chemical biology and genetics offering open access to potential users. Our mission is to identify new molecular probes and to develop new tools for the research of chemical compounds – candidates for the development of new potential therapeutics.", 
+                "url": "https://www.openscreen.cz/"            
+            },
+            {
+                "@id": "https://elnx.org/",
+                "@type": "SoftwareApplication",
                 "name": "ELNX",
                 "description": "ELNX is a universal electronic laboratory notebook (ELN) designed for seamless integration into your everyday work routine with user-friendliness in mind.",
                 "url": "https://elnx.org/"
