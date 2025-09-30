@@ -757,10 +757,11 @@ def _svg_image_wrapper(req, img_path: str, file_name: str):
 
 
 def maybe_safe_return_file(
-    file_path: str, content_type: str, request: HttpRequest, download: bool, file_name: str, *, is_absolute_path = False
+    file_path: str, content_type: str, request: HttpRequest, download: bool,
+    file_name: str, *, is_absolute_path=False
 ) -> HttpResponseBase:
     """
-    Returns a user-supplied attachement while trying to prevent script injection attacks.
+    returns a user-supplied attachement while trying to prevent script injection attacks.
     """
     sec_fetch_dest = request.headers.get("Sec-Fetch-Dest")
     sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
