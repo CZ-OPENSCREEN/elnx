@@ -1,10 +1,12 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
+from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import (
-    dictfetchall, json_dir2data, setify, group_by, dumps,
+    dictfetchall, setify, group_by, dumps,
     parse_request_data, comma_splitter, tag_update, get_number,
     build_absolute_url
 )
+import screenx.utils_user_data as user_data
 from django.http import HttpRequest
 from django.contrib.contenttypes.models import ContentType
 from taggit.models import Tag, TaggedItem
@@ -48,19 +50,15 @@ class JsonDir2DataTest(TestCase):
         self.data_dir = os.path.join(tempfile.gettempdir(), 'test_data')
         os.makedirs(self.data_dir, exist_ok=True)
 
-        # Create test JSON files
-        with open(os.path.join(self.data_dir, 'file1.json'), 'w') as f:
-            json.dump({'key1': 'value1'}, f)
+        test_files = {
+            'file1': {'key1': 'value1'},
+            'file2': {'key2': 'value2'},
+            '_list_0_items': ['item1', 'item2'],
+            '_list_1_items': ['item3', 'item4'],
+        }
 
-        with open(os.path.join(self.data_dir, 'file2.json'), 'w') as f:
-            json.dump({'key2': 'value2'}, f)
-
-        # Create list JSON files
-        with open(os.path.join(self.data_dir, '_list_0_items.json'), 'w') as f:
-            json.dump(['item1', 'item2'], f)
-
-        with open(os.path.join(self.data_dir, '_list_1_items.json'), 'w') as f:
-            json.dump(['item3', 'item4'], f)
+        for key, data in test_files.items():
+            user_data.write_json_file(user_data.key_path(self.data_dir, key), data)
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir)
@@ -68,7 +66,7 @@ class JsonDir2DataTest(TestCase):
 
     def test_json_dir2data(self):
         """Test json_dir2data function"""
-        result = json_dir2data('test_data')
+        result = user_data.json_dir2data(os.path.join(tempfile.gettempdir(), 'test_data'))
         self.assertEqual(result['file1'], {'key1': 'value1'})
         self.assertEqual(result['file2'], {'key2': 'value2'})
         self.assertEqual(result['items'], ['item1', 'item2', 'item3', 'item4'])
@@ -253,3 +251,87 @@ class BuildAbsoluteUrlTest(TestCase):
         with self.settings(ALLOWED_HOSTS=['example.com'], PROTOCOL='https'):
             url = build_absolute_url('admin:index')
             self.assertEqual(url, 'https://example.com/admin/')
+
+class FileNameHandlingTest(TestCase):
+    def test_path_join_ok(self):
+        """Test join_path should behave equally to os.path.join"""
+        roots = ["a", "..", ".", "/", "/a"]
+        ok_examples = [
+            ["a"],
+            ["a", "b", "c"],
+            ["a/", "b/", "c/"],
+            ["a/x/y/../z", "b/..", "."],
+            ["."],
+            [],
+            ["a", "../a", "x"], # maybe shouldn't work, but it's harmless
+        ]
+        for root in roots:
+            for paths in ok_examples:
+                self.assertEqual(join_path(root, *paths), os.path.normpath(os.path.join(root, *paths)), f"args={[root, *paths]}")
+
+    def test_path_join_fail(self):
+        examples = [
+            "/test/x", "abc/../lala/../../other", "hmm"
+        ]
+
+    def test_sanitize_filename(self):
+        test_cases = [
+            ("test.txt", "test.txt"),
+            ("/etc/passwd\n1", "etc%2Fpasswd1"),
+            ("normální filename", "normální+filename"),
+            ("test/file.txt", "test%2Ffile.txt"),
+            ("test\\file.txt", "test%5Cfile.txt"),
+            ("tëstтест.txt", "tëstтест.txt"),
+            (".test.txt", "test.txt"),
+            ("--version", "version"),
+            ("   test.txt.  ", "test.txt"),
+            ("test.txt  .", "test.txt"),
+            ("test.txt ", "test.txt"),
+            ("...test.txt...", "test.txt"),
+            ("test..file..name.txt", "test..file..name.txt"),
+            ("   test.txt   ", "test.txt"),
+            ("", ""),
+            (".", ""),
+            ("..", ""),
+            ("...", ""),
+            ("-", ""),
+            (" ", ""),
+            ("-_-", "_-"),
+            ("test@#$%.txt", "test%40%23%24%.txt"),
+            ("test\tfile.txt", "testfile.txt"),
+            ("test\nfile.txt", "testfile.txt"),
+            ("test<>.txt", "test%3C%3E.txt"),
+            ("test:*.txt", "test%3A%2A.txt"),
+            ("test?|.txt", "test%3F%7C.txt"),
+            # Unicode normalization: e + combining acute
+            ("e\u0301", "é"),
+            # cannot be combined, so it's stripped (no zalgo text, sorry)
+            ("_\u0301", "_"),
+            ("café\u0301.txt", "café.txt")
+        ]
+
+        for input_val, expected in test_cases:
+            with self.subTest(input_val=input_val):
+                self.assertEqual(sanitize_filename(input_val), expected)
+                # function can be applied multiple times with the same effect
+                self.assertEqual(sanitize_filename(sanitize_filename(input_val)), expected)
+
+    def test_sanitize_filename_prefix_suffix(self):
+        """Test sanitize_filename with prefix, suffix, basename, and max_len options"""
+        # Test prefix and suffix
+        self.assertEqual(sanitize_filename("test.txt", prefix="pre_"), "pre_test.txt")
+        self.assertEqual(sanitize_filename("test.txt", suffix="_post"), "test.txt_post")
+        self.assertEqual(sanitize_filename("koníček_", "file_", ".bin"), "file_koníček_.bin")
+        self.assertEqual("pre_%24pecial+File%Name%26.txt_post", sanitize_filename("  .././$pecial File%Name&.txt  ", prefix="pre_", suffix="_post"))
+
+    def test_sanitize_filename_basename(self):
+        self.assertEqual(sanitize_filename("/path/to/test.txt", basename=True), "test.txt")
+        self.assertEqual(sanitize_filename("../test.txt", basename=True), "test.txt")
+        self.assertEqual(sanitize_filename("test.txt", basename=True), "test.txt")
+
+    def test_sanitize_filename_max_length(self):
+        long_name = "a" * 150 + ".txt"
+        result = sanitize_filename(long_name)
+        self.assertEqual(len(result), 100)
+        self.assertTrue(result.endswith(".txt"))
+
