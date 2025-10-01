@@ -100,7 +100,7 @@ class NotebookExport(export.ExportFormat):
         }
 
     name = "zip"
-    label = "Archive as zip"
+    label = "Export zip"
     extension = ".zip"
     streaming = False
     join = "\n"
@@ -108,7 +108,7 @@ class NotebookExport(export.ExportFormat):
 
 class ELNFormatExport(NotebookExport):
     name = "eln"
-    label = "Archive as ELN"
+    label = "Export ELN"
     extension = ".eln"
 
 
