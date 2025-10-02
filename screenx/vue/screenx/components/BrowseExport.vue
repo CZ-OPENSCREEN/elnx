@@ -6,7 +6,7 @@
             <input type="hidden" name="ids" :value="exportIdsVal">
             <input type="hidden" name="downloadToken" :value="token">
             <q-btn-dropdown
-                color="primary" split
+                :color="color" :text-color="textColor" split
                 icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
                 :disable-main-btn="noIds" :disable-dropdown="noIds" :loading="loading"
             >
@@ -70,7 +70,18 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
 
     export default {
-        props: ["cfg", "ids"],
+        props: {
+            cfg: Object,
+            ids: Array,
+            color: {
+                type: String,
+                default: "primary"
+            },
+            textColor: {
+                type: String,
+                default: "white",
+            }
+        },
         components: {DialogHeader},
         setup(props){
             const {cfg, ids} = toRefs(props);

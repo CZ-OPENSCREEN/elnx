@@ -296,7 +296,7 @@ class ExportMixin:
                     many=True,
                     include=include,
                     exclude=exclude,
-                    hooks=self._hook_include["export"],
+                    hooks=getattr(self, "_hook_include", {}).get("export", []),
                 ).data
             ):
                 if export_obj.serialize_many:
@@ -365,7 +365,9 @@ class ExportMixin:
             now = timezone.now().astimezone(tz)
             timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
             resp["Content-Disposition"] = (
-                content_disposition_header(True, f"export_{name}_{timestamp}{export_cls.extension}")
+                content_disposition_header(
+                    True, f"export_{name}_{timestamp}{export_cls.extension}"
+                )
             )
 
             if self.download_token:
@@ -373,8 +375,11 @@ class ExportMixin:
 
             return resp
         except Exception as e:
+            raise
             resp = HttpResponse(str(e))
             resp["Content-Disposition"] = (
                 f"attachment; filename=export_error.txt"
             )
+            if self.download_token:
+                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
             return resp

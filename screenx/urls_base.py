@@ -1,4 +1,5 @@
 from django.urls import include, path
+from django.conf import settings
 
 from django_utils.urls import path as ppath
 
@@ -8,18 +9,24 @@ from . import utils
 from .views_usergroups import UserGroups
 
 
+if getattr(settings, "URLS_BASE_SECURED", True):
+    path_fc = path
+else:
+    path_fc = ppath
+
+
 urlpatterns = [
-    ppath('get_attachment/<int:aid>', views.get_attachment, name="get-attachment"),
+    path_fc('get_attachment/<int:aid>', views.get_attachment, name="get-attachment"),
     ppath("attachments", views.Attachment.as_view(), name="attachments"),
-    ppath("model_autocomplete", utils.model_autocomplete, name="model-autocomplete"),
+    path_fc("model_autocomplete", utils.model_autocomplete, name="model-autocomplete"),
     ppath("bigrequest", views.BigRequest.as_view(), name="bigrequest"),
     ppath("userdata", views.UserData.as_view(), name="userdata"),
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
     path('api/', include('api.urls')),
     path("get_urls", views.get_urls, name="get-urls"),
     ppath("object-notifications", vu.object_notifications, name="object-notifications"),
-    ppath("task-status/<uuid:task_id>", views.get_task_status, name="get-task-status"),
-    ppath(
+    path_fc("task-status/<uuid:task_id>", views.get_task_status, name="get-task-status"),
+    path_fc(
         "remove-async-task/<uuid:task_id>", views.remove_async_task,
         name="remove-async-task"
     ),
