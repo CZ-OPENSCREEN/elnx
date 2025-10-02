@@ -10,7 +10,7 @@ from screenx.models import (
 from sxnotebook.models import (
     Collection, Record, RecordVersion, RecordFile
 )
-from sxnotebook.export import ELNFormatExport
+from sxnotebook.export import ELNFormatExport, ElabELNFormatExport
 from sxnotebook import utils_db as dbutils
 
 User = get_user_model()
@@ -58,8 +58,16 @@ class MetadataFileFormatTest(TestCase):
             project_url = "/dummy/"
         )
 
-    def _run_export(self):
-        zip_bytes_io = self.exporter.run()
+        self.elab_exporter = ElabELNFormatExport(
+            ids = [self.project.id],
+            project_url = "/dummy/"
+        )
+
+    def _run_export(self, elabftw = False):
+        if elabftw:
+            zip_bytes_io = self.elab_exporter.run()
+        else:
+            zip_bytes_io = self.exporter.run()
         zip_bytes_io.seek(0)
         return zip_bytes_io
 
@@ -104,6 +112,23 @@ class MetadataFileFormatTest(TestCase):
             
             self.assertIn('ro-crate-metadata.json', ids, "'ro-crate-metadata.json' not listed in @graph")
             self.assertTrue(any(item.get('@type') == 'Dataset' for item in graph), "No Dataset node found in metadata")
+
+    def test_elab_metadata_content(self):
+        zip_bytes_io = self._run_export(elabftw=True)
+        with zipfile.ZipFile(zip_bytes_io, 'r') as zip_file:
+            files = zip_file.namelist()
+            
+            metadata_file = None
+            for f in files:
+                if f.endswith('ro-crate-metadata.json'):
+                    metadata_file = f
+                    break
+            
+            if metadata_file:
+                content = zip_file.read(metadata_file).decode('utf-8')
+                print(content)
+            else:
+                self.fail("ro-crate-metadata.json not found in the archive")
 
 
 

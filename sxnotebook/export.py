@@ -5,6 +5,9 @@ import re
 import io
 import zipfile
 import datetime
+import tempfile
+import subprocess
+from pathlib import Path
 from collections import defaultdict
 
 from django.utils.text import slugify
@@ -308,7 +311,7 @@ class ELNFormatExport(NotebookExport):
         # convert the structure to Dataset entries
         directory_entries = self.convert_directory_structure(directory_structure)
         
-        root_node = self.build_dataset_node(self.current_project.name, root_has_parts, "./")
+        root_node = self.build_root_dataset_node(self.current_project.name, root_has_parts, "./")
         ro_crate_metadata = self.build_ro_create_metadata(root_node, directory_entries, file_entries)
         
         backup_zip.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=2))
@@ -422,9 +425,19 @@ class ELNFormatExport(NotebookExport):
         node["hasPart"] = has_parts
         return node
     
+    def build_root_dataset_node(self, name, has_parts, dir_path):
+        node = self.build_dataset_node(name, has_parts, dir_path)
+        node["description"] = "This is a .eln export from ELNX"
+        node["license"] = { "@id": "https://creativecommons.org/licenses/by-nc-sa/4.0/" }
+        node["datePublished"] = datetime.datetime.now().isoformat()
+        return node
+    
     def build_ro_create_metadata(self, root_node, directory_entries, file_entries):
         metadata = copy.deepcopy(self.RO_CRATE_METADATA)
         metadata["@graph"].append(root_node)
         metadata["@graph"].extend(directory_entries)
         metadata["@graph"].extend(file_entries)
         return metadata
+    
+# elabFTW style ELN format Export class
+# class ElabELNFormatExport(ELNFormatExport):
