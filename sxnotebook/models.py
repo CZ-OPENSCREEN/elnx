@@ -17,6 +17,7 @@ from django.utils.functional import cached_property
 from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
+from screenx.file_utils import join_path
 
 from .utils import html_text
 
@@ -89,7 +90,7 @@ class Record(ScreenxModel):
 
 def content_file_path(instance, filename):
     now = timezone.now()
-    return os.path.join(
+    return join_path(
         'notebook', now.strftime("%Y"), now.strftime("%m"), now.strftime("%d"), instance.pk
     )
 

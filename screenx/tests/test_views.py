@@ -1,20 +1,26 @@
-from django.test import TestCase, Client
-from django.urls import reverse
-from django.contrib.auth import get_user_model
-from django.conf import settings
-from screenx.models import (
-    UserGroup, Organization, Attachment, Event, Project,
-    ProjectStatus, ProjectType, FinancingModel, Fund, ExternalID,
-    UserSetting
-)
-from django.contrib.contenttypes.models import ContentType
-from django.core.files.uploadedfile import SimpleUploadedFile
+import uuid
 import json
 import os
 import tempfile
 import shutil
+from django.http import StreamingHttpResponse
+from urllib.parse import urlencode
+from django.test import TestCase, Client
+from django.urls import reverse
+from django.contrib.auth import get_user_model
+from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils.http import parse_header_parameters
+from screenx import utils_user_data as user_data
+from screenx.models import (
+    Attachment, UserSetting,
+)
+
+from screenx.file_utils import join_path
 
 User = get_user_model()
+
 
 class AttachmentViewTest(TestCase):
     def setUp(self):
@@ -28,7 +34,7 @@ class AttachmentViewTest(TestCase):
 
         # Create a temporary file for testing
         self.temp_dir = tempfile.mkdtemp()
-        self.temp_file_path = os.path.join(self.temp_dir, 'test_file.txt')
+        self.temp_file_path = join_path(self.temp_dir, 'test_file.txt')
         with open(self.temp_file_path, 'w') as f:
             f.write('Test content')
 
@@ -37,11 +43,11 @@ class AttachmentViewTest(TestCase):
 
         # Create an attachment
         with open(self.temp_file_path, 'rb') as f:
-            self.attachment = Attachment.objects.create(
-                objecttype=self.content_type,
-                object_id=self.user.id,
-                file=SimpleUploadedFile('test_file.txt', f.read()),
-                type='test'
+            self.attachment = Attachment.add_attachment(
+                self.user,
+                of=SimpleUploadedFile('test_file.txt', f.read()),
+                attachment_type='test',
+                content_type='text/plain'
             )
 
     def tearDown(self):
@@ -61,7 +67,7 @@ class AttachmentViewTest(TestCase):
         self.assertEqual(len(data['results']), 1)
         self.assertEqual(data['results'][0]['pk'], self.attachment.pk)
         self.assertEqual(data['results'][0]['type'], 'test')
-        self.assertEqual(data['results'][0]['filename'], 'test_file.txt')
+        self.assertEqual(data['results'][0]['filename'], 'test_file.txt', str(data))
 
     def test_get_attachment_file(self):
         """Test getting an attachment file"""
@@ -70,9 +76,125 @@ class AttachmentViewTest(TestCase):
           #  {'model': 'screenx.User', 'pk': self.user.id}
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.content, b'Test content')
         self.assertEqual(response['Content-Type'], 'text/plain')
-        self.assertTrue('attachment; filename=test_file.txt' in response['Content-Disposition'])
+        self.assertEqual('attachment; filename="test_file.txt"', response['Content-Disposition'])
+        if isinstance(response, StreamingHttpResponse): # DEBUG = True
+            self.assertEqual(next(iter(response.streaming_content)), b'Test content')
+        else:
+            self.assertEqual(response["X-Accel-Redirect"], f"/media-secure/{self.attachment.file.name}")
+
+    def test_upload_attachment(self):
+        """Test uploading an attachment to an object"""
+        # Create a new temporary file for upload
+        upload_file_path = join_path(self.temp_dir, 'upload_test.txt')
+        with open(upload_file_path, 'w') as f:
+            f.write('Upload test content')
+        
+        with open(upload_file_path, 'rb') as f:
+            upload_file = SimpleUploadedFile('upload_test.txt', f.read(), content_type='text/plain')
+            
+            response = self.client.post(
+                reverse('attachments'),
+                {
+                    'model': 'screenx.User',
+                    'pk': self.user.id,
+                    'file': upload_file,
+                    'type': 'upload_test'
+                }
+            )
+        
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertTrue('created' in data)
+        
+        # Verify the attachment was created
+        attachments = Attachment.get_attachments(self.user)
+        self.assertEqual(attachments.count(), 2)  # Original + uploaded
+        
+        # Check the uploaded attachment
+        uploaded_attachment = attachments.filter(type='upload_test').first()
+        self.assertIsNotNone(uploaded_attachment)
+        self.assertEqual(uploaded_attachment.name, 'upload_test.txt')
+
+    def test_upload_attachment_with_various_filenames(self):
+        """Test uploading attachments with various filenames that could cause filesystem issues"""
+        test_cases = [
+            ('normal.txt', None),
+            ('file with spaces.txt', None),
+            ('fíleñame.txt', None),
+            ('../../etc/passwd', 'passwd'),
+            ('/bin/bash', 'bash'),
+            ('a' * 240 + '.txt', None),
+        ]
+
+        for filename, expected_name in test_cases:
+            expected_name = expected_name or filename
+            with self.subTest(filename=filename):
+                upload_file_path = join_path(self.temp_dir, 'tmp_file.txt')
+                with open(upload_file_path, 'w') as f:
+                    f.write(f'Content for {filename}')
+                id = str(uuid.uuid4())[:25]
+
+                with open(upload_file_path, 'rb') as f:
+                    upload_file = SimpleUploadedFile(filename, f.read(), content_type='text/plain')
+
+                    response = self.client.post(
+                        reverse('attachments'),
+                        { 'model': 'screenx.User',
+                          'pk': self.user.id,
+                          'file': upload_file,
+                          'type': f'test_{id}' })
+
+                self.assertEqual(response.status_code, 200, f"response: {response.content}")
+                data = json.loads(response.content)
+                self.assertTrue('created' in data)
+
+                # check the uploaded attachment in DB
+                attachments = Attachment.get_attachments(self.user)
+                uploaded_attachment = attachments.filter(type=f'test_{id}').first()
+                self.assertIsNotNone(uploaded_attachment)
+                self.assertEqual(uploaded_attachment.name, expected_name)
+
+                # check the attachment can be downloaded
+                response = self.client.get(
+                    reverse('get-attachment', args=[uploaded_attachment.pk])
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(parse_header_parameters(response["Content-Disposition"])[1]["filename"], expected_name)
+
+                if uploaded_attachment:
+                    uploaded_attachment.delete()
+
+    def test_rename_attachment(self):
+        """Test renaming an attachment"""
+        response = self.client.patch(
+            reverse('attachments'),
+            json.dumps({
+                'attachment': self.attachment.pk,
+                'filename': '../nasty/new name.txt'
+            }),
+            content_type='application/json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertTrue('modified' in data)
+        self.assertEqual(data['modified']['filename'], 'new name.txt')
+
+        self.attachment.refresh_from_db()
+        self.assertEqual(self.attachment.name, 'new name.txt')
+        self.assertIn("new+name.txt", self.attachment.file.name)
+
+
+weird_names = [
+    "../../../../../etc/passwd",
+    "/test/name",
+    ''.join(chr(i) for i in range(0, 32)),
+    ''.join(chr(i) for i in range(32, 64)),
+    ''.join(chr(i) for i in range(64, 96)),
+    ''.join(chr(i) for i in range(96, 128)),
+    "a+b", "a b", "a/b", "a_b", "a%2Fb", "a%2Bb", "a%252Fb", "a%20b", "b"
+]
 
 
 class UserDataViewTest(TestCase):
@@ -85,15 +207,23 @@ class UserDataViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpassword')
 
-        # Create user data directory
-        self.user_data_dir = os.path.join(tempfile.gettempdir(), 'user_data', str(self.user.pk), 'test')
-        os.makedirs(self.user_data_dir, exist_ok=True)
+        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+            # Create user data directory in old format
+            self.user_data_dir = os.path.join(
+                tempfile.gettempdir(), 'user_data', str(self.user.pk), 'test'
+            )
+            os.makedirs(self.user_data_dir, exist_ok=True)
 
-        # Create a test data file
-        self.test_data = {'key': 'value'}
-        self.test_file_path = os.path.join(self.user_data_dir, 'test_data.json')
-        with open(self.test_file_path, 'w') as f:
-            json.dump(self.test_data, f)
+            # Create a test data file
+            self.test_data = {'key': 'value'}
+            self.test_file_path = os.path.join(self.user_data_dir, 'test_data.json')
+            with open(self.test_file_path, 'w') as f:
+                json.dump(self.test_data, f)
+
+            # In newer (name encoded format)
+            self.test_file2_path = user_data.targetpath(self.user, 'test', 'test_data2') + ".json"
+            with open(self.test_file2_path, 'w') as f:
+                json.dump(self.test_data, f)
 
     def tearDown(self):
         # Clean up user data directory
@@ -102,37 +232,205 @@ class UserDataViewTest(TestCase):
 
     def test_get_user_data(self):
         """Test getting user data"""
-        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
-            response = self.client.get(
-                reverse('userdata'),
-                {'type': 'test', 'name': 'test_data'}
-            )
-            self.assertEqual(response.status_code, 200)
-            data = json.loads(response.content)
-            self.assertEqual(data['data'], self.test_data)
+        for name in ['test_data', 'test_data2']:
+            with self.subTest("", name=name):
+                with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+                    data = self.load_data('test', name)
+                    self.assertEqual(data, self.test_data)
+
+    def load_data(self, dtype, name):
+        response = self.client.get(
+            reverse('userdata'),
+            {'type': dtype, 'name': name}
+        )
+        self.assertEqual(response.status_code, 200, f"Response: {response.content}")
+        data = json.loads(response.content)
+        return data['data']
+
+    def save_data(self, dtype, name, new_data):
+        response = self.client.post(
+            reverse('userdata'),
+            {
+                'type': dtype,
+                'name': name,
+                'data': json.dumps(new_data)
+            }
+        )
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertTrue(data['status'])
+
+    def list_items(self, dtype):
+        response = self.client.get(reverse('userdata'), { 'type': dtype })
+        self.assertEqual(response.status_code, 200)
+        return json.loads(response.content)["items"]
 
     def test_save_user_data(self):
         """Test saving user data"""
         new_data = {'new_key': 'new_value'}
         with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
-            response = self.client.post(
-                reverse('userdata'),
-                {
-                    'type': 'test',
-                    'name': 'new_data',
-                    'data': json.dumps(new_data)
-                }
-            )
-            self.assertEqual(response.status_code, 200)
-            data = json.loads(response.content)
-            self.assertTrue(data['status'])
+            self.save_data('test', 'new_data', new_data)
 
             # Verify the data was saved
-            new_file_path = os.path.join(self.user_data_dir, 'new_data.json')
+            new_file_path = os.path.join(self.user_data_dir, 'ud:new_data.json')
             self.assertTrue(os.path.exists(new_file_path))
             with open(new_file_path, 'r') as f:
                 saved_data = json.load(f)
                 self.assertEqual(saved_data, new_data)
+
+    def test_save_get_weird_names(self):
+        for k in weird_names:
+            with self.subTest('', k=k):
+                with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+                    self.save_data('test', k, {"key": k})
+                    items = self.list_items('test')
+                    self.assertIn('test_data', items)
+                    self.assertIn(k, items)
+
+                    data = self.load_data('test', k)
+                    self.assertEqual(data, {"key": k})
+
+                    del_resp = self.client.delete(
+                        reverse('userdata'), QUERY_STRING=urlencode(
+                            {'type': 'test', 'name': k}
+                        )
+                    )
+                    self.assertEqual(del_resp.status_code, 200, f"Response: {del_resp.content}")
+
+                    load_resp = self.client.get(reverse('userdata'), {'type': 'test', 'name': k})
+                    self.assertEqual(load_resp.status_code, 400)
+
+                    items = self.list_items('test')
+                    self.assertNotIn(k, items)
+
+    def test_save_not_conflict(self):
+        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+            for k in weird_names:
+                self.save_data('test', k, {"case": k})
+            items = self.list_items('test')
+            for k in weird_names:
+                self.assertIn(k, items)
+                data = self.load_data('test', k)
+                self.assertEqual(data, {"case": k})
+
+
+class BigRequestViewTest(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='testuser',
+            email='test@example.com',
+            password='testpassword'
+        )
+        self.client.login(username='testuser', password='testpassword')
+        self.user_data_dir = os.path.join(
+            tempfile.gettempdir(), 'user_data', str(self.user.pk), 'test'
+        )
+        os.makedirs(self.user_data_dir, exist_ok=True)
+        self.test_data = {'key': 'value'}
+
+    def tearDown(self):
+        if os.path.exists(self.user_data_dir):
+            shutil.rmtree(self.user_data_dir)
+
+    def init_big_request(self, dtype, name):
+        response = self.client.get(
+            reverse('bigrequest'),
+            {'type': dtype, 'name': name, 'init': 1}
+        )
+        self.assertEqual(response.status_code, 200)
+        return json.loads(response.content)['dir']
+
+    def save_big_request_data(self, tmpdir, key, data):
+        response = self.client.post(
+            reverse('bigrequest'),
+            json.dumps({
+                'dir': tmpdir,
+                'key': key,
+                'data': data
+            }),
+            content_type='application/json'
+        )
+        self.assertEqual(response.status_code, 200)
+        result = json.loads(response.content)
+        self.assertTrue(result['status'])
+
+    def finish_big_request(self, tmpdir, dtype, name):
+        response = self.client.post(
+            reverse('bigrequest'),
+            json.dumps({
+                'dir': tmpdir,
+                'type': dtype,
+                'name': name,
+                'finish': 1
+            }),
+            content_type='application/json'
+        )
+        self.assertEqual(response.status_code, 200)
+        result = json.loads(response.content)
+        self.assertTrue(result['status'])
+
+    def load_big_request_data(self, dtype, name, key):
+        response = self.client.get(
+            reverse('bigrequest'),
+            {'type': dtype, 'name': name, 'key': key}
+        )
+        self.assertEqual(response.status_code, 200, f"Response: {response}")
+        return json.loads(response.content)['data']
+
+    def list_big_request_keys(self, dtype, name):
+        response = self.client.get(
+            reverse('bigrequest'),
+            {'type': dtype, 'name': name}
+        )
+        self.assertEqual(response.status_code, 200)
+        return list(json.loads(response.content)['keys'])
+
+    def test_save_and_load(self):
+        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+            tmpdir = self.init_big_request('test', 'test_data')
+            self.assertTrue(os.path.exists(user_data.tmpdir(self.user, tmpdir)))
+            for key in weird_names:
+                self.save_big_request_data(tmpdir, key, {'test': key})
+            self.finish_big_request(tmpdir, 'test', 'test_data')
+
+            keys = self.list_big_request_keys('test', 'test_data')
+            for key in weird_names:
+                self.assertIn(key, keys)
+
+            for key in weird_names:
+                data = self.load_big_request_data('test', 'test_data', key)
+                self.assertEqual(data, {'test': key})
+
+    def test_weird_names(self):
+        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+            for name in weird_names:
+                with self.subTest(name=name):
+                    tmpdir = self.init_big_request('test', name)
+                    self.save_big_request_data(tmpdir, 'data_key', {'name': name})
+                    self.finish_big_request(tmpdir, 'test', name)
+
+                    keys = self.list_big_request_keys('test', name)
+                    self.assertIn('data_key', keys)
+
+                    data = self.load_big_request_data('test', name, 'data_key')
+                    self.assertEqual(data, {'name': name})
+
+    def test_tmpdir_delete(self):
+        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+            tmpdir = self.init_big_request('test', 'test_data')
+            self.save_big_request_data(tmpdir, 'key1', {'test': 'data1'})
+
+            response = self.client.delete(
+                reverse('bigrequest'),
+                json.dumps({'dir': tmpdir}),
+                content_type='application/json'
+            )
+            self.assertEqual(response.status_code, 200)
+            result = json.loads(response.content)
+            self.assertTrue(result['status'])
+
+            self.assertFalse(os.path.exists(user_data.tmpdir(self.user, tmpdir)))
 
 
 class TagsViewTest(TestCase):
