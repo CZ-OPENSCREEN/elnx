@@ -8,7 +8,7 @@ import ffmpeg
 
 # from django.conf import settings
 from django.contrib.auth import get_user_model
-# from django.db import transaction
+from django.db import transaction
 
 from screenx.celery import app
 from screenx.models import Project
@@ -83,13 +83,13 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             import_dir = i.type_dir(imp.name)
             imp.import_files = i
 
-            status = True
-            data = {"messages": ["test"]}
+            # status = True
+            # data = {"messages": ["test"]}
             # time.sleep(5)
-            # with transaction.atomic():
-            #     _, ress = imp.run(i.type_dir(imp.name), **import_args)
+            with transaction.atomic():
+                _, ress = imp.run(i.type_dir(imp.name), **import_args)
 
-            # status, fn, data = ress[0]
+            status, fn, data = ress[0]
 
             if status:
                 i.complete(imp.name, [(fn, data)])

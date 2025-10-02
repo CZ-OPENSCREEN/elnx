@@ -327,6 +327,8 @@ class ImportFiles:
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):
             os.makedirs(self.user_dir)
+        if os.path.isabs(itype):
+            itype = os.path.relpath(itype, self.user_dir)
         return join_path(self.user_dir, itype)
 
     def dir_meta(self, itype):
