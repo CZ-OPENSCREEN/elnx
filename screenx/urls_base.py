@@ -10,9 +10,9 @@ from .views_usergroups import UserGroups
 
 
 if getattr(settings, "URLS_BASE_SECURED", True):
-    path_fc = path
-else:
     path_fc = ppath
+else:
+    path_fc = path
 
 
 urlpatterns = [
