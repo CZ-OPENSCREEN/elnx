@@ -193,8 +193,8 @@ class ExportCSV(ExportFormat):
                 val = val["_label"]
             if val is not None and not isinstance(val, (list, dict)):
                 row[h] = val
-            if h == "tags" and val: # handler already put it to string
-                row[h] = val # ";".join(val)
+            if h == "tags" and val:  # handler already put it to string
+                row[h] = val  # ";".join(val)
         return row
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
