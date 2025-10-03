@@ -806,8 +806,6 @@ def maybe_safe_return_file(
     elif content_type in _safe_inline_mime_types:
         # probably safe to display to the user directory
         res = stream_returned_file(file_path, abs_path, request, content_type)
-    elif content_type.startswith("text/"):
-        res = stream_returned_file(file_path, abs_path, request, 'text/plain')
     else:
         # otherwise force download
         res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
