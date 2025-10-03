@@ -297,11 +297,16 @@
             // const excelView = ref(false);
             const _preview = new Set([
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.oasis.opendocument.spreadsheet", // LibreOffice .ods
                 "text/csv",
             ])
             const _preview_office = new Set([
+                "application/msword",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.oasis.opendocument.text",
+                "application/vnd.ms-powerpoint",
                 "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                "application/vnd.oasis.opendocument.presentation",
             ])
 
             const isExcel = computed(function(){
