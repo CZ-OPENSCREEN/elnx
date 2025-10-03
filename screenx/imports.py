@@ -74,7 +74,7 @@ class ImportBase(abc.ABC):
         """Import VUE component to use"""
         pass
 
-    permissions: tuple[str,...] | None = None  # a tuple of permission(s) to check the user for
+    permissions: tuple[str, ...] | None = None  # a tuple of permission(s) to check the user for
     extract_archive = False  # automatically extract archive files
     import_files: ImportFiles | None = None  # ImportFiles instance
 
@@ -226,7 +226,8 @@ def extract_archive(
                     zip_info.filename = os.path.basename(zip_info.filename)
                     tar.extract(zip_info, output_dir, filter='data')
             else:
-                # filter=data prevents various path traversal attacks: https://docs.python.org/3.12/library/tarfile.html#tarfile.data_filter
+                # filter=data prevents various path traversal attacks:
+                # https://docs.python.org/3.12/library/tarfile.html#tarfile.data_filter
                 tar.extractall(output_dir, filter='data')
     else:
         raise Exception("Only zip/gtar archives can be extracted")
