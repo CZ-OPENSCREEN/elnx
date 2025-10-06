@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import BinaryIO
 # import cairosvg
 import re
@@ -31,6 +32,8 @@ from openpyxl.utils import rows_from_range, column_index_from_string
 
 from django.utils.functional import cached_property
 
+from screenx import bubblewrap_helper
+from screenx.bubblewrap_helper import bubblewrap
 from screenx.file_utils import join_path
 
 COLLECTION_FILEDS = [
@@ -576,10 +579,11 @@ class Html2Fragment:
 
 def libre_convert(f, convert_to="pdf"):
     with TemporaryDirectory() as rd:
-        subprocess.run([
-            "libreoffice", "--convert-to", "pdf", "--outdir", rd,
-            f.path
-        ])
+        args = [
+            "libreoffice", "--convert-to", "pdf", "--outdir", rd, f.path
+        ]
+        args = bubblewrap(args, mount_writable=[rd], mount_tmp=[str(Path.home() / ".config")])
+        subprocess.run(args)
         _, fname = os.path.split(f.name)
         fn, _ = os.path.splitext(fname)
         with open(join_path(rd, f"{fn}.{convert_to}"), "rb") as o:
