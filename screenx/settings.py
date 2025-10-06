@@ -92,6 +92,8 @@ SECURE_CSP = {
     "child-src": "'self'",
 }
 
+X_FRAME_OPTIONS = "SAMEORIGIN"
+
 ROOT_URLCONF = 'screenx.urls'
 
 TEMPLATES = [
