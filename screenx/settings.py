@@ -311,3 +311,5 @@ SUPPORT_URL = None
 CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
 
 CRYOBASE_CONNECTION = False
+
+ZENODO_API = "https://sandbox.zenodo.org/api/"
