@@ -46,7 +46,7 @@ from .utils import (
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
-from .tasks import archive_notebooks, export_name, notebook_videos
+from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -1049,3 +1049,29 @@ class NotebookView(ScreenxView):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
+    
+    @classmethod
+    @transaction.atomic
+    def publish_to_zenodo(cls, req, version_id):
+        try:
+            version = models.RecordVersion.objects.get(pk=version_id)
+        except models.RecordVersion.DoesNotExist:
+            return JsonResponse({
+                "status": False,
+                "message": "Record version not found"
+            }, status=404)
+        
+        if version.user != req.user:
+            return JsonResponse({
+                "status": False,
+                "message": "Only the author of the record version can publish it to Zenodo"
+            }, status=403)
+        
+        result = publish_to_zenodo_task(version.user.id, version.id)
+
+        return JsonResponse({
+            "status": True,
+            "message": "Zenodo publication started",
+        })          
+        
+

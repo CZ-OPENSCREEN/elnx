@@ -151,6 +151,9 @@ base_urlpatterns = [
         r"metadata-template(?:/(?P<pk>\d+))?", views_metadata.MetadataTemplateView.as_view(),
         name="metadata-template"
     ),
+    path(
+        "publish-to-zenodo/<int:version_id>", views.NotebookView.publish_to_zenodo, name="publish-to-zenodo"
+    ),
 ]
 
 
