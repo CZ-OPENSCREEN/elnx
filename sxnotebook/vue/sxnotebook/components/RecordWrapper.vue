@@ -122,15 +122,41 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <!-- TODO: First check, if record has zenodo metadata template (and an attachment) -->
-                    <q-btn dense flat color="primary" icon="fas fa-globe" @click="publishToZenodo">
+                    <q-btn dense flat color="primary" icon="fas fa-globe" @click="startZenodoUpload">
                         <q-tooltip>Publish to Zenodo</q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat color="primary" @click="publishToZenodo">
+                    <q-btn dense flat color="primary" @click="startZenodoUpload">
                         <img src="https://about.zenodo.org/static/img/icons/zenodo-icon-blue.svg" style="height: 22px; width: auto;" />
                         <q-tooltip>Publish to Zenodo</q-tooltip>
                     </q-btn>
+
+                    <q-dialog v-model="showZenodoDialog" persistent>
+                        <q-card style="min-width: 500px; max-width: 90vw">
+                            <q-card-section>
+                            <div class="text-h6">Publish to Zenodo</div>
+                            <div class="text-subtitle2 q-mt-sm">Review metadata before publishing:</div>
+                            </q-card-section>
+
+                            <q-card-section>
+                            <q-input v-model="zenodoMetadata.title" label="Title" dense filled />
+                            <q-input v-model="zenodoMetadata.description" type="textarea" label="Description" dense filled class="q-mt-sm" />
+                            <q-select v-model="zenodoMetadata.upload_type" :options="uploadTypeOptions" label="Upload Type" dense filled emit-value map-options class="q-mt-sm" />
+                            <q-select v-if="zenodoMetadata.upload_type ==='publication'" v-model="zenodoMetadata.extra_metadata.publication_type" :options="publicationTypeOptions" label="Publication Type" dense filled emit-value map-options class="q-mt-sm" />
+                            <q-select v-if="zenodoMetadata.upload_type ==='image'" v-model="zenodoMetadata.extra_metadata.image_type" :options="imageTypeOptions" label="Image Type" dense filled emit-value map-options class="q-mt-sm" />
+                            <q-select v-model="zenodoMetadata.access_right" :options="accessRightOptions" label="Access Right" dense filled emit-value map-options class="q-mt-sm" />
+                            </q-card-section>
+
+                            <q-inner-loading :showing="isPublishing">
+                            <q-spinner size="50px" color="primary" />
+                            </q-inner-loading>
+
+                            <q-card-actions align="right">
+                            <q-btn flat label="Cancel" color="primary" v-close-popup />
+                            <q-btn flat label="Publish" color="primary" @click="publishToZenodo"/>
+                            </q-card-actions>
+                        </q-card>
+                    </q-dialog>
 
                     <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author && project">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
@@ -297,7 +323,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, computed, inject} from "vue";
+    import {ref, toRefs, watch, computed, inject, reactive} from "vue";
     import { Notify, Dialog, Cookies } from 'quasar'
     import axios from "axios";
 
@@ -503,11 +529,54 @@
 
             const commentsPersistent = ref(false);
 
+            async function startZenodoUpload() {
+                const response = await axios.post(
+                    await urls('notebook:start-zenodo-upload', [rec.value.latest.id]), {}, {
+                        headers: {
+                            "X-CSRFToken": Cookies.get("csrftoken"),
+                        }
+                });
+
+                Object.assign(zenodoMetadata, response.data);
+
+                await fetchZenodoChoices('upload_type', uploadTypeOptions );
+                await fetchZenodoChoices('access_right', accessRightOptions );
+                await fetchZenodoChoices('publication_type', publicationTypeOptions );
+                await fetchZenodoChoices('image_type', imageTypeOptions );
+
+                showZenodoDialog.value = true;
+            }
+
+            const uploadTypeOptions = ref([]);
+            const accessRightOptions = ref([]);
+            const publicationTypeOptions = ref([]);
+            const imageTypeOptions = ref([]);
+
+            async function fetchZenodoChoices(fieldName, choices) {
+                const response = await axios.get(`/notebook/zenodo-choices/${fieldName}`);
+                choices.value = response.data[fieldName];
+            }
+
+            const showZenodoDialog = ref(false);
+
+            // reactive can dynamically add properties
+            const zenodoMetadata = reactive({
+                id: null,
+                title: rec.value.latest.title || '',
+                description: rec.value.latest.description || '',
+                extra_metadata: {},
+            });
+
+            const isPublishing = ref(false);
+
             async function publishToZenodo() {
+                isPublishing.value = true;
                 try {
                     const response = await axios.post(
-                        await urls('notebook:publish-to-zenodo', [rec.value.latest.id]),
-                        {},
+                        await urls('notebook:publish-to-zenodo', [zenodoMetadata.id]),
+                        {
+                            ...zenodoMetadata
+                        },
                         {
                             headers: {
                                 "X-CSRFToken": Cookies.get("csrftoken"),
@@ -520,18 +589,29 @@
                     type: "positive"
                 });
 
+                showZenodoDialog.value = false;
+
                 } catch (error) {
+                    let message = "Failed to publish to Zenodo";
+
+                    if (error.response && error.response.data && error.response.data.message) {
+                        message += `: ${error.response.data.message}`;
+                    }
                     Notify.create({
-                        message: "Failed to publish to Zenodo",
+                        message: message,
                         type: "negative"
                     })
+                } finally {
+                    isPublishing.value = false;
                 }
             }
 
             return {
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
-                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, publishToZenodo
+                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
+                publishToZenodo, isPublishing, showZenodoDialog, zenodoMetadata, startZenodoUpload, uploadTypeOptions, 
+                accessRightOptions, publicationTypeOptions, imageTypeOptions, fetchZenodoChoices,
             }
         }
     }

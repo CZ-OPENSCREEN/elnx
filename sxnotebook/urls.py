@@ -152,8 +152,15 @@ base_urlpatterns = [
         name="metadata-template"
     ),
     path(
-        "publish-to-zenodo/<int:version_id>", views.NotebookView.publish_to_zenodo, name="publish-to-zenodo"
+        "start-zenodo-upload/<int:version_id>", views.NotebookView.start_zenodo_upload, name="start-zenodo-upload"
     ),
+    path(
+        "publish-to-zenodo/<int:upload_id>", views.NotebookView.publish_to_zenodo, name="publish-to-zenodo"
+    ),
+    path(
+        "zenodo-choices/<str:field_name>", views.NotebookView.get_zenodo_choices, name="zenodo-choices"
+    ),
+
 ]
 
 

@@ -21,6 +21,10 @@ from screenx.file_utils import join_path
 
 from .utils import html_text
 
+from .constants import (
+    ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES
+)
+
 
 User = get_user_model()
 
@@ -239,3 +243,12 @@ class MetadataTemplate(Timestamps):
     data = models.JSONField(default=list)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
+
+class ZenodoUpload(ScreenxModel):
+    version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    upload_type = models.CharField(max_length=20, choices=ZENODO_UPLOAD_TYPES, default="dataset")
+    access_right = models.CharField(max_length=20, choices=ZENODO_ACCESS_RIGHTS, default="open")
+    extra_metadata = models.JSONField(default=dict, blank=True)

@@ -14,7 +14,7 @@ from django.http import (
     Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseForbidden,  # HttpResponseNotFound,
 )
-from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
+from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
@@ -47,6 +47,7 @@ from .utils import (
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
+from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES, ZENODO_IMAGE_TYPES
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -1049,29 +1050,96 @@ class NotebookView(ScreenxView):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
+
+    def get_zenodo_choices(request, field_name):
+        ZENODO_CHOICES = {
+            "upload_type": ZENODO_UPLOAD_TYPES,
+            "access_right": ZENODO_ACCESS_RIGHTS,
+            "publication_type": ZENODO_PUBLICATION_TYPES,
+            "image_type": ZENODO_IMAGE_TYPES,
+        }
+
+        choices = ZENODO_CHOICES.get(field_name)
+
+        return JsonResponse({
+            field_name: [
+                {"value": value, "label": label}
+                for value, label in choices
+            ]
+        })
     
     @classmethod
     @transaction.atomic
-    def publish_to_zenodo(cls, req, version_id):
+    def start_zenodo_upload(cls, req, version_id):
+        version = version = models.RecordVersion.objects.get(pk=version_id)
+
+        if version.user != req.user:
+            return JsonResponse({"status": False, "message": "Unauthorized"}, status=403)
+
+        upload = models.ZenodoUpload.objects.create(
+            version=version,
+            user=version.user,
+            title=version.label,
+            description=version.text,
+        )
+
+        return JsonResponse(upload.as_json(follow_fk=False, attachments=False))
+    
+    @classmethod
+    @transaction.atomic
+    def publish_to_zenodo(cls, req, upload_id):
         try:
-            version = models.RecordVersion.objects.get(pk=version_id)
-        except models.RecordVersion.DoesNotExist:
+            upload = models.ZenodoUpload.objects.get(pk=upload_id)
+        except models.ZenodoUpload.DoesNotExist:
             return JsonResponse({
                 "status": False,
                 "message": "Record version not found"
             }, status=404)
         
-        if version.user != req.user:
+        if upload.user != req.user:
             return JsonResponse({
                 "status": False,
                 "message": "Only the author of the record version can publish it to Zenodo"
             }, status=403)
         
-        result = publish_to_zenodo_task(version.user.id, version.id)
+        data = json.loads(req.body.decode('utf-8'))
+        fields = ["title", "description", "upload_type", "access_right", "extra_metadata"]
+        _set_allowed_fields(upload, data, fields)
+        try:
+            _validate_allowed_fields(upload)
+        except ValidationError as e:
+            return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
+        upload.save()
+                
+        publish_to_zenodo_task(upload_id)
 
         return JsonResponse({
             "status": True,
             "message": "Zenodo publication started",
-        })          
+        })    
+
+def _set_allowed_fields(upload, data, fields):
+    for field in fields:
+        if field in data:
+            setattr(upload, field, data[field])
+
+def _validate_allowed_fields(upload):
+    if not upload.title:
+        raise ValidationError("Title is required")
+    if not upload.description:
+        raise ValidationError("Description is required")
+    if not upload.upload_type:
+        raise ValidationError("Upload type is required")
+    if not upload.access_right:
+        raise ValidationError("Access right is required")
+    
+    if upload.upload_type == "publication":
+        if not upload.extra_metadata.get("publication_type"):
+            raise ValidationError("Publication type is required for publication upload type")
         
+    if upload.upload_type == "image":
+        if not upload.extra_metadata.get("image_type"):
+            raise ValidationError("Image type is required for image upload type")
+
+            
 
