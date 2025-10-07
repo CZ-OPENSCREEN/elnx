@@ -4,8 +4,6 @@ import shutil
 import tempfile
 import io
 import requests
-import sys
-from dotenv import load_dotenv
 
 import ffmpeg
 
@@ -20,7 +18,7 @@ from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils_settings import CustomSettings
 
 from .utils_db import save_file
-from .models import Collection, RecordVersion
+from .models import Collection, ZenodoUpload
 from .export import NotebookExport
 from .imports import NotebookImport
 from .api.serializers import RecordFileSerializer
@@ -202,74 +200,78 @@ def notebook_videos(fs, upload_params):
 
     return {"files": res, "errors": errors}
 
-def publish_to_zenodo_task(user_id, version_id):
-    load_dotenv
+def publish_to_zenodo_task(upload_id):
+    upload = ZenodoUpload.objects.get(pk=upload_id)
+    version = upload.version
+    user = upload.user
 
-    version = RecordVersion.objects.get(pk=version_id)
-    user = User.objects.get(pk=user_id)
     user_settings = user.settings.get("settings", {})
     zenodo_access_token = user_settings.get("zenodo_access_token")
     zenodo_api = getattr(settings, "ZENODO_API", "https://zenodo.org/api")
 
+    if not zenodo_access_token:
+        raise Exception("No Zenodo access token provided")
+    
     headers = {
         "Authorization": f"Bearer {zenodo_access_token}"
     }
+    params = {
+        "access_token": zenodo_access_token
+    }
 
-    if zenodo_access_token:
-        try:
-            deposition = _create_deposition(zenodo_api, headers)
-            deposition_id = deposition["id"]
-            bucket_url = deposition["links"]["bucket"]
+    try:
+        deposition = _create_deposition(zenodo_api, headers)
+        deposition_id = deposition["id"]
+        bucket_url = deposition["links"]["bucket"]
 
-            _upload_files(bucket_url, version.files.all(), headers)
+        _upload_files(bucket_url, version.files.all(), headers)
 
-            _add_metadata(version, deposition_id, zenodo_api, zenodo_access_token)
+        _add_metadata(upload, deposition_id, zenodo_api, params)
 
-            _publish_deposition(deposition_id, zenodo_api, zenodo_access_token)
-        except Exception as e:
-            raise
+        _publish_deposition(deposition_id, zenodo_api, params)
+    # TODO: add some logging
+    except Exception as e:
+        raise
 
 def _create_deposition(zenodo_api, headers):
 	r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
-	print("Response status on deposition creation: ", r.status_code)
 	return r.json()
 
 def _upload_files(bucket_url, files, headers):
     for f in files:
         file_path = f.file.path
         file_name = f.name
-        print("Uploading file to Zenodo (name):", f.name)
-        print("Uploading file to Zenodo:", f)
 
         with open(file_path, "rb") as fp:
             r = requests.put(f'{bucket_url}/{file_name}', data=fp, headers={**headers, "Content-Type": "application/octet-stream"})
             r.raise_for_status()
-            print("Response status on file upload: ", r.status_code)
 
-def _add_metadata(version, deposition_id, zenodo_api, zenodo_access_token):
-    metadata = _create_metadata(version)
+def _add_metadata(upload, deposition_id, zenodo_api, params):
+    metadata = _create_metadata(upload)
     r = requests.put(
 		f"{zenodo_api}/deposit/depositions/{deposition_id}",
-		params={"access_token": zenodo_access_token},
+		params=params,
 		json={"metadata": metadata}
 	)
     r.raise_for_status()
-    print("Response status on metadata addition: ", r.status_code)
 
-def _create_metadata(version):
-    return {
-		"title": version.label,
-        "upload_type": "dataset",
-        "description": version.text,
-        "creators": [{"name": "Lucy"}],
+def _create_metadata(upload):
+    metadata = {
+		"title": upload.title,
+        "upload_type": upload.upload_type,
+        "description": upload.description,
+        "access_right": upload.access_right,
+        "creators": [{
+            "name": f"{upload.user.first_name} {upload.user.last_name}"
+        }],
 	}
+    return {**metadata, **upload.extra_metadata}
 
-def _publish_deposition(deposition_id, zenodo_api, zenodo_access_token):
+def _publish_deposition(deposition_id, zenodo_api, params):
     r = requests.post(
         f"{zenodo_api}/deposit/depositions/{deposition_id}/actions/publish",
-        params={"access_token": zenodo_access_token}
+        params=params,
 	)
     r.raise_for_status()
-    print("Response status on deposition publish: ", r.status_code)
     return r.json()
 
