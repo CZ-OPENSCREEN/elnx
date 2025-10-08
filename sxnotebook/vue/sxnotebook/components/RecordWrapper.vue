@@ -134,17 +134,45 @@
                     <q-dialog v-model="showZenodoDialog" persistent>
                         <q-card style="min-width: 500px; max-width: 90vw">
                             <q-card-section>
-                            <div class="text-h6">Publish to Zenodo</div>
-                            <div class="text-subtitle2 q-mt-sm">Review metadata before publishing:</div>
+                                <div class="text-h6">Publish to Zenodo</div>
+                                <div class="text-subtitle2 q-mt-sm">Review metadata before publishing:</div>
+                                <q-btn dense flat icon="fa fa-times" class="absolute-top-right q-mr-sm q-mt-sm" v-close-popup />
                             </q-card-section>
 
                             <q-card-section>
-                            <q-input v-model="zenodoMetadata.title" label="Title" dense filled />
-                            <q-input v-model="zenodoMetadata.description" type="textarea" label="Description" dense filled class="q-mt-sm" />
-                            <q-select v-model="zenodoMetadata.upload_type" :options="uploadTypeOptions" label="Upload Type" dense filled emit-value map-options class="q-mt-sm" />
-                            <q-select v-if="zenodoMetadata.upload_type ==='publication'" v-model="zenodoMetadata.extra_metadata.publication_type" :options="publicationTypeOptions" label="Publication Type" dense filled emit-value map-options class="q-mt-sm" />
-                            <q-select v-if="zenodoMetadata.upload_type ==='image'" v-model="zenodoMetadata.extra_metadata.image_type" :options="imageTypeOptions" label="Image Type" dense filled emit-value map-options class="q-mt-sm" />
-                            <q-select v-model="zenodoMetadata.access_right" :options="accessRightOptions" label="Access Right" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-input v-model="zenodoMetadata.title" label="Title" dense filled />
+                                <q-input v-model="zenodoMetadata.description" type="textarea" label="Description" dense filled class="q-mt-sm" />
+                                <q-select v-model="zenodoMetadata.upload_type" :options="uploadTypeOptions" label="Upload Type" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-select v-if="zenodoMetadata.upload_type ==='publication'" v-model="zenodoMetadata.extra_metadata.publication_type" :options="publicationTypeOptions" label="Publication Type" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-select v-if="zenodoMetadata.upload_type ==='image'" v-model="zenodoMetadata.extra_metadata.image_type" :options="imageTypeOptions" label="Image Type" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-select v-model="zenodoMetadata.access_right" :options="accessRightOptions" label="Access Right" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-select v-if="zenodoMetadata.access_right ==='open' || zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.license" :options="licenseOptions" label="License" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm" />
+                                <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
+                                <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
+                                <div class="text-subtitle1 q-mt-md">Creators</div>
+                                <div class="row q-col-gutter-sm q-mb-md">
+                                    <q-chip v-for="(creator, index) in zenodoMetadata.creators" 
+                                        :key="index"
+                                        outline
+                                        clickable
+                                        :color="selectedCreatorIndex === index ? 'primary' : 'grey-5'"
+                                        text-color="black"
+                                        @click="selectedCreatorIndex = index"
+                                        removable
+                                        removable-icon="close"
+                                        @remove="removeCreator(index)"
+                                    >
+                                        {{ creator.name }}
+                                    </q-chip>
+                                    <q-btn dense flat round color="secondary" icon='fa fa-plus' @click="addCreator" />
+                                </div>
+                                <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name" dense filled />
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" />
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm" />
+                                </div>
                             </q-card-section>
 
                             <q-inner-loading :showing="isPublishing">
@@ -153,7 +181,22 @@
 
                             <q-card-actions align="right">
                             <q-btn flat label="Cancel" color="primary" v-close-popup />
-                            <q-btn flat label="Publish" color="primary" @click="publishToZenodo"/>
+                            <q-btn flat label="Draft" color="primary" @click="() => publishToZenodo(true)"/>
+                            <q-btn flat label="Publish" color="primary" @click="showPublishConfirm= true"/>
+                            </q-card-actions>
+                        </q-card>
+                    </q-dialog>
+
+                    <q-dialog v-model="showPublishConfirm" persistent>
+                        <q-card>
+                            <q-card-section class="q-pt-none">
+                            <div class="text-h6">Are you sure?</div>
+                            <div class="text-subtitle2 q-mt-sm">Published records cannot be deleted from Zenodo.</div>
+                            </q-card-section>
+
+                            <q-card-actions align="right">
+                            <q-btn flat label="Cancel" color="primary" v-close-popup />
+                            <q-btn flat label="Publish" color="primary" @click="confirmPublish" />
                             </q-card-actions>
                         </q-card>
                     </q-dialog>
@@ -530,6 +573,7 @@
             const commentsPersistent = ref(false);
 
             async function startZenodoUpload() {
+                selectedCreatorIndex.value = null;
                 const response = await axios.post(
                     await urls('notebook:start-zenodo-upload', [rec.value.latest.id]), {}, {
                         headers: {
@@ -543,6 +587,7 @@
                 await fetchZenodoChoices('access_right', accessRightOptions );
                 await fetchZenodoChoices('publication_type', publicationTypeOptions );
                 await fetchZenodoChoices('image_type', imageTypeOptions );
+                await fetchZenodoLicenses(licenseOptions);
 
                 showZenodoDialog.value = true;
             }
@@ -551,31 +596,88 @@
             const accessRightOptions = ref([]);
             const publicationTypeOptions = ref([]);
             const imageTypeOptions = ref([]);
+            const licenseOptions = ref([]);
 
             async function fetchZenodoChoices(fieldName, choices) {
                 const response = await axios.get(`/notebook/zenodo-choices/${fieldName}`);
                 choices.value = response.data[fieldName];
             }
 
+            // parallel approch to make the fetching faster
+            async function fetchZenodoLicenses(choices) {
+                const licensesUrl = 'https://zenodo.org/api/vocabularies/licenses';
+                try {
+                    const size = 100; // max per page
+                    // get first page to find total licenses count
+                    const firstResponse = await axios.get(licensesUrl, {params: { page: 1, size, sort: 'title' }});
+                    const total = firstResponse.data.hits.total;
+                    const totalPages = Math.ceil(total / size);
+                    const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+
+                    // requests in parallel
+                    const requests = pages.map(page =>
+                    axios.get(licensesUrl, {
+                        params: { page, size, sort: 'title' }
+                    }));
+
+                    const responses = await Promise.all(requests);
+                    const allLicenses = responses.flatMap(res => res.data.hits.hits);
+
+                    choices.value = allLicenses.map(lic => ({
+                    label: lic.title?.en || lic.id,
+                    value: lic.id
+                    }));
+                } catch (error) {
+                    console.error("Failed to load licenses:", error);
+                    choices.value = [];
+                }
+            }
+
+            const selectedCreatorIndex = ref(null);
+
+            function addCreator() {
+                zenodoMetadata.creators.push({ name: '', affiliation: '', orcid: '', gnd: '' });
+                selectedCreatorIndex.value = zenodoMetadata.creators.length - 1;
+            }
+
+            function removeCreator(index) {
+                zenodoMetadata.creators.splice(index, 1);
+                if (selectedCreatorIndex.value === index) {
+                    selectedCreatorIndex.value = null;
+                } else if (selectedCreatorIndex.value > index) {
+                    selectedCreatorIndex.value--;
+                }
+            }
+
             const showZenodoDialog = ref(false);
+            const showPublishConfirm = ref(false);
+
+            function confirmPublish() {
+                showPublishConfirm.value = false;
+                publishToZenodo(false);
+            }
 
             // reactive can dynamically add properties
             const zenodoMetadata = reactive({
                 id: null,
-                title: rec.value.latest.title || '',
-                description: rec.value.latest.description || '',
+                title: '',
+                description: '',
+                upload_type: '',
+                access_right: '',
+                creators: [],
                 extra_metadata: {},
             });
 
             const isPublishing = ref(false);
 
-            async function publishToZenodo() {
+            async function publishToZenodo(draft) {
                 isPublishing.value = true;
                 try {
                     const response = await axios.post(
                         await urls('notebook:publish-to-zenodo', [zenodoMetadata.id]),
                         {
-                            ...zenodoMetadata
+                            ...zenodoMetadata,
+                            draft,
                         },
                         {
                             headers: {
@@ -584,21 +686,31 @@
                         }
                 );
 
+                const success_message = draft 
+                    ? `Draft saved to ${response.data.url ? `<a href="${response.data.url}" target="_blank">Zenodo</a>` : ""}`
+                    : `Record published to ${response.data.url ? `<a href="${response.data.url}" target="_blank">Zenodo</a>` : ""}`;
+
                 Notify.create({
-                    message: "Record published to Zenodo",
-                    type: "positive"
+                    message: success_message,
+                    html: true,
+                    type: "positive", 
+                    timeout: 0,
+                    icon: null,
+                    actions: [
+                        { icon: 'fa fa-times', color: 'white', round: true, handler: () => {} }
+                    ]
                 });
 
                 showZenodoDialog.value = false;
 
                 } catch (error) {
-                    let message = "Failed to publish to Zenodo";
+                    let error_message = "Failed to proceed";
 
                     if (error.response && error.response.data && error.response.data.message) {
-                        message += `: ${error.response.data.message}`;
+                        error_message += `: ${error.response.data.message}`;
                     }
                     Notify.create({
-                        message: message,
+                        message: error_message,
                         type: "negative"
                     })
                 } finally {
@@ -611,7 +723,9 @@
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
                 showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
                 publishToZenodo, isPublishing, showZenodoDialog, zenodoMetadata, startZenodoUpload, uploadTypeOptions, 
-                accessRightOptions, publicationTypeOptions, imageTypeOptions, fetchZenodoChoices,
+                accessRightOptions, publicationTypeOptions, imageTypeOptions, licenseOptions, 
+                fetchZenodoChoices, fetchZenodoLicenses, confirmPublish, showPublishConfirm,
+                selectedCreatorIndex, addCreator, removeCreator,
             }
         }
     }

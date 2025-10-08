@@ -1074,10 +1074,16 @@ class NotebookView(ScreenxView):
 
         if version.user != req.user:
             return JsonResponse({"status": False, "message": "Unauthorized"}, status=403)
+        
+        user = version.user
+        creators = [{
+            "name": f"{user.last_name}, {user.first_name}" if user.first_name and user.last_name else user.username,
+        }]
 
         upload = models.ZenodoUpload.objects.create(
             version=version,
-            user=version.user,
+            user=user,
+            creators=creators,
             title=version.label,
             description=version.text,
         )
@@ -1102,7 +1108,8 @@ class NotebookView(ScreenxView):
             }, status=403)
         
         data = json.loads(req.body.decode('utf-8'))
-        fields = ["title", "description", "upload_type", "access_right", "extra_metadata"]
+        draft = data.get("draft", True)
+        fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata"]
         _set_allowed_fields(upload, data, fields)
         try:
             _validate_allowed_fields(upload)
@@ -1110,11 +1117,14 @@ class NotebookView(ScreenxView):
             return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
         upload.save()
                 
-        publish_to_zenodo_task(upload_id)
+        try:
+            url = publish_to_zenodo_task(upload_id, draft)
+        except Exception as e:
+            return JsonResponse({"status": False, "message": str(e)}, status=500)
 
         return JsonResponse({
             "status": True,
-            "message": "Zenodo publication started",
+            "url": url,
         })    
 
 def _set_allowed_fields(upload, data, fields):
@@ -1131,6 +1141,12 @@ def _validate_allowed_fields(upload):
         raise ValidationError("Upload type is required")
     if not upload.access_right:
         raise ValidationError("Access right is required")
+    if not upload.creators or not isinstance(upload.creators, list) or len(upload.creators) == 0:
+        raise ValidationError("At least one creator is required")
+    
+    for creator in upload.creators:
+        if not creator.get("name"):
+            raise ValidationError("Each creator must have a name")
     
     if upload.upload_type == "publication":
         if not upload.extra_metadata.get("publication_type"):
@@ -1139,6 +1155,11 @@ def _validate_allowed_fields(upload):
     if upload.upload_type == "image":
         if not upload.extra_metadata.get("image_type"):
             raise ValidationError("Image type is required for image upload type")
+        
+    if upload.access_right == "restricted":
+        if not upload.extra_metadata.get("access_conditions"):
+            raise ValidationError("Access conditions are required for restricted access right")
+
 
             
 
