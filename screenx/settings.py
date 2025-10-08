@@ -75,6 +75,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'screenx.csp_middleware.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -85,6 +86,13 @@ MIDDLEWARE = [
     'ModelTracker.middleware.ModelTrackerMiddleware',
     'screenx.middleware.DynamicSessionExpiration',
 ]
+
+SECURE_CSP = {
+    # prevents sandboxed iframe in RecordFile.vue from sending data elsewhere by navigation
+    "child-src": "'self'",
+}
+
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
 ROOT_URLCONF = 'screenx.urls'
 
