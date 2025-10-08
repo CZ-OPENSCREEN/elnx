@@ -582,7 +582,11 @@ def libre_convert(f, convert_to="pdf"):
         args = [
             "libreoffice", "--convert-to", "pdf", "--outdir", rd, f.path
         ]
-        args = bubblewrap(args, mount_writable=[rd], mount_tmp=[str(Path.home() / ".config")])
+        args = bubblewrap(args,
+            mount_writable=[rd],
+            mount_tmp=[str(Path.home() / ".config")], # LO will crash if .config isn't writable
+            replace_paths_ro=[f.path],
+        )
         subprocess.run(args)
         _, fname = os.path.split(f.name)
         fn, _ = os.path.splitext(fname)
