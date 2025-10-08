@@ -247,8 +247,10 @@ class MetadataTemplate(Timestamps):
 class ZenodoUpload(ScreenxModel):
     version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
+    creators = models.JSONField(default=list, blank=True)
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     upload_type = models.CharField(max_length=20, choices=ZENODO_UPLOAD_TYPES, default="dataset")
     access_right = models.CharField(max_length=20, choices=ZENODO_ACCESS_RIGHTS, default="open")
     extra_metadata = models.JSONField(default=dict, blank=True)
+    url = models.URLField(blank=True, null=True)

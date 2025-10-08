@@ -200,17 +200,17 @@ def notebook_videos(fs, upload_params):
 
     return {"files": res, "errors": errors}
 
-def publish_to_zenodo_task(upload_id):
+def publish_to_zenodo_task(upload_id, draft):
     upload = ZenodoUpload.objects.get(pk=upload_id)
     version = upload.version
     user = upload.user
 
     user_settings = user.settings.get("settings", {})
     zenodo_access_token = user_settings.get("zenodo_access_token")
-    zenodo_api = getattr(settings, "ZENODO_API", "https://zenodo.org/api")
+    zenodo_api = getattr(settings, "ZENODO_API", None)
 
     if not zenodo_access_token:
-        raise Exception("No Zenodo access token provided")
+        raise Exception("Missing Zenodo access token")
     
     headers = {
         "Authorization": f"Bearer {zenodo_access_token}"
@@ -228,8 +228,12 @@ def publish_to_zenodo_task(upload_id):
 
         _add_metadata(upload, deposition_id, zenodo_api, params)
 
-        _publish_deposition(deposition_id, zenodo_api, params)
-    # TODO: add some logging
+        if not draft:
+            _publish_deposition(deposition_id, zenodo_api, params)
+
+        upload.url = _create_upload_url(draft, deposition_id, zenodo_api)
+        upload.save()
+        return upload.url
     except Exception as e:
         raise
 
@@ -261,9 +265,7 @@ def _create_metadata(upload):
         "upload_type": upload.upload_type,
         "description": upload.description,
         "access_right": upload.access_right,
-        "creators": [{
-            "name": f"{upload.user.first_name} {upload.user.last_name}"
-        }],
+        "creators": upload.creators,
 	}
     return {**metadata, **upload.extra_metadata}
 
@@ -274,4 +276,10 @@ def _publish_deposition(deposition_id, zenodo_api, params):
 	)
     r.raise_for_status()
     return r.json()
+
+def _create_upload_url(draft, deposition_id, zenodo_api):
+    base_url = zenodo_api.replace('/api/', '')
+    path = 'uploads' if draft else 'records'
+    return f"{base_url}/{path}/{deposition_id}"
+
 
