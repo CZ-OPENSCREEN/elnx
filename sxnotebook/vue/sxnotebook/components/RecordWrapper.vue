@@ -134,7 +134,7 @@
                     <q-dialog v-model="showZenodoDialog" persistent>
                         <q-card style="min-width: 500px; max-width: 90vw">
                             <q-card-section>
-                                <div class="text-h6">Publish to Zenodo</div>
+                                <div class="text-h6">Publish to <a href="https://zenodo.org/" target="_blank" class="text-primary">Zenodo</a></div>
                                 <div class="text-subtitle2 q-mt-sm">Review metadata before publishing:</div>
                                 <q-btn dense flat icon="fa fa-times" class="absolute-top-right q-mr-sm q-mt-sm" v-close-popup />
                             </q-card-section>
@@ -146,8 +146,8 @@
                                 <q-select v-if="zenodoMetadata.upload_type ==='publication'" v-model="zenodoMetadata.extra_metadata.publication_type" :options="publicationTypeOptions" label="Publication Type" dense filled emit-value map-options class="q-mt-sm" />
                                 <q-select v-if="zenodoMetadata.upload_type ==='image'" v-model="zenodoMetadata.extra_metadata.image_type" :options="imageTypeOptions" label="Image Type" dense filled emit-value map-options class="q-mt-sm" />
                                 <q-select v-model="zenodoMetadata.access_right" :options="accessRightOptions" label="Access Right" dense filled emit-value map-options class="q-mt-sm" />
-                                <q-select v-if="zenodoMetadata.access_right ==='open' || zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.license" :options="licenseOptions" label="License" dense filled emit-value map-options class="q-mt-sm" />
-                                <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm" />
+                                <q-select ref="licenseSelectRef" v-if="zenodoMetadata.access_right ==='open' || zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.license" :options="licenseOptions" label="License" dense filled emit-value map-options class="q-mt-sm" @focus="onLicenseSelect" :loading="fetchingLicenses" />
+                                <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm" :min="(new Date()).toISOString().split('T')[0]" />
                                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
                                 <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
                                 <div class="text-subtitle1 q-mt-md">Creators</div>
@@ -168,7 +168,7 @@
                                     <q-btn dense flat round color="secondary" icon='fa fa-plus' @click="addCreator" />
                                 </div>
                                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
-                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name" dense filled />
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm" />
@@ -366,7 +366,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, computed, inject, reactive} from "vue";
+    import {ref, toRefs, watch, computed, inject, reactive, nextTick} from "vue";
     import { Notify, Dialog, Cookies } from 'quasar'
     import axios from "axios";
 
@@ -571,7 +571,16 @@
             }
 
             const commentsPersistent = ref(false);
+            
+            const uploadTypeOptions = ref([]);
+            const accessRightOptions = ref([]);
+            const publicationTypeOptions = ref([]);
+            const imageTypeOptions = ref([]);
 
+            const selectedCreatorIndex = ref(null);
+
+            const showZenodoDialog = ref(false);
+            
             async function startZenodoUpload() {
                 selectedCreatorIndex.value = null;
                 const response = await axios.post(
@@ -581,26 +590,36 @@
                         }
                 });
 
-                Object.assign(zenodoMetadata, response.data);
+                Object.assign(zenodoMetadata, response.data.upload);
 
                 await fetchZenodoChoices('upload_type', uploadTypeOptions );
                 await fetchZenodoChoices('access_right', accessRightOptions );
                 await fetchZenodoChoices('publication_type', publicationTypeOptions );
                 await fetchZenodoChoices('image_type', imageTypeOptions );
-                await fetchZenodoLicenses(licenseOptions);
 
                 showZenodoDialog.value = true;
             }
 
-            const uploadTypeOptions = ref([]);
-            const accessRightOptions = ref([]);
-            const publicationTypeOptions = ref([]);
-            const imageTypeOptions = ref([]);
-            const licenseOptions = ref([]);
-
             async function fetchZenodoChoices(fieldName, choices) {
                 const response = await axios.get(`/notebook/zenodo-choices/${fieldName}`);
                 choices.value = response.data[fieldName];
+            }
+
+            const licenseOptions = ref([]);
+            const fetchingLicenses = ref(false);
+            const licenseSelectRef = ref(null);
+
+            // fetching licenses only when requested, because they load slow
+            async function onLicenseSelect() {
+                if (licenseOptions.value.length === 0) {
+                    fetchingLicenses.value = true;
+                    await fetchZenodoLicenses(licenseOptions);
+                    fetchingLicenses.value = false;
+
+                    nextTick(() => {
+                        licenseSelectRef.value.showPopup();
+                    })
+                }
             }
 
             // parallel approch to make the fetching faster
@@ -633,8 +652,6 @@
                 }
             }
 
-            const selectedCreatorIndex = ref(null);
-
             function addCreator() {
                 zenodoMetadata.creators.push({ name: '', affiliation: '', orcid: '', gnd: '' });
                 selectedCreatorIndex.value = zenodoMetadata.creators.length - 1;
@@ -649,7 +666,6 @@
                 }
             }
 
-            const showZenodoDialog = ref(false);
             const showPublishConfirm = ref(false);
 
             function confirmPublish() {
@@ -657,7 +673,7 @@
                 publishToZenodo(false);
             }
 
-            // reactive can dynamically add properties
+            // "reactive" can dynamically add properties
             const zenodoMetadata = reactive({
                 id: null,
                 title: '',
@@ -724,8 +740,8 @@
                 showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
                 publishToZenodo, isPublishing, showZenodoDialog, zenodoMetadata, startZenodoUpload, uploadTypeOptions, 
                 accessRightOptions, publicationTypeOptions, imageTypeOptions, licenseOptions, 
-                fetchZenodoChoices, fetchZenodoLicenses, confirmPublish, showPublishConfirm,
-                selectedCreatorIndex, addCreator, removeCreator,
+                fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
+                confirmPublish, showPublishConfirm, selectedCreatorIndex, addCreator, removeCreator,
             }
         }
     }
