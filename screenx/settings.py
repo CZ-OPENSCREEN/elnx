@@ -156,6 +156,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
+    {
+        'NAME': 'screenx.password_validation.NotPwnedPasswordValidator',
+    },
 ]
 
 REST_FRAMEWORK = {
