@@ -235,11 +235,13 @@ def publish_to_zenodo_task(upload_id, draft):
         upload.save()
         return upload.url
     except Exception as e:
-        raise
+        raise Exception("Publishing failed: " + str(e))
 
 def _create_deposition(zenodo_api, headers):
-	r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
-	return r.json()
+    r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
+    if (r.status_code == 401 or r.status_code == 403):
+        raise Exception("Zenodo access token is invalid or unauthorized")
+    return r.json()
 
 def _upload_files(bucket_url, files, headers):
     for f in files:

@@ -1,4 +1,5 @@
-# yourapp/constants.py
+# Constants for Zenodo integration
+# source: https://developers.zenodo.org/#representation
 
 ZENODO_UPLOAD_TYPES = [
     ("publication", "Publication"),

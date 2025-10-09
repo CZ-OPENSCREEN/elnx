@@ -1050,82 +1050,83 @@ class NotebookView(ScreenxView):
             "warnings": res["warnings"],
         })
 
-    def get_zenodo_choices(request, field_name):
-        ZENODO_CHOICES = {
-            "upload_type": ZENODO_UPLOAD_TYPES,
-            "access_right": ZENODO_ACCESS_RIGHTS,
-            "publication_type": ZENODO_PUBLICATION_TYPES,
-            "image_type": ZENODO_IMAGE_TYPES,
-        }
+def get_zenodo_choices(req, field_name):
+    ZENODO_CHOICES = {
+        "upload_type": ZENODO_UPLOAD_TYPES,
+        "access_right": ZENODO_ACCESS_RIGHTS,
+        "publication_type": ZENODO_PUBLICATION_TYPES,
+        "image_type": ZENODO_IMAGE_TYPES,
+    }
 
-        choices = ZENODO_CHOICES.get(field_name)
+    choices = ZENODO_CHOICES.get(field_name)
 
-        return JsonResponse({
-            field_name: [
-                {"value": value, "label": label}
-                for value, label in choices
-            ]
-        })
-    
-    @classmethod
-    @transaction.atomic
-    def start_zenodo_upload(cls, req, version_id):
+    return JsonResponse({
+        field_name: [
+            {"value": value, "label": label}
+            for value, label in choices
+        ]
+    })
+
+@staticmethod
+@transaction.atomic
+def start_zenodo_upload(req, version_id):
+    try:
         version = version = models.RecordVersion.objects.get(pk=version_id)
+    except models.RecordVersion.DoesNotExist:
+        raise Http404("Record version not found")
 
-        if version.user != req.user:
-            return JsonResponse({"status": False, "message": "Unauthorized"}, status=403)
-        
-        user = version.user
-        creators = [{
-            "name": f"{user.last_name}, {user.first_name}" if user.first_name and user.last_name else user.username,
-        }]
-
-        upload = models.ZenodoUpload.objects.create(
-            version=version,
-            user=user,
-            creators=creators,
-            title=version.label,
-            description=version.text,
-        )
-
-        return JsonResponse(upload.as_json(follow_fk=False, attachments=False))
+    if version.user != req.user:
+        raise PermissionDenied("Missing permission for current version")
     
-    @classmethod
-    @transaction.atomic
-    def publish_to_zenodo(cls, req, upload_id):
-        try:
-            upload = models.ZenodoUpload.objects.get(pk=upload_id)
-        except models.ZenodoUpload.DoesNotExist:
-            return JsonResponse({
-                "status": False,
-                "message": "Record version not found"
-            }, status=404)
-        
-        if upload.user != req.user:
-            return JsonResponse({
-                "status": False,
-                "message": "Only the author of the record version can publish it to Zenodo"
-            }, status=403)
-        
-        data = json.loads(req.body.decode('utf-8'))
-        draft = data.get("draft", True)
-        fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata"]
-        _set_allowed_fields(upload, data, fields)
-        try:
-            _validate_allowed_fields(upload)
-        except ValidationError as e:
-            return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
-        upload.save()
-                
-        try:
-            url = publish_to_zenodo_task(upload_id, draft)
-        except Exception as e:
-            return JsonResponse({"status": False, "message": str(e)}, status=500)
+    user = version.user
+    creators = [{
+        "name": f"{user.last_name}, {user.first_name}" if user.first_name and user.last_name else user.username,
+    }]
 
-        return JsonResponse({
-            "status": True,
-            "url": url,
-        })    
+    upload = models.ZenodoUpload.objects.create(
+        version=version,
+        user=user,
+        creators=creators,
+        title=version.label,
+        description=version.text,
+    )
+
+    return JsonResponse({
+        "status": True,
+        "upload": upload.as_json(follow_fk=False, attachments=False),
+    })
+
+@staticmethod
+@transaction.atomic
+def publish_to_zenodo(req, upload_id):
+    try:
+        upload = models.ZenodoUpload.objects.get(pk=upload_id)
+    except models.ZenodoUpload.DoesNotExist:
+        raise Http404("Zenodo upload not found")
+
+    try:
+        data = json.loads(req.body.decode('utf-8'))
+    except json.JSONDecodeError:
+        return JsonResponse({"status": False, "message": "Invalid JSON"}, status=400)
+
+    draft = data.get("draft", True)
+    fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata"]
+    _set_allowed_fields(upload, data, fields)
+    try:
+        _validate_allowed_fields(upload)
+    except ValidationError as e:
+        return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
+    upload.save()
+            
+    try:
+        url = publish_to_zenodo_task(upload_id, draft)
+    except Exception as e:
+        return JsonResponse({"status": False, "message": str(e)}, status=500)
+
+    return JsonResponse({
+        "status": True,
+        "url": url,
+})   
 
 def _set_allowed_fields(upload, data, fields):
     for field in fields:
@@ -1156,9 +1157,9 @@ def _validate_allowed_fields(upload):
         if not upload.extra_metadata.get("image_type"):
             raise ValidationError("Image type is required for image upload type")
         
-    if upload.access_right == "restricted":
-        if not upload.extra_metadata.get("access_conditions"):
-            raise ValidationError("Access conditions are required for restricted access right")
+    if upload.access_right == "embargoed":
+        if not upload.extra_metadata.get("embargo_date"):
+            raise ValidationError("Embargo date is required for embargoed access right")
 
 
             
