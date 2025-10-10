@@ -554,7 +554,9 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
                     d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
             except URLError:
-                warnings.append(f"error opening URL: {src}")
+                warnings.append(f"Error opening URL: {src}")
+            except protected_http_client.ConnectionRejected as e:
+                warnings.append(f"Error opening URL: {src} (cannot connect to {e.addr}:{e.port})")
         # print(img)
 
     if upload_images:
