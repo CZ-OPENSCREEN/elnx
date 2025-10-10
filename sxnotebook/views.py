@@ -424,7 +424,9 @@ class NotebookView(ScreenxView):
             files = set(req.POST.getlist("file"))
             try:
                 obj = form.save(proj, col, files, req.user, c_rv)
-                if col and col.custom_sort:
+                if not obj.record.concept and col and col.custom_sort:
+                    if obj.record.pk in col.custom_sort:
+                        col.custom_sort.remove(obj.record.pk)
                     col.custom_sort.insert(0, obj.record.pk)
                     col.save()
             except MissingFile:
