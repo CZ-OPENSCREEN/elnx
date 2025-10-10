@@ -160,6 +160,9 @@ base_urlpatterns = [
     path(
         "zenodo-choices/<str:field_name>", views.get_zenodo_choices, name="zenodo-choices"
     ),
+    path(
+        "zenodo-extra-metadata", views.get_zenodo_extra_metadata, name="zenodo-extra-metadata"
+    ),
 
 ]
 

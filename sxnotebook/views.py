@@ -47,7 +47,7 @@ from .utils import (
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
-from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES, ZENODO_IMAGE_TYPES
+from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES, ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -1066,6 +1066,11 @@ def get_zenodo_choices(req, field_name):
             {"value": value, "label": label}
             for value, label in choices
         ]
+    })
+
+def get_zenodo_extra_metadata(req):
+    return JsonResponse({
+        "fields": ZENODO_EXTRA_METADATA
     })
 
 @staticmethod
