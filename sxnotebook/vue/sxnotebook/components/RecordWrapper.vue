@@ -140,14 +140,14 @@
                             </q-card-section>
 
                             <q-card-section>
-                                <q-input v-model="zenodoMetadata.title" label="Title" dense filled />
-                                <q-input v-model="zenodoMetadata.description" type="textarea" label="Description" dense filled class="q-mt-sm" />
-                                <q-select v-model="zenodoMetadata.upload_type" :options="uploadTypeOptions" label="Upload Type" dense filled emit-value map-options class="q-mt-sm" />
-                                <q-select v-if="zenodoMetadata.upload_type ==='publication'" v-model="zenodoMetadata.extra_metadata.publication_type" :options="publicationTypeOptions" label="Publication Type" dense filled emit-value map-options class="q-mt-sm" />
-                                <q-select v-if="zenodoMetadata.upload_type ==='image'" v-model="zenodoMetadata.extra_metadata.image_type" :options="imageTypeOptions" label="Image Type" dense filled emit-value map-options class="q-mt-sm" />
-                                <q-select v-model="zenodoMetadata.access_right" :options="accessRightOptions" label="Access Right" dense filled emit-value map-options class="q-mt-sm" />
+                                <q-input v-model="zenodoMetadata.title" label="Title" dense filled class="required-field"/>
+                                <q-input v-model="zenodoMetadata.description" type="textarea" label="Description" dense filled class="q-mt-sm required-field" />
+                                <q-select v-model="zenodoMetadata.upload_type" :options="uploadTypeOptions" label="Upload Type" dense filled emit-value map-options class="q-mt-sm required-field" />
+                                <q-select v-if="zenodoMetadata.upload_type ==='publication'" v-model="zenodoMetadata.extra_metadata.publication_type" :options="publicationTypeOptions" label="Publication Type" dense filled emit-value map-options class="q-mt-sm required-field" />
+                                <q-select v-if="zenodoMetadata.upload_type ==='image'" v-model="zenodoMetadata.extra_metadata.image_type" :options="imageTypeOptions" label="Image Type" dense filled emit-value map-options class="q-mt-sm required-field" />
+                                <q-select v-model="zenodoMetadata.access_right" :options="accessRightOptions" label="Access Right" dense filled emit-value map-options class="q-mt-sm required-field" />
                                 <q-select ref="licenseSelectRef" v-if="zenodoMetadata.access_right ==='open' || zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.license" :options="licenseOptions" label="License" dense filled emit-value map-options class="q-mt-sm" @focus="onLicenseSelect" :loading="fetchingLicenses" />
-                                <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm" :min="(new Date()).toISOString().split('T')[0]" />
+                                <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm required-field" :min="(new Date()).toISOString().split('T')[0]" />
                                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
                                 <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
                                 <div class="text-subtitle1 q-mt-md">Creators</div>
@@ -158,7 +158,7 @@
                                         clickable
                                         :color="selectedCreatorIndex === index ? 'primary' : 'grey-5'"
                                         text-color="black"
-                                        @click="selectedCreatorIndex = index"
+                                        @click="toggleSlectedCreator(index)"
                                         removable
                                         removable-icon="close"
                                         @remove="removeCreator(index)"
@@ -168,10 +168,21 @@
                                     <q-btn dense flat round color="secondary" icon='fa fa-plus' @click="addCreator" />
                                 </div>
                                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
-                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled />
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm" />
+                                </div>
+                                <q-btn label="Advanced metadata" flat size="sm" dense color="primary" @click="onExtraMetadata" class="q-mt-sm" />
+                                <div v-show="showAdvancedMetadata" class="q-mt-md">    
+                                    <q-input v-for="field in extraMetadataFields"
+                                        :key="field.value"
+                                        v-model="zenodoMetadata.extra_metadata[field.value]"
+                                        :label="field.label"
+                                        dense
+                                        filled
+                                        class="q-mt-sm"
+                                    />
                                 </div>
                             </q-card-section>
 
@@ -350,6 +361,11 @@
 
     .entry-buttons:hover{
         opacity: 1;
+    }
+
+    .required-field >>> .q-field__label::after {
+        content: ' *';
+        color: red;
     }
 </style>
 
@@ -576,6 +592,7 @@
             const accessRightOptions = ref([]);
             const publicationTypeOptions = ref([]);
             const imageTypeOptions = ref([]);
+            const showAdvancedMetadata = ref(false);
 
             const selectedCreatorIndex = ref(null);
 
@@ -652,6 +669,14 @@
                 }
             }
 
+            function toggleSlectedCreator(index) {
+                if (selectedCreatorIndex === null || selectedCreatorIndex.value !== index) {
+                    selectedCreatorIndex.value = index;
+                } else {
+                    selectedCreatorIndex.value = null;
+                }
+            }
+
             function addCreator() {
                 zenodoMetadata.creators.push({ name: '', affiliation: '', orcid: '', gnd: '' });
                 selectedCreatorIndex.value = zenodoMetadata.creators.length - 1;
@@ -664,6 +689,14 @@
                 } else if (selectedCreatorIndex.value > index) {
                     selectedCreatorIndex.value--;
                 }
+            }
+
+            const extraMetadataFields = ref([]);
+
+            async function onExtraMetadata() {
+                showAdvancedMetadata.value = !showAdvancedMetadata.value;
+                const response = await axios.get('/notebook/zenodo-extra-metadata');
+                extraMetadataFields.value = response.data.fields;
             }
 
             const showPublishConfirm = ref(false);
@@ -741,7 +774,8 @@
                 publishToZenodo, isPublishing, showZenodoDialog, zenodoMetadata, startZenodoUpload, uploadTypeOptions, 
                 accessRightOptions, publicationTypeOptions, imageTypeOptions, licenseOptions, 
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
-                confirmPublish, showPublishConfirm, selectedCreatorIndex, addCreator, removeCreator,
+                confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
+                onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
             }
         }
     }
