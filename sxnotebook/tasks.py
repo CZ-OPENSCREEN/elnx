@@ -276,6 +276,15 @@ def _publish_deposition(deposition_id, zenodo_api, params):
         f"{zenodo_api}/deposit/depositions/{deposition_id}/actions/publish",
         params=params,
 	)
+    # mainly to catch wrong DOIs
+    if r.status_code == 400:
+        try:
+            error_data = r.json()
+            errors = error_data.get("errors", [])
+            message = "; ".join(f"{e.get('field', 'unknown')} {e.get('message', '')}" for e in errors)
+        except Exception:
+            message = "Metadata submission failed with status 400"
+        raise Exception(f"Metadata error: {message}")
     r.raise_for_status()
     return r.json()
 
