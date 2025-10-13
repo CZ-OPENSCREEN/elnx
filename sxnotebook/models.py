@@ -43,6 +43,16 @@ class Collection(ScreenxModel, MPTTModel):
             args=[self.project_id, self.slug or self.pk]
         )
 
+    def prepend_custom_sort(self, record_id: int):
+        if self.custom_sort and self.custom_sort[0] != record_id:
+            if record_id in self.custom_sort:
+                self.custom_sort.remove(record_id)
+            self.custom_sort.insert(0, record_id)
+            self.save()
+        if self.parent:
+            self.parent.prepend_custom_sort(record_id)
+
+
     def __str__(self):
         return f"Collection: {self.name}"
 

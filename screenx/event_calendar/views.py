@@ -99,12 +99,32 @@ class EventActions(BookingActionsBase):
         return ret
 
     @classmethod
-    def format_time(cls, obj):
+    def format_time(cls, obj: Event):
         df = "%Y-%m-%d"
         return (
             obj.dbooked_from.strftime(df) if obj.whole_day
             else obj.booked_from.strftime(f"{df} %H:%M")
         )
+
+    @classmethod
+    def format_duration(cls, obj: Event) -> str:
+        if obj.whole_day:
+            if obj.dbooked_from == obj.dbooked_to:
+                return "the whole day"
+            else:
+                days = obj.dbooked_to - obj.dbooked_from
+                days += 1 # inclusive range
+                return f"{days} days"
+        else:
+            minutes = (obj.booked_to - obj.booked_from).total_seconds() / 60
+            hours = int(minutes // 60)
+            minutes = int(round(minutes % 60))
+            parts = [
+                None if hours == 0 else   f"{hours} hour{'' if hours == 1 else 's'}",
+                None if minutes == 0 else f"{minutes} minute{'' if minutes == 1 else 's'}",
+            ]
+            parts = filter(lambda x: x is not None, parts)
+            return " and ".join(parts)
 
     def users_outside_groups(self, obj, users, groups):
         if not groups:
@@ -124,7 +144,7 @@ class EventActions(BookingActionsBase):
         return res
 
     def alert_users(self, form):
-        obj = form.instance
+        obj: Event = form.instance
         if obj.parent and form.repeat == "all":
             obj = obj.parent
 
@@ -196,8 +216,15 @@ class EventActions(BookingActionsBase):
         cal_file.title = "Calendar"
         cal_file.content_type = "text/calendar"
 
+        event_type = dict(obj._meta.get_field("type").get_choices()).get(obj.type, "event")
+        if obj.room:
+            room_msg = f" in {obj.room}"
+        else:
+            room_msg = ""
+
         if invite:
-            msg = f"{obj.user.fullname} invites you to event: {obj.label}"
+            msg = f"{obj.user.fullname} invites you to {event_type.lower()}: {obj.label}"
+            msg += f"\nScheduled at {self.format_time(obj)} for {self.format_duration(obj)}{room_msg}"
             n.add(
                 [*invite], "event_calendar.notification",
                 {
@@ -218,7 +245,7 @@ class EventActions(BookingActionsBase):
         if not form.new and (form.init_bf != bf or form.repeat_changed):
             nt = self.format_time(obj)
             msg = (
-                f"{cu.fullname} changed starting time of event {{}} "
+                f"{cu.fullname} changed starting time of {event_type} {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")

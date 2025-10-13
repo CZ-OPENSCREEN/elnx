@@ -71,18 +71,21 @@ def _validate_port(port: int):
 
 
 class ConnectionRejected(Exception):
-    pass
+    def __init__(self, message, addr, port) -> None:
+        super().__init__(message)
+        self.addr = addr
+        self.port = port
 
 
 def _opensocket(curl, purpose, curl_address):
     family, socktype, protocol, address = curl_address
     logger.debug("Validating HTTP connection to '%s'", address)
     if not _validate_ip(address[0]):
-        curl.exception = ConnectionRejected(f"Connecting to '{address[0]}' is not allowed.")
+        curl.exception = ConnectionRejected(f"Connecting to '{address[0]}' is not allowed.", address[0], address[1])
         return pycurl.SOCKET_BAD
 
     if not _validate_port(address[1]):
-        curl.exception = ConnectionRejected(f"Connecting to port '{address[1]}' is not allowed.")
+        curl.exception = ConnectionRejected(f"Connecting to port '{address[1]}' is not allowed.", address[0], address[1])
         return pycurl.SOCKET_BAD
 
     s = socket.socket(family, socktype, protocol)

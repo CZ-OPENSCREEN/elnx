@@ -37,7 +37,7 @@
                 >
                     <q-tooltip>Full screen</q-tooltip>
                 </q-btn>
-                <q-btn v-if="isExcel" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
+                <q-btn v-if="isExcel || isHtml" icon="fa fa-search" @click="fs=true" color="primary" class="q-px-sm" size="sm"></q-btn>
                 <q-btn v-if="isOffice" icon="fa fa-search" @click="previewOffice" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
@@ -59,6 +59,11 @@
                         type="application/pdf" class="pdf" :style="style" @load="officePreviewLoaded=true"
                     />
                     <q-inner-loading :showing="!officePreviewLoaded" label="Generating office document preview..."></q-inner-loading>
+                </q-card-section>
+                <q-card-section v-else-if="isHtml" class="wrapper-card-section">
+                    <iframe :src="url"
+                            sandbox="allow-scripts"
+                            style="width: 100%; height: 100%" />
                 </q-card-section>
 
 
@@ -297,11 +302,16 @@
             // const excelView = ref(false);
             const _preview = new Set([
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.oasis.opendocument.spreadsheet", // LibreOffice .ods
                 "text/csv",
             ])
             const _preview_office = new Set([
+                "application/msword",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.oasis.opendocument.text",
+                "application/vnd.ms-powerpoint",
                 "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                "application/vnd.oasis.opendocument.presentation",
             ])
 
             const isExcel = computed(function(){
@@ -311,6 +321,8 @@
             const isOffice = computed(function(){
                 return _preview_office.has(type.value);
             });
+
+            const isHtml = computed(() => type.value == "text/html")
 
             const officePreviewUrl = ref("");
 
@@ -412,7 +424,7 @@
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
                 wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel, wrapperStyle,
-                officePreviewUrl, isOffice, previewOffice, officePreviewLoaded,
+                officePreviewUrl, isOffice, isHtml, previewOffice, officePreviewLoaded,
                 // officePreviewError, previewError, test, previewEmbed,
             }
         }
