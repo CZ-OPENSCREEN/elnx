@@ -80,12 +80,8 @@ class ConnectionRejected(Exception):
 def _opensocket(curl, purpose, curl_address):
     family, socktype, protocol, address = curl_address
     logger.debug("Validating HTTP connection to '%s'", address)
-    if not _validate_ip(address[0]):
-        curl.exception = ConnectionRejected(f"Connecting to '{address[0]}' is not allowed.", address[0], address[1])
-        return pycurl.SOCKET_BAD
-
-    if not _validate_port(address[1]):
-        curl.exception = ConnectionRejected(f"Connecting to port '{address[1]}' is not allowed.", address[0], address[1])
+    if not _validate_ip(address[0]) or not _validate_port(address[1]):
+        curl.exception = ConnectionRejected(f"Cannot connect to '{address[0]}:{address[1]}'", address[0], address[1])
         return pycurl.SOCKET_BAD
 
     s = socket.socket(family, socktype, protocol)
@@ -106,6 +102,7 @@ def _prepare(url, force_tls=True):
     c.setopt(pycurl.WRITEDATA, buffer)
     c.setopt(pycurl.FOLLOWLOCATION, True)
     c.setopt(pycurl.VERBOSE, True)
+    c.setopt(pycurl.FAILONERROR, True)
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
     c.setopt(pycurl.OPENSOCKETFUNCTION, lambda purpose, address: _opensocket(c, purpose, address))
     c.exception = None
