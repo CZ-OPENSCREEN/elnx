@@ -122,11 +122,11 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat color="primary" icon="fas fa-globe" @click="startZenodoUpload">
+                    <q-btn v-if="author && project" dense flat color="primary" icon="fas fa-globe" @click="startZenodoUpload">
                         <q-tooltip>Publish to Zenodo</q-tooltip>
                     </q-btn>
 
-                    <q-btn dense flat color="primary" @click="startZenodoUpload">
+                    <q-btn v-if="author && project" dense flat color="primary" @click="startZenodoUpload">
                         <img src="https://about.zenodo.org/static/img/icons/zenodo-icon-blue.svg" style="height: 22px; width: auto;" />
                         <q-tooltip>Publish to Zenodo</q-tooltip>
                     </q-btn>
@@ -150,6 +150,23 @@
                                 <q-input v-if="zenodoMetadata.access_right === 'embargoed'" v-model="zenodoMetadata.extra_metadata.embargo_date" type="date" label="Embargo Date" dense filled class="q-mt-sm required-field" :min="(new Date()).toISOString().split('T')[0]" />
                                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
                                 <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
+                                <q-btn size="sm" flat dense color="primary" :label="showAdvancedMetadata ? 'Less' : 'More'" :icon="showAdvancedMetadata ? 'fa fa-caret-up' : 'fa fa-caret-down'" @click="onExtraMetadata" class="q-mt-sm" />
+                                <div v-show="showAdvancedMetadata" class="q-mt-md">    
+                                    <q-input v-for="field in extraMetadataFields"
+                                        :key="field.value"
+                                        v-model="zenodoMetadata.extra_metadata[field.value]"
+                                        :label="field.label"
+                                        dense
+                                        filled
+                                        class="q-mt-sm"
+                                    >
+                                        <q-tooltip v-if="field.value === 'doi'">
+                                            If DOI provided, it must be valid (e.g., 10.5281/zenodo.1234567)<br>
+                                            If left empty, Zenodo will assign a DOI           
+                                        </q-tooltip>
+                                    </q-input>
+                                </div>
+                                <q-separator spaced />
                                 <div class="text-subtitle1 q-mt-md">Creators</div>
                                 <div class="row q-col-gutter-sm q-mb-md">
                                     <q-chip v-for="(creator, index) in zenodoMetadata.creators" 
@@ -170,19 +187,16 @@
                                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
                                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
-                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" />
-                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm" />
-                                </div>
-                                <q-btn label="Advanced metadata" flat size="sm" dense color="primary" @click="onExtraMetadata" class="q-mt-sm" />
-                                <div v-show="showAdvancedMetadata" class="q-mt-md">    
-                                    <q-input v-for="field in extraMetadataFields"
-                                        :key="field.value"
-                                        v-model="zenodoMetadata.extra_metadata[field.value]"
-                                        :label="field.label"
-                                        dense
-                                        filled
-                                        class="q-mt-sm"
-                                    />
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm">
+                                        <q-tooltip>
+                                            If ORCID provided, it must be valid (e.g., 0000-0002-1825-0097)
+                                        </q-tooltip>
+                                    </q-input>
+                                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm">
+                                        <q-tooltip>
+                                            If GND provided, it must be valid (e.g., 4079154-3)
+                                        </q-tooltip>
+                                    </q-input>
                                 </div>
                             </q-card-section>
 
@@ -193,7 +207,7 @@
                             <q-card-actions align="right">
                             <q-btn flat label="Cancel" color="primary" v-close-popup />
                             <q-btn flat label="Draft" color="primary" @click="() => publishToZenodo(true)"/>
-                            <q-btn flat label="Publish" color="primary" @click="showPublishConfirm= true"/>
+                            <q-btn flat label="Publish" color="primary" :disable="!hasFiles" @click="showPublishConfirm=true"/>
                             </q-card-actions>
                         </q-card>
                     </q-dialog>
@@ -597,6 +611,8 @@
             const selectedCreatorIndex = ref(null);
 
             const showZenodoDialog = ref(false);
+
+            const hasFiles = computed(() => rec.value.latest.files && rec.value.latest.files.length > 0);
             
             async function startZenodoUpload() {
                 selectedCreatorIndex.value = null;
@@ -771,7 +787,7 @@
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
                 showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
-                publishToZenodo, isPublishing, showZenodoDialog, zenodoMetadata, startZenodoUpload, uploadTypeOptions, 
+                publishToZenodo, isPublishing, showZenodoDialog, hasFiles, zenodoMetadata, startZenodoUpload, uploadTypeOptions, 
                 accessRightOptions, publicationTypeOptions, imageTypeOptions, licenseOptions, 
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
