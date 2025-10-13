@@ -1076,21 +1076,18 @@ def get_zenodo_extra_metadata(req):
 @transaction.atomic
 def start_zenodo_upload(req, version_id):
     try:
-        version = version = models.RecordVersion.objects.get(pk=version_id)
+        version = models.RecordVersion.objects.get(pk=version_id)
     except models.RecordVersion.DoesNotExist:
         raise Http404("Record version not found")
 
     if version.user != req.user:
         raise PermissionDenied("Missing permission for current version")
     
-    user = version.user
-    creators = [{
-        "name": f"{user.last_name}, {user.first_name}" if user.first_name and user.last_name else user.username,
-    }]
+    creators = _create_creators(version)
 
     upload = models.ZenodoUpload.objects.create(
         version=version,
-        user=user,
+        user=version.user,
         creators=creators,
         title=version.label,
         description=version.text,
@@ -1100,6 +1097,29 @@ def start_zenodo_upload(req, version_id):
         "status": True,
         "upload": upload.as_json(follow_fk=False, attachments=False),
     })
+
+def _create_creators(version):
+    def creator_name(user):
+        if user.first_name and user.last_name:
+            return f"{user.last_name}, {user.first_name}"
+        return user.username
+
+    record = version.record
+    project = record.project
+    other_roles = project.projectrole_set.all()
+
+    creators = [{
+        "name": creator_name(version.user),
+    }]
+
+    for role in other_roles:
+        user = role.user
+        if user != version.user:
+            creators.append({
+                "name": creator_name(user),
+            })
+
+    return creators
 
 @staticmethod
 @transaction.atomic
