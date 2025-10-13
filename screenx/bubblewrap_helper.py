@@ -1,11 +1,11 @@
-from itertools import count
 import itertools
 import os
 from pathlib import Path
+import subprocess
 import re
 import shutil
-from typing import Iterable, Literal, ReadOnly, Sequence, Union
-from celery import chain
+from typing import Iterable, Literal, Sequence, Union
+import logging
 from django.conf import settings
 
 bwrap_binary = shutil.which("bwrap")
@@ -37,6 +37,25 @@ DEFAULT_MOUNT: Sequence[FsMountOption] = (
     ("tmp", "/var"),
     ("tmp", str(Path.home() / ".cache")),
 )
+
+
+# This does not work in (unpriviledged) Docker and Podman containers
+# it's not a big deal, but it's better to limit access to other running processes if we can
+# * https://github.com/containers/bubblewrap/issues/284
+_can_use_pid_namespace = None
+def can_use_pid_namespace() -> bool:
+    """
+    Detects if `bwrap --unshare-pid --proc /proc  ...` works on this machine.
+    """
+    global _can_use_pid_namespace
+    if _can_use_pid_namespace is None:
+        proc = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "echo", "1"])
+        if proc.returncode != 0:
+            logging.info("Disabling bwrap PID namespace, because it seems to be broken (it's fine if it's running in a nested sandbox)")
+            _can_use_pid_namespace = False
+        else:
+            _can_use_pid_namespace = True
+    return _can_use_pid_namespace
 
 def replace_arg_files(files: Iterable[str], args: Iterable[str]) -> tuple[dict[str, str], list[str]]:
     """
@@ -83,11 +102,14 @@ def bubblewrap(cmd_args: list[str], *,
             raise Exception(f"Bubblewrap binary (bwrap) not found. Please install bubblewrap or the set the DEBUG_ALLOW_WITHOUT_SANDBOX=True setting to disable sandboxing for debugging purposes")
 
     bw_args = [
-        "--unshare-user-try", "--unshare-ipc", "--unshare-pid", "--unshare-cgroup-try",
-        "--unshare-uts", "--hostname", "BWRAP",
+        "--unshare-user-try", "--unshare-ipc", "--unshare-cgroup-try",
+        "--unshare-uts",
+        # does not work when nested in docker: "--hostname", "BWRAP",
         "--die-with-parent", # kill all subprocesses when main exits
         "--new-session", # easier than filtering TIOCSTI with seccomp
     ]
+    if can_use_pid_namespace():
+        bw_args.append("--unshare-pid")
 
     if not allow_network:
         bw_args.extend(["--unshare-net"])
@@ -127,7 +149,7 @@ def bubblewrap(cmd_args: list[str], *,
 
     bw_args.extend([
         "--dev", "/dev",
-        "--proc", "/proc"
+        "--proc", "/proc",
     ])
 
     binary, *args = cmd_args
