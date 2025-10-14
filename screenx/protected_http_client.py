@@ -4,6 +4,7 @@ import re
 import ipaddress as ip
 from io import BytesIO
 import pycurl
+from django.conf import settings
 
 logger = logging.getLogger(__name__)
 # curl-based HTTP client which offers partial protection against SSRF
@@ -69,6 +70,14 @@ def _validate_port(port: int):
 
     return port > 1024
 
+def _is_explicitly_allowed(address: str, port: int):
+    parsed = ip.ip_address(address)
+    for (cidr, allowed_ports) in settings.SSRF_SAFE_LOCAL_IPS:
+        network = ip.ip_network(cidr)
+        if parsed in network and port in allowed_ports:
+            return True
+    return False
+
 
 class ConnectionRejected(Exception):
     def __init__(self, message, addr, port) -> None:
@@ -81,8 +90,9 @@ def _opensocket(curl, purpose, curl_address):
     family, socktype, protocol, address = curl_address
     logger.debug("Validating HTTP connection to '%s'", address)
     if not _validate_ip(address[0]) or not _validate_port(address[1]):
-        curl.exception = ConnectionRejected(f"Cannot connect to '{address[0]}:{address[1]}'", address[0], address[1])
-        return pycurl.SOCKET_BAD
+        if not _is_explicitly_allowed(address[0], address[1]):
+            curl.exception = ConnectionRejected(f"Cannot connect to '{address[0]}:{address[1]}'", address[0], address[1])
+            return pycurl.SOCKET_BAD
 
     s = socket.socket(family, socktype, protocol)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
@@ -104,7 +114,14 @@ def _prepare(url, force_tls=True):
     c.setopt(pycurl.VERBOSE, True)
     c.setopt(pycurl.FAILONERROR, True)
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
-    c.setopt(pycurl.OPENSOCKETFUNCTION, lambda purpose, address: _opensocket(c, purpose, address))
+    if settings.SSRF_SAFE_PROXY:
+        # we are not able to filter connections via proxy,
+        # so it's solely the proxy responsibility to filter connections
+        # (ideally, the proxy is simply an isolated VPS in a cloud data center)
+        c.setopt(pycurl.PROXY, settings.SSRF_SAFE_PROXY)
+        c.setopt(pycurl.NOPROXY, "")
+    else:
+        c.setopt(pycurl.OPENSOCKETFUNCTION, lambda purpose, address: _opensocket(c, purpose, address))
     c.exception = None
 
     # TODO: route requests through proxy?
