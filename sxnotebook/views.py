@@ -1185,8 +1185,4 @@ def _validate_allowed_fields(upload):
         
     if upload.access_right == "embargoed":
         if not upload.extra_metadata.get("embargo_date"):
-            raise ValidationError("Embargo date is required for embargoed access right")
-
-
-            
-
+            raise ValidationError("Embargo date is required for embargoed access right")          

@@ -122,12 +122,8 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn v-if="author && project" dense flat color="primary" icon="fas fa-globe" @click="startZenodoUpload">
-                        <q-tooltip>Publish to Zenodo</q-tooltip>
-                    </q-btn>
-
                     <q-btn v-if="author && project" dense flat color="primary" @click="startZenodoUpload">
-                        <img src="https://about.zenodo.org/static/img/icons/zenodo-icon-blue.svg" style="height: 22px; width: auto;" />
+                        <img src="../assets/img/zenodo_logo.svg" style="height: 22px; width: auto;" />
                         <q-tooltip>Publish to Zenodo</q-tooltip>
                     </q-btn>
 
