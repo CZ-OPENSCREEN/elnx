@@ -135,6 +135,27 @@ export function shuffle(o){ // from http://dzone.com/snippets/array-shuffle-java
     return o;
 }
 
+/** Like Array.filter, but returns a tuple of two arrays: [filterWasTrue, filterWasFalse]
+ *  @template T
+ *  @template {Iterable<T>} TArr
+ *  @param {TArr} xs The input array
+ *  @param {(x: T, index: number, xs: TArr) => unknown} predicate Filtering condition: if truthy value is returned, the element is placed in the first partition
+ *  @returns {[T[], T[]]}
+ */
+export function partition(xs, predicate) {
+    const pTrue = [], pFalse = []
+    let i = 0
+    for (const x of xs) {
+        if (predicate(x, i, xs)) {
+            pTrue.push(x)
+        } else {
+            pFalse.push(x)
+        }
+        i++
+    }
+    return [pTrue, pFalse]
+}
+
 // https://stackoverflow.com/questions/23917074/javascript-flooring-number-to-order-of-magnitude
 export function orderOfMagnitude(n){
     return Math.floor(Math.log(n) / Math.LN10 + 1e-9);
