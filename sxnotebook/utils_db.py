@@ -317,7 +317,7 @@ def save_file(f, name: str, record=None, concept=None):
         f.seek(0)
         rf = models.RecordFile(
             id=fid,
-            file=File(f),
+            file=File(f, name),
             name=os.path.basename(name),
             type=ct,
             md5hash=md5,
@@ -553,8 +553,11 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
                 if upload_images:
                     d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
-            except URLError:
-                warnings.append(f"error opening URL: {src}")
+            except Exception as e:
+                message = f"Error opening URL: {src} ({e})"
+                warnings.append(message)
+                img.attrs["src"] = ""
+                img.attrs["alt"] = message
         # print(img)
 
     if upload_images:

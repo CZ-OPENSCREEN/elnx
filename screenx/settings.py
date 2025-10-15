@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 import datetime
+from typing import Sequence
 
 # import tempfile
 
@@ -75,6 +76,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'screenx.csp_middleware.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -85,6 +87,13 @@ MIDDLEWARE = [
     'ModelTracker.middleware.ModelTrackerMiddleware',
     'screenx.middleware.DynamicSessionExpiration',
 ]
+
+SECURE_CSP = {
+    # prevents sandboxed iframe in RecordFile.vue from sending data elsewhere by navigation
+    "child-src": "'self'",
+}
+
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
 ROOT_URLCONF = 'screenx.urls'
 
@@ -311,3 +320,7 @@ SUPPORT_URL = None
 CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
 
 CRYOBASE_CONNECTION = False
+
+SSRF_SAFE_PROXY: str | None = None
+# (cidr, allowed ports)
+SSRF_SAFE_LOCAL_IPS: list[tuple[str, Sequence[int]]] = []
