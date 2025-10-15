@@ -1,6 +1,6 @@
 <template>
     <q-card class="sx-filter q-ma-xs">
-        <q-linear-progress :animation-speed="500" v-bind="progressCfg" color="accent" v-show="true"></q-linear-progress>
+        <q-linear-progress :animation-speed="500" v-bind="progressCfg" color="accent" v-show="loading"></q-linear-progress>
         <q-card-section class="q-pa-sm">
             <div class="sx-filter-top flex q-py-sm q-pl-md q-pr-sm bg-primary text-sx-white">
                 <div class="sort-handle fw-500 flex grid-gap-05 items-center">

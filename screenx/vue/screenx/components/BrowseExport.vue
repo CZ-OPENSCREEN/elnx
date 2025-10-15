@@ -72,7 +72,7 @@
     export default {
         props: {
             cfg: Object,
-            ids: Array,
+            ids: [Array, Function],
             color: {
                 type: String,
                 default: "primary"

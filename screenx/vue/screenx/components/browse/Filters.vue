@@ -20,6 +20,9 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
+            <template #append v-if="$slots.appendFilters">
+                <slot name="appendFilters" :add-filter="addFilter" :filters="filterList"></slot>
+            </template>
             <template #after v-if="$slots.afterFilters">
                 <slot name="afterFilters" :add-filter="addFilter" :filters="filterList"></slot>
             </template>

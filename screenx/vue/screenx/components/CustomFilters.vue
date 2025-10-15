@@ -1,5 +1,5 @@
 <template>
-    <q-btn icon="far fa-save" flat @click="dialog = true;">
+    <q-btn icon="far fa-save" flat @click="dialog = true;" v-bind="$attrs">
         <q-tooltip>
           Save current set of filters as custom filter
         </q-tooltip>
