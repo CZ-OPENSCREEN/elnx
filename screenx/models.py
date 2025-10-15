@@ -486,6 +486,58 @@ class Role(models.Model):
         return res
 
 
+# class ParameterBase(models.Model):
+#
+#     class Meta:
+#         abstract = True
+#
+#     name = models.CharField(
+#         max_length=128,
+#         default="",
+#     )
+#
+#     ontology = models.CharField(
+#         max_length=128,
+#         null=True,
+#         blank=True
+#     )
+#
+#     iri = models.CharField(
+#         max_length=255,
+#         null=True,
+#         blank=True
+#     )
+#
+#     label = models.CharField(
+#         max_length=255,
+#         default="",
+#     )
+#
+#     group = models.CharField(
+#         max_length=255,
+#         default="",
+#         blank=True
+#     )
+#
+#     def as_json(self):
+#         from ontology.utils import get_ontology
+#         res = {}
+#         for n in ["id", "name", "ontology", "iri", "label"]:
+#             res[n] = getattr(self, n)
+#         if self.ontology and self.iri:
+#             get_accession = get_ontology(self.ontology)["accession"]
+#             ontology = get_ontology(self.ontology)["ontology"]
+#             term = ontology[self.iri]
+#             accession = None
+#             try:
+#                 accession = term.id.first()
+#             except AttributeError:
+#                 accession = get_accession(self.iri)
+#             res["accession"] = accession
+#
+#         return res
+
+
 def filefiled_split_by_object(instance, filename):
     ct = instance.objecttype
     obj_model = ct.model_class()
