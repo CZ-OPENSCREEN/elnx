@@ -11,7 +11,7 @@ from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 
 from django.http import (
-    Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
+    Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseForbidden,  # HttpResponseNotFound,
 )
 from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
@@ -19,7 +19,6 @@ from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
 from django.urls import reverse
-from django.conf import settings
 
 from django_utils.middleware import get_current_request
 
@@ -28,7 +27,8 @@ from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
 from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
-from screenx.utils import parse_request_data, stream_video
+from screenx.utils import maybe_safe_return_file, parse_request_data
+from screenx.file_utils import join_path, sanitize_filename
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
@@ -204,8 +204,8 @@ class NotebookView(ScreenxView):
         pid = kwargs["project"]
         try:
             name = Project.objects.values_list("name", flat=True).get(pk=pid)
-        except Project.DoesNotExist:
-            raise Http404
+        except Project.DoesNotExist as e:
+            raise Http404 from e
 
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
@@ -424,9 +424,8 @@ class NotebookView(ScreenxView):
             files = set(req.POST.getlist("file"))
             try:
                 obj = form.save(proj, col, files, req.user, c_rv)
-                if col and col.custom_sort:
-                    col.custom_sort.insert(0, obj.record.pk)
-                    col.save()
+                if not obj.record.concept and col:
+                    col.prepend_custom_sort(obj.record.pk)
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -539,7 +538,7 @@ class NotebookView(ScreenxView):
             file = data.get("file")
             name = data.get("name")
             try:
-                obj = cls.get_file(req, file, type="object")
+                obj = cls.get_file_obj(file)
                 obj.name = name
                 obj.save()
                 return JsonResponse({
@@ -578,13 +577,12 @@ class NotebookView(ScreenxView):
         if req.POST.get("convert"):
             task_files = []
             for f in files:
-                td = tempfile.mkdtemp()
-                _, tdn = os.path.split(td)
-                fn = f.name.replace(" ", "")
+                td = tempfile.mkdtemp(prefix='sxnotebook-convert')
+                fn = sanitize_filename(f.name)
 
-                with open(os.path.join(td, fn), "wb") as w:
+                with open(join_path(td, fn), "wb") as w:
                     w.write(f.read())
-                task_files.append((tdn, fn, f.content_type))
+                task_files.append((td, fn, f.name, f.content_type))
             ares = notebook_videos.delay(task_files, upload_params)
             return JsonResponse({
                 "async": ares.id,
@@ -592,7 +590,7 @@ class NotebookView(ScreenxView):
 
             # files, errors = convert_videos(files)
         for f in files:
-            rf = dbutils.save_file(f, **upload_params)
+            rf = dbutils.save_file(f, f.name, **upload_params)
             res.append(
                 RecordFileSerializer(
                     rf, include=["thumbnails"],
@@ -678,11 +676,11 @@ class NotebookView(ScreenxView):
             fv = models.RecordVersion.objects.get(record=rv.record_id, latest=True)
             rv.text = html_diff(rv.text, fv.text)
 
-        # NOTE: text should already be safe HTML, but glitches in the diff libs could expose new weakpoints
+        # NOTE: text should already be safe HTML,
+        # but glitches in the diff libs could expose new weakpoints
         rv.text = SANITIZER.clean(rv.text)
         if prev_rv:
             prev_rv.text = SANITIZER.clean(prev_rv.text)
-
 
         return JsonResponse({
             "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data
@@ -732,22 +730,23 @@ class NotebookView(ScreenxView):
             "result": ret,
         })
 
-    @staticmethod
-    def get_file(req, fid, name="", type=None):
+    @classmethod
+    def get_file_obj(cls, fid: int) -> models.RecordFile:
         if not dbutils.file_access_check(fid):
-            if type == "object":
-                raise PermissionDenied()
-            else:
-                return HttpResponseForbidden('Not authorized to access this file.')
-        if type == "object":
-            obj = models.RecordFile.objects.get(id=fid)
-            return obj
+            raise PermissionDenied()
+        return models.RecordFile.objects.get(id=fid)
+
+    @classmethod
+    def get_file(cls, req: HttpRequest, fid, name="", type=None):
+        try:
+            cls.get_file_obj(fid)
+        except PermissionDenied:
+            return HttpResponseForbidden('Not authorized to access this file.')
 
         try:
             download = bool(int(req.GET.get("download", "0")))
         except Exception:
             download = False
-        resp = HttpResponse()
 
         # else:
         #     del resp["Content-Type"]
@@ -759,23 +758,7 @@ class NotebookView(ScreenxView):
             fp = f"{fp}_tn_{type}"
             ft = "image/jpeg"
 
-        resp["Content-Type"] = "application/octet-stream" if download else ft
-        resp["Content-Disposition"] = f'inline; filename="{fn}"'
-
-        if getattr(settings, "DEBUG", False):
-            # resp["Content-Type"] = ft
-            fpath = os.path.join(settings.MEDIA_ROOT, fp)
-            if ft.split("/")[0] == "video" and not download:
-                return stream_video(fpath, req, ft)
-
-            with open(fpath, "rb") as o:
-                resp.content = o.read()
-            return resp
-        else:
-            # if not download:
-            #     del resp["Content-Type"]
-            resp["X-Accel-Redirect"] = f"/media-secure/{fp}"
-        return resp
+        return maybe_safe_return_file(fp, ft, req, download, fn)
 
     # @staticmethod
     # def get_file(req, fid, name=None, type=None):
@@ -856,6 +839,7 @@ class NotebookView(ScreenxView):
                 })
             except Exception:
                 return HttpResponseBadRequest()
+        return HttpResponseBadRequest()
 
     @classmethod
     def perm_check(cls, user, project, ptype="contributor"):
@@ -890,8 +874,8 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def search(cls, req):
-        proj, col = dbutils.get_project_collection(req.GET)
-        contributor, supervisor = dbutils.project_permissions(req.user, proj)
+        proj, _ = dbutils.get_project_collection(req.GET)
+        contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
             "result": dbutils.search(proj, req.GET.get("q"), contributor)
         })
@@ -979,7 +963,7 @@ class NotebookView(ScreenxView):
     @classmethod
     def get_records(cls, req, **kwargs):
         data = req.GET if req.method == "GET" else req.POST
-        proj, col = dbutils.get_project_collection(kwargs)
+        proj, _ = dbutils.get_project_collection(kwargs)
         fltr = {
             "project": proj,
             "concept": False

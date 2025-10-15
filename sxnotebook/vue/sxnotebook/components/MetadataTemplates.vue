@@ -1,7 +1,7 @@
 <template>
     <div class="q-px-sm">
         <div class="flex items-center justify-between sx-form q-pa-sm">
-            <q-btn label="Add new metadata template" class="fs-08" padding="sm" icon="fa fa-plus-circle" dense color="sx-dark-green" @click="addTemplate"></q-btn>
+            <q-btn label="New template" class="fs-08" icon="fa fa-plus-circle" color="sx-dark-green" @click="addTemplate"></q-btn>
             <q-input placeholder="Search" :model-value="filter" dense @update:model-value="updateFilter" clearable>
                 <template #append>
                     <q-icon name="fa fa-search"></q-icon>
@@ -58,7 +58,7 @@
                 <dialog-header class="dialog-header-dark">
                     <span v-if="editId">Edit template {{initObj.name}}</span>
                     <span v-else-if="readonly">View template {{initObj.name}}</span>
-                    <span v-else>Create new metadata template</span>
+                    <span v-else>Create metadata template</span>
                 </dialog-header>
                 <q-card-section class="sx-form q-pb-xs">
                     <div class="d-grid grid-md-col-4 grid-gap-05 q-px-md q-pt-md bg-grey-3">

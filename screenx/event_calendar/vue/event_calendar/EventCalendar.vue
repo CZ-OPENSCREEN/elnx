@@ -56,7 +56,9 @@
                                 <q-btn v-if="readonly" class="q-mt-md" color="accent" label="Save reminders" @click="saveReminders(data.whole_day, props.booking.id)" />
                             </div>
                         </div>
-                        <div v-if="readonly" class="q-mt-sm">
+                        <q-input class="q-mb-md" v-if="!fields.url.readonly" v-bind="fields.url" />
+                        <a :href="fields.url.modelValue" v-else-if="fields.url.modelValue">{{fields.url.modelValue}}</a>
+                        <div v-if="readonly" class="q-mt-sm" style="contain: content;">
                             <div><strong>{{fields.description.label}}:</strong></div>
                             <div v-html="fields.description.modelValue"></div>
                         </div>

@@ -3,6 +3,7 @@ import os
 import json
 import abc
 from collections import defaultdict
+import uuid
 from ModelTracker.Tracker import ModelTracker
 from taggit.managers import TaggableManager
 
@@ -22,7 +23,16 @@ from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 from django.apps import apps
 
-from ontology.models_base import ParameterTypeBase, ParameterBase
+from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
+
+from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils import get_next_id
+
+# try:
+#     from ontology.utils import get_ontology
+# except ImportError:
+#     def get_ontology(*args, **kwargs):
+#         raise Exception("Ontology is not installed")
 
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
@@ -479,12 +489,18 @@ class Role(models.Model):
 def filefiled_split_by_object(instance, filename):
     ct = instance.objecttype
     obj_model = ct.model_class()
-    return os.path.join(
-        '.', 'attachments', obj_model.__name__, str(instance.object_id), filename
+    dedup_id = instance.pk or uuid.uuid4()
+    filename = sanitize_filename(filename, prefix=f"a{dedup_id}_", suffix=".bin", basename=True)
+    return join_path(
+        'attachments', obj_model.__name__, str(instance.object_id), filename
     )
 
 
 class Attachment(ScreenxModel):
+    class Meta:
+        indexes = [
+            models.Index(fields=['objecttype', 'object_id', 'name'])
+        ]
 
     objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
     object_id = models.PositiveIntegerField()
@@ -500,6 +516,10 @@ class Attachment(ScreenxModel):
         blank=True,
         max_length=40,
     )
+    name = models.CharField(
+        help_text="The user-supplied file name",
+        max_length=256
+    )
 
     content_type = models.CharField(max_length=256, blank=True, null=True)
 
@@ -508,36 +528,32 @@ class Attachment(ScreenxModel):
         cls, obj, of, filename=None, attachment_type="", ignore_existing=False,
         rename=False, content_type=None
     ):
-        fn = os.path.split(filename or of.name)[1]
-        target_dir = os.path.join(
-            ".", "attachments", obj.__class__.__name__, str(obj.pk)
-        )
+        fn = os.path.basename(filename or of.name)
 
-        if os.path.exists(os.path.join(target_dir, fn)):
-            if ignore_existing:
-                return None
-            elif rename:
-                i = 1
-                fne, ext = os.path.splitext(fn)
-                while True:
-                    nfn = f"{fne}_{i}{ext}"
-                    nfp = os.path.join(
-                        target_dir, nfn
-                    )
-                    if not os.path.exists(nfp):
-                        fn = nfn
-                        break
-                    i += 1
-            else:
-                raise Exception(f"File with name '{fn}' already exists for this object")
+        if not ignore_existing:
+            fne, ext = os.path.splitext(fn)
+            existing_names = Attachment.get_attachments(obj, {"name__startswith":fne}).values_list('name', 'file')
+            existing_names = {name or os.path.basename(path) for (name, path) in existing_names}
+            if fn in existing_names:
+                if rename:
+                    i = 1
+                    fne, ext = os.path.splitext(fn)
+                    while fn in existing_names:
+                        fn = f"{fne}_{i}{ext}"
+                        i += 1
+                else:
+                    raise Exception(f"File with name '{fn}' already exists for this object")
 
         djfile = File(of, fn)
-        fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
+        # ID is used in filename for name conflict avoidance
+        id = get_next_id(cls)
+        fa = cls(pk=id, object=obj, file=djfile, type=attachment_type, content_type=content_type, name=fn)
         fa.save()
+
         return fa
 
     @classmethod
-    def get_attachments(cls, obj, filters=None):
+    def get_attachments(cls, obj, filters=None) -> models.QuerySet['Attachment']:
         """
         Returns list of all attachmnents to given object
 
@@ -557,31 +573,30 @@ class Attachment(ScreenxModel):
         return atts
 
     def rename(self, name):
-        # new_name = data["filename"]
-        old_path = os.path.join(settings.MEDIA_ROOT, self.file.name)
-        reldir = os.path.split(self.file.name)[0]
-        new_path = os.path.join(settings.MEDIA_ROOT, reldir, name)
+        self.name = os.path.basename(name)
+        old_path = join_path(settings.MEDIA_ROOT, self.file.name)
+        new_path = filefiled_split_by_object(self, name)
         if os.path.exists(new_path):
             raise Exception(
                 f"File with name '{name}' already exists for this object"
             )
 
-        self.file.name = os.path.join(reldir, name)
+        self.file.name = new_path
         self.save()
-        os.rename(old_path, new_path)
+        os.rename(old_path, join_path(settings.MEDIA_ROOT, new_path))
 
     def as_json(self, *args):
         return {
             "pk": self.pk,
             "id": self.pk,
             "type": self.type,
-            "filename": os.path.split(self.file.name)[1],
+            "filename": self.name,
             "content_type": self.content_type,
             "_label": str(self),
         }
 
     def __str__(self):
-        return os.path.split(self.file.name)[1]
+        return self.name or os.path.basename(self.file.name)
 
     def delete(self, using=None, keep_parents=False):
         if Attachment.objects.filter(file=self.file).count() == 1:
@@ -1133,7 +1148,7 @@ class ProjectParameterTypes(ParameterTypeBase):
     deleted = models.DateTimeField(blank=True, null=True, default=None)
 
 
-class ProjectParameter(ParameterBase):
+class ProjectParameter(OntologyParameterBase):
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")
 

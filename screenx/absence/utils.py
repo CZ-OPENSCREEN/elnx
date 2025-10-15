@@ -49,11 +49,11 @@ def booking_label(booking, tz=None):
     return " ".join(ret)
 
 
-def this_week_bounds():
+def this_week_bounds(weeks=1):
     today = datetime.date.today()
     # 'floor' to Monday, if it is Monday, it won't do anything
     sd = today + relativedelta(weekday=weekdays[0](-1))
-    ed = sd + datetime.timedelta(weeks=1)
+    ed = sd + datetime.timedelta(weeks=weeks)
     tz = get_current_timezone()
     edt = datetime.datetime.combine(ed, datetime.time(), tzinfo=tz)
     sdt = datetime.datetime.combine(sd, datetime.time(), tzinfo=tz)
