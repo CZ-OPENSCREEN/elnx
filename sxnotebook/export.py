@@ -267,20 +267,6 @@ class ELNFormatExport(NotebookExport):
         ]
     }
 
-    DATASET_NODE = {
-                "@id": None,
-                "@type": "Dataset",
-                "name": None,
-                "hasPart": []
-    }
-
-    FILE_NODE = {
-                "@id": None,
-                "@type": "File",
-                "encodingFormat": None,
-                "name": None
-    }
-
     def __init__(self, ids, project_url):
         super().__init__(ids, project_url)
         self.archive_structure = {}
@@ -309,12 +295,12 @@ class ELNFormatExport(NotebookExport):
                 root_has_parts.append({"@id": file_path})
         
         # convert the structure to Dataset entries
-        directory_entries = self.convert_directory_structure(directory_structure)
+        dataset_entries = self.convert_directory_structure(directory_structure)
         
-        root_node = self.build_root_dataset_node(self.current_project.name, root_has_parts, "./")
-        ro_crate_metadata = self.build_ro_create_metadata(root_node, directory_entries, file_entries)
+        root_node = self.build_root_dataset_node(self.current_project.name, "./", root_has_parts)
+        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries)
         
-        backup_zip.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=2))
+        backup_zip.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
 
     # for some reason simple zip.namelist() wouldn't print folder names in this case, so this method takes over
     def extract_file_paths(self, backup_zip):
@@ -349,7 +335,7 @@ class ELNFormatExport(NotebookExport):
             'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'xls': 'application/vnd.ms-excel',
         }
-        return format_map.get(extension, 'application/octet-stream')
+        return format_map.get(extension, 'text/html')
 
     def build_directory_structure(self, directory_structure, file_path):
         parts = file_path.strip('/').split('/')
@@ -381,7 +367,7 @@ class ELNFormatExport(NotebookExport):
                 has_parts.append({"@id": file_path})
 
                 self.add_unique_entry(entries, seen_ids,
-                    self.build_dataset_node(name, has_parts, dir_path)
+                    self.build_dataset_node(dir_path, has_parts)
                 )
 
                 nodes = self.convert_directory_structure(subdirs, dir_path)
@@ -410,34 +396,125 @@ class ELNFormatExport(NotebookExport):
             if node_id and node_id not in seen_ids:
                 entries.append(node)
                 seen_ids.add(node_id)
+    
+    def build_dataset_node(self, path, has_parts, text = None, created = None, about = None):
+        node = {
+            "@id": path,
+            "@type": "Dataset",
+            "name": path.strip('/').split('/')[-1],
+            "has_parts": has_parts,         
+        }
+        if text:
+            node["text"] = text
+        if created:
+            node["dateCreated"] = created.isoformat()
+        if about:
+            node["about"] = about
         
-    def build_file_node(self, file_path):
-        node = self.FILE_NODE.copy()
-        node["@id"] = file_path
-        node["encodingFormat"] = self.get_encoding_format(file_path)
-        node["name"] = file_path.strip('/').split('/')[-1]
         return node
     
-    def build_dataset_node(self, name, has_parts, dir_path):
-        node = self.DATASET_NODE.copy()
-        node["@id"] = dir_path
+    def build_file_node(self, path):
+        return {
+            "@id": path,
+            "@type": "File",
+            "name": path.strip('/').split('/')[-1],
+            "encodingFormat": self.get_encoding_format(path)
+        }
+    
+    def build_root_dataset_node(self, name, path, has_parts):
+        node = self.build_dataset_node(path, has_parts)
         node["name"] = name
-        node["hasPart"] = has_parts
-        return node
-    
-    def build_root_dataset_node(self, name, has_parts, dir_path):
-        node = self.build_dataset_node(name, has_parts, dir_path)
         node["description"] = "This is a .eln export from ELNX"
         node["license"] = { "@id": "https://creativecommons.org/licenses/by-nc-sa/4.0/" }
         node["datePublished"] = datetime.datetime.now().isoformat()
         return node
     
-    def build_ro_create_metadata(self, root_node, directory_entries, file_entries):
+    def build_ro_create_metadata(self, root_node, dataset_entries, file_entries, thing_entries = []):
         metadata = copy.deepcopy(self.RO_CRATE_METADATA)
         metadata["@graph"].append(root_node)
-        metadata["@graph"].extend(directory_entries)
+        metadata["@graph"].extend(dataset_entries)
         metadata["@graph"].extend(file_entries)
+        if thing_entries:
+            metadata["@graph"].extend(thing_entries)
         return metadata
+
+# elabFTW style ELN format
+# elabFTW does not support collection hierarchy, the ELN archive has ro-crate-metadata json and html, if a record contains any attachment, then there is a folder with the record name and the attachments inside of it
+# collections will be recorded as keywords (unfor there are no tags allowed)
+class ElabELNFormatExport(ELNFormatExport):
+    COLLECTION_PREFIX = "#collection-"
+
+    def post_process_zip(self, backup_zip):
+        pass
+
+    def process_record_collections(self, thing_entries, collection_names):
+        about = []
+        if collection_names:
+            for collection_name in collection_names:
+                id = self.COLLECTION_PREFIX + collection_name
+                if not any(te.get("@id") == id for te in thing_entries):
+                    thing_entry = self.build_thing_node(id)
+                    thing_entries.append(thing_entry)
+                about.append({"@id": id})
+        return about
     
-# elabFTW style ELN format Export class
-# class ElabELNFormatExport(ELNFormatExport):
+    def process_and_write_files(self, zf, record, record_path, file_entries):
+        has_parts = []
+        for file in record.files.all():
+            basefilepath = file.file.file.name
+            file_path = os.path.join(record_path, file.name)
+
+            file_entries.append(self.build_file_node(file_path))
+            has_parts.append({"@id": file_path})
+
+            with open(basefilepath, "rb") as f:
+                zf.writestr(os.path.join(self.root_path, file_path[2:]), f.read())
+        return has_parts
+
+    def process_record(self, zf, record, dataset_entries, file_entries, thing_entries, collection_names):
+        record = record.recordversion_set.get(latest=True)
+        record_path = os.path.join(".", record.label)
+        has_parts = self.process_and_write_files(zf, record, record_path, file_entries)
+        about = self.process_record_collections(thing_entries, collection_names)        
+
+        record_node = self.build_dataset_node(record_path, has_parts, text=record.text, created=record.created, about=about)
+        dataset_entries.append(record_node)
+
+    def process_collection(self, zf, collection, dataset_entries, file_entries, thing_entries, collection_names, root=False):     
+        if not root:
+            collection_names.append(collection.name)
+
+        for record in collection.record_set.filter(concept=False, deleted__isnull=True):
+            self.process_record(zf, record, dataset_entries, file_entries, thing_entries, collection_names.copy())
+        for col in collection.children.all():
+            self.process_collection(zf, col, dataset_entries, file_entries, thing_entries, collection_names.copy())
+        
+    def write2zip(self, zf, project):
+        s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
+        self.root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
+
+        dataset_entries = []
+        file_entries = []
+        thing_entries = []
+
+        root_collection = project.collection_set.filter(parent__isnull=True)
+        if root_collection:
+            self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, thing_entries, [], root=True)
+
+        root_node = self.build_root_dataset_node(project.name, "./", self._get_root_has_parts(dataset_entries))
+
+        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, thing_entries)
+        zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
+    
+    def _get_root_has_parts(self, dataset_entries):
+        has_parts = []
+        for directory_entry in dataset_entries:
+            has_parts.append({ "@id": directory_entry.get("@id") })
+        return has_parts
+    
+    def build_thing_node(self, id):
+        return {
+            "@id": id,
+            "@type": "Thing",
+            "name": id.replace(self.COLLECTION_PREFIX, "")
+        }
