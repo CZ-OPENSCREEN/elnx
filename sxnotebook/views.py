@@ -19,6 +19,7 @@ from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
 from django.urls import reverse
+from django.conf import settings
 
 from django_utils.middleware import get_current_request
 
@@ -251,6 +252,7 @@ class NotebookView(ScreenxView):
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
             ret["ffmpeg"] = shutil.which("ffmpeg") is not None
+            ret["zenodoExport"] = getattr(settings, "ZENODO_API", None) is not None
 
         except Exception as e:
             if isinstance(e, Http404):

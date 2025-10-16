@@ -56,7 +56,6 @@ class Collection(ScreenxModel, MPTTModel):
         if self.parent:
             self.parent.prepend_custom_sort(record_id)
 
-
     def __str__(self):
         return f"Collection: {self.name}"
 
@@ -253,6 +252,7 @@ class MetadataTemplate(Timestamps):
     data = models.JSONField(default=list)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
+
 
 class ZenodoUpload(ScreenxModel):
     version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
