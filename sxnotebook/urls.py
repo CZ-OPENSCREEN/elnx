@@ -151,6 +151,19 @@ base_urlpatterns = [
         r"metadata-template(?:/(?P<pk>\d+))?", views_metadata.MetadataTemplateView.as_view(),
         name="metadata-template"
     ),
+    path(
+        "start-zenodo-upload/<int:version_id>", views.start_zenodo_upload, name="start-zenodo-upload"
+    ),
+    path(
+        "publish-to-zenodo/<int:upload_id>", views.publish_to_zenodo, name="publish-to-zenodo"
+    ),
+    path(
+        "zenodo-choices/<str:field_name>", views.get_zenodo_choices, name="zenodo-choices"
+    ),
+    path(
+        "zenodo-extra-metadata", views.get_zenodo_extra_metadata, name="zenodo-extra-metadata"
+    ),
+
 ]
 
 
