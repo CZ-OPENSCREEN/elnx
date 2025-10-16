@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 import datetime
+from typing import Sequence
 
 # import tempfile
 
@@ -319,3 +320,11 @@ SUPPORT_URL = None
 CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
 
 CRYOBASE_CONNECTION = False
+
+
+SSRF_SAFE_PROXY: str | None = None
+# (cidr, allowed ports)
+SSRF_SAFE_LOCAL_IPS: list[tuple[str, Sequence[int]]] = []
+
+ZENODO_API = None
+# ZENODO_API = "https://sandbox.zenodo.org/api/"

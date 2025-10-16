@@ -1,4 +1,5 @@
 from collections import OrderedDict
+import typing
 
 from ModelTracker.Tracker import ModelTracker
 from ModelTracker.models import History
@@ -82,7 +83,7 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, ModelTrackerMixi
         exclude = []
 
     @classmethod
-    def hook(cls, name, fc):
+    def hook(cls, name: str, fc: typing.Callable[[list[int]], dict[int, typing.Any]]):
         cls._hooks[name] = fc
 
     pk = serializers.IntegerField(read_only=True)
