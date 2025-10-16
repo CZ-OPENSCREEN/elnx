@@ -1,0 +1,88 @@
+# Constants for Zenodo integration
+# source: https://developers.zenodo.org/#representation
+
+ZENODO_UPLOAD_TYPES = [
+    ("publication", "Publication"),
+    ("poster", "Poster"),
+    ("presentation", "Presentation"),
+    ("dataset", "Dataset"),
+    ("image", "Image"),
+    ("video", "Video"),
+    ("software", "Software"),
+    ("lesson", "Lesson"),
+    ("physicalobject", "Physical Object"),
+    ("other", "Other"),
+]
+
+ZENODO_ACCESS_RIGHTS = [
+    ("open", "Open"),
+    ("embargoed", "Embargoed"),
+    ("restricted", "Restricted"),
+    ("closed", "Closed"),
+]
+
+ZENODO_PUBLICATION_TYPES = [
+    ("annotationcollection", "Annotation collection"),
+    ("datamanagementplan", "Data management plan"),
+    ("deliverable", "Project deliverable"),
+    ("milestone", "Project milestone"),
+    ("proposal", "Proposal"),
+    ("softwaredocumentation", "Software documentation"),
+    ("taxnomictreatment", "Taxonomic treatment"),
+    ("article", "Journal article"),
+    ("book", "Book"),
+    ("section", "Book section"),
+    ("conferencepaper", "Conference paper"),
+    ("patent", "Patent"),
+    ("preprint", "Preprint"),
+    ("report", "Report"),
+    ("thesis", "Thesis"),
+    ("technicalnote", "Technical note"),
+    ("workingpaper", "Working paper"),
+    ("other", "Other"),
+]
+
+ZENODO_IMAGE_TYPES = [
+    ("figure", "Figure"),
+    ("plot", "Plot"),
+    ("diagram", "Diagram"),
+    ("photo", "Photo"),
+    ("drawing", "Drawing"),
+    ("other", "Other"),
+]
+
+ZENODO_EXTRA_METADATA = [
+    { "value": "doi", "label": "DOI", "type": "string" },
+    # { "value": "preserve_doi", "label": "Preserve DOI", "type": "boolean" },
+    # { "value": "keywords", "label": "Keywords", "type": "list, string" },
+    # { "value": "notes", "label": "Notes", "type": "string" },
+    # { "value": "related_identifiers", "label": "Related identifiers", "type": "list, dict" },
+    # { "value": "contributors", "label": "Contributors", "type": "list, dict" },
+    # { "value": "references", "label": "References", "type": "list, string" },
+    # { "value": "communities", "label": "Communities", "type": "list, dict" },
+    # { "value": "grants", "label": "Grants", "type": "list, dict" },
+    # { "value": "journal_title", "label": "Journal title", "type": "string" },
+    # { "value": "journal_volume", "label": "Journal volume", "type": "string" },
+    # { "value": "journal_issue", "label": "Journal issue", "type": "string" },
+    # { "value": "journal_pages", "label": "Journal pages", "type": "string" },
+    # { "value": "conference_title", "label": "Conference title", "type": "string" },
+    # { "value": "conference_dates", "label": "Conference dates", "type": "string" },
+    # { "value": "conference_acronym", "label": "Conference acronym", "type": "string" },
+    # { "value": "conference_place", "label": "Conference place", "type": "string" },
+    # { "value": "conference_url", "label": "Conference URL", "type": "string" },
+    # { "value": "conference_session", "label": "Conference session", "type": "string" },
+    # { "value": "conference_session_part", "label": "Conference session part", "type": "string" },
+    # { "value": "imprint_publisher", "label": "Imprint publisher", "type": "string" },
+    # { "value": "imprint_isbn", "label": "Imprint ISBN", "type": "string" },
+    # { "value": "imprint_place", "label": "Imprint place", "type": "string" },
+    # { "value": "partof_title", "label": "Part of title", "type": "string" },
+    # { "value": "partof_pages", "label": "Part of pages", "type": "string" },
+    # { "value": "thesis_supervisors", "label": "Thesis supervisors", "type": "list, dict" },
+    # { "value": "thesis_university", "label": "Thesis university", "type": "string" },
+    # { "value": "subjects", "label": "Subjects", "type": "list, dict" },
+    { "value": "version", "label": "Version", "type": "string" },
+    # { "value": "language", "label": "Language", "type": "string" },
+    # { "value": "locations", "label": "Locations", "type": "list, dict" },
+    # { "value": "dates", "label": "Dates", "type": "list, dict" },
+    { "value": "method", "label": "Method", "type": "string" },
+]

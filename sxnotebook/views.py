@@ -14,7 +14,7 @@ from django.http import (
     Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseForbidden,  # HttpResponseNotFound,
 )
-from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
+from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
@@ -46,7 +46,8 @@ from .utils import (
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
-from .tasks import archive_notebooks, export_name, notebook_videos
+from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
+from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES, ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -1048,3 +1049,139 @@ class NotebookView(ScreenxView):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
+
+def get_zenodo_choices(req, field_name):
+    ZENODO_CHOICES = {
+        "upload_type": ZENODO_UPLOAD_TYPES,
+        "access_right": ZENODO_ACCESS_RIGHTS,
+        "publication_type": ZENODO_PUBLICATION_TYPES,
+        "image_type": ZENODO_IMAGE_TYPES,
+    }
+
+    choices = ZENODO_CHOICES.get(field_name)
+
+    return JsonResponse({
+        field_name: [
+            {"value": value, "label": label}
+            for value, label in choices
+        ]
+    })
+
+def get_zenodo_extra_metadata(req):
+    return JsonResponse({
+        "fields": ZENODO_EXTRA_METADATA
+    })
+
+@staticmethod
+@transaction.atomic
+def start_zenodo_upload(req, version_id):
+    try:
+        version = models.RecordVersion.objects.get(pk=version_id)
+    except models.RecordVersion.DoesNotExist:
+        raise Http404("Record version not found")
+
+    if version.user != req.user:
+        raise PermissionDenied("Missing permission for current version")
+    
+    creators = _create_creators(version)
+
+    upload = models.ZenodoUpload.objects.create(
+        version=version,
+        user=version.user,
+        creators=creators,
+        title=version.label,
+        description=version.text,
+    )
+
+    return JsonResponse({
+        "status": True,
+        "upload": upload.as_json(follow_fk=False, attachments=False),
+    })
+
+def _create_creators(version):
+    def creator_name(user):
+        if user.first_name and user.last_name:
+            return f"{user.last_name}, {user.first_name}"
+        return user.username
+
+    record = version.record
+    project = record.project
+    other_roles = project.projectrole_set.all()
+
+    creators = [{
+        "name": creator_name(version.user),
+    }]
+
+    for role in other_roles:
+        user = role.user
+        if user != version.user:
+            creators.append({
+                "name": creator_name(user),
+            })
+
+    return creators
+
+@staticmethod
+@transaction.atomic
+def publish_to_zenodo(req, upload_id):
+    try:
+        upload = models.ZenodoUpload.objects.get(pk=upload_id)
+    except models.ZenodoUpload.DoesNotExist:
+        raise Http404("Zenodo upload not found")
+
+    try:
+        data = json.loads(req.body.decode('utf-8'))
+    except json.JSONDecodeError:
+        return JsonResponse({"status": False, "message": "Invalid JSON"}, status=400)
+
+    draft = data.get("draft", True)
+    fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata"]
+    _set_allowed_fields(upload, data, fields)
+    try:
+        _validate_allowed_fields(upload)
+    except ValidationError as e:
+        return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
+    upload.save()
+            
+    try:
+        url = publish_to_zenodo_task(upload_id, draft)
+    except Exception as e:
+        return JsonResponse({"status": False, "message": str(e)}, status=500)
+
+    return JsonResponse({
+        "status": True,
+        "url": url,
+})   
+
+def _set_allowed_fields(upload, data, fields):
+    for field in fields:
+        if field in data:
+            setattr(upload, field, data[field])
+
+def _validate_allowed_fields(upload):
+    if not upload.title:
+        raise ValidationError("Title is required")
+    if not upload.description:
+        raise ValidationError("Description is required")
+    if not upload.upload_type:
+        raise ValidationError("Upload type is required")
+    if not upload.access_right:
+        raise ValidationError("Access right is required")
+    if not upload.creators or not isinstance(upload.creators, list) or len(upload.creators) == 0:
+        raise ValidationError("At least one creator is required")
+    
+    for creator in upload.creators:
+        if not creator.get("name"):
+            raise ValidationError("Each creator must have a name")
+    
+    if upload.upload_type == "publication":
+        if not upload.extra_metadata.get("publication_type"):
+            raise ValidationError("Publication type is required for publication upload type")
+        
+    if upload.upload_type == "image":
+        if not upload.extra_metadata.get("image_type"):
+            raise ValidationError("Image type is required for image upload type")
+        
+    if upload.access_right == "embargoed":
+        if not upload.extra_metadata.get("embargo_date"):
+            raise ValidationError("Embargo date is required for embargoed access right")          
