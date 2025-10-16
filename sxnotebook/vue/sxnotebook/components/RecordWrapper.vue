@@ -122,6 +122,16 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
+                    <!-- TODO: First check, if record has zenodo metadata template (and an attachment) -->
+                    <q-btn dense flat color="primary" icon="fas fa-globe" @click="publishToZenodo">
+                        <q-tooltip>Publish to Zenodo</q-tooltip>
+                    </q-btn>
+
+                    <q-btn dense flat color="primary" @click="publishToZenodo">
+                        <img src="https://about.zenodo.org/static/img/icons/zenodo-icon-blue.svg" style="height: 22px; width: auto;" />
+                        <q-tooltip>Publish to Zenodo</q-tooltip>
+                    </q-btn>
+
                     <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author && project">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
                     </q-btn>
@@ -288,7 +298,7 @@
 
 <script>
     import {ref, toRefs, watch, computed, inject} from "vue";
-    import { Notify, Dialog } from 'quasar'
+    import { Notify, Dialog, Cookies } from 'quasar'
     import axios from "axios";
 
     import {urls, copyToClipboard, safeHtml} from "@screenx/core/utils";
@@ -493,10 +503,35 @@
 
             const commentsPersistent = ref(false);
 
+            async function publishToZenodo() {
+                try {
+                    const response = await axios.post(
+                        await urls('notebook:publish-to-zenodo', [rec.value.latest.id]),
+                        {},
+                        {
+                            headers: {
+                                "X-CSRFToken": Cookies.get("csrftoken"),
+                            }
+                        }
+                );
+
+                Notify.create({
+                    message: "Record published to Zenodo",
+                    type: "positive"
+                });
+
+                } catch (error) {
+                    Notify.create({
+                        message: "Failed to publish to Zenodo",
+                        type: "negative"
+                    })
+                }
+            }
+
             return {
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
-                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent,
+                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, publishToZenodo
             }
         }
     }
