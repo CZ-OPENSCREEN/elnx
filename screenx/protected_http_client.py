@@ -70,6 +70,7 @@ def _validate_port(port: int):
 
     return port > 1024
 
+
 def _is_explicitly_allowed(address: str, port: int):
     parsed = ip.ip_address(address)
     for (cidr, allowed_ports) in settings.SSRF_SAFE_LOCAL_IPS:
@@ -91,7 +92,9 @@ def _opensocket(curl, purpose, curl_address):
     logger.debug("Validating HTTP connection to '%s'", address)
     if not _validate_ip(address[0]) or not _validate_port(address[1]):
         if not _is_explicitly_allowed(address[0], address[1]):
-            curl.exception = ConnectionRejected(f"Cannot connect to '{address[0]}:{address[1]}'", address[0], address[1])
+            curl.exception = ConnectionRejected(
+                f"Cannot connect to '{address[0]}:{address[1]}'", address[0], address[1]
+            )
             return pycurl.SOCKET_BAD
 
     s = socket.socket(family, socktype, protocol)
@@ -121,7 +124,10 @@ def _prepare(url, force_tls=True):
         c.setopt(pycurl.PROXY, settings.SSRF_SAFE_PROXY)
         c.setopt(pycurl.NOPROXY, "")
     else:
-        c.setopt(pycurl.OPENSOCKETFUNCTION, lambda purpose, address: _opensocket(c, purpose, address))
+        c.setopt(
+            pycurl.OPENSOCKETFUNCTION,
+            lambda purpose, address: _opensocket(c, purpose, address)
+        )
     c.exception = None
 
     # TODO: route requests through proxy?
