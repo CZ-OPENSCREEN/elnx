@@ -365,7 +365,7 @@
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
-                            @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail"
+                            @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail" :zenodo-export="zenodoExport"
                         />
                         <!-- :view-only="lrec !== null" -->
                     </div>
@@ -626,7 +626,7 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
-            "project", "collectionId", /*"collectionCount",*/ "contributor",
+            "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
             "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
         ],
         setup(props){
