@@ -10,6 +10,9 @@
             >
                 <q-tooltip v-if="fields[f].readonly">Read-only</q-tooltip>
             </q-input>
+            <q-input v-bind="fields.url" />
+            <q-select multiple use-chips v-bind="fields.phone_numbers" use-input @new-value="addPhone" name="" hint="Confirm by pressing ENTER"></q-select>
+            <input type="hidden" :name="fields.phone_numbers.name" :value="fields.phone_numbers.modelValue.join(',')">
             
             <template v-if="twofa">
                 <q-btn class="q-pa-none" dense color="primary">
@@ -170,9 +173,21 @@
                 authConfirmError.value = false;
             }
 
+            function addPhone(val, done){
+                if(val.match(/\+?\d{9,15}/)){
+                    done(val);
+                }
+                else{
+                    Notify.create({
+                        message: "Invalid phone number",
+                        type: "negative"
+                    });
+                }
+            }
+
             return {
                 formEl, fields: fieldsCfg(), data, qrcanvas, getData, showQR, authWarning, submit, data,
-                authConfirmError, cleanOtp,
+                authConfirmError, cleanOtp, errors, addPhone,
             }
         },
     }

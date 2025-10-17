@@ -39,12 +39,12 @@
                 <!-- :filter-url="cfg.urls.filter" -->
                 <template #item={element}>
                     <filter-wrapper
+                        :cfg="cfg"
                         :filter="element"
                         @remove-filter='removeFilter'
                         @update-filter='updateFilter'
                         @add-filter='$emit("filtersChanged", filters)'
                         @sort="sort"
-                        :filter-url="cfg.urls.filter"
                         :sortFilter="sortFilter"
                         :sortOrder="sortOrder"
                         :ids2fp="ids2fp"

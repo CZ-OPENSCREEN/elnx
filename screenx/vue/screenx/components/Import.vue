@@ -115,6 +115,7 @@
     import qs from "qs";
     import axios from "axios";
     import {ref, toRefs, computed, defineAsyncComponent, reactive, watch} from "vue";
+    import {escapeHtml} from "@vue/shared";
     import {Cookies, Notify} from "quasar";
     import {hasKey} from "@screenx/core/utils";
 
@@ -379,7 +380,7 @@
                     }
                     if(errs.length){
                         Notify.create({
-                            message: errs.join("<br>"),
+                            message: errs.map(escapeHtml).join("<br>"),
                             type: "info",
                             html: true,
                         });

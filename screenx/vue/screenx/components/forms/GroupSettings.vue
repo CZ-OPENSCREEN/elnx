@@ -2,22 +2,22 @@
     <div>
         <div>
             <q-tabs v-model="tab" align="justify" inline-label active-color="accent">
-                <q-tab name="general" label="General" icon="fa fa-sliders-h"></q-tab>
-                <q-tab name="ontology" label="Ontology" icon="fa fa-project-diagram"></q-tab>
+                <q-tab v-if="group.head" name="general" label="General" icon="fa fa-sliders-h"></q-tab>
+                <q-tab v-if="group.head" name="ontology" label="Ontology" icon="fa fa-project-diagram"></q-tab>
                 <q-tab name="users" label="Users" icon="fa fa-users"></q-tab>
                 <q-tab v-for="(gs, name) in groupSettings" :name="name" :label="gs.label" :icon="gs.icon"></q-tab>
             </q-tabs>
             <q-tab-panels v-model="tab">
-                <q-tab-panel name="general">
+                <q-tab-panel v-if="group.head" name="general">
                     <custom-settings v-if="settings !== null" v-model="settings" :errors="errors" />
                 </q-tab-panel>
-                <q-tab-panel name="ontology">
+                <q-tab-panel v-if="group.head" name="ontology">
                     <ontology-select no-save-button :group="group" v-model="ontologies"></ontology-select>
                 </q-tab-panel>
                 <q-tab-panel name="users">
                     <browse-component
-                        horizontal data-classes="col" :default-order="false" :cfg="usrCfg"
-                        :label-col="false" :id-col="false" :cols="userCols" ref="ubrowse"
+                        data-classes="col" :default-order="false" :cfg="usrCfg" v-if="usrCfg" :select="group.head" :prefilters="[{name: 'user_groups', value: {value: [group.id]}}]"
+                        :label-col="false" :id-col="false" :cols="userCols" ref="ubrowse" :horizontal="$q.screen.gt.md"
                     >
                             <template #col-active="{object}">
                                 <div v-if="toggleIds.has(object.id)"
@@ -30,8 +30,28 @@
                                     :color="object.is_active ? 'positive' : 'negative'"
                                 />
                             </template>
-                            <template #preData="{selection}">
+                            <template #preData="{selection}" v-if="group.head">
                                 <q-btn label="Toggle active" color="primary" @click="toggle(selection)" />
+                            </template>
+                            <template #col-contact="{object}">
+                                <div>
+                                    <a v-if="object.email" :href="`mailto:${object.email}`">
+                                        <q-icon name="far fa-envelope" />
+                                        {{object.email}}
+                                    </a>
+                                </div>
+                                <div v-for="p in object.phone_numbers">
+                                    <a :href="`tel:${p}`">
+                                        <q-icon name="far fa-phone" />
+                                        {{p}}
+                                    </a>
+                                </div>
+                                <div v-if="object.url">
+                                    <a :href="object.url">
+                                        <q-icon name="far fa-link" />
+                                        {{object.url}}
+                                    </a>
+                                </div>
                             </template>
                     </browse-component>
                 </q-tab-panel>
@@ -83,11 +103,13 @@
             const dialog = ref(false);
             const settings = ref(null);
             const errors = ref({});
-            (async function(){
-                const res = await axios.get(await urls("usergroup-settings", [group.value.id]));
-                settings.value = res.data.settings;
+            if(group.value.head){
+                (async function(){
+                    const res = await axios.get(await urls("usergroup-settings", [group.value.id]));
+                    settings.value = res.data.settings;
 
-            })();
+                })();
+            }
             const ontologies = ref(null);
             async function updateOnto(){
                 if(ontologies.value !== null){
@@ -130,7 +152,7 @@
                 }
             }
 
-            const tab = ref("general");
+            const tab = ref(group.value.head ? "general" : "users");
             const usrCfg = ref(null);
             browseCfg("users").then(async function(cfg){
                 usrCfg.value = cfg;
@@ -148,9 +170,9 @@
                     value: "last_name"
                 },
                 {
-                    name: "email",
-                    label: "E-mail",
-                    value: "email"
+                    name: "contact",
+                    label: "Contacts",
+                    // value: "email"
                 },
                 {
                     name: "active",

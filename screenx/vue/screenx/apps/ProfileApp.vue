@@ -4,7 +4,7 @@
             <div class="sx-container q-pt-lg q-pa-md">
                 <q-tabs v-model="tab" inline-label align="left" indicator-color="transparent" active-color="accent">
                     <q-tab name="profile" icon="far fa-user" label="Edit user profile" />
-                    <q-tab v-for="g in groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="`Edit group ${g.name}`" />
+                    <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="g.name" />
                         
                 </q-tabs>
                 <!-- <div class="sx-title fs-12 q-pb-xs">
@@ -62,7 +62,7 @@
                         </q-card>
                         <slot></slot>
                     </q-tab-panel>
-                    <q-tab-panel v-for="g in groups" :key="g.id" :name="`group-${g.id}`">
+                    <q-tab-panel v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`">
                         <q-card>
                             <group-settings :group="g"></group-settings>
                         </q-card>
@@ -123,21 +123,21 @@
             });
 
             const user = inject("user");
-            const groups = computed(function(){
-                const res = [];
-                for(const g of user.groups){
-                    if(g.head){
-                        res.push(g);
-                    }
-                }
-                return res;
-            });
+            // const groups = computed(function(){
+            //     const res = [];
+            //     for(const g of user.groups){
+            //         if(g.head){
+            //             res.push(g);
+            //         }
+            //     }
+            //     return res;
+            // });
 
             const userSettings = ref({...settings.value});
 
             return{
-                notifications, notifLabels, extraData, tab, groups, userSettings,
-                settingsRef
+                notifications, notifLabels, extraData, tab, /*groups,*/ userSettings,
+                settingsRef, user,
             }
         }
     }

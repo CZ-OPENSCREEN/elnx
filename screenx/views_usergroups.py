@@ -1,7 +1,7 @@
 import json
 
 from django.views import View
-from django.http import JsonResponse, HttpResponseNotAllowed
+from django.http import JsonResponse, HttpResponseForbidden
 
 from .models import UserGroup, UserToGroup
 from .utils_settings import CustomSettings
@@ -16,7 +16,7 @@ def security(fc):
         user = req.user
         group = UserGroup.objects.get(pk=pk)
         if UserToGroup.objects.filter(user=user, usergroup=group, head=True).count() == 0:
-            return HttpResponseNotAllowed()
+            return HttpResponseForbidden()
         return fc(self, req, pk, group)
     return ret
 

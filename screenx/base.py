@@ -212,9 +212,20 @@ class EditViewBase(ScreenxView):
                 if raise_err:
                     raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
 
+    @classmethod
+    def get_permissions(cls, user):
+        return {
+            p: user.has_perm(cls.perm_name(p)) for p in ["add", "change"]
+        }
+
+    @cached_property
+    def permissions(self):
+        return self.get_permissions(self.request.user)
+
     def check_permission(self, pk):
-        perm = self.perm_name("change" if pk else "add")
-        if not self.request.user.has_perm(perm):
+        # perm = self.perm_name("change" if pk else "add")
+        # if not self.request.user.has_perm(perm):
+        if not self.permissions["change" if pk else "add"]:
             raise PermissionDenied()
 
     def get(self, req, pk=None):
@@ -295,8 +306,10 @@ class BrowseMeta(type(ScreenxView), type):
 
     def __init__(cls, name, bases, attrs):
         cls._hooks = {
-            "browse": [],
+            "browseTable": [],
+            "browseTile": [],
             "detail": [],
+            "filterType": {},
         }
         cls._hook_include = {
             "browse": [],
@@ -453,11 +466,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     icon = None
     view_title = None
 
-    # _hooks = {
-    #     "bowse": [],
-    #     "detail": [],
-    # }
-
     @classmethod
     def hook(cls, type, module, component, props=None):
         """
@@ -466,17 +474,25 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
         hooked component should reside in @screenx/{module}/browse/hooks/{component}.vue
         """
-        cls._hooks[type].append({
-            **(props or {}),
-            "module": module, "component": component,
-        })
+        if type == "filterType":
+            if not props or "name" not in props or not props["name"]:
+                raise Exception("'name' prop must be specified for filter type hook")
+            cls._hooks[type][props["name"]] = {
+                **(props or {}),
+                "module": module, "component": component,
+            }
+        else:
+            cls._hooks[type].append({
+                **(props or {}),
+                "module": module, "component": component,
+            })
 
     @classmethod
     def hook_include(cls, type, field):
         cls._hook_include[type].append(field)
 
     @classmethod
-    def process_url(self, url, view, name, kwargs, dpath):
+    def process_url(cls, url, view, name, kwargs, dpath):
         """Custom process view urls, return path or None to fallback to default"""
         return None
 
@@ -484,14 +500,17 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     def title(self):
         return f"{self.model._meta.model_name.capitalize()} browse"
 
-    @cached_property
-    def permissions(self):
-        user = self.request.user
+    @classmethod
+    def get_permissions(cls, user):
         return {
-            p: user.has_perm(self.perm_name(p)) for p in ["add", "change", "view"]
+            p: user.has_perm(cls.perm_name(p)) for p in ["add", "change", "view"]
         }
 
-    def get(self, request):
+    @cached_property
+    def permissions(self):
+        return self.get_permissions(self.request.user)
+
+    def get(self, request, *args, **kwargs):
         ret = super().get(request)
         if self.urls_secured and not self.permissions["view"]:
             return HttpResponseForbidden(
@@ -537,7 +556,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                 ),
                 "deleteCustomFilter": reverse(
                     f"{self.app_namespace}:delete-custom-filter"
-                )
+                ),
+                "browse": reverse(f"{self.app_namespace}:browse"),
             },
             "include": [*self.browse_include, *self._hook_include["browse"]],
             "exclude": self.browse_exclude,
@@ -573,12 +593,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             "onPageChoices": self.on_page_choices,
             "tags": True if getattr(self.model, "tags", None) and self.tags_enabled else False,
             "exports": [
-                {
-                    "name": e.name,
-                    "label": e.label,
-                    "streaming": e.streaming,
-                    "async": e.async_export,
-                } for e in self.exports.values()
+                # {
+                #     "name": e.name,
+                #     "label": e.label,
+                #     "streaming": e.streaming,
+                #     "async": e.async_export,
+                # }
+                e.serialize() for e in self.exports.values()
             ] if self.serializer else None,
             "icon": self.icon,
             "permissions": self.permissions,
@@ -663,6 +684,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             ("options/<str:name>", cls.get_full_options_sets, "get-options-sets", None),
             ("saveCustomFilter", cls.save_custom_filter, "save-custom-filter", None),
             ("deleteCustomFilter", cls.delete_custom_filter, "delete-custom-filter", None),
+            ("filter-attributes/<str:name>", cls.filter_attributes, "filter-attributes", None),
+            ("prop-details/<str:name>", cls.prop_details, "prop-details", None),
         ]:
 
             dpath = ppath if name in {'add', 'edit'} else upath
@@ -877,6 +900,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                     "form": cls.edit_form(),
                     "app_namespace": cls.app_namespace,
                     "wide_edit": cls.wide_edit,
+                    "get_permissions": cls.get_permissions,
                 }
             )
         return cls.edit_class

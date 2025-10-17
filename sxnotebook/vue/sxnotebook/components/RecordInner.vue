@@ -1,6 +1,6 @@
 <template>
     <div class="timeline-record-content-wrapper">
-        <div v-if="record.latest.text.length" class="timeline-record-content q-pa-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml" @dblclick="$emit('reviseRecord', $event)">
+        <div v-if="record.latest.text.length" class="timeline-record-content q-ma-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml" @dblclick="$emit('reviseRecord', $event)">
         </div>
         <q-menu
             anchor="top right" self="top right" :offset="[-10, -10]"
@@ -46,6 +46,10 @@
 <style>
     #notebook-entries .timeline-record-content{
         overflow-x: auto;
+
+        /* try to prevent content escaping from its container */
+        contain: content;
+        position: relative;
     }
 
     #notebook-entries .timeline-record-content img:not([width]):not([height]){

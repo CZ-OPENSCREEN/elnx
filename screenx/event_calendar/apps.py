@@ -7,7 +7,7 @@ from . import settings as s  # noqa
 class EventCalendarConfig(ScreenxURLsAutohook):
     name = 'screenx.event_calendar'
     default = True
-    prefix = "booking/events"
+    prefix = "booking/events/"
 
     def ready(self):
         super().ready()

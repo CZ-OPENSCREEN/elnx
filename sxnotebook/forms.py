@@ -2,14 +2,16 @@ import json
 
 from django import forms
 from django.utils import timezone
-from taggit.models import TaggedItem
 from django.contrib.contenttypes.models import ContentType
+from taggit.models import TaggedItem
 
+from django_utils.middleware import get_current_request
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.models import UserGroup
 
 from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
+from .utils_db import sanitize_html
 
 
 class MissingFile(Exception):
@@ -39,6 +41,20 @@ class RecordForm(forms.ModelForm):
 
     def clean(self):
         self.instance.concept = self.concept
+
+    def clean_text(self):
+        try:
+            res = sanitize_html(
+                get_current_request(),
+                self.cleaned_data["text"],
+                upload_images=False
+            )
+            if res["files"]:
+                self.add_error("text", "Not-uploaded filed detected")
+            return res["html"]
+        except Exception:
+            self.add_error("text", "HTML sanitization failed")
+        return None
 
     record = ModelField(
         Record.objects.all(), widget=forms.HiddenInput(), required=False

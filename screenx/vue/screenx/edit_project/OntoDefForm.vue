@@ -22,7 +22,7 @@
                  <template #option="{itemProps, label, opt}">
                     <q-item v-bind="itemProps">
                         <q-item-section>
-                            <div v-html="opt.highlightLabel || label"></div>
+                            <div v-html="opt.highlightLabel || label"></div> <!-- TODO: should this be raw HTML? -->
                         </q-item-section>
                         <q-item-section side top class="q-gutter-y-xs">
                             <q-badge color="primary" v-if="opt.count">{{opt.count}}x</q-badge>

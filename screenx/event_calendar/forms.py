@@ -173,6 +173,7 @@ class EventForm(BookingFormBase):
             None if self.new else self.instance.booked_from or self.instance.dbooked_from
         )
         self.fields["label"].required = True
+        self.init_description = self.instance.description
 
     def save(self, *args, **kwargs):
         saved_reminders = {}
@@ -198,7 +199,11 @@ class EventForm(BookingFormBase):
         backup_reminders = []
         for r in self.cleaned_data["reminders"]:
             if r.get("reminderFor") == "all":
-                backup_reminders.append({k: v} for k, v in r.items() if k != "id")
+                br = {}
+                for k, v in r.items():
+                    if k != "id":
+                        br[k] = v
+                backup_reminders.append(br)
 
         uc = {}
         for idx, robj in enumerate(self.repeat_objects):
@@ -223,6 +228,7 @@ class EventForm(BookingFormBase):
                         self.user, robj, backup_reminders, not self.new, uc
                     )
 
+        changed_desc = self.init_description != obj.description
         for robj in self.repeat_changed_objects:
             if users_add:
                 robj.users.add(*users_add)
@@ -232,5 +238,8 @@ class EventForm(BookingFormBase):
                 robj.groups.add(*grp_add)
             if grp_remove:
                 robj.groups.remove(*grp_remove)
+            if changed_desc:
+                robj.description = obj.description
+                robj.save()
 
         return obj

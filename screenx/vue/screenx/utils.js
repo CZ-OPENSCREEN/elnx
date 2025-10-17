@@ -1,6 +1,7 @@
 import axios from "axios";
 import qs from "qs";
 import { Cookies, copyToClipboard as QcopyToClipboard, scroll} from 'quasar';
+import { escapeHtml } from "@vue/shared"
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -558,46 +559,56 @@ export class DefaultDict{
     }
 }
 
-export function highlight(label, terms, wrap=(x)=>`<span class='highlight'>${x}</span>`){
-    /*
-    Wraps 'terms' hits in 'label' so they can be highlighted easily
-    @label String - label to highlight
-    @terms Array - query array
-    @wrap Function - callable that takes matched part of label and returns it wrapped
-    */
-    const re_map = {}
-    let rc = 0;
-    
+/** Escapes all parameters in the string template
+ *  Usage: safeHtml`<b>${something.name}</b>`
+ *  @param strings {string[]}
+ */
+export function safeHtml(strings, ...args) {
+    const result = []
+    for (let i = 0; i < strings.length; i++) {
+        result.push(strings[i])
+        if (i < args.length) {
+            result.push(escapeHtml(args[i]))
+        }
+    }
+    return result.join('')
+}
+
+/**
+Wraps 'terms' hits in 'label' in HTML tags
+@param label {string} - label to highlight
+@param terms {string[]} - query array
+@param wrap {(x: string) => string} - callable that takes matched part of label and returns it wrapped in an HTML tag (the function is responsible for HTML escaping)
+*/
+export function highlight(label, terms, wrap=(x)=> safeHtml`<span class='highlight'>${x}</span>`){
     const terms_esc = [];
 
     // escape special characters that user may hav entered into search
     // https://stackoverflow.com/questions/3446170/escape-string-for-use-in-javascript-regex
     for(const t of terms){
-        terms_esc.push(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    }
-    
-    terms_esc.sort(function(a, b){
-        return b.length - a.length;
-    });
-
-    for(const ts of terms_esc){
-        if(ts){
-            const re = new RegExp(`(${ts})`, "gi");
-            if(label){
-                label = label.replace(re, (match)=>{
-                    re_map[rc] = match;
-                    const ret = `$$$${rc}$$$`;
-                    rc++;
-                    return ret;
-                });
-            }
+        if (t) {
+            terms_esc.push(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
         }
     }
-    Object.keys(re_map).forEach((rc)=>{
-        const sub = re_map[rc];
-        label = label.replace(`$$$${rc}$$$`, wrap(sub));
-    });
-    return label;
+
+    if (terms_esc.length == 0) {
+        return escapeHtml(label);
+    }
+
+    const re = new RegExp(terms_esc.map(t => `(${t})`).join('|'), "gi");
+    const result_parts = []
+
+    let ix = 0
+    for (const match of label.matchAll(re)) {
+        result_parts.push(escapeHtml(label.substring(ix, match.index)))
+
+        result_parts.push(wrap(match[0]))
+
+        ix = match.index + match[0].length
+    }
+
+    result_parts.push(label.substring(ix))
+    return result_parts.join("")
 }
 
 
@@ -758,7 +769,7 @@ export function downloadFile(blob, fileName){
 export function keySort(getKey, reverse=false){
     function _sort(a, b){
         let k1 = getKey(a), k2 = getKey(b);
-        if(k1.constructor !== Array){
+        if(!k1 || k1.constructor !== Array){
             k1 = [k1];
             k2 = [k2];
         }

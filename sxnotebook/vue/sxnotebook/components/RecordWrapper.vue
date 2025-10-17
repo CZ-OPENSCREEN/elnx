@@ -291,7 +291,7 @@
     import { Notify, Dialog } from 'quasar'
     import axios from "axios";
 
-    import {urls, copyToClipboard} from "@screenx/core/utils";
+    import {urls, copyToClipboard, safeHtml} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordInner from "./RecordInner";
     import RecordComments from "./RecordComments";
@@ -449,7 +449,7 @@
                 );
                 const loc = window.location;
                 const href = `${loc.protocol}//${loc.host}${url}`;
-                copyToClipboard(href, {"text/html": `<a href='${href}'>${rec.value.latest.label}</a>`});
+                copyToClipboard(href, {"text/html": safeHtml`<a href='${href}'>${rec.value.latest.label}</a>`});
                 Notify.create({
                     message: "Record link copied to clipboard",
                     type: "positive",

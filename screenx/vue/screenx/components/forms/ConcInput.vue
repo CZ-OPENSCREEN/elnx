@@ -21,7 +21,7 @@
                     </div>
                 </span>
             </div>
-            <slot anme="append"></slot>
+            <slot name="append"></slot>
         </template>
         <template :key="slotName" v-for="slotName in slots" v-slot:[slotName]="props">
             <slot :name="slotName" v-bind="props || {}"></slot>

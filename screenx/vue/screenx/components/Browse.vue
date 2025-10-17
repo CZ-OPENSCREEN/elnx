@@ -56,7 +56,6 @@
                         </q-popup-edit>
                     </div>
                 </div>
-                
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
                         <component :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
@@ -83,7 +82,6 @@
                     <component v-if="cfg.exports.length" :is="ExportComponent" :cfg="cfg" :ids="exportIds"></component>
                 </div>
             </div>
-
             <!-- <q-card class="q-ma-md" v-if="statsOn">
                 <statistic-component
                     :activeIds="queryIds"
@@ -100,6 +98,7 @@
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
+                        :hooks="tilHooks"
                     />
                 </slot>
             </q-card>
@@ -171,10 +170,9 @@
                             </template>
                         </component>
                     </div>
-                    
                 </template>
             </template>
-            
+
             <q-banner v-else class="sx-hint q-ma-md q-pa-md">
                 <div class="flex items-center grid-gap-05 fs-1">
                     <i class="fas fa-info-circle fs-2"></i>
@@ -190,7 +188,7 @@
                 </div>
 
             </q-banner>
-        
+
             <q-dialog v-model="detailDialog" full-width full-height @hide="configCopy=null">
                 <q-card>
                     <q-inner-loading :showing="detailCfg===null">
@@ -481,8 +479,8 @@
             const StatisticComponent =  bcfg.getComponent('statistics');
 
             const tableCells = {};
-            const hookComps = getHookMap(cfg.value, "browse");
-            for(const h of cfg.value.hooks.browse){
+            const hookComps = getHookMap(cfg.value, "browseTable");
+            for(const h of cfg.value.hooks.browseTable){
                 tableCells[h.name] = hookComps[h.component];
             }
             for(const f of cfg.value.table.fields){
@@ -555,7 +553,7 @@
 
             const tableColsHooks = computed(function(){
                 const ret = [...browseMain.tableCols.value];
-                for(const h of cfg.value.hooks.browse){
+                for(const h of cfg.value.hooks.browseTable){
                     const col = {
                         name: h.name, label: h.label, component: h.compoennt,
                         align: h.align || "left"
@@ -580,6 +578,9 @@
                 return ret;
             });
 
+            // const tileHooks = getHooksProps(cfg.value, "browseTile");
+            // const tileHooks = getHooks(cfg.value, "browseTile");
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records,
@@ -590,7 +591,7 @@
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, prefilterSelect, hasFilters,
-                ...browseMain, tableColsHooks
+                ...browseMain, tableColsHooks //, tileHooks
             }
         },
     }

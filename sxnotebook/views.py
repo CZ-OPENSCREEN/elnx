@@ -31,6 +31,7 @@ from screenx.api.serializers import ProjectSerializer
 from screenx.utils import parse_request_data, stream_video
 from screenx.forms import ScreenxSerializer
 from screenx import export
+from screenx.html_sanitization import SANITIZER
 
 from screenx.utils_projects import TABLE_FIELDS as TF
 
@@ -258,7 +259,7 @@ class NotebookView(ScreenxView):
         return ret
 
     @classmethod
-    def record_form(self, req):
+    def record_form(cls, req):
         return JsonResponse({
             "form": ScreenxSerializer(RecordForm()).get_result()
         })
@@ -329,6 +330,7 @@ class NotebookView(ScreenxView):
                     if r != rec_keep:
                         r.delete()
                 q.get(**lookup)
+        return None
 
     def _get_concept(
             self, project=None, collection=None, record=None, user=None, select_related=None
@@ -635,9 +637,9 @@ class NotebookView(ScreenxView):
         # is diff, we gotta recreate the record
         if rv.text.startswith("@@") or (rv.text == "" and not rv.latest):
             try:
-                rvs = models.RecordVersion.objects.filter(
+                rvs = list(models.RecordVersion.objects.filter(
                     record_id=rv.record_id, created__gt=rv.created, concept=False
-                ).order_by("-created")
+                ).order_by("-created"))
                 if not rvs[0].latest:
                     raise Exception("Whoops")
                 text = rvs[0].text
@@ -648,9 +650,8 @@ class NotebookView(ScreenxView):
                 if diff == "prev":
                     prev_rv = models.RecordVersion.objects.filter(
                         record_id=rv.record_id, created__lt=rv.created, concept=False
-                    ).order_by("-created")
-                    if prev_rv.count():
-                        prev_rv = prev_rv[0]
+                    ).order_by("-created").first()
+                    if prev_rv:
                         prev_text, _ = dmp.patch_apply(dmp.patch_fromText(prev_rv.text), text)
                         prev_rv.text = prev_text
                     else:
@@ -662,9 +663,8 @@ class NotebookView(ScreenxView):
         elif diff == "prev":
             prev_rv = models.RecordVersion.objects.filter(
                 record_id=rv.record_id, created__lt=rv.created, concept=False
-            ).order_by("-created")
-            if prev_rv.count():
-                prev_rv = prev_rv[0]
+            ).order_by("-created").first()
+            if prev_rv:
                 if prev_rv.text.startswith("@@") or prev_rv.text == "":
                     if not dmp:
                         dmp = diff_match_patch()
@@ -677,6 +677,12 @@ class NotebookView(ScreenxView):
         if diff == "latest":
             fv = models.RecordVersion.objects.get(record=rv.record_id, latest=True)
             rv.text = html_diff(rv.text, fv.text)
+
+        # NOTE: text should already be safe HTML, but glitches in the diff libs could expose new weakpoints
+        rv.text = SANITIZER.clean(rv.text)
+        if prev_rv:
+            prev_rv.text = SANITIZER.clean(prev_rv.text)
+
 
         return JsonResponse({
             "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data

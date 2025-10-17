@@ -19,6 +19,7 @@
 <script>
     import axios from "axios";
     import {ref, toRefs, watch} from "vue";
+    import {escapeHtml} from "@vue/shared";
     import {urls} from "@screenx/core/utils";
     import OntologySelect from "../../forms/OntologySelect.vue";
 
@@ -47,7 +48,7 @@
                 )).data;
                 if(res.results.length){
                     for(const {iri, label, cnt} of res.results){
-                        let highlightLabel = `${label}${iri === null ? ` <b>(custom value)</b>` : ''}`;
+                        let highlightLabel = `${escapeHtml(label)}${iri === null ? ` <b>(custom value)</b>` : ''}`;
                         const opt = {
                             value: iri,
                             label,

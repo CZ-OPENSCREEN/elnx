@@ -1,8 +1,10 @@
 from collections import defaultdict
 import json
-import ics
+# import ics
 import io
+import icalendar
 import html2text
+from dateutil import rrule
 # from bs4 import BeautifulSoup as BS
 
 
@@ -20,6 +22,7 @@ from django_utils.middleware import get_current_user
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from screenx.utils_notification import Notify
+from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
@@ -94,11 +97,44 @@ class EventActions(BookingActionsBase):
                     booking["groups"] = list(b2groups[booking["id"]])
         return ret
 
+    @classmethod
+    def format_time(cls, obj):
+        df = "%Y-%m-%d"
+        return (
+            obj.dbooked_from.strftime(df) if obj.whole_day
+            else obj.booked_from.strftime(f"{df} %H:%M")
+        )
+
+    def users_outside_groups(self, obj, users, groups):
+        if not groups:
+            return users
+        res = set()
+        # gmap = {g.pk: g for g in groups}
+        gid_set = {g.pk for g in groups}
+        umap = {u.pk: u for u in users}
+        u2gs = defaultdict(set)
+        for uid, gid in UserToGroup.objects.filter(
+            user_id__in=[u.pk for u in users]
+        ).values_list("user_id", "usergroup_id"):
+            u2gs[uid].add(gid)
+        for uid, gids in u2gs.items():
+            if not gids & gid_set:
+                res.add(umap[uid])
+        return res
+
     def alert_users(self, form):
         obj = form.instance
+        if obj.parent and form.repeat == "all":
+            obj = obj.parent
+
+        all_groups = obj.groups.all()
         _users = obj.users.all()
         users = set([obj.user, *_users])
-        invite = users - set(form.init_users)
+        invite = self.users_outside_groups(
+            obj,
+            users - set([*form.init_users, obj.user]),
+            all_groups,
+        )
 
         # usrs = set([obj.user, *users])
         cu = get_current_user()
@@ -107,22 +143,54 @@ class EventActions(BookingActionsBase):
         n = Notify(users)
         link = self.booking_link(obj.booked_from or obj.dbooked_from, obj)
 
-        cal = ics.Calendar()
-        for o in [
-            obj,
+        # cal = ics.Calendar()
+        calendar = icalendar.Calendar()
+
+        ev = icalendar.Event()
+        ev.add("summary", obj.label)
+        ev.add("created", timezone.now())
+        ev.add("description", html_text(obj.description.replace("\r\n", "\n")))
+        ev.add("dtstart", obj.booked_from or obj.dbooked_from)
+        ev.add("dtend", obj.booked_to or obj.dbooked_to)
+        for u in users:
+            attendee = icalendar.vCalAddress(f"MAILTO:{u.email}")
+            attendee.params["name"] = u.fullname
+            ev.add("attendee", attendee)
+            # ev.add_attendee(ics.Attendee(u.email, u.fullname))
+        reps = [
             *(getattr(form, "repeat_changed_objects", None) or []),
             *(getattr(form, "repeat_objects", None) or []),
-        ]:
-            ev = ics.Event()
-            ev.name = o.label
-            ev.created = timezone.now()
-            ev.description = html_text(o.description.replace("\r\n", "\n"))
-            ev.begin = o.booked_from or o.dbooked_from
-            ev.end = o.booked_to or o.dbooked_to
-            for u in users:
-                ev.add_attendee(ics.Attendee(u.email, u.fullname))
-            cal.events.add(ev)
-        cal_file = io.StringIO(cal.serialize())
+        ]
+        # reps = Event.objects.filter(parent=obj, rejected__isnull=True).exclude(pk=obj.pk).count()
+        bf = obj.booked_from or obj.dbooked_from
+        if reps:
+            wd = rrule.weekday(bf.weekday())
+            wd_ord = (bf.day - 1) // 7 + 1
+
+            pmap = {
+                "daily": ["FREQ=DAILY"],
+                "weekly": ["FREQ=WEEKLY"],
+                "eoweek": ["FREQ=WEEKLY", "INTERVAL=2"],
+                "monthly": ["FREQ=MONTHLY"],
+                "monthly_ord": ["FREQ=MONTHLY", f"BYDAY={wd_ord}{wd}"],
+                "monthly_last": ["FREQ=MONTHLY", f"BYDAY=-1{wd}"],
+                "quarterly": ["FREQ=MONTHLY", "INRTERVAL=3", f"BYDAY={wd_ord}{wd}"],
+                "semianually": ["FREQ=MONTHLY", "INRTERVAL=6", f"BYDAY={wd_ord}{wd}"],
+                "yearly": ["FREQ=YEARLY"],
+            }
+
+            ext = [f"COUNT={len(reps) + 1}"]
+            period = obj.period
+            if period.startswith("eomonthly"):
+                ext.append("INTERVAL=2")
+                period = period[2:]
+            attrs = pmap[period]
+            attrs.extend(ext)
+
+            ev.add("RRULE", ";".join(attrs))
+        calendar.add_component(ev)
+        # cal.events.add(ev)
+        cal_file = io.StringIO(calendar.to_ical().decode("utf-8"))
         cal_file.filename = "calendar.ics"
         cal_file.title = "Calendar"
         cal_file.content_type = "text/calendar"
@@ -138,7 +206,6 @@ class EventActions(BookingActionsBase):
                 [cal_file]
             )
 
-        all_groups = obj.groups.all()
         for grp in set(all_groups) - form.init_groups:
             notify_group(
                 grp,
@@ -146,26 +213,19 @@ class EventActions(BookingActionsBase):
                 [cal_file], n
             )
 
-        if not form.new and form.init_bf != (obj.booked_from or obj.dbooked_from):
-            df = "%Y-%m-%d"
-            nt = (
-                obj.dbooked_from.strftime(df) if obj.whole_day
-                else obj.booked_from.strftime(f"{df} %H:%M")
-            )
+        # time changed
+        if not form.new and (form.init_bf != bf or form.repeat_changed):
+            nt = self.format_time(obj)
             msg = (
                 f"{cu.fullname} changed starting time of event {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
-            if(  # purely group event
-                not _users
-                and all_groups
-                and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
-            ):
-                pass
-            else:
+
+            users_notify = self.users_outside_groups(obj, users, all_groups)
+            if users_notify:
                 n.add(
-                    True, "event_calendar.notification",
+                    list(users_notify), "event_calendar.notification",
                     {
                         "message": "{}\n\n{}".format(msg.format(obj.label), link),
                         "slack": slack_msg,
@@ -173,6 +233,13 @@ class EventActions(BookingActionsBase):
                     },
                     [cal_file]
                 )
+            # if(  # purely group event
+            #     not _users
+            #     and all_groups
+            #     and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
+            # ):
+            #     pass
+            # else:
             for grp in all_groups:
                 notify_group(grp, slack_msg, [cal_file], n)
         n.send()
@@ -185,36 +252,119 @@ class EventActions(BookingActionsBase):
     def booking_changed(self, type, forms, objects):
         self.alert_users(forms[0])
 
+    def booking_deleted(self, type, booking):
+        _users = booking.users.all()
+        users = set([booking.user, *_users])
+        cu = get_current_user()
+        users -= {cu}
+        msg = (
+            f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
+            f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
+        )
+        all_groups = booking.groups.all()
+        for grp in all_groups:
+            notify_group(grp, msg)
+        user_alert = self.users_outside_groups(booking, users, all_groups)
+        if user_alert:
+            n = Notify(user_alert)
+            n.add(True, "event_calendar.notification", msg)
+            n.send()
+
 
 class ICSView(View):
 
     def post(self, req):
         res = []
+        warnings = []
         try:
             f = req.FILES.get("calendar")
-            c = f.read().decode("utf-8")
-            cal = ics.Calendar(c)
-            evts = list(cal.events)
-            evts.sort(key=lambda e: e.begin)
-            for e in evts:
-                emails = [e.email for e in e.attendees if e.email]
+            # c = f.read().decode("utf-8")
+            calendar = icalendar.Calendar.from_ical(f.read())
+
+            # cal = ics.Calendar(c)
+            evts = list(calendar.events)
+            evts.sort(key=lambda e: e.start)
+            for evt in evts:
+                attendees = evt.get("attendee")
+                if attendees and not isinstance(attendees, list):
+                    attendees = [attendees]
+                emails = [att.email for att in attendees if att.email]
                 users = []
                 if emails:
                     users = list(
                         User.objects.filter(email__in=emails).values_list("pk", flat=True)
                     )
-                desc = e.description
+                desc = evt.get("description")
                 if desc:
                     t2h = Text2HTML(desc)
                     desc = t2h.convert()
 
-                res.append({
-                    "label": e.name,
+                evt_res = {
+                    "label": evt.get("summary"),
                     "description": desc,
-                    "booked_from": e.begin.isoformat(),
-                    "duration": round(e.duration.total_seconds() / 3600, 1),
+                    "date": evt.start.isoformat(),
+                    "duration": round((evt.end - evt.start).total_seconds() / 3600, 1),
                     "users": users,
-                })
+                }
+
+                reps = evt.get("rrule")
+                pch = Event.PeriodChoices
+                try:
+                    if reps:
+                        count = reps.get("count")
+                        if count:
+                            count = count[0]
+                            evt_res["repetitions"] = count
+                        else:
+                            evt_res["endless"] = True
+                        freq = reps.get("freq")[0]
+                        interval = reps.get("interval")
+                        if interval:
+                            interval = interval[0]
+                        byday = reps.get("byday")
+                        if byday:
+                            byday = byday[0]
+                        period = None
+                        if freq == "DAILY":
+                            if interval or byday:
+                                raise Exception("nope")
+                            period = pch.daily
+                        elif freq == "WEEKLY":
+                            if byday or (interval and interval not in {1, 2}):
+                                raise Exception("nope")
+                            period = pch.eoweek if interval == 2 else pch.weekly
+                        elif freq == "MONTHLY":
+                            prefix = ""
+                            suffix = ""
+                            # period = None
+                            if interval and interval != 1:
+                                if interval == 2:
+                                    prefix = "eo"
+                                elif interval == 3:
+                                    period = "quarterly"
+                                elif interval == 6:
+                                    period = "semianually"
+                                else:
+                                    raise Exception("nope")
+                            if byday:
+                                if byday.startswith("-1"):
+                                    suffix == "_last"
+                                elif byday[0] in {"1", "2", "3", "4"}:
+                                    suffix == "_ord"
+                                else:
+                                    raise Exception("nope")
+
+                            if not period:
+                                period = f"{prefix}monthly{suffix}"
+
+                        if period:
+                            evt_res["period"] = period
+                            evt_res["repeat"] = True
+
+                except Exception:
+                    warnings.append("Incompatible reoccurence")
+            res.append(evt_res)
+
         except Exception as e:
             return JsonResponse({
                 "status": False,
@@ -222,7 +372,7 @@ class ICSView(View):
             })
 
         return JsonResponse({
-            "status": True, "events": res
+            "status": True, "events": res, "warnings": warnings,
         })
 
 
@@ -240,7 +390,7 @@ class EventsView(BookingViewBase):
         return False
 
     @classmethod
-    def get_urls(self):
+    def get_urls(cls):
         ret = super().get_urls()
         ret.extend([
             path("reminders/<int:pk>", ReminderView.as_view(), name="reminder"),

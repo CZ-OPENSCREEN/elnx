@@ -48,6 +48,7 @@
                 :filter="filter"
                 :is="filterComponent"
                 v-bind="filter.filterProps || {}"
+                :cfg="cfg"
             ></component>
                 <!-- :is="filterComponent" -->
         </q-card-section>
@@ -76,6 +77,7 @@
     import qs from "qs";
     import BitSet from 'bitset';
     import {ref, toRefs, watch, computed, defineAsyncComponent} from "vue";
+    import {hasKey} from "@screenx/core/utils";
 
     // let BROWSE_FILTER_TYPES;
     // try{
@@ -90,8 +92,8 @@
     export default {
         emits: ["removeFilter", "updateFilter", "addFilter", "sort"],
         props: {
+            cfg: Object,
             filter: Object,
-            filterUrl: String,
             sortFilter: {},
             sortOrder: Boolean,
             ids2fp: Function,
@@ -103,7 +105,7 @@
             }
         },
         setup(props, {emit}){
-            const {filter, filterTypes} = toRefs(props);
+            const {filter, filterTypes, cfg} = toRefs(props);
             const sortLoading = ref(false);
             function sortClick(){
                 if(!filter.value.sortMap){
@@ -117,8 +119,15 @@
                 }
                 emit("sort", filter.value);
             }
+            const type = filter.value.type;
             const filterComponent = computed(function(){
-                return defineAsyncComponent(()=>filterTypes.value[filter.value.type]);
+                return defineAsyncComponent(function(){
+                    if(hasKey(cfg.value.hooks.filterType, type)){
+                        const ft = cfg.value.hooks.filterType[type];
+                        return import(`@screenx/${ft.module}/browse/filters/${ft.component}`);
+                    }
+                    return filterTypes.value[type];
+                });
             });
 
             const filterRef = ref(null);
@@ -194,7 +203,7 @@
                             data.all = "1";
                         }
                         const params = qs.stringify(data);
-                        res = (await axios.post(this.filterUrl.replace("0000", this.filter.name), params)).data;
+                        res = (await axios.post(this.cfg.urls.filter.replace("0000", this.filter.name), params)).data;
                         if(res.bfp){
                             bfp = new BitSet(res.bfp);
                         }
