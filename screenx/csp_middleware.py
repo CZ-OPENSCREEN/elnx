@@ -5,10 +5,11 @@
 from django.conf import settings
 from django.utils.functional import SimpleLazyObject, empty
 from django.utils.deprecation import MiddlewareMixin
-from enum import StrEnum
+from enum import Enum
 import secrets
 
-class CSP(StrEnum):
+
+class CSP(Enum):
     """
     Content Security Policy constants for directive values and special tokens.
 
@@ -52,8 +53,10 @@ class CSP(StrEnum):
     # nonce.
     NONCE = "<CSP_NONCE_SENTINEL>"
 
+
 def get_nonce(request):
     return getattr(request, "_csp_nonce", None)
+
 
 def build_policy(config, nonce=None):
     policy = []
@@ -88,6 +91,7 @@ def build_policy(config, nonce=None):
 
     return "; ".join(policy)
 
+
 class LazyNonce(SimpleLazyObject):
     """
     Lazily generates a cryptographically secure nonce string, for use in CSP
@@ -118,6 +122,7 @@ class LazyNonce(SimpleLazyObject):
     def __bool__(self):
         return self._wrapped is not empty
 
+
 class ContentSecurityPolicyMiddleware(MiddlewareMixin):
     def process_request(self, request):
         request._csp_nonce = LazyNonce()
@@ -132,8 +137,8 @@ class ContentSecurityPolicyMiddleware(MiddlewareMixin):
             csp_ro_config = getattr(settings, "SECURE_CSP_REPORT_ONLY", None)
 
         for header, config in [
-            (CSP.HEADER_ENFORCE, csp_config),
-            (CSP.HEADER_REPORT_ONLY, csp_ro_config),
+            (CSP.HEADER_ENFORCE.value, csp_config),
+            (CSP.HEADER_REPORT_ONLY.value, csp_ro_config),
         ]:
             # If headers are already set on the response, don't overwrite them.
             # This allows for views to set their own CSP headers as needed.
