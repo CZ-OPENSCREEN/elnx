@@ -45,7 +45,8 @@ User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
-user_settings.add_section("slack", "Slack notifications")
+user_settings.add_section("slack", "Slack notifications") 
+user_settings.add_section("zenodo", "Zenodo Integration")
 
 user_notifications = NotificationSettings()
 user_notifications.add_section("project", "Project")
@@ -84,6 +85,8 @@ def slack_name(user):
 
 
 user_settings.add_dynamic_setting("slack", slack_name)
+
+user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Zenodo access token", type=str, default="")
 
 # if settings.CRYOBASE_CONNECTION:
 #     user_settings.add_section("cryobase", "Cryobase connection")
@@ -308,6 +311,10 @@ class ProfileUpdate(ScreenxView):
                                 )
                     if new_not:
                         screenx_models.Notification.objects.bulk_create(new_not)
+                if "settings" in ed:
+                    user.settings = user.settings or {}
+                    user.settings.setdefault("settings", {}).update(ed["settings"])
+                    user.save()
 
             return JsonResponse({
                 "status": True,

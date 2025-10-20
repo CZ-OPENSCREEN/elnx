@@ -3,10 +3,11 @@ import shutil
 # import time
 import tempfile
 import io
+import requests
 
 import ffmpeg
 
-# from django.conf import settings
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
@@ -14,15 +15,18 @@ from screenx.celery import app
 from screenx.models import Project
 from screenx.utils import ImportFiles
 from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils_settings import CustomSettings
 
 from .utils_db import save_file
-from .models import Collection
+from .models import Collection, ZenodoUpload
 from .export import NotebookExport
 from .imports import NotebookImport
 from .api.serializers import RecordFileSerializer
 
 User = get_user_model()
 
+user_settings = CustomSettings()
+user_settings.add_section("zenodo", "Zenodo Integration")
 
 def export_name(ids):
     return f"notebook_export_{sanitize_filename('-'.join([str(i) for i in ids]), max_len=192)}.zip"
@@ -195,3 +199,98 @@ def notebook_videos(fs, upload_params):
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
     return {"files": res, "errors": errors}
+
+def publish_to_zenodo_task(upload_id, draft):
+    upload = ZenodoUpload.objects.get(pk=upload_id)
+    version = upload.version
+    user = upload.user
+
+    user_settings = user.settings.get("settings", {})
+    zenodo_access_token = user_settings.get("zenodo_access_token")
+    zenodo_api = getattr(settings, "ZENODO_API", None)
+
+    if not zenodo_access_token:
+        raise Exception("Missing Zenodo access token")
+    
+    headers = {
+        "Authorization": f"Bearer {zenodo_access_token}"
+    }
+    params = {
+        "access_token": zenodo_access_token
+    }
+
+    try:
+        deposition = _create_deposition(zenodo_api, headers)
+        deposition_id = deposition["id"]
+        bucket_url = deposition["links"]["bucket"]
+
+        _upload_files(bucket_url, version.files.all(), headers)
+
+        _add_metadata(upload, deposition_id, zenodo_api, params)
+
+        if not draft:
+            _publish_deposition(deposition_id, zenodo_api, params)
+
+        upload.url = _create_upload_url(draft, deposition_id, zenodo_api)
+        upload.save()
+        return upload.url
+    except Exception as e:
+        raise Exception("Publishing failed: " + str(e))
+
+def _create_deposition(zenodo_api, headers):
+    r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
+    if (r.status_code == 401 or r.status_code == 403):
+        raise Exception("Zenodo access token is invalid or unauthorized")
+    return r.json()
+
+def _upload_files(bucket_url, files, headers):
+    for f in files:
+        file_path = f.file.path
+        file_name = f.name
+
+        with open(file_path, "rb") as fp:
+            r = requests.put(f'{bucket_url}/{file_name}', data=fp, headers={**headers, "Content-Type": "application/octet-stream"})
+            r.raise_for_status()
+
+def _add_metadata(upload, deposition_id, zenodo_api, params):
+    metadata = _create_metadata(upload)
+    r = requests.put(
+		f"{zenodo_api}/deposit/depositions/{deposition_id}",
+		params=params,
+		json={"metadata": metadata}
+	)
+    r.raise_for_status()
+
+def _create_metadata(upload):
+    metadata = {
+		"title": upload.title,
+        "upload_type": upload.upload_type,
+        "description": upload.description,
+        "access_right": upload.access_right,
+        "creators": upload.creators,
+	}
+    return {**metadata, **upload.extra_metadata}
+
+def _publish_deposition(deposition_id, zenodo_api, params):
+    r = requests.post(
+        f"{zenodo_api}/deposit/depositions/{deposition_id}/actions/publish",
+        params=params,
+	)
+    # mainly to catch wrong DOIs
+    if r.status_code == 400:
+        try:
+            error_data = r.json()
+            errors = error_data.get("errors", [])
+            message = "; ".join(f"{e.get('field', 'unknown')} {e.get('message', '')}" for e in errors)
+        except Exception:
+            message = "Metadata submission failed with status 400"
+        raise Exception(f"Metadata error: {message}")
+    r.raise_for_status()
+    return r.json()
+
+def _create_upload_url(draft, deposition_id, zenodo_api):
+    base_url = zenodo_api.replace('/api/', '')
+    path = 'uploads' if draft else 'records'
+    return f"{base_url}/{path}/{deposition_id}"
+
+
