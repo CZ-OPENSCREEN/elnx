@@ -230,6 +230,8 @@ class NotebookExport(object):
 # It is elabFTW style ELN exporter - it creates a zip folder with at most 1 level of hierarchy + most of the metadata is in ro-crate-metadata file itself as opposed to in inidividual record files
 # To represent collections the class uses keywords
 class ELNFormatExport(NotebookExport):
+    PERSON_PREFIX = "#person-"
+    COLLECTION_PREFIX    = "#collection-"
 
     RO_CRATE_METADATA = {
         "@context": "https://w3id.org/ro/crate/1.2/context",
@@ -278,22 +280,26 @@ class ELNFormatExport(NotebookExport):
                 zf.writestr(os.path.join(self.root_path, file_path[2:]), f.read())
         return has_parts
 
-    def process_record(self, zf, record, dataset_entries, file_entries, collection_names):
+    def process_record(self, zf, record, dataset_entries, file_entries, person_entries, collection_entries):
         record = record.recordversion_set.get(latest=True)
         record_path = os.path.join(".", record.label) + "/"
         has_parts = self.process_and_write_files(zf, record, record_path, file_entries)
 
-        record_node = self.build_dataset_node(record, record_path, has_parts, collection_names)
-        dataset_entries.append(record_node)
+        record_node = self.build_dataset_node(record, record_path, has_parts, collection_entries)
+        self.add_unique(record_node, dataset_entries)
 
-    def process_collection(self, zf, collection, dataset_entries, file_entries, collection_names, root=False):     
+        person_node = self.build_person_node(record.user)
+        self.add_unique(person_node, person_entries)
+
+    def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_entries, root=False):     
         if not root:
-            collection_names.append(collection.name)
+            collection_node = self.build_collection_node(collection)
+            self.add_unique(collection_node, collection_entries)
 
         for record in collection.record_set.filter(concept=False, deleted__isnull=True):
-            self.process_record(zf, record, dataset_entries, file_entries, collection_names.copy())
+            self.process_record(zf, record, dataset_entries, file_entries, person_entries, collection_entries)
         for col in collection.children.all():
-            self.process_collection(zf, col, dataset_entries, file_entries, collection_names.copy())
+            self.process_collection(zf, col, dataset_entries, file_entries, person_entries, collection_entries)
         
     def write2zip(self, zf, project):
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
@@ -301,16 +307,29 @@ class ELNFormatExport(NotebookExport):
 
         dataset_entries = []
         file_entries = []
+        person_entries = []
+        collection_entries = []
 
         root_collection = project.collection_set.filter(parent__isnull=True)
         if root_collection:
-            self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, [], root=True)
+            self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, collection_entries, root=True)
 
         root_node = self.build_root_dataset_node(project.name, "./", self.get_root_has_parts(dataset_entries))
 
-        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries)
+        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, collection_entries)
         zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
-    
+
+    def add_unique(self, entry, entries):
+        if entry not in entries:
+            entries.append(entry)
+
+    # Collections represented as keywords and joined with already existing list
+    # There were some softwares (e.g. PASTA) which dont support keywords as a list -> make it a comma-separated str
+    def get_all_keywords(self, record, collection_names):
+        keywords = collection_names.copy()
+        keywords.extend([tag.name for tag in record.tags.all()])
+        return ",".join(keywords)
+
     def get_root_has_parts(self, dataset_entries):
         has_parts = []
         for directory_entry in dataset_entries:
@@ -333,18 +352,31 @@ class ELNFormatExport(NotebookExport):
         }
         return format_map.get(extension, 'text/html')
     
-    def build_dataset_node(self, record, path, has_parts, keywords):
-        return {
+    def build_dataset_node(self, record, path, has_parts, collection_entries):
+        node = {
             "@id": path,
             "@type": "Dataset",
             "name": path.strip('/').split('/')[-1],
             "hasPart": has_parts, 
+            "author": {"@id": self.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
             "encodingFormat": "text/html",
-#            "genre": "experiment"        # in elabFTW you need to force the type on UI, (as well as the category)
             "text": record.text,
+            "description": "Description: " + record.plaintext,
             "dateCreated": record.created.isoformat(),
-            "keywords": keywords
         }
+        about = []
+        collection_names = []
+        for collection_entry in collection_entries:
+            about.append({"@id": collection_entry.get("@id")})
+            collection_names.append(collection_entry.get("name"))
+        if about:
+            node["about"] = about
+        
+        keywords = self.get_all_keywords(record, collection_names)
+        if keywords:
+            node["keywords"] = keywords
+        
+        return node
     
     def build_file_node(self, path):
         return {
@@ -354,6 +386,29 @@ class ELNFormatExport(NotebookExport):
             "encodingFormat": self.get_encoding_format(path)
         }
     
+    def build_collection_node(self, collection):
+        return {
+            "@id": self.get_custom_id(self.COLLECTION_PREFIX, collection.pk),
+            "@type": "Collection",
+            "name": collection.name
+        }
+
+    def build_person_node(self, user):
+        node = {
+            "@id": self.get_custom_id(self.PERSON_PREFIX, user.pk),
+            "@type": "Person"
+        }
+        if user.first_name and user.last_name:
+            node["givenName"] = user.first_name
+            node["familyName"] = user.last_name
+        else:
+            node["userName"] = user.username
+        
+        return node
+    
+    def get_custom_id(self, prefix, pk):
+        return prefix + str(pk)
+      
     def build_root_dataset_node(self, name, path, has_parts):
         return {
             "@id": path,
@@ -365,9 +420,11 @@ class ELNFormatExport(NotebookExport):
             "datePublished": datetime.datetime.now().isoformat()
         }
     
-    def build_ro_create_metadata(self, root_node, dataset_entries, file_entries):
+    def build_ro_create_metadata(self, root_node, *entry_lists):
         metadata = copy.deepcopy(self.RO_CRATE_METADATA)
-        metadata["@graph"].append(root_node)
-        metadata["@graph"].extend(dataset_entries)
-        metadata["@graph"].extend(file_entries)
+        graph = metadata.setdefault("@graph", [])
+        graph.append(root_node)
+        for entries in entry_lists:
+            if entries:
+                graph.extend(entries)
         return metadata
