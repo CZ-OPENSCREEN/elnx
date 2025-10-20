@@ -1,6 +1,8 @@
 import json
 import tempfile
 import os
+import zipfile
+from pathlib import Path
 
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
@@ -16,6 +18,7 @@ from . import models
 from .utils import COLLECTION_FILEDS
 from .views import project_summary
 from .tasks import import_records as import_records_task
+from .tasks import import_eln_records as import_eln_records_task
 from .imports import NotebookImport
 
 
@@ -184,17 +187,31 @@ class RecSort(View):
 
 def import_records(req):
     file = req.FILES["file"]
-    td = tempfile.mkdtemp()
     filename = sanitize_filename(file.name)
-    extract_archive(file, filename, join_path(td, filename))
-    ni = NotebookImport(request=req)
+    extension = Path(filename).suffix.lower()
+    td = tempfile.mkdtemp()
+
     data = req.POST
     params = {}
+
+    # for when the user specifies to which project and collection the records should go
     if "project" in data:
         params["project"] = data["project"]
         if "collection" in data:
             params["collection"] = data["collection"]
-    res = import_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
+
+    if extension == ".eln":
+        eln_extract_dit = join_path(td, filename)
+        os.makedirs(eln_extract_dit, exist_ok=True)
+
+        with zipfile.ZipFile(file, 'r') as zf:
+            zf.extractall(eln_extract_dit)
+
+        res = import_eln_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
+    else:
+        extract_archive(file, filename, join_path(td, filename))
+        ni = NotebookImport(request=req)
+        res = import_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
     return JsonResponse({
         "taskId": res.id,
     })

@@ -12,7 +12,7 @@
             </dialog-header>
             <q-card-section>
                 <q-form ref="form" @submit.prevent="submit" id="recordImportForm">
-                    <q-file v-model="importFile" name="file" label="Import file in zipped ELNX format" accept=".zip">
+                    <q-file v-model="importFile" name="file" label="Import ELNX .zip or .eln files" accept=".zip, .eln">
                         <template #prepend>
                             <q-icon name="fa fa-paperclip"></q-icon>
                         </template>
