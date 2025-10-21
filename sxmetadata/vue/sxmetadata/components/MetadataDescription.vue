@@ -13,18 +13,18 @@
                     <div class="sx-badge fs-12 fw-500 text-center q-mt-sm" style="min-width: 40px">{{ index + 1}}</div>
                     <q-item-section>
                         <metadata-description-row
-                            v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit="edit" :errors="errors[element._key] || null"
+                            v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit_template="edit_template" :edit="edit" :errors="errors[element._key] || null"
                             :readonly="readonly"
                         >
-                            <template v-if="edit && !readonly" #end>
+                            <template #end>
                                 <div class="flex grid-gap-025 items-center no-wrap">
-                                    <q-icon v-if="metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
+                                    <q-icon v-if="(edit_template && !readonly) && metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
                                         <q-tooltip>Move row</q-tooltip>
                                     </q-icon>
-                                    <q-btn icon="far fa-clone" flat dense @click="clone(index)">
+                                    <q-btn v-if="edit_template && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
                                         <q-tooltip>Clone row</q-tooltip>
                                     </q-btn>
-                                    <q-btn v-if="metadata.length > 1" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
+                                    <q-btn v-if="((edit_template && !readonly) && metadata.length > 1) || metadata[index].not_in_template" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
                                         <q-tooltip>Remove row</q-tooltip>
                                     </q-btn>
                                 </div>
@@ -34,7 +34,7 @@
                 </q-item>
             </template>
         </vue-draggable>
-        <div v-if="edit && !readonly" class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
+        <div v-if="edit_template || add_field" class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
             <q-btn icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" 
             ></q-btn>
         </div>
@@ -68,7 +68,15 @@
             },
             edit: {
                 type: Boolean,
-                default: false,
+                default: true,
+            },
+            edit_template: {
+              type: Boolean,
+              default: false,
+            },
+            add_field: {
+              type: Boolean,
+              default: true,
             },
             initData: Array,
             readonly: {
@@ -116,7 +124,8 @@
                     },
                     unit: {
                         value: null,
-                    }
+                    },
+                    not_in_template: true,
                 };
             }
 
@@ -199,6 +208,7 @@
                     if(d.unit){
                         m.unit = {...m.unit, ...d.unit};
                     }
+                    m.not_in_template=d.not_in_template || false;
                     res.push(m);
                 }
                 metadata.value = res;

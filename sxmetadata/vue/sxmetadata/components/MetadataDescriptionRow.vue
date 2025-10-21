@@ -3,8 +3,9 @@
         <div class="flex items-center grid-gap-05 justify-between full-width no-wrap">
             <div class="flex grid-gap-05 sx-form items-center">
                 <slot name="start"></slot>
-                <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem"></q-select>
-                <component :is="nameType" v-bind="nameProps()" v-if="edit" :readonly="readonly" dense>
+
+                 <!--  KEY ELELEMENTS -->
+                <component :is="nameType" v-bind="nameProps()" v-if="edit_template || not_in_template" :readonly="readonly" dense>
                     <template #append>
                         <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=true">
                             <q-tooltip>Key options</q-tooltip>
@@ -13,28 +14,35 @@
                 </component>
                 <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
                 <div class="key-text sx-badge bg-grey-4 text-sx-black" v-else>{{name.ontology ? name.value.length ? name.value[0].label : "" : name.value.trim() || "-- EMPTY --"}}</div>
-                        
+
                 <q-menu v-model="keyMenu" no-parent-event :target="keyElm || false">
                     <q-list>
                         <q-item>
                             <q-item-section>
                                 <q-toggle label="Use ontology" :model-value="name.ontology"
-                                    @update:model-value="updateNameOnto" :disable="readonly"
+                                    @update:model-value="updateNameOnto"
                                 ></q-toggle>
                             </q-item-section>
                         </q-item>
                         <q-item v-if="name.ontology">
                             <q-item-section>
                                 <ontology-autocomplete
-                                    :model-value="name.ontologies" label="Select ontologies" all-btn :readonly="readonly" dense
+                                    :model-value="name.ontologies" label="Select ontologies" all-btn dense
                                     @update:model-value="updateAttr('name', name, 'ontologies', $event.map(v=>v.value || v))"
                                 />
                             </q-item-section>
                         </q-item>
                     </q-list>
                 </q-menu>
-                        
-                <q-checkbox :disable="readonly" v-if="type == 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
+
+                <!-- TYPE SELECT -->
+
+                <q-select v-if="edit_template || not_in_template" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem"></q-select>
+
+                <!-- VALUES -->
+
+                <!-- TODO null value for BOOLEAN -->
+                <q-checkbox :disable="readonly || !edit" v-if="type === 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
                 
                 <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
                     <template #label>
@@ -48,11 +56,11 @@
                     </template>
                     <q-menu v-if="type=='Date'">
                         <div class="flex">
-                            <q-date :readonly="readonly" v-model="dateValue"></q-date>
-                            <q-time :readonly="readonly" v-model="timeValue"></q-time>
+                            <q-date v-model="dateValue"></q-date>
+                            <q-time v-model="timeValue"></q-time>
                         </div>
                     </q-menu>
-                    <template #append v-if="edit">
+                    <template #append v-if="edit_template || not_in_template">
                         <q-btn ref="valElm" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=true">
                             <q-tooltip>Value options</q-tooltip>
                         </q-btn>
@@ -76,16 +84,16 @@
                                 <div class="row">
                                     <q-input label=Min :model-value="value.min" class="col" type="number"
                                         @update:model-value="updateAttr('value', value, 'min', $event)"
-                                        :readonly="readonly"
+                                        :readonly="!edit"
                                     />
                                     <q-input label=Max :model-value="value.max" class="col" type="number"
                                         @update:model-value="updateAttr('value', value, 'max', $event)"
-                                        :readonly="readonly"
+                                        :readonly="!edit"
                                     />
                                 </div>
                             </q-item-section>
                         </q-item>
-                        <q-item v-if="type=='Select' && !readonly">
+                        <q-item v-if="type=='Select' && edit">
                             <q-item-section>
                                 <div v-for="(opt, idx) in value.options" class="flex">
                                     <q-input :label="`Option #${idx + 1}`" :model-value="opt" @update:model-value="updateOpt(idx, $event)"></q-input>
@@ -97,7 +105,7 @@
                         <q-item v-if="type == 'Ontology'">
                             <q-item-section>
                                 <ontology-autocomplete
-                                    :model-value="value.ontologies" label="Select ontologies" all-btn :readonly="readonly"
+                                    :model-value="value.ontologies" label="Select ontologies" all-btn :readonly="!edit"
                                     @update:model-value="updateAttr('value', value, 'ontologies', $event.map(v=>v.value || v))"
                                 />
                             </q-item-section>
@@ -114,7 +122,8 @@
                     :max-values="1" label="Unit"
                 />
             </div>
-            <slot name="end"></slot>
+            <slot name="end">
+            </slot>
         </div>
     </div>
 </template>
@@ -156,16 +165,24 @@
             errors: Object,
             edit: {
                 type: Boolean,
+                default: true,
+            },
+            edit_template: {
+                type: Boolean,
                 default: false,
             },
             readonly: {
+                type: Boolean,
+                default: false,
+            },
+            not_in_template: {
                 type: Boolean,
                 default: false,
             }
         },
         emits: ["update"],
         setup(props, {emit}){
-            const {name, type, value, errors, readonly} = toRefs(props);
+            const {name, type, value, errors, readonly, edit} = toRefs(props);
 
             const numTypes = new Set(["Integer", "Float"]);
 

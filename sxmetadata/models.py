@@ -23,7 +23,7 @@ class MetadataBase(models.Model):
     class Meta:
         abstract = True
 
-    name = models.CharField(
+    key_label = models.CharField(
         max_length=128,
         default="",
     )
@@ -81,10 +81,28 @@ class Metadata(MetadataBase):
 
 
 class MetadataTemplate(Timestamps):
-    tags = TaggableManager(help_text="", blank=True, related_name="template_tags")
-    name = models.CharField(max_length=128)
-    public = models.BooleanField(default=False)
-    data = models.JSONField(default=list)
+
+    tags = TaggableManager(
+        help_text="",
+        blank=True,
+        related_name="template_tags"
+    )
+
+    name = models.CharField(
+        max_length=128
+    )
+
+    public = models.BooleanField(
+        default=False
+    )
+
+    data = models.JSONField(
+        default=list
+    )
+
     user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="template_user")
     user_groups = models.ManyToManyField(UserGroup, blank=True, related_name="template_user_groups")
     objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
+
+    def __str__(self):
+        return self.name

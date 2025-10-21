@@ -32,7 +32,7 @@
                     </q-btn>
                 </div>
             </div>
-            <metadata-description style="border-top: solid #d2d2d2 1px;" :readonly="readonly" :init-data="data.data" ref="mdRef" template edit></metadata-description>
+            <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
         </q-card-section>
     </form>
 </template>
