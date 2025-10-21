@@ -194,7 +194,7 @@ def import_records(req):
     data = req.POST
     params = {}
 
-    # for when the user specifies to which project and collection the records should go
+    # when importing inside a project
     if "project" in data:
         params["project"] = data["project"]
         if "collection" in data:
@@ -207,7 +207,13 @@ def import_records(req):
         with zipfile.ZipFile(file, 'r') as zf:
             zf.extractall(eln_extract_dit)
 
-        res = import_eln_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
+        entries = os.listdir(eln_extract_dit)
+        if len(entries) == 1:
+            single_entry_path = os.path.join(eln_extract_dit, entries[0])
+            if os.path.isdir(single_entry_path):
+                eln_extract_dit = single_entry_path
+
+        res = import_eln_records_task.delay(req.user.pk, td, eln_extract_dit, **params)
     else:
         extract_archive(file, filename, join_path(td, filename))
         ni = NotebookImport(request=req)

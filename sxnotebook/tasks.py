@@ -122,63 +122,46 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             shutil.rmtree(import_dir)
 
 @app.task(bind=True)
-def import_eln_records(self, user_id, d, fn, import_args, project=None, collection=None):
+def import_eln_records(self, user_id, d, fn, project=None, collection=None):
     user = User.objects.get(pk=user_id)
 
-    # first handle project and collection if present
     try:
         if project:
             project = Project.objects_all.get(pk=project)
             params = {"project": project, "fragment": True}
             if collection:
                 collection = Collection.objects.get(pk=collection)
+            else:
+                try:
+                    collection = Collection.objects.get(project=project, parent__isnull=True)
+                except Collection.DoesNotExist:
+                    collection = Collection.objects.create(
+                        name = "Imported ELN Archive",
+                        slug = "root-collection",
+                        project = project
+                    )
                 params["collection"] = collection
-        
+        else:
+            params = {}
+
+        imp = NotebookImport(user=user, **params)
+        imp.name = f"notebook-task-{self.request.id}"
+
         crate_path = os.path.join(d, fn)
-        metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
-
-        if not os.path.exists(metadata_path):
-            return {
-                "status": False,
-                "message": "Missing ro-crate-metadata.json in ELN archive"
-            }
-        
-        with open(metadata_path, "r", encoding="utf-8") as f:
-            crate = json.load(f)
-
-        graph = crate.get("@graph", [])
-        datasets = [entry for entry in graph if entry.get("@type") == "Dataset"]
-
-        created = 0
-        warnings = []
-
-        with transaction.atomic():
-            for entry in datasets:
-                name = entry.get("name") or "Untitled Record"
-                text = entry.get("text", "")
-
-                record = Record.objects.create(
-                    name=name,
-                    text=text,
-                    created_by=user,
-                    **params
-                )
-                created += 1
-                # and save it
+        imp.import_eln_crate(crate_path)
 
         return {
             "status": True,
-            "messages": [f"Imported {created} record(s) from ELN archive."]
+            "messages": [f"Successfully imported ELN archive."]
         }
 
     except Exception as e:
         return {
             "status": False,
-            "messages": [f"Error during ELN import: {str(e)}"]
+            "messages": [f"ELN import error: {str(e)}"]
         }
     finally:
-        if os.path.exists(os.path.join(d, fn)):
-            shutil.rmtree(os.path.join(d, fn))
+        shutil.rmtree(os.path.join(d, fn), ignore_errors=True)
 
 def convert_videos(files):
     res = []

@@ -452,3 +452,150 @@ class NotebookImport(ImportBase):
         Record._meta.get_field("created").auto_now_add = True
         RecordVersion._meta.get_field("created").auto_now_add = True
         return {}, res
+    
+    def import_eln_crate(self, crate_path):
+        metadata_path = join_path(crate_path, "ro-crate-metadata.json")
+        user = self.user or self.request.user
+
+        if not os.path.exists(metadata_path):
+            raise Exception("Missing ro-crate-metadata.json")
+
+        with open(metadata_path, "r", encoding="utf-8") as f:
+            crate = json.load(f)
+
+        graph = crate.get("@graph", [])
+        datasets = [entry for entry in graph if entry.get("@type") == "Dataset" and entry.get("@id") != "./"]
+        root_dataset = next((entry for entry in graph if entry.get("@type") == "Dataset" and entry.get("@id") == "./"), None )
+        files = {entry["@id"]: entry for entry in graph if entry.get("@type") == "File"}
+
+        is_elnx = self.is_elnx_export(graph)
+
+        if not self.project:
+            project_data = {
+                "name": root_dataset.get("name", ""),
+                "created_by": user
+            }
+            if is_elnx:
+                self.get_elnx_project_data(root_dataset, project_data)
+
+            self.project = Project.objects.create(**project_data)
+            self.collection = Collection.objects.create(
+                name = "Imported ELN archive",
+                slug = "root-collection",
+                project = self.project
+            )
+
+        if not datasets:
+            raise Exception("No datasets found in crate")
+
+        for dataset in datasets:
+            self.import_eln_record(dataset, files, crate_path, user)
+
+    def is_elnx_export(self, graph):
+        softwares = [entry for entry in graph if entry.get("@type") == "SoftwareApplication"]
+        return any(software.get("name") == "ELNX" for software in softwares)
+    
+    # TODO: get rid of self (on the other methods too)
+    def get_elnx_project_data(self, root_dataset, project_data):
+        additional_properties = root_dataset.get("additionalProperty", [])
+        props_dict = {p.get("name"): p.get("value") for p in additional_properties}
+        
+        project_data["short_name"] = props_dict.get("short_name")
+        project_data["description"] = props_dict.get("description")
+        project_data["access"] = props_dict.get("access")
+
+        if "status" in props_dict:
+            try:
+                status_obj = ProjectStatus.objects.get(name=props_dict["status"])
+                project_data["status"] = status_obj
+            except ProjectStatus.DoesNotExist:
+                pass
+
+        if "type" in props_dict:
+            try:
+                type_obj = ProjectType.objects.get(name=props_dict["type"])
+                project_data["type"] = type_obj
+            except ProjectType.DoesNotExist:
+                pass
+
+        if "financing_model" in props_dict:
+            try:
+                financing_obj = FinancingModel.objects.get(name=props_dict["financing_model"])
+                project_data["financing_model"] = financing_obj
+            except FinancingModel.DoesNotExist:
+                pass
+
+    def import_eln_record(self, dataset, files, crate_path, user):
+        created = dataset.get("dateCreated") or now()
+
+        record = Record(
+            project=self.project,
+            collection=self.collection,
+            user=user,
+            created=created,
+            imported=self.now
+        )
+        record.save()
+
+        additional_props = {
+            prop.get("name"): prop.get("value")
+            for prop in dataset.get("additionalProperty", [])
+        }
+        version = RecordVersion(
+            record=record,
+            label=dataset.get("name") or "Untitled Record",
+            text=dataset.get("text", ""),
+            plaintext=additional_props.get("plaintext", ""),
+            created=created,
+            user=user,
+            metadata=additional_props.get("metadata", {})
+        )
+        version.save()
+
+        for keyword in (dataset.get("keywords", "")).split(","):
+            tag = keyword.strip()
+            if tag:
+                version.tags.add(tag)
+
+        for part in dataset.get("hasPart", []):
+            file_id = part.get("@id") if isinstance(part, dict) else part
+            file_obj = files.get(file_id)
+            if file_obj:
+                self.import_eln_file(file_obj, crate_path, version)
+        version.save()
+
+    def import_eln_file(self, file_obj, crate_path, version):
+        file_id = file_obj["@id"]
+        file_name = file_obj.get("name") or os.path.basename(file_id)
+        file_path = join_path(crate_path, file_id)
+
+        if not os.path.exists(file_path):
+            return
+
+        with open(file_path, "rb") as f:
+            content = f.read()
+
+        md5 = hashlib.md5(content).hexdigest()
+        ct = file_obj.get("encodingFormat", "application/octet-stream")
+
+        rf = RecordFile.objects.filter(md5hash=md5, type=ct).first()
+
+        if not rf:
+            rf = RecordFile(
+                id=str(uuid.uuid4()),
+                type=ct,
+                name=file_name,
+                md5hash=md5,
+            )
+
+            rel_path = content_file_path(now())
+            final_path = join_path(settings.MEDIA_ROOT, rel_path)
+            os.makedirs(os.path.dirname(final_path), exist_ok=True)
+
+            with open(final_path, "wb") as f:
+                f.write(content)
+
+            rf.file = rel_path
+            rf.save()
+
+        version.files.add(rf)
