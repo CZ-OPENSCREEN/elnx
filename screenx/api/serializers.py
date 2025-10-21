@@ -31,7 +31,7 @@ class UserSerializer(ScreenXSerializer):
 
     def get_groups(self, obj):
         res = UserGroupSerializer(
-            self._user2groups.get(obj.pk, []), many=True, exclude=("settings", )
+            self._user2groups.get(obj.pk, []), many=True
         ).data
         for r in res:
             r["head"] = r["id"] in self._uid2gid_head[obj.pk]
@@ -60,6 +60,7 @@ class UserSerializer(ScreenXSerializer):
 class UserGroupSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.UserGroup
+        exclude = ["settings"]
 
 
 class OrganizationSerializer(ScreenXSerializer):
