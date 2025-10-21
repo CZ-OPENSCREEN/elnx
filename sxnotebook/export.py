@@ -5,6 +5,7 @@ import re
 import io
 import zipfile
 import datetime
+import hashlib
 import tempfile
 import subprocess
 from pathlib import Path
@@ -273,11 +274,14 @@ class ELNFormatExport(NotebookExport):
             basefilepath = file.file.file.name
             file_path = os.path.join(record_path, file.name)
 
-            file_entries.append(self.build_file_node(file_path))
-            has_parts.append({"@id": file_path})
-
             with open(basefilepath, "rb") as f:
-                zf.writestr(os.path.join(self.root_path, file_path[2:]), f.read())
+                file_bytes = f.read()
+                # elab uses sha256, but we use md5
+                sha256_hash = hashlib.sha256(file_bytes).hexdigest()
+                zf.writestr(os.path.join(self.root_path, file_path[2:]), file_bytes)
+
+            file_entries.append(self.build_file_node(file_path, sha256_hash))
+            has_parts.append({"@id": file_path})
         return has_parts
 
     def process_record(self, zf, record, dataset_entries, file_entries, person_entries, collection_entries):
@@ -314,7 +318,7 @@ class ELNFormatExport(NotebookExport):
         if root_collection:
             self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, collection_entries, root=True)
 
-        root_node = self.build_root_dataset_node(project.name, "./", self.get_root_has_parts(dataset_entries))
+        root_node = self.build_root_dataset_node(project, self.get_root_has_parts(dataset_entries))
 
         ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, collection_entries)
         zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
@@ -363,6 +367,11 @@ class ELNFormatExport(NotebookExport):
             "text": record.text,
             "description": "Description: " + record.plaintext,
             "dateCreated": record.created.isoformat(),
+            # to avoid creating custom properties, I wrap the custom fields with an official property
+            "additionalProperty": [
+                self.build_property_node("plaintext", record.plaintext),
+                self.build_property_node("orig_id", record.pk)
+            ]
         }
         about = []
         collection_names = []
@@ -375,15 +384,26 @@ class ELNFormatExport(NotebookExport):
         keywords = self.get_all_keywords(record, collection_names)
         if keywords:
             node["keywords"] = keywords
+
+        if record.metadata:
+            node["additionalProperty"].append(self.build_property_node("metadata", record.metadata))
         
         return node
     
-    def build_file_node(self, path):
+    def build_property_node(self, name, value):
+        return {
+            "@type": "PropertyValue",
+            "name": name,
+            "value": value,
+        }
+    
+    def build_file_node(self, path, sha256_hash):
         return {
             "@id": path,
             "@type": "File",
             "name": path.strip('/').split('/')[-1],
-            "encodingFormat": self.get_encoding_format(path)
+            "encodingFormat": self.get_encoding_format(path),
+            "sha256": sha256_hash,
         }
     
     def build_collection_node(self, collection):
@@ -409,15 +429,27 @@ class ELNFormatExport(NotebookExport):
     def get_custom_id(self, prefix, pk):
         return prefix + str(pk)
       
-    def build_root_dataset_node(self, name, path, has_parts):
+    def build_root_dataset_node(self, project, has_parts):
         return {
-            "@id": path,
+            "@id": "./",
             "@type": "Dataset",
-            "name": name,
+            "name": project.name,
             "hasPart": has_parts,
             "description": "This is a .eln export from ELNX",
             "license": { "@id": "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
-            "datePublished": datetime.datetime.now().isoformat()
+            "datePublished": datetime.datetime.now().isoformat(),
+            # to avoid creating custom properties, I wrap the custom fields with an official property
+            "additionalProperty": [
+                self.build_property_node("short_name", project.short_name),
+                self.build_property_node("description", project.description),
+                self.build_property_node("access", project.access),
+                self.build_property_node("orig_id", project.pk),
+                #self.build_property_node("parameters", project.parameters),
+                #self.build_property_node("roles", project.roles),
+                self.build_property_node("type", str(project.type)),
+                self.build_property_node("status", str(project.status)),
+                self.build_property_node("financing_model", str(project.financing_model)),
+            ]
         }
     
     def build_ro_create_metadata(self, root_node, *entry_lists):
