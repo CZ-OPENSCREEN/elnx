@@ -6,6 +6,8 @@ from django.db import models, transaction
 from django.http import Http404, JsonResponse, HttpResponseNotAllowed
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
+
+from sxmetadata.edit import MetadataEditBase
 # from django.contrib.messages import success
 
 from .base import EditViewBase, ScreenxView
@@ -18,11 +20,11 @@ from .forms import ScreenxSerializer, ObjectInlineFormSet
 from .utils_notification import Notify
 
 
-class ProjectEdit(EditViewBase):
+class ProjectEdit(EditViewBase, MetadataEditBase):
 
     form_fields = [
         "id", "name", "short_name", "description", "project_parent",
-        "type", "status", "financing_model", "funds", "user_groups", "access",
+        "type", "status", "financing_model", "funds", "user_groups", "access", "metadata"
     ]
 
     @property
@@ -81,6 +83,9 @@ class ProjectEdit(EditViewBase):
                 self.eid_form(instance=self.object)
             ).get_result(),
         })
+
+        ret["metadata_templates"] = self.get_metadata_templates()
+
         return ret
 
     @property

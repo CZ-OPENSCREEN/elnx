@@ -81,6 +81,8 @@
                 </div>
             </div>
 
+            <metadata-block v-for="(d, idx) in metadata" :template="d.template" :metadata="d.metadata" :edit="true" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
+
             <div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">
                     <div class="sx-title">
@@ -196,6 +198,7 @@
     import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
     import unloadCheck from "@screenx/core/unload";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
 
     export default {
         components: {
@@ -205,17 +208,37 @@
             ModelAutocomplete,
             AttachmentManager,
             OntologySelect,
+            MetadataBlock,
         },
-        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId"],
+        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", "metadata_templates"],
         emits: ["success", "cancel"],
         setup(props, {emit}) {
-            const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit} = toRefs(props);
+            const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit, metadata_templates} = toRefs(props);
 
             const {fieldsCfg, errors, data, fieldType, cfg} = frm(form);
             if (!data.value.funds) {
                 data.value.funds = [];
             }
             const fields = fieldsCfg();
+
+            const metadataRefs = ref({});
+            const metadata = computed(() => {
+                const metadata = {};
+                const listed = [];
+                for (const template of metadata_templates.value) {
+                    if (template.id in form.value.data.metadata) {
+                        metadata[template.id] = {template: template, metadata: form.value.data.metadata[template.id]};
+                        listed.push(template.id);
+                    } else {
+                        metadata[template.id] = {template: template, metadata: {data: []}};
+                    }
+                }
+                /*for (const metadata of mainForm.value.data.metadata.filter()) {
+
+                }*/
+
+                return metadata;
+            });
 
             const mainGroup = computed(()=>data.value.main_group);
             watchEffect(function(){ // sync main group
@@ -312,7 +335,7 @@
             }
 
             const {submit, loading} = editFormSubmit(
-                objectId, htmlForm, urlCreate, urlEdit, null, errors, null, modFd
+                objectId, htmlForm, urlCreate, urlEdit, null, errors, null, modFd, metadataRefs
             );
 
             async function formSubmit(evt){
@@ -379,7 +402,8 @@
                 headerTop,
                 siteTitle,
                 parentPrefilter: {project_parent__isnull: true},
-                ontoFields, usergroupOptionSort, ugSet
+                ontoFields, usergroupOptionSort, ugSet,
+                metadata, metadataRefs
             }
         },
     }

@@ -1,21 +1,75 @@
+import abc
+import json
+from collections.abc import Iterable
+
 from django import forms
+from django.contrib.contenttypes.models import ContentType
 
 from screenx.base import EditViewBase
 
-import json
-
-from django.views import View
-from django.http import JsonResponse, Http404
-from django.db.models import Q
-from django.db import transaction
 from django.core.exceptions import PermissionDenied
 
-from sxmetadata.api import serializers
-from screenx.base import Browse
-from screenx.models import UserGroup
-from .models import MetadataTemplate
+from .api.serializers import MetadataTemplateSerializer
+from .models import MetadataTemplate, Metadata
 
 
+class MetadataEditBase(abc.ABC):
+
+    def get_metadata_templates(self):
+        templates = MetadataTemplate.objects.filter(objecttype=ContentType.objects.get_for_model(self.model))
+        result = MetadataTemplateSerializer(templates, many=True).data
+        return result
+
+    def _process_metadata(self, form):
+
+        if "metadata" in self.request.POST.keys():
+            obj = form.save()
+
+            content_type = ContentType.objects.get_for_model(obj)
+            Metadata.objects.filter(objecttype=content_type, object_id=obj.pk).delete()
+            obj.metadata = json.loads(self.request.POST["metadata"])
+            metadata = []
+            for group in obj.metadata.values():
+                group_name = group["name"]
+                for field in group["data"]:
+                    if field["name"]["value"] and type(field["name"]["value"]) == list:
+                        name = field["name"]["value"][0].get("label")
+                    else:
+                        name = field["name"]["value"] # TODO can be ontology term
+                    if isinstance(field["value"]["value"], Iterable) and not isinstance(field["value"]["value"], str):
+                        for value in field["value"]["value"]:
+                            label = value["label"]
+                            source = value.get("ontology")
+                            value = value["value"]
+                            metadata.append(
+                                Metadata(
+                                    group=group_name,
+                                    key_label=name,
+                                    type=field["type"],
+                                    value=value,
+                                    label=label,
+                                    source=source,
+                                    objecttype=content_type,
+                                    object_id=obj.pk)
+                            )
+                    elif field["value"]["value"]:
+                        value = field["value"]["value"]
+                        label = field["value"].get("label", field["value"]["value"])
+                        source = field["value"].get("ontology")
+                        metadata.append(
+                            Metadata(
+                                group=group_name,
+                                key_label=name,
+                                type=field["type"],
+                                value=value,
+                                label=label,
+                                source=source,
+                                objecttype=content_type,
+                                object_id=obj.pk
+                            )
+                        )
+            obj.save()
+            Metadata.objects.bulk_create(metadata)
 
 class TemplateForm(forms.ModelForm):
     class Meta:

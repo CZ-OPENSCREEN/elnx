@@ -7,6 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.apps import apps
 from django_utils.middleware import get_current_user
 
+from sxmetadata.api.serializers import MetadataSerializerBase
 from .. import models
 from api.serializers import ScreenXSerializer
 from screenx import utils
@@ -405,7 +406,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
             return []
 
 
-class ProjectSerializer(ProjectSerializerBase):
+class ProjectSerializer(ProjectSerializerBase, MetadataSerializerBase):
     class Meta(ProjectSerializerBase.Meta):
         pass
 

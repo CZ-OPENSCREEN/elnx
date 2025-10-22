@@ -1,3 +1,4 @@
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 from django.contrib.auth import models as auth_models
 from django.contrib.contenttypes import models as ctt_models
