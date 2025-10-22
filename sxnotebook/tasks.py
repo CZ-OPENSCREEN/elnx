@@ -18,7 +18,7 @@ from screenx.utils import ImportFiles
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils_settings import CustomSettings
 
-from .utils_db import save_file
+from .utils_db import save_file, get_root_collection_name
 from .export import NotebookExport, ELNFormatExport
 from .models import Collection, ZenodoUpload, Record
 from .imports import NotebookImport
@@ -136,8 +136,7 @@ def import_eln_records(self, user_id, d, fn, project=None, collection=None):
                     collection = Collection.objects.get(project=project, parent__isnull=True)
                 except Collection.DoesNotExist:
                     collection = Collection.objects.create(
-                        name = "Imported ELN Archive",
-                        slug = "root-collection",
+                        name = get_root_collection_name(project.pk),
                         project = project
                     )
                 params["collection"] = collection
@@ -146,9 +145,16 @@ def import_eln_records(self, user_id, d, fn, project=None, collection=None):
 
         imp = NotebookImport(user=user, **params)
         imp.name = f"notebook-task-{self.request.id}"
-
         crate_path = os.path.join(d, fn)
-        imp.import_eln_crate(crate_path)
+        errors = imp.check_eln_crate(crate_path)
+        if errors:
+            return {
+                "status": False,
+                "messages": errors
+            }
+
+        with transaction.atomic():
+            imp.import_eln_crate(crate_path)
 
         return {
             "status": True,
@@ -161,7 +167,7 @@ def import_eln_records(self, user_id, d, fn, project=None, collection=None):
             "messages": [f"ELN import error: {str(e)}"]
         }
     finally:
-        shutil.rmtree(os.path.join(d, fn), ignore_errors=True)
+        shutil.rmtree(crate_path, ignore_errors=True)
 
 def convert_videos(files):
     res = []

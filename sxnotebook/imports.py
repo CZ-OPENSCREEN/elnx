@@ -17,7 +17,7 @@ from screenx.file_utils import join_path
 
 from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text
-from .utils_db import project_permissions
+from .utils_db import project_permissions, get_root_collection_name
 
 
 def content_file_path(date):
@@ -453,9 +453,31 @@ class NotebookImport(ImportBase):
         RecordVersion._meta.get_field("created").auto_now_add = True
         return {}, res
     
+    def check_eln_crate(crate_path):
+        errors = []
+        metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
+
+        if not os.path.exists(metadata_path):
+            return ["Missing ro-crate-metadata.json (not a valid ELN crate)"]
+
+        try:
+            with open(metadata_path, "r", encoding="utf-8") as f:
+                metadata = json.load(f)
+        except Exception as e:
+            return [f"Invalid JSON in ro-crate-metadata.json: {e}"]
+
+        graph = metadata.get("@graph")
+        if not graph or not isinstance(graph, list):
+            return ["Missing or invalid @graph in metadata"]
+
+        dataset_count = sum(1 for entry in graph if entry.get("@type") == "Dataset")
+        if dataset_count == 0:
+            errors.append("No datasets found in the ELN crate")
+
+        return errors
+    
     def import_eln_crate(self, crate_path):
         metadata_path = join_path(crate_path, "ro-crate-metadata.json")
-        user = self.user or self.request.user
 
         if not os.path.exists(metadata_path):
             raise Exception("Missing ro-crate-metadata.json")
@@ -468,20 +490,19 @@ class NotebookImport(ImportBase):
         root_dataset = next((entry for entry in graph if entry.get("@type") == "Dataset" and entry.get("@id") == "./"), None )
         files = {entry["@id"]: entry for entry in graph if entry.get("@type") == "File"}
 
-        is_elnx = self.is_elnx_export(graph)
+        is_elnx = NotebookImport.is_elnx_export(graph)
 
         if not self.project:
             project_data = {
                 "name": root_dataset.get("name", ""),
-                "created_by": user
+                "created_by": self.user
             }
             if is_elnx:
-                self.get_elnx_project_data(root_dataset, project_data)
+                NotebookImport.get_elnx_project_data(root_dataset, project_data)
 
             self.project = Project.objects.create(**project_data)
             self.collection = Collection.objects.create(
-                name = "Imported ELN archive",
-                slug = "root-collection",
+                name = get_root_collection_name(self.project.pk),
                 project = self.project
             )
 
@@ -489,14 +510,15 @@ class NotebookImport(ImportBase):
             raise Exception("No datasets found in crate")
 
         for dataset in datasets:
-            self.import_eln_record(dataset, files, crate_path, user)
+            self.import_eln_record(graph, dataset, files, crate_path)
 
-    def is_elnx_export(self, graph):
+    @staticmethod
+    def is_elnx_export(graph):
         softwares = [entry for entry in graph if entry.get("@type") == "SoftwareApplication"]
         return any(software.get("name") == "ELNX" for software in softwares)
     
-    # TODO: get rid of self (on the other methods too)
-    def get_elnx_project_data(self, root_dataset, project_data):
+    @staticmethod
+    def get_elnx_project_data(root_dataset, project_data):
         additional_properties = root_dataset.get("additionalProperty", [])
         props_dict = {p.get("name"): p.get("value") for p in additional_properties}
         
@@ -525,13 +547,14 @@ class NotebookImport(ImportBase):
             except FinancingModel.DoesNotExist:
                 pass
 
-    def import_eln_record(self, dataset, files, crate_path, user):
+    def import_eln_record(self, graph, dataset, files, crate_path):
         created = dataset.get("dateCreated") or now()
+        text = NotebookImport.get_record_text(graph, dataset)
 
         record = Record(
             project=self.project,
             collection=self.collection,
-            user=user,
+            user=self.user,
             created=created,
             imported=self.now
         )
@@ -544,10 +567,10 @@ class NotebookImport(ImportBase):
         version = RecordVersion(
             record=record,
             label=dataset.get("name") or "Untitled Record",
-            text=dataset.get("text", ""),
+            text=text,
             plaintext=additional_props.get("plaintext", ""),
             created=created,
-            user=user,
+            user=self.user,
             metadata=additional_props.get("metadata", {})
         )
         version.save()
@@ -561,10 +584,30 @@ class NotebookImport(ImportBase):
             file_id = part.get("@id") if isinstance(part, dict) else part
             file_obj = files.get(file_id)
             if file_obj:
-                self.import_eln_file(file_obj, crate_path, version)
+                NotebookImport.import_eln_file(file_obj, crate_path, version)
         version.save()
 
-    def import_eln_file(self, file_obj, crate_path, version):
+    # There are multiple ways the record text can be stored
+    @staticmethod
+    def get_record_text(graph, dataset):
+        def resolve_text(field):
+            if isinstance(field, str):
+                return field
+            if isinstance(field, dict):
+                ref_id = field.get("@id")
+                for entry in graph:
+                    if entry.get("@id") == ref_id and entry.get("@type") == "TextObject":
+                        return entry.get("text")
+            return None
+
+        return (
+            resolve_text(dataset.get("text")) or
+            resolve_text(dataset.get("description")) or
+            ""
+        )
+
+    @staticmethod
+    def import_eln_file(file_obj, crate_path, version):
         file_id = file_obj["@id"]
         file_name = file_obj.get("name") or os.path.basename(file_id)
         file_path = join_path(crate_path, file_id)
@@ -588,14 +631,13 @@ class NotebookImport(ImportBase):
                 md5hash=md5,
             )
 
-            rel_path = content_file_path(now())
-            final_path = join_path(settings.MEDIA_ROOT, rel_path)
+            new_file_path = join_path(content_file_path(now()), file_name)
+            final_path = join_path(settings.MEDIA_ROOT, new_file_path)
             os.makedirs(os.path.dirname(final_path), exist_ok=True)
 
             with open(final_path, "wb") as f:
                 f.write(content)
 
-            rf.file = rel_path
+            rf.file = new_file_path
             rf.save()
-
         version.files.add(rf)

@@ -200,22 +200,23 @@ def import_records(req):
         if "collection" in data:
             params["collection"] = data["collection"]
 
+    extracted_path = join_path(td, filename)
+
     if extension == ".eln":
-        eln_extract_dit = join_path(td, filename)
-        os.makedirs(eln_extract_dit, exist_ok=True)
+        os.makedirs(extracted_path, exist_ok=True)
 
         with zipfile.ZipFile(file, 'r') as zf:
-            zf.extractall(eln_extract_dit)
+            zf.extractall(extracted_path)
 
-        entries = os.listdir(eln_extract_dit)
+        entries = os.listdir(extracted_path)
         if len(entries) == 1:
-            single_entry_path = os.path.join(eln_extract_dit, entries[0])
+            single_entry_path = os.path.join(extracted_path, entries[0])
             if os.path.isdir(single_entry_path):
-                eln_extract_dit = single_entry_path
+                extracted_path = single_entry_path
 
-        res = import_eln_records_task.delay(req.user.pk, td, eln_extract_dit, **params)
+        res = import_eln_records_task.delay(req.user.pk, td, extracted_path, **params)
     else:
-        extract_archive(file, filename, join_path(td, filename))
+        extract_archive(file, filename, extracted_path)
         ni = NotebookImport(request=req)
         res = import_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
     return JsonResponse({
