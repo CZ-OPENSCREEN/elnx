@@ -190,6 +190,8 @@ class Login(ScreenxView):
     @classmethod
     def logout(cls, req):
         logout(req)
+        if getattr(settings, "LOGOUT_REDIRECT", False):
+            return HttpResponseRedirect("/")
         return JsonResponse({
             "status": True,
         })
