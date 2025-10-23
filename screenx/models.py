@@ -246,7 +246,7 @@ class Timestamps(ScreenxModel):
 
 
 class Organization(ScreenxModel):
-    autocomplete_config = AutocompleteConfig(["name"]) # TODO perms, manager?
+    autocomplete_config = AutocompleteConfig(["name"], perms=["screenx.view_user"])
 
     name = models.CharField(max_length=255)
 
@@ -263,7 +263,8 @@ class UserGroupManager(models.Manager):
 class UserGroup(ScreenxModel):
     autocomplete_config = AutocompleteConfig(
         ["name", "description"],
-        allowed_filters={"user"}
+        allowed_filters={"user"},
+        perms=["screenx.view_user"]
     )
 
     objects = UserGroupManager()
@@ -318,7 +319,7 @@ class UserManager(auth_models.UserManager):
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
-    # TODO: all users should see everyone?
+    # all users should see everyone one
     autocomplete_config = AutocompleteConfig(
         ["first_name", "last_name", "username"],
         'screenx.api.serializers.UserSerializer',
@@ -897,7 +898,7 @@ class Location(ScreenxModel):
     autocomplete_config = AutocompleteConfig(
         ["name"],
         allowed_filters={'bookable'},
-        perms=["room_booking.view_roombooking"] # TODO: which perms?
+        perms="anyone"
     )
 
     name = models.CharField(max_length=255)
@@ -977,6 +978,11 @@ class ExternalID(ScreenxModel):
 
 
 class Fund(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ["code", "provider", "programme", "description", "url"],
+        perms=["screenx.view_project"]
+    )
+
     code = models.CharField(max_length=255)
     provider = models.CharField(max_length=255, blank=True)
     programme = models.CharField(max_length=255, blank=True)
