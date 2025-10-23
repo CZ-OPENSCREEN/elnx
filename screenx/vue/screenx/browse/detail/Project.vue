@@ -218,36 +218,8 @@
             <detail-hook :object="object" :cfg="cfg" v-bind="hooks.default"></detail-hook>
         </div>
 
-        <div class="sx-object-section" v-for="metadata in object.metadata">
-                <div class="sx-object-title">
-                    <div class="left">
-                        <!--i class="fal fa-microscope"></i-->
-                        <!-- img class="icon" :src="icons.device" alt=""-->
-                        {{metadata.name}}
-                    </div>
-                </div>
-                <q-card class="q-pb-sm">
-                    <div class="sx-table">
-                        <div class="sx-row" v-for="m in metadata.data">
-                            <div class="sx-label" v-if="m.name.ontology">
-                                <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
-                            </div>
-                            <div class="sx-label" v-else>{{m.name.value}}</div>
-                            <div class="sx-value" v-if="m.type == 'Ontology'">
-                                <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
-                            </div>
-                            <div class="sx-value" v-else-if="m.type == 'Link'">
-                                <a :href="m.value.value.url" target="_blank">
-                                  {{m.value.value.label}}
-                                  <q-icon name="fa fa-arrow-right"></q-icon>
-                                </a>
-                            </div>
-                            <div class="sx-value" v-else>{{m.value.value}}</div>
-                        </div>
-                    </div>
-                </q-card>
-            </div>
-	</div>
+        <metadata-block v-for="metadata in object.metadata" :metadata="metadata"></metadata-block>
+  </div>
 </template>
 
 <style scoped>
@@ -266,7 +238,7 @@ import {ref, computed, toRefs, inject} from 'vue';
 import axios from "axios";
 import {format} from 'quasar'
 const {capitalize} = format
-
+import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
 import AttachmentList from "@screenx/core/components/AttachmentList";
 import {hasKey} from "@screenx/core/utils";
 import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe";
@@ -279,7 +251,7 @@ const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg
 const expIconLight = require("@screenx/core/assets/img/icons/experiment_icon.svg");
 
 export default {
-    components: {AttachmentList, EventSubscribe, DetailHook},
+    components: {AttachmentList, EventSubscribe, DetailHook, MetadataBlock},
 
     props: ["cfg", "object", "editUrl", "labels"],
 

@@ -198,7 +198,7 @@
     import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
     import unloadCheck from "@screenx/core/unload";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
+    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock";
 
     export default {
         components: {
@@ -208,7 +208,7 @@
             ModelAutocomplete,
             AttachmentManager,
             OntologySelect,
-            MetadataBlock,
+            MetadataEditBlock,
         },
         props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", "metadata_templates"],
         emits: ["success", "cancel"],

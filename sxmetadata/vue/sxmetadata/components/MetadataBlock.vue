@@ -1,83 +1,47 @@
 <script>
-import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
-import {ref, toRefs, computed} from "vue";
-
+import OntologyChip from "@screenx/sxmetadata/components/OntologyChip";
 export default {
-    name: "MetadataBlock",
-    components: {
-        MetadataDescription
-    },
-    props: {
-        template: Object,
-        metadata: Object,
-        edit: {
-            type: Boolean,
-            default: true,
-        },
-        edit_template: {
-            type: Boolean,
-            default: false,
-        },
-        add_field: {
-            type: Boolean,
-            default: true,
-        },
-        readonly: {
-            type: Boolean,
-            default: false,
-        },
-    },
-    setup(props, {}) {
-        const mdref = ref(null);
-        const {template, metadata} = toRefs(props);
-        function validate() {
-            return mdref.value.validate();
-        }
-
-        function save() {
-            const data = mdref.value.save();
-            return {...template.value, data: data};
-        }
-
-        const md = computed(()=> {
-            const updatedTemplate = structuredClone(template.value);
-
-            for (const d of metadata.value.data) {
-                let found = false
-                for (const old_d of updatedTemplate.data) {
-                    if (old_d.name.value == d.name.value) {
-                        old_d.value = d.value;
-                        found = true;
-                    }
-                }
-                if (!found) {
-                    d.not_in_template=true;
-                    updatedTemplate.data.push(d);
-                }
-            }
-            return updatedTemplate;
-        });
-
-        return {validate, save, mdref, md}
-    }
+  name: "MetadataBlock",
+  props: {
+    metadata: Object
+  },
+  components: {OntologyChip},
+  setup(props, context) {
+    return {};
+  }
 }
 </script>
 
 <template>
-    <div class="sx-object-section q-mt-md q-pt-md" style="border-top: dashed #a2a2a2 1px">
-        <div class="sx-object-title">
-            {{ md.name }}
-        </div>
-        <div class="d-grid grid-gap-1 q-py-md">
-            <metadata-description
-                :init-data="md.data"
-                :edit="edit"
-                :readonly="readonly"
-                :edit_template="edit_template"
-                :add_field="add_field"
-                ref="mdref" />
-        </div>
-    </div>
+  <div class="sx-object-section">
+      <div class="sx-object-title">
+          <div class="left">
+              <!--i class="fal fa-microscope"></i-->
+              <!-- img class="icon" :src="icons.device" alt=""-->
+              {{metadata.name}}
+          </div>
+      </div>
+      <q-card class="q-pb-sm">
+          <div class="sx-table">
+              <div class="sx-row" v-for="m in metadata.data">
+                  <div class="sx-label" v-if="m.name.ontology">
+                      <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
+                  </div>
+                  <div class="sx-label" v-else>{{m.name.value}}</div>
+                  <div class="sx-value" v-if="m.type == 'Ontology'">
+                      <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
+                  </div>
+                  <div class="sx-value" v-else-if="m.type == 'Link'">
+                      <a :href="m.value.value.url" target="_blank">
+                        {{m.value.value.label}}
+                        <q-icon name="fas fa-external-link"></q-icon>
+                      </a>
+                  </div>
+                  <div class="sx-value" v-else>{{m.value.value}}</div>
+              </div>
+          </div>
+      </q-card>
+  </div>
 </template>
 
 <style scoped>
