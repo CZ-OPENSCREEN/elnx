@@ -555,58 +555,25 @@ class ELNNotebookImport(ImportBase):
         is_elnx = ELNNotebookImport.is_elnx_export(graph)
 
         if not self.project:
-            project_data = {
-                "name": root_dataset.get(RC["name"], ""),
-                "created_by": self.user
-            }
-            if is_elnx:
-                ELNNotebookImport.get_elnx_project_data(root_dataset, project_data)
-
-            self.project = Project.objects.create(**project_data)
-            self.collection = Collection.objects.create(
-                name = get_root_collection_name(self.project.pk),
-                project = self.project
-            )
+            self.create_project(root_dataset, graph, is_elnx)
             self.create_roles(root_dataset, graph, is_elnx)
 
         for dataset in datasets:
             self.create_record(graph, dataset, files, crate_path)
-
-    # TODO this will break if the import changes though
-    @staticmethod
-    def is_elnx_export(graph):
-        softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
-        return any(software.get(RC["name"]) == "ELNX" for software in softwares)
     
-    @staticmethod
-    def get_elnx_project_data(root_dataset, project_data):
-        additional_properties = root_dataset.get(RC["additional_prop"], [])
-        props_dict = {p.get(RC["name"]): p.get(RC["val"]) for p in additional_properties}
-        
-        project_data["short_name"] = props_dict.get("short_name")
-        project_data["description"] = props_dict.get("description")
-        project_data["access"] = props_dict.get("access")
+    def create_project(self, root_dataset, graph, is_elnx):
+        project_data = {
+            "name": root_dataset.get(RC["name"], ""),
+            "created_by": self.user
+        }
+        if is_elnx:
+            ELNNotebookImport.get_elnx_project_data(root_dataset, project_data)
 
-        if "status" in props_dict:
-            try:
-                status_obj = ProjectStatus.objects.get(name=props_dict["status"])
-                project_data["status"] = status_obj
-            except ProjectStatus.DoesNotExist:
-                pass
-
-        if "type" in props_dict:
-            try:
-                type_obj = ProjectType.objects.get(name=props_dict["type"])
-                project_data["type"] = type_obj
-            except ProjectType.DoesNotExist:
-                pass
-
-        if "financing_model" in props_dict:
-            try:
-                financing_obj = FinancingModel.objects.get(name=props_dict["financing_model"])
-                project_data["financing_model"] = financing_obj
-            except FinancingModel.DoesNotExist:
-                pass
+        self.project = Project.objects.create(**project_data)
+        self.collection = Collection.objects.create(
+            name = get_root_collection_name(self.project.pk),
+            project = self.project
+        )
 
     def create_roles(self, root_dataset, graph, is_elnx):
         # Always assign the current user as project owner
@@ -705,29 +672,10 @@ class ELNNotebookImport(ImportBase):
             file_id = part.get(RC["id"]) if isinstance(part, dict) else part
             file_obj = files.get(file_id)
             if file_obj:
-                ELNNotebookImport.create_file(file_obj, crate_path, version)
+                self.create_file(file_obj, crate_path, version)
         version.save()
 
-    # There are multiple ways the record text can be stored
-    @staticmethod
-    def get_record_text(graph, dataset):
-        def resolve_text(field):
-            if isinstance(field, str):
-                return field
-            if isinstance(field, dict):
-                ref_id = field.get(RC["id"])
-                for entry in graph:
-                    if entry.get(RC["id"]) == ref_id and entry.get(RC["type"]) == RC["text_object"]:
-                        return entry.get(RC["text"])
-            return None
-        return (
-            resolve_text(dataset.get(RC["text"])) or
-            resolve_text(dataset.get(RC["description"])) or
-            ""
-        )
-
-    @staticmethod
-    def create_file(file_obj, crate_path, version):
+    def create_file(self, file_obj, crate_path, version):
         file_id = file_obj[RC["id"]]
         file_name = file_obj.get(RC["name"]) or os.path.basename(file_id)
         file_path = join_path(crate_path, file_id)
@@ -761,3 +709,57 @@ class ELNNotebookImport(ImportBase):
             rf.file = new_file_path
             rf.save()
         version.files.add(rf)
+
+    # TODO: this will break when the export changes
+    @staticmethod
+    def is_elnx_export(graph):
+        softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
+        return any(software.get(RC["name"]) == "ELNX" for software in softwares)
+    
+    @staticmethod
+    def get_elnx_project_data(root_dataset, project_data):
+        additional_properties = root_dataset.get(RC["additional_prop"], [])
+        props_dict = {p.get(RC["name"]): p.get(RC["val"]) for p in additional_properties}
+        
+        project_data["short_name"] = props_dict.get("short_name")
+        project_data["description"] = props_dict.get("description")
+        project_data["access"] = props_dict.get("access")
+
+        if "status" in props_dict:
+            try:
+                status_obj = ProjectStatus.objects.get(name=props_dict["status"])
+                project_data["status"] = status_obj
+            except ProjectStatus.DoesNotExist:
+                pass
+
+        if "type" in props_dict:
+            try:
+                type_obj = ProjectType.objects.get(name=props_dict["type"])
+                project_data["type"] = type_obj
+            except ProjectType.DoesNotExist:
+                pass
+
+        if "financing_model" in props_dict:
+            try:
+                financing_obj = FinancingModel.objects.get(name=props_dict["financing_model"])
+                project_data["financing_model"] = financing_obj
+            except FinancingModel.DoesNotExist:
+                pass
+
+    # There are multiple ways the record text can be stored
+    @staticmethod
+    def get_record_text(graph, dataset):
+        def resolve_text(field):
+            if isinstance(field, str):
+                return field
+            if isinstance(field, dict):
+                ref_id = field.get(RC["id"])
+                for entry in graph:
+                    if entry.get(RC["id"]) == ref_id and entry.get(RC["type"]) == RC["text_object"]:
+                        return entry.get(RC["text"])
+            return None
+        return (
+            resolve_text(dataset.get(RC["text"])) or
+            resolve_text(dataset.get(RC["description"])) or
+            ""
+        )

@@ -242,10 +242,10 @@ class ELNFormatExport(NotebookExport):
         roles = project.projectrole_set.all()
         for role in roles:
             role_node = self.build_role_node(role)
-            self.add_unique(role_node, role_entries)
+            add_unique(role_node, role_entries)
 
             person_node = self.build_person_node(role.user)
-            self.add_unique(person_node, person_entries)
+            add_unique(person_node, person_entries)
         return role_entries
     
     def process_and_write_files(self, zf, record, record_path, file_entries):
@@ -270,15 +270,15 @@ class ELNFormatExport(NotebookExport):
         has_parts = self.process_and_write_files(zf, record, record_path, file_entries)
 
         record_node = self.build_dataset_node(record, record_path, has_parts, collection_entries)
-        self.add_unique(record_node, dataset_entries)
+        add_unique(record_node, dataset_entries)
 
         person_node = self.build_person_node(record.user)
-        self.add_unique(person_node, person_entries)
+        add_unique(person_node, person_entries)
 
     def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_entries, root=False):     
         if not root:
             collection_node = self.build_collection_node(collection)
-            self.add_unique(collection_node, collection_entries)
+            add_unique(collection_node, collection_entries)
 
         for record in collection.record_set.filter(concept=False, deleted__isnull=True):
             self.process_record(zf, record, dataset_entries, file_entries, person_entries, collection_entries)
@@ -300,29 +300,28 @@ class ELNFormatExport(NotebookExport):
 
         role_entries = self.process_roles(project, person_entries)
 
-        root_node = self.build_root_dataset_node(project, self.get_ids(dataset_entries), self.get_ids(role_entries))
+        root_node = self.build_root_dataset_node(project, ELNFormatExport.get_ids(dataset_entries), ELNFormatExport.get_ids(role_entries))
 
         ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, role_entries, collection_entries)
         zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
 
-    def add_unique(self, entry, entries):
-        if entry not in entries:
-            entries.append(entry)
-
     # Collections represented as keywords and joined with already existing list
     # There were some softwares (e.g. PASTA) which dont support keywords as a list -> make it a comma-separated str
-    def get_all_keywords(self, record, collection_names):
+    @staticmethod
+    def get_all_keywords(record, collection_names):
         keywords = collection_names.copy()
         keywords.extend([tag.name for tag in record.tags.all()])
         return ",".join(keywords)
 
-    def get_ids(self, entries):
+    @staticmethod
+    def get_ids(entries):
         ids = []
         for entry in entries:
             ids.append({ RC["id"]: entry.get(RC["id"]) })
         return ids
     
-    def get_encoding_format(self, file_path):
+    @staticmethod
+    def get_encoding_format(file_path):
         extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
         format_map = {
             'json': 'application/json',
@@ -344,7 +343,7 @@ class ELNFormatExport(NotebookExport):
             RC["type"]: RC["dataset"],
             RC["name"]: path.strip('/').split('/')[-1],
             RC["has_part"]: has_parts, 
-            RC["author"]: {RC["id"]: self.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
+            RC["author"]: {RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
             RC["encoding_format"]: "text/html",
             RC["text"]: record.text,
             RC["description"]: "Description: " + record.plaintext,
@@ -363,7 +362,7 @@ class ELNFormatExport(NotebookExport):
         if about:
             node[RC["about"]] = about
         
-        keywords = self.get_all_keywords(record, collection_names)
+        keywords = ELNFormatExport.get_all_keywords(record, collection_names)
         if keywords:
             node[RC["keywords"]] = keywords
 
@@ -384,43 +383,43 @@ class ELNFormatExport(NotebookExport):
             RC["id"]: path,
             RC["type"]: RC["file"],
             RC["name"]: path.strip('/').split('/')[-1],
-            RC["encoding_format"]: self.get_encoding_format(path),
+            RC["encoding_format"]: ELNFormatExport.get_encoding_format(path),
             RC["sha256"]: sha256_hash,
         }
     
     def build_collection_node(self, collection):
         return {
-            RC["id"]: self.get_custom_id(self.COLLECTION_PREFIX, collection.pk),
+            RC["id"]: ELNFormatExport.get_custom_id(self.COLLECTION_PREFIX, collection.pk),
             RC["type"]: RC["coll"],
             RC["name"]: collection.name
         }
     
     def build_role_node(self, role):
         return {
-            RC["id"]: self.get_custom_id(self.ROLE_PREFIX, role.pk),
+            RC["id"]: ELNFormatExport.get_custom_id(self.ROLE_PREFIX, role.pk),
             RC["type"]: RC["role"],
             RC["role_name"]: role.role,
             RC["author"]: {
                 # can I assume that the created name here is always the same?
                 # TODO: not good that I am making it multiple times
-                RC["id"]: self.get_custom_id(self.PERSON_PREFIX, role.user.pk)
+                RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, role.user.pk)
             }
         }
 
     def build_person_node(self, user):
         node = {
-            RC["id"]: self.get_custom_id(self.PERSON_PREFIX, user.pk),
+            RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, user.pk),
             RC["type"]: RC["person"]
         }
         if user.first_name and user.last_name:
             node[RC["given_name"]] = user.first_name
             node[RC["family_name"]] = user.last_name
         else:
-            node[RC["user_name"]] = user.username
-        
+            node[RC["user_name"]] = user.username        
         return node
     
-    def get_custom_id(self, prefix, pk):
+    @staticmethod
+    def get_custom_id(prefix, pk):
         return prefix + str(pk)
       
     def build_root_dataset_node(self, project, has_parts, contributors):
@@ -456,3 +455,8 @@ class ELNFormatExport(NotebookExport):
             if entries:
                 graph.extend(entries)
         return metadata
+
+@staticmethod
+def add_unique(entry, entries):
+    if entry not in entries:
+        entries.append(entry)
