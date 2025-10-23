@@ -214,7 +214,7 @@ def import_records(req):
             if os.path.isdir(single_entry_path):
                 extracted_path = single_entry_path
 
-        res = import_eln_records_task.delay(req.user.pk, td, extracted_path, **params)
+        res = import_eln_records_task.delay(req.user.pk, extracted_path, **params)
     else:
         extract_archive(file, filename, extracted_path)
         ni = NotebookImport(request=req)

@@ -478,12 +478,12 @@ class ELNNotebookImport(ImportBase):
         else:
             if user and not self.user.has_perm("screenx.add_project"):
                 raise PermissionDenied
-
+  
     @staticmethod
-    def check_eln_crate(crate_path):
+    def check_eln(crate_path):
         errors = []
-        metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
 
+        metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
         if not os.path.exists(metadata_path):
             return ["Missing ro-crate-metadata.json (not a valid ELN crate)"]
 
@@ -495,14 +495,43 @@ class ELNNotebookImport(ImportBase):
 
         graph = metadata.get(RC["graph"])
         if not graph or not isinstance(graph, list):
-            return ["Missing or invalid @graph in metadata"]
+            errors.append("Missing or invalid @graph in metadata")
 
         dataset_count = sum(1 for entry in graph if entry.get(RC["type"]) == RC["dataset"])
         if dataset_count == 0:
             errors.append("No datasets found in the ELN crate")
 
+        structure_errors = ELNNotebookImport.check_archive_structure(crate_path)
+        errors.extend(structure_errors)
+
         return errors
-    
+
+    # For elabFTW style ELN archive: 
+    # Only 'ro-crate-metadata.json' and folders at the root level
+    # No nested folders inside subfolders
+    @staticmethod
+    def check_archive_structure(crate_path):
+        errors = []
+
+        try:
+            for entry in os.listdir(crate_path):
+                entry_path = os.path.join(crate_path, entry)
+
+                if entry == "ro-crate-metadata.json":
+                    continue
+
+                if not os.path.isdir(entry_path):
+                    errors.append(f"Invalid item at root: '{entry}' — only folders allowed.")
+                    continue
+                for item in os.listdir(entry_path):
+                    item_path = os.path.join(entry_path, item)
+                    if os.path.isdir(item_path):
+                        errors.append(f"Nested folder found: '{entry}/{item}' — not allowed.")
+        except Exception as e:
+            errors.append(f"Error checking folder structure: {e}")
+
+        return errors
+     
     def import_eln_crate(self, crate_path):
         metadata_path = join_path(crate_path, "ro-crate-metadata.json")
 
@@ -516,6 +545,12 @@ class ELNNotebookImport(ImportBase):
         datasets = [entry for entry in graph if entry.get(RC["type"]) == RC["dataset"] and entry.get(RC["id"]) != "./"]
         root_dataset = next((entry for entry in graph if entry.get(RC["type"]) == RC["dataset"] and entry.get(RC["id"]) == "./"), None )
         files = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["file"]}
+
+        if not datasets:
+            raise Exception("No datasets found in crate")
+        
+        if not root_dataset:
+            raise Exception("Missing root dataset")
 
         is_elnx = ELNNotebookImport.is_elnx_export(graph)
 
@@ -534,12 +569,10 @@ class ELNNotebookImport(ImportBase):
             )
             self.create_roles(root_dataset, graph, is_elnx)
 
-        if not datasets:
-            raise Exception("No datasets found in crate")
-
         for dataset in datasets:
             self.create_record(graph, dataset, files, crate_path)
 
+    # TODO this will break if the import changes though
     @staticmethod
     def is_elnx_export(graph):
         softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
@@ -586,7 +619,7 @@ class ELNNotebookImport(ImportBase):
         if not is_elnx:
             return
 
-        contributors = root_dataset.get(RC["contributor"]) or []
+        contributors = root_dataset.get(RC["contributor"])
         if not contributors:
             return
 
@@ -687,7 +720,6 @@ class ELNNotebookImport(ImportBase):
                     if entry.get(RC["id"]) == ref_id and entry.get(RC["type"]) == RC["text_object"]:
                         return entry.get(RC["text"])
             return None
-
         return (
             resolve_text(dataset.get(RC["text"])) or
             resolve_text(dataset.get(RC["description"])) or

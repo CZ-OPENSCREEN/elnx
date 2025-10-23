@@ -122,7 +122,7 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             shutil.rmtree(import_dir)
 
 @app.task(bind=True)
-def import_eln_records(self, user_id, d, fn, project=None, collection=None):
+def import_eln_records(self, user_id, crate_path, project=None, collection=None):
     user = User.objects.get(pk=user_id)
 
     try:
@@ -145,8 +145,7 @@ def import_eln_records(self, user_id, d, fn, project=None, collection=None):
 
         eln_imp = ELNNotebookImport(user=user, **params)
         eln_imp.name = f"notebook-task-{self.request.id}"
-        crate_path = os.path.join(d, fn)
-        errors = eln_imp.check_eln_crate(crate_path)
+        errors = eln_imp.check_eln(crate_path)
         if errors:
             return {
                 "status": False,
