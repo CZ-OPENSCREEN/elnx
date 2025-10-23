@@ -154,8 +154,12 @@ def _model_autocomplete(
         raise Exception(f"Model {model} does not support autocomplete. Add the autocomplete_config field.")
 
     perms = config.perms or [f"{model._meta.app_label}.view_{model._meta.model_name}"]
-    if not user.has_perms(perms):
-        raise PermissionDenied()
+    if perms == "anyone":
+        if user.is_anonymous:
+            raise PermissionDenied()
+    elif not user.has_perms(perms):
+        # raise PermissionDenied()
+        raise Exception(f"Temporary exception to know that our permissions are wrong: {model} autocomplete not accessible by {user}")
 
     prefilter = config.validate_filter(prefilter or {})
     prefilter_exclude = config.validate_filter(prefilter_exclude or {})

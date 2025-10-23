@@ -1,5 +1,4 @@
 import datetime
-from math import perm
 import os
 import json
 import abc
@@ -141,7 +140,7 @@ class AutocompleteConfig:
                  id_fields: list[str] = ["pk"],
                  allowed_filters: set[str] = set(),
                  order_by: None | str = None,
-                 perms: None | list[str] = None,
+                 perms: None | list[str] | Literal["anyone"] = None,
                  filter: Callable[[QuerySet], QuerySet] = lambda q: q):
         self.serializer = serializer
         self.serializer_params = serializer_params
@@ -247,6 +246,7 @@ class Timestamps(ScreenxModel):
 
 
 class Organization(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(["name"]) # TODO perms, manager?
 
     name = models.CharField(max_length=255)
 
@@ -261,6 +261,10 @@ class UserGroupManager(models.Manager):
 
 
 class UserGroup(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description"],
+        allowed_filters={"user"}
+    )
 
     objects = UserGroupManager()
 
@@ -926,6 +930,8 @@ class ProjectStatus(ScreenxModel):
     class Meta(ScreenxModel.Meta):
         verbose_name_plural = "Project statuses"
 
+    autocomplete_config = AutocompleteConfig(["name", "description", "prefix"], perms=["screenx.view_project"])
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
 
@@ -934,6 +940,8 @@ class ProjectStatus(ScreenxModel):
 
 
 class ProjectType(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(["name", "description", "prefix"], perms=["screenx.view_project"])
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     prefix = models.CharField(max_length=10)
@@ -943,6 +951,8 @@ class ProjectType(ScreenxModel):
 
 
 class FinancingModel(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(["name", "description", "prefix"], perms=["screenx.view_project"])
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     prefix = models.CharField(max_length=10, blank=True)
@@ -1035,7 +1045,7 @@ class Project(Timestamps, ModelTracker):
         ]
 
     autocomplete_config = AutocompleteConfig(
-        ['name', 'short_name', 'description', 'created_by__username'],
+        ['name', 'short_name', 'description'],
         serializer='auto',
         serializer_params={"include": ["children", "roles"]},
         order_by='pk',
