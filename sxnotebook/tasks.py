@@ -21,7 +21,7 @@ from screenx.utils_settings import CustomSettings
 from .utils_db import save_file, get_root_collection_name
 from .export import NotebookExport, ELNFormatExport
 from .models import Collection, ZenodoUpload, Record
-from .imports import NotebookImport
+from .imports import NotebookImport, ELNNotebookImport
 from .api.serializers import RecordFileSerializer
 
 User = get_user_model()
@@ -143,10 +143,10 @@ def import_eln_records(self, user_id, d, fn, project=None, collection=None):
         else:
             params = {}
 
-        imp = NotebookImport(user=user, **params)
-        imp.name = f"notebook-task-{self.request.id}"
+        eln_imp = ELNNotebookImport(user=user, **params)
+        eln_imp.name = f"notebook-task-{self.request.id}"
         crate_path = os.path.join(d, fn)
-        errors = imp.check_eln_crate(crate_path)
+        errors = eln_imp.check_eln_crate(crate_path)
         if errors:
             return {
                 "status": False,
@@ -154,7 +154,7 @@ def import_eln_records(self, user_id, d, fn, project=None, collection=None):
             }
 
         with transaction.atomic():
-            imp.import_eln_crate(crate_path)
+            eln_imp.import_eln_crate(crate_path)
 
         return {
             "status": True,

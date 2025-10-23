@@ -452,7 +452,33 @@ class NotebookImport(ImportBase):
         Record._meta.get_field("created").auto_now_add = True
         RecordVersion._meta.get_field("created").auto_now_add = True
         return {}, res
-    
+
+@register_import
+class ELNNotebookImport(ImportBase):
+
+    name = "eln_notebooks"
+    label = "ELN Notebooks"
+    component = "ElnNotebooks"
+    permissions = ('sxnotebook.import_notebook',)
+
+    def __init__(
+        self, request=None, fragment=False, project=None, 
+        collection=None, user=None, *args, **kwargs
+    ):
+        super().__init__(request)
+        self.fragment = fragment
+        self.project = project
+        self.collection = collection
+        self.now - now()
+        self.user = request.user if request else user
+        if project and user:
+            if not project_permissions(user, project)[0]:
+                raise PermissionDenied()
+        else:
+            if user and not self.user.has_perm("screenx.add_project"):
+                raise PermissionDenied
+
+    @staticmethod
     def check_eln_crate(crate_path):
         errors = []
         metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
@@ -490,7 +516,7 @@ class NotebookImport(ImportBase):
         root_dataset = next((entry for entry in graph if entry.get("@type") == "Dataset" and entry.get("@id") == "./"), None )
         files = {entry["@id"]: entry for entry in graph if entry.get("@type") == "File"}
 
-        is_elnx = NotebookImport.is_elnx_export(graph)
+        is_elnx = ELNNotebookImport.is_elnx_export(graph)
 
         if not self.project:
             project_data = {
@@ -498,7 +524,7 @@ class NotebookImport(ImportBase):
                 "created_by": self.user
             }
             if is_elnx:
-                NotebookImport.get_elnx_project_data(root_dataset, project_data)
+                ELNNotebookImport.get_elnx_project_data(root_dataset, project_data)
 
             self.project = Project.objects.create(**project_data)
             self.collection = Collection.objects.create(
@@ -510,7 +536,7 @@ class NotebookImport(ImportBase):
             raise Exception("No datasets found in crate")
 
         for dataset in datasets:
-            self.import_eln_record(graph, dataset, files, crate_path)
+            self.create_record(graph, dataset, files, crate_path)
 
     @staticmethod
     def is_elnx_export(graph):
@@ -547,9 +573,9 @@ class NotebookImport(ImportBase):
             except FinancingModel.DoesNotExist:
                 pass
 
-    def import_eln_record(self, graph, dataset, files, crate_path):
+    def create_record(self, graph, dataset, files, crate_path):
         created = dataset.get("dateCreated") or now()
-        text = NotebookImport.get_record_text(graph, dataset)
+        text = ELNNotebookImport.get_record_text(graph, dataset)
 
         record = Record(
             project=self.project,
@@ -584,7 +610,7 @@ class NotebookImport(ImportBase):
             file_id = part.get("@id") if isinstance(part, dict) else part
             file_obj = files.get(file_id)
             if file_obj:
-                NotebookImport.import_eln_file(file_obj, crate_path, version)
+                ELNNotebookImport.create_file(file_obj, crate_path, version)
         version.save()
 
     # There are multiple ways the record text can be stored
@@ -607,7 +633,7 @@ class NotebookImport(ImportBase):
         )
 
     @staticmethod
-    def import_eln_file(file_obj, crate_path, version):
+    def create_file(file_obj, crate_path, version):
         file_id = file_obj["@id"]
         file_name = file_obj.get("name") or os.path.basename(file_id)
         file_path = join_path(crate_path, file_id)
