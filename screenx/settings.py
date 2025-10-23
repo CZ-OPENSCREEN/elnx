@@ -159,6 +159,13 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# we use scrypt as it works without additional dependencies
+PASSWORD_HASHERS = [
+    "screenx.auth_backends.ScreenXScryptPasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+]
+
 REST_FRAMEWORK = {
     # Use Django's standard `django.contrib.auth` permissions,
     # or allow read-only access for unauthenticated users.
