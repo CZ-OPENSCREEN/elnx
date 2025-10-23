@@ -18,6 +18,7 @@ from screenx.file_utils import join_path
 from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text
 from .utils_db import project_permissions, get_root_collection_name
+from .constants import ROCRATE as RC
 
 
 def content_file_path(date):
@@ -492,11 +493,11 @@ class ELNNotebookImport(ImportBase):
         except Exception as e:
             return [f"Invalid JSON in ro-crate-metadata.json: {e}"]
 
-        graph = metadata.get("@graph")
+        graph = metadata.get(RC["graph"])
         if not graph or not isinstance(graph, list):
             return ["Missing or invalid @graph in metadata"]
 
-        dataset_count = sum(1 for entry in graph if entry.get("@type") == "Dataset")
+        dataset_count = sum(1 for entry in graph if entry.get(RC["type"]) == RC["dataset"])
         if dataset_count == 0:
             errors.append("No datasets found in the ELN crate")
 
@@ -511,16 +512,16 @@ class ELNNotebookImport(ImportBase):
         with open(metadata_path, "r", encoding="utf-8") as f:
             crate = json.load(f)
 
-        graph = crate.get("@graph", [])
-        datasets = [entry for entry in graph if entry.get("@type") == "Dataset" and entry.get("@id") != "./"]
-        root_dataset = next((entry for entry in graph if entry.get("@type") == "Dataset" and entry.get("@id") == "./"), None )
-        files = {entry["@id"]: entry for entry in graph if entry.get("@type") == "File"}
+        graph = crate.get(RC["graph"], [])
+        datasets = [entry for entry in graph if entry.get(RC["type"]) == RC["dataset"] and entry.get(RC["id"]) != "./"]
+        root_dataset = next((entry for entry in graph if entry.get(RC["type"]) == RC["dataset"] and entry.get(RC["id"]) == "./"), None )
+        files = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["file"]}
 
         is_elnx = ELNNotebookImport.is_elnx_export(graph)
 
         if not self.project:
             project_data = {
-                "name": root_dataset.get("name", ""),
+                "name": root_dataset.get(RC["name"], ""),
                 "created_by": self.user
             }
             if is_elnx:
@@ -541,13 +542,13 @@ class ELNNotebookImport(ImportBase):
 
     @staticmethod
     def is_elnx_export(graph):
-        softwares = [entry for entry in graph if entry.get("@type") == "SoftwareApplication"]
-        return any(software.get("name") == "ELNX" for software in softwares)
+        softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
+        return any(software.get(RC["name"]) == "ELNX" for software in softwares)
     
     @staticmethod
     def get_elnx_project_data(root_dataset, project_data):
-        additional_properties = root_dataset.get("additionalProperty", [])
-        props_dict = {p.get("name"): p.get("value") for p in additional_properties}
+        additional_properties = root_dataset.get(RC["additional_prop"], [])
+        props_dict = {p.get(RC["name"]): p.get(RC["val"]) for p in additional_properties}
         
         project_data["short_name"] = props_dict.get("short_name")
         project_data["description"] = props_dict.get("description")
@@ -585,33 +586,33 @@ class ELNNotebookImport(ImportBase):
         if not is_elnx:
             return
 
-        contributors = root_dataset.get("contributors") or []
+        contributors = root_dataset.get(RC["contributor"]) or []
         if not contributors:
             return
 
-        roles_by_id = {entry["@id"]: entry for entry in graph if entry.get("@type") == "Role"}
-        persons_by_id = {entry["@id"]: entry for entry in graph if entry.get("@type") == "Person"}
+        roles_by_id = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["role"]}
+        persons_by_id = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["person"]}
 
         valid_roles = dict(ProjectRole.Roles.choices)
 
         for contributor in contributors:
-            role_data = roles_by_id.get(contributor.get("@id"))
+            role_data = roles_by_id.get(contributor.get(RC["id"]))
             if not role_data:
                 continue
 
-            role_name = role_data.get("roleName") or ProjectRole.Roles.contributor
+            role_name = role_data.get(RC["role_name"]) or ProjectRole.Roles.contributor
 
-            person_ref = role_data.get("author") or role_data.get("contributor")
-            if not person_ref or "@id" not in person_ref:
+            person_ref = role_data.get(RC["author"]) or role_data.get("contributor")
+            if not person_ref or RC["id"] not in person_ref:
                 continue
 
-            person = persons_by_id.get(person_ref["@id"])
+            person = persons_by_id.get(person_ref[RC["id"]])
             if not person:
                 continue
 
-            username = person.get("userName")
-            first_name = person.get("givenName")
-            last_name = person.get("familyName")
+            username = person.get(RC["user_name"])
+            first_name = person.get(RC["given_name"])
+            last_name = person.get(RC["family_name"])
 
             if not any([username, first_name, last_name]):
                 continue
@@ -635,7 +636,7 @@ class ELNNotebookImport(ImportBase):
             )
     
     def create_record(self, graph, dataset, files, crate_path):
-        created = dataset.get("dateCreated") or now()
+        created = dataset.get(RC["date_created"]) or now()
         text = ELNNotebookImport.get_record_text(graph, dataset)
 
         record = Record(
@@ -648,27 +649,27 @@ class ELNNotebookImport(ImportBase):
         record.save()
 
         additional_props = {
-            prop.get("name"): prop.get("value")
-            for prop in dataset.get("additionalProperty", [])
+            prop.get(RC["name"]): prop.get(RC["val"])
+            for prop in dataset.get(RC["additional_prop"], [])
         }
         version = RecordVersion(
             record=record,
-            label=dataset.get("name") or "Untitled Record",
+            label=dataset.get(RC["name"]) or "Untitled Record",
             text=text,
-            plaintext=additional_props.get("plaintext", ""),
+            plaintext=additional_props.get(RC["plaintext"], ""),
             created=created,
             user=self.user,
             metadata=additional_props.get("metadata", {})
         )
         version.save()
 
-        for keyword in (dataset.get("keywords", "")).split(","):
+        for keyword in (dataset.get(RC["keywords"], "")).split(","):
             tag = keyword.strip()
             if tag:
                 version.tags.add(tag)
 
-        for part in dataset.get("hasPart", []):
-            file_id = part.get("@id") if isinstance(part, dict) else part
+        for part in dataset.get(RC["has_part"], []):
+            file_id = part.get(RC["id"]) if isinstance(part, dict) else part
             file_obj = files.get(file_id)
             if file_obj:
                 ELNNotebookImport.create_file(file_obj, crate_path, version)
@@ -681,22 +682,22 @@ class ELNNotebookImport(ImportBase):
             if isinstance(field, str):
                 return field
             if isinstance(field, dict):
-                ref_id = field.get("@id")
+                ref_id = field.get(RC["id"])
                 for entry in graph:
-                    if entry.get("@id") == ref_id and entry.get("@type") == "TextObject":
-                        return entry.get("text")
+                    if entry.get(RC["id"]) == ref_id and entry.get(RC["type"]) == RC["text_object"]:
+                        return entry.get(RC["text"])
             return None
 
         return (
-            resolve_text(dataset.get("text")) or
-            resolve_text(dataset.get("description")) or
+            resolve_text(dataset.get(RC["text"])) or
+            resolve_text(dataset.get(RC["description"])) or
             ""
         )
 
     @staticmethod
     def create_file(file_obj, crate_path, version):
-        file_id = file_obj["@id"]
-        file_name = file_obj.get("name") or os.path.basename(file_id)
+        file_id = file_obj[RC["id"]]
+        file_name = file_obj.get(RC["name"]) or os.path.basename(file_id)
         file_path = join_path(crate_path, file_id)
 
         if not os.path.exists(file_path):
@@ -706,7 +707,7 @@ class ELNNotebookImport(ImportBase):
             content = f.read()
 
         md5 = hashlib.md5(content).hexdigest()
-        ct = file_obj.get("encodingFormat", "application/octet-stream")
+        ct = file_obj.get(RC["encoding_format"], "application/octet-stream")
 
         rf = RecordFile.objects.filter(md5hash=md5, type=ct).first()
 

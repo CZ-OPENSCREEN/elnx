@@ -19,6 +19,8 @@ from screenx.file_utils import join_path
 # from screenx import export
 from .api import serializers as n_serializers
 from types import MappingProxyType
+from .constants import ROCRATE as RC
+from .constants import ROCRATE_METADATA
 
 INDENT = 2
 
@@ -235,41 +237,16 @@ class ELNFormatExport(NotebookExport):
     COLLECTION_PREFIX    = "#collection-"
     ROLE_PREFIX = "#role-"
 
-    RO_CRATE_METADATA = {
-        "@context": "https://w3id.org/ro/crate/1.2/context",
-        "@graph": [
-            {
-                "@id": "ro-crate-metadata.json",
-                "@type": "CreativeWork",
-                "conformsTo": {"@id": "https://w3id.org/ro/crate/1.2"
-                },
-                "about": {"@id": "./"},
-                "sdPublisher": {
-                    "@id": "https://www.openscreen.cz/"
-                },
-                "instrument": {
-                    "@id": "https://elnx.org/"
-                },
-                "dateCreated": datetime.datetime.now().isoformat()
-            },
-            {
-                "@id": "https://www.openscreen.cz/",
-                "@type": "Organization",
-                "name": "CZ-OPENSCREEN",   
-                "description": "CZ-OPENSCREEN is a state-of-the-art infrastructure for chemical biology and genetics offering open access to potential users. Our mission is to identify new molecular probes and to develop new tools for the research of chemical compounds – candidates for the development of new potential therapeutics.", 
-                "url": "https://www.openscreen.cz/"            
-            },
-            {
-                "@id": "https://elnx.org/",
-                "@type": "SoftwareApplication",
-                "name": "ELNX",
-                "description": "ELNX is a universal electronic laboratory notebook (ELN) designed for seamless integration into your everyday work routine with user-friendliness in mind.",
-                "url": "https://elnx.org/"
-            }
-        ]
-    }
-    
-    # def process_roles(self, )
+    def process_roles(self, project, person_entries):
+        role_entries = []
+        roles = project.projectrole_set.all()
+        for role in roles:
+            role_node = self.build_role_node(role)
+            self.add_unique(role_node, role_entries)
+
+            person_node = self.build_person_node(role.user)
+            self.add_unique(person_node, person_entries)
+        return role_entries
     
     def process_and_write_files(self, zf, record, record_path, file_entries):
         has_parts = []
@@ -279,12 +256,12 @@ class ELNFormatExport(NotebookExport):
 
             with open(basefilepath, "rb") as f:
                 file_bytes = f.read()
-                # elab uses sha256, but we use md5
+                # elab uses sha256
                 sha256_hash = hashlib.sha256(file_bytes).hexdigest()
                 zf.writestr(os.path.join(self.root_path, file_path[2:]), file_bytes)
 
             file_entries.append(self.build_file_node(file_path, sha256_hash))
-            has_parts.append({"@id": file_path})
+            has_parts.append({RC["id"]: file_path})
         return has_parts
 
     def process_record(self, zf, record, dataset_entries, file_entries, person_entries, collection_entries):
@@ -315,21 +292,13 @@ class ELNFormatExport(NotebookExport):
         dataset_entries = []
         file_entries = []
         person_entries = []
-        role_entries = []
         collection_entries = []
 
         root_collection = project.collection_set.filter(parent__isnull=True)
         if root_collection:
             self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, collection_entries, root=True)
 
-        roles = project.projectrole_set.all()
-
-        for role in roles:
-            role_node = self.build_role_node(role)
-            self.add_unique(role_node, role_entries)
-
-            person_node = self.build_person_node(role.user)
-            self.add_unique(person_node, person_entries)
+        role_entries = self.process_roles(project, person_entries)
 
         root_node = self.build_root_dataset_node(project, self.get_ids(dataset_entries), self.get_ids(role_entries))
 
@@ -350,7 +319,7 @@ class ELNFormatExport(NotebookExport):
     def get_ids(self, entries):
         ids = []
         for entry in entries:
-            ids.append({ "@id": entry.get("@id") })
+            ids.append({ RC["id"]: entry.get(RC["id"]) })
         return ids
     
     def get_encoding_format(self, file_path):
@@ -371,83 +340,83 @@ class ELNFormatExport(NotebookExport):
     
     def build_dataset_node(self, record, path, has_parts, collection_entries):
         node = {
-            "@id": path,
-            "@type": "Dataset",
-            "name": path.strip('/').split('/')[-1],
-            "hasPart": has_parts, 
-            "author": {"@id": self.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
-            "encodingFormat": "text/html",
-            "text": record.text,
-            "description": "Description: " + record.plaintext,
-            "dateCreated": record.created.isoformat(),
+            RC["id"]: path,
+            RC["type"]: RC["dataset"],
+            RC["name"]: path.strip('/').split('/')[-1],
+            RC["has_part"]: has_parts, 
+            RC["author"]: {RC["id"]: self.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
+            RC["encoding_format"]: "text/html",
+            RC["text"]: record.text,
+            RC["description"]: "Description: " + record.plaintext,
+            RC["date_created"]: record.created.isoformat(),
             # to avoid creating custom properties, I wrap the custom fields with an official property
-            "additionalProperty": [
-                self.build_property_node("plaintext", record.plaintext),
+            RC["additional_prop"]: [
+                self.build_property_node(RC["plaintext"], record.plaintext),
                 self.build_property_node("orig_id", record.pk)
             ]
         }
         about = []
         collection_names = []
         for collection_entry in collection_entries:
-            about.append({"@id": collection_entry.get("@id")})
-            collection_names.append(collection_entry.get("name"))
+            about.append({RC["id"]: collection_entry.get(RC["id"])})
+            collection_names.append(collection_entry.get(RC["name"]))
         if about:
-            node["about"] = about
+            node[RC["about"]] = about
         
         keywords = self.get_all_keywords(record, collection_names)
         if keywords:
-            node["keywords"] = keywords
+            node[RC["keywords"]] = keywords
 
         if record.metadata:
-            node["additionalProperty"].append(self.build_property_node("metadata", record.metadata))
+            node[RC["additional_prop"]].append(self.build_property_node("metadata", record.metadata))
         
         return node
     
     def build_property_node(self, name, value):
         return {
-            "@type": "PropertyValue",
-            "name": name,
-            "value": value,
+            RC["type"]: RC["prop_val"],
+            RC["name"]: name,
+            RC["val"]: value,
         }
     
     def build_file_node(self, path, sha256_hash):
         return {
-            "@id": path,
-            "@type": "File",
-            "name": path.strip('/').split('/')[-1],
-            "encodingFormat": self.get_encoding_format(path),
-            "sha256": sha256_hash,
+            RC["id"]: path,
+            RC["type"]: RC["file"],
+            RC["name"]: path.strip('/').split('/')[-1],
+            RC["encoding_format"]: self.get_encoding_format(path),
+            RC["sha256"]: sha256_hash,
         }
     
     def build_collection_node(self, collection):
         return {
-            "@id": self.get_custom_id(self.COLLECTION_PREFIX, collection.pk),
-            "@type": "Collection",
-            "name": collection.name
+            RC["id"]: self.get_custom_id(self.COLLECTION_PREFIX, collection.pk),
+            RC["type"]: RC["coll"],
+            RC["name"]: collection.name
         }
     
     def build_role_node(self, role):
         return {
-            "@id": self.get_custom_id(self.ROLE_PREFIX, role.pk),
-            "@type": "Role",
-            "roleName": role.role,
-            "author": {
+            RC["id"]: self.get_custom_id(self.ROLE_PREFIX, role.pk),
+            RC["type"]: RC["role"],
+            RC["role_name"]: role.role,
+            RC["author"]: {
                 # can I assume that the created name here is always the same?
                 # TODO: not good that I am making it multiple times
-                "@id": self.get_custom_id(self.PERSON_PREFIX, role.user.pk)
+                RC["id"]: self.get_custom_id(self.PERSON_PREFIX, role.user.pk)
             }
         }
 
     def build_person_node(self, user):
         node = {
-            "@id": self.get_custom_id(self.PERSON_PREFIX, user.pk),
-            "@type": "Person"
+            RC["id"]: self.get_custom_id(self.PERSON_PREFIX, user.pk),
+            RC["type"]: RC["person"]
         }
         if user.first_name and user.last_name:
-            node["givenName"] = user.first_name
-            node["familyName"] = user.last_name
+            node[RC["given_name"]] = user.first_name
+            node[RC["family_name"]] = user.last_name
         else:
-            node["userName"] = user.username
+            node[RC["user_name"]] = user.username
         
         return node
     
@@ -456,15 +425,15 @@ class ELNFormatExport(NotebookExport):
       
     def build_root_dataset_node(self, project, has_parts, contributors):
         node = {
-            "@id": "./",
-            "@type": "Dataset",
-            "name": project.name,
-            "hasPart": has_parts,
-            "description": "This is a .eln export from ELNX",
-            "license": { "@id": "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
-            "datePublished": datetime.datetime.now().isoformat(),
+            RC["id"]: "./",
+            RC["type"]: RC["dataset"],
+            RC["name"]: project.name,
+            RC["has_part"]: has_parts,
+            RC["description"]: "This is a .eln export from ELNX",
+            RC["license"]: { RC["id"]: "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
+            RC["date_pub"]: datetime.datetime.now().isoformat(),
             # to avoid creating custom properties, I wrap the custom fields with an official property
-            "additionalProperty": [
+            RC["additional_prop"]: [
                 self.build_property_node("short_name", project.short_name),
                 self.build_property_node("description", project.description),
                 self.build_property_node("access", project.access),
@@ -476,12 +445,12 @@ class ELNFormatExport(NotebookExport):
             ]
         }
         if contributors:
-            node["contributors"] = contributors    
+            node[RC["contributor"]] = contributors    
         return node
     
     def build_ro_create_metadata(self, root_node, *entry_lists):
-        metadata = copy.deepcopy(self.RO_CRATE_METADATA)
-        graph = metadata.setdefault("@graph", [])
+        metadata = copy.deepcopy(ROCRATE_METADATA)
+        graph = metadata.setdefault(RC["graph"], [])
         graph.append(root_node)
         for entries in entry_lists:
             if entries:
