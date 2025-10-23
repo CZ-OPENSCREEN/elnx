@@ -218,7 +218,7 @@
             <detail-hook :object="object" :cfg="cfg" v-bind="hooks.default"></detail-hook>
         </div>
 
-        <metadata-block v-for="metadata in object.metadata" :metadata="metadata"></metadata-block>
+        <metadata-edit-block v-for="metadata in object.metadata" :metadata="metadata"></metadata-edit-block>
   </div>
 </template>
 
