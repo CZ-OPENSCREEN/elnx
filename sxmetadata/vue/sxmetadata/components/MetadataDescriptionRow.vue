@@ -43,8 +43,10 @@
 
                 <!-- TODO null value for BOOLEAN -->
                 <q-checkbox :disable="readonly || !edit" v-if="type === 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
-                
-                <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
+
+              <link-input v-else-if="type === 'Link'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
+
+              <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
                     <template #label>
                         <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
                         <template v-else-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies</template>
@@ -153,9 +155,10 @@
     import { date, QSelect, QInput, QToggle } from 'quasar';
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
+    import LinkInput from "./LinkInput.vue";
 
     export default  {
-        components: {OntologySelect, OntologyAutocomplete},
+        components: {LinkInput, OntologySelect, OntologyAutocomplete},
         props: {
             type: String,
             name: Object,
@@ -379,6 +382,8 @@
                         return QSelect;
                     case "Ontology":
                         return OntologySelect;
+                    case "Link":
+                        return LinkInput;
                 }
                 return QInput;
             });

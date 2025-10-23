@@ -236,6 +236,12 @@
                             <div class="sx-value" v-if="m.type == 'Ontology'">
                                 <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
                             </div>
+                            <div class="sx-value" v-else-if="m.type == 'Link'">
+                                <a :href="m.value.value.url" target="_blank">
+                                  {{m.value.value.label}}
+                                  <q-icon name="fa fa-arrow-right"></q-icon>
+                                </a>
+                            </div>
                             <div class="sx-value" v-else>{{m.value.value}}</div>
                         </div>
                     </div>

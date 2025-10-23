@@ -86,7 +86,7 @@
         },
         setup(props){
             const types = ref([
-                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology"
+                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link"
             ]);
             const {template, initData} = toRefs(props);
             const defaultValues = {
@@ -98,6 +98,9 @@
                 Select: "",
                 Ontology(){
                     return [];
+                },
+                Link(){
+                    return {label: "", url: ""};
                 }
             }
             let k = 0;
