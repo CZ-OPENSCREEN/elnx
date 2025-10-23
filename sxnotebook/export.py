@@ -233,6 +233,7 @@ class NotebookExport(object):
 class ELNFormatExport(NotebookExport):
     PERSON_PREFIX = "#person-"
     COLLECTION_PREFIX    = "#collection-"
+    ROLE_PREFIX = "#role-"
 
     RO_CRATE_METADATA = {
         "@context": "https://w3id.org/ro/crate/1.2/context",
@@ -267,6 +268,8 @@ class ELNFormatExport(NotebookExport):
             }
         ]
     }
+    
+    # def process_roles(self, )
     
     def process_and_write_files(self, zf, record, record_path, file_entries):
         has_parts = []
@@ -312,15 +315,25 @@ class ELNFormatExport(NotebookExport):
         dataset_entries = []
         file_entries = []
         person_entries = []
+        role_entries = []
         collection_entries = []
 
         root_collection = project.collection_set.filter(parent__isnull=True)
         if root_collection:
             self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, collection_entries, root=True)
 
-        root_node = self.build_root_dataset_node(project, self.get_root_has_parts(dataset_entries))
+        roles = project.projectrole_set.all()
 
-        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, collection_entries)
+        for role in roles:
+            role_node = self.build_role_node(role)
+            self.add_unique(role_node, role_entries)
+
+            person_node = self.build_person_node(role.user)
+            self.add_unique(person_node, person_entries)
+
+        root_node = self.build_root_dataset_node(project, self.get_ids(dataset_entries), self.get_ids(role_entries))
+
+        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, role_entries, collection_entries)
         zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
 
     def add_unique(self, entry, entries):
@@ -334,11 +347,11 @@ class ELNFormatExport(NotebookExport):
         keywords.extend([tag.name for tag in record.tags.all()])
         return ",".join(keywords)
 
-    def get_root_has_parts(self, dataset_entries):
-        has_parts = []
-        for directory_entry in dataset_entries:
-            has_parts.append({ "@id": directory_entry.get("@id") })
-        return has_parts
+    def get_ids(self, entries):
+        ids = []
+        for entry in entries:
+            ids.append({ "@id": entry.get("@id") })
+        return ids
     
     def get_encoding_format(self, file_path):
         extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
@@ -412,6 +425,18 @@ class ELNFormatExport(NotebookExport):
             "@type": "Collection",
             "name": collection.name
         }
+    
+    def build_role_node(self, role):
+        return {
+            "@id": self.get_custom_id(self.ROLE_PREFIX, role.pk),
+            "@type": "Role",
+            "roleName": role.role,
+            "author": {
+                # can I assume that the created name here is always the same?
+                # TODO: not good that I am making it multiple times
+                "@id": self.get_custom_id(self.PERSON_PREFIX, role.user.pk)
+            }
+        }
 
     def build_person_node(self, user):
         node = {
@@ -429,8 +454,8 @@ class ELNFormatExport(NotebookExport):
     def get_custom_id(self, prefix, pk):
         return prefix + str(pk)
       
-    def build_root_dataset_node(self, project, has_parts):
-        return {
+    def build_root_dataset_node(self, project, has_parts, contributors):
+        node = {
             "@id": "./",
             "@type": "Dataset",
             "name": project.name,
@@ -445,12 +470,14 @@ class ELNFormatExport(NotebookExport):
                 self.build_property_node("access", project.access),
                 self.build_property_node("orig_id", project.pk),
                 #self.build_property_node("parameters", project.parameters),
-                #self.build_property_node("roles", project.roles),
                 self.build_property_node("type", str(project.type)),
                 self.build_property_node("status", str(project.status)),
                 self.build_property_node("financing_model", str(project.financing_model)),
             ]
         }
+        if contributors:
+            node["contributors"] = contributors    
+        return node
     
     def build_ro_create_metadata(self, root_node, *entry_lists):
         metadata = copy.deepcopy(self.RO_CRATE_METADATA)

@@ -531,6 +531,7 @@ class ELNNotebookImport(ImportBase):
                 name = get_root_collection_name(self.project.pk),
                 project = self.project
             )
+            self.create_roles(root_dataset, graph, is_elnx)
 
         if not datasets:
             raise Exception("No datasets found in crate")
@@ -573,6 +574,66 @@ class ELNNotebookImport(ImportBase):
             except FinancingModel.DoesNotExist:
                 pass
 
+    def create_roles(self, root_dataset, graph, is_elnx):
+        # Always assign the current user as project owner
+        ProjectRole.objects.create(
+            role=ProjectRole.Roles.owner,
+            user=self.user,
+            project=self.project
+        )
+
+        if not is_elnx:
+            return
+
+        contributors = root_dataset.get("contributors") or []
+        if not contributors:
+            return
+
+        roles_by_id = {entry["@id"]: entry for entry in graph if entry.get("@type") == "Role"}
+        persons_by_id = {entry["@id"]: entry for entry in graph if entry.get("@type") == "Person"}
+
+        valid_roles = dict(ProjectRole.Roles.choices)
+
+        for contributor in contributors:
+            role_data = roles_by_id.get(contributor.get("@id"))
+            if not role_data:
+                continue
+
+            role_name = role_data.get("roleName") or ProjectRole.Roles.contributor
+
+            person_ref = role_data.get("author") or role_data.get("contributor")
+            if not person_ref or "@id" not in person_ref:
+                continue
+
+            person = persons_by_id.get(person_ref["@id"])
+            if not person:
+                continue
+
+            username = person.get("userName")
+            first_name = person.get("givenName")
+            last_name = person.get("familyName")
+
+            if not any([username, first_name, last_name]):
+                continue
+
+            user = None
+            try:
+                if username:
+                    user = User.objects.get(username=username)
+                elif first_name and last_name:
+                    user = User.objects.get(first_name=first_name, last_name=last_name)
+            except User.DoesNotExist:
+                continue
+
+            if role_name not in valid_roles:
+                role_name = ProjectRole.Roles.contributor
+
+            ProjectRole.objects.create(
+                role=role_name,
+                user=user,
+                project=self.project
+            )
+    
     def create_record(self, graph, dataset, files, crate_path):
         created = dataset.get("dateCreated") or now()
         text = ELNNotebookImport.get_record_text(graph, dataset)
