@@ -229,9 +229,12 @@ class NotebookExport(object):
         if root_collection:
             self.write_collection(zf, root_collection.first(), root_path, root=True)
 
-# Exporter to ELN archive, here is ELN format specification: https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
-# It is elabFTW style ELN exporter - it creates a zip folder with at most 1 level of hierarchy + most of the metadata is in ro-crate-metadata file itself as opposed to in inidividual record files
-# To represent collections the class uses keywords
+# This is an elabFTW-style ELN exporter:
+#   - Creates a ZIP folder with at most 1 level of hierarchy.
+#   - Most metadata is stored in the ro-crate-metadata file itself, rather than in individual record files.
+#   - Uses keywords to represent collections.
+# ELN format specification: 
+#   https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
 class ELNFormatExport(NotebookExport):
     PERSON_PREFIX = "#person-"
     COLLECTION_PREFIX    = "#collection-"
@@ -239,12 +242,13 @@ class ELNFormatExport(NotebookExport):
 
     def process_roles(self, project, person_entries):
         role_entries = []
-        roles = project.projectrole_set.all()
-        for role in roles:
-            role_node = self.build_role_node(role)
+        for role in project.projectrole_set.all():
+            person_id = self.get_custom_id(self.PERSON_PREFIX, role.user.pk)
+
+            role_node = self.build_role_node(role, person_id)
             add_unique(role_node, role_entries)
 
-            person_node = self.build_person_node(role.user)
+            person_node = self.build_person_node(role.user, person_id)
             add_unique(person_node, person_entries)
         return role_entries
     
@@ -264,26 +268,27 @@ class ELNFormatExport(NotebookExport):
             has_parts.append({RC["id"]: file_path})
         return has_parts
 
-    def process_record(self, zf, record, dataset_entries, file_entries, person_entries, collection_entries):
+    def process_record(self, zf, record, dataset_entries, file_entries, person_entries, collection_names):
         record = record.recordversion_set.get(latest=True)
         record_path = os.path.join(".", record.label) + "/"
         has_parts = self.process_and_write_files(zf, record, record_path, file_entries)
 
-        record_node = self.build_dataset_node(record, record_path, has_parts, collection_entries)
+        person_id = self.get_custom_id(self.PERSON_PREFIX, record.user.pk)
+
+        record_node = self.build_dataset_node(record, record_path, person_id, has_parts, collection_names)
         add_unique(record_node, dataset_entries)
 
-        person_node = self.build_person_node(record.user)
+        person_node = self.build_person_node(record.user, person_id)
         add_unique(person_node, person_entries)
 
-    def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_entries, root=False):     
+    def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_names, root=False):     
         if not root:
-            collection_node = self.build_collection_node(collection)
-            add_unique(collection_node, collection_entries)
+            collection_names.append(collection.name)
 
         for record in collection.record_set.filter(concept=False, deleted__isnull=True):
-            self.process_record(zf, record, dataset_entries, file_entries, person_entries, collection_entries)
+            self.process_record(zf, record, dataset_entries, file_entries, person_entries, collection_names)
         for col in collection.children.all():
-            self.process_collection(zf, col, dataset_entries, file_entries, person_entries, collection_entries)
+            self.process_collection(zf, col, dataset_entries, file_entries, person_entries, collection_names)
         
     def write2zip(self, zf, project):
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
@@ -292,78 +297,37 @@ class ELNFormatExport(NotebookExport):
         dataset_entries = []
         file_entries = []
         person_entries = []
-        collection_entries = []
 
         root_collection = project.collection_set.filter(parent__isnull=True)
         if root_collection:
-            self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, collection_entries, root=True)
+            self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, [], root=True)
 
         role_entries = self.process_roles(project, person_entries)
 
-        root_node = self.build_root_dataset_node(project, ELNFormatExport.get_ids(dataset_entries), ELNFormatExport.get_ids(role_entries))
+        root_node = self.build_root_dataset_node(project, self.get_ids(dataset_entries), self.get_ids(role_entries))
 
-        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, role_entries, collection_entries)
+        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, role_entries)
         zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
-
-    # Collections represented as keywords and joined with already existing list
-    # There were some softwares (e.g. PASTA) which dont support keywords as a list -> make it a comma-separated str
-    @staticmethod
-    def get_all_keywords(record, collection_names):
-        keywords = collection_names.copy()
-        keywords.extend([tag.name for tag in record.tags.all()])
-        return ",".join(keywords)
-
-    @staticmethod
-    def get_ids(entries):
-        ids = []
-        for entry in entries:
-            ids.append({ RC["id"]: entry.get(RC["id"]) })
-        return ids
     
-    @staticmethod
-    def get_encoding_format(file_path):
-        extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
-        format_map = {
-            'json': 'application/json',
-            'html': 'text/html',
-            'md': 'text/markdown',
-            'txt': 'text/plain',
-            'png': 'image/png',
-            'jpg': 'image/jpeg',
-            'jpeg': 'image/jpeg',
-            'pdf': 'application/pdf',
-            'csv': 'text/csv',
-            'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'xls': 'application/vnd.ms-excel',
-        }
-        return format_map.get(extension, 'text/html')
-    
-    def build_dataset_node(self, record, path, has_parts, collection_entries):
+    def build_dataset_node(self, record, path, person_id, has_parts, collection_names):
         node = {
             RC["id"]: path,
             RC["type"]: RC["dataset"],
             RC["name"]: path.strip('/').split('/')[-1],
             RC["has_part"]: has_parts, 
-            RC["author"]: {RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
+            RC["author"]: {RC["id"]: person_id},
             RC["encoding"]: "text/html",
             RC["text"]: record.text,
             RC["description"]: "Description: " + record.plaintext,
             RC["date_created"]: record.created.isoformat(),
-            # to avoid creating custom properties, I wrap the custom fields with an official property
+            # to avoid creating custom properties, wrap the custom fields with an official property
             RC["additional_prop"]: [
                 self.build_property_node(RC["plaintext"], record.plaintext),
                 self.build_property_node("orig_id", record.pk)
             ]
         }
-        about = []
-        collection_names = []
-        for collection_entry in collection_entries:
-            about.append({RC["id"]: collection_entry.get(RC["id"])})
-            collection_names.append(collection_entry.get(RC["name"]))
-        if about:
-            node[RC["about"]] = about
         
-        keywords = ELNFormatExport.get_all_keywords(record, collection_names)
+        keywords = self.get_all_keywords(record, collection_names)
         if keywords:
             node[RC["keywords"]] = keywords
 
@@ -384,32 +348,23 @@ class ELNFormatExport(NotebookExport):
             RC["id"]: path,
             RC["type"]: RC["file"],
             RC["name"]: path.strip('/').split('/')[-1],
-            RC["encoding"]: ELNFormatExport.get_encoding_format(path),
+            RC["encoding"]: self.get_encoding_format(path),
             RC["sha256"]: sha256_hash,
         }
     
-    def build_collection_node(self, collection):
+    def build_role_node(self, role, person_id):
         return {
-            RC["id"]: ELNFormatExport.get_custom_id(self.COLLECTION_PREFIX, collection.pk),
-            RC["type"]: RC["coll"],
-            RC["name"]: collection.name
-        }
-    
-    def build_role_node(self, role):
-        return {
-            RC["id"]: ELNFormatExport.get_custom_id(self.ROLE_PREFIX, role.pk),
+            RC["id"]: self.get_custom_id(self.ROLE_PREFIX, role.pk),
             RC["type"]: RC["role"],
             RC["role_name"]: role.role,
             RC["author"]: {
-                # can I assume that the created name here is always the same?
-                # TODO: not good that I am making it multiple times
-                RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, role.user.pk)
+                RC["id"]: person_id
             }
         }
 
-    def build_person_node(self, user):
+    def build_person_node(self, user, person_id):
         node = {
-            RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, user.pk),
+            RC["id"]: person_id,
             RC["type"]: RC["person"]
         }
         if user.first_name and user.last_name:
@@ -418,10 +373,6 @@ class ELNFormatExport(NotebookExport):
         else:
             node[RC["user_name"]] = user.username        
         return node
-    
-    @staticmethod
-    def get_custom_id(prefix, pk):
-        return prefix + str(pk)
       
     def build_root_dataset_node(self, project, has_parts, contributors):
         node = {
@@ -456,6 +407,42 @@ class ELNFormatExport(NotebookExport):
             if entries:
                 graph.extend(entries)
         return metadata
+    
+    # There are softwares (e.g. PASTA) which dont support keywords as a list
+    @staticmethod
+    def get_all_keywords(record, collection_names):
+        keywords = collection_names.copy()
+        keywords.extend([tag.name for tag in record.tags.all()])
+        return ",".join(keywords)
+
+    @staticmethod
+    def get_ids(entries):
+        ids = []
+        for entry in entries:
+            ids.append({ RC["id"]: entry.get(RC["id"]) })
+        return ids
+    
+    @staticmethod
+    def get_encoding_format(file_path):
+        extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
+        format_map = {
+            'json': 'application/json',
+            'html': 'text/html',
+            'md': 'text/markdown',
+            'txt': 'text/plain',
+            'png': 'image/png',
+            'jpg': 'image/jpeg',
+            'jpeg': 'image/jpeg',
+            'pdf': 'application/pdf',
+            'csv': 'text/csv',
+            'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xls': 'application/vnd.ms-excel',
+        }
+        return format_map.get(extension, 'text/html')
+    
+    @staticmethod
+    def get_custom_id(prefix, pk):
+        return prefix + str(pk)
 
 @staticmethod
 def add_unique(entry, entries):

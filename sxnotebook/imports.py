@@ -20,6 +20,7 @@ from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text
 from .utils_db import project_permissions, get_root_collection_name
 from .constants import ROCRATE as RC
+from .constants import ROCRATE_METADATA
 
 
 def content_file_path(date):
@@ -480,8 +481,7 @@ class ELNNotebookImport(ImportBase):
             if user and not self.user.has_perm("screenx.add_project"):
                 raise PermissionDenied
   
-    @staticmethod
-    def check_eln(crate_path):
+    def check_eln(self, crate_path):
         errors = []
 
         metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
@@ -502,35 +502,37 @@ class ELNNotebookImport(ImportBase):
         if dataset_count == 0:
             errors.append("No datasets found in the ELN crate")
 
-        structure_errors = ELNNotebookImport.check_archive_structure(crate_path)
+        structure_errors = self.check_archive_structure(crate_path)
         errors.extend(structure_errors)
 
         return errors
 
-    # For elabFTW style ELN archive: 
-    # Only 'ro-crate-metadata.json' and folders at the root level
-    # No nested folders inside subfolders
+    # ELN archive structure rules:
+    # - Root may contain:
+    #     • ro-crate* files
+    #     • Folders only
+    # - Subfolders must not contain nested folders.
     @staticmethod
     def check_archive_structure(crate_path):
         errors = []
-
         try:
             for entry in os.listdir(crate_path):
                 entry_path = os.path.join(crate_path, entry)
 
-                if entry == "ro-crate-metadata.json":
+                if entry.startswith("ro-crate"):
                     continue
 
                 if not os.path.isdir(entry_path):
                     errors.append(f"Invalid item at root: '{entry}' — only folders allowed.")
                     continue
+
                 for item in os.listdir(entry_path):
                     item_path = os.path.join(entry_path, item)
                     if os.path.isdir(item_path):
                         errors.append(f"Nested folder found: '{entry}/{item}' — not allowed.")
+
         except Exception as e:
             errors.append(f"Error checking folder structure: {e}")
-
         return errors
      
     def import_eln_crate(self, crate_path):
@@ -553,22 +555,22 @@ class ELNNotebookImport(ImportBase):
         if not root_dataset:
             raise Exception("Missing root dataset")
 
-        is_elnx = ELNNotebookImport.is_elnx_export(graph)
+        is_elnx = self.is_elnx_export(graph)
 
         if not self.project:
-            self.create_project(root_dataset, graph, is_elnx)
+            self.create_project(root_dataset, is_elnx)
             self.create_roles(root_dataset, graph, is_elnx)
 
         for dataset in datasets:
             self.create_record(graph, dataset, files, crate_path)
     
-    def create_project(self, root_dataset, graph, is_elnx):
+    def create_project(self, root_dataset, is_elnx):
         project_data = {
             "name": root_dataset.get(RC["name"], ""),
             "created_by": self.user
         }
         if is_elnx:
-            ELNNotebookImport.get_elnx_project_data(root_dataset, project_data)
+            self.get_elnx_project_data(root_dataset, project_data)
 
         self.project = Project.objects.create(**project_data)
         self.collection = Collection.objects.create(
@@ -611,21 +613,7 @@ class ELNNotebookImport(ImportBase):
             if not person:
                 continue
 
-            username = person.get(RC["user_name"])
-            first_name = person.get(RC["given_name"])
-            last_name = person.get(RC["family_name"])
-
-            if not any([username, first_name, last_name]):
-                continue
-
-            user = None
-            try:
-                if username:
-                    user = User.objects.get(username=username)
-                elif first_name and last_name:
-                    user = User.objects.get(first_name=first_name, last_name=last_name)
-            except User.DoesNotExist:
-                continue
+            user = self.get_user_from_person(person)
 
             if role_name not in valid_roles:
                 role_name = ProjectRole.Roles.contributor
@@ -638,7 +626,7 @@ class ELNNotebookImport(ImportBase):
     
     def create_record(self, graph, dataset, files, crate_path):
         created = dataset.get(RC["date_created"]) or now()
-        text = ELNNotebookImport.get_record_text(graph, dataset)
+        text = self.get_record_text(graph, dataset)
 
         record = Record(
             project=self.project,
@@ -711,11 +699,19 @@ class ELNNotebookImport(ImportBase):
             rf.save()
         version.files.add(rf)
 
-    # TODO: this will break when the export changes
     @staticmethod
     def is_elnx_export(graph):
+        elnx_name = None
+        for entry in ROCRATE_METADATA[RC["graph"]]:
+            if entry.get(RC["type"]) == RC["software"]:
+                elnx_name = entry.get(RC["name"])
+                break
+
+        if elnx_name is None:
+            return False
+
         softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
-        return any(software.get(RC["name"]) == "ELNX" for software in softwares)
+        return any(software.get(RC["name"]) == elnx_name for software in softwares)
     
     @staticmethod
     def get_elnx_project_data(root_dataset, project_data):
@@ -746,6 +742,22 @@ class ELNNotebookImport(ImportBase):
                 project_data["financing_model"] = financing_obj
             except FinancingModel.DoesNotExist:
                 pass
+
+    @staticmethod    
+    def get_user_from_person(person):
+        username = person.get(RC["user_name"])
+        first_name = person.get(RC["given_name"])
+        last_name = person.get(RC["family_name"])
+
+        if not any([username, first_name, last_name]):
+            return None
+        try:
+            if username:
+                return User.objects.get(username=username)
+            elif first_name and last_name:
+                return User.objects.get(first_name=first_name, last_name=last_name)
+        except User.DoesNotExist:
+            return None
 
     # There are multiple ways the record text can be stored    
     @staticmethod
