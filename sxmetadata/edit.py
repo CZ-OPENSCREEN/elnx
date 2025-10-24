@@ -16,16 +16,29 @@ from .models import MetadataTemplate, Metadata, MetadataBase
 class MetadataEditBase(abc.ABC):
 
     def get_metadata_templates(self):
-        templates = MetadataTemplate.objects.filter(objecttype=ContentType.objects.get_for_model(self.model))
+        '''
+        Return a list of metadata templates.
+        Used mainly in init data like res["metadata_templates"] = self.get_metadata_templates()
+        :return:
+        '''
+        templates = (
+            MetadataTemplate(name="General metadata", id=0),
+            *MetadataTemplate.objects.filter(objecttype=ContentType.objects.get_for_model(self.model))
+        )
         result = MetadataTemplateSerializer(templates, many=True).data
         return result
 
     def _process_metadata(self, obj):
+        '''
+        Should be used in form_valid() method to process the metadata to index table after saving object obj
 
+        :param obj:
+        :return:
+        '''
         if "metadata" in self.request.POST.keys():
             content_type = ContentType.objects.get_for_model(obj)
             Metadata.objects.filter(objecttype=content_type, object_id=obj.pk).delete()
-            obj.metadata = json.loads(self.request.POST["metadata"])
+            #obj.metadata = json.loads(self.request.POST["metadata"])
             metadata = []
             for group in obj.metadata.values():
                 group_name = group["name"]

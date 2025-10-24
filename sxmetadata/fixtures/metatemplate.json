@@ -4,7 +4,7 @@
   "pk": 1,
   "fields": {
     "created": "2025-07-17T13:22:00.827Z",
-    "modified": "2025-07-17T13:49:28.048Z",
+    "modified": "2025-10-20T13:21:12.491Z",
     "name": "Target context",
     "public": false,
     "data": [
@@ -84,17 +84,10 @@
         }
       }
     ],
-    "user": [
-      "vorsilam"
-    ],
-    "objecttype": [
-      "sxassay",
-      "experiment"
-    ],
+    "user": 150,
+    "objecttype": 16,
     "user_groups": [
-      [
-        "CZ‑OPENSCREEN"
-      ]
+      1
     ]
   }
 },
@@ -103,7 +96,7 @@
   "pk": 2,
   "fields": {
     "created": "2025-07-29T14:43:43.124Z",
-    "modified": "2025-07-29T14:43:43.124Z",
+    "modified": "2025-10-16T15:41:15.013Z",
     "name": "Assay",
     "public": false,
     "data": [
@@ -216,17 +209,38 @@
         }
       }
     ],
-    "user": [
-      "vorsilam"
-    ],
-    "objecttype": [
-      "sxassay",
-      "experiment"
-    ],
+    "user": 150,
+    "objecttype": 16,
     "user_groups": [
-      [
-        "CZ‑OPENSCREEN"
-      ]
+      1
+    ]
+  }
+},
+{
+  "model": "sxmetadata.metadatatemplate",
+  "pk": 3,
+  "fields": {
+    "created": "2025-10-22T09:19:02.937Z",
+    "modified": "2025-10-22T11:53:40.104Z",
+    "name": "Project context",
+    "public": false,
+    "data": [
+      {
+        "name": {
+          "value": "Contract signed",
+          "ontology": false
+        },
+        "type": "Date",
+        "value": {
+          "value": null,
+          "required": false
+        }
+      }
+    ],
+    "user": 150,
+    "objecttype": 121,
+    "user_groups": [
+      1
     ]
   }
 }

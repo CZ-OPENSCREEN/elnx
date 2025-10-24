@@ -136,9 +136,9 @@
             if(initData.value?.length){
                 load(initData.value);
             }
-            else{
+            /*else{
                 metadata.value.push(addMeta());
-            }
+            }*/
 
             function updateRow(row){
                 return function(name, val, prevVal=null){

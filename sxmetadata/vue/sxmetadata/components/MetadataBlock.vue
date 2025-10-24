@@ -13,7 +13,7 @@ export default {
 </script>
 
 <template>
-  <div class="sx-object-section">
+  <div class="sx-object-section" v-if="metadata.data.length > 0">
       <div class="sx-object-title">
           <div class="left">
               <!--i class="fal fa-microscope"></i-->
