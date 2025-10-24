@@ -81,7 +81,7 @@
                 </div>
             </div>
 
-            <metadata-block v-for="(d, idx) in metadata" :template="d.template" :metadata="d.metadata" :edit="true" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
+            <metadata-edit-block v-for="(d, idx) in metadata" :template="d.template" :metadata="d.metadata" :edit="true" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
 
             <div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">

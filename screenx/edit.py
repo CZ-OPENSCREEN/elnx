@@ -287,6 +287,8 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
         self.eids.save()
         self.saved = True
 
+        self._process_metadata(obj)
+
         us = set(self.init_instance["roles"].keys() if self.init_instance else [])
         for r in self.roles.cleaned_data:
             if r:

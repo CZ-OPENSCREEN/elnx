@@ -10,7 +10,7 @@ from screenx.base import EditViewBase
 from django.core.exceptions import PermissionDenied
 
 from .api.serializers import MetadataTemplateSerializer
-from .models import MetadataTemplate, Metadata
+from .models import MetadataTemplate, Metadata, MetadataBase
 
 
 class MetadataEditBase(abc.ABC):
@@ -20,11 +20,9 @@ class MetadataEditBase(abc.ABC):
         result = MetadataTemplateSerializer(templates, many=True).data
         return result
 
-    def _process_metadata(self, form):
+    def _process_metadata(self, obj):
 
         if "metadata" in self.request.POST.keys():
-            obj = form.save()
-
             content_type = ContentType.objects.get_for_model(obj)
             Metadata.objects.filter(objecttype=content_type, object_id=obj.pk).delete()
             obj.metadata = json.loads(self.request.POST["metadata"])
@@ -35,8 +33,10 @@ class MetadataEditBase(abc.ABC):
                     if field["name"]["value"] and type(field["name"]["value"]) == list:
                         name = field["name"]["value"][0].get("label")
                     else:
-                        name = field["name"]["value"] # TODO can be ontology term
-                    if isinstance(field["value"]["value"], Iterable) and not isinstance(field["value"]["value"], str):
+                        name = field["name"]["value"]
+                    if field["type"] in (MetadataBase.Types.link.label,):
+                        continue
+                    elif isinstance(field["value"]["value"], list):
                         for value in field["value"]["value"]:
                             label = value["label"]
                             source = value.get("ontology")
