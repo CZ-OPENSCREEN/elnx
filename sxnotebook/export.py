@@ -326,6 +326,7 @@ class ELNFormatExport(NotebookExport):
         format_map = {
             'json': 'application/json',
             'html': 'text/html',
+            'md': 'text/markdown',
             'txt': 'text/plain',
             'png': 'image/png',
             'jpg': 'image/jpeg',
@@ -344,7 +345,7 @@ class ELNFormatExport(NotebookExport):
             RC["name"]: path.strip('/').split('/')[-1],
             RC["has_part"]: has_parts, 
             RC["author"]: {RC["id"]: ELNFormatExport.get_custom_id(self.PERSON_PREFIX, record.user.pk)},
-            RC["encoding_format"]: "text/html",
+            RC["encoding"]: "text/html",
             RC["text"]: record.text,
             RC["description"]: "Description: " + record.plaintext,
             RC["date_created"]: record.created.isoformat(),
@@ -383,7 +384,7 @@ class ELNFormatExport(NotebookExport):
             RC["id"]: path,
             RC["type"]: RC["file"],
             RC["name"]: path.strip('/').split('/')[-1],
-            RC["encoding_format"]: ELNFormatExport.get_encoding_format(path),
+            RC["encoding"]: ELNFormatExport.get_encoding_format(path),
             RC["sha256"]: sha256_hash,
         }
     

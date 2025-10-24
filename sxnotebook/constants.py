@@ -121,7 +121,7 @@ ROCRATE = {
     "date_created": "dateCreated",
     "keywords": "keywords",
     "has_part": "hasPart",
-    "encoding_format": "encodingFormat",
+    "encoding": "encodingFormat",
     "text": "text",
     "plaintext": "plaintext",
     "additional_prop": "additionalProperty",

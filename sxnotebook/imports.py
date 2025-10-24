@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 import hashlib
+import markdown
 
 from screenx.imports import ImportBase, register_import
 from screenx.models import (
@@ -687,7 +688,7 @@ class ELNNotebookImport(ImportBase):
             content = f.read()
 
         md5 = hashlib.md5(content).hexdigest()
-        ct = file_obj.get(RC["encoding_format"], "application/octet-stream")
+        ct = file_obj.get(RC["encoding"], "application/octet-stream")
 
         rf = RecordFile.objects.filter(md5hash=md5, type=ct).first()
 
@@ -746,20 +747,42 @@ class ELNNotebookImport(ImportBase):
             except FinancingModel.DoesNotExist:
                 pass
 
-    # There are multiple ways the record text can be stored
+    # There are multiple ways the record text can be stored    
     @staticmethod
-    def get_record_text(graph, dataset):
+    def get_record_text(graph, dataset):        
         def resolve_text(field):
             if isinstance(field, str):
                 return field
-            if isinstance(field, dict):
-                ref_id = field.get(RC["id"])
-                for entry in graph:
-                    if entry.get(RC["id"]) == ref_id and entry.get(RC["type"]) == RC["text_object"]:
-                        return entry.get(RC["text"])
+
+            if not isinstance(field, dict):
+                return None
+
+            ref_id = field.get(RC["id"])
+            if not ref_id:
+                return None
+
+            entry = next(
+                (
+                    e for e in graph
+                    if e.get(RC["id"]) == ref_id and e.get(RC["type"]) == RC["text_object"]
+                ),
+                None
+            )
+            if not entry:
+                return None
+
+            text = entry.get(RC["text"])
+            encoding = entry.get(RC["encoding"])
+
+            if encoding == "text/html":
+                return text
+            if encoding == "text/markdown":
+                return markdown.markdown(text)
             return None
+
         return (
             resolve_text(dataset.get(RC["text"])) or
             resolve_text(dataset.get(RC["description"])) or
             ""
         )
+
