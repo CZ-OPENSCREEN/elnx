@@ -68,6 +68,14 @@ export function roundNumber(num, dec) { // round number to specified number of d
     return Math.round(num * 10**dec) / 10**dec;
 }
 
+export function floorNumber(num, dec) { // round number to specified number of decimal places
+    return Math.floor(num * 10**dec) / 10**dec;
+}
+
+export function ceilNumber(num, dec) { // round number to specified number of decimal places
+    return Math.floor(num * 10**dec) / 10**dec;
+}
+
 export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){ 
     /*
         display float in a short nice form
