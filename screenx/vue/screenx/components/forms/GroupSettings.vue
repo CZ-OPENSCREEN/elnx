@@ -5,7 +5,9 @@
                 <q-tab v-if="group.head" name="general" label="General" icon="fa fa-sliders-h"></q-tab>
                 <q-tab v-if="group.head" name="ontology" label="Ontology" icon="fa fa-project-diagram"></q-tab>
                 <q-tab name="users" label="Users" icon="fa fa-users"></q-tab>
-                <q-tab v-for="(gs, name) in groupSettings" :name="name" :label="gs.label" :icon="gs.icon"></q-tab>
+                <template v-if="group.head">
+                    <q-tab v-for="(gs, name) in groupSettings" :name="name" :label="gs.label" :icon="gs.icon"></q-tab>
+                </template>
             </q-tabs>
             <q-tab-panels v-model="tab">
                 <q-tab-panel v-if="group.head" name="general">
@@ -55,12 +57,14 @@
                             </template>
                     </browse-component>
                 </q-tab-panel>
-                <q-tab-panel v-for="(gs, name) in groupSettings" :name="name">
-                    <component :is="gsComponent[name]" :group-id="group.id" />
-                </q-tab-panel>
+                <template v-if="group.head">
+                    <q-tab-panel v-for="(gs, name) in groupSettings" :name="name">
+                        <component :is="gsComponent[name]" :group-id="group.id" />
+                    </q-tab-panel>
+                </template>
             </q-tab-panels>
         </div>
-        <div class="flex justify-end q-pa-sm bg-sx-light-gray">
+        <div class="flex justify-end q-pa-sm bg-sx-light-gray" v-if="group.head">
             <q-btn class="fs-08" icon="fas fa-check-circle" color="sx-dark-green" label="Update" @click="submit"></q-btn>
         </div>
     </div>

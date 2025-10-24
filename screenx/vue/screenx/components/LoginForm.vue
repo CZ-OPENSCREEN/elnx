@@ -3,7 +3,8 @@
         <slot name="header"></slot>
         <div class="d-grid grid-gap-05">
             <input type="hidden" name="csrfmiddlewaretoken" :value="csrf()">
-            <q-input v-model="name" stack-label type="text" name="username" label="User name"></q-input>
+            <q-input v-model="name" stack-label type="text" name="username" label="User name"
+                     :error-message="userError" :error="userError != null" />
             <div v-if="otpRequired === true">
                 <input type="hidden" name="otp" :value="otp">
                 <q-linear-progress
@@ -35,8 +36,8 @@
                 stack-label
                 v-show="otpRequired === false"
                 v-model="pass"
-                :error-message="error || ''"
-                :error="error !== false"
+                :error-message="error"
+                :error="error != null"
                 type="password"
                 name="password"
                 label="Password"
@@ -76,6 +77,41 @@
                 class="fs-08"
             />
         </div>
+        <q-dialog persistent :model-value="weakPasswordDialog != null" @hide="weakPasswordDialog = null">
+            <q-card class="bg-sx-light-gray" style="max-width: 400px">
+                <q-card-section class="row items-center q-pb-none">
+                    <q-icon name="fa fa-exclamation-triangle" color="warning" size="md" class="q-mr-sm"/>
+                    <div class="text-h6 q-mb-xs">Leaked password</div>
+                </q-card-section>
+
+                <q-card-section>
+                    <p class="q-mb-sm">
+                        This password has been found
+                        <strong>{{ weakPasswordDialog.pwned }}</strong> time{{ weakPasswordDialog.pwned === 1 ? '' : 's' }}
+                        in data‑breach databases
+                        (according to the data from
+                        <a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener">Have I Been Pwned</a>)
+                    </p>
+                    <p class="q-mb-sm">
+                        This probably means you used this password on another web service, that service got hacked and your password leaked.
+                        To avoid this in the future, it is recommended to use a unique password for each service,
+                        using a password manager like Bitwarden, Keepass or any other.
+                        We can also recommend to setup authentication using Passkeys (see "Webauthn devices" in {{SITE_TITLE}} settings).
+                    </p>
+                    <p class="q-mb-xs">
+                        1. Change the password on any other service where you may have reused it.
+                    </p>
+                    <p class="q-mb-sm">
+                        2. Reset your {{SITE_TITLE}} password using the button below.
+                    </p>
+                </q-card-section>
+
+                <q-card-actions align="right">
+                    <q-btn label="Reset password" color="primary" :href="resetHref" type="a" />
+                    <q-btn label="Close" color="negative" @click="weakPasswordDialog = null" />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
     </q-form>
 </template>
 
@@ -85,7 +121,6 @@
     import {urls} from "@screenx/core/utils";
     const otpFormat = /^\d{6}$/;
 
-    const defaultError = "Username or password is not correct";
     export default {
         emits: ["persistence"],
         props: {
@@ -105,7 +140,9 @@
             const name = ref("");
             const pass = ref("");
             const loading = ref(false);
-            const error = ref(false);
+            const error = ref(null);
+            const userError = ref(null);
+            const weakPasswordDialog = ref(null);
             const otp = ref("");
             const otpRequired = ref(false);
             const otpError = ref(null);
@@ -123,7 +160,9 @@
 
             function redirect() {
                 loginSuccess.value = true;
-                error.value = false;
+                error.value = null;
+                userError.value = null;
+                weakPasswordDialog.value = null;
                 otpError.value = null;
                 setTimeout(()=>{
                     if(window.location.search.startsWith("?next=")){
@@ -144,6 +183,27 @@
                 }, 500);
             }
 
+            function applyErrorResponse(res) {
+                userError.value = null
+                error.value = null
+                weakPasswordDialog.value = null
+                if (res.message) {
+                    error.value = res.message
+                } else if (res.user_deactivated) {
+                    userError.value = "User is deactivated"
+                } else if (res.user_exists === false) {
+                    userError.value = "This user does not exist"
+                } else if (res.pwned) {
+                    error.value = "Password is too weak. Reset the password, please."
+                    weakPasswordDialog.value = {
+                        pwned: res.pwned
+                    }
+                } else {
+                    error.value = res.user_exists ? "Password is not correct"
+                                                  : "Username or password is not correct"
+                }
+            }
+
             async function onLoginClick(loginItem) {
                 let imp = require(`@screenx/${loginItem.function}`);
                 const res = await imp.authenticate();
@@ -151,15 +211,17 @@
                     redirect();
                 }
                 else{
-                    this.error = res.message || defaultError;
+                    applyErrorResponse(res);
                 }
             }
 
             return {
                 otpField: ref(null), resetHref, onLoginClick, redirect,
                 expiration, expirationTimer, expirationProgress,
-                loginSuccess, name, pass, loading, error, otp, otpRequired, otpError,
-                twofaMethod, twofaHint
+                loginSuccess, name, pass, loading, error, userError, weakPasswordDialog,
+                applyErrorResponse,
+                otp, otpRequired, otpError, twofaMethod, twofaHint,
+                SITE_TITLE: window.SITE_TITLE
             }
         },
         methods: {
@@ -233,7 +295,7 @@
                     this.redirect();
                 }
                 else{
-                    this.error = defaultError;
+                    this.applyErrorResponse(res)
                 }
             }
         },

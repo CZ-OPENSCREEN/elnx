@@ -111,7 +111,7 @@
                     v-if="table"
                     class="q-pa-sm"
                     :rows="objectsPage" :columns="tableColsHooks"
-                    :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
+                    :table-header-style="{ backgroundColor: 'var(--q-primary)', color: 'white', textTransform: 'uppercase' }"
                     :pagination="{sortBy, descending: sortOrder, page, rowsPerPage: onPage, rowsNumber: records}"
                     @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
                     hide-bottom
@@ -295,7 +295,7 @@
                         </q-item>
                     </template>
                     <template v-slot:option="scope">
-                        <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-sx-black text-white">
+                        <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-primary text-white">
                             <q-item-section>
                                 {{scope.opt.group}}
                             </q-item-section>

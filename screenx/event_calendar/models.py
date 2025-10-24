@@ -15,6 +15,7 @@ class EventChoices(BookingChoice, models.Choices):
     MT = "meeting", BOOKING_TYPES["booking"], 'blue-10', "Meeting"
     DL = "deadline", BOOKING_TYPES["booking"], 'red-8', "Deadline"
     CF = "conference", BOOKING_TYPES["booking"], 'purple-10', "Conference"
+    SV = "site-visit", BOOKING_TYPES["booking"], 'amber-8', "Site visit"
 
 
 @set_type_choices(EventChoices, EventChoices.OM)

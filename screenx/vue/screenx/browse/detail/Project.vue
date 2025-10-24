@@ -165,7 +165,7 @@
 
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 
-                    <q-card class="q-pb-sm">
+                    <q-card class="q-pb-sm" v-if="roles.length">
                         <div class="sx-table">
                             <div class="sx-row" v-for="(role, role_name) in roles" :key="role_name">
                                 <template v-if="role && role.length">

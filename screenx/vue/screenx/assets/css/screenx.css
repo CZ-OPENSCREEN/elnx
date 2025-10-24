@@ -431,13 +431,15 @@ a, .sx-link, .sx-underline, .clickable{
 }
 
 .q-table th.sorted{
-    background-color: var(--sx-blue);
+    /*background-color: var(--sx-blue);*/
+    background-color: var(--q-accent);
     font-weight: 500;
     color: white;
 }
 
 .q-table th.sorted.sort-desc{
-    background-color: var(--sx-dark-green);
+    /*background-color: var(--sx-dark-green);*/
+    background-color: var(--q-accent);
 }
 
 .q-tab .q-tab__indicator{

@@ -384,7 +384,7 @@ class BigRequestViewTest(TestCase):
             {'type': dtype, 'name': name}
         )
         self.assertEqual(response.status_code, 200)
-        return list(json.loads(response.content)['keys'].keys())
+        return list(json.loads(response.content)['keys'])
 
     def test_save_and_load(self):
         with self.settings(MEDIA_ROOT=tempfile.gettempdir()):

@@ -368,6 +368,8 @@ class ImportFiles:
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):
             os.makedirs(self.user_dir)
+        if os.path.isabs(itype):
+            itype = os.path.relpath(itype, self.user_dir)
         return join_path(self.user_dir, itype)
 
     def dir_meta(self, itype):
@@ -830,6 +832,16 @@ def maybe_safe_return_file(
     ]:
         return HttpResponse(b"This is attachement, not a script", status=400)
 
+    csp = [
+        "default-src 'none'",
+        "style-src 'unsafe-inline'",
+        "img-src 'self' data:",
+        "form-action 'none'",
+        "child-src 'none'",
+        "upgrade-insecure-requests",
+        "sandbox",
+    ]
+
     if content_type == "image/svg+xml" and not download:
         if sec_fetch_dest == "document":
             # when loaded as top-level document, SVG supports JS and can contain
@@ -842,11 +854,21 @@ def maybe_safe_return_file(
                 if sec_fetch_dest == 'image'
                 else 'application/octet-stream'
             )
+    elif sec_fetch_dest == "iframe" and content_type == "text/html":
+        # most sketchy part: we allow HTML in a same-site iframe, but apply CSP sandboxing restrictions
+        # the iframe itself is sandboxed, so we can allow inlined scripts
+        # * all third-party requests are still disabled to avoid data exfiltration
+        # * it is not possible to craft a link to the RecordFile component, making it less useful for phishing
+        # * browsers will not pre-fill passwords in sandboxed iframes
+        # * while we could allow requests to 3rd party CDNs, it's better to force users to self-contain
+        #   all assets for archival purposes (like we do in notebook content)
+        res = stream_returned_file(file_path, abs_path, request, content_type)
+        csp.append("script-src 'unsafe-inline' 'unsafe-eval'")
+        csp.remove("sandbox")
+        csp.append("sandbox allow-scripts")
     elif content_type in _safe_inline_mime_types:
         # probably safe to display to the user directory
         res = stream_returned_file(file_path, abs_path, request, content_type)
-    elif content_type.startswith("text/"):
-        res = stream_returned_file(file_path, abs_path, request, 'text/plain')
     else:
         # otherwise force download
         res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
@@ -860,12 +882,7 @@ def maybe_safe_return_file(
     #             - Together with upgrade-insecure-requests,
     #               it should be impossible to smuggle any info out
     # Sandbox among other things prevents sessions cookies being used in the page requests
-    res['Content-Security-Policy'] = "default-src 'none';" +\
-                                     "style-src 'unsafe-inline';" +\
-                                     "img-src 'self' data:;" +\
-                                     "form-action 'none';" +\
-                                     "upgrade-insecure-requests;" +\
-                                     "sandbox"
+    res['Content-Security-Policy'] = ";".join(csp)
     return res
 
 

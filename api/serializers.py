@@ -1,4 +1,5 @@
 from collections import OrderedDict
+import typing
 
 from ModelTracker.Tracker import ModelTracker
 from ModelTracker.models import History
@@ -15,7 +16,7 @@ from rest_framework.settings import api_settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 
 from collections.abc import Mapping
-from rest_framework.fields import get_error_detail, set_value
+from rest_framework.fields import get_error_detail
 
 from django.contrib.contenttypes.models import ContentType
 from collections import defaultdict
@@ -86,7 +87,7 @@ class ScreenXSerializer(
         exclude = []
 
     @classmethod
-    def hook(cls, name, fc):
+    def hook(cls, name: str, fc: typing.Callable[[list[int]], dict[int, typing.Any]]):
         cls._hooks[name] = fc
 
     pk = serializers.IntegerField(read_only=True)
@@ -242,7 +243,7 @@ class ScreenXSerializer(
         for field in fields:
             if isinstance(field, ScreenXSerializer) and field.foreign:
                 primitive_value = field.to_internal_value(field.get_value(data))
-                set_value(ret, [f"{field.field_name}_id"], primitive_value)
+                self.set_value(ret, [f"{field.field_name}_id"], primitive_value)
                 continue
             validate_method = getattr(self, 'validate_' + field.field_name, None)
             primitive_value = field.get_value(data)
@@ -257,7 +258,7 @@ class ScreenXSerializer(
             except SkipField:
                 pass
             else:
-                set_value(ret, field.source_attrs, validated_value)
+                self.set_value(ret, field.source_attrs, validated_value)
         if errors:
             raise ValidationError(errors)
         return ret
