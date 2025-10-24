@@ -276,6 +276,9 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     objects = UserManager()
 
+    # default is 128, which is too small for scrypt/argon2 hashes (well, the config included in hashes)
+    password = models.CharField("password", max_length=256) # we have to increase the max_length from default
+
     email = models.EmailField(
         blank=True,
         unique=True,
