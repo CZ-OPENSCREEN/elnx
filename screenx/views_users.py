@@ -33,6 +33,8 @@ from django_registration.backends.activation.views import (
 from django_utils.urls import path  # , user_view_permission
 from django_utils.middleware import get_current_user  # , get_current_request
 
+from screenx.password_validation import password_leak_count
+
 # from screenx.api.serializers import ScreenXSerializer
 
 from . import forms, models as screenx_models  # , views_cryo
@@ -136,7 +138,37 @@ class Login(ScreenxView):
         username = req.POST["username"]
         password = req.POST["password"]
         user = authenticate(req, username=username, password=password)
-        if user and user.twofa and not getattr(settings, "TWOFA_DISABLED", False):
+
+        if user is None:
+            if settings.DEBUG or "@" in username:
+                # email addresses also leak from Password Reset, no need to hide them here
+                user_exists = User.objects.filter(username=username).exists()
+                return JsonResponse({
+                    "status": False,
+                    "user_exists": user_exists,
+                })
+            else:
+                return JsonResponse({
+                    "status": False
+                })
+
+        if not user.is_active:
+            return JsonResponse({
+                "status": False,
+                "user_deactivated": True,
+            })
+
+        pwned_count = password_leak_count(password)
+        if pwned_count is None and not user.twofa:
+            # service is down, allow access only to users with 2FA
+            raise Exception("haveibeenpwned range service is down and user does not have 2FA enabled")
+        if pwned_count:# and not settings.DEBUG:
+            return JsonResponse({
+                "status": False,
+                "pwned": pwned_count,
+            })
+
+        if user.twofa and not getattr(settings, "TWOFA_DISABLED", False):
             otp = req.POST.get("otp")
             twofa_method = User.TwofaMethods(user.twofa_method)
             if otp:
@@ -179,10 +211,9 @@ class Login(ScreenxView):
                         settings.DEFAULT_FROM_EMAIL, [user.email]
                     )
                 return JsonResponse(resp)
-        if user:
-            login(req, user)
+        login(req, user)
         return JsonResponse({
-            "status": user is not None,
+            "status": True,
         })
 
     def get(self, req):
