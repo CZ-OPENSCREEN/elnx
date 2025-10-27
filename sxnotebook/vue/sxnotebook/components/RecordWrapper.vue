@@ -280,10 +280,6 @@
         opacity: 1;
     }
 
-    .required-field >>> .q-field__label::after {
-        content: ' *';
-        color: red;
-    }
 </style>
 
 <style>

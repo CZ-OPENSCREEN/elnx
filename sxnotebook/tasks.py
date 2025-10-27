@@ -200,7 +200,7 @@ def notebook_videos(fs, upload_params):
 
     return {"files": res, "errors": errors}
 
-def publish_to_zenodo_task(upload_id, draft):
+def publish_to_zenodo_task(upload_id):
     upload = ZenodoUpload.objects.get(pk=upload_id)
     version = upload.version
     user = upload.user
@@ -228,6 +228,7 @@ def publish_to_zenodo_task(upload_id, draft):
 
         _add_metadata(upload, deposition_id, zenodo_api, params)
 
+        draft = upload.draft
         if not draft:
             _publish_deposition(deposition_id, zenodo_api, params)
 

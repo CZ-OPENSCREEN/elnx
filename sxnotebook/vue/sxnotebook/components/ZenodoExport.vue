@@ -1,4 +1,32 @@
 <template>
+    <q-dialog v-model="showConfirmOverwrite" persistent>
+    <q-card>
+        <q-card-section>
+            <div class="row items-start justify-between">
+                <div class="text-h6">Previous Zenodo publications:</div>
+                <q-btn dense flat icon="fa fa-times" class="q-ml-md" @click="$emit('close')" />
+            </div>
+            <div class="text-subtitle2 q-mt-sm">
+                <ul>
+                <li v-for="upload in previousUploads" :key="upload.id">
+                    <span class="q-chip q-ma-xs" :class="upload.draft ? 'bg-thirdary' : 'bg-positive'" style="padding: 2px 6px; font-size: 0.85em;" dense small>{{ upload.draft ? 'Draft' : 'Published' }}</span>
+                    <a :href="upload.url" target="_blank" style="font-size: 1.1em;">{{ upload.title || 'Untitled' }}</a>
+                    
+                    <span class="text-grey" style="font-size: 0.85em;"> by {{ upload.user }}, </span>
+                    <span class="text-grey" style="padding-right: 50px; font-size: 0.85em;"> {{ new Date(upload.created).toLocaleString() }}</span>
+                </li>
+                </ul>
+                Do you want to publish again?
+            </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+        <q-btn flat label="Cancel" color="primary" @click="$emit('close')" />
+        <q-btn flat label="Publish Again" color="primary" @click="confirmOverwrite" />
+        </q-card-actions>
+    </q-card>
+    </q-dialog>
+
     <q-dialog v-model="showZenodoDialog" persistent>
         <q-card style="min-width: 500px; max-width: 90vw">
             <q-card-section>
@@ -93,8 +121,14 @@
             </q-card-actions>
         </q-card>
     </q-dialog>
-
 </template>
+
+<style scoped>
+    .required-field >>> .q-field__label::after {
+        content: ' *';
+        color: red;
+    }
+</style>
 
 <script>
     import {ref, toRefs, computed, reactive, nextTick, onMounted} from "vue";
@@ -108,10 +142,12 @@
             rec: Object,
         },
         emits: ["close"],
-        setup(props){
+        setup(props, {emit}){
             const { rec } = toRefs(props);
 
             const showZenodoDialog = ref(false);
+            const showConfirmOverwrite = ref(false);
+            const previousUploads = ref([]);
 
             const uploadTypeOptions = ref([]);
             const accessRightOptions = ref([]);
@@ -124,8 +160,32 @@
             const hasFiles = computed(() => rec.value.latest.files && rec.value.latest.files.length > 0);
 
             onMounted(() => {
-                startZenodoUpload();
+                checkZenodoUpload();
             });
+
+            async function checkZenodoUpload() {
+                try {
+                    const response = await axios.get(
+                        await urls('notebook:get-zenodo-upload', [rec.value.latest.id])
+                    );
+                    previousUploads.value = response.data || [];
+                    console.log('previous exports', previousUploads.value)
+                } catch (error) {
+                    console.error("Failed to check previous Zenodo upload:", error);
+                    previousUploads.value = [];
+                }
+
+                if (previousUploads.value.length > 0) {
+                    showConfirmOverwrite.value = true;
+                } else {
+                    startZenodoUpload();
+                }
+            }
+
+            function confirmOverwrite() {
+                showConfirmOverwrite.value = false;
+                startZenodoUpload();
+            }
             
             async function startZenodoUpload() {
                 selectedCreatorIndex.value = null;
@@ -243,6 +303,7 @@
                 upload_type: '',
                 access_right: '',
                 creators: [],
+                draft: false,
                 extra_metadata: {},
             });
 
@@ -250,12 +311,12 @@
 
             async function publishToZenodo(draft) {
                 isPublishing.value = true;
+                zenodoMetadata.draft = draft;
                 try {
                     const response = await axios.post(
                         await urls('notebook:publish-to-zenodo', [zenodoMetadata.id]),
                         {
                             ...zenodoMetadata,
-                            draft,
                         },
                         {
                             headers: {
@@ -280,6 +341,7 @@
                 });
 
                 showZenodoDialog.value = false;
+                emit('close')
 
                 } catch (error) {
                     let error_message = "Failed to proceed";
@@ -302,6 +364,7 @@
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
                 onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
+                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite,
             }
 
         }

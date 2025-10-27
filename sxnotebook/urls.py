@@ -163,6 +163,9 @@ base_urlpatterns = [
     path(
         "zenodo-extra-metadata", views.get_zenodo_extra_metadata, name="zenodo-extra-metadata"
     ),
+    path(
+        "get-zenodo-upload/<int:version_id>", views.get_zenodo_upload, name="get-zenodo-upload"
+    ),
 
 ]
 
