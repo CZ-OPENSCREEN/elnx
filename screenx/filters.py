@@ -142,7 +142,7 @@ class FilterMixin:
         try:
             field = cls.model._meta.get_field(name)
             if isinstance(field, (models.FloatField, models.IntegerField)):
-                ag = cls.model.objects.all().aggregate(
+                ag = cls.model.objects.filter(**{f"{name}__isnull": False}).aggregate(
                     maxval=models.Max(name), minval=models.Min(name)
                 )
                 return {
