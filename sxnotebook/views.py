@@ -1052,10 +1052,12 @@ class NotebookView(ScreenxView):
             "warnings": res["warnings"],
         })
 
-def get_zenodo_upload(req, version_id):
+def get_zenodo_upload(req, record_id):
     uploads = models.ZenodoUpload.objects.filter(
-        version_id=version_id
-        ).exclude(url__isnull=True).order_by('-id')
+        version__record_id=record_id,
+        url__isnull=False
+    ).order_by('-id')
+
     data = []
 
     for u in uploads:

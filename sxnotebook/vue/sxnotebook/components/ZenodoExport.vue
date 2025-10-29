@@ -166,10 +166,9 @@
             async function checkZenodoUpload() {
                 try {
                     const response = await axios.get(
-                        await urls('notebook:get-zenodo-upload', [rec.value.latest.id])
+                        await urls('notebook:get-zenodo-upload', [rec.value.id])
                     );
                     previousUploads.value = response.data || [];
-                    console.log('previous exports', previousUploads.value)
                 } catch (error) {
                     console.error("Failed to check previous Zenodo upload:", error);
                     previousUploads.value = [];
