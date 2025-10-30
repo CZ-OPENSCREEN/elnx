@@ -6,7 +6,7 @@
                 {{object.short_name || object.name}}
             </div>
             <div class="sx-buttons">
-                <event-subscribe :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
+                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -331,7 +331,7 @@ export default {
         const hooks = getHooksProps(cfg.value, "detail");
 
         return {
-            roles,
+            roles, user,
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,

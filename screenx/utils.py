@@ -284,7 +284,7 @@ def _model_autocomplete(
     else:
         from screenx.models import object2json
         res = [
-            r.as_json(False) if hasattr(r, "as_json") else object2json(r, False)
+            r.as_json(False) if hasattr(r, "as_json") else object2json(r, False, False)
             for r in res
         ]
 

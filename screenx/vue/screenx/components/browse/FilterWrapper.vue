@@ -2,56 +2,56 @@
     <q-card class="sx-filter q-ma-xs">
         <q-linear-progress :animation-speed="500" v-bind="progressCfg" color="accent" v-show="loading"></q-linear-progress>
         <q-card-section class="q-pa-sm">
-            <div class="sx-filter-top flex q-py-sm q-pl-md q-pr-sm bg-primary text-sx-white">
-                <div class="sort-handle fw-500 flex grid-gap-05 items-center">
-                    <div class="text-white q-px-xs rounded-borders" 
+            <div class="sx-filter-top row q-py-sm q-pl-sm q-pr-sm bg-primary text-sx-white position-relative">
+                <div class="sort-handle fw-500 flex grid-gap-05 items-center no-wrap" style="max-width: 100%" >
+                    <div class="text-white q-px-xs rounded-borders col-auto"
                         :class="[count > 0 ? 'bg-accent': count === 0 ? 'bg-negative' : 'bg-primary']">
                         <q-tooltip>Number of matched objects</q-tooltip>
                         {{ count }}
                     </div>
-                    <div>{{ filter.label }}</div>
-                </div>
-                <div class="q-mr-sm">
-                    <q-btn
-                        dense
-                        :icon="sortIcon"
-                        class="q-mr-sm"
-                        v-if="filter.sortable"
-                        @click="sortClick"
-                        :color="sortColor"
-                        :text-color="sortTextColor"
-                        :loading="sortLoading"
-                    >
-                    </q-btn>
-                    <q-btn-toggle
-                        dense flat :options="bool"
-                        v-model="boolVal" toggle-text-color="accent"
-                    >
-                        <template #and>
-                            <q-tooltip>And</q-tooltip>
-                        </template>
-                        <template #not>
-                            <q-tooltip>Not</q-tooltip>
-                        </template>
-                        <template #or>
-                            <q-tooltip>Or</q-tooltip>
-                        </template>
-                    </q-btn-toggle>
-                    <!-- <q-btn-toggle
-                        dense
-                        color="sx-light-gray"
-                        text-color="primary"
-                        toggle-color="sx-dark-gray"
-                        class="sx-bool"
-                        :options="bool"
-                        v-model="boolVal"
-                    ></q-btn-toggle> -->
+                    <div class="ellipsis col">{{ filter.label }}</div>
+                    <div class=" col-auto flex no-wrap">
+                        <q-btn
+                            dense
+                            :icon="sortIcon"
+                            class="q-mr-sm"
+                            v-if="filter.sortable"
+                            @click="sortClick"
+                            :color="sortColor"
+                            :text-color="sortTextColor"
+                            :loading="sortLoading"
+                        >
+                        </q-btn>
+                        <q-btn-toggle 
+                            dense flat :options="bool"
+                            v-model="boolVal" toggle-text-color="accent"
+                        >
+                            <template #and>
+                                <q-tooltip>And</q-tooltip>
+                            </template>
+                            <template #not>
+                                <q-tooltip>Not</q-tooltip>
+                            </template>
+                            <template #or>
+                                <q-tooltip>Or</q-tooltip>
+                            </template>
+                        </q-btn-toggle>
+                        <!-- <q-btn-toggle
+                            dense
+                            color="sx-light-gray"
+                            text-color="primary"
+                            toggle-color="sx-dark-gray"
+                            class="sx-bool"
+                            :options="bool"
+                            v-model="boolVal"
+                        ></q-btn-toggle> -->
+                        <q-btn class="q-pa-sm" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
+                            <q-tooltip>Remove filter</q-tooltip>
+                            <q-icon name="fa fa-times"></q-icon>
+                        </q-btn>
+                    </div>
                 </div>
                 
-                <q-btn class="q-pa-sm" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
-                    <q-tooltip>Remove filter</q-tooltip>
-                    <q-icon name="fa fa-times"></q-icon>
-                </q-btn>
 
             </div>
             <component
