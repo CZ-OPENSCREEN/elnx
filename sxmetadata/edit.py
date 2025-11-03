@@ -47,7 +47,7 @@ class MetadataEditBase(abc.ABC):
                         name = field["name"]["value"][0].get("label")
                     else:
                         name = field["name"]["value"]
-                    if field["type"] in (MetadataBase.Types.link.label,):
+                    if field["type"] in (MetadataBase.Types.link.label, MetadataBase.Types.sxobject.label):
                         continue
                     elif isinstance(field["value"]["value"], list):
                         for value in field["value"]["value"]:

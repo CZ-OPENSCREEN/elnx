@@ -156,9 +156,10 @@
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
     import LinkInput from "./LinkInput.vue";
+    import SXObjectInput from "./SXObjectInput.vue";
 
     export default  {
-        components: {LinkInput, OntologySelect, OntologyAutocomplete},
+        components: {LinkInput, OntologySelect, OntologyAutocomplete, SXObjectInput},
         props: {
             type: String,
             name: Object,
@@ -384,6 +385,8 @@
                         return OntologySelect;
                     case "Link":
                         return LinkInput;
+                    case "SXObject":
+                        return SXObjectInput;
                 }
                 return QInput;
             });

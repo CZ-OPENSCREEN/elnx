@@ -20,6 +20,7 @@ class MetadataBase(models.Model):
         float = "float", "Float"
         link = "link", "Link"
         boolean = "boolean", "Boolean"
+        sxobject = "sxobject", "SXObject"
 
     class Meta:
         abstract = True

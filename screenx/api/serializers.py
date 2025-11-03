@@ -434,3 +434,8 @@ class ProjectSerializer(ProjectSerializerBase, MetadataSerializerBase):
     # samples = SampleToProjectSerializer(
     #     source="sampletoproject_set", many=True, include=("sample",)
     # )
+
+class ContentTypeSerializer(ScreenXSerializer):
+    class Meta:
+        model = ContentType
+        fields = '__all__'

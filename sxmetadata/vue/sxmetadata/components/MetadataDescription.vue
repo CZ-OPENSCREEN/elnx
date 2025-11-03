@@ -84,9 +84,9 @@
                 default: false,
             }
         },
-        setup(props){
+        setup(props) {
             const types = ref([
-                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link"
+                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", "SXObject"
             ]);
             const {template, initData} = toRefs(props);
             const defaultValues = {
@@ -101,6 +101,9 @@
                 },
                 Link(){
                     return {label: "", url: ""};
+                },
+                SXObject() {
+                    return {contentType: null, pk: null, _label: ""}
                 }
             }
             let k = 0;

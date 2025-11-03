@@ -1,5 +1,8 @@
 <script>
 import OntologyChip from "@screenx/sxmetadata/components/OntologyChip";
+import {urls} from "@screenx/core/utils";
+import {ref, onMounted} from 'vue';
+
 export default {
   name: "MetadataBlock",
   props: {
@@ -7,7 +10,17 @@ export default {
   },
   components: {OntologyChip},
   setup(props, context) {
-    return {};
+    const urlmap = ref({});
+    onMounted(
+        async () => {
+          urlmap.value = await urls([
+              ['projects:detail', ['0000']],
+              ['experiments:detail', ['0000']]
+            ]
+          );
+        }
+    );
+    return {urlmap};
   }
 }
 </script>
@@ -36,6 +49,11 @@ export default {
                         {{m.value.value.label}}
                         <q-icon name="fas fa-external-link"></q-icon>
                       </a>
+                  </div>
+                  <div class="sx-value" v-else-if="m.type == 'SXObject'">
+                    <a target="_blank" :href="(m.value.value.contentType=='project'?urlmap[0]:urlmap[1]).replace('0000',m.value.value.value.pk)" v-if="urlmap.length==2">
+                      {{m.value.value.value.label}}
+                    </a>
                   </div>
                   <div class="sx-value" v-else>{{m.value.value}}</div>
               </div>

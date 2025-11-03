@@ -1,5 +1,9 @@
 import django_filters
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
+from functools import reduce
+import operator
+
 
 from api.filters import FilterSet
 
@@ -42,3 +46,31 @@ class UserFilter(FilterSet):
                 | Q(user_permissions__codename=codename)
                 | Q(groups__permissions__codename=codename)
             ).distinct()
+
+
+class ContentTypeFilter(FilterSet):
+    class Meta:
+        model = ContentType
+        fields = []
+
+    can_be_metadated = django_filters.BooleanFilter(
+        method='get_can_be_metadata', label="Can serve as metadata"
+    )
+
+    metadata_model_query = tuple(
+        Q(app_label=app) & Q(model=model) for (app, model) in
+        (
+            ("screenx", "project"),
+            ("sxassay", "experiment"),
+        )
+    )
+
+    def get_can_be_metadata(self, queryset, codename, value):
+        if value:
+            return queryset.filter(
+                reduce(operator.or_, self.metadata_model_query)
+            )
+        else:
+            return queryset.exclude(
+                reduce(operator.or_, self.metadata_model_query)
+            )
