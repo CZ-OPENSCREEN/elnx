@@ -47,8 +47,24 @@ class MetadataEditBase(abc.ABC):
                         name = field["name"]["value"][0].get("label")
                     else:
                         name = field["name"]["value"]
-                    if field["type"] in (MetadataBase.Types.link.label, MetadataBase.Types.sxobject.label):
+                    if field["type"] in (MetadataBase.Types.link.label):
                         continue
+                    elif field["type"] == MetadataBase.Types.sxobject.label:
+                        value = field["value"]["value"]
+                        label = value["label"]
+                        source = value["contentType"]["model"]
+                        v = value["pk"]
+                        metadata.append(
+                            Metadata(
+                                group=group_name,
+                                key_label=name,
+                                type=field["type"],
+                                value=v,
+                                label=label,
+                                source=source,
+                                objecttype=content_type,
+                                object_id=obj.pk)
+                        )
                     elif isinstance(field["value"]["value"], list):
                         for value in field["value"]["value"]:
                             label = value["label"]
