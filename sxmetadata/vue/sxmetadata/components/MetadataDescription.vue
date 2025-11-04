@@ -103,7 +103,7 @@
                     return {label: "", url: ""};
                 },
                 SXObject() {
-                    return {contentType: null, pk: null, _label: ""}
+                    return {contentType: null, pk: null, label: ""}
                 }
             }
             let k = 0;

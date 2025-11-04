@@ -12,16 +12,11 @@
   setup(props) {
     const {modelValue} = toRefs(props);
 
-    const selectedModel = ref(modelValue.value.contentType);
+    const selectedModel = ref({...modelValue.value.contentType});
     const selected = ref(null);
-    const modelField = ref({});
+    const modelField = ref({modelValue: {pk: modelValue.value.pk, label: modelValue.value.label}});
     const modelOptions = ref([]);
     const loading = ref(false);
-
-    if (modelValue.value.value) {
-      modelField.value.modelValue = modelValue.value.value;
-    }
-
 
     const options = ref([]);
 
@@ -50,7 +45,8 @@
             "onUpdate:modelValue": (v) => {
               modelField.value.modelValue = v;
               modelValue.value.contentType = selectedModel;
-              modelValue.value.value = {pk: v.value, label: v.label, _label: v.label};
+              modelValue.value.pk = v.value;
+              modelValue.value.label = v.label;
             },
           }
         }
