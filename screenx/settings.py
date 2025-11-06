@@ -157,6 +157,16 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
+    {
+        'NAME': 'screenx.password_validation.NotPwnedPasswordValidator',
+    },
+]
+
+# we use scrypt as it works without additional dependencies
+PASSWORD_HASHERS = [
+    "screenx.auth_backends.ScreenXScryptPasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
 ]
 
 REST_FRAMEWORK = {
