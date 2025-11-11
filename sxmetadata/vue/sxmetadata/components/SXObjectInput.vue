@@ -13,8 +13,17 @@
     const {modelValue} = toRefs(props);
 
     const selectedModel = ref({...modelValue.value.contentType});
-    const selected = ref(null);
-    const modelField = ref({modelValue: {pk: modelValue.value.pk, label: modelValue.value.label}});
+    const modelField = ref({
+      modelValue: {pk: modelValue.value.pk, label: modelValue.value.label},
+      model: `${selectedModel.value.app_label}.${selectedModel.value.model}`,
+      url: "/model_autocomplete",
+      "onUpdate:modelValue": (v) => {
+          modelField.value.modelValue = v;
+          modelValue.value.contentType = selectedModel.value;
+          modelValue.value.pk = v.value;
+          modelValue.value.label = v.label;
+        },
+    });
     const modelOptions = ref([]);
     const loading = ref(false);
 
@@ -44,7 +53,7 @@
             modelValue: modelValue.value.modelValue,
             "onUpdate:modelValue": (v) => {
               modelField.value.modelValue = v;
-              modelValue.value.contentType = selectedModel;
+              modelValue.value.contentType = selectedModel.value;
               modelValue.value.pk = v.value;
               modelValue.value.label = v.label;
             },
@@ -52,13 +61,12 @@
         }
     });
 
-    return {selectedModel, selected, modelOptions, loading, options, modelField}
+    return {selectedModel, modelOptions, loading, options, modelField}
   }
 }
 </script>
 
 <template>
-  <div>
     <q-select
       :loading="loading"
       v-model="selectedModel"
@@ -66,7 +74,6 @@
     />
     <model-autocomplete v-if="selectedModel" v-bind="modelField">
     </model-autocomplete>
-  </div>
 </template>
 
 <style scoped>

@@ -1,6 +1,7 @@
 import django_filters
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
+from django_utils.middleware import get_current_user
 from functools import reduce
 import operator
 
@@ -57,6 +58,10 @@ class ContentTypeFilter(FilterSet):
         method='get_can_be_metadata', label="Can serve as metadata"
     )
 
+    can_be_templated = django_filters.BooleanFilter(
+        method='get_can_be_templated', label="Template can be created for this type"
+    )
+
     metadata_model_query = tuple(
         Q(app_label=app) & Q(model=model) for (app, model) in
         (
@@ -66,11 +71,17 @@ class ContentTypeFilter(FilterSet):
     )
 
     def get_can_be_metadata(self, queryset, codename, value):
+        user = get_current_user()
+        # TODO solve problem of user in many groups
         if value:
-            return queryset.filter(
-                reduce(operator.or_, self.metadata_model_query)
-            )
+            return queryset.filter(linkablecontenttype__user_groups__in=user.user_groups.all())
         else:
-            return queryset.exclude(
-                reduce(operator.or_, self.metadata_model_query)
-            )
+            return queryset.exclude(linkablecontenttype__user_groups__in=user.user_groups.all())
+
+    def get_can_be_templated(self, queryset, codename, value):
+        user = get_current_user()
+        # TODO solve problem of user in many groups
+        if value:
+            return queryset.filter(templateablecontenttype__user_groups__in=user.user_groups.all())
+        else:
+            return queryset.exclude(templateablecontenttype__user_groups__in=user.user_groups.all())

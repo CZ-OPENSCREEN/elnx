@@ -98,6 +98,10 @@ class MetadataTemplate(Timestamps):
         default=False
     )
 
+    mandatory = models.BooleanField(
+        default=False
+    )
+
     data = models.JSONField(
         default=list
     )
@@ -108,3 +112,29 @@ class MetadataTemplate(Timestamps):
 
     def __str__(self):
         return self.name
+
+
+class LinkableContentType(models.Model):
+
+    objecttype = models.ForeignKey(
+        ctt_models.ContentType,
+        on_delete = models.CASCADE,
+    )
+
+    user_groups = models.ForeignKey(
+        UserGroup,
+        on_delete=models.CASCADE,
+    )
+
+
+class TemplateableContentType(models.Model):
+
+    objecttype = models.ForeignKey(
+        ctt_models.ContentType,
+        on_delete = models.CASCADE,
+    )
+
+    user_groups = models.ForeignKey(
+        UserGroup,
+        on_delete=models.CASCADE,
+    )

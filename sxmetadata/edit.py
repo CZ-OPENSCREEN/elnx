@@ -4,6 +4,7 @@ from collections.abc import Iterable
 
 from django import forms
 from django.contrib.contenttypes.models import ContentType
+from django_utils.middleware import get_current_user
 
 from screenx.base import EditViewBase
 
@@ -104,6 +105,13 @@ class TemplateForm(forms.ModelForm):
     class Meta:
         model = MetadataTemplate
         exclude = ["created", "modified"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        user = get_current_user()
+        self.fields['objecttype'] = forms.ModelChoiceField(
+            queryset=ContentType.objects.filter(templateablecontenttype__user_groups__in=user.user_groups.all()),
+        )
 
 
 class TemplateEdit(EditViewBase):

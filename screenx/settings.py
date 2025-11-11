@@ -40,6 +40,7 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'screenx.apps.ScreenxConfig',
+    'sxmetadata.apps.SxmetadataConfig',
     'django.contrib.admin',
     # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
@@ -56,7 +57,6 @@ INSTALLED_APPS = [
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
     'sxactivity',
-    'sxmetadata.apps.SxmetadataConfig',
     'screenx.absence',
     'sxassay.device_booking',
     'screenx.room_booking',
