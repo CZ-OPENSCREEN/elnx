@@ -806,6 +806,9 @@ class ManufacturerManager(models.Manager):
 
 
 class Manufacturer(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ['abbr', 'name'], order_by='abbr',
+        perms='anyone')
 
     objects = ManufacturerManager()
 
