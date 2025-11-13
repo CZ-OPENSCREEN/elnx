@@ -10,33 +10,54 @@
         >
             <template #item="{index, element}">
                 <q-item class="q-py-sm q-px-none metadata-field flex items-start grid-gap-05">
-                    <div class="sx-badge fs-12 fw-500 text-center q-mt-sm" style="min-width: 40px">{{ index + 1}}</div>
+                    <div class="sx-badge fs-12 fw-500 text-center q-mt-sm" style="min-width: 30px; background-color: #d6d6d6; border-radius: 8px; padding: 2px 6px;">{{ index + 1}}</div>
                     <q-item-section>
-                        <metadata-description-row
-                            v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit_template="edit_template" :edit="edit" :errors="errors[element._key] || null"
-                            :readonly="readonly"
-                        >
-                            <template #end>
-                                <div class="flex grid-gap-025 items-center no-wrap">
-                                    <q-icon v-if="(edit_template && !readonly) && metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
-                                        <q-tooltip>Move row</q-tooltip>
-                                    </q-icon>
-                                    <q-btn v-if="edit_template && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
-                                        <q-tooltip>Clone row</q-tooltip>
-                                    </q-btn>
-                                    <q-btn v-if="((edit_template && !readonly) && metadata.length > 1) || metadata[index].not_in_template" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
-                                        <q-tooltip>Remove row</q-tooltip>
-                                    </q-btn>
-                                </div>
-                            </template>
-                        </metadata-description-row>
+                        <div class="row items-center q-mb-xs" style="width:100%">
+                            <div class="row items-center" style="flex: 1;">
+                                <q-btn flat dense @click="element._collapsed = !element._collapsed" class="text-left">
+                                    <span v-if="element.name?.value?.trim()">
+                                        {{ element.name.value }}
+                                    </span>
+                                    <em v-else class="text-italic text-grey text-weight-regular">
+                                        [No key]
+                                    </em>
+                                    <span class="text-grey text-caption q-ml-sm" style="text-transform: none;">
+                                        {{ element.type }}
+                                    </span>
+                                    <q-icon :name="element._collapsed ? 'fa fa-chevron-right' : 'fa fa-chevron-down'" class="q-mr-sm" size="17px" />
+                                </q-btn>
+                            </div>
+                            <div class="metadata-actions">
+                                <q-icon v-if="(edit_template && !readonly) && metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
+                                    <q-tooltip>Move row</q-tooltip>
+                                </q-icon>
+                                <q-btn v-if="edit_template && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
+                                    <q-tooltip>Clone row</q-tooltip>
+                                </q-btn>
+                                <q-btn v-if="((edit_template && !readonly) && metadata.length > 1) || metadata[index].not_in_template" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
+                                    <q-tooltip>Remove row</q-tooltip>
+                                </q-btn>
+                            </div>
+                        </div>
+                        <div v-show="!element._collapsed">
+                            <metadata-description-row
+                                v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit_template="edit_template" :edit="edit" :errors="errors[element._key] || null"
+                                :readonly="readonly"
+                            >
+                            </metadata-description-row>
+                        </div>
                     </q-item-section>
                 </q-item>
             </template>
         </vue-draggable>
         <div v-if="edit_template || add_field" class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
-            <q-btn icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" 
-            ></q-btn>
+            <div class="row items-center justify-between q-gutter-sm">
+                <q-btn icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" />
+                <div class="row q-gutter-sm">
+                    <q-btn flat dense color="primary" icon="fa fa-angle-double-down" @click="expandAll" :disable="metadata.length === 0" />
+                    <q-btn flat dense color="primary" icon="fa fa-angle-double-up"  @click="collapseAll" :disable="metadata.length === 0" />
+                </div>
+            </div>
         </div>
     </div>
 </template>
@@ -48,6 +69,13 @@
 
     .metadata-field + .metadata-field{
         border-top: dashed #d2d2d2 1px;
+    }
+
+    .metadata-actions{
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-left: 12px;
     }
 </style>
 
@@ -113,6 +141,7 @@
             function addMeta(){
                 return {
                     _key: k++,
+                    _collapsed: false,
                     type: types.value[0],
                     name: {
                         value: "",
@@ -215,9 +244,18 @@
                         m.unit = {...m.unit, ...d.unit};
                     }
                     m.not_in_template=d.not_in_template || false;
+                    m._collapsed = true;
                     res.push(m);
                 }
                 metadata.value = res;
+            }
+
+            function expandAll(){
+                for(const m of metadata.value) m._collapsed = false;
+            }
+
+            function collapseAll(){
+                for(const m of metadata.value) m._collapsed = true;
             }
 
             function validate(){
@@ -299,7 +337,7 @@
             }
 
             return {
-                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, load, validate
+                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, load, validate, expandAll, collapseAll
             }
         }
     }
