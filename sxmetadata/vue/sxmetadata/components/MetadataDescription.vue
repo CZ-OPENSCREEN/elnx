@@ -15,7 +15,13 @@
                         <div class="row items-center q-mb-xs" style="width:100%">
                             <div class="row items-center" style="flex: 1;">
                                 <q-btn flat dense @click="element._collapsed = !element._collapsed" class="text-left">
-                                    <span v-if="element.name?.value?.trim()">
+                                    <span v-if="element.name?.ontology && element.name?.value?.length">
+                                        {{ element.name.value[0].label }}
+                                        <q-badge color="blue-4" text-color="white" class="q-ml-sm q-mr-xs" style="font-size: 10px; padding: 2px 4px;">
+                                              {{ element.name.ontologies.join(", ") }}
+                                        </q-badge>
+                                    </span>
+                                    <span v-else-if="typeof element.name?.value === 'string' && element.name.value.trim()">
                                         {{ element.name.value }}
                                     </span>
                                     <em v-else class="text-italic text-grey text-weight-regular">
