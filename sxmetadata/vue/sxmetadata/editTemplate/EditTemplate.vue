@@ -4,8 +4,8 @@
             <div class="sx-top">
                 <div class="sx-title">
                     <!--img class="icon" :src="icon" alt="" /-->
-                    <span v-if="editId">Edit metadata template {{initData.name}}</span>
-                    <span v-else-if="readonly">View metadata template {{initData.name}}</span>
+                    <span v-if="editId">Edit metadata template</span>
+                    <span v-else-if="readonly">View metadata template</span>
                     <span v-else>Create new metadata template</span>
                 </div>
                 <div class="sx-buttons">
@@ -17,7 +17,7 @@
 
         <q-card-section class="sx-form q-pb-xs">
             <div class="d-grid grid-md-col-4 grid-gap-05 q-px-md q-pt-md bg-grey-3">
-                <q-input dense class="grid-md-col-span-2" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
+                <q-input dense class="grid-md-col-span-1" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
                 <q-select
                     dense multiple use-chips
                     v-bind="fields.user_groups" class="groups" :readonly="readonly"
@@ -137,7 +137,7 @@
             const selectedGroups = ref([]);
             const nameErr = ref("");
             const initObj = ref(null);
-            const editId = ref(null);
+            const editId = computed(() => objectId.value);
             const readonly = ref(false);
             const user = inject("user");
 
