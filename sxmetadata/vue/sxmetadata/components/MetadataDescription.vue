@@ -127,7 +127,7 @@
                 String: "",
                 Integer: null,
                 Float: null,
-                Boolean: false,
+                Boolean: null,
                 Date: null,
                 Select: "",
                 Ontology(){

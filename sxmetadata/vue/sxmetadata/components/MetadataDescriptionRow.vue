@@ -41,8 +41,12 @@
 
                 <!-- VALUES -->
 
-                <!-- TODO null value for BOOLEAN -->
-                <q-checkbox :disable="readonly || !edit" v-if="type === 'Boolean'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
+                <div v-if="type === 'Boolean'" class="row items-center q-gutter-xs">
+                    <q-toggle keep-color v-if="type === 'Boolean'" :color="toggleColor(value.value)" toggle-indeterminate :disable="readonly || !edit" v-model="value.value" label=" " @update:model-value="updateAttr('value', value, 'value', $event)" />
+                    <div class="q-px-xs">
+                        Value: <strong>{{ value.value }}</strong>
+                    </div>
+                </div>
 
                 <link-input v-else-if="type === 'Link'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
 
@@ -403,11 +407,16 @@
                 updateAttr(attr, obj, 'ontologies', val.map(v=>v.value));
             }
 
+            function toggleColor(val) {
+                if (val === true) return 'green';
+                if (val === false) return 'red';
+            }
+
             return {
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
-                filterOntoValue, labelAdd,
+                filterOntoValue, labelAdd, toggleColor
             }
         }
     }
