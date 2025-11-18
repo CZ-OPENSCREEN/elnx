@@ -5,7 +5,7 @@
                 <slot name="start"></slot>
 
                  <!--  KEY ELELEMENTS -->
-                <component :is="nameType" v-bind="nameProps()" v-if="edit_template || not_in_template" :readonly="readonly" dense>
+                <component :is="nameType" v-bind="nameProps()" v-if="edit_template || not_in_template" :readonly="readonly" dense class="key-field">
                     <template #append>
                         <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=true">
                             <q-tooltip>Key options</q-tooltip>
@@ -37,7 +37,7 @@
 
                 <!-- TYPE SELECT -->
 
-                <q-select v-if="edit_template || not_in_template" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem"></q-select>
+                <q-select v-if="edit_template || not_in_template" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem;" class="type-field"></q-select>
 
                 <!-- VALUES -->
 
@@ -151,6 +151,16 @@
 
     .name-err{
         color: var(--q-negative);
+    }
+
+    .key-field {
+        border: 2px solid grey;
+    }
+
+    .type-field {
+        border-width: 2px 0 0 0;
+        border-style: solid;
+        border-color: grey;
     }
 </style>
 
