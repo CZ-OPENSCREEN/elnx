@@ -167,7 +167,8 @@
 <script>
     import {ref, toRefs, watch, computed} from "vue";
     import { date, QSelect, QInput, QToggle } from 'quasar';
-    import OntologySelect from "@screenx/ontology/components/OntologySelect";
+    // import OntologySelect from "@screenx/ontology/components/OntologySelect";
+    import OntologySelect from "@screenx/core/components/forms/OntologySelect";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
     import LinkInput from "./LinkInput.vue";
     import SXObjectInput from "./SXObjectInput.vue";
@@ -418,8 +419,8 @@
             }
 
             function toggleColor(val) {
-                if (val === true) return 'green';
-                if (val === false) return 'red';
+                if (val === true) return 'light-green-5';
+                if (val === false) return 'red-5';
             }
 
             return {

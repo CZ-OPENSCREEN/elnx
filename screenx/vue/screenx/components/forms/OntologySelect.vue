@@ -22,7 +22,7 @@
         >
             <template #prepend>
                 <q-btn-dropdown
-                    @click.stop split color="primary" size="md" icon="fas fa-sitemap " @click="getTree()"
+                    @click.stop split padding="sm" color="blue-4" size="xs" icon="fas fa-sitemap " @click="getTree()"
                     :loading="treeLoading" :disable-main-btn="na" :disable-dropdown="readonly">
                     <template #label>
                         <q-tooltip>Show ontology tree</q-tooltip>
