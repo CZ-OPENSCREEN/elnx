@@ -52,15 +52,29 @@
 
                 <link-input v-else-if="type === 'Link'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
 
+                <q-input v-else-if="type === 'Select' && addNewOptionMode" dense v-model="newOptionInput" label="Enter new option" autofocus class="val-input" :class="{'new-option-input': addNewOptionMode}" >
+                    <template #append>
+                        <q-btn flat round icon="fa fa-check" size="xs" :disable="!newOptionInput.trim()" @click.stop="confirmNewOption"/>
+                        <q-btn flat round icon="fa fa-times" size="xs" @click.stop="resetNewOptionInput"/>
+                    </template>
+                </q-input>
+
                 <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
                     <template #label>
-                        <template v-if="type == 'Select' && selectOptions.length == 0">Add select options</template>
-                        <template v-else-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies</template>
-                        <template v-else>
-                            Value {{labelAdd}}
-                        </template>
+                        <template v-if="type == 'Ontology' && value.ontologies.length == 0">Select ontologies</template>
+                        <template v-else>Value {{ labelAdd }}</template>
                         <span class="required" v-if="value.required">*</span>
                         <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
+                    </template>
+                    <template v-if="type === 'Select'" #option="scope">
+                        <q-item v-bind="scope.itemProps">
+                            <q-item-section>
+                                <span :class="scope.opt === ADD_OPTION_LABEL ? 'text-secondary' : ''">{{ scope.opt }}</span>
+                            </q-item-section>
+                            <q-item-section side v-if="scope.opt !== ADD_OPTION_LABEL">
+                                <q-btn flat round icon="fa fa-minus" size="xs" @click.stop="deleteOption(scope.opt)"/>
+                            </q-item-section>
+                        </q-item>
                     </template>
                     <q-menu v-if="type=='Date'">
                         <div class="flex">
@@ -99,15 +113,6 @@
                                         :readonly="!edit"
                                     />
                                 </div>
-                            </q-item-section>
-                        </q-item>
-                        <q-item v-if="type=='Select' && edit">
-                            <q-item-section>
-                                <div v-for="(opt, idx) in value.options" class="flex">
-                                    <q-input :label="`Option #${idx + 1}`" :model-value="opt" @update:model-value="updateOpt(idx, $event)"></q-input>
-                                    <q-btn flat dense icon="fa fa-minus" v-if="value.options.length > 1" @click="deleteOpt(idx)"></q-btn>
-                                </div>
-                                <q-btn icon="fa fa-plus" flat dense @click="addOpt"></q-btn>
                             </q-item-section>
                         </q-item>
                         <q-item v-if="type == 'Ontology'">
@@ -181,7 +186,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, computed} from "vue";
+    import {ref, toRefs, watch, computed, nextTick} from "vue";
     import { date, QSelect, QInput, QToggle } from 'quasar';
     // import OntologySelect from "@screenx/ontology/components/OntologySelect";
     import OntologySelect from "@screenx/core/components/forms/OntologySelect";
@@ -231,6 +236,8 @@
                 "false": "",
             }
 
+            const ADD_OPTION_LABEL = "Add new option";
+
             const typeDescriptions = {
                 "String": "Free text input",
                 "Integer": "Whole number",
@@ -265,7 +272,8 @@
             }
 
             const selectOptions = computed(function(){
-                return value.value.options.filter(v=>v.trim());
+                const userOptions = value.value.options.filter(v=>v.trim());
+                return [ADD_OPTION_LABEL, ...userOptions];
             });
 
             function filterOntoValue(val){
@@ -289,7 +297,11 @@
                         if(type.value == "Ontology"){
                             val = filterOntoValue(val)
                         }
-                        updateAttr("value", value.value, "value", val);
+                        if(type.value == "Select"){
+                            addNewOption(val)
+                        } else {
+                            updateAttr("value", value.value, "value", val);
+                        }
                     },
                 };
                 labelAdd.value = "";
@@ -323,7 +335,14 @@
                     ret.readonly = true;
                 }
                 else if(type.value == "Select"){
-                    ret.options = selectOptions.value;
+                    if(addNewOptionMode.value){
+                        ret.modelValue = newOptionInput.value;
+                        ret["onUpdate:modelValue"] = (val) => {
+                            newOptionInput.value = val;
+                        };
+                    } else {
+                        ret.options = selectOptions.value;
+                    }
                 }
                 else if(type.value == "Ontology"){
                     const onts = value.value.ontologies;
@@ -342,6 +361,57 @@
                 }
 
                 return ret;
+            }
+
+            const addNewOptionMode = ref(false);
+            const newOptionInput = ref("");
+            const newOptionRef = ref(null);
+
+            function resetNewOptionInput() {
+                addNewOptionMode.value = false;
+                newOptionInput.value = "";
+            }
+
+            function addNewOption(newVal){
+                if(newVal === ADD_OPTION_LABEL){
+                    addNewOptionMode.value = true;
+                    newOptionInput.value = "";
+                    nextTick(() => {
+                        if (newOptionRef.value) newOptionRef.value.focus();
+                    });
+                } else {
+                    addNewOptionMode.value = false;
+                    updateAttr("value", value.value, "value", newVal);
+                }
+            }
+
+            function confirmNewOption(){
+                const v = newOptionInput.value.trim();
+                if(!v) return;
+
+                const existing = value.value.options.map(o => o.trim());
+                if(existing.includes(v)){
+                    updateAttr("value", value.value, "value", v);
+                    resetNewOptionInput();
+                    return;
+                }
+
+                const newValue = {...value.value, options: [...value.value.options, v], value: v};
+                emit("update", "value", newValue);
+
+                resetNewOptionInput();
+            }
+
+            function deleteOption(opt) {
+                const newOptions = value.value.options.filter(o => o !== opt);
+                const newValue = {
+                    ...value.value,
+                    options: newOptions
+                };
+                if (value.value.value === opt) {
+                    newValue.value = "";
+                }
+                emit("update", "value", newValue);
             }
 
             function nameProps(){
@@ -448,23 +518,6 @@
             });
             const valMenu = ref(false);
             const valElm = ref(null);
-            function addOpt(){
-                const opts = [...value.value.options];
-                opts.push("");
-                updateAttr("value", value.value, "options", opts);
-            }
-
-            function updateOpt(idx, val){
-                const opts = [...value.value.options];
-                opts[idx] = val;
-                updateAttr("value", value.value, "options", opts);
-            }
-
-            function deleteOpt(idx, val){
-                const opts = [...value.value.options];
-                opts.splice(idx, 1);
-                updateAttr("value", value.value, "options", opts);
-            }
 
             const valType = computed(function(){
                 switch(type.value){
@@ -502,10 +555,11 @@
 
             return {
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
-                dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
+                dateValue, timeValue, updateUnit, valMenu, valElm,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
                 filterOntoValue, labelAdd, toggleColor, unitType, unitElm, unitMenu, unitProps,
-                updateUnitOnto, typeDescriptions
+                updateUnitOnto, typeDescriptions, addNewOption, confirmNewOption, 
+                resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL
             }
         }
     }
