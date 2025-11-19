@@ -37,7 +37,9 @@
 
                 <!-- TYPE SELECT -->
 
-                <q-select v-if="edit_template || not_in_template" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem;" class="type-field"></q-select>
+                <q-select v-if="edit_template || not_in_template" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 105px; height: 3rem;" class="type-field">
+                    <q-tooltip>{{ typeDescriptions[type] }}</q-tooltip>
+                </q-select>
 
                 <!-- VALUES -->
 
@@ -228,6 +230,18 @@
                 "true": [],
                 "false": "",
             }
+
+            const typeDescriptions = {
+                "String": "Free text input",
+                "Integer": "Whole number",
+                "Float": "Decimal number",
+                "Boolean": "True/False value",
+                "Date": "Date and time",
+                "Select": "Choose from predefined options",
+                "Ontology": "Select from ontology terms",
+                "Link": "URL or hyperlink",
+                "SXObject": "Reference to another object"
+            };
 
             function updateNameOnto(val){
                 nameVals[!val] = name.value.value;
@@ -491,7 +505,7 @@
                 dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
                 filterOntoValue, labelAdd, toggleColor, unitType, unitElm, unitMenu, unitProps,
-                updateUnitOnto
+                updateUnitOnto, typeDescriptions
             }
         }
     }
