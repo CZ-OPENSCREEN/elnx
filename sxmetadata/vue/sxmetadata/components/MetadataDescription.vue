@@ -165,6 +165,7 @@
                     },
                     unit: {
                         value: null,
+                        ontology: false,
                     },
                     not_in_template: true,
                 };

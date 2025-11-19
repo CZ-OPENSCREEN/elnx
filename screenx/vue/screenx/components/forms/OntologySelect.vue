@@ -21,8 +21,11 @@
             :readonly="readonly"
         >
             <template #prepend>
-                <q-btn-dropdown
-                    @click.stop split padding="sm" color="blue-4" size="xs" icon="fas fa-sitemap " @click="getTree()"
+                <q-btn v-if="!allowCustom" padding="sm" color="blue-4" size="xs" icon="fas fa-sitemap" :loading="treeLoading" :disable="na" @click.stop="getTree()">
+                    <q-tooltip>Show ontology tree</q-tooltip>
+                </q-btn>
+                <q-btn-dropdown v-else
+                    @click.stop split padding="sm" color="blue-4" size="xs" icon="fas fa-sitemap" @click="getTree()"
                     :loading="treeLoading" :disable-main-btn="na" :disable-dropdown="readonly">
                     <template #label>
                         <q-tooltip>Show ontology tree</q-tooltip>
@@ -48,7 +51,9 @@
             </template>
 
             <template #append>
-                <span class="text-accent" style="font-size: 0.7em;" v-if="overflow">+ {{overflow}}</span>
+                <slot name="append">
+                    <span class="text-accent" style="font-size: 0.7em;" v-if="overflow">+ {{overflow}}</span>
+                </slot>
             </template>
 
             <template #selected-item="{opt, index, removeAtIndex}">
@@ -190,6 +195,10 @@
             readonly: {
                 type: Boolean,
                 default: false,
+            },
+            allowCustom: {
+                type: Boolean,
+                default: true,
             },
         },
         components: {

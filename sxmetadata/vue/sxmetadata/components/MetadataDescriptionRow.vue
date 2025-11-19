@@ -119,14 +119,28 @@
                     </q-list>
                 </q-menu>
                         
-                        
-                <ontology-select v-if="numTypes.has(type)"
-                    dense
-                    ontology="uo" service="ols" :readonly="readonly"
-                    :model-value="unit.value ? [unit.value] : []"
-                    @update:model-value="updateAttr('unit', unit, 'value', $event.length ? filterOntoValue($event)[0] : null)"
-                    :max-values="1" label="Unit"
-                />
+               <component :is="unitType" v-bind="unitProps()" v-if="numTypes.has(type) && (edit_template || not_in_template)" :readonly="readonly" dense >
+                    <template #append>
+                        <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=true">
+                            <q-tooltip>Unit options</q-tooltip>
+                        </q-btn>
+                    </template>
+                </component>
+                <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
+
+                <q-menu v-model="unitMenu" no-parent-event :target="unitElm || false">
+                    <q-list>
+                        <q-item>
+                            <q-item-section>
+                                <q-toggle :model-value="unit.ontology" @update:model-value="updateUnitOnto">
+                                    <span>
+                                        Use <span class="text-secondary"><b>Units of measurement ontology</b></span>
+                                    </span>
+                                </q-toggle>
+                            </q-item-section>
+                        </q-item>
+                    </q-list>
+                </q-menu>
             </div>
             <slot name="end">
             </slot>
@@ -201,7 +215,7 @@
         },
         emits: ["update"],
         setup(props, {emit}){
-            const {name, type, value, errors, readonly, edit} = toRefs(props);
+            const {name, type, value, unit, errors, readonly, edit} = toRefs(props);
 
             const numTypes = new Set(["Integer", "Float"]);
 
@@ -222,6 +236,18 @@
                 nv.value = nameVals[val];
                 emit("update", "name", nv);
                 // updateAttr('value', value, 'required', val);
+            }
+
+            function updateUnitOnto(val){
+                const uv = {...unit.value};
+                uv.ontology = val;
+                if(!val){
+                    uv.value = null;
+                    uv.iri = null;
+                } else {
+                    uv.iri = null;
+                }
+                emit("update", "unit", uv);
             }
 
             const selectOptions = computed(function(){
@@ -314,6 +340,7 @@
                         }
                         updateAttr("name", name.value, "value", val);
                     },
+                    allowCustom: false,
                 };
                 if(name.value.ontology){
                     // res.is = "OntologySelect";
@@ -339,6 +366,36 @@
                 return res;
             }
 
+            function unitProps(){
+                const res = {
+                    "onUpdate:modelValue"(val){
+                        if(unit.value.ontology){
+                            if(val.length){
+                                const v = val[0];
+                                emit("update", "unit", {value: v.label, iri: v.value, ontology: true});
+                            } else {
+                                emit("update", "unit", {value: null, iri: null, ontology: true});
+                            }
+                        } else {
+                            updateAttr("unit", unit.value, "value", val);
+                        }
+                    },
+                    label: "Unit",
+                };
+
+                if(unit.value.ontology){
+                    res.modelValue = unit.value.iri ? [{value: unit.value.iri, label: unit.value.value}] : [];
+                    res.ontology = ["uo"];
+                    res.service = "ols";
+                    res.maxValues = 1;
+                    res.allowCustom = false;
+                } else {
+                    res.modelValue = unit.value.value || "";
+                }
+
+                return res;
+            }
+
             function updateAttr(name, obj, attr, val){
                 const nval = {...obj};
                 nval[attr] = val;
@@ -357,6 +414,9 @@
 
             const keyMenu = ref(false);
             const keyElm = ref(null);
+
+            const unitMenu = ref(false);
+            const unitElm = ref(null);
 
             // const now = Date.now();
             // const dateValue = date.formatDate("YYYY/MM/DD");
@@ -409,6 +469,9 @@
             const nameType = computed(function(){
                 return name.value.ontology ? OntologySelect : QInput;
             })
+            const unitType = computed(function(){
+                return unit.value.ontology? OntologySelect : QInput;
+            })
 
             function ontologyAcValue(val){
                 return
@@ -427,7 +490,8 @@
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
-                filterOntoValue, labelAdd, toggleColor
+                filterOntoValue, labelAdd, toggleColor, unitType, unitElm, unitMenu, unitProps,
+                updateUnitOnto
             }
         }
     }
