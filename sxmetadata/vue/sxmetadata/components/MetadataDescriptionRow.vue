@@ -7,7 +7,7 @@
                  <!--  KEY ELELEMENTS -->
                 <component :is="nameType" v-bind="nameProps()" v-if="edit_template || not_in_template" :readonly="readonly" dense class="key-field">
                     <template #append>
-                        <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=true">
+                        <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=!keyMenu">
                             <q-tooltip>Key options</q-tooltip>
                         </q-btn>
                     </template>
@@ -67,7 +67,7 @@
                         </div>
                     </q-menu>
                     <template #append v-if="edit_template || not_in_template">
-                        <q-btn ref="valElm" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=true">
+                        <q-btn ref="valElm" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=!valMenu">
                             <q-tooltip>Value options</q-tooltip>
                         </q-btn>
                     </template>
@@ -121,7 +121,7 @@
                         
                <component :is="unitType" v-bind="unitProps()" v-if="numTypes.has(type) && (edit_template || not_in_template)" :readonly="readonly" dense >
                     <template #append>
-                        <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=true">
+                        <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
                             <q-tooltip>Unit options</q-tooltip>
                         </q-btn>
                     </template>
