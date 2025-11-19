@@ -1,85 +1,90 @@
 import {defineAsyncComponent, ref} from "vue";
 import {keySort, hasKey} from "@screenx/core/utils";
 
+function applyFilter(obj, filter, fval) {
+    if(filter.filter){
+        return filter.filter(obj);
+    }
+    const val = filter.value(obj);
+    if(val === null){
+        return false;
+    }
+
+    if(filter.type == "num"){
+        const tval = fval.value;
+        switch(fval.mode){
+            case "range":
+                if(val < tval || val > fval.value2){
+                    return false;
+                }
+                break;
+            case "lt":
+                if(val >= tval){
+                    return false;
+                }
+                break;
+            case "lte":
+                if(val > tval){
+                    return false;
+                }
+                break;
+            case "gt":
+                if(val <= tval){
+                    return false;
+                }
+                break;
+            case "gte":
+                if(val < tval){
+                    return false;
+                }
+                break;
+            case "exact":
+                if(val != tval){
+                    return false;
+                }
+                break;
+        }   
+    }
+    else if(filter.type == "str"){
+        const tval = fval.value.toLowerCase();
+        const sval = val.toLowerCase();
+        switch(fval.mode){
+            case "startswith":
+                if(!tval.startsWith(sval)){
+                    return false;
+                }
+                break;
+            case "endswith":
+                if(!tval.endsWith(sval)){
+                    return false;
+                }
+                break;
+            case "contains":
+                if(!tval.includes(sval)){
+                    return false;
+                }
+                break;
+        }
+    }
+    else if(filter.type == "id"){
+        let setVals = fval.values;
+        if(setVals.constructor === Array){
+            setVals = new Set(setVals);
+            fval.values = setVals;
+        }
+        return setVals.has(val);
+    }
+    else if(filter.type == "bool"){
+        return fval.value === val;
+    }
+}
+
 export function simpleFilter(objects, filterMap, filterValues){
     return objects.filter((obj)=>{
-        for(const fname of Object.keys(filterValues)){
+        for(const [fname, fval] of Object.entries(filterValues)){
             const filter = filterMap[fname];
-            if(filter.filter){
-                return filter.filter(obj);
-            }
-            let fval = filterValues[fname];
-            const val = filter.value(obj);
-            if(val === null){
-                return false;
-            }
-
-            if(filter.type == "num"){
-                const tval = fval.value;
-                switch(fval.mode){
-                    case "range":
-                        if(val < tval || val > fval.value2){
-                            return false;
-                        }
-                        break;
-                    case "lt":
-                        if(val >= tval){
-                            return false;
-                        }
-                        break;
-                    case "lte":
-                        if(val > tval){
-                            return false;
-                        }
-                        break;
-                    case "gt":
-                        if(val <= tval){
-                            return false;
-                        }
-                        break;
-                    case "gte":
-                        if(val < tval){
-                            return false;
-                        }
-                        break;
-                    case "exact":
-                        if(val != tval){
-                            return false;
-                        }
-                        break;
-                }   
-            }
-            else if(filter.type == "str"){
-                const tval = fval.value.toLowerCase();
-                const sval = val.toLowerCase();
-                switch(fval.mode){
-                    case "startswith":
-                        if(!tval.startsWith(sval)){
-                            return false;
-                        }
-                        break;
-                    case "endswith":
-                        if(!tval.endsWith(sval)){
-                            return false;
-                        }
-                        break;
-                    case "contains":
-                        if(!tval.includes(sval)){
-                            return false;
-                        }
-                        break;
-                }
-            }
-            else if(filter.type == "id"){
-                let setVals = fval.values;
-                if(setVals.constructor === Array){
-                    setVals = new Set(setVals);
-                    filterValues[fname].values = setVals;
-                }
-                return setVals.has(val);
-            }
-            else if(filter.type == "bool"){
-                return fval.value === val;
+            if (fval && !applyFilter(obj, filter, fval)) {
+                return false
             }
         }
         return true;

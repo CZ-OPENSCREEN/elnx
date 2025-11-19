@@ -3,6 +3,7 @@ import json
 import io
 import csv
 import math
+from django.utils.http import content_disposition_header
 import pytz
 
 import pandas
@@ -31,6 +32,7 @@ class ExportFormat(abc.ABC):
 
     async_export = False
     streaming = False
+    export_batch_size = 1000
     serialize_many = False
     join = ""
     content_type = "application/octet-stream"
@@ -272,8 +274,8 @@ class ExportMixin:
             include.append("tags")
         return tuple(include), tuple(exclude)
 
-    def export_iterator(self, ids, export_obj):
-        bs = self.export_batch_size
+    def export_iterator(self, ids, export_obj: ExportFormat):
+        bs = export_obj.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
         buffer = []
@@ -363,7 +365,7 @@ class ExportMixin:
             now = timezone.now().astimezone(tz)
             timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
             resp["Content-Disposition"] = (
-                f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
+                content_disposition_header(True, f"export_{name}_{timestamp}{export_cls.extension}")
             )
 
             if self.download_token:

@@ -9,6 +9,7 @@ from django.utils.text import slugify
 
 from screenx.api import serializers as s_serializers
 from screenx.models import Project
+from screenx.file_utils import join_path
 # from screenx import export
 from .api import serializers as n_serializers
 
@@ -109,7 +110,7 @@ class NotebookExport(object):
 
         latest_dict["user"] = {"username": latest.user.username}
         latest_dict["orig_id"] = record.pk
-        path = checkdir(zf, os.path.join(root_path, f"{slugify(latest_dict['label'])}"))
+        path = checkdir(zf, join_path(root_path, f"{slugify(latest_dict['label'])}"))
         filepath2path = {}
         files_list = []
         for file in latest.files.all():
@@ -172,7 +173,7 @@ class NotebookExport(object):
         if root:
             path = root_path
         else:
-            path = checkdir(zf, os.path.join(root_path, f"{slugify(collection.name)}"))
+            path = checkdir(zf, join_path(root_path, f"{slugify(collection.name)}"))
         c_data["orig_id"] = collection.pk
 
         zf.writestr(f"{path}/collection.json", json.dumps(c_data, indent=INDENT))

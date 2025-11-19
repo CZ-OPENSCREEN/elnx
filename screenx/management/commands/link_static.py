@@ -4,6 +4,8 @@ from django.core.management.base import BaseCommand
 from django.apps import apps
 from django.conf import settings
 
+from screenx.file_utils import join_path
+
 
 class Command(BaseCommand):
 
@@ -16,12 +18,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
 
         links = [(
-            os.path.join(settings.BASE_DIR, settings.VUE_BUILD_DIR),
-            os.path.join(settings.BASE_DIR, "static", "vue")
+            join_path(settings.BASE_DIR, settings.VUE_BUILD_DIR),
+            join_path(settings.BASE_DIR, "static", "vue")
         )]
         for app in apps.get_app_configs():
-            app_static_dir = os.path.join(app.path, "static", app.label)
-            link_dest = os.path.join(settings.BASE_DIR, "static", app.label)
+            app_static_dir = join_path(app.path, "static", app.label)
+            link_dest = join_path(settings.BASE_DIR, "static", app.label)
             links.append((app_static_dir, link_dest))
             if hasattr(app, "link_static_hook"):
                 app.link_static_hook()

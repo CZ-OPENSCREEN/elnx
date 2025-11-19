@@ -1,7 +1,8 @@
-try:
-    import slack_sdk as slack
-except ImportError:
-    slack = None
+# try:
+#     import slack_sdk as slack
+# except ImportError:
+#     slack = None
+import datetime
 
 from django.contrib.auth.models import Permission
 from django.contrib.auth import get_user_model
@@ -121,12 +122,16 @@ class AbsenceActions(BookingActionsBase):
     def this_week_bounds(self):
         return this_week_bounds()
 
-    def notify_now(self, obj):
-        (sd, ed), (sdt, edt) = self.this_week_bounds
-        if obj.whole_day:
-            return obj.dbooked_from >= sd and obj.dbooked_to < ed
-        else:
-            return obj.booked_from >= sdt and obj.booked_to < edt
+    def notify_now(self, obj, day_margin=0):
+        sd, ed = self.this_week_bounds[0]
+        bf = obj.dbooked_from if obj.whole_day else obj.booked_from.date()
+        if bf >= ed:
+            bf -= datetime.timedelta(days=day_margin)
+        return sd <= bf < ed
+        # if obj.whole_day:
+        #     return obj.dbooked_from >= sd and obj.dbooked_to < ed
+        # else:
+        #     return obj.booked_from >= sdt and obj.booked_to < edt
 
     def booking_added(self, type, forms, objects):
         if type.type == BOOKING_TYPES["request"]:
@@ -156,10 +161,16 @@ class AbsenceActions(BookingActionsBase):
                     format_notification(fobj, name, tz=self.timezone),
                     groups=[ug]
                 )
-            elif arep == "weekly":
+            else:
+                if arep == "weekly":
+                    span = 0
+                elif arep == "2weeks":
+                    span = 2
+                else:
+                    return
                 msgs = []
                 for obj in objs:
-                    if self.notify_now(obj):
+                    if self.notify_now(obj, span):
                         msgs.append(
                             format_notification(obj, name, handle_periodic=True, tz=self.timezone)
                         )

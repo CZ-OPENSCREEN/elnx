@@ -10,17 +10,13 @@ from tempfile import TemporaryDirectory  # , NamedTemporaryFile
 import subprocess
 import html
 from collections import defaultdict
-
 from PIL import Image, ImageOps
-from wand.image import Image as wima
 import openpyxl
 import html2text
-
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 # import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
-
 # import io
 
 from xlsx2html.core import (
@@ -35,6 +31,7 @@ from openpyxl.utils import rows_from_range, column_index_from_string
 
 from django.utils.functional import cached_property
 
+from screenx.file_utils import join_path
 
 COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node", "tags",
@@ -48,6 +45,7 @@ unsupported_img = {"tiff"}
 
 
 def create_thumbnails(file, json_data=None, save=True):
+    from wand.image import Image as wima
     ftype, fsubtype = file.type.split("/")
     f = file.file
     res = {}
@@ -87,7 +85,7 @@ def create_thumbnails(file, json_data=None, save=True):
                     img = img.convert("RGB")
                     fallback_conversion = True
                 except Exception as e:
-                    with open(os.path.join(f"{f.path}_tn_none"), "w") as w:
+                    with open(f"{f.path}_tn_none", "w") as w:
                         w.write(str(e))
                     return
             # fmt = img.format
@@ -584,7 +582,7 @@ def libre_convert(f, convert_to="pdf"):
         ])
         _, fname = os.path.split(f.name)
         fn, _ = os.path.splitext(fname)
-        with open(os.path.join(rd, f"{fn}.{convert_to}"), "rb") as o:
+        with open(join_path(rd, f"{fn}.{convert_to}"), "rb") as o:
             return o.read()
 
 #  FAILED attempt to render charts

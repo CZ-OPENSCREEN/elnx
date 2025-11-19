@@ -17,6 +17,7 @@ from django.utils.text import slugify
 
 # from sxnotebook.utils_db import importMHTML
 # from sxnotebook.utils import MHTMLParser
+from screenx.file_utils import join_path
 from sxnotebook.utils_db import ImportMHTML
 # from sxnotebook.models import Record, RecordVersion, Collection
 from sxnotebook.export import checkdir
@@ -258,10 +259,10 @@ class Command(BaseCommand):
                             # print(str(ch))
                             res_html, files = im.sub_srcs(ch, direct_upload=False)
                             # print(files)
-                            rec_path = checkdir(za, os.path.join(slugify(fn), title))
+                            rec_path = checkdir(za, join_path(slugify(fn), title)) # TODO: co, nemělo to být slugify(title)?
                             rec_files = []
                             for f in files:
-                                fp = checkdir(za, os.path.join(rec_path, "files", f["name"]))
+                                fp = checkdir(za, join_path(rec_path, "files", f["name"]))
                                 rec_files.append({
                                     "name": os.path.split(fp)[-1],
                                     "type": f["type"],
@@ -286,7 +287,7 @@ class Command(BaseCommand):
                             if options["user"]:
                                 res_rec["user"] = {"username": options["user"]}
                             za.writestr(
-                                os.path.join(rec_path, "record.json"),
+                                join_path(rec_path, "record.json"),
                                 json.dumps(res_rec, indent=2)
                             )
                             # if project:

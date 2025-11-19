@@ -10,6 +10,8 @@ import os
 import tempfile
 import shutil
 
+from screenx.file_utils import join_path
+
 User = get_user_model()
 
 class UserModelTest(TestCase):
@@ -113,7 +115,7 @@ class AttachmentModelTest(TestCase):
 
         # Create a temporary file for testing
         self.temp_dir = tempfile.mkdtemp()
-        self.temp_file_path = os.path.join(self.temp_dir, 'test_file.txt')
+        self.temp_file_path = join_path(self.temp_dir, 'test_file.txt')
         with open(self.temp_file_path, 'w') as f:
             f.write('Test content')
 
@@ -122,11 +124,10 @@ class AttachmentModelTest(TestCase):
 
         # Create an attachment
         with open(self.temp_file_path, 'rb') as f:
-            self.attachment = Attachment.objects.create(
-                objecttype=self.content_type,
-                object_id=self.user.id,
-                file=SimpleUploadedFile('test_file.txt', f.read()),
-                type='test'
+            self.attachment = Attachment.add_attachment(
+                self.user,
+                SimpleUploadedFile('test_file.txt', f.read()),
+                attachment_type='test'
             )
 
     def tearDown(self):
@@ -138,7 +139,7 @@ class AttachmentModelTest(TestCase):
         self.assertEqual(self.attachment.objecttype, self.content_type)
         self.assertEqual(self.attachment.object_id, self.user.id)
         self.assertEqual(self.attachment.type, 'test')
-        self.assertTrue(self.attachment.file.name.endswith('test_file.txt'))
+        self.assertTrue(self.attachment.file.name.endswith('test_file.txt.bin'), f"Unexpected file name: {self.attachment.file.name}")
 
     def test_attachment_str(self):
         """Test the string representation of an attachment"""

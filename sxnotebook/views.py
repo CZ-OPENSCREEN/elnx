@@ -12,10 +12,10 @@ from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 
 from django.http import (
-    Http404, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
+    Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseForbidden,  # HttpResponseNotFound,
 )
-from django.core.exceptions import PermissionDenied  # , MulltipleObjectsReturned
+from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.core import signing
 from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
@@ -30,7 +30,8 @@ from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
 from screenx.models import Project  # , User
 from screenx.api.serializers import ProjectSerializer
-from screenx.utils import parse_request_data, stream_video
+from screenx.utils import maybe_safe_return_file, parse_request_data
+from screenx.file_utils import join_path, sanitize_filename
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
@@ -48,7 +49,11 @@ from .utils import (
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
-from .tasks import archive_notebooks, export_name, notebook_videos
+from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
+from .constants import (
+    ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES,
+    ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
+)
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -206,8 +211,8 @@ class NotebookView(ScreenxView):
         pid = kwargs["project"]
         try:
             name = Project.objects.values_list("name", flat=True).get(pk=pid)
-        except Project.DoesNotExist:
-            raise Http404
+        except Project.DoesNotExist as e:
+            raise Http404 from e
 
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
@@ -253,6 +258,7 @@ class NotebookView(ScreenxView):
             ret["contributor"] = contributor
             ret["ffmpeg"] = shutil.which("ffmpeg") is not None
             ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
+            ret["zenodoExport"] = getattr(settings, "ZENODO_API", None) is not None
 
         except Exception as e:
             if isinstance(e, Http404):
@@ -402,8 +408,8 @@ class NotebookView(ScreenxView):
                 rec = None
                 if "record" in kwargs:
                     rv, lock = self._get_concept(
-                        record=kwargs["record"], select_related=["record__collection"], to_delete=True,
-                        key=data.get("lock")
+                        record=kwargs["record"], select_related=["record__collection"],
+                        to_delete=True, key=data.get("lock")
                     )
                     if not rv:
                         raise models.RecordVersion.DoesNotExist()
@@ -431,6 +437,7 @@ class NotebookView(ScreenxView):
                 if files:
                     dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
+            print("nig")
             pass
         ret = {
             "status": True,
@@ -458,7 +465,7 @@ class NotebookView(ScreenxView):
             if not c_rv and lock is not True:
                 return JsonResponse({
                     "status": False,
-                    "lock": lock,    
+                    "lock": lock,
                 })
             # c_rec = c_rv.record
         except models.RecordVersion.DoesNotExist:
@@ -487,6 +494,8 @@ class NotebookView(ScreenxView):
                 if col and col.custom_sort:
                     col.custom_sort.insert(0, obj.record.pk)
                     col.save()
+                if not obj.record.concept and col:
+                    col.prepend_custom_sort(obj.record.pk)
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -626,7 +635,7 @@ class NotebookView(ScreenxView):
             file = data.get("file")
             name = data.get("name")
             try:
-                obj = cls.get_file(req, file, type="object")
+                obj = cls.get_file_obj(file)
                 obj.name = name
                 obj.save()
                 return JsonResponse({
@@ -665,13 +674,12 @@ class NotebookView(ScreenxView):
         if req.POST.get("convert"):
             task_files = []
             for f in files:
-                td = tempfile.mkdtemp()
-                _, tdn = os.path.split(td)
-                fn = f.name.replace(" ", "")
+                td = tempfile.mkdtemp(prefix='sxnotebook-convert')
+                fn = sanitize_filename(f.name)
 
-                with open(os.path.join(td, fn), "wb") as w:
+                with open(join_path(td, fn), "wb") as w:
                     w.write(f.read())
-                task_files.append((tdn, fn, f.content_type))
+                task_files.append((td, fn, f.name, f.content_type))
             ares = notebook_videos.delay(task_files, upload_params)
             return JsonResponse({
                 "async": ares.id,
@@ -679,7 +687,7 @@ class NotebookView(ScreenxView):
 
             # files, errors = convert_videos(files)
         for f in files:
-            rf = dbutils.save_file(f, **upload_params)
+            rf = dbutils.save_file(f, f.name, **upload_params)
             res.append(
                 RecordFileSerializer(
                     rf, include=["thumbnails"],
@@ -765,11 +773,11 @@ class NotebookView(ScreenxView):
             fv = models.RecordVersion.objects.get(record=rv.record_id, latest=True)
             rv.text = html_diff(rv.text, fv.text)
 
-        # NOTE: text should already be safe HTML, but glitches in the diff libs could expose new weakpoints
+        # NOTE: text should already be safe HTML,
+        # but glitches in the diff libs could expose new weakpoints
         rv.text = SANITIZER.clean(rv.text)
         if prev_rv:
             prev_rv.text = SANITIZER.clean(prev_rv.text)
-
 
         return JsonResponse({
             "object": RecordVersionSerializer(rv, include=RECORD_VERSION_FIELDS).data
@@ -835,22 +843,23 @@ class NotebookView(ScreenxView):
 
         return JsonResponse(ret_data)
 
-    @staticmethod
-    def get_file(req, fid, name="", type=None):
+    @classmethod
+    def get_file_obj(cls, fid: int) -> models.RecordFile:
         if not dbutils.file_access_check(fid):
-            if type == "object":
-                raise PermissionDenied()
-            else:
-                return HttpResponseForbidden('Not authorized to access this file.')
-        if type == "object":
-            obj = models.RecordFile.objects.get(id=fid)
-            return obj
+            raise PermissionDenied()
+        return models.RecordFile.objects.get(id=fid)
+
+    @classmethod
+    def get_file(cls, req: HttpRequest, fid, name="", type=None):
+        try:
+            cls.get_file_obj(fid)
+        except PermissionDenied:
+            return HttpResponseForbidden('Not authorized to access this file.')
 
         try:
             download = bool(int(req.GET.get("download", "0")))
         except Exception:
             download = False
-        resp = HttpResponse()
 
         # else:
         #     del resp["Content-Type"]
@@ -862,23 +871,7 @@ class NotebookView(ScreenxView):
             fp = f"{fp}_tn_{type}"
             ft = "image/jpeg"
 
-        resp["Content-Type"] = "application/octet-stream" if download else ft
-        resp["Content-Disposition"] = f'inline; filename="{fn}"'
-
-        if getattr(settings, "DEBUG", False):
-            # resp["Content-Type"] = ft
-            fpath = os.path.join(settings.MEDIA_ROOT, fp)
-            if ft.split("/")[0] == "video" and not download:
-                return stream_video(fpath, req, ft)
-
-            with open(fpath, "rb") as o:
-                resp.content = o.read()
-            return resp
-        else:
-            # if not download:
-            #     del resp["Content-Type"]
-            resp["X-Accel-Redirect"] = f"/media-secure/{fp}"
-        return resp
+        return maybe_safe_return_file(fp, ft, req, download, fn)
 
     # @staticmethod
     # def get_file(req, fid, name=None, type=None):
@@ -959,6 +952,7 @@ class NotebookView(ScreenxView):
                 })
             except Exception:
                 return HttpResponseBadRequest()
+        return HttpResponseBadRequest()
 
     @classmethod
     def perm_check(cls, user, project, ptype="contributor"):
@@ -993,8 +987,8 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def search(cls, req):
-        proj, col = dbutils.get_project_collection(req.GET)
-        contributor, supervisor = dbutils.project_permissions(req.user, proj)
+        proj, _ = dbutils.get_project_collection(req.GET)
+        contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
             "result": dbutils.search(proj, req.GET.get("q"), contributor)
         })
@@ -1082,7 +1076,7 @@ class NotebookView(ScreenxView):
     @classmethod
     def get_records(cls, req, **kwargs):
         data = req.GET if req.method == "GET" else req.POST
-        proj, col = dbutils.get_project_collection(kwargs)
+        proj, _ = dbutils.get_project_collection(kwargs)
         fltr = {
             "project": proj,
             "concept": False
@@ -1167,3 +1161,139 @@ class NotebookView(ScreenxView):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
+
+def get_zenodo_choices(req, field_name):
+    ZENODO_CHOICES = {
+        "upload_type": ZENODO_UPLOAD_TYPES,
+        "access_right": ZENODO_ACCESS_RIGHTS,
+        "publication_type": ZENODO_PUBLICATION_TYPES,
+        "image_type": ZENODO_IMAGE_TYPES,
+    }
+
+    choices = ZENODO_CHOICES.get(field_name)
+
+    return JsonResponse({
+        field_name: [
+            {"value": value, "label": label}
+            for value, label in choices
+        ]
+    })
+
+def get_zenodo_extra_metadata(req):
+    return JsonResponse({
+        "fields": ZENODO_EXTRA_METADATA
+    })
+
+@staticmethod
+@transaction.atomic
+def start_zenodo_upload(req, version_id):
+    try:
+        version = models.RecordVersion.objects.get(pk=version_id)
+    except models.RecordVersion.DoesNotExist:
+        raise Http404("Record version not found")
+
+    if version.user != req.user:
+        raise PermissionDenied("Missing permission for current version")
+    
+    creators = _create_creators(version)
+
+    upload = models.ZenodoUpload.objects.create(
+        version=version,
+        user=version.user,
+        creators=creators,
+        title=version.label,
+        description=version.text,
+    )
+
+    return JsonResponse({
+        "status": True,
+        "upload": upload.as_json(follow_fk=False, attachments=False),
+    })
+
+def _create_creators(version):
+    def creator_name(user):
+        if user.first_name and user.last_name:
+            return f"{user.last_name}, {user.first_name}"
+        return user.username
+
+    record = version.record
+    project = record.project
+    other_roles = project.projectrole_set.all()
+
+    creators = [{
+        "name": creator_name(version.user),
+    }]
+
+    for role in other_roles:
+        user = role.user
+        if user != version.user:
+            creators.append({
+                "name": creator_name(user),
+            })
+
+    return creators
+
+@staticmethod
+@transaction.atomic
+def publish_to_zenodo(req, upload_id):
+    try:
+        upload = models.ZenodoUpload.objects.get(pk=upload_id)
+    except models.ZenodoUpload.DoesNotExist:
+        raise Http404("Zenodo upload not found")
+
+    try:
+        data = json.loads(req.body.decode('utf-8'))
+    except json.JSONDecodeError:
+        return JsonResponse({"status": False, "message": "Invalid JSON"}, status=400)
+
+    draft = data.get("draft", True)
+    fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata"]
+    _set_allowed_fields(upload, data, fields)
+    try:
+        _validate_allowed_fields(upload)
+    except ValidationError as e:
+        return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
+    upload.save()
+            
+    try:
+        url = publish_to_zenodo_task(upload_id, draft)
+    except Exception as e:
+        return JsonResponse({"status": False, "message": str(e)}, status=500)
+
+    return JsonResponse({
+        "status": True,
+        "url": url,
+})   
+
+def _set_allowed_fields(upload, data, fields):
+    for field in fields:
+        if field in data:
+            setattr(upload, field, data[field])
+
+def _validate_allowed_fields(upload):
+    if not upload.title:
+        raise ValidationError("Title is required")
+    if not upload.description:
+        raise ValidationError("Description is required")
+    if not upload.upload_type:
+        raise ValidationError("Upload type is required")
+    if not upload.access_right:
+        raise ValidationError("Access right is required")
+    if not upload.creators or not isinstance(upload.creators, list) or len(upload.creators) == 0:
+        raise ValidationError("At least one creator is required")
+    
+    for creator in upload.creators:
+        if not creator.get("name"):
+            raise ValidationError("Each creator must have a name")
+    
+    if upload.upload_type == "publication":
+        if not upload.extra_metadata.get("publication_type"):
+            raise ValidationError("Publication type is required for publication upload type")
+        
+    if upload.upload_type == "image":
+        if not upload.extra_metadata.get("image_type"):
+            raise ValidationError("Image type is required for image upload type")
+        
+    if upload.access_right == "embargoed":
+        if not upload.extra_metadata.get("embargo_date"):
+            raise ValidationError("Embargo date is required for embargoed access right")          

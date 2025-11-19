@@ -56,8 +56,12 @@
                                 vals.add(val);
                             }
                         }
-                        data = {
-                            values: [...vals],
+                        if (vals.size == 0) {
+                            data = undefined
+                        } else {
+                            data = {
+                                values: [...vals],
+                            }
                         }
                     }
                     else{

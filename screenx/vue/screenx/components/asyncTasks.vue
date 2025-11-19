@@ -80,7 +80,7 @@
             }
 
             return {
-                taskList, dialog, running, remove, removeAll
+                taskList, dialog, running, remove, removeAll, escapeHtml
             }
         }
     }

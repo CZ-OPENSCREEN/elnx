@@ -7,6 +7,8 @@ from django.core.management.base import BaseCommand
 from django.core.management import call_command
 from django.conf import settings
 
+from screenx.file_utils import join_path
+
 
 class Command(BaseCommand):
 
@@ -16,7 +18,7 @@ class Command(BaseCommand):
         with open(stats_file) as sf:
             data = json.load(sf)
             for f in data["assets"].values():
-                static_path = os.path.join(settings.STATIC_ROOT, "vue", f["name"])
+                static_path = join_path(settings.STATIC_ROOT, "vue", f["name"])
                 if not os.path.exists(static_path):
                     call_command("collectstatic", interactive=False, clear=True)
                     break

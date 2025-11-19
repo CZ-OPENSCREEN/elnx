@@ -8,19 +8,21 @@ import io
 
 from django.conf import settings
 
+from screenx.file_utils import join_path
+
 
 def get_static_project(label, url, target_dir, copy_map):
     """
     Download and extract static project a copy it to static directory
     """
-    se = os.path.join(settings.BASE_DIR, "static_external")
+    se = join_path(settings.BASE_DIR, "static_external")
     os.makedirs(se, exist_ok=True)
     # if not os.path.exists(se):
     #     os.mkdir(se)
-    td = os.path.join(se, target_dir)
+    td = join_path(se, target_dir)
     if os.path.exists(td):
         rm = False
-        mf = os.path.join(td, "_meta.json")
+        mf = join_path(td, "_meta.json")
         if os.path.exists(mf):
             try:
                 with open(mf) as m:
@@ -59,10 +61,10 @@ def get_static_project(label, url, target_dir, copy_map):
                 copy_map = copy_map(tmpdir)
             for src, tgt in copy_map:
                 shutil.move(
-                    os.path.join(tmpdir, src),
-                    os.path.join(td, tgt)
+                    join_path(tmpdir, src),
+                    join_path(td, tgt)
                 )
-            with open(os.path.join(td, "_meta.json"), "w") as m:
+            with open(join_path(td, "_meta.json"), "w") as m:
                 json.dump({"url": url}, m)
             print("Done")
         else:
