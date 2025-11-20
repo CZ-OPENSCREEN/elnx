@@ -7,10 +7,12 @@ import time
 import uuid
 
 from django.forms import ValidationError
+from django.views.decorators.debug import sensitive_variables
 import requests
 from screenx.file_utils import join_path
 
 
+@sensitive_variables()
 def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
     assert len(hash_start) == 5
 
@@ -44,6 +46,7 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
         return None
 
 
+@sensitive_variables()
 def password_leak_count(password: str):
     hash = hashlib.sha1(password.encode()).hexdigest()
     file_key = hash[0:5]
@@ -53,6 +56,7 @@ def password_leak_count(password: str):
     return pass_list.get(hash.lower()[5:], 0)
 
 class NotPwnedPasswordValidator:
+    @sensitive_variables()
     def validate(self, password, user=None):
         leak_count = password_leak_count(password.strip())
         if leak_count:

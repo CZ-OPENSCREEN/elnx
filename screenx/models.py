@@ -4,7 +4,10 @@ import json
 import abc
 from collections import defaultdict
 from typing import Any, Callable, Literal
+import secrets
 import uuid
+
+from django.utils import crypto
 from ModelTracker.Tracker import ModelTracker
 from django_utils.db import QuerySet
 from taggit.managers import TaggableManager
@@ -456,14 +459,54 @@ class LoginVerification(models.Model):
 
     created = models.DateTimeField(auto_now_add=True)
 
-    count = models.IntegerField(default=0)
+    code_hmac = models.BinaryField()
+    code_hmac_salt = models.BinaryField()
 
-    def save(self, *args, **kwargs):
-        q = LoginVerification.objects.filter(user=self.user).order_by("-created")
-        if q.count():
-            self.count = q[0].count + 1
-        super().save(*args, **kwargs)
+    is_used = models.BooleanField(default=False)
 
+    # unlock code is sent to allow login after a certain amount of failed 2FA attempts
+    is_unlock = models.BooleanField(default=False)
+
+    def set_code(self, code: str):
+        # store the HMAC to protect against online DB leaks (we have a history with filter(**req.GET))
+        self.code_hmac_salt = secrets.token_bytes(16)
+        self.code_hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
+
+    def verify_code(self, code: str):
+        hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
+        return hmac == bytes(self.code_hmac)
+
+    def expires(self) -> datetime.datetime:
+        return self.created + datetime.timedelta(minutes=2)
+
+    @staticmethod
+    def create(user, code, is_unlock=False):
+        lv = LoginVerification(user=user, is_unlock=is_unlock)
+        lv.set_code(code)
+        lv.save()
+        return lv
+
+
+class LoginAttemptKind(models.TextChoices):
+    ok = "ok", "OK"
+    ok_unlocked = "ok_unlocked", "OK: 2FA unlocked"
+    failed_password = "failed_password", "Failed password"
+    failed_twofa_code = "failed_twofa_code", "Failed 2FA"
+    failed_unlock_code = "failed_unlock_code", "Failed 2FA unlock"
+
+class LoginAttempt(models.Model):
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', 'id'],
+                         condition=~models.Q(kind=LoginAttemptKind.failed_password),
+                         name="ix_loginattempt_pass_ok")
+        ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True)
+    username = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+    kind = models.CharField(choices=LoginAttemptKind.choices)
+    # from_ip = models.TextField() # TODO: how to implement this behind the sketchy proxy?
 
 class Role(models.Model):
     class Meta:
