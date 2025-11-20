@@ -13,9 +13,12 @@
     const {modelValue} = toRefs(props);
 
     const selectedModel = ref({...modelValue.value.contentType});
+
     const modelField = ref({
       modelValue: {pk: modelValue.value.pk, label: modelValue.value.label},
-      model: `${selectedModel.value.app_label}.${selectedModel.value.model}`,
+      model: selectedModel.value
+        ? `${selectedModel.value.app_label}.${selectedModel.value.model}`
+        : "",
       url: "/model_autocomplete",
       "onUpdate:modelValue": (v) => {
           modelField.value.modelValue = v;
@@ -24,10 +27,9 @@
           modelValue.value.label = v.label;
         },
     });
+
     const modelOptions = ref([]);
     const loading = ref(false);
-
-    const options = ref([]);
 
     onMounted(async () => {
       loading.value = true
@@ -38,6 +40,11 @@
           value: item.id,
           ...item
         }))
+        const initial = modelValue.value.contentType;
+        if (initial) {
+          const match = modelOptions.value.find(o => o.id === initial.id || o.value === initial.id);
+          selectedModel.value = match || null;
+        }
       } catch (error) {
         console.error('Failed to load options:', error)
       } finally {
@@ -45,15 +52,15 @@
       }
     });
 
-    watch(selectedModel, async (newModel, oldModel) => {
+    watch(selectedModel, async (newModel) => {
         if (newModel) {
           modelField.value = {
-            model: `${selectedModel.value.app_label}.${selectedModel.value.model}`,
+            model: `${newModel.app_label}.${newModel.model}`,
             url: "/model_autocomplete",
             modelValue: modelValue.value.modelValue,
             "onUpdate:modelValue": (v) => {
               modelField.value.modelValue = v;
-              modelValue.value.contentType = selectedModel.value;
+              modelValue.value.contentType = newModel;
               modelValue.value.pk = v.value;
               modelValue.value.label = v.label;
             },
@@ -61,21 +68,34 @@
         }
     });
 
-    return {selectedModel, modelOptions, loading, options, modelField}
+    return {selectedModel, modelOptions, loading, modelField}
   }
 }
 </script>
 
 <template>
     <q-select
+      label="SXObject Type"
+      dense
+      class="custom-field"
       :loading="loading"
       v-model="selectedModel"
       :options="modelOptions"
+      map-options
     />
-    <model-autocomplete v-if="selectedModel" v-bind="modelField">
-    </model-autocomplete>
+    <model-autocomplete v-if="selectedModel"
+      dense
+      class="custom-field"
+      placeholder="Value"
+      v-bind="modelField"
+    />
 </template>
 
 <style scoped>
+
+  .custom-field {
+    min-width: 145px;
+    height: 3rem;
+  }
 
 </style>
