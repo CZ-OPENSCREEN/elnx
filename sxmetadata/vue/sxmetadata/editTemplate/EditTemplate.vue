@@ -20,12 +20,28 @@
                 <q-input dense class="grid-md-col-span-1" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
                 <q-select
                     dense multiple use-chips
-                    v-bind="fields.user_groups" class="groups" :readonly="readonly"
+                    v-bind="fields.user_groups" :readonly="readonly"
                 ></q-select>
                 <q-select
-                    dense
-                    v-bind="fields.objecttype" class="objecttype" :readonly="readonly"
-                ></q-select>
+                    dense style="width: 300px"
+                    v-bind="fields.objecttype"
+                    :readonly="readonly" label="Object Type"
+                >
+                    <template v-slot:option="scope">
+                        <q-item v-bind="scope.itemProps">
+                        <q-item-section>
+                            <span>
+                            {{ scope.opt.label.split(' (')[0] }}
+                            <span class="text-grey-6 italic">
+                                ({{ scope.opt.label.split(' (')[1]?.replace(')','') }})
+                            </span>
+                            </span>
+                        </q-item-section>
+                        </q-item>
+                    </template>
+
+                    <q-tooltip>Choose the type of object this template applies to</q-tooltip>
+                </q-select>
                 <div class="flex justify-end items-start">
                     <q-btn class="q-pa-none" color="primary">
                         <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.public" :disable="readonly"></q-toggle>

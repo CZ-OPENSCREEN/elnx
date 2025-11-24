@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from django import forms
 from django.contrib.contenttypes.models import ContentType
 from django_utils.middleware import get_current_user
+from django.apps import apps
 
 from screenx.base import EditViewBase
 
@@ -112,7 +113,10 @@ class TemplateForm(forms.ModelForm):
         self.fields['objecttype'] = forms.ModelChoiceField(
             queryset=ContentType.objects.filter(templateablecontenttype__user_groups__in=user.user_groups.all()),
         )
-
+        self.fields['objecttype'].empty_label = None
+        self.fields['objecttype'].label_from_instance = lambda ct: (
+            f"{ct.model.title()} ({apps.get_app_config(ct.app_label).verbose_name})"
+        )
 
 class TemplateEdit(EditViewBase):
     model = MetadataTemplate
