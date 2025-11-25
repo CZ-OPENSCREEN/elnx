@@ -26,7 +26,7 @@ from django_utils.middleware import get_current_request
 # from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project  # , User
+from screenx.models import Project, User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.file_utils import join_path, sanitize_filename
@@ -1059,6 +1059,32 @@ class NotebookView(ScreenxView):
             "warnings": res["warnings"],
         })
 
+def get_zenodo_upload(req, record_id):
+    uploads = models.ZenodoUpload.objects.filter(
+        version__record_id=record_id,
+        url__isnull=False
+    ).order_by('-id')
+
+    data = []
+
+    for u in uploads:
+        user = u.user
+        if user.first_name and user.last_name:
+            user_name = f"{user.first_name} {user.last_name}".strip()
+        else:
+            user_name = user.username
+
+        data.append({
+            "id": u.id,
+            "url": u.url,
+            "title": u.title,
+            "user": user_name,
+            "created": u.created.isoformat(),
+            "draft": u.draft,
+        })
+
+    return JsonResponse(data, safe=False)
+
 def get_zenodo_choices(req, field_name):
     ZENODO_CHOICES = {
         "upload_type": ZENODO_UPLOAD_TYPES,
@@ -1092,15 +1118,17 @@ def start_zenodo_upload(req, version_id):
     if version.user != req.user:
         raise PermissionDenied("Missing permission for current version")
     
-    creators = _create_creators(version)
-
-    upload = models.ZenodoUpload.objects.create(
-        version=version,
-        user=version.user,
-        creators=creators,
-        title=version.label,
-        description=version.text,
-    )
+    upload = models.ZenodoUpload.objects.filter(version_id=version_id, url__isnull=True).first()
+    
+    if not upload:
+        creators = _create_creators(version)
+        upload = models.ZenodoUpload.objects.create(
+            version=version,
+            user=version.user,
+            creators=creators,
+            title=version.label,
+            description=version.text,
+        )
 
     return JsonResponse({
         "status": True,
@@ -1143,17 +1171,21 @@ def publish_to_zenodo(req, upload_id):
     except json.JSONDecodeError:
         return JsonResponse({"status": False, "message": "Invalid JSON"}, status=400)
 
-    draft = data.get("draft", True)
-    fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata"]
-    _set_allowed_fields(upload, data, fields)
+    fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata", "draft"]
+
+    new_upload = models.ZenodoUpload(
+        version = upload.version,
+        user = upload.user,
+    )
+    _set_allowed_fields(upload, new_upload, data, fields)
     try:
-        _validate_allowed_fields(upload)
+        _validate_allowed_fields(new_upload)
     except ValidationError as e:
         return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
-    upload.save()
+    new_upload.save()
             
     try:
-        url = publish_to_zenodo_task(upload_id, draft)
+        url = publish_to_zenodo_task(new_upload.pk)
     except Exception as e:
         return JsonResponse({"status": False, "message": str(e)}, status=500)
 
@@ -1162,10 +1194,12 @@ def publish_to_zenodo(req, upload_id):
         "url": url,
 })   
 
-def _set_allowed_fields(upload, data, fields):
+def _set_allowed_fields(upload, new_upload, data, fields):
     for field in fields:
         if field in data:
-            setattr(upload, field, data[field])
+            setattr(new_upload, field, data[field])
+        else:
+            setattr(new_upload, field, getattr(upload, field))
 
 def _validate_allowed_fields(upload):
     if not upload.title:
