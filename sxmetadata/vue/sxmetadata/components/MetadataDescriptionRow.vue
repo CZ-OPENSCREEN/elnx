@@ -43,14 +43,7 @@
 
                 <!-- VALUES -->
 
-                <div v-if="type === 'Boolean'" class="row items-center q-gutter-xs">
-                    <q-toggle keep-color v-if="type === 'Boolean'" :color="toggleColor(value.value)" toggle-indeterminate :disable="readonly || !edit" v-model="value.value" label=" " @update:model-value="updateAttr('value', value, 'value', $event)" />
-                    <div class="q-px-xs">
-                        Value: <strong>{{ value.value }}</strong>
-                    </div>
-                </div>
-
-                <link-input v-else-if="type === 'Link'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
+                <link-input v-if="type === 'Link'" :model-value="value.value" @update:model-value="updateAttr('value', value, 'value', $event)" />
 
                 <q-input v-else-if="type === 'Select' && addNewOptionMode" dense v-model="newOptionInput" label="Enter new option" autofocus class="val-input" :class="{'new-option-input': addNewOptionMode}" >
                     <template #append>
@@ -66,7 +59,7 @@
                         <span class="required" v-if="value.required">*</span>
                         <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
                     </template>
-                    <template v-if="type === 'Select'" #option="scope">
+                    <template v-if="type=='Select'" #option="scope">
                         <q-item v-bind="scope.itemProps">
                             <q-item-section>
                                 <span :class="scope.opt === ADD_OPTION_LABEL ? 'text-secondary' : ''">{{ scope.opt }}</span>
@@ -188,8 +181,7 @@
 <script>
     import {ref, toRefs, watch, computed, nextTick} from "vue";
     import { date, QSelect, QInput, QToggle } from 'quasar';
-    // import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import OntologySelect from "@screenx/core/components/forms/OntologySelect";
+    import OntologySelect from "@screenx/ontology/components/OntologySelect";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
     import LinkInput from "./LinkInput.vue";
     import SXObjectInput from "./SXObjectInput.vue";
@@ -335,6 +327,7 @@
                     ret.readonly = true;
                 }
                 else if(type.value == "Select"){
+                    setCustomClearAble(ret);
                     if(addNewOptionMode.value){
                         ret.modelValue = newOptionInput.value;
                         ret["onUpdate:modelValue"] = (val) => {
@@ -354,6 +347,16 @@
                         ret.required = true;
                     }
                 }
+                else if(type.value == "Boolean"){
+                    ret.options = [
+                        {label: "True", value: true},
+                        {label: "False", value: false},
+                    ];
+                    setCustomClearAble(ret);
+                 /* if(!value.value.required){
+                        ret.options.unshift({label: "None", value: null});
+                    } */
+                }
 
                 if(errors.value?.value){
                     ret.error = true;
@@ -366,6 +369,11 @@
             const addNewOptionMode = ref(false);
             const newOptionInput = ref("");
             const newOptionRef = ref(null);
+
+            function setCustomClearAble(ret) {
+                ret.clearable = true;
+                ret.clearIcon = "fa fa-times";
+            }
 
             function resetNewOptionInput() {
                 addNewOptionMode.value = false;
@@ -521,6 +529,7 @@
 
             const valType = computed(function(){
                 switch(type.value){
+                    case "Boolean":
                     case "Select":
                         return QSelect;
                     case "Ontology":
@@ -548,16 +557,11 @@
                 updateAttr(attr, obj, 'ontologies', val.map(v=>v.value));
             }
 
-            function toggleColor(val) {
-                if (val === true) return 'light-green-5';
-                if (val === false) return 'red-5';
-            }
-
             return {
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
-                filterOntoValue, labelAdd, toggleColor, unitType, unitElm, unitMenu, unitProps,
+                filterOntoValue, labelAdd, unitType, unitElm, unitMenu, unitProps,
                 updateUnitOnto, typeDescriptions, addNewOption, confirmNewOption, 
                 resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL
             }
