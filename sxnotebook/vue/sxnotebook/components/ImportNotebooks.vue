@@ -1,5 +1,5 @@
 <template>
-    <q-dialog>
+    <q-dialog v-model="dialogVisible">
         <q-card class="import-dialog">
             <dialog-header>
                 <span v-if="project">
@@ -12,7 +12,7 @@
             </dialog-header>
             <q-card-section>
                 <q-form ref="form" @submit.prevent="submit" id="recordImportForm">
-                    <q-file v-model="importFile" name="file" label="Import file in zipped ELNX format" accept=".zip">
+                    <q-file v-model="importFile" name="file" label="Import ELNX .zip or .eln files" accept=".zip, .eln">
                         <template #prepend>
                             <q-icon name="fa fa-paperclip"></q-icon>
                         </template>
@@ -35,14 +35,14 @@
 
 <script>
     import axios from "axios";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, computed} from "vue";
     import {Cookies} from "quasar";
     import {asyncTasks} from "@screenx/core/utilsAsync";
     import {urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
 
     export default {
-        props: ["project", "collection"],
+        props: ["project", "collection", "modelValue"],
         emits: ["submitted"],
         components: {DialogHeader},
         setup(props, {emit}){
@@ -52,6 +52,11 @@
             const importFile = ref(null);
             // const importCollection = ref(null);
             const {add: addTask} = asyncTasks();
+
+            const dialogVisible = computed({
+                get: () => props.modelValue,
+                set: (val) => emit("update:modelValue", val)
+            });
 
             async function submit(evt){
                 if(importFile.value){
@@ -67,11 +72,12 @@
                     addTask(resp.data.taskId, `Import: ${importFile.value.name}`, true);
                     importFile.value = null;
                     emit("submitted");
+                    emit("update:modelValue", false);
                 }
             }
 
             return {
-                form, importFile, submit
+                form, importFile, dialogVisible, submit
             }
         }
     }

@@ -52,9 +52,13 @@ def list_keys(dir: str, encoded: bool, prefix: str = "k:") -> dict[str, str]:
     keys = {}
     if os.path.isdir(dir):
         for i in os.listdir(dir):
-            fn, fext = os.path.splitext(i)
-            if encoded and prefix == "k:" and fext.lower() != ".json":
-                continue
+            item_path = join_path(dir, i)
+            if os.path.isdir(item_path):
+                fn = i
+            else:
+                fn, fext = os.path.splitext(i)
+                if fext.lower() != ".json":
+                    continue
             if encoded:
                 if not fn.startswith(prefix):
                     continue

@@ -201,7 +201,7 @@
                         }, 300));
 
                         editor.on("keydown", function(evt){
-                            if(evt.keyCode == 9){
+                            if(evt.keyCode == 9 && !editor.selection.getNode().closest('ul,ol')){
                                 evt.preventDefault();
                                 runCmd(evt.shiftKey ? 'Outdent' : 'Indent');
                             }

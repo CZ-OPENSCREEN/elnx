@@ -412,6 +412,32 @@
             v-model="importRecDialog" @submitted="importRecDialog=false"
         />
     </div>
+    <q-dialog v-model="showArchiveDialog">
+        <q-card style="min-width: 300px">
+            <q-card-section>
+                <div class="text-h6">Choose Archive Format</div>
+            </q-card-section>
+            <q-card-section class="q-pt-none">
+                <div class="column gap-2">
+                    <q-btn 
+                        color="secondary" 
+                        label="ZIP" 
+                        @click="confirmArchive('zip')"
+                        class="q-mb-sm"
+                    />
+                    <q-btn 
+                        color="secondary" 
+                        label="ELN" 
+                        @click="confirmArchive('eln')"
+                    />
+                </div>
+            </q-card-section>
+            <q-card-actions align="right">
+                <q-btn flat label="Cancel" color="primary" @click="showArchiveDialog = false" />
+            </q-card-actions>
+        </q-card>
+    </q-dialog>
+
 </template>
 
 <style>
@@ -852,6 +878,14 @@
                 hideBody.value=!hideBody.value;
                 window.localStorage.setItem("screenxNotebook.hideBody", JSON.stringify(hideBody.value));
             }
+
+            const showArchiveDialog = ref(false)
+
+            function confirmArchive(format) {
+                showArchiveDialog.value = false
+                archiveNotebooks([project.value.pk], format)
+            }
+
             const recordsMenuItems = computed(function(){
 
 
@@ -865,7 +899,7 @@
                     {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
                     // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
                     {click(){print()}, icon: "print", label: "Print notebook"},
-                    {click(){archiveNotebooks([project.value.pk])}, icon: "download", label: "Archive notebook"},
+                    {click(){showArchiveDialog.value = true}, icon: "download", label: "Archive notebook"},
                 ]
             })
 
@@ -893,7 +927,7 @@
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
                 sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
-                scrollHandler,
+                scrollHandler, showArchiveDialog, confirmArchive
                 // prefDialog, prefRef, savePref,
             }
         },

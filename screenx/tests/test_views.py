@@ -189,6 +189,8 @@ class AttachmentViewTest(TestCase):
 weird_names = [
     "../../../../../etc/passwd",
     "/test/name",
+    "test.test",
+    "test...test",
     ''.join(chr(i) for i in range(0, 32)),
     ''.join(chr(i) for i in range(32, 64)),
     ''.join(chr(i) for i in range(64, 96)),
@@ -341,6 +343,11 @@ class BigRequestViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         return json.loads(response.content)['dir']
 
+    def list_items(self, dtype):
+        response = self.client.get(reverse('userdata'), { 'type': dtype })
+        self.assertEqual(response.status_code, 200)
+        return json.loads(response.content)["items"]
+
     def save_big_request_data(self, tmpdir, key, data):
         response = self.client.post(
             reverse('bigrequest'),
@@ -409,6 +416,9 @@ class BigRequestViewTest(TestCase):
                     tmpdir = self.init_big_request('test', name)
                     self.save_big_request_data(tmpdir, 'data_key', {'name': name})
                     self.finish_big_request(tmpdir, 'test', name)
+
+                    all_items = self.list_items('test')
+                    self.assertIn(name, all_items)
 
                     keys = self.list_big_request_keys('test', name)
                     self.assertIn('data_key', keys)

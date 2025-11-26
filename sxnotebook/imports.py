@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 import hashlib
+import markdown
 
 from screenx.imports import ImportBase, register_import
 from screenx.models import (
@@ -17,7 +18,9 @@ from screenx.file_utils import join_path
 
 from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text
-from .utils_db import project_permissions
+from .utils_db import project_permissions, get_root_collection_name
+from .constants import ROCRATE as RC
+from .constants import ROCRATE_METADATA
 
 
 def content_file_path(date):
@@ -452,3 +455,346 @@ class NotebookImport(ImportBase):
         Record._meta.get_field("created").auto_now_add = True
         RecordVersion._meta.get_field("created").auto_now_add = True
         return {}, res
+
+@register_import
+class ELNNotebookImport(ImportBase):
+
+    name = "eln_notebooks"
+    label = "ELN Notebooks"
+    component = "ElnNotebooks"
+    permissions = ('sxnotebook.import_notebook',)
+
+    def __init__(
+        self, request=None, fragment=False, project=None, 
+        collection=None, user=None, *args, **kwargs
+    ):
+        super().__init__(request)
+        self.fragment = fragment
+        self.project = project
+        self.collection = collection
+        self.now - now()
+        self.user = request.user if request else user
+        if project and user:
+            if not project_permissions(user, project)[0]:
+                raise PermissionDenied()
+        else:
+            if user and not self.user.has_perm("screenx.add_project"):
+                raise PermissionDenied
+  
+    def check_eln(self, crate_path):
+        errors = []
+
+        metadata_path = os.path.join(crate_path, "ro-crate-metadata.json")
+        if not os.path.exists(metadata_path):
+            return ["Missing ro-crate-metadata.json (not a valid ELN crate)"]
+
+        try:
+            with open(metadata_path, "r", encoding="utf-8") as f:
+                metadata = json.load(f)
+        except Exception as e:
+            return [f"Invalid JSON in ro-crate-metadata.json: {e}"]
+
+        graph = metadata.get(RC["graph"])
+        if not graph or not isinstance(graph, list):
+            errors.append("Missing or invalid @graph in metadata")
+
+        dataset_count = sum(1 for entry in graph if entry.get(RC["type"]) == RC["dataset"])
+        if dataset_count == 0:
+            errors.append("No datasets found in the ELN crate")
+
+        structure_errors = self.check_archive_structure(crate_path)
+        errors.extend(structure_errors)
+
+        return errors
+
+    # ELN archive structure rules:
+    # - Root may contain:
+    #     • ro-crate* files
+    #     • Folders only
+    # - Subfolders must not contain nested folders.
+    @staticmethod
+    def check_archive_structure(crate_path):
+        errors = []
+        try:
+            for entry in os.listdir(crate_path):
+                entry_path = os.path.join(crate_path, entry)
+
+                if entry.startswith("ro-crate"):
+                    continue
+
+                if not os.path.isdir(entry_path):
+                    errors.append(f"Invalid item at root: '{entry}' — only folders allowed.")
+                    continue
+
+                for item in os.listdir(entry_path):
+                    item_path = os.path.join(entry_path, item)
+                    if os.path.isdir(item_path):
+                        errors.append(f"Nested folder found: '{entry}/{item}' — not allowed.")
+
+        except Exception as e:
+            errors.append(f"Error checking folder structure: {e}")
+        return errors
+     
+    def import_eln_crate(self, crate_path):
+        metadata_path = join_path(crate_path, "ro-crate-metadata.json")
+
+        if not os.path.exists(metadata_path):
+            raise Exception("Missing ro-crate-metadata.json")
+
+        with open(metadata_path, "r", encoding="utf-8") as f:
+            crate = json.load(f)
+
+        graph = crate.get(RC["graph"], [])
+        datasets = [entry for entry in graph if entry.get(RC["type"]) == RC["dataset"] and entry.get(RC["id"]) != "./"]
+        root_dataset = next((entry for entry in graph if entry.get(RC["type"]) == RC["dataset"] and entry.get(RC["id"]) == "./"), None )
+        files = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["file"]}
+
+        if not datasets:
+            raise Exception("No datasets found in crate")
+        
+        if not root_dataset:
+            raise Exception("Missing root dataset")
+
+        is_elnx = self.is_elnx_export(graph)
+
+        if not self.project:
+            self.create_project(root_dataset, is_elnx)
+            self.create_roles(root_dataset, graph, is_elnx)
+
+        for dataset in datasets:
+            self.create_record(graph, dataset, files, crate_path)
+    
+    def create_project(self, root_dataset, is_elnx):
+        project_data = {
+            "name": root_dataset.get(RC["name"], ""),
+            "created_by": self.user
+        }
+        if is_elnx:
+            self.get_elnx_project_data(root_dataset, project_data)
+
+        self.project = Project.objects.create(**project_data)
+        self.collection = Collection.objects.create(
+            name = get_root_collection_name(self.project.pk),
+            project = self.project
+        )
+
+    def create_roles(self, root_dataset, graph, is_elnx):
+        # Always assign the current user as project owner
+        ProjectRole.objects.create(
+            role=ProjectRole.Roles.owner,
+            user=self.user,
+            project=self.project
+        )
+
+        if not is_elnx:
+            return
+
+        contributors = root_dataset.get(RC["contributor"])
+        if not contributors:
+            return
+
+        roles_by_id = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["role"]}
+        persons_by_id = {entry[RC["id"]]: entry for entry in graph if entry.get(RC["type"]) == RC["person"]}
+
+        valid_roles = dict(ProjectRole.Roles.choices)
+
+        for contributor in contributors:
+            role_data = roles_by_id.get(contributor.get(RC["id"]))
+            if not role_data:
+                continue
+
+            role_name = role_data.get(RC["role_name"]) or ProjectRole.Roles.contributor
+
+            person_ref = role_data.get(RC["author"]) or role_data.get("contributor")
+            if not person_ref or RC["id"] not in person_ref:
+                continue
+
+            person = persons_by_id.get(person_ref[RC["id"]])
+            if not person:
+                continue
+
+            user = self.get_user_from_person(person)
+
+            if role_name not in valid_roles:
+                role_name = ProjectRole.Roles.contributor
+
+            ProjectRole.objects.create(
+                role=role_name,
+                user=user,
+                project=self.project
+            )
+    
+    def create_record(self, graph, dataset, files, crate_path):
+        created = dataset.get(RC["date_created"]) or now()
+        text = self.get_record_text(graph, dataset)
+
+        record = Record(
+            project=self.project,
+            collection=self.collection,
+            user=self.user,
+            created=created,
+            imported=self.now
+        )
+        record.save()
+
+        additional_props = {
+            prop.get(RC["name"]): prop.get(RC["val"])
+            for prop in dataset.get(RC["additional_prop"], [])
+        }
+        version = RecordVersion(
+            record=record,
+            label=dataset.get(RC["name"]) or "Untitled Record",
+            text=text,
+            plaintext=additional_props.get(RC["plaintext"], ""),
+            created=created,
+            user=self.user,
+            metadata=additional_props.get("metadata", {})
+        )
+        version.save()
+
+        for keyword in (dataset.get(RC["keywords"], "")).split(","):
+            tag = keyword.strip()
+            if tag:
+                version.tags.add(tag)
+
+        for part in dataset.get(RC["has_part"], []):
+            file_id = part.get(RC["id"]) if isinstance(part, dict) else part
+            file_obj = files.get(file_id)
+            if file_obj:
+                self.create_file(file_obj, crate_path, version)
+        version.save()
+
+    def create_file(self, file_obj, crate_path, version):
+        file_id = file_obj[RC["id"]]
+        file_name = file_obj.get(RC["name"]) or os.path.basename(file_id)
+        file_path = join_path(crate_path, file_id)
+
+        if not os.path.exists(file_path):
+            return
+
+        with open(file_path, "rb") as f:
+            content = f.read()
+
+        md5 = hashlib.md5(content).hexdigest()
+        ct = file_obj.get(RC["encoding"], "application/octet-stream")
+
+        rf = RecordFile.objects.filter(md5hash=md5, type=ct).first()
+
+        if not rf:
+            rf = RecordFile(
+                id=str(uuid.uuid4()),
+                type=ct,
+                name=file_name,
+                md5hash=md5,
+            )
+
+            new_file_path = join_path(content_file_path(now()), file_name)
+            final_path = join_path(settings.MEDIA_ROOT, new_file_path)
+            os.makedirs(os.path.dirname(final_path), exist_ok=True)
+
+            with open(final_path, "wb") as f:
+                f.write(content)
+
+            rf.file = new_file_path
+            rf.save()
+        version.files.add(rf)
+
+    @staticmethod
+    def is_elnx_export(graph):
+        elnx_name = None
+        for entry in ROCRATE_METADATA[RC["graph"]]:
+            if entry.get(RC["type"]) == RC["software"]:
+                elnx_name = entry.get(RC["name"])
+                break
+
+        if elnx_name is None:
+            return False
+
+        softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
+        return any(software.get(RC["name"]) == elnx_name for software in softwares)
+    
+    @staticmethod
+    def get_elnx_project_data(root_dataset, project_data):
+        additional_properties = root_dataset.get(RC["additional_prop"], [])
+        props_dict = {p.get(RC["name"]): p.get(RC["val"]) for p in additional_properties}
+        
+        project_data["short_name"] = props_dict.get("short_name")
+        project_data["description"] = props_dict.get("description")
+        project_data["access"] = props_dict.get("access")
+
+        if "status" in props_dict:
+            try:
+                status_obj = ProjectStatus.objects.get(name=props_dict["status"])
+                project_data["status"] = status_obj
+            except ProjectStatus.DoesNotExist:
+                pass
+
+        if "type" in props_dict:
+            try:
+                type_obj = ProjectType.objects.get(name=props_dict["type"])
+                project_data["type"] = type_obj
+            except ProjectType.DoesNotExist:
+                pass
+
+        if "financing_model" in props_dict:
+            try:
+                financing_obj = FinancingModel.objects.get(name=props_dict["financing_model"])
+                project_data["financing_model"] = financing_obj
+            except FinancingModel.DoesNotExist:
+                pass
+
+    @staticmethod    
+    def get_user_from_person(person):
+        username = person.get(RC["user_name"])
+        first_name = person.get(RC["given_name"])
+        last_name = person.get(RC["family_name"])
+
+        if not any([username, first_name, last_name]):
+            return None
+        try:
+            if username:
+                return User.objects.get(username=username)
+            elif first_name and last_name:
+                return User.objects.get(first_name=first_name, last_name=last_name)
+        except User.DoesNotExist:
+            return None
+
+    # There are multiple ways the record text can be stored    
+    @staticmethod
+    def get_record_text(graph, dataset):        
+        def resolve_text(field):
+            if isinstance(field, str):
+                return field
+
+            if not isinstance(field, dict):
+                return None
+
+            ref_id = field.get(RC["id"])
+            if not ref_id:
+                return None
+
+            entry = next(
+                (
+                    e for e in graph
+                    if e.get(RC["id"]) == ref_id and e.get(RC["type"]) == RC["text_object"]
+                ),
+                None
+            )
+            if not entry:
+                return None
+
+            text = entry.get(RC["text"])
+            encoding = entry.get(RC["encoding"])
+
+            if encoding == "text/html":
+                return text
+            if encoding == "text/markdown":
+                return markdown.markdown(text)
+            return None
+
+        return (
+            resolve_text(dataset.get(RC["text"])) or
+            resolve_text(dataset.get(RC["description"])) or
+            ""
+        )
+

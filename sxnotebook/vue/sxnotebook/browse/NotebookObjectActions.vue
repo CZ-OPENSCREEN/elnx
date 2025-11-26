@@ -3,10 +3,36 @@
         v-bind="$attrs" :object="object" :cfg="cfg" :extra-actions="extraActions"
         :menu="type == 'table'" :type="type"
     />
+    <q-dialog v-model="showArchiveDialog">
+        <q-card style="min-width: 300px">
+            <q-card-section>
+                <div class="text-h6">Choose Archive Format</div>
+            </q-card-section>
+            <q-card-section class="q-pt-none">
+                <div class="column gap-2">
+                    <q-btn 
+                        color="secondary" 
+                        label="ZIP" 
+                        @click="confirmArchive('zip')"
+                        class="q-mb-sm"
+                    />
+                    <q-btn 
+                        color="secondary" 
+                        label="ELN" 
+                        @click="confirmArchive('eln')"
+                    />
+                </div>
+            </q-card-section>
+            <q-card-actions align="right">
+                <q-btn flat label="Cancel" color="primary" @click="showArchiveDialog = false" />
+            </q-card-actions>
+        </q-card>
+    </q-dialog>
+
 </template>
 
 <script>
-    import {toRefs} from "vue";
+    import {ref, toRefs} from "vue";
     import axios from "axios";
     import {Cookies} from "quasar";
 
@@ -24,6 +50,15 @@
 
             const {add} = asyncTasks();
 
+            const showArchiveDialog = ref(false);
+
+            const selectedProjectId = ref(null);
+
+            function confirmArchive(format) {
+                showArchiveDialog.value = false;
+                archiveNotebooks([selectedProjectId.value], format);
+            }
+
             extraActions.push({
                 name: "subproject",
                 label: "Archive notebook",
@@ -32,7 +67,8 @@
                     // type: "a",
                     // href: `${cfg.value.urls.export}?ids=${object.value.pk}&format=zip`
                     async onClick(){
-                        archiveNotebooks([object.value.pk]);
+                        selectedProjectId.value = object.value.pk;
+                        showArchiveDialog.value = true;
                         // const fd = new FormData();
                         // fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                         // fd.set("ids", object.value.pk);
@@ -45,7 +81,7 @@
             })
 
             return {
-                extraActions
+                extraActions, showArchiveDialog, confirmArchive
             }
         }
     }

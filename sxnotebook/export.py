@@ -1,8 +1,14 @@
+import copy
 import json
 import os
 import re
 import io
 import zipfile
+import datetime
+import hashlib
+import tempfile
+import subprocess
+from pathlib import Path
 from collections import defaultdict
 
 from django.utils.text import slugify
@@ -12,6 +18,9 @@ from screenx.models import Project
 from screenx.file_utils import join_path
 # from screenx import export
 from .api import serializers as n_serializers
+from types import MappingProxyType
+from .constants import ROCRATE as RC
+from .constants import ROCRATE_METADATA
 
 INDENT = 2
 
@@ -68,6 +77,7 @@ class NotebookExport(object):
         self.ids = ids
         self.project_url = project_url
         self.current_project = None
+        self.root_path = None
 
     async_export = True
 
@@ -212,8 +222,229 @@ class NotebookExport(object):
         ]
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
         root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
+        self.root_path = root_path
         # zf.mkdir(root_path) for Python 3.11
         zf.writestr(f"{root_path}/project.json", json.dumps(p_data, indent=INDENT))
         root_collection = project.collection_set.filter(parent__isnull=True)
         if root_collection:
             self.write_collection(zf, root_collection.first(), root_path, root=True)
+
+# This is an elabFTW-style ELN exporter:
+#   - Creates a ZIP folder with at most 1 level of hierarchy.
+#   - Most metadata is stored in the ro-crate-metadata file itself, rather than in individual record files.
+#   - Uses keywords to represent collections.
+# ELN format specification: 
+#   https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
+class ELNFormatExport(NotebookExport):
+    PERSON_PREFIX = "#person-"
+    COLLECTION_PREFIX    = "#collection-"
+    ROLE_PREFIX = "#role-"
+
+    def process_roles(self, project, person_entries):
+        role_entries = []
+        for role in project.projectrole_set.all():
+            person_id = self.get_custom_id(self.PERSON_PREFIX, role.user.pk)
+
+            role_node = self.build_role_node(role, person_id)
+            add_unique(role_node, role_entries)
+
+            person_node = self.build_person_node(role.user, person_id)
+            add_unique(person_node, person_entries)
+        return role_entries
+    
+    def process_and_write_files(self, zf, record, record_path, file_entries):
+        has_parts = []
+        for file in record.files.all():
+            basefilepath = file.file.file.name
+            file_path = os.path.join(record_path, file.name)
+
+            with open(basefilepath, "rb") as f:
+                file_bytes = f.read()
+                # elab uses sha256
+                sha256_hash = hashlib.sha256(file_bytes).hexdigest()
+                zf.writestr(os.path.join(self.root_path, file_path[2:]), file_bytes)
+
+            file_entries.append(self.build_file_node(file_path, sha256_hash))
+            has_parts.append({RC["id"]: file_path})
+        return has_parts
+
+    def process_record(self, zf, record, dataset_entries, file_entries, person_entries, collection_names):
+        record = record.recordversion_set.get(latest=True)
+        record_path = os.path.join(".", record.label) + "/"
+        has_parts = self.process_and_write_files(zf, record, record_path, file_entries)
+
+        person_id = self.get_custom_id(self.PERSON_PREFIX, record.user.pk)
+
+        record_node = self.build_dataset_node(record, record_path, person_id, has_parts, collection_names)
+        add_unique(record_node, dataset_entries)
+
+        person_node = self.build_person_node(record.user, person_id)
+        add_unique(person_node, person_entries)
+
+    def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_names, root=False):     
+        if not root:
+            collection_names.append(collection.name)
+
+        for record in collection.record_set.filter(concept=False, deleted__isnull=True):
+            self.process_record(zf, record, dataset_entries, file_entries, person_entries, collection_names)
+        for col in collection.children.all():
+            self.process_collection(zf, col, dataset_entries, file_entries, person_entries, collection_names)
+        
+    def write2zip(self, zf, project):
+        s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
+        self.root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
+
+        dataset_entries = []
+        file_entries = []
+        person_entries = []
+
+        root_collection = project.collection_set.filter(parent__isnull=True)
+        if root_collection:
+            self.process_collection(zf, root_collection.first(), dataset_entries, file_entries, person_entries, [], root=True)
+
+        role_entries = self.process_roles(project, person_entries)
+
+        root_node = self.build_root_dataset_node(project, self.get_ids(dataset_entries), self.get_ids(role_entries))
+
+        ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, role_entries)
+        zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
+    
+    def build_dataset_node(self, record, path, person_id, has_parts, collection_names):
+        node = {
+            RC["id"]: path,
+            RC["type"]: RC["dataset"],
+            RC["name"]: path.strip('/').split('/')[-1],
+            RC["has_part"]: has_parts, 
+            RC["author"]: {RC["id"]: person_id},
+            RC["encoding"]: "text/html",
+            RC["text"]: record.text,
+            RC["description"]: "Description: " + record.plaintext,
+            RC["date_created"]: record.created.isoformat(),
+            # to avoid creating custom properties, wrap the custom fields with an official property
+            RC["additional_prop"]: [
+                self.build_property_node(RC["plaintext"], record.plaintext),
+                self.build_property_node("orig_id", record.pk)
+            ]
+        }
+        
+        keywords = self.get_all_keywords(record, collection_names)
+        if keywords:
+            node[RC["keywords"]] = keywords
+
+        if record.metadata:
+            node[RC["additional_prop"]].append(self.build_property_node("metadata", record.metadata))
+        
+        return node
+    
+    def build_property_node(self, name, value):
+        return {
+            RC["type"]: RC["prop_val"],
+            RC["name"]: name,
+            RC["val"]: value,
+        }
+    
+    def build_file_node(self, path, sha256_hash):
+        return {
+            RC["id"]: path,
+            RC["type"]: RC["file"],
+            RC["name"]: path.strip('/').split('/')[-1],
+            RC["encoding"]: self.get_encoding_format(path),
+            RC["sha256"]: sha256_hash,
+        }
+    
+    def build_role_node(self, role, person_id):
+        return {
+            RC["id"]: self.get_custom_id(self.ROLE_PREFIX, role.pk),
+            RC["type"]: RC["role"],
+            RC["role_name"]: role.role,
+            RC["author"]: {
+                RC["id"]: person_id
+            }
+        }
+
+    def build_person_node(self, user, person_id):
+        node = {
+            RC["id"]: person_id,
+            RC["type"]: RC["person"]
+        }
+        if user.first_name and user.last_name:
+            node[RC["given_name"]] = user.first_name
+            node[RC["family_name"]] = user.last_name
+        else:
+            node[RC["user_name"]] = user.username        
+        return node
+      
+    def build_root_dataset_node(self, project, has_parts, contributors):
+        node = {
+            RC["id"]: "./",
+            RC["type"]: RC["dataset"],
+            RC["name"]: project.name,
+            RC["has_part"]: has_parts,
+            RC["description"]: "This is a .eln export from ELNX",
+            RC["license"]: { RC["id"]: "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
+            RC["date_pub"]: datetime.datetime.now().isoformat(),
+            # to avoid creating custom properties, I wrap the custom fields with an official property
+            RC["additional_prop"]: [
+                self.build_property_node("short_name", project.short_name),
+                self.build_property_node("description", project.description),
+                self.build_property_node("access", project.access),
+                self.build_property_node("orig_id", project.pk),
+                #self.build_property_node("parameters", project.parameters),
+                self.build_property_node("type", str(project.type)),
+                self.build_property_node("status", str(project.status)),
+                self.build_property_node("financing_model", str(project.financing_model)),
+            ]
+        }
+        if contributors:
+            node[RC["contributor"]] = contributors    
+        return node
+    
+    def build_ro_create_metadata(self, root_node, *entry_lists):
+        metadata = copy.deepcopy(ROCRATE_METADATA)
+        graph = metadata.setdefault(RC["graph"], [])
+        graph.append(root_node)
+        for entries in entry_lists:
+            if entries:
+                graph.extend(entries)
+        return metadata
+    
+    # There are softwares (e.g. PASTA) which dont support keywords as a list
+    @staticmethod
+    def get_all_keywords(record, collection_names):
+        keywords = collection_names.copy()
+        keywords.extend([tag.name for tag in record.tags.all()])
+        return ",".join(keywords)
+
+    @staticmethod
+    def get_ids(entries):
+        ids = []
+        for entry in entries:
+            ids.append({ RC["id"]: entry.get(RC["id"]) })
+        return ids
+    
+    @staticmethod
+    def get_encoding_format(file_path):
+        extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
+        format_map = {
+            'json': 'application/json',
+            'html': 'text/html',
+            'md': 'text/markdown',
+            'txt': 'text/plain',
+            'png': 'image/png',
+            'jpg': 'image/jpeg',
+            'jpeg': 'image/jpeg',
+            'pdf': 'application/pdf',
+            'csv': 'text/csv',
+            'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'xls': 'application/vnd.ms-excel',
+        }
+        return format_map.get(extension, 'text/html')
+    
+    @staticmethod
+    def get_custom_id(prefix, pk):
+        return prefix + str(pk)
+
+@staticmethod
+def add_unique(entry, entries):
+    if entry not in entries:
+        entries.append(entry)
