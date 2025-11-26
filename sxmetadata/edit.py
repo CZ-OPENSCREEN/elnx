@@ -54,7 +54,10 @@ class MetadataEditBase(abc.ABC):
                     elif field["type"] == MetadataBase.Types.sxobject.label:
                         value = field["value"]["value"]
                         label = value["label"]
-                        source = value["contentType"]["model"]
+                        try:
+                            source = value["contentType"]["model"]
+                        except (TypeError, KeyError):
+                            source = None
                         v = value["pk"]
                         metadata.append(
                             Metadata(
