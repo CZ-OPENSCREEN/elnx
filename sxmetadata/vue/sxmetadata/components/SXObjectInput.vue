@@ -52,20 +52,24 @@
       }
     });
 
-    watch(selectedModel, async (newModel) => {
-        if (newModel) {
-          modelField.value = {
-            model: `${newModel.app_label}.${newModel.model}`,
-            url: "/model_autocomplete",
-            modelValue: modelValue.value.modelValue,
-            "onUpdate:modelValue": (v) => {
-              modelField.value.modelValue = v;
-              modelValue.value.contentType = newModel;
-              modelValue.value.pk = v.value;
-              modelValue.value.label = v.label;
-            },
-          }
+    watch(selectedModel, (newModel) => {
+      if (!newModel) return;
+
+      modelField.value.model = `${newModel.app_label}.${newModel.model}`;
+      modelField.value.url = "/model_autocomplete";
+      modelField.value.modelValue = {
+        value: modelValue.value.pk,
+        label: modelValue.value.label
+      };
+
+      modelField.value["onUpdate:modelValue"] = (v) => {
+        modelField.value.modelValue = v;
+        modelValue.value.contentType = newModel;
+        if(v !== null){
+          modelValue.value.pk = v.value;
+          modelValue.value.label = v.label;
         }
+      };
     });
 
     return {selectedModel, modelOptions, loading, modelField}
@@ -86,7 +90,6 @@
     <model-autocomplete v-if="selectedModel"
       dense
       class="custom-field"
-      placeholder="Value"
       v-bind="modelField"
     />
 </template>
