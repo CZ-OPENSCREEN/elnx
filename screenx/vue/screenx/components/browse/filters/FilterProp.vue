@@ -3,22 +3,25 @@
         <slot>
             {{details.label || name}}
         </slot>
-        <q-range
-            v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
-            v-model="model" @change="val=>{value=val}" :step="step"
-        />
-        <div class="row justify-between items-center">
-            <q-input
-                type="number" dense label="Min" :model-value="model.min" style="width: 80px"
-                @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+        <template v-if="propLoaded">
+            <q-range
+                v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
+                v-model="model" @change="val=>{value=val}" :step="step"
             />
-            <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
-            <q-input
-                type="number" dense label="Max" :model-value="model.max" style="width: 80px"
-                @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
-            />
-                <!-- :onUpdate:model-value="updateValue('max')" -->
-        </div>
+            <div class="row justify-between items-center">
+                <q-input
+                    type="number" dense label="Min" :model-value="model.min" style="width: 80px"
+                    @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+                />
+                <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
+                <q-input
+                    type="number" dense label="Max" :model-value="model.max" style="width: 80px"
+                    @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
+                />
+                    <!-- :onUpdate:model-value="updateValue('max')" -->
+            </div>
+        </template>
+        <q-skeleton v-else height="130px" square />
     </div>
 </template>
 
@@ -87,6 +90,7 @@
                 emit("eval", filterVal.value);
             }, {deep: true});
 
+            const propLoaded = ref(false);
             (async function(){
                 const res = (
                     await axios.get(
@@ -104,6 +108,7 @@
                 model.value = {min: Math.floor(res.min), max: Math.ceil(res.max), ...mv};
                 value.value = {...mv};
                 details.value = res;
+                propLoaded.value = true;
             })()
 
             const minErr = ref(null);
@@ -146,7 +151,7 @@
                 // modEval,
                 name, details, model, value,
                 updateMax: debounce(updateMax, 700), updateMin: debounce(updateMin, 700),
-                minErr, maxErr, step
+                minErr, maxErr, step, propLoaded
             }
         }
 
