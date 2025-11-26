@@ -1,5 +1,5 @@
 <template>
-    <form ref="htmlForm" @submit.prevent="submit" novalidate id="experiment-edit-form" class="sx-form">
+    <form ref="htmlForm" @submit.prevent="submit" novalidate id="template-edit-form" class="sx-form">
         <div class="header bg-white">
             <div class="sx-top">
                 <div class="sx-title">
@@ -67,7 +67,6 @@
         padding-top: 1rem;
         position: sticky;
         top: 50px;
-        z-index: 50;
         border-bottom: solid gray 1px;
     }
 
