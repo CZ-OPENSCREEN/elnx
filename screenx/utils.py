@@ -15,6 +15,7 @@ import io
 import math
 # import codecs
 import csv
+from typing import Iterable
 # import urllib.parse
 import pandas
 # from wsgiref.util import FileWrapper
@@ -126,6 +127,16 @@ def bulk_store(objects, table=None, app=None):
     else:
         apps.get_model(app, table).objects.bulk_create(objects)
 
+
+def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
+    new = {**source}
+    for to, fr in kwargs.items():
+        new[to] = source[fr]
+        del new[fr]
+    return new
+
+def rename_dicts[T](source: Iterable[dict[str, T]], **kwargs: str) -> Iterable[dict[str, T]]:
+    return (rename_dict(s, **kwargs) for s in source)
 
 def order_by_pks(ids, field="pk"):
     """
