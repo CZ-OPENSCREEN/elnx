@@ -152,10 +152,18 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         const fd = new FormData(formEl.value);
         const metadata = {};
         for (const meta of Object.keys(metadataRefs.value)) {
-            if (metadataRefs.value[meta].validate()) {
-                metadata[meta] = metadataRefs.value[meta].save();
-            } else {
-                error = true;
+            try {
+                if (metadataRefs.value[meta].validate()) {
+                    metadata[meta] = metadataRefs.value[meta].save();
+                } else {
+                    throw new Error;
+                }
+                } catch (err) {
+                Notify.create({
+                    message: "Please fix errors in metadata",
+                    type: "negative",
+                });
+                return;
             }
         }
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
