@@ -18,7 +18,60 @@ export function getDefault(obj, key, def){
     }
 }
 
-export function median(arr, inPlace=false){
+/** @param {number[] | Float64Array | Float32Array | Int32Array} arr
+ *  @returns {{
+ *      mean: number | null
+ *      median: number | null
+ *      std: number | null
+ *      mad: number | null
+ *  }}
+ */
+export function calcStats(arr){
+    // be a bit careful about load times of large experiments when editing this
+    //    https://jsperf.app/piwaza/2, https://jsperf.app/haqawo
+    // in short, we mainly want to call sort on Float64Array since it's way faster
+    let valuesArray = new Float64Array(arr.length)
+    let count = 0
+    let sum = 0
+    for (let i = 0; i < arr.length; i++) {
+        const x = arr[i]
+        if (Number.isFinite(x)) {
+            valuesArray[count] = x
+            sum += x
+            count++
+        }
+    }
+    if (count != valuesArray.length) {
+        valuesArray = new Float64Array(valuesArray.buffer, 0, count) // non-copying slice
+    }
+
+    if (valuesArray.length <= 0){
+        return { mean: valuesArray[0], median: valuesArray[0], mad: null, std: null}
+    }
+
+    const mean = sum / count
+
+    valuesArray.sort()
+    const median = count % 2 != 0 ? valuesArray[count / 2]
+                                  : (valuesArray[Math.floor(count / 2)] + valuesArray[Math.ceil(count / 2)]) / 2
+
+    let medDevSum = 0
+    let stdDevSum = 0
+    for (let i = 0; i < valuesArray.length; i++) {
+        const x = valuesArray[i]
+        medDevSum += (x - median) * (x - median)
+        stdDevSum += (x - mean) * (x - mean)
+    }
+
+    return {
+        mean,
+        median,
+        "std": stdDevSum / count,
+        "mad": medDevSum / count,
+    }
+}
+
+export function median(arr){
     let nums = arr.filter(v=>v !== null);
     if(nums.length == 0){
         return null;
