@@ -67,6 +67,7 @@
         padding-top: 1rem;
         position: sticky;
         top: 50px;
+        z-index: 50;
         border-bottom: solid gray 1px;
     }
 
