@@ -45,7 +45,7 @@
                                 </q-btn>
                             </div>
                         </div>
-                        <div v-show="!element._collapsed">
+                        <div v-show="!element._collapsed || errors[element._key]">
                             <metadata-description-row
                                 v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit_template="edit_template" :edit="edit" :errors="errors[element._key] || null"
                                 :readonly="readonly"

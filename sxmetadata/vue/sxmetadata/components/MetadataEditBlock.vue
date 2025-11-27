@@ -39,7 +39,6 @@ export default {
             return {...template.value, data: data};
         }
 
-        // TODO make this more robust
         const md = computed(()=> {
             const updatedTemplate = structuredClone(template.value);
 
