@@ -18,12 +18,22 @@ export function getDefault(obj, key, def){
     }
 }
 
+function medianOfSorted(arr) {
+    const count = arr.length
+    const mid = Math.floor(count / 2)
+    return count % 2 != 0 ? arr[mid]
+                          : (arr[mid] + arr[mid - 1]) / 2
+}
+
 /** @param {number[] | Float64Array | Float32Array | Int32Array} arr
  *  @returns {{
  *      mean: number | null
  *      median: number | null
  *      std: number | null
  *      mad: number | null
+ *      min: number | null
+ *      max: number | null
+ *      count: number
  *  }}
  */
 export function calcStats(arr){
@@ -35,7 +45,7 @@ export function calcStats(arr){
     let sum = 0
     for (let i = 0; i < arr.length; i++) {
         const x = arr[i]
-        if (Number.isFinite(x)) {
+        if (x != null && Number.isFinite(x)) {
             valuesArray[count] = x
             sum += x
             count++
@@ -45,29 +55,33 @@ export function calcStats(arr){
         valuesArray = new Float64Array(valuesArray.buffer, 0, count) // non-copying slice
     }
 
-    if (valuesArray.length <= 0){
-        return { mean: valuesArray[0], median: valuesArray[0], mad: null, std: null}
+    if (valuesArray.length <= 1){
+        const x = valuesArray[0] ?? null
+        return {mean: x, median: x, mad: null, std: null, min: x, max: x, count}
     }
 
     const mean = sum / count
 
     valuesArray.sort()
-    const median = count % 2 != 0 ? valuesArray[count / 2]
-                                  : (valuesArray[Math.floor(count / 2)] + valuesArray[Math.ceil(count / 2)]) / 2
+    const median = medianOfSorted(valuesArray)
 
-    let medDevSum = 0
+    const medDeviations = new Float64Array(valuesArray.length)
     let stdDevSum = 0
     for (let i = 0; i < valuesArray.length; i++) {
         const x = valuesArray[i]
-        medDevSum += (x - median) * (x - median)
+        medDeviations[i] = Math.abs(x - median)
         stdDevSum += (x - mean) * (x - mean)
     }
+    medDeviations.sort()
 
     return {
         mean,
         median,
-        "std": stdDevSum / count,
-        "mad": medDevSum / count,
+        "std": Math.sqrt(stdDevSum / count),
+        "mad": medianOfSorted(medDeviations),
+        min: valuesArray[0],
+        max: valuesArray[count - 1],
+        count,
     }
 }
 
@@ -79,19 +93,6 @@ export function median(arr){
     const mid = Math.floor(nums.length / 2);
     nums.sort((a, b) => a - b);
     return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
-}
-
-export function medDev(values){ // return median deviation from given list of numbers
-    const med = median(values);
-    if(med === null){
-        return null;
-    }
-    const devs = [];
-
-    for(const val of values){
-        devs.push(Math.abs((med - val)));
-    }
-    return median(devs);
 }
 
 export function average(values){
@@ -969,3 +970,32 @@ export function getSettings(){
     //     return require(default_settings).default
     // }
 }
+
+/** Applies Object.freeze recursively
+ *  @template T
+ *  @param {T} obj
+ *  @returns {Readonly<T>} */
+export function deepFreeze(obj) {
+    if (Object.isFrozen(obj) || !obj || typeof obj != "object" ||
+        ArrayBuffer.isView(obj)) // cannot be frozen
+    {
+        return obj
+    }
+
+    Object.freeze(obj)
+
+    if (obj instanceof Map) {
+        for (const elem of obj.values())
+            deepFreeze(elem)
+    }
+    else if (obj[Symbol.iterator]) {
+        for (const elem of obj)
+            deepFreeze(elem)
+    }
+    else {
+        for (const elem of Object.values(obj))
+            deepFreeze(elem)
+    }
+    return obj
+}
+
