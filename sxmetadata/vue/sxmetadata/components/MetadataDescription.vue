@@ -40,7 +40,7 @@
                                 <q-btn v-if="edit_template && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="((edit_template && !readonly) && metadata.length > 1) || metadata[index].not_in_template" icon="fa fa-minus" flat dense @click="metadata.splice(index, 1)">
+                                <q-btn v-if="((edit_template && !readonly) && metadata.length > 1) || metadata[index].not_in_template" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </div>
@@ -343,8 +343,18 @@
                 return Object.keys(errors.value).length == 0;
             }
 
+            function removeMetadataField(index) {
+                const removed = metadata.value[index];
+                if (removed && errors.value[removed._key]) {
+                    delete errors.value[removed._key];
+                }
+                metadata.value.splice(index, 1);
+            }
+
+
             return {
-                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, load, validate, expandAll, collapseAll
+                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, load, validate, 
+                expandAll, collapseAll, removeMetadataField
             }
         }
     }

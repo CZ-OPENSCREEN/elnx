@@ -39,13 +39,22 @@ export default {
             return {...template.value, data: data};
         }
 
+        // TODO make this more robust
         const md = computed(()=> {
             const updatedTemplate = structuredClone(template.value);
 
             for (const d of metadata.value.data) {
                 let found = false
                 for (const old_d of updatedTemplate.data) {
-                    if (old_d.name.value == d.name.value) {
+
+                    if (old_d.name.ontology && d.name.ontology) {
+                        if ((old_d.name.value[0].label == d.name.value[0].label) &&
+                            (old_d.name.value[0].ontology == d.name.value[0].ontology)) {
+                                old_d.value = d.value;
+                                found = true;
+                            }
+                    }
+                    else if (old_d.name.value == d.name.value) {
                         old_d.value = d.value;
                         found = true;
                     }
