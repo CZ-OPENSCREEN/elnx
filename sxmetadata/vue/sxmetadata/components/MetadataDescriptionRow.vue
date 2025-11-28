@@ -128,7 +128,7 @@
                                 <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
                                     <q-tooltip>Unit options</q-tooltip>
                                 </q-btn>
-                                <q-btn icon="fa fa-times" flat dense size="sm" @click="showUnit = false" class="q-ml-xs">
+                                <q-btn icon="fa fa-times" flat dense size="sm" @click="resetUnit" class="q-ml-xs">
                                     <q-tooltip>Remove unit</q-tooltip>
                                 </q-btn>
                             </template>
@@ -252,7 +252,11 @@
                 "SXObject": "Reference to another object"
             };
 
-            const showUnit = ref(false);
+            const showUnit = ref(
+                unit.value.ontology
+                    ? !!unit.value.iri
+                    : !!unit.value.value
+            );
 
             function updateNameOnto(val){
                 nameVals[!val] = name.value.value;
@@ -578,6 +582,15 @@
                 timeValue.value = "";
             }
 
+            function resetUnit() {
+                showUnit.value = false;
+                if (unit.value.ontology) {
+                    emit("update", "unit", {value: null, iri: null, ontology: true});
+                } else {
+                    updateAttr("unit", unit.value, "value", "");
+                }
+            }
+
             return {
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm,
@@ -585,7 +598,7 @@
                 filterOntoValue, labelAdd, unitType, unitElm, unitMenu, unitProps,
                 updateUnitOnto, typeDescriptions, addNewOption, confirmNewOption, 
                 resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL,
-                showUnit, clearDateTime
+                showUnit, clearDateTime, resetUnit,
             }
         }
     }
