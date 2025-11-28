@@ -125,6 +125,8 @@ class TemplateEdit(EditViewBase):
     model = MetadataTemplate
     app_namespace = "templates"
     template_component = True
+    component = "sxmetadata/editTemplate/EditTemplate"
+    wide_edit = True
 
     form = TemplateForm
 

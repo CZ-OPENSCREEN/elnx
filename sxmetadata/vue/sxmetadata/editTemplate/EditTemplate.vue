@@ -1,20 +1,5 @@
 <template>
-    <form ref="htmlForm" @submit.prevent="submit" novalidate id="template-edit-form" class="sx-form">
-        <div class="header bg-white">
-            <div class="sx-top">
-                <div class="sx-title">
-                    <!--img class="icon" :src="icon" alt="" /-->
-                    <span v-if="editId">Edit metadata template</span>
-                    <span v-else-if="readonly">View metadata template</span>
-                    <span v-else>Create new metadata template</span>
-                </div>
-                <div class="sx-buttons">
-                    <q-btn type="a" color="secondary" label="Back" :href="cancelUrl" :disable="loading"></q-btn>
-                    <q-btn color="primary" type="submit" label="Save" :loading="loading"></q-btn>
-                </div>
-            </div>
-        </div>
-
+    <form ref="formEl" @submit.prevent="submit" id="template-edit-form" novalidate class="sx-form" style="width: calc(100% - 20px);">
         <q-card-section class="sx-form q-pb-xs">
             <div class="d-grid grid-md-col-4 grid-gap-05 q-px-md q-pt-md bg-grey-3">
                 <q-input dense class="grid-md-col-span-1" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
@@ -49,6 +34,9 @@
                 </div>
             </div>
             <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
+            <div class="sx-buttons justify-end q-pa-md bg-grey-2">
+                <q-btn color="primary" type="submit" label="Save" :loading="loading"></q-btn>
+            </div>
         </q-card-section>
     </form>
 </template>
@@ -95,7 +83,7 @@
 </style>
 
 <style>
-    #experiment-edit-form .field-required .q-field__label::after{
+    #template-edit-form .field-required .q-field__label::after{
         content: "*";
         color: var(--q-negative);
         padding-left: 0.25rem;
