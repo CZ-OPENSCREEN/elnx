@@ -118,14 +118,21 @@
                         </q-item>
                     </q-list>
                 </q-menu>
-                        
-               <component :is="unitType" v-bind="unitProps()" v-if="numTypes.has(type) && (edit_template || not_in_template)" :readonly="readonly" dense >
-                    <template #append>
-                        <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
-                            <q-tooltip>Unit options</q-tooltip>
-                        </q-btn>
-                    </template>
-                </component>
+
+                <div v-if="numTypes.has(type) && (edit_template || not_in_template)">
+                    <component v-show="showUnit" :is="unitType" v-bind="unitProps()" :readonly="readonly" dense >
+                            <template #append>
+                                <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
+                                    <q-tooltip>Unit options</q-tooltip>
+                                </q-btn>
+                                <q-btn icon="fa fa-times" flat dense size="sm" @click="showUnit = false" class="q-ml-xs">
+                                    <q-tooltip>Remove unit</q-tooltip>
+                                </q-btn>
+                            </template>
+                    </component>
+                    <q-btn v-if="!showUnit" dense rounded @click="showUnit = true" label="Add unit" icon="fa fa-plus" style="font-size: x-small; text-transform: none;" text-color="secondary" />
+                </div>
+
                 <div v-else-if="errors?.name" class="name-err">{{errors?.name}}</div>
 
                 <q-menu v-model="unitMenu" no-parent-event :target="unitElm || false">
@@ -241,6 +248,8 @@
                 "Link": "URL or hyperlink",
                 "SXObject": "Reference to another object"
             };
+
+            const showUnit = ref(false);
 
             function updateNameOnto(val){
                 nameVals[!val] = name.value.value;
@@ -372,7 +381,6 @@
 
             function setCustomClearAble(ret) {
                 ret.clearable = true;
-                ret.clearIcon = "fa fa-times";
             }
 
             function resetNewOptionInput() {
@@ -563,7 +571,8 @@
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
                 filterOntoValue, labelAdd, unitType, unitElm, unitMenu, unitProps,
                 updateUnitOnto, typeDescriptions, addNewOption, confirmNewOption, 
-                resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL
+                resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL,
+                showUnit,
             }
         }
     }
