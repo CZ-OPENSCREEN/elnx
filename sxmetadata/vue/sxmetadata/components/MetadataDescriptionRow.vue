@@ -74,6 +74,9 @@
                             <q-date v-model="dateValue"></q-date>
                             <q-time v-model="timeValue"></q-time>
                         </div>
+                        <div class="row justify-end q-pa-sm">
+                            <q-btn flat size="sm" @click="clearDateTime">Clear</q-btn>
+                        </div>
                     </q-menu>
                     <template #append v-if="edit_template || not_in_template">
                         <q-btn ref="valElm" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=!valMenu">
@@ -529,9 +532,14 @@
                 timeValue.value = date.formatDate(val, "HH:mm");
             }
 
-            watch([dateValue, timeValue], function(){
-                updateAttr("value", value.value, "value", `${dateValue.value} ${timeValue.value}`);
+            watch([dateValue, timeValue], () => {
+                if (dateValue.value && timeValue.value) {
+                    updateAttr("value", value.value, "value", `${dateValue.value} ${timeValue.value}`)
+                } else {
+                    updateAttr("value", value.value, "value", "")
+                }
             });
+
             const valMenu = ref(false);
             const valElm = ref(null);
 
@@ -565,6 +573,11 @@
                 updateAttr(attr, obj, 'ontologies', val.map(v=>v.value));
             }
 
+            function clearDateTime() {
+                dateValue.value = "";
+                timeValue.value = "";
+            }
+
             return {
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm,
@@ -572,7 +585,7 @@
                 filterOntoValue, labelAdd, unitType, unitElm, unitMenu, unitProps,
                 updateUnitOnto, typeDescriptions, addNewOption, confirmNewOption, 
                 resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL,
-                showUnit,
+                showUnit, clearDateTime
             }
         }
     }
