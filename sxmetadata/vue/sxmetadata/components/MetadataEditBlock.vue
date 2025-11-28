@@ -53,7 +53,8 @@ export default {
                                 found = true;
                             }
                     }
-                    else if (old_d.name.value == d.name.value) {
+                    else if ((old_d.name.value == d.name.value) &&
+                             (old_d.type == d.type)) {
                         old_d.value = d.value;
                         found = true;
                     }
