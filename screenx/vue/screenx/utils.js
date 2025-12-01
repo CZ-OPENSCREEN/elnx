@@ -971,6 +971,21 @@ export function getSettings(){
     // }
 }
 
+/** Splits array into array of chunks of size maxSize
+ *  @template T
+ *  @param {T[]} array
+ *  @param {number} maxSize
+ *  @returns {T[][]} */
+export function chunkArray(array, maxSize) {
+    const count = Math.ceil(array.length / maxSize)
+    const size = Math.ceil(array.length / count)
+    const result = []
+    for (let i = 0; i < count; i++) {
+        result.push(array.slice(i * size, i * size + size))
+    }
+    return result
+}
+
 /** Applies Object.freeze recursively
  *  @template T
  *  @param {T} obj
