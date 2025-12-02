@@ -4,6 +4,8 @@ import os
 import base64
 import shutil
 import tempfile
+import re
+import requests
 # import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
@@ -1213,6 +1215,12 @@ def _validate_allowed_fields(upload):
     for creator in upload.creators:
         if not creator.get("name"):
             raise ValidationError("Each creator must have a name")
+        if creator.get("orcid"):
+            orcid = creator["orcid"]
+            if not re.match(r"^\d{4}-\d{4}-\d{4}-\d{3}(\d|X)$", orcid):
+                raise ValidationError(f"Invalid ORCID format")
+            # if not _orcid_exists(orcid):
+            #     raise ValidationError(f"ORCID does not exist")
     
     if upload.upload_type == "publication":
         if not upload.extra_metadata.get("publication_type"):
@@ -1225,3 +1233,15 @@ def _validate_allowed_fields(upload):
     if upload.access_right == "embargoed":
         if not upload.extra_metadata.get("embargo_date"):
             raise ValidationError("Embargo date is required for embargoed access right")          
+
+"""
+# Check if ORCID actually exists. (Right now for sandbox)
+def _orcid_exists(orcid):
+    url = f"https://sandbox.orcid.org/v3.0/{orcid}"
+    headers = {"Accept": "application/json"}
+    try:
+        response = requests.get(url, headers=headers, timeout=5)
+        return response.status_code == 200
+    except requests.RequestException:
+        return False
+"""

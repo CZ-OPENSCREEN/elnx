@@ -67,6 +67,7 @@
                             class="q-mt-sm"
                             multiple use-chips
                             fill-input use-input
+                            hint="Confirm by pressing ENTER"
                             @new-value="val => {
                                 if (val && !zenodoMetadata.extra_metadata[field.value].includes(val)) {
                                     zenodoMetadata.extra_metadata[field.value].push(val)
@@ -104,16 +105,16 @@
                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm">
+                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" mask="####-####-####-###X" fill-mask >
                         <q-tooltip>
                             If ORCID provided, it must be valid (e.g., 0000-0002-1825-0097)
                         </q-tooltip>
                     </q-input>
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm">
+                    <!-- <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm">
                         <q-tooltip>
                             If GND provided, it must be valid (e.g., 4079154-3)
                         </q-tooltip>
-                    </q-input>
+                    </q-input> -->
                 </div>
             </q-card-section>
 
