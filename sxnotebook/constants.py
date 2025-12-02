@@ -55,9 +55,9 @@ ZENODO_IMAGE_TYPES = [
 ]
 
 ZENODO_EXTRA_METADATA = [
+    { "value": "keywords", "label": "Keywords", "type": "list, string" },
     { "value": "doi", "label": "DOI", "type": "string" },
     # { "value": "preserve_doi", "label": "Preserve DOI", "type": "boolean" },
-    # { "value": "keywords", "label": "Keywords", "type": "list, string" },
     # { "value": "notes", "label": "Notes", "type": "string" },
     # { "value": "related_identifiers", "label": "Related identifiers", "type": "list, dict" },
     # { "value": "contributors", "label": "Contributors", "type": "list, dict" },

@@ -47,20 +47,41 @@
                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
                 <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
                 <q-btn size="sm" flat dense color="primary" :label="showAdvancedMetadata ? 'Less' : 'More'" :icon="showAdvancedMetadata ? 'fa fa-caret-up' : 'fa fa-caret-down'" @click="onExtraMetadata" class="q-mt-sm" />
-                <div v-show="showAdvancedMetadata" class="q-mt-md">    
-                    <q-input v-for="field in extraMetadataFields"
-                        :key="field.value"
-                        v-model="zenodoMetadata.extra_metadata[field.value]"
-                        :label="field.label"
-                        dense
-                        filled
-                        class="q-mt-sm"
-                    >
-                        <q-tooltip v-if="field.value === 'doi'">
-                            If DOI provided, it must be valid (e.g., 10.5281/zenodo.1234567)<br>
-                            If left empty, Zenodo will assign a DOI           
-                        </q-tooltip>
-                    </q-input>
+                <div v-show="showAdvancedMetadata" class="q-mt-md">
+                    <div v-for="field in extraMetadataFields" :key="field.value">
+                        <q-input v-if="field.value !== 'keywords'"
+                            v-model="zenodoMetadata.extra_metadata[field.value]"
+                            :label="field.label"
+                            dense filled
+                            class="q-mt-sm"
+                        >
+                            <q-tooltip v-if="field.value === 'doi'">
+                                If DOI provided, it must be valid (e.g., 10.5281/zenodo.1234567)<br>
+                                If left empty, Zenodo will assign a DOI
+                            </q-tooltip>
+                        </q-input>
+                        <q-select v-else
+                            v-model="zenodoMetadata.extra_metadata[field.value]"
+                            :label="field.label"
+                            dense filled
+                            class="q-mt-sm"
+                            multiple use-chips
+                            fill-input use-input
+                            @new-value="val => {
+                                if (val && !zenodoMetadata.extra_metadata[field.value].includes(val)) {
+                                    zenodoMetadata.extra_metadata[field.value].push(val)
+                                }
+                            }"
+                        >   <!-- This is meant to disable removal of the SCREENX tag by hiding the delete button. However, it is still removable with Backspace. -->
+                            <template #selected-item="scope">
+                                <slot name="selected-item" :scope="scope">
+                                    <q-chip :removable="scope.opt !== SCREENX_TAG" :color="scope.opt === SCREENX_TAG ? 'grey-5' : null" dense @remove="scope.removeAtIndex(scope.index)" >
+                                        {{scope.opt}}
+                                    </q-chip>
+                                </slot>
+                            </template>
+                        </q-select>
+                    </div>
                 </div>
                 <q-separator spaced />
                 <div class="text-subtitle1 q-mt-md">Creators</div>
@@ -145,6 +166,8 @@
         setup(props, {emit}){
             const { rec } = toRefs(props);
 
+            const SCREENX_TAG = "ScreenX-published";
+
             const showZenodoDialog = ref(false);
             const showConfirmOverwrite = ref(false);
             const previousUploads = ref([]);
@@ -197,12 +220,24 @@
 
                 Object.assign(zenodoMetadata, response.data.upload);
 
+                initializeKeywords();
+
                 await fetchZenodoChoices('upload_type', uploadTypeOptions );
                 await fetchZenodoChoices('access_right', accessRightOptions );
                 await fetchZenodoChoices('publication_type', publicationTypeOptions );
                 await fetchZenodoChoices('image_type', imageTypeOptions );
 
                 showZenodoDialog.value = true;
+            }
+
+            function initializeKeywords() {
+                if (!Array.isArray(zenodoMetadata.extra_metadata.keywords)) {
+                    const existingTags = rec.value.latest.tags || [];
+                    zenodoMetadata.extra_metadata.keywords = [
+                        SCREENX_TAG,
+                        ...existingTags,
+                    ];
+                }
             }
 
             async function fetchZenodoChoices(fieldName, choices) {
@@ -363,7 +398,7 @@
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
                 onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
-                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite,
+                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite, SCREENX_TAG
             }
 
         }
