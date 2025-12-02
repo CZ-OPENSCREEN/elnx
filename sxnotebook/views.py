@@ -1114,9 +1114,6 @@ def start_zenodo_upload(req, version_id):
         version = models.RecordVersion.objects.get(pk=version_id)
     except models.RecordVersion.DoesNotExist:
         raise Http404("Record version not found")
-
-    if version.user != req.user:
-        raise PermissionDenied("Missing permission for current version")
     
     upload = models.ZenodoUpload.objects.filter(version_id=version_id, url__isnull=True).first()
     
