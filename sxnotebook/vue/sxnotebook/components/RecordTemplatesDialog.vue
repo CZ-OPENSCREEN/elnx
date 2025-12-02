@@ -9,7 +9,7 @@
                     active-bg-color='primary' 
                     indicator-color="transparent" 
                     content-class="bg-sx-light-gray" v-if="!onlyRecord && !onlyMetadata">
-                    <q-tab name="record" label="Record"></q-tab>
+                    <q-tab name="record" label="Content"></q-tab>
                     <q-tab name="metadata" label="Metadata"></q-tab>
                 </q-tabs>
                 <q-tab-panels v-model="tab" style="border-top: dashed #d2d2d2 1px" class="q-mt-sm">

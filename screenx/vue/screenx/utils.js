@@ -68,6 +68,14 @@ export function roundNumber(num, dec) { // round number to specified number of d
     return Math.round(num * 10**dec) / 10**dec;
 }
 
+export function floorNumber(num, dec) { // round number to specified number of decimal places
+    return Math.floor(num * 10**dec) / 10**dec;
+}
+
+export function ceilNumber(num, dec) { // round number to specified number of decimal places
+    return Math.floor(num * 10**dec) / 10**dec;
+}
+
 export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){ 
     /*
         display float in a short nice form
@@ -133,6 +141,27 @@ export function transpose(arr){
 export function shuffle(o){ // from http://dzone.com/snippets/array-shuffle-javascript
     for(let j, x, i = o.length; i; j = parseInt(Math.random() * i), x = o[--i], o[i] = o[j], o[j] = x);
     return o;
+}
+
+/** Like Array.filter, but returns a tuple of two arrays: [filterWasTrue, filterWasFalse]
+ *  @template T
+ *  @template {Iterable<T>} TArr
+ *  @param {TArr} xs The input array
+ *  @param {(x: T, index: number, xs: TArr) => unknown} predicate Filtering condition: if truthy value is returned, the element is placed in the first partition
+ *  @returns {[T[], T[]]}
+ */
+export function partition(xs, predicate) {
+    const pTrue = [], pFalse = []
+    let i = 0
+    for (const x of xs) {
+        if (predicate(x, i, xs)) {
+            pTrue.push(x)
+        } else {
+            pFalse.push(x)
+        }
+        i++
+    }
+    return [pTrue, pFalse]
 }
 
 // https://stackoverflow.com/questions/23917074/javascript-flooring-number-to-order-of-magnitude
@@ -363,12 +392,16 @@ export class BigRequest{
         const sendBatch = (arr, idx, key)=>{
             return axios.post(
                 this.url,
-                qs.stringify({
-                    csrfmiddlewaretoken,
+                {
                     key: `_list_${idx}_${key}`,
-                    data: JSON.stringify(arr),
+                    data: arr,
                     ...cfg
-                }), {timeout: 10000}
+                }, {
+                    timeout: 10000,
+                    headers: {
+                        "X-CSRFToken": csrfmiddlewaretoken
+                    }
+                }
             );
         }
 
@@ -402,13 +435,16 @@ export class BigRequest{
                     promiseRetry(
                         ()=>axios.post(
                             this.url,
-                            qs.stringify({
-                                csrfmiddlewaretoken,
+                            {
                                 key,
-                                data: JSON.stringify(val),
-                                
+                                data: val,
                                 ...cfg,
-                            }), {timeout: 10000}
+                            }, {
+                                timeout: 10000,
+                                headers: {
+                                    "X-CSRFToken": csrfmiddlewaretoken
+                                },
+                            }
                         )
                     )
                     
@@ -438,6 +474,7 @@ export class BigRequest{
                     if(i >= 10){
                         clearInterval(interval);
                     }
+                    i += 1;
                     try{
                         await _revert();
                         clearInterval(interval);
@@ -458,12 +495,15 @@ export class BigRequest{
                 promiseRetry(
                     ()=>axios.post(
                         this.url,
-                        qs.stringify({
-                            csrfmiddlewaretoken,
+                        {
                             finish: 1,
                             ...cfg,
-                            
-                        }), {timeout: 5000,}
+                        }, {
+                            timeout: 5000,
+                            headers: {
+                                "X-CSRFToken": csrfmiddlewaretoken
+                            }
+                        }
                     )
                 )
             }

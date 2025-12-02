@@ -31,7 +31,7 @@ class UserSerializer(ScreenXSerializer):
 
     def get_groups(self, obj):
         res = UserGroupSerializer(
-            self._user2groups.get(obj.pk, []), many=True, exclude=("settings", )
+            self._user2groups.get(obj.pk, []), many=True
         ).data
         for r in res:
             r["head"] = r["id"] in self._uid2gid_head[obj.pk]
@@ -60,6 +60,7 @@ class UserSerializer(ScreenXSerializer):
 class UserGroupSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.UserGroup
+        exclude = ["settings"]
 
 
 class OrganizationSerializer(ScreenXSerializer):
@@ -99,15 +100,16 @@ class EventMixin(serializers.Serializer):
 class AttachmentSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Attachment
+        exclude = ["file"]
 
     filename = serializers.SerializerMethodField()
 
-    def get_filename(self, obj):
-        return os.path.split(obj.file.name)[1]
+    def get_filename(self, obj: models.Attachment):
+        return obj.name
 
     url = serializers.SerializerMethodField()
 
-    def get_url(self, obj):
+    def get_url(self, obj: models.Attachment):
         return reverse("get-attachment", args=(obj.pk, ))
 
 

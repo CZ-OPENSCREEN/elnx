@@ -1,4 +1,5 @@
 from django.contrib.auth.backends import ModelBackend
+from django.contrib.auth.hashers import ScryptPasswordHasher
 from django.contrib import auth
 from django.db.models import Q
 from django.conf import settings
@@ -61,3 +62,9 @@ class PasswordlessAuthBackend(ModelBackend):
             return User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return None
+
+
+class ScreenXScryptPasswordHasher(ScryptPasswordHasher):
+    parallelism = 1 # it does not work anyway and runs serially
+    work_factor = 2 ** 18 # better use the time to increase the memory consumption
+    maxmem = 300_000_000 # to 256M, so good luck running 1000 threads on your GPU

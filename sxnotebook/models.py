@@ -15,11 +15,15 @@ from django.utils.functional import cached_property
 # from ModelTracker.Tracker import ModelTracker
 # from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
-
 from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
+from screenx.file_utils import join_path
 
 from .utils import html_text
+
+from .constants import (
+    ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES
+)
 
 
 User = get_user_model()
@@ -42,6 +46,15 @@ class Collection(ScreenxModel, MPTTModel):
             f"notebook:collection{'-slug' if self.slug else ''}",
             args=[self.project_id, self.slug or self.pk]
         )
+
+    def prepend_custom_sort(self, record_id: int):
+        if self.custom_sort and self.custom_sort[0] != record_id:
+            if record_id in self.custom_sort:
+                self.custom_sort.remove(record_id)
+            self.custom_sort.insert(0, record_id)
+            self.save()
+        if self.parent:
+            self.parent.prepend_custom_sort(record_id)
 
     def __str__(self):
         return f"Collection: {self.name}"
@@ -90,7 +103,7 @@ class Record(ScreenxModel):
 
 def content_file_path(instance, filename):
     now = timezone.now()
-    return os.path.join(
+    return join_path(
         'notebook', now.strftime("%Y"), now.strftime("%m"), now.strftime("%d"), instance.pk
     )
 
@@ -198,7 +211,8 @@ class RecordVersion(ScreenxModel):
     def save(self, *args, disable_all_processing=False, **kwargs):
         # for extremely rare cases
         if disable_all_processing:
-            return super().save(*args, **kwargs)
+            super().save(*args, **kwargs)
+            return
         self.text = SANITIZER.clean(self.text)
         if self.concept:
             self.latest = False
@@ -239,3 +253,15 @@ class MetadataTemplate(Timestamps):
     data = models.JSONField(default=list)
     user = models.ForeignKey(User, on_delete=models.PROTECT)
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
+
+
+class ZenodoUpload(ScreenxModel):
+    version = models.ForeignKey(RecordVersion, on_delete=models.PROTECT)
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    creators = models.JSONField(default=list, blank=True)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    upload_type = models.CharField(max_length=20, choices=ZENODO_UPLOAD_TYPES, default="dataset")
+    access_right = models.CharField(max_length=20, choices=ZENODO_ACCESS_RIGHTS, default="open")
+    extra_metadata = models.JSONField(default=dict, blank=True)
+    url = models.URLField(blank=True, null=True)

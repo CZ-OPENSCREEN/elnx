@@ -13,13 +13,15 @@ from django.utils.timezone import now
 from django.urls import reverse
 from django.core.exceptions import PermissionDenied
 
+from screenx.file_utils import join_path
+
 from .models import Collection, Record, RecordFile, RecordVersion
 from .utils import html_text
 from .utils_db import project_permissions
 
 
 def content_file_path(date):
-    return os.path.join(
+    return join_path(
         'notebook', date.strftime("%Y"), date.strftime("%m"), date.strftime("%d")
     )
 
@@ -28,7 +30,7 @@ def _get_users(path):
     d = set(os.listdir(path))
     res = set()
     if "project.json" in d:
-        with open(os.path.join(path, "project.json")) as j:
+        with open(join_path(path, "project.json")) as j:
             data = json.load(j)
             for role in data.get("roles") or []:
                 username = (role.get("user") or {}).get("username")
@@ -38,14 +40,14 @@ def _get_users(path):
             if cb:
                 res.add(cb)
     elif "record.json" in res:
-        with open(os.path.join(path, "record.json")) as j:
+        with open(join_path(path, "record.json")) as j:
             data = json.load(j)
             username = (data.get("user") or {}).get("username")
             if username:
                 res.add(username)
 
     for item in d:
-        pth = os.path.join(path, item)
+        pth = join_path(path, item)
         if os.path.isdir(pth):
             res.update(_get_users(pth))
     return res
@@ -89,7 +91,7 @@ class NotebookImport(ImportBase):
 
     def create_record(self, path, project, collection):
         filemoves = []
-        with open(os.path.join(path, "record.json")) as o:
+        with open(join_path(path, "record.json")) as o:
             record_json = json.load(o)
         if "user" in record_json:
             try:
@@ -129,8 +131,8 @@ class NotebookImport(ImportBase):
         image_urls = {}
         for file in record_json["files"]:
             original_filename = file["name"]
-            original_file_directory = os.path.join(path, "files")
-            original_file_path = os.path.join(original_file_directory, original_filename)
+            original_file_directory = join_path(path, "files")
+            original_file_path = join_path(original_file_directory, original_filename)
             assert os.path.exists(original_file_path)
             fid = str(uuid.uuid4())
             while RecordFile.objects.filter(id=fid).count() > 0:
@@ -153,12 +155,12 @@ class NotebookImport(ImportBase):
                 )
                 file_directory = content_file_path(now())
                 filename = str(rf.id)
-                new_file_path = os.path.join(file_directory, filename)
-                os.makedirs(os.path.join(settings.MEDIA_ROOT, file_directory), exist_ok=True)
-                # os.replace(original_file_path, os.path.join(settings.MEDIA_ROOT, new_file_path))
+                new_file_path = join_path(file_directory, filename)
+                os.makedirs(join_path(settings.MEDIA_ROOT, file_directory), exist_ok=True)
+                # os.replace(original_file_path, join_path(settings.MEDIA_ROOT, new_file_path))
                 filemoves.append((
                     original_file_path,
-                    os.path.join(settings.MEDIA_ROOT, new_file_path)
+                    join_path(settings.MEDIA_ROOT, new_file_path)
                 ))
                 rf.file = new_file_path
                 rf.save()
@@ -174,13 +176,13 @@ class NotebookImport(ImportBase):
                         ("_tn_full", "url_thumbnail_full")
                 ):
                     tn_file_name = f"{file_name}{tn}.jpg"
-                    if os.path.exists(os.path.join(original_file_directory, tn_file_name)):
-                        image_urls[os.path.join(".", "files", tn_file_name)] = getattr(rf, url)
+                    if os.path.exists(join_path(original_file_directory, tn_file_name)):
+                        image_urls[join_path(".", "files", tn_file_name)] = getattr(rf, url)
                         if rf_created:
 
                             filemoves.append((
-                                os.path.join(original_file_directory, tn_file_name),
-                                os.path.join(settings.MEDIA_ROOT, f"{new_file_path}{tn}")
+                                join_path(original_file_directory, tn_file_name),
+                                join_path(settings.MEDIA_ROOT, f"{new_file_path}{tn}")
                             ))
                 for suffix in ("json",):
                     orig_file_path, orig_ext = os.path.splitext(original_file_path)
@@ -188,7 +190,7 @@ class NotebookImport(ImportBase):
                     if os.path.exists(pth):
                         filemoves.append((
                             f"{pth}",
-                            os.path.join(settings.MEDIA_ROOT, f"{new_file_path}_{suffix}")
+                            join_path(settings.MEDIA_ROOT, f"{new_file_path}_{suffix}")
                         ))
             version.files.add(rf)
 
@@ -205,16 +207,16 @@ class NotebookImport(ImportBase):
     def create_recs_colls(self, path, project, collection):
         filemoves = []
         for i in os.listdir(path):
-            ipath = os.path.join(path, i)
+            ipath = join_path(path, i)
             if os.path.isdir(ipath):
-                if os.path.exists(os.path.join(ipath, "collection.json")):
+                if os.path.exists(join_path(ipath, "collection.json")):
                     filemoves.extend(self.create_collection(ipath, project, collection))
-                elif os.path.exists(os.path.join(ipath, "record.json")):
+                elif os.path.exists(join_path(ipath, "record.json")):
                     filemoves.extend(self.create_record(ipath, project, collection))
         return filemoves
 
     def create_collection(self, path, project, parent):
-        with open(os.path.join(path, "collection.json")) as o:
+        with open(join_path(path, "collection.json")) as o:
             # collection_json = collection_data["collection.json"]
             collection_json = json.load(o)
         collection = Collection(
@@ -231,7 +233,7 @@ class NotebookImport(ImportBase):
 
     def check_hierarchy(self, directory, depth=0):
         errors = []
-        pth = os.path.join(self.basedir, directory)
+        pth = join_path(self.basedir, directory)
         items = os.listdir(pth)
         isrec = False
         if depth == 0:
@@ -253,9 +255,9 @@ class NotebookImport(ImportBase):
                 errors.append(f"Unmarked directory {directory}")
         if not isrec:
             for i in items:
-                ipath = os.path.join(pth, i)
+                ipath = join_path(pth, i)
                 if os.path.isdir(ipath):
-                    errors.extend(self.check_hierarchy(os.path.join(directory, i), depth + 1))
+                    errors.extend(self.check_hierarchy(join_path(directory, i), depth + 1))
         return errors
 
     def file_check(self, directory, *args):
@@ -269,7 +271,7 @@ class NotebookImport(ImportBase):
         self.basedir = directory
         projects = []
         for ld in os.listdir(directory):
-            if os.path.isdir(os.path.join(directory, ld)):
+            if os.path.isdir(join_path(directory, ld)):
                 errs = self.check_hierarchy(ld)
                 if not errs:
                     projects.append(ld)
@@ -347,8 +349,8 @@ class NotebookImport(ImportBase):
             for proj in projects:
                 self.recc = 0
                 self.colc = 0
-                proj_path = os.path.join(directory, dn, proj)
-                pjs_path = os.path.join(proj_path, "project.json")
+                proj_path = join_path(directory, dn, proj)
+                pjs_path = join_path(proj_path, "project.json")
                 project_json = None
                 if os.path.exists(pjs_path):
                     with open(pjs_path) as o:

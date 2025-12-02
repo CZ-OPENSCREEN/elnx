@@ -26,6 +26,7 @@ from django_utils.db import query_to_dicts
 from screenx import protected_http_client
 from screenx import html_sanitization
 from screenx.models import UserToGroup, Project, ProjectRole
+from screenx.file_utils import join_path
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
@@ -111,7 +112,7 @@ def clean_files(ids):
             pth, _ = os.path.split(dp)
             for f in os.listdir(pth):
                 if f.startswith(pk):
-                    os.remove(os.path.join(pth, f))
+                    os.remove(join_path(pth, f))
 
 
 def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
@@ -295,7 +296,7 @@ def project_last_rec(project):
     return latest_rec_date[0] if len(latest_rec_date) else None
 
 
-def save_file(f, record=None, concept=None):
+def save_file(f, name: str, record=None, concept=None):
     fid = str(uuid.uuid4())
     while models.RecordFile.objects.filter(id=fid).count() > 0:
         fid = str(uuid.uuid4())
@@ -316,8 +317,8 @@ def save_file(f, record=None, concept=None):
         f.seek(0)
         rf = models.RecordFile(
             id=fid,
-            file=File(f),
-            name=os.path.basename(f.name),
+            file=File(f, name),
+            name=os.path.basename(name),
             type=ct,
             md5hash=md5,
         )
@@ -383,10 +384,10 @@ class ImportMHTML:
                 rf = self.path2file.get(loc)
                 if rf is None:
                     fio = io.BytesIO(f["body"])
-                    fio.name = loc.decode("utf-8")
+                    name = loc.decode("utf-8")
                     fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
                     if direct_upload:
-                        rf = save_file(fio)
+                        rf = save_file(fio, fio.name)
                     else:
                         ftype = getattr(fio, "content_type") or "application/octet-stream"
                         ff = models.RecordFile(
@@ -552,8 +553,11 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
                 if upload_images:
                     d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
-            except URLError:
-                warnings.append(f"error opening URL: {src}")
+            except Exception as e:
+                message = f"Error opening URL: {src} ({e})"
+                warnings.append(message)
+                img.attrs["src"] = ""
+                img.attrs["alt"] = message
         # print(img)
 
     if upload_images:
@@ -561,9 +565,9 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
         for idx, (iu, img) in enumerate(img_upload, 1):
             ct = magic.from_buffer(iu.read(), mime=True)
             iu.content_type = ct
-            iu.name = f"image_{idx}.{ct.split('/')[1]}"
+            name = f"image_{idx}.{ct.split('/')[1]}"
             iu.seek(0)
-            sf = save_file(iu)
+            sf = save_file(iu, name)
             img.attrs["src"] = reverse("notebook:get-file", args=[sf.pk])
             res_files.append(sf)
 

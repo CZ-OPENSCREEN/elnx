@@ -8,6 +8,7 @@ from taggit.utils import parse_tags
 from django.db import transaction
 
 from screenx.imports import extract_archive
+from screenx.file_utils import join_path, sanitize_filename
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
@@ -184,7 +185,8 @@ class RecSort(View):
 def import_records(req):
     file = req.FILES["file"]
     td = tempfile.mkdtemp()
-    extract_archive(file, file.name, os.path.join(td, file.name))
+    filename = sanitize_filename(file.name)
+    extract_archive(file, filename, join_path(td, filename))
     ni = NotebookImport(request=req)
     data = req.POST
     params = {}
@@ -192,7 +194,7 @@ def import_records(req):
         params["project"] = data["project"]
         if "collection" in data:
             params["collection"] = data["collection"]
-    res = import_records_task.delay(req.user.pk, td, file.name, ni.extra_params(), **params)
+    res = import_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
     return JsonResponse({
         "taskId": res.id,
     })
