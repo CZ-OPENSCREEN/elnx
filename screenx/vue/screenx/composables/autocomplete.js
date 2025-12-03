@@ -4,7 +4,8 @@ import {urls} from "@screenx/core/utils";
 
 export function modelAutocomplete(
     model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null,
-    keepObject=false, extraParams=null, optionsSort=null, naturalKey=false
+    keepObject=false, extraParams=null, optionsSort=null, naturalKey=false,
+    url=null
 ){
 
     const optionsLocal = ref(opts);
@@ -20,7 +21,7 @@ export function modelAutocomplete(
                 return;
             }
             const resOpts = [];
-            const req = await axios.get(await urls("model-autocomplete"), {
+            const req = await axios.get(url || (await urls("model-autocomplete")), {
                 params: {
                     model: model.value,
                     q: "__GET__",
@@ -100,7 +101,7 @@ export function modelAutocomplete(
         else{
             params.q = val;
         }
-        return (await axios.get(await urls("model-autocomplete"), {params})).data;
+        return (await axios.get(url || (await urls("model-autocomplete")), {params})).data;
 
     }
 

@@ -67,13 +67,14 @@
         setup(props, {attrs}){
             const {
                 model, disableLocalOptions, prefilter, prefilterExclude, orderBy, processOptions, optionsExtend, multiple,
-                autocompleteExtra, keepObject, "onUpdate:modelValue": updateModelValue, modelValue, optionsSort
+                autocompleteExtra, keepObject, "onUpdate:modelValue": _updateModelValue, modelValue, optionsSort, url
             } = toRefs(props);
             // const visible = ref(false);
             const {
                 options, filter, optionsLocal, refreshLocalOptions, filterServer, init
             } = modelAutocomplete(
-                model, disableLocalOptions.value ? false : null, prefilter, prefilterExclude, orderBy, keepObject, autocompleteExtra, /*visible,*/ optionsSort
+                model, disableLocalOptions.value ? false : null, prefilter, prefilterExclude,
+                orderBy, keepObject, autocompleteExtra, optionsSort, false, url.value
             );
 
             watch([prefilter, prefilterExclude], function(){
@@ -103,96 +104,98 @@
                 update();
             }
 
-            async function mapValue(){
-                const update = updateModelValue.value;
-                let val = modelValue.value;
-                if(update){
+            async function mapValue(val){
+                // const update = updateModelValue.value;
+                // let val = modelValue.value;
+                // if(update){
                     
-                    // to unify, we always work with list
-                    if(val === undefined || val === null){
-                        val = [];
-                    }
-                    else if(val.constructor !== Array){
-                        val = [val];
-                    }
+                // to unify, we always work with list
+                if(val === undefined || val === null){
+                    val = [];
+                }
+                else if(val.constructor !== Array){
+                    val = [val];
+                }
 
-                    val = val.map(v=>{
-                        if(v && v.constructor === Object){
-                            return v[attrs.optionValue || 'value'];
-                        }
-                        return v;
-                    });
+                val = val.map(v=>{
+                    if(v && v.constructor === Object){
+                        return v[attrs.optionValue || 'value'];
+                    }
+                    return v;
+                });
 
-                    // make value mapping
-                    const valMap = {};
-                    for(const v of val){
-                        valMap[v] = null;
-                    }
+                // make value mapping
+                const valMap = {};
+                for(const v of val){
+                    valMap[v] = null;
+                }
 
-                    // first try to map from local option (mostly because of empty values from extended options)
-                    for(const vk of Object.keys(valMap)){
-                        for(const o of eoptions.value){
-                            if(o.value == vk){
-                                valMap[vk] = o;
-                            }
+                // first try to map from local option (mostly because of empty values from extended options)
+                for(const vk of Object.keys(valMap)){
+                    for(const o of eoptions.value){
+                        if(o.value == vk){
+                            valMap[vk] = o;
                         }
                     }
+                }
 
-                    // query server for the rest
-                    const unmapped = Object.keys(valMap).filter((k)=>(valMap[k]===null && k != "" &&!isNaN(Number(k))));
-                    if(unmapped.length){
-                        if(!init.value){
-                            await refreshLocalOptions();
-                        }
-                        // const res = (await axios.get(this.url, {
-                        //     params: {
-                        //         model: this.model,
-                        //         pk: unmapped,
-                        //     }
-                        // })).data.results;
-                        const res = (await filterServer(unmapped)).results;
-                        for(const r of res){
-                            const opt = {
-                                value: r.pk,
-                                label: r._label,
-                            };
-                            if(keepObject.value){
-                                opt.object = r
-                            }
-                            valMap[r.pk] = opt;
-                        }
+                // query server for the rest
+                const unmapped = Object.keys(valMap).filter((k)=>(valMap[k]===null && k != "" &&!isNaN(Number(k))));
+                if(unmapped.length){
+                    if(!init.value){
+                        await refreshLocalOptions();
                     }
-                    const mapped = [];
-                    for(const v of val){
-                        const mval = valMap[v];
-                        if(mval){
-                            mapped.push(mval);
+                    // const res = (await axios.get(this.url, {
+                    //     params: {
+                    //         model: this.model,
+                    //         pk: unmapped,
+                    //     }
+                    // })).data.results;
+                    const res = (await filterServer(unmapped)).results;
+                    for(const r of res){
+                        const opt = {
+                            value: r.pk,
+                            label: r._label,
+                        };
+                        if(keepObject.value){
+                            opt.object = r
                         }
+                        valMap[r.pk] = opt;
                     }
-                    if(multiple.value){
-                        update(mapped);
+                }
+                const mapped = [];
+                for(const v of val){
+                    const mval = valMap[v];
+                    if(mval){
+                        mapped.push(mval);
+                    }
+                }
+                if(multiple.value){
+                    return(mapped);
+                }
+                else{
+                    if(mapped.length){
+                        return(mapped[0]);
                     }
                     else{
-                        if(mapped.length){
-                            update(mapped[0]);
-                        }
-                        else{
-                            update(null);
-                        }
+                        return(null);
                     }
                 }
+                // }
             }
 
-            watch(modelValue, function(val){
+            async function updateModelValue(val){
                 if(val && val.constructor !== (multiple.value ? Array : Object)){
-                    mapValue();
+                    val = await mapValue(val);
                 }
-            });
+                _updateModelValue.value(val);
+            }
 
-            function visibilityChanged(entry){
+
+
+            async function visibilityChanged(entry){
                 if(entry.isIntersecting){
-                    // visible.value = true;
-                    mapValue();
+                    updateModelValue(await mapValue(modelValue.value));
                 }
             }
 
