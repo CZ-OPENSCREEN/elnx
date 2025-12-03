@@ -55,9 +55,8 @@
                             dense filled
                             class="q-mt-sm"
                         >
-                            <q-tooltip v-if="field.value === 'doi'">
-                                If DOI provided, it must be valid (e.g., 10.5281/zenodo.1234567)<br>
-                                If left empty, Zenodo will assign a DOI
+                            <q-tooltip>
+                                {{field.description}}
                             </q-tooltip>
                         </q-input>
                         <q-select v-else
