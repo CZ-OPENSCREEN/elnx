@@ -1232,8 +1232,13 @@ def _validate_allowed_fields(upload):
         
     if upload.access_right == "embargoed":
         if not upload.extra_metadata.get("embargo_date"):
-            raise ValidationError("Embargo date is required for embargoed access right")          
+            raise ValidationError("Embargo date is required for embargoed access right")
 
+    if upload.extra_metadata:
+        if upload.extra_metadata.get("doi"):
+            doi = upload.extra_metadata["doi"]
+            if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
+                raise ValidationError("Invalid DOI format")
 """
 # Check if ORCID actually exists. (Right now for sandbox)
 def _orcid_exists(orcid):

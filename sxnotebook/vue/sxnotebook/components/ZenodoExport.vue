@@ -104,7 +104,7 @@
                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" mask="####-####-####-###X" fill-mask >
+                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" mask="####-####-####-###X" >
                         <q-tooltip>
                             If ORCID provided, it must be valid (e.g., 0000-0002-1825-0097)
                         </q-tooltip>
