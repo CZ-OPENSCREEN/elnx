@@ -28,7 +28,7 @@ from django_utils.middleware import get_current_request
 # from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project, User
+from screenx.models import Project, User, Organization
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.file_utils import join_path, sanitize_filename
@@ -1140,20 +1140,28 @@ def _create_creators(version):
             return f"{user.last_name}, {user.first_name}"
         return user.username
 
+    def creator_organizations(user):
+        organizations = user.organizations.all()
+        return [org.name for org in organizations if org.name != "None"]
+
+    def creator(user):
+        organizations = creator_organizations(user)
+        return {
+            "name": creator_name(user),
+            "organizations": organizations,
+            "affiliation": organizations[0] if organizations else None,
+        }
+
     record = version.record
     project = record.project
     other_roles = project.projectrole_set.all()
 
-    creators = [{
-        "name": creator_name(version.user),
-    }]
+    creators = [creator(version.user)]
 
     for role in other_roles:
         user = role.user
         if user != version.user:
-            creators.append({
-                "name": creator_name(user),
-            })
+            creators.append(creator(user))
 
     return creators
 

@@ -103,7 +103,25 @@
                 </div>
                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
+                    <q-select
+                        v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation"
+                        :options="zenodoMetadata.creators[selectedCreatorIndex].organizations"
+                        label="Affiliation"
+                        dense filled
+                        class="q-mt-sm"
+                        clearable
+                        use-input
+                        new-value-mode="add"
+                        @new-value="val => {
+                            if (val && !zenodoMetadata.creators[selectedCreatorIndex].organizations.includes(val)) {
+                                zenodoMetadata.creators[selectedCreatorIndex].organizations.push(val)
+                            }
+                        }"
+                    >
+                        <q-tooltip>
+                            Select an affiliation from the dropdown, or type a new one.
+                        </q-tooltip>
+                    </q-select>
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" mask="####-####-####-###X" >
                         <q-tooltip>
                             If ORCID provided, it must be valid (e.g., 0000-0002-1825-0097)
@@ -301,7 +319,7 @@
             }
 
             function addCreator() {
-                zenodoMetadata.creators.push({ name: '', affiliation: '', orcid: '', gnd: '' });
+                zenodoMetadata.creators.push({ name: '', organizations: [], affiliation: '', orcid: '', gnd: '' });
                 selectedCreatorIndex.value = zenodoMetadata.creators.length - 1;
             }
 
