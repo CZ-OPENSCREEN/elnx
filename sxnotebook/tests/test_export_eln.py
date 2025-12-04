@@ -1,5 +1,6 @@
 import zipfile
 import uuid
+import json
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.contrib.auth import get_user_model
@@ -49,6 +50,7 @@ class MetadataFileFormatTest(TestCase):
             record = self.record,
             label = "Test Record",
             user = self.user,
+            text = "This is my test record"
         )
         self.record_version.files.set([self.record_file]) 
 
@@ -61,19 +63,6 @@ class MetadataFileFormatTest(TestCase):
         zip_bytes_io = self.exporter.run()
         zip_bytes_io.seek(0)
         return zip_bytes_io
-
-    def test_export_contents(self):
-        zip_bytes_io = self._run_export()
-        with zipfile.ZipFile(zip_bytes_io, 'r') as zip_file:
-            files = zip_file.namelist()
-            print(f"Files created: {files}")
-
-    def test_metadata_present(self):
-        zip_bytes_io = self._run_export()
-        with zipfile.ZipFile(zip_bytes_io, 'r') as zip_file:
-            files = zip_file.namelist()
-            metadata_files = [f for f in files if f.endswith('ro-crate-metadata.json')]
-            self.assertTrue(metadata_files, "ro-crate-metadata.json not found in the archive")
 
     def test_metadata_content(self):
         zip_bytes_io = self._run_export()
@@ -91,4 +80,29 @@ class MetadataFileFormatTest(TestCase):
                 print(content)
             else:
                 self.fail("ro-crate-metadata.json not found in the archive")
+
+    def test_metadata_is_valid_json(self):
+        zip_bytes_io = self._run_export()
+        with zipfile.ZipFile(zip_bytes_io, 'r') as zip_file:
+            metadata_file = next((f for f in zip_file.namelist() if f.endswith('ro-crate-metadata.json')), None)
+            self.assertIsNotNone(metadata_file, "Metadata file missing")
+
+            content = zip_file.read(metadata_file).decode('utf-8')
+            try:
+                metadata = json.loads(content)
+            except json.JSONDecodeError:
+                self.fail("ro-crate-metadata.json is not valid JSON")
+
+    def test_metadata_contains_required_fields(self):
+        zip_bytes_io = self._run_export()
+        with zipfile.ZipFile(zip_bytes_io, 'r') as zip_file:
+            metadata_file = next((f for f in zip_file.namelist() if f.endswith('ro-crate-metadata.json')), None)
+            self.assertIsNotNone(metadata_file, "Metadata file missing")
+
+            metadata = json.loads(zip_file.read(metadata_file).decode('utf-8'))
+            graph = metadata.get('@graph', [])
+            ids = [item.get('@id') for item in graph]
+            
+            self.assertIn('ro-crate-metadata.json', ids, "'ro-crate-metadata.json' not listed in @graph")
+            self.assertTrue(any(item.get('@type') == 'Dataset' for item in graph), "No Dataset node found in metadata")
 
