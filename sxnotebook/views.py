@@ -32,6 +32,7 @@ from screenx.models import Project, User, Organization
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils_user_data import validate_orcid
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
@@ -1150,6 +1151,8 @@ def _create_creators(version):
             "name": creator_name(user),
             "organizations": organizations,
             "affiliation": organizations[0] if organizations else None,
+            "orcid": user.orcid,
+            "validated_orcid": True if user.orcid else False,
         }
 
     record = version.record
@@ -1223,12 +1226,8 @@ def _validate_allowed_fields(upload):
     for creator in upload.creators:
         if not creator.get("name"):
             raise ValidationError("Each creator must have a name")
-        if creator.get("orcid"):
-            orcid = creator["orcid"]
-            if not re.match(r"^\d{4}-\d{4}-\d{4}-\d{3}(\d|X)$", orcid):
-                raise ValidationError(f"Invalid ORCID format")
-            # if not _orcid_exists(orcid):
-            #     raise ValidationError(f"ORCID does not exist")
+        if creator.get("orcid") and creator.get("validated_orcid") == False:
+            validate_orcid(creator["orcid"])
     
     if upload.upload_type == "publication":
         if not upload.extra_metadata.get("publication_type"):
@@ -1247,14 +1246,3 @@ def _validate_allowed_fields(upload):
             doi = upload.extra_metadata["doi"]
             if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
                 raise ValidationError("Invalid DOI format")
-"""
-# Check if ORCID actually exists. (Right now for sandbox)
-def _orcid_exists(orcid):
-    url = f"https://sandbox.orcid.org/v3.0/{orcid}"
-    headers = {"Accept": "application/json"}
-    try:
-        response = requests.get(url, headers=headers, timeout=5)
-        return response.status_code == 200
-    except requests.RequestException:
-        return False
-"""

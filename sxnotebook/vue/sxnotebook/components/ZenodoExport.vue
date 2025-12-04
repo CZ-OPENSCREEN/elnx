@@ -122,7 +122,18 @@
                             Select an affiliation from the dropdown, or type a new one.
                         </q-tooltip>
                     </q-select>
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm" mask="####-####-####-###X" >
+                    <q-input
+                        :model-value="zenodoMetadata.creators[selectedCreatorIndex].orcid"
+                        @update:model-value="val => {
+                            const c = zenodoMetadata.creators[selectedCreatorIndex];
+                            c.orcid = val;
+                            c.validated_orcid = false;
+                        }"
+                        label="ORCID"
+                        dense filled
+                        class="q-mt-sm"
+                        mask="####-####-####-###X"
+                    >
                         <q-tooltip>
                             If ORCID provided, it must be valid (e.g., 0000-0002-1825-0097)
                         </q-tooltip>
