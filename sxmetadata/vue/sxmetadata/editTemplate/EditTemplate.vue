@@ -1,39 +1,45 @@
 <template>
     <form ref="formEl" @submit.prevent="submit" id="template-edit-form" novalidate class="sx-form" style="width: calc(100% - 20px);">
         <q-card-section class="sx-form q-pb-xs">
-            <div class="d-grid grid-md-col-4 grid-gap-05 q-px-md q-pt-md bg-grey-3">
-                <q-input dense class="grid-md-col-span-1" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
-                <q-select
-                    dense multiple use-chips
-                    v-bind="fields.user_groups" :readonly="readonly"
-                ></q-select>
-                <q-select
-                    dense style="width: 300px"
-                    v-bind="fields.objecttype"
-                    :readonly="readonly" label="Object Type"
-                >
-                    <template v-slot:option="scope">
-                        <q-item v-bind="scope.itemProps">
-                        <q-item-section>
-                            <span>
-                            {{ scope.opt.label.split(' (')[0] }}
-                            <span class="text-grey-6 italic">
-                                ({{ scope.opt.label.split(' (')[1]?.replace(')','') }})
-                            </span>
-                            </span>
-                        </q-item-section>
-                        </q-item>
-                    </template>
+            <div class="bg-grey-3 q-px-md q-pt-sm">
+                <div class="metadata-subtitle">Template Details</div>
+                <div class="d-grid grid-md-col-4 grid-gap-05" >
+                    <q-input dense class="grid-md-col-span-1" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
+                    <q-select
+                        dense multiple use-chips
+                        v-bind="fields.user_groups" :readonly="readonly"
+                    ></q-select>
+                    <q-select
+                        dense style="width: 300px"
+                        v-bind="fields.objecttype"
+                        :readonly="readonly" label="Object Type"
+                    >
+                        <template v-slot:option="scope">
+                            <q-item v-bind="scope.itemProps">
+                            <q-item-section>
+                                <span>
+                                {{ scope.opt.label.split(' (')[0] }}
+                                <span class="text-grey-6 italic">
+                                    ({{ scope.opt.label.split(' (')[1]?.replace(')','') }})
+                                </span>
+                                </span>
+                            </q-item-section>
+                            </q-item>
+                        </template>
 
-                    <q-tooltip>Choose the type of object this template applies to</q-tooltip>
-                </q-select>
-                <div class="flex justify-end items-start">
-                    <q-btn class="q-pa-none" color="primary">
-                        <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.public" :disable="readonly"></q-toggle>
-                    </q-btn>
+                        <q-tooltip>Choose the type of object this template applies to</q-tooltip>
+                    </q-select>
+                    <div class="flex justify-end items-start">
+                        <q-btn class="q-pa-none" color="primary">
+                            <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.public" :disable="readonly"></q-toggle>
+                        </q-btn>
+                    </div>
                 </div>
             </div>
-            <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
+            <div class="q-px-md q-pt-md">
+                <div class="metadata-subtitle">Metadata Fields</div>
+                <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
+            </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
                 <q-btn color="primary" type="submit" label="Save" :loading="loading"></q-btn>
             </div>
@@ -78,6 +84,12 @@
         padding: 0.25rem 0.5rem;
         width: fit-content;
         border-radius: 2px;
+    }
+
+    .metadata-subtitle {
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+        color: #adadad;
     }
 
 </style>
