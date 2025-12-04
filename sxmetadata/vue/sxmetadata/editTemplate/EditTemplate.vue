@@ -41,7 +41,7 @@
                 <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
             </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
-                <q-btn color="primary" type="submit" label="Save" :loading="loading"></q-btn>
+                <q-btn color="primary" type="submit" label="Save" :loading="loading" size="17px"/>
             </div>
         </q-card-section>
     </form>

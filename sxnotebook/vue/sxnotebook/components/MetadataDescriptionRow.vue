@@ -188,8 +188,6 @@
                 "true": [],
                 "false": "",
             }
-
-            console.log("Props types:", props.types);
             
             //To add option headers
             const flatOptions = computed(() => {

@@ -143,7 +143,3 @@ class TemplateEdit(EditViewBase):
             # form.errors.get("user", [])
             # return False
             raise PermissionDenied()
-
-    def form_valid(self, form):
-        self.saved = True
-        return form.save()
