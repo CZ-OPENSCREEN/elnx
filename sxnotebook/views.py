@@ -375,12 +375,13 @@ class NotebookView(ScreenxView):
         return True, None if delete else time.time()
 
     def _get_concept(
-            self, project=None, collection=None, record=None, user=None, select_related=None, key=None,
-            to_delete=False
-    ):  
+            self, project=None, collection=None, record=None, user=None, select_related=None,
+            key=None, to_delete=False
+    ):
 
         concept = self._get_concept_cls(
-            project, collection, record, user or self.request.user, select_related, request=self.request
+            project, collection, record, user or self.request.user, select_related,
+            request=self.request
         )
         if not concept:
             return None, True

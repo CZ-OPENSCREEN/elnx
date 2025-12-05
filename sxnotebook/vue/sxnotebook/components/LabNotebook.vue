@@ -1,5 +1,5 @@
 <template>
-    <div>        
+    <div v-bind="$attrs">        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
              <q-scroll-observer @scroll="scrollHandler" />
             
