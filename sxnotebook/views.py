@@ -295,7 +295,8 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def _get_concept_cls(
-        cls, project=None, collection=None, record=None, user=None, select_related=None, request=None
+        cls, project=None, collection=None, record=None, user=None, select_related=None,
+        request=None
     ):
         lookup = {
             "concept": True,
@@ -364,7 +365,6 @@ class NotebookView(ScreenxView):
         if concept.lock:
             try:
                 lock = signing.loads(concept.lock, max_age=settings.NOTEBOOK_RECORD_LOCK_DURATION)
-                # if lock["session_key"] != request.session.session_key or concept.lock != key:
                 if concept.lock != key:
                     return False, lock
             except (signing.SignatureExpired, signing.BadSignature):
@@ -825,7 +825,7 @@ class NotebookView(ScreenxView):
         concept = cls._get_concept_cls(**lookup)
         lock = None
         if concept:
-            status, lock = cls.check_concept_lock(req, concept, None)
+            status, lock = cls.check_concept_lock(req, concept, data.get("lock") or None)
             if not status and lock is not True:
                 return JsonResponse({
                     "status": False,
@@ -837,13 +837,14 @@ class NotebookView(ScreenxView):
             #         concept=True, **lookup
             #     ), include=RECORD_VERSION_FIELDS
             # ).data
-            ret["lockTime"] = lock;
+            ret["lockTime"] = lock
         ret_data = {
             "status": True,
             "result": ret,
 
         }
-        if recid and ret is None:
+        # if recid and ret is None:
+        if recid:
             ret_data["record"] = RecordSerializer(
                 models.Record.objects.get(pk=recid),
                 include=RECORD_FIELDS

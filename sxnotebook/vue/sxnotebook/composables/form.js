@@ -4,7 +4,7 @@ import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 // import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls, safeHtml /*, scrollToTarget*/} from "@screenx/core/utils";
+import {urls, safeHtml, hasKey /*, scrollToTarget*/} from "@screenx/core/utils";
 import MultiDialog from "@screenx/core/components/MultiDialog";
 import {watchTask, removeTask} from "@screenx/core/utilsAsync";
 import {extractUUIDs} from "../components/utils";
@@ -12,6 +12,47 @@ import {extractUUIDs} from "../components/utils";
 const FILE_VALIDATION_ERRORS = {
     "max-files": "Upload maximum 5 files at a time",
     "max-file-size": "Maximum file size is 25 MB",
+}
+
+
+export function locKey(project, collection, revision){
+    const user = inject("user");
+    const locLockKey = computed(function(){
+        const res = [user.username];
+        if(revision.value){
+            res.push(`rec-${revision.value.pk}`);
+        }
+        else{
+            res.push(project.value.pk);
+            if(!collection.value || collection.value.is_root_node){
+                res.push(0);
+            }
+            else{
+                res.push(collection.value.id);
+            }
+        }
+        return res.join("_");
+    });
+    const _locKey = "sxnotebookRecordLock";
+    function getLoc(){
+        try{
+            return JSON.parse(localStorage.getItem(_locKey) || "{}");
+        }
+        catch(e){
+            return {};
+        }
+    }
+    function setLoc(loc){
+        localStorage.setItem(_locKey, JSON.stringify(loc));
+    }
+
+    function getLock(){
+        return getLoc()[locLockKey.value] || null;
+    }
+
+    return {
+        getLoc, setLoc, locLockKey, getLock
+    }
 }
 
 
@@ -29,11 +70,19 @@ export default function(
     const _lock = ref(null);
     let lockTimeout = null;
     let unlockAt = null;
+    
     const lock = computed({
         get(){
-            return _lock.value;
+            if(_lock.value){
+                return _lock.value;
+            }
+            // const loc = getLoc();
+            // if(hasKey(loc, locLockKey.value)){
+            //     return loc[locLockKey.value];
+            // }
         },
         set(val){
+            // const loc = getLoc();
             if(lockTimeout){
                 clearTimeout(lockTimeout);
                 lockTimeout = null;
@@ -41,11 +90,15 @@ export default function(
             }
             if(val?.concept?.lock){
                 _lock.value = val.concept.lock;
+                // loc[locLockKey.value] = val.concept.lock;
                 if(val.lockTime){
                     unlockAt = (val.lockTime + lockDuration.value) * 1000;
                     lockTimeout = setTimeout(
                         function(){
                             _lock.value = null;
+                            // const loc = getLoc()
+                            // delete loc[locLockKey.value];
+                            // setLoc(loc);
                             lockTimeout = null;
                             Dialog.create({
                                 title: "Record lock expired",
@@ -63,8 +116,10 @@ export default function(
                 }
             }
             else{
+                // delete loc[locLockKey.value];
                 _lock.value = null;
             }
+            // setLoc(loc);
         }
     });
 
@@ -252,7 +307,6 @@ export default function(
                     }
                     const cval = new Set(dataVal);
                     if(!init.symmetricDifference(cval).size == 0){
-                        console.log(init, cval);
                         change = true;
                     }
                 }
@@ -363,26 +417,8 @@ export default function(
     const el = document.createElement('input');
     const cameraCheck = el.capture != undefined;
     el.remove();
-    // const cameraCheck = false;
-
-    // const files = ref([]);
-    // const camera = ref(null);
-    // const cameraLoading = ref(false);
-    // const cameraInput = ref(null);
-    // const uploader = ref(null);
-
-    // watch(camera, async function(){
-    //     if(camera.value){
-    //         cameraLoading.value = true;
-    //         await uploadFiles([camera.value]);
-    //         camera.value = null;
-    //         cameraLoading.value = false;
-    //         cameraInput.value.blur();
-    //     }
-    // });
 
     const files = ref([]);
-    // const camera = ref(null);
     const cameraLoading = ref(false);
     const cameraInput = ref(null);
     const uploader = ref(null);
@@ -665,9 +701,23 @@ export default function(
 
     const viewFile = ref(null);
 
+    const {getLoc, setLoc, locLockKey} = locKey(project, collection, revision);
+
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
+            let loc;
+            if(lock.value){
+                console.log("set key");
+                loc = getLoc();
+                loc[locLockKey.value] = lock.value;
+                setLoc(loc);
+            }
             if(await saveEntry(true, true)){
+                if(loc){
+                    delete loc[locLockKey.value];
+                    setLoc(loc);
+                    console.log("del key");
+                }
                 emit('cancel');
             }
         }
@@ -906,105 +956,7 @@ export default function(
             evt.preventDefault();
             evt.stopImmediatePropagation();
             insertSanitizedHTML(phtml);
-            // const files = {
-            //     files: [...cd.files],
-            // }
-            // const items = [
-            //     {label: "HTML", value: "html"},
-            //     {label: "HTML without styles", value: "html-nostyle"},
-            // ]
-            // if(fileCount){
-            //     items.push({label: "Image", value: "image"})
-            // }
-            // if(items.length == 2 && settings.value.paste != "ask"){
-            //     return;
-            // }
-
-
-            //    Dialog.create({
-            //     // title: "Paste options",
-            //     component: MultiDialog,
-            //     componentProps: {
-            //         noHeader: true,
-            //         content: [
-            //             {
-            //                 message: "How do you want to paste this data as?",
-
-            //             },
-            //             {
-            //                 type: 'options',
-            //                 model: 'html',
-            //                 isValid: val => val !== null,
-            //                 props:{
-            //                     options: items
-            //                 }
-            //                 // items,
-            //             },
-            //             {
-            //                 type: "options",
-            //                 optionsType: "checkbox",
-            //                 // model: ,
-            //                 // props: {
-            //                 //     label: "Remember my choice"
-            //                 // }
-            //             }
-            //         ]
-            //     },
-            //     // options: {
-            //     // },
-            //     // ok: {
-            //     //         class: "paste-dialog-ok",
-            //     //     },
-            //     cancel: true,
-            //     persistent: true,
-            // })
-            
-            // Dialog.create({
-            //     title: "Paste options",
-            //     message: "How do you want to paste this data as?",
-            //     options: {
-            //         type: 'radio',
-            //         model: 'html',
-            //         isValid: val => val !== null,
-            //         items,
-            //     },
-            //     ok: {
-            //             class: "paste-dialog-ok",
-            //         },
-            //     cancel: true,
-            //     persistent: true,
-            // }).onOk(data=>{
-            //     if(data == "html"){
-            //         insertSanitizedHTML(phtml);
-            //     }
-            //     else if(data == "html-nostyle"){
-            //         insertSanitizedHTML(phtml, false, true);
-            //     }
-            //     else{
-            //         handleFilesInput(files);            
-            //     }
-            // });
-            // setTimeout(function(){
-            //     const el = document.getElementsByClassName("paste-dialog-ok");
-            //     if(el.length){
-            //         el[0].focus();
-            //     }
-            // }, 100);
-            // return;
         }
-
-        // if(cd && cd.files.length){
-        //     if(cd.files.length == 1 && phtml){
-        //     }
-        //     handleFilesInput(cd);
-        // }
-        // const phtml = cd.getData("text/html");
-        // if(phtml){
-        //     evt.preventDefault();
-        //     evt.stopImmediatePropagation();
-        //     insertSanitizedHTML(phtml);
-        // }
-        // return false;
     }
 
     function sanitizeContent(content){
@@ -1021,20 +973,6 @@ export default function(
     function insertTemplate(template){
         editor.value.runCmd("mceInsertContent", template);
         templateDialog.value = false;
-        // if(fields.text.modelValue){
-        //     Dialog.create({
-        //         title: "Template confirmation",
-        //         message: "Using template will erase current content. Do you want to continue?",
-        //         cancel: true,
-        //     }).onOk(function(){
-        //         editor.value.runCmd("mceSetContent", template);
-        //         templateDialog.value = false;    
-        //     });
-        // }
-        // else{
-        //     editor.value.runCmd("mceSetContent", template);
-        //     templateDialog.value = false;
-        // }
     }
 
     async function pasteAs(){
