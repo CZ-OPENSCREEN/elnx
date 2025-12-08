@@ -9,9 +9,10 @@ from django.core.exceptions import PermissionDenied
 from sxmetadata.api import serializers
 from screenx.base import Browse
 from screenx.models import UserGroup
-from .edit import TemplateEdit
 
+from .edit import TemplateEdit
 from .models import MetadataTemplate
+from .views_utils import TABLE_FIELDS as TF
 
 
 class TemplateBrowse(Browse):
@@ -20,6 +21,11 @@ class TemplateBrowse(Browse):
     app_namespace = "templates"
     view_title = "Metadata Templates"
     table = True
+    browse_include = ["tags"]
 
     edit_class = TemplateEdit
     detail_include = ["user_groups"]
+
+    table_fields = [
+        TF["name"], TF["objecttype"], "created", Browse.tags_field
+    ]
