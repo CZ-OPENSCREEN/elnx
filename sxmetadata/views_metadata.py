@@ -18,6 +18,7 @@ class TemplateBrowse(Browse):
     model = MetadataTemplate
     serializer = serializers.MetadataTemplateSerializer
     app_namespace = "templates"
+    view_title = "Metadata Templates"
     table = True
 
     edit_class = TemplateEdit

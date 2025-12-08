@@ -106,7 +106,7 @@
     import axios from "axios";
     import {ref, computed, toRefs, defineAsyncComponent, watch, inject} from "vue";
     import Draggable from "vuedraggable";
-    import {QInput, QSelect, Cookies} from "quasar";
+    import {QInput, QSelect, Cookies, useQuasar} from "quasar";
 
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
@@ -143,6 +143,7 @@
             initData: Object,
         },
         setup(props, {emit}){
+            const $q = useQuasar();
             const {objectId} = toRefs(props);
             const metadataRefs = ref({});
 
@@ -181,13 +182,22 @@
 
                     if(!nameErr.value){
                         const u = await (objectId.value ? urls("templates:edit", [objectId.value]): urls("templates:add", null));
-                        await axios.post(
+                        const response = await axios.post(
                             u, form_data, {
                                 headers: {
                                     "X-CSRFToken": Cookies.get("csrftoken"),
                                 }
                             }
                         );
+                        if(response.data.messages && response.data.messages.length){
+                            response.data.messages.forEach(msg => {
+                                $q.notify({
+                                    message: msg.text,
+                                    type: msg.level === "success" ? "positive" : "negative",
+                                });
+                            });
+                        }
+                        emit("submitted", response.data);
                     }
                 }
             }

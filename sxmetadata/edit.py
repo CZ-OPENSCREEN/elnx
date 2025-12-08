@@ -4,6 +4,7 @@ from collections.abc import Iterable
 
 from django import forms
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.messages import get_messages
 from django_utils.middleware import get_current_user
 from django.apps import apps
 
@@ -143,3 +144,12 @@ class TemplateEdit(EditViewBase):
             # form.errors.get("user", [])
             # return False
             raise PermissionDenied()
+
+    def post_success_return(self):
+        messages_list = [
+            {"text": str(m), "level": m.level_tag}
+            for m in get_messages(self.request)
+        ]
+        response = super().post_success_return()
+        response["messages"] = messages_list
+        return response
