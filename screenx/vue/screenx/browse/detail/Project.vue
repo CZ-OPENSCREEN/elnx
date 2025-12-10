@@ -216,10 +216,18 @@
         </div>
         <div class="q-gutter-y-md q-mt-md">
             <detail-hook :object="object" :cfg="cfg" v-bind="hooks.default"></detail-hook>
-        </div>
 
-        <metadata-block v-for="metadata in object.metadata" :metadata="metadata"></metadata-block>
-  </div>
+            <div class="sx-object-section" v-if="object.metadata">
+                <div class="sx-object-title q-mb-xs">
+                    <div class="left items-start">
+                        <q-icon name="fas fa-clipboard-list" />
+                        <div>Metadata Templates</div>
+                    </div>
+                </div>
+                <metadata-block v-for="metadata in object.metadata" :metadata="metadata"></metadata-block>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style scoped>
