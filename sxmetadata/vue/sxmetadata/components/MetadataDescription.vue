@@ -58,7 +58,7 @@
         </vue-draggable>
         <div v-if="edit_template || add_field" class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
             <div class="row items-center justify-between q-gutter-sm">
-                <q-btn icon="fa fa-plus" color="primary" @click="metadata.push(addMeta())" label="Metadata field" />
+                <q-btn icon="fa fa-plus" color="accent" @click="metadata.push(addMeta())" label="Metadata field" />
                 <div class="row q-gutter-sm">
                     <q-btn flat dense color="primary" icon="fa fa-angle-double-down" @click="expandAll" :disable="metadata.length === 0" />
                     <q-btn flat dense color="primary" icon="fa fa-angle-double-up"  @click="collapseAll" :disable="metadata.length === 0" />
