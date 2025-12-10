@@ -144,10 +144,10 @@
 
             const errors = ref({});
 
-            function addMeta(){
+            function addMeta(collapsed = false){
                 return {
                     _key: k++,
-                    _collapsed: false,
+                    _collapsed: collapsed,
                     type: types.value[0],
                     name: {
                         value: "",
@@ -177,7 +177,7 @@
                 load(initData.value);
             }
             else if(edit_template.value){
-                metadata.value.push(addMeta());
+                metadata.value.push(addMeta(true));
             }
 
             function updateRow(row){
