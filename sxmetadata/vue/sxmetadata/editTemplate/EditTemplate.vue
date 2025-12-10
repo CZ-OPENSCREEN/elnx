@@ -8,20 +8,22 @@
                     <q-select
                         dense multiple use-chips
                         v-bind="fields.user_groups" :readonly="readonly"
+                        :error="Boolean(userGroupErr)" :error-message="userGroupErr"
                     ></q-select>
                     <q-select
                         dense style="width: 300px"
                         v-bind="fields.objecttype"
                         :readonly="readonly" label="Object Type"
+                        :error="Boolean(objectTypeErr)" :error-message="objectTypeErr"
                     >
                         <template v-slot:option="scope">
                             <q-item v-bind="scope.itemProps">
                             <q-item-section>
                                 <span>
-                                {{ scope.opt.label.split(' (')[0] }}
-                                <span class="text-grey-6 italic">
-                                    ({{ scope.opt.label.split(' (')[1]?.replace(')','') }})
-                                </span>
+                                    {{ scope.opt.label.split(' (')[0] }}
+                                    <span class="text-grey-6 italic">
+                                        ({{ scope.opt.label.split(' (')[1]?.replace(')','') }})
+                                    </span>
                                 </span>
                             </q-item-section>
                             </q-item>
@@ -37,7 +39,12 @@
                 </div>
             </div>
             <div class="q-px-md q-pt-md">
-                <div class="metadata-subtitle">Metadata Fields</div>
+                <span class="metadata-subtitle">
+                    Metadata Fields
+                    <q-tooltip>
+                        Define at least 1 metadata field to make this template valid
+                    </q-tooltip>
+                </span>
                 <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
             </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
@@ -152,11 +159,15 @@
             const loading = ref(false);
             const cancelUrl = ref("");
             const selectedGroups = ref([]);
-            const nameErr = ref("");
             const initObj = ref(null);
             const editId = computed(() => objectId.value);
             const readonly = ref(false);
             const user = inject("user");
+
+            const nameErr = ref("");
+            const userGroupErr = ref("");
+            const objectTypeErr = ref("");
+            const requiredError = "This field is required";
 
             const {
                 form
@@ -165,12 +176,10 @@
             const fields = fieldsCfg();
 
             async function submit(){
-                if(!data.value.name.trim()){
-                    nameErr.value = "This field is required"
-                }
-                else{
-                    nameErr.value = "";
-                }
+                ['name', 'user_groups', 'objecttype'].forEach(field => {
+                    validateRequired(field, data.value[field]);
+                });
+
                 if(mdRef.value.validate()){
                     const form_data = new FormData();
                     form_data.append("data", JSON.stringify(mdRef.value.save()));
@@ -193,7 +202,14 @@
                             response.data.messages.forEach(msg => {
                                 $q.notify({
                                     message: msg.text,
-                                    type: msg.level === "success" ? "positive" : "negative",
+                                    type: msg.level === "success" ? "positive" : undefined,
+                                });
+                            });
+                        } else if (response.data.errors && response.data.errors.length) {
+                            response.data.errors.forEach(err => {
+                                $q.notify({
+                                    message: err,
+                                    type: "negative",
                                 });
                             });
                         }
@@ -202,8 +218,20 @@
                 }
             }
 
+            function validateRequired(fieldName, value){
+                const isEmpty = value === null || (Array.isArray(value) && value.length === 0) || (typeof value === 'string' && value.trim() === "");
+                const errorRef = {
+                    'name': nameErr,
+                    'user_groups': userGroupErr,
+                    'objecttype': objectTypeErr
+                }[fieldName];
+
+                errorRef.value = isEmpty ? requiredError : "";
+            }
+
             return {
-                loading, htmlForm, cancelUrl, readonly, nameErr, selectedGroups, editId, submit, mdRef, fields, data, user, metadataRefs
+                loading, htmlForm, cancelUrl, readonly, nameErr, userGroupErr, objectTypeErr,
+                selectedGroups, editId, submit, mdRef, fields, data, user, metadataRefs
             }
         },
     }

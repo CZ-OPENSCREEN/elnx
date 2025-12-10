@@ -122,7 +122,7 @@
             const types = ref([
                 "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", "SXObject"
             ]);
-            const {template, initData} = toRefs(props);
+            const {template, initData, edit_template} = toRefs(props);
             const defaultValues = {
                 String: "",
                 Integer: null,
@@ -172,12 +172,13 @@
             }
 
             const metadata = ref([]);
+
             if(initData.value?.length){
                 load(initData.value);
             }
-            /*else{
+            else if(edit_template.value){
                 metadata.value.push(addMeta());
-            }*/
+            }
 
             function updateRow(row){
                 return function(name, val, prevVal=null){
