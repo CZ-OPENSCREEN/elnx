@@ -220,7 +220,7 @@
             <div class="sx-object-section" v-if="object.metadata">
                 <div class="sx-object-title q-mb-xs">
                     <div class="left items-start">
-                        <q-icon name="fas fa-clipboard-list" />
+                        <q-icon name="far fa-clipboard-list" />
                         <div>Metadata Templates</div>
                     </div>
                 </div>

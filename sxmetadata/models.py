@@ -106,9 +106,9 @@ class MetadataTemplate(Timestamps):
         default=list
     )
 
-    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="template_user")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="template_user", verbose_name="Created by")
     user_groups = models.ManyToManyField(UserGroup, blank=False, related_name="template_user_groups")
-    objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
+    objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE, verbose_name="Object Type")
 
     def __str__(self):
         return self.name

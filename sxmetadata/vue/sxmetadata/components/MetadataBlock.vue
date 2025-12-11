@@ -6,7 +6,11 @@ import {ref, onMounted} from 'vue';
 export default {
   name: "MetadataBlock",
   props: {
-    metadata: Object
+    metadata: Object,
+    showTitle: {
+      type: Boolean,
+      default: true
+    }
   },
   components: {OntologyChip},
   setup(props, context) {
@@ -27,7 +31,7 @@ export default {
 
 <template>
   <div class="sx-object-section" v-if="metadata.data.length > 0">
-      <div class="sx-object-title">
+      <div v-if="showTitle" class="sx-object-title">
           <div class="left">
               <!--i class="fal fa-microscope"></i-->
               <!-- img class="icon" :src="icons.device" alt=""-->

@@ -24,7 +24,7 @@ class TemplateBrowse(Browse):
     browse_include = ["tags"]
 
     edit_class = TemplateEdit
-    detail_include = ["user_groups"]
+    detail_include = ["user", "user_groups", "tags"]
 
     table_fields = [
         TF["name"], TF["objecttype"], "created", Browse.tags_field

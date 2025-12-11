@@ -5,7 +5,8 @@ export default class MetadataBrowse extends Browse{
      components = {
          templates: {
              // ...Browse.components.projects,
-             edit: import("../editTemplate/EditTemplate"),
+            detail: import("../browse/detail/MetadataTemplate"),
+            edit: import("../editTemplate/EditTemplate"),
          },
      }
 }

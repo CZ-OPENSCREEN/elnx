@@ -8,7 +8,7 @@ TABLE_FIELDS = {
 
     "objecttype": {
         "label": "Object Type",
-        "name": "objecttype_obj",
+        "name": "objecttype",
         "component": "ObjectField",
         "componentAttrs": {},
     },
