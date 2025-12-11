@@ -29,3 +29,5 @@ class TemplateBrowse(Browse):
     table_fields = [
         TF["name"], TF["objecttype"], "created", Browse.tags_field
     ]
+
+    id_detail_title = True
