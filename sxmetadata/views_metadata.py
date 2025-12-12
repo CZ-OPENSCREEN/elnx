@@ -18,14 +18,14 @@ from .views_utils import TABLE_FIELDS as TF
 class TemplateBrowse(Browse):
     model = MetadataTemplate
     serializer = serializers.MetadataTemplateSerializer
+    edit_class = TemplateEdit
     app_namespace = "templates"
     view_title = "Metadata Templates"
-    table = True
+
+    detail_include = ["user", "user_groups", "tags"]
     browse_include = ["tags"]
 
-    edit_class = TemplateEdit
-    detail_include = ["user", "user_groups", "tags"]
-
+    table = True
     table_fields = [
         TF["name"], TF["objecttype"], "created", Browse.tags_field
     ]

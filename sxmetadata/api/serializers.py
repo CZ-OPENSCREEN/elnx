@@ -19,7 +19,7 @@ class MetadataTemplateSerializer(ScreenXSerializer):
     user = serializers.SerializerMethodField()
 
     # Helper method to avoid circular import
-    # TODO: refactor screenx serializers to avoid this
+    # TODO: refactor base serializers to avoid this
     def get_user(self, obj):
         from screenx.api.serializers import UserSerializer
         return UserSerializer(obj.user).data

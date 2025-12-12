@@ -32,23 +32,30 @@
     <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
     <q-dialog :model-value="dialog" @update:model-value="openDialog" full-width full-height>
         <q-card>
-            <dialog-header>
-                Modify record metadata
-                <template #right>
-                    <div class="flex items-center grid-gap-05 q-mr-sm">
-                        <q-btn color="sx-dark-blue" dense class="q-pa-none">
-                            <q-toggle class="q-pl-md fs-08" left-label label="Edit fields" color="sx-blue" v-model="edit"></q-toggle>
-                        </q-btn>
-                        <q-btn label="Select template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-file-check" @click="metaDialog=true"></q-btn>
-                    </div>
-                </template>
+            <dialog-header class="dialog-header-dark">
+                Review selected template
             </dialog-header>
 
-            <q-card-section class="q-ma-none q-px-sm">
-                <metadata-description ref="mdRef" :edit="edit" :init-data="modelValue || null"  class="q-pa-none"/>
+            <q-card-section class="sx-form q-pb-xs">
+                <div class="q-px-md q-pt-md bg-grey-3">
+                    <div class="metadata-subtitle">Template Details</div>
+                    <div class="d-grid grid-md-col-2 grid-gap-05">
+                        <q-input dense class="grid-md-col-span-1" :error="Boolean(nameErr)" :error-message="nameErr" label="Name" v-model="name" readonly></q-input>
+                        <div class="flex justify-end items-start">
+                            <q-btn class="q-pa-none" color="primary">
+                                <q-toggle name="public" label="Public" class="fs-08 q-pr-md" color="sx-green" v-model="pub" readonly></q-toggle>
+                            </q-btn>
+                        </div>
+                    </div>
+                </div>
+                <div class="q-px-md q-pt-md">
+                    <div class="metadata-subtitle">Metadata Fields</div>
+                    <metadata-description style="border-top: solid #d2d2d2 1px;" :init-data="modelValue || null" ref="mdRef" :edit="edit"></metadata-description>
+                </div>
             </q-card-section>
-            
-            <q-card-actions align="left" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+
+            <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+                <q-btn label="Select other template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-file-check" @click="metaDialog=true"></q-btn>
                 <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
                 <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
@@ -97,13 +104,13 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed} from "vue";
+    import {ref, toRefs, computed, nextTick} from "vue";
     import {Dialog} from "quasar";
 
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordTemplatesDialog from "./RecordTemplatesDialog";
 
-    import MetadataDescription from "./MetadataDescription";
+    import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
     import OntologyChip from "./OntologyChip";
 
     export default {
@@ -125,24 +132,23 @@
             const metaDialog = ref(false);
 
             function openDialog(val){
-                dialog.value = val;
                 if(val && (!modelValue.value || modelValue.value.length == 0)){
                     metaDialog.value = true;
+                    dialog.value = false;
+                    return;
                 }
+                dialog.value = val;
             }
 
             const mdRef = ref(null);
             const edit = ref(false);
 
-            function loadTemplate(data){
+            async function loadTemplate(data){
+                dialog.value = true;
+                metaDialog.value = false;
+                await nextTick();
                 mdRef.value.load(data);
-                metaDialog.value = false;
-                edit.value = false;                
-            }
-
-            function start(){
-                edit.value = true;
-                metaDialog.value = false;
+                edit.value = false;
             }
 
             function submit(){
@@ -168,7 +174,7 @@
             })
 
             return {
-                dialog, metaDialog, openDialog, loadTemplate, mdRef, start, edit, submit, del,
+                dialog, metaDialog, openDialog, loadTemplate, mdRef, edit, submit, del,
                 metaValue
             }
         }

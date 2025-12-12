@@ -42,7 +42,7 @@
     import {ref, toRefs} from "vue";
 
     // import MetadataDescription from "./MetadataDescription";
-    import MetadataTemplates from "./MetadataTemplates";
+    import MetadataTemplates from "@screenx/sxmetadata/components/MetadataTemplates"
 
     export default {
         components: {RecordTemplates, DialogHeader, MetadataTemplates},

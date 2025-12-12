@@ -93,12 +93,6 @@
         border-radius: 2px;
     }
 
-    .metadata-subtitle {
-        font-size: 1rem;
-        margin-bottom: 0.5rem;
-        color: #adadad;
-    }
-
 </style>
 
 <style>
@@ -167,7 +161,7 @@
             const nameErr = ref("");
             const userGroupErr = ref("");
             const objectTypeErr = ref("");
-            const requiredError = "This field is required";
+            const REQUIRED_ERROR = "This field is required";
 
             const {
                 form
@@ -226,7 +220,7 @@
                     'objecttype': objectTypeErr
                 }[fieldName];
 
-                errorRef.value = isEmpty ? requiredError : "";
+                errorRef.value = isEmpty ? REQUIRED_ERROR : "";
             }
 
             return {
