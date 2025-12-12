@@ -36,7 +36,7 @@ function medianOfSorted(arr) {
  *      count: number
  *  }}
  */
-export function calcStats(arr){
+export function calcStats(arr, includeMad=true){
     // be a bit careful about load times of large experiments when editing this
     //    https://jsperf.app/piwaza/2, https://jsperf.app/haqawo
     // in short, we mainly want to call sort on Float64Array since it's way faster
@@ -65,20 +65,29 @@ export function calcStats(arr){
     valuesArray.sort()
     const median = medianOfSorted(valuesArray)
 
-    const medDeviations = new Float64Array(valuesArray.length)
-    let stdDevSum = 0
-    for (let i = 0; i < valuesArray.length; i++) {
-        const x = valuesArray[i]
-        medDeviations[i] = Math.abs(x - median)
-        stdDevSum += (x - mean) * (x - mean)
+    let varianceSum = 0
+    let mad = null
+    if (includeMad) {
+        const medDeviations = new Float64Array(valuesArray.length)
+        for (let i = 0; i < valuesArray.length; i++) {
+            const x = valuesArray[i]
+            medDeviations[i] = Math.abs(x - median)
+            varianceSum += (x - mean) * (x - mean)
+        }
+        medDeviations.sort()
+        mad = medianOfSorted(medDeviations)
+    } else {
+        for (let i = 0; i < valuesArray.length; i++) {
+            const x = valuesArray[i]
+            varianceSum += (x - mean) * (x - mean)
+        }
     }
-    medDeviations.sort()
 
     return {
         mean,
         median,
-        "std": Math.sqrt(stdDevSum / count),
-        "mad": medianOfSorted(medDeviations),
+        std: Math.sqrt(varianceSum / count),
+        mad,
         min: valuesArray[0],
         max: valuesArray[count - 1],
         count,
@@ -86,32 +95,38 @@ export function calcStats(arr){
 }
 
 export function median(arr){
-    let nums = arr.filter(v=>v !== null);
-    if(nums.length == 0){
-        return null;
-    }
-    const mid = Math.floor(nums.length / 2);
-    nums.sort((a, b) => a - b);
-    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+    return calcStats(arr).median
 }
 
 export function average(values){
-    values = values.filter((v)=>v!==null);
-    if(values.length == 0){
+    let sum = 0
+    let count = 0
+    for (const x of values) {
+        if (Number.isFinite(x)) {
+            count++
+            sum += x
+        }
+    }
+    if(count == 0){
         return null;
     }
-    return values.reduce(function(x, y){return x + y;}) / values.length;
+    return sum / count
 }
 
 export function stDev(values){
     const avg = average(values);
-    if(avg === null){
+    if(avg == null){
         return null;
     }
-    return Math.sqrt(values.reduce(function(x, y){
-        return x + Math.pow(avg - y, 2);
-    }, 0) / values.length);
-
+    let varianceSum = 0
+    let count = 0
+    for (const x of values) {
+        if (Number.isFinite(x)) {
+            count++
+            varianceSum += (x - avg) * (x - avg)
+        }
+    }
+    return count <= 1 ? null : Math.sqrt(varianceSum / count)
 }
 
 export function sum(values){
@@ -193,7 +208,7 @@ export function transpose(arr){
 }
 
 export function shuffle(o){ // from http://dzone.com/snippets/array-shuffle-javascript
-    for(let j, x, i = o.length; i; j = parseInt(Math.random() * i), x = o[--i], o[i] = o[j], o[j] = x);
+    for(let j, x, i = o.length; i; j = (Math.random() * i) | 0, x = o[--i], o[i] = o[j], o[j] = x);
     return o;
 }
 
