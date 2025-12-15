@@ -158,15 +158,17 @@ class Login(ScreenxView):
                 "user_deactivated": True,
             })
 
-        pwned_count = password_leak_count(password)
-        if pwned_count is None and not user.twofa:
-            # service is down, allow access only to users with 2FA
-            raise Exception("haveibeenpwned range service is down and user does not have 2FA enabled")
-        if pwned_count:# and not settings.DEBUG:
-            return JsonResponse({
-                "status": False,
-                "pwned": pwned_count,
-            })
+        if not user.ldap: # not our problem I guess
+
+            pwned_count = password_leak_count(password)
+            if pwned_count is None and not user.twofa:
+                # service is down, allow access only to users with 2FA
+                raise Exception("haveibeenpwned range service is down and user does not have 2FA enabled")
+            if pwned_count:# and not settings.DEBUG:
+                return JsonResponse({
+                    "status": False,
+                    "pwned": pwned_count,
+                })
 
         if user.twofa and not getattr(settings, "TWOFA_DISABLED", False):
             otp = req.POST.get("otp")
