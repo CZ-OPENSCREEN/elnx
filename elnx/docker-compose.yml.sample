@@ -1,0 +1,11 @@
+# this file will serve as central control for the ELNX containers
+# it's a good idea to put it somewhere outside the repository along
+# whit all the configs (settings, .env etc.)
+
+name: elnx
+include:
+  # use docker DB, can be overriden the same was as the webapp or omitted for host DB
+  - /path/to/repo/docker-compose/docker-db.yml
+  - path:
+     - /path/to/repo/docker-webapp.yml  # import base config
+     - ./docker-override.yml  # override / add some of the values

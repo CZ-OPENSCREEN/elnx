@@ -1,0 +1,13 @@
+services:
+  nginx:  # expose nginx port 80 to local port 8000
+    ports:
+      - 8000:80
+  web:
+    build:
+      ssh:
+        # Check SSH option, by default it's set to use current user's id_rsa credentials, see [here](https://docs.docker.com/reference/compose-file/build/#ssh)
+    volumes:
+      - ${PWD}/settings_local.py:/opt/screenx/elnx/settings_local.py
+      # for running container use use your own settings_local.py file
+      # mounted before the run
+

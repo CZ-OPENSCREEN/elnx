@@ -22,17 +22,18 @@ ALLOWED_HOSTS = ["elnx.yourdomain.com"]
 MEDIA_ROOT = "/path/to/media/files"
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-DEFAULT_FROM_EMAIL = 'elnx-support@yourdomain.com'
+DEFAULT_FROM_EMAIL = 'ELNX Support <elnx-support@yourdomain.com>'
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
-EMAIL_HOST = 'email.host.url'
+EMAIL_HOST = 'mail.yourdomain.com'
 EMAIL_PORT = 25
 EMAIL_HOST_USER = DEFAULT_FROM_EMAIL
 EMAIL_HOST_PASSWORD = None
 EMAIL_USE_TLS = True
 EMAIL_USE_SSL = False
 
-DOCS_URL = "elnx.docs.url"
-SUPPORT_URL = "elnx.support.url"
+DOCS_URL = "https://elnx-docs.yourdomain.com/"
+SUPPORT_URL = "https://elnx-support.yourdomain.com/"
 
 HTTP_PROXY = "http/proxy/url"
 HTTPS_PROXY = "https/proxy/url"
+SSRF_SAFE_PROXY="http://proxy.yourdomain.com:8080"
