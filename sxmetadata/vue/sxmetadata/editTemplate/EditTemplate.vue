@@ -31,9 +31,10 @@
 
                         <q-tooltip>Choose the type of object this template applies to</q-tooltip>
                     </q-select>
-                    <div class="flex justify-end items-start">
+                    <div class="row justify-end items-start">
                         <q-btn class="q-pa-none" color="primary">
                             <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.public" :disable="readonly"></q-toggle>
+                            <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.mandatory" :disable="readonly"></q-toggle>
                         </q-btn>
                     </div>
                 </div>
@@ -182,6 +183,7 @@
                     form_data.append("public", data.value.public);
                     form_data.append("user_groups", data.value.user_groups);
                     form_data.append("user", user.pk);
+                    form_data.append("mandatory", data.value.mandatory);
 
                     if(!nameErr.value){
                         const u = await (objectId.value ? urls("templates:edit", [objectId.value]): urls("templates:add", null));
