@@ -1,7 +1,7 @@
 <template>
     <q-dialog full-width full-height>
         <q-card style="width: clamp(350px, 600px, 90dvw)">
-            <dialog-header class="dialog-header-dark">Record templates</dialog-header>
+            <dialog-header class="dialog-header-dark">{{ onlyMetadata ? 'Select metadata template' : 'Record templates'}}</dialog-header>
             <q-card-section>
                 <q-tabs v-model="tab" align="justify"
                     spread

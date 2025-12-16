@@ -55,20 +55,14 @@
             </q-card-section>
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
-                <q-btn label="Select other template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-file-check" @click="metaDialog=true"></q-btn>
+                <q-btn label="Back" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
                 <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
                 <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
         </q-card>
     </q-dialog>
 
-    <record-templates-dialog @use-template="loadTemplate" only-metadata v-model="metaDialog" use-button>
-        <template #after>
-            <div class="q-mt-sm q-pt-sm q-mx-sm" style="border-top: dashed #d2d2d2 1px">
-                <q-btn label="Start from scratch" color="sx-dark-green fs-08" padding="sm" dense icon="far fa-file" @click="start"></q-btn>
-            </div>
-        </template>
-    </record-templates-dialog>
+    <record-templates-dialog @use-template="loadTemplate" only-metadata v-model="metaDialog" use-button />
 </template>
 
 <style>
