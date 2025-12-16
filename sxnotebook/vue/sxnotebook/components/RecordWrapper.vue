@@ -117,6 +117,18 @@
                         </q-menu>
                     </q-btn>
 
+                    <q-btn v-if="rec.latest.metadata && project" icon="far fa-clipboard-list" dense flat color="primary">
+                        <q-tooltip>View metadata</q-tooltip>
+                        <q-menu :model-value="viewMetadata" @update:model-value="viewMetadata = $event" persistent anchor="bottom left" self="top left">
+                            <q-card style="min-width: 500px;">
+                                <q-card-section class="q-pa-md">
+                                    <component :is="metaComponent" no-header no-edit :model-value="rec.latest.metadata" />
+                                    <!--<metadata-block :metadata="rec.latest.metadata" :show-title="false" />-->
+                                </q-card-section>
+                            </q-card>
+                        </q-menu>
+                    </q-btn>
+
                     <q-btn dense flat color="warning" icon="far fa-edit" @click="$emit('reviseRecord', rec)" v-if="contributor">
                         <q-badge color="red" floating rounded v-if="rec.has_concept"></q-badge>
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
@@ -295,7 +307,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, computed, inject} from "vue";
+    import {ref, toRefs, watch, computed, inject, defineAsyncComponent} from "vue";
     import { Notify, Dialog } from 'quasar'
     import axios from "axios";
 
@@ -304,6 +316,7 @@
     import RecordInner from "./RecordInner";
     import RecordComments from "./RecordComments";
     import ZenodoExport from "./ZenodoExport.vue";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
 
     export default {
         name: "RecordWrapper",
@@ -329,7 +342,7 @@
             }
         },
         emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag", "refresh", "recordDetail"],
-        components: {RecordInner, DialogHeader, RecordComments, ZenodoExport},
+        components: {RecordInner, DialogHeader, RecordComments, ZenodoExport, MetadataBlock},
         setup(props, {emit}){
             const {rec, project} = toRefs(props);
 
@@ -339,6 +352,11 @@
             const latestLink = ref("");
             const showDiff = ref(false);
             const diffMode = ref("prev");
+
+            const viewMetadata = ref(false);
+            const metaComponent = defineAsyncComponent(function(){
+                return import("./RecordMetadata")
+            });
             
             if(project.value){
                 urls("notebook:record", [],
@@ -520,7 +538,7 @@
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
                 showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
-                showZenodoDialog, startZenodoUpload, closeZenodoDialog,
+                showZenodoDialog, startZenodoUpload, closeZenodoDialog, viewMetadata, metaComponent,
             }
         }
     }
