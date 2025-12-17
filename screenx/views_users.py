@@ -137,7 +137,7 @@ class Login(ScreenxView):
     def post(self, req):
         username = req.POST["username"]
         password = req.POST["password"]
-        user = authenticate(req, username=username, password=password)
+        user = authenticate(req, username=username, password=password, i_promise_i_will_verify_2FA=True)
 
         if user is None:
             if settings.DEBUG or "@" in username:
