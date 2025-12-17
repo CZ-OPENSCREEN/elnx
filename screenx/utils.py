@@ -32,11 +32,11 @@ from django.http import Http404
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.utils.http import content_disposition_header
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
+from rest_framework.serializers import Serializer
 from taggit import models as tg_models
 from charset_normalizer import from_bytes
-
 
 from .file_utils import join_path
 
@@ -142,115 +142,121 @@ def dumps(obj):
     from api.renderers import ScreenxJSONEncoder
     return json.dumps(obj, cls=ScreenxJSONEncoder)
 
-
 def _model_autocomplete(
-    model, query=None, pks=None, prefilter=None,
-    exclude_fields=None, order_by=None, max_length=50,
-    serializer=None, serializer_params=None, prefilter_exclude=None
+    user,
+    model: type[models.Model], query: None | str=None, pks=None, prefilter=None,
+    exclude_fields=None, max_length=50, prefilter_exclude=None
 ):
-    prefilter = prefilter or {}
-    prefilter_exclude = prefilter_exclude or {}
+    from screenx.models import AutocompleteConfig
+
+    config = getattr(model, "autocomplete_config", None)
+    if not isinstance(config, AutocompleteConfig):
+        raise Exception(f"Model {model} does not support autocomplete. Add the autocomplete_config field.")
+
+    perms = config.perms or [f"{model._meta.app_label}.view_{model._meta.model_name}"]
+    if perms == "anyone":
+        if user.is_anonymous:
+            raise PermissionDenied()
+    elif not user.has_perms(perms):
+        # raise PermissionDenied()
+        raise Exception(f"Temporary exception to know that our permissions are wrong: {model} autocomplete not accessible by {user}")
+
+    prefilter = config.validate_filter(prefilter or {})
+    prefilter_exclude = config.validate_filter(prefilter_exclude or {})
     exclude_fields = set(exclude_fields or [])
+
+    dbquery = model.objects.filter(**prefilter).exclude(**prefilter_exclude)
+    if config.filter:
+        dbquery = config.filter(dbquery)
 
     res = []
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
-        objs = model.objects.filter(pk__in=pks).select_related()
+        objs = dbquery.filter(pk__in=pks).select_related()
         count = objs.count()
         for obj in objs:
             res.append(obj)
         res.sort(key=lambda x: pk2idx[str(x.pk)])
-        # return JsonResponse({
-        #     "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
-        # })
     else:
-        # query = req.GET["q"]
+        assert query is not None
         get_all = False
         if query == "__GET__":
-            # if req.GET.get("get_all", False):
-            if not max_length:
-                get_all = True
-                max_length = model.objects.filter(**prefilter).exclude(**prefilter_exclude).count()
-            elif model.objects.filter(**prefilter).exclude(
-                **prefilter_exclude
-            ).count() <= max_length:
-                get_all = True
-            else:
+            get_all = True
+            if max_length and dbquery.count() > max_length:
                 return None, None
-                # return JsonResponse({
-                #     "results": False,
-                # })
         q = models.Q()
         pk_obj = None
         if not get_all:
             id_fields = []
-            fields = getattr(model, "autocomplete_fields", None)
-            if fields is None:
-                fields = []
-                for field in model._meta.fields:
-                    if field.unique:
-                        try:
-                            field.to_python(query)
-                            id_fields.append(field.attname)
-                        except ValidationError:
-                            pass
-                    if field.name in exclude_fields:
-                        continue
-                    if isinstance(field, models.CharField):
-                        fields.append(field.attname)
+            fields = config.fields
 
             pk_obj = None
             id_q = models.Q()
             for idf in id_fields:
-                id_q |= models.Q(**{idf: query})
+                field = model._meta.get_field(idf)
+                assert isinstance(field, models.Field)
+                try:
+                    query_cast = field.to_python(query)
+                    id_q |= models.Q(**{idf: query_cast})
+                except ValidationError:
+                    pass
             if id_q:
                 try:
-                    pk_obj = model.objects.get(id_q)
+                    pk_obj = dbquery.get(id_q)
                 except model.DoesNotExist:
                     pass
 
             for qp in re.split(r"\s+", query):
                 oq = models.Q()
                 for field in fields:
+                    if field in exclude_fields:
+                        continue
                     if getattr(settings, "UNACCENT", None) is False:
                         oq |= models.Q(**{f"{field}__icontains": qp})
                     else:
                         oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
-                # intval = None
-                # try:
-                #     intval = int(qp)
-                # except ValueError:
-                #     pass
-                # try:
-                #     pk_obj = model.objects.get(pk=intval)
-                # except model.DoesNotExist:
-                #     pass
                 q &= oq
 
         if pk_obj:  # pk goes on first
             res.append(pk_obj)
-        query = model.objects.filter(q, **prefilter).exclude(**prefilter_exclude).distinct()
+        dbquery = dbquery.filter(q)
         if pk_obj:  # if we already got object by pk, remove it from the rest of the query
-            query = query.exclude(pk=pk_obj.pk)
-        if order_by:
-            query = query.order_by(order_by)
-        count = query.count()
-        for obj in query.select_related()[0:(max_length - (1 if pk_obj else 0))]:
-            res.append(obj)
+            dbquery = dbquery.exclude(pk=pk_obj.pk)
+        if config.order_by:
+            dbquery = dbquery.order_by(config.order_by)
 
-    # serializer = req.GET.get("serializer")
-    if serializer:
-        serializer = import_string(serializer)
-        # serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
-        res = serializer(res, many=True, **(serializer_params or {})).data
+        if max_length is None:
+            res.extend(dbquery.select_related())
+            count = len(res)
+        else:
+            for obj in dbquery.select_related()[0:(max_length - (1 if pk_obj else 0))]:
+                res.append(obj)
+            if len(res) == max_length:
+                count = dbquery.count() + (1 if pk_obj else 0)
+            else:
+                count = len(res)
+
+    if config.serializer == "pk_label":
+        serialized = [ {"_label": str(obj), "pk": int(obj.pk)} for obj in res]
+        return serialized, count
+
+    if config.serializer == 'auto':
+        # auto-discover based on naming conventions
+        module_name = model.__module__
+        class_name = model.__name__
+        assert module_name.endswith(".models")
+        serializer = import_string(f"{module_name.removesuffix('.models')}.api.serializers.{class_name}Serializer")
+    elif isinstance(config.serializer, str):
+        serializer = import_string(config.serializer)
     else:
-        from screenx.models import object2json
-        res = [
-            r.as_json(False) if hasattr(r, "as_json") else object2json(r, False)
-            for r in res
-        ]
+        serializer = config.serializer
+    if not issubclass(serializer, Serializer):
+        raise Exception(f"{serializer} is not a serializer")
+    if serializer.Meta.model != model:
+        raise Exception(f"{serializer} does not serialize {model}")
+    serialized = serializer(res, many=True, **config.serializer_params).data
 
-    return res, count
+    return serialized, count
 
 
 def model_autocomplete(req):
@@ -275,7 +281,6 @@ def model_autocomplete(req):
     params = {
         # "model": model,
         "exclude_fields": exclude_fields,
-        "order_by": req.GET.get("order_by"),
         "prefilter": prefilter,
         "prefilter_exclude": prefilter_exclude,
     }
@@ -284,17 +289,10 @@ def model_autocomplete(req):
     else:
         params["query"] = req.GET["q"]
 
-    serializer = req.GET.get("serializer")
-    if serializer:
-        params.update({
-            "serializer": serializer,
-            "serializer_params": json.loads(req.GET.get("serializer_params") or "{}"),
-        })
-
     if req.GET.get("get_all", False):
         params["max_length"] = False
 
-    res, count = _model_autocomplete(model, **params)
+    res, count = _model_autocomplete(req.user, model, **params)
     return JsonResponse({
         "results": res,
         "count": count,
