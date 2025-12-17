@@ -75,7 +75,7 @@
                         >   <!-- This is meant to disable removal of the SCREENX tag by hiding the delete button. However, it is still removable with Backspace. -->
                             <template #selected-item="scope">
                                 <slot name="selected-item" :scope="scope">
-                                    <q-chip :removable="scope.opt !== SCREENX_TAG" :color="scope.opt === SCREENX_TAG ? 'grey-5' : null" dense @remove="scope.removeAtIndex(scope.index)" >
+                                    <q-chip :removable="scope.opt !== ELNX_TAG" :color="scope.opt === ELNX_TAG ? 'grey-5' : null" dense @remove="scope.removeAtIndex(scope.index)" >
                                         {{scope.opt}}
                                     </q-chip>
                                 </slot>
@@ -195,7 +195,7 @@
         setup(props, {emit}){
             const { rec } = toRefs(props);
 
-            const SCREENX_TAG = "ScreenX-published";
+            const ELNX_TAG = "ELNX-published";
 
             const showZenodoDialog = ref(false);
             const showConfirmOverwrite = ref(false);
@@ -263,7 +263,7 @@
                 if (!Array.isArray(zenodoMetadata.extra_metadata.keywords)) {
                     const existingTags = rec.value.latest.tags || [];
                     zenodoMetadata.extra_metadata.keywords = [
-                        SCREENX_TAG,
+                        ELNX_TAG,
                         ...existingTags,
                     ];
                 }
@@ -427,7 +427,7 @@
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
                 onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
-                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite, SCREENX_TAG
+                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite, ELNX_TAG
             }
 
         }
