@@ -112,7 +112,7 @@ class ExportJSON(ExportFormat):
     join = "\n"
     content_type = "application/json"
 
-    allowed_types = (str, int, float, bool, type(None), list, dict)
+    # allowed_types = (str, int, float, bool, type(None), list, dict)
 
     # @classmethod
     # def val(cls, v):
@@ -283,7 +283,9 @@ class ExportMixin:
         include, exclude = self.get_include_exclude(export_obj)
         # we gotrta explicitly re-set current user cause this informating is lost in streaming
         # response and there might be some permission-related consequences
-        set_current_user(self.request.user)
+        req = getattr(self, "request", None)
+        if req is not None:
+            set_current_user(self.request.user)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
@@ -314,7 +316,6 @@ class ExportMixin:
                 export_obj.batch(buffer)
             if bi == batches - 1:
                 if self.download_token:
-                    print(self.download_token, self.response)
                     self.response.set_cookie("downloadFinished", self.download_token, max_age=5)
 
             yield export_obj.join.join(buffer)
