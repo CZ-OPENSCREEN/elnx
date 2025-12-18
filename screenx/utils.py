@@ -374,7 +374,7 @@ class ImportFiles:
             mp = self.meta_path(itype, filename)
         else:
             mp = self.dir_meta(itype)
-        with open(mp, "w") as o:
+        with open(mp, "w") as o: # TODO: write+mv
             json.dump(data or {}, o)
 
     def update_meta(self, itype, filename=None, data=None):
