@@ -181,7 +181,7 @@
                     form_data.append("name", data.value.name);
                     form_data.append("objecttype", data.value.objecttype);
                     form_data.append("public", data.value.public);
-                    form_data.append("user_groups", data.value.user_groups);
+                    data.value.user_groups.forEach(id => form_data.append("user_groups", id));
                     form_data.append("user", user.pk);
                     form_data.append("mandatory", data.value.mandatory);
 
