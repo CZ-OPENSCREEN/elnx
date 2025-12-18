@@ -15,8 +15,9 @@ import io
 import math
 # import codecs
 import csv
-from typing import Iterable
+from typing import Iterable, Any
 # import urllib.parse
+from django.db.backends.utils import CursorWrapper
 import pandas
 # from wsgiref.util import FileWrapper
 
@@ -59,12 +60,12 @@ def dictfetchall(cursor):
         return []
 
 
-def get_cursor(db="default"):
+def get_cursor(db="default") -> CursorWrapper:
     cursor = connections[db].cursor()
     return cursor
 
 
-def sql(sql_val, db="default"):
+def sql(sql_val, db="default") -> list[dict[str, Any]]:
     cursor = get_cursor(db)
     cursor.execute(sql_val)
     return dictfetchall(cursor)
