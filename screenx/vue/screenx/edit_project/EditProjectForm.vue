@@ -118,10 +118,6 @@
                                     <input v-for="idf in rolesForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
                                     <model-autocomplete
                                         v-bind='formCfg.fieldsCfg.user' keep-object
-                                        :autocomplete-extra="{
-                                            'serializer': 'screenx.api.serializers.UserSerializer',
-                                            'serializer_params': JSON.stringify({'include': ['groups']}),
-                                        }"
                                     >
                                         <template #option="scope">
                                             <q-item v-bind="scope.itemProps">
