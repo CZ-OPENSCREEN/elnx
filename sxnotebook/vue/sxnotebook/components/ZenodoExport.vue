@@ -72,10 +72,10 @@
                                     zenodoMetadata.extra_metadata[field.value].push(val)
                                 }
                             }"
-                        >   <!-- This is meant to disable removal of the SCREENX tag by hiding the delete button. However, it is still removable with Backspace. -->
+                        >
                             <template #selected-item="scope">
                                 <slot name="selected-item" :scope="scope">
-                                    <q-chip :removable="scope.opt !== ELNX_TAG" :color="scope.opt === ELNX_TAG ? 'grey-5' : null" dense @remove="scope.removeAtIndex(scope.index)" >
+                                    <q-chip removable dense @remove="scope.removeAtIndex(scope.index)" >
                                         {{scope.opt}}
                                     </q-chip>
                                 </slot>
@@ -195,8 +195,6 @@
         setup(props, {emit}){
             const { rec } = toRefs(props);
 
-            const ELNX_TAG = "ELNX-published";
-
             const showZenodoDialog = ref(false);
             const showConfirmOverwrite = ref(false);
             const previousUploads = ref([]);
@@ -249,7 +247,8 @@
 
                 Object.assign(zenodoMetadata, response.data.upload);
 
-                initializeKeywords();
+                // initialize keywords
+                zenodoMetadata.extra_metadata.keywords = rec.value.latest.tags || [];
 
                 await fetchZenodoChoices('upload_type', uploadTypeOptions );
                 await fetchZenodoChoices('access_right', accessRightOptions );
@@ -257,16 +256,6 @@
                 await fetchZenodoChoices('image_type', imageTypeOptions );
 
                 showZenodoDialog.value = true;
-            }
-
-            function initializeKeywords() {
-                if (!Array.isArray(zenodoMetadata.extra_metadata.keywords)) {
-                    const existingTags = rec.value.latest.tags || [];
-                    zenodoMetadata.extra_metadata.keywords = [
-                        ELNX_TAG,
-                        ...existingTags,
-                    ];
-                }
             }
 
             async function fetchZenodoChoices(fieldName, choices) {
@@ -372,7 +361,12 @@
 
             const isPublishing = ref(false);
 
+            function addELNXnote() {
+                zenodoMetadata.extra_metadata.notes = "This deposit was published via the ELNX software."
+            }
+
             async function publishToZenodo(draft) {
+                addELNXnote()
                 isPublishing.value = true;
                 zenodoMetadata.draft = draft;
                 try {
@@ -427,7 +421,7 @@
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
                 onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
-                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite, ELNX_TAG
+                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite
             }
 
         }
