@@ -57,7 +57,7 @@
     import VueDraggable from "vuedraggable";
     import {DefaultDict} from "@screenx/core/utils";
 
-    import MetadataDescriptionRow from "./MetadataDescriptionRow";
+    import MetadataDescriptionRow from "./MetadataDescriptionRow_DEPRECATED.vue";
 
     export default {
         components: {VueDraggable, MetadataDescriptionRow},

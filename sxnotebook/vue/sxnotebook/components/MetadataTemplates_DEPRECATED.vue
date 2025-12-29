@@ -99,7 +99,8 @@
     import {urls} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
 
-    import MetadataDescription from "./MetadataDescription";
+    import MetadataDescription from "./MetadataDescription_DEPRECATED.vue";
+
     export default {
         components: {DialogHeader, MetadataDescription},
         emits: ["useTemplate"],
