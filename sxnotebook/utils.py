@@ -37,7 +37,7 @@ COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node", "tags",
     "parent_id", "name", "slug", "created", "summary", "has_concept"
 ]
-RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags", "user_groups", "metadata"]
+RECORD_VERSION_FIELDS = ["files", "signed_by", "user", "tags", "user_groups", "metadata_old", "metadata"]
 RECORD_FIELDS = ["latest", "has_concept", "comments"]
 
 

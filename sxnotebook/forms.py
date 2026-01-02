@@ -8,6 +8,7 @@ from taggit.models import TaggedItem
 from django_utils.middleware import get_current_request
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.models import UserGroup
+from sxmetadata.edit import MetadataEditBase
 
 from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
@@ -25,7 +26,7 @@ class NoChange(Exception):
 class RecordForm(forms.ModelForm):
     class Meta:
         model = RecordVersion
-        fields = ["label", "text", "tags", "user_groups", "public", "metadata"]
+        fields = ["label", "text", "tags", "user_groups", "public", "metadata_old", "metadata"]
 
         field_classes = {
             "user_groups": ModelMultipleField,
@@ -104,13 +105,20 @@ class RecordForm(forms.ModelForm):
         # uuids_text = extract_uuids(obj.text)
         # if uuids_text - files:
         #     raise MissingFile()
+
+        if "metadata" in self.data:
+            try:
+                obj.metadata = json.loads(self.data["metadata"])
+            except (TypeError, ValueError):
+                pass
+
         self.get_missing_files(obj, files)
 
         if not self.concept:  # check for actual changes
             change = False
             try:
                 last_version = RecordVersion.objects.values(
-                    "pk", "label", "text", "public", "metadata"
+                    "pk", "label", "text", "public", "metadata_old", "metadata"
                 ).get(
                     record=record, latest=True
                 )

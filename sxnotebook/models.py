@@ -18,6 +18,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
 from screenx.file_utils import join_path
+from sxmetadata.base import MetadataModel
 
 from .utils import html_text
 
@@ -166,7 +167,7 @@ class RecordFile(ScreenxModel):
             return reverse("notebook:get-json-data", args=[self.id])
 
 
-class RecordVersion(ScreenxModel):
+class RecordVersion(ScreenxModel, MetadataModel):
 
     class Meta(ScreenxModel.Meta):
         constraints = [
@@ -201,7 +202,7 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
-    metadata = models.JSONField(null=True, blank=True)
+    metadata_old = models.JSONField(null=True, blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)

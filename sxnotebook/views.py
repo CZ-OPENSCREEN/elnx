@@ -34,6 +34,8 @@ from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
 
+from sxmetadata.edit import MetadataEditBase
+
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
@@ -203,7 +205,7 @@ def project_summary(project_id):
 
 
 # @decorators.method_decorator(tranon_atomic_requests, name="get_file")
-class NotebookView(ScreenxView):
+class NotebookView(ScreenxView, MetadataEditBase):
 
     title = "Notebook"
     app = "notebook"
@@ -436,6 +438,7 @@ class NotebookView(ScreenxView):
                 obj = form.save(proj, col, files, req.user, c_rv)
                 if not obj.record.concept and col:
                     col.prepend_custom_sort(obj.record.pk)
+                self._process_metadata(obj)
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -494,6 +497,7 @@ class NotebookView(ScreenxView):
             files = set(data.getlist("file"))
             try:
                 obj = form.update(rec, files, req.user, c_rv)
+                self._process_metadata(obj)
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -987,13 +991,14 @@ class NotebookView(ScreenxView):
                     record__id__in=ids, latest=True
                 ).values_list(
                     "record__id", "record__created", "created",
-                    "label", "metadata"
+                    "label", "metadata_old", "metadata"
                 ):
                     res.append({
                         "id": recid,
                         "record_created": recc,
                         "created": rvc,
                         "label": label,
+                        "metadata_old": meta,
                         "metadata": meta,
                     })
                 return JsonResponse({
