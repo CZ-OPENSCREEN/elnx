@@ -47,20 +47,41 @@
                 <!-- Access conditions are probably no longer supported, although they are listed in the current Zenodo documentation (https://developers.zenodo.org/#representation) -->
                 <!--<q-input v-if="zenodoMetadata.access_right === 'restricted'" v-model="zenodoMetadata.extra_metadata.access_conditions" type="textarea" label="Access Conditons" dense filled class="q-mt-sm" />-->
                 <q-btn size="sm" flat dense color="primary" :label="showAdvancedMetadata ? 'Less' : 'More'" :icon="showAdvancedMetadata ? 'fa fa-caret-up' : 'fa fa-caret-down'" @click="onExtraMetadata" class="q-mt-sm" />
-                <div v-show="showAdvancedMetadata" class="q-mt-md">    
-                    <q-input v-for="field in extraMetadataFields"
-                        :key="field.value"
-                        v-model="zenodoMetadata.extra_metadata[field.value]"
-                        :label="field.label"
-                        dense
-                        filled
-                        class="q-mt-sm"
-                    >
-                        <q-tooltip v-if="field.value === 'doi'">
-                            If DOI provided, it must be valid (e.g., 10.5281/zenodo.1234567)<br>
-                            If left empty, Zenodo will assign a DOI           
-                        </q-tooltip>
-                    </q-input>
+                <div v-show="showAdvancedMetadata" class="q-mt-md">
+                    <div v-for="field in extraMetadataFields" :key="field.value">
+                        <q-input v-if="field.value !== 'keywords'"
+                            v-model="zenodoMetadata.extra_metadata[field.value]"
+                            :label="field.label"
+                            dense filled
+                            class="q-mt-sm"
+                        >
+                            <q-tooltip>
+                                {{field.description}}
+                            </q-tooltip>
+                        </q-input>
+                        <q-select v-else
+                            v-model="zenodoMetadata.extra_metadata[field.value]"
+                            :label="field.label"
+                            dense filled
+                            class="q-mt-sm"
+                            multiple use-chips
+                            fill-input use-input
+                            hint="Confirm by pressing ENTER"
+                            @new-value="val => {
+                                if (val && !zenodoMetadata.extra_metadata[field.value].includes(val)) {
+                                    zenodoMetadata.extra_metadata[field.value].push(val)
+                                }
+                            }"
+                        >
+                            <template #selected-item="scope">
+                                <slot name="selected-item" :scope="scope">
+                                    <q-chip removable dense @remove="scope.removeAtIndex(scope.index)" >
+                                        {{scope.opt}}
+                                    </q-chip>
+                                </slot>
+                            </template>
+                        </q-select>
+                    </div>
                 </div>
                 <q-separator spaced />
                 <div class="text-subtitle1 q-mt-md">Creators</div>
@@ -82,17 +103,46 @@
                 </div>
                 <div v-if="selectedCreatorIndex !== null" class="q-pa-sm bg-grey-2 rounded-borders">
                     <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].name" label="Name (Last Name, First Name)" dense filled class="required-field" />
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation" label="Affiliation" dense filled class="q-mt-sm" />
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].orcid" label="ORCID" dense filled class="q-mt-sm">
+                    <q-select
+                        v-model="zenodoMetadata.creators[selectedCreatorIndex].affiliation"
+                        :options="zenodoMetadata.creators[selectedCreatorIndex].organizations"
+                        label="Affiliation"
+                        dense filled
+                        class="q-mt-sm"
+                        clearable
+                        use-input
+                        new-value-mode="add"
+                        @new-value="val => {
+                            if (val && !zenodoMetadata.creators[selectedCreatorIndex].organizations.includes(val)) {
+                                zenodoMetadata.creators[selectedCreatorIndex].organizations.push(val)
+                            }
+                        }"
+                    >
+                        <q-tooltip>
+                            Select an affiliation from the dropdown, or type a new one.
+                        </q-tooltip>
+                    </q-select>
+                    <q-input
+                        :model-value="zenodoMetadata.creators[selectedCreatorIndex].orcid"
+                        @update:model-value="val => {
+                            const c = zenodoMetadata.creators[selectedCreatorIndex];
+                            c.orcid = val;
+                            c.validated_orcid = false;
+                        }"
+                        label="ORCID"
+                        dense filled
+                        class="q-mt-sm"
+                        mask="####-####-####-###X"
+                    >
                         <q-tooltip>
                             If ORCID provided, it must be valid (e.g., 0000-0002-1825-0097)
                         </q-tooltip>
                     </q-input>
-                    <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm">
+                    <!-- <q-input v-model="zenodoMetadata.creators[selectedCreatorIndex].gnd" label="GND" dense filled class="q-mt-sm">
                         <q-tooltip>
                             If GND provided, it must be valid (e.g., 4079154-3)
                         </q-tooltip>
-                    </q-input>
+                    </q-input> -->
                 </div>
             </q-card-section>
 
@@ -197,6 +247,9 @@
 
                 Object.assign(zenodoMetadata, response.data.upload);
 
+                // initialize keywords
+                zenodoMetadata.extra_metadata.keywords = rec.value.latest.tags || [];
+
                 await fetchZenodoChoices('upload_type', uploadTypeOptions );
                 await fetchZenodoChoices('access_right', accessRightOptions );
                 await fetchZenodoChoices('publication_type', publicationTypeOptions );
@@ -266,7 +319,7 @@
             }
 
             function addCreator() {
-                zenodoMetadata.creators.push({ name: '', affiliation: '', orcid: '', gnd: '' });
+                zenodoMetadata.creators.push({ name: '', organizations: [], affiliation: '', orcid: '', gnd: '' });
                 selectedCreatorIndex.value = zenodoMetadata.creators.length - 1;
             }
 
@@ -308,7 +361,12 @@
 
             const isPublishing = ref(false);
 
+            function addELNXnote() {
+                zenodoMetadata.extra_metadata.notes = "This deposit was published via the ELNX software."
+            }
+
             async function publishToZenodo(draft) {
+                addELNXnote()
                 isPublishing.value = true;
                 zenodoMetadata.draft = draft;
                 try {
@@ -363,7 +421,7 @@
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
                 onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
-                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite,
+                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite
             }
 
         }

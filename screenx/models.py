@@ -357,6 +357,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     url = models.URLField(blank=True)
 
+    orcid = models.CharField(blank=True, max_length=19)
+
     organizations = models.ManyToManyField(Organization, blank=True)
 
     twofa = models.CharField(max_length=40, null=True, blank=True)
