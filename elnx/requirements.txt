@@ -1,4 +1,4 @@
-django==4.2.11
+Django==5.2.7
 psycopg2-binary
 django_better_admin_arrayfield
 djangorestframework<3.15
@@ -37,6 +37,7 @@ prettytable
 pycurl==7.45.6
 nh3==0.3.0
 icalendar
+markdown
 
 django-model-tracker @ git+git@git.example/czos/modeltracker.git
 django-utils @ git+git@git.example/czos/django_utils.git@v1.0.2
