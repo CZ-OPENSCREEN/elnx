@@ -12,51 +12,27 @@
             </div>
         </div>
 
-        <div v-if="modelValue && modelValue.length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
-            <div class="sx-table bg-white q-pb-sm">
-                <div v-for="m in modelValue" class="sx-row">
-                    <div class="sx-label" v-if="m.name.ontology">
-                        <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
-                    </div>
-                    <div class="sx-label" v-else>{{m.name.value}}</div>
-                    <div class="sx-value" v-if="m.type == 'Ontology'">
-                        <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
-                    </div>
-                    <div class="sx-value" v-else>{{m.value.value}}</div>
-                </div>
-            </div>
+        <div v-if="modelValue && Object.keys(modelValue).length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
+            <metadata-block v-for="metadata in modelValue" :metadata="metadata" :show-title="false"/>
         </div>
         <div class="q-px-md q-py-sm text-grey-7 text-italic" v-else>No metadata</div>
     </q-card>
 
     <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
-    <q-dialog :model-value="dialog" @update:model-value="openDialog" full-width full-height>
+    <!--<q-dialog v-model="dialog" @update:model-value="openDialog" full-width full-height>-->
+    <q-dialog v-if="Object.keys(metadataSource).length > 0" :model-value="true" @update:model-value="dialog = $event" persistent full-width full-height :style="{ display: dialog ? 'block' : 'none' }" >
         <q-card>
             <dialog-header class="dialog-header-dark">
                 Review selected template
             </dialog-header>
 
-            <q-card-section class="sx-form q-pb-xs">
-                <div class="q-px-md q-pt-md bg-grey-3">
-                    <div class="metadata-subtitle">Template Details</div>
-                    <div class="d-grid grid-md-col-2 grid-gap-05">
-                        <q-input dense class="grid-md-col-span-1" :error="Boolean(nameErr)" :error-message="nameErr" label="Name" v-model="name" readonly></q-input>
-                        <div class="flex justify-end items-start">
-                            <q-btn class="q-pa-none" color="primary">
-                                <q-toggle name="public" label="Public" class="fs-08 q-pr-md" color="sx-green" v-model="pub" readonly></q-toggle>
-                            </q-btn>
-                        </div>
-                    </div>
-                </div>
-                <div class="q-px-md q-pt-md">
-                    <div class="metadata-subtitle">Metadata Fields</div>
-                    <metadata-description style="border-top: solid #d2d2d2 1px;" :init-data="modelValue || null" ref="mdRef" :edit="edit"></metadata-description>
-                </div>
+            <q-card-section v-show="metadataSource">
+                <metadata-edit-block v-for="(d, idx) in metadataSource" :metadata="d" :template="d" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
             </q-card-section>
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
-                <q-btn label="Back" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
-                <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
+                <q-btn label="Other templates" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
+                <q-btn dense class="fs-08" padding="sm" label="OK" color="sx-dark-green" icon="far fa-check" @click="submit" />
                 <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
         </q-card>
@@ -99,12 +75,14 @@
 
 <script>
     import {ref, toRefs, computed, nextTick} from "vue";
-    import {Dialog} from "quasar";
+    import {Dialog, Notify} from "quasar";
 
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordTemplatesDialog from "./RecordTemplatesDialog";
 
     import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
+    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock";
     import OntologyChip from "./OntologyChip";
 
     export default {
@@ -119,14 +97,14 @@
                 default: false,
             }
         },
-        components: {MetadataDescription, DialogHeader, RecordTemplatesDialog, OntologyChip},
+        components: {MetadataDescription, MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog, OntologyChip},
         setup(props, {emit}){
             const {modelValue} = toRefs(props);
             const dialog = ref(false);
             const metaDialog = ref(false);
 
             function openDialog(val){
-                if(val && (!modelValue.value || modelValue.value.length == 0)){
+                if(val && (!modelValue.value ||  Object.keys(modelValue.value).length === 0)){
                     metaDialog.value = true;
                     dialog.value = false;
                     return;
@@ -134,22 +112,37 @@
                 dialog.value = val;
             }
 
-            const mdRef = ref(null);
             const edit = ref(false);
+            const template = ref(null);
 
             async function loadTemplate(data){
                 dialog.value = true;
                 metaDialog.value = false;
                 await nextTick();
-                mdRef.value.load(data);
+                template.value = data;
                 edit.value = false;
             }
 
-            function submit(){
-                if(mdRef.value.validate()){
-                    emit("update:modelValue", mdRef.value.save());
-                    dialog.value = false;
-                }
+            const metadataRefs = ref({});
+            const templateMetadata = computed(() => {
+                if (!template.value) return {};
+                return {
+                    [template.value.id]: {
+                        data: template.value.data,
+                        detail_url: template.value.detail_url,
+                        modified: template.value.modified,
+                        mandatory: template.value.mandatory,
+                        public: template.value.public,
+                        name: template.value._label,
+                        objecttype: template.value.objecttype,
+                    }
+                };
+            });
+
+            async function submit(){
+                if(template.value)
+                    emit("update:modelValue", templateMetadata.value);
+                dialog.value = false;
             }
 
             function del(){
@@ -158,7 +151,7 @@
                     message: "Are you sure you want to remove metadata from this record?",
                     cancel: true,
                 }).onOk(function(){
-                    emit("update:modelValue", null);
+                    emit("update:modelValue", {});
                     dialog.value = false;
                 });
             }
@@ -167,9 +160,43 @@
                 return JSON.stringify(modelValue.value);
             })
 
+            const metadataSource = computed(() => {
+                const md = {};
+                if (template.value){
+                    md[template.value.id] = templateMetadata.value[template.value.id];
+                }
+                // assuming there is always only one metadata object
+                else if (modelValue.value && Object.keys(modelValue.value).length > 0) {
+                    const value = Object.values(modelValue.value)[0];
+                    md[value.id] = value;
+                }
+                return md;
+            });
+
+            function save() {
+                const metadata = {};
+                for (const meta of Object.keys(metadataRefs.value)) {
+                    try {
+                        if (meta && metadataRefs.value[meta]) {
+                            if (metadataRefs.value[meta].validate())
+                                metadata[meta] = metadataRefs.value[meta].save();
+                            else
+                                throw new Error;
+                        }
+                        } catch (err) {
+                            Notify.create({
+                                message: "Please fix errors in metadata",
+                                type: "negative",
+                        });
+                        return;
+                    }
+                }
+                return metadata;
+            }
+
             return {
-                dialog, metaDialog, openDialog, loadTemplate, mdRef, edit, submit, del,
-                metaValue
+                dialog, metaDialog, openDialog, loadTemplate, edit, submit, del,
+                metaValue, template, metadataSource, metadataRefs, save
             }
         }
     }

@@ -27,7 +27,7 @@ export default function(
         return concept.value || revision.value?.latest || {};
     });
     // const settings = inject("settings");
-    for(const a of ["label", "text", "tags", "public", "user_groups", "metadata"]){
+    for(const a of ["label", "text", "tags", "public", "user_groups", "metadata_old", "metadata"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
                 data.value[a] = o.value[a];
@@ -152,13 +152,17 @@ export default function(
         return str;
     }
 
-    async function saveEntry(concept=false){
+    async function saveEntry(concept=false, recordMetadataRef=null){
         if(formEl.value === null){
             return;
         }
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value); // TODO: tady stačí nastavit nějaké img onerror na repro
+        if (recordMetadataRef) {
+            const metadata = recordMetadataRef.save();
+            fd.set("metadata", JSON.stringify(metadata));
+        }
         if(concept){
             let change = false;
             for(const [k, v] of fd){
@@ -382,7 +386,7 @@ export default function(
             return;
         }
         savingConcept.value = true;
-        const se = (await saveEntry(true));
+        const se = (await saveEntry(concept=true));
         savingConcept.value = false;
     }
 
@@ -552,7 +556,7 @@ export default function(
 
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
-            if(await saveEntry(true)){
+            if(await saveEntry(concept=true)){
                 emit('cancel');
             }
         }

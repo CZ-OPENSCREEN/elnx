@@ -117,13 +117,12 @@
                         </q-menu>
                     </q-btn>
 
-                    <q-btn v-if="rec.latest.metadata && project" icon="far fa-clipboard-list" dense flat color="primary">
+                    <q-btn v-if="rec.latest.metadata && Object.keys(rec.latest.metadata).length > 0 && project" icon="far fa-clipboard-list" dense flat color="primary">
                         <q-tooltip>View metadata</q-tooltip>
-                        <q-menu :model-value="viewMetadata" @update:model-value="viewMetadata = $event" persistent anchor="bottom left" self="top left">
+                        <q-menu :model-value="viewMetadata" auto-close @update:model-value="viewMetadata = $event" anchor="bottom left" self="top left">
                             <q-card style="min-width: 500px;">
                                 <q-card-section class="q-pa-md">
-                                    <component :is="metaComponent" no-header no-edit :model-value="rec.latest.metadata" />
-                                    <!--<metadata-block :metadata="rec.latest.metadata" :show-title="false" />-->
+                                    <metadata-block v-for="metadata in rec.latest.metadata" :metadata="metadata" ></metadata-block>
                                 </q-card-section>
                             </q-card>
                         </q-menu>
@@ -354,9 +353,6 @@
             const diffMode = ref("prev");
 
             const viewMetadata = ref(false);
-            const metaComponent = defineAsyncComponent(function(){
-                return import("./RecordMetadata")
-            });
             
             if(project.value){
                 urls("notebook:record", [],
@@ -538,7 +534,7 @@
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
                 showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
-                showZenodoDialog, startZenodoUpload, closeZenodoDialog, viewMetadata, metaComponent,
+                showZenodoDialog, startZenodoUpload, closeZenodoDialog, viewMetadata
             }
         }
     }
