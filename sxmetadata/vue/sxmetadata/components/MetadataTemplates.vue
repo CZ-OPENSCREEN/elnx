@@ -35,7 +35,7 @@
                     </q-item-section>
                     <q-item-section side>
                         <div class="flex grid-gap-025">
-                            <q-btn v-bind="buttonAttrs" icon="far fa-eye" color="sx-blue" @click="show(pk)">
+                            <q-btn v-if="showButton" v-bind="buttonAttrs" icon="far fa-eye" color="sx-blue" @click="show(pk)">
                                 <q-tooltip>Show template</q-tooltip>
                             </q-btn>
                             <q-btn
@@ -64,26 +64,12 @@
                     <span v-else-if="readonly">View template</span>
                 </dialog-header>
                 <q-card-section class="sx-form q-pb-xs">
-                    <div class="q-px-md q-pt-md bg-grey-3">
-                        <div class="metadata-subtitle">Template Details</div>
-                        <div class="d-grid grid-md-col-2 grid-gap-05">
-                            <q-input dense class="grid-md-col-span-1" :error="Boolean(nameErr)" :error-message="nameErr" label="Name" v-model="name" :readonly="readonly"></q-input>
-                            <div class="flex justify-end items-start">
-                                <q-btn class="q-pa-none" color="primary">
-                                    <q-toggle name="public" label="Public" class="fs-08 q-pr-md" color="sx-green" v-model="pub" :disable="readonly"></q-toggle>
-                                </q-btn>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="q-px-md q-pt-md">
-                        <div class="metadata-subtitle">Metadata Fields</div>
-                        <metadata-description style="border-top: solid #d2d2d2 1px;" :readonly="readonly" :init-data="initObj?.data" ref="mdRef" template :add_field="false"></metadata-description>
-                    </div>
+                    <metadata-block :metadata="initObj" :template="initObj" ></metadata-block>
                 </q-card-section>
                 
-                <q-card-actions align="right" v-if="!readonly" style="border-top: solid #d2d2d2 1px" class="q-mx-md q-px-none">
+                <!--<q-card-actions align="right" v-if="!readonly" style="border-top: solid #d2d2d2 1px" class="q-mx-md q-px-none">
                     <q-btn label="Save" icon="fas fa-save" color="sx-dark-green" @click="submit"></q-btn>
-                </q-card-actions>
+                </q-card-actions>-->
             </q-card>
         </q-dialog>
     </div>
@@ -105,13 +91,17 @@
     import {urls, keySort} from "@screenx/core/utils";
     import DialogHeader from "@screenx/core/components/DialogHeader";
 
-    import MetadataDescription from "./MetadataDescription";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
     
     export default {
-        components: {DialogHeader, MetadataDescription},
+        components: {DialogHeader, MetadataBlock},
         emits: ["useTemplate"],
         props: {
             useButton: {
+                type: Boolean,
+                default: false,
+            },
+            showButton: {
                 type: Boolean,
                 default: false,
             },
@@ -256,7 +246,7 @@
 
             async function useTemplate(pk){
                 const template = await getTemplate(pk);
-                emit('useTemplate', template.data);
+                emit('useTemplate', template);
             }
 
             const sort = ref("name");
