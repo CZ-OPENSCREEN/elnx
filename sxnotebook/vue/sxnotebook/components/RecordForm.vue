@@ -63,7 +63,7 @@
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
                 <q-btn size="sm" class="q-px-sm" color="sx-dark-green"
-                    @click="saveEntry(false, recordMetadataRef)" :disable="disableClose" :loading="savingConcept.value || saving.value"
+                    @click="saveEntry(false)" :disable="disableClose" :loading="savingConcept.value || saving.value"
                 >
                     <q-tooltip>Save record</q-tooltip>
                     <i class="fas fa-check-circle fs-15"></i>

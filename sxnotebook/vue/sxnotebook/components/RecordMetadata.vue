@@ -19,8 +19,7 @@
     </q-card>
 
     <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
-    <!--<q-dialog v-model="dialog" @update:model-value="openDialog" full-width full-height>-->
-    <q-dialog v-if="Object.keys(metadataSource).length > 0" :model-value="true" @update:model-value="dialog = $event" persistent full-width full-height :style="{ display: dialog ? 'block' : 'none' }" >
+    <q-dialog v-if="Object.keys(metadataSource).length > 0" v-model="dialog" @update:model-value="openDialog" full-width full-height >
         <q-card>
             <dialog-header class="dialog-header-dark">
                 Review selected template
@@ -32,7 +31,7 @@
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
                 <q-btn label="Other templates" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
-                <q-btn dense class="fs-08" padding="sm" label="OK" color="sx-dark-green" icon="far fa-check" @click="submit" />
+                <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
                 <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
         </q-card>
@@ -125,24 +124,37 @@
             }
 
             const metadataRefs = ref({});
-            const templateMetadata = computed(() => {
-                if (!template.value) return {};
+
+            function createMetadataObject(source) {
                 return {
-                    [template.value.id]: {
-                        data: template.value.data,
-                        detail_url: template.value.detail_url,
-                        modified: template.value.modified,
-                        mandatory: template.value.mandatory,
-                        public: template.value.public,
-                        name: template.value._label,
-                        objecttype: template.value.objecttype,
+                    [source.id]: {
+                        data: source.data,
+                        detail_url: source.detail_url,
+                        modified: source.modified,
+                        mandatory: source.mandatory,
+                        public: source.public,
+                        name: source._label ?? source.name,
+                        objecttype: source.objecttype,
                     }
                 };
-            });
+            }
 
-            async function submit(){
-                if(template.value)
-                    emit("update:modelValue", templateMetadata.value);
+            async function submit() {
+                const refs = Object.values(metadataRefs.value || {});
+
+                for (const metadataRef of refs) {
+                    if (!metadataRef) continue;
+
+                    if (!metadataRef.validate()) {
+                        Notify.create({
+                            message: "Please fix errors in metadata",
+                            type: "negative",
+                        });
+                        return;
+                    }
+                    const m = metadataRef.save();
+                    emit("update:modelValue", createMetadataObject(m));
+                }
                 dialog.value = false;
             }
 
@@ -164,14 +176,14 @@
             const metadataSource = computed(() => {
                 const md = {};
                 if (template.value){
-                    md[template.value.id] = {template: template.value, metadata: templateMetadata.value[template.value.id]};
+                    md[template.value.id] = {template: template.value, metadata: createMetadataObject(template.value)[template.value.id]};
                 }
                 else if (modelValue.value && Object.keys(modelValue.value).length > 0) {
-                    // assuming there is always only one metadata object
-                    const value = Object.values(modelValue.value)[0];
+                    // assuming there is always only one metadata object for record
+                    const [key, obj] = Object.entries(modelValue.value)[0];
                     for (const t of metadata_templates.value) {
-                        if (t.id === value.id) {
-                            md[value.id] = {template: t, metadata: value};
+                        if (t.id === Number(key)) {
+                            md[t.id] = {template: t, metadata: obj};
                             break;
                         }
                     }
@@ -179,30 +191,9 @@
                 return md;
             });
 
-            function save() {
-                const metadata = {};
-                for (const meta of Object.keys(metadataRefs.value)) {
-                    try {
-                        if (meta && metadataRefs.value[meta]) {
-                            if (metadataRefs.value[meta].validate())
-                                metadata[meta] = metadataRefs.value[meta].save();
-                            else
-                                throw new Error;
-                        }
-                        } catch (err) {
-                            Notify.create({
-                                message: "Please fix errors in metadata",
-                                type: "negative",
-                        });
-                        return;
-                    }
-                }
-                return metadata;
-            }
-
             return {
                 dialog, metaDialog, openDialog, loadTemplate, edit, submit, del,
-                metaValue, template, metadataSource, metadataRefs, save
+                metaValue, template, metadataSource, metadataRefs
             }
         }
     }

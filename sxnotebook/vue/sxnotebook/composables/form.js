@@ -152,17 +152,13 @@ export default function(
         return str;
     }
 
-    async function saveEntry(concept=false, recordMetadataRef=null){
+    async function saveEntry(concept=false){
         if(formEl.value === null){
             return;
         }
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value); // TODO: tady stačí nastavit nějaké img onerror na repro
-        if (recordMetadataRef) {
-            const metadata = recordMetadataRef.save();
-            fd.set("metadata", JSON.stringify(metadata));
-        }
         if(concept){
             let change = false;
             for(const [k, v] of fd){
