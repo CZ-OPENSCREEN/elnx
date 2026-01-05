@@ -18,15 +18,16 @@ from .models import MetadataTemplate, Metadata, MetadataBase
 
 class MetadataEditBase(abc.ABC):
 
-    def get_metadata_templates(self):
+    def get_metadata_templates(self, model=None):
         '''
         Return a list of metadata templates.
         Used mainly in init data like res["metadata_templates"] = self.get_metadata_templates()
         :return:
         '''
+        model = model if model else self.model
         templates = (
             MetadataTemplate(name="General metadata", id=0),
-            *MetadataTemplate.objects.filter(objecttype=ContentType.objects.get_for_model(self.model))
+            *MetadataTemplate.objects.filter(objecttype=ContentType.objects.get_for_model(model))
         )
         result = MetadataTemplateSerializer(templates, many=True).data
         return result

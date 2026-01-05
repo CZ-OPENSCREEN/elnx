@@ -198,6 +198,7 @@
                     
                     <record-metadata v-if="!template"
                         :model-value="fields.metadata.modelValue"
+                        :metadata_templates="metadata_templates"
                         @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
                         ref="recordMetadataRef"
                     />
@@ -443,7 +444,8 @@
             ffmpeg: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            metadata_templates: Object,
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {

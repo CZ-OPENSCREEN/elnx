@@ -321,8 +321,7 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg"
-
+                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg" :metadata_templates="metadata_templates"
                         ></record-form>
                     </q-card>
                 </q-dialog>
@@ -626,11 +625,11 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
-            "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
+            "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport", "metadata_templates",
             "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
         ],
         setup(props){
-            const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);
+            const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor, metadata_templates} = toRefs(props);
             const lrec = ref(record.value || null);
             const lrecVersion = ref(recordVersion.value || null);
             // const colId = ref(collectionId.value);

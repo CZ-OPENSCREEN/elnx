@@ -8,7 +8,6 @@ from taggit.models import TaggedItem
 from django_utils.middleware import get_current_request
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.models import UserGroup
-from sxmetadata.edit import MetadataEditBase
 
 from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids

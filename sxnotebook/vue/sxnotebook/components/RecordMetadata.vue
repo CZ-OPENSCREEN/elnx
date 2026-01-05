@@ -27,7 +27,7 @@
             </dialog-header>
 
             <q-card-section v-show="metadataSource">
-                <metadata-edit-block v-for="(d, idx) in metadataSource" :metadata="d" :template="d" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
+                <metadata-edit-block v-for="(d, idx) in metadataSource" :metadata="d.metadata" :template="d.template" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
             </q-card-section>
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
@@ -95,11 +95,12 @@
             noEdit: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            metadata_templates: Object,
         },
         components: {MetadataDescription, MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog, OntologyChip},
         setup(props, {emit}){
-            const {modelValue} = toRefs(props);
+            const {modelValue, metadata_templates} = toRefs(props);
             const dialog = ref(false);
             const metaDialog = ref(false);
 
@@ -163,12 +164,17 @@
             const metadataSource = computed(() => {
                 const md = {};
                 if (template.value){
-                    md[template.value.id] = templateMetadata.value[template.value.id];
+                    md[template.value.id] = {template: template.value, metadata: templateMetadata.value[template.value.id]};
                 }
-                // assuming there is always only one metadata object
                 else if (modelValue.value && Object.keys(modelValue.value).length > 0) {
+                    // assuming there is always only one metadata object
                     const value = Object.values(modelValue.value)[0];
-                    md[value.id] = value;
+                    for (const t of metadata_templates.value) {
+                        if (t.id === value.id) {
+                            md[value.id] = {template: t, metadata: value};
+                            break;
+                        }
+                    }
                 }
                 return md;
             });
