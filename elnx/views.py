@@ -66,50 +66,6 @@ class DeviceBookingActions(BookingActionsBase):
     form = DeviceBookingForm
     url_name = "booking"
 
-    # def get_email_template(self, name, type):
-    #     return f"tap/email/{name}_{type}.txt"
-
-    # @cached_property
-    # def admin_emails(self):
-    #     perm = auth_models.Permission.objects.get_by_natural_key(
-    #         "approve_booking", "tap", 'devicebooking'
-    #     )
-    #     return list(set(User.objects.filter(
-    #         Q(groups__permissions=perm) | Q(user_permissions=perm)
-    #     ).distinct().values_list("email", flat=True)))
-
-    # def booking_added(self, type, forms, objects):
-    #     if type.type == BOOKING_TYPES["request"]:
-    #         obj = objects[0]
-
-    #         self.send_mail(
-    #             self.admin_emails, obj, "request",
-    #             {
-    #                 "link_approve": self.quick_approve_link(obj),
-    #                 "link_reject": self.quick_reject_link(obj),
-    #             }, [obj.user.email]
-    #         )
-    #     elif type.type == BOOKING_TYPES["booking"]:
-    #         obj = objects[0]
-    #         if obj.user != self.request.user:
-    #             self.send_mail(
-    #                 [obj.user.email], obj, "booking",
-    #                 {"creator": self.request.user}, self.admin_emails
-
-    #             )
-
-    # def booking_approved(self, booking, objects):
-    #     self.send_mail(
-    #         [booking.user.email], booking, "request_resolved",
-    #         {"type": True}, self.admin_emails
-    #     )
-
-    # def booking_rejected(self, booking, objects, reason):
-    #     self.send_mail(
-    #         [booking.user.email], booking, "request_resolved",
-    #         {"type": False, "reason": reason}, self.admin_emails
-    #     )
-
     def post(self, *args, **kwargs):
         msg = self.request.POST.get("messageAdmins")
         if msg:
@@ -211,7 +167,7 @@ class DeviceBrowse(Browse):
     exports = {}
 
     @classmethod
-    def get_permissions(self, user):
+    def get_permissions(cls, user):
         val = user_is_head(user)
         return {
             p: val for p in ["add", "change", "view"]
@@ -233,7 +189,7 @@ class ManufacturerBrowse(Browse):
     edit_exclude = ["tags"]
 
     @classmethod
-    def get_permissions(self, user):
+    def get_permissions(cls, user):
         val = user_is_head(user)
         return {
             p: val for p in ["add", "change", "view"]

@@ -3,7 +3,7 @@ from django.db.models import Q
 
 from django_utils.middleware import get_current_user
 
-from screenx.models import ScreenxModel, Manufacturer, UserGroup
+from screenx.models import ScreenxModel, Manufacturer, UserGroup, AutocompleteConfig
 from sxbooking.models import BookingBase
 
 
@@ -26,6 +26,11 @@ class Device(ScreenxModel):
 
     objects = DeviceManager()
     objects_all = models.Manager()
+
+    autocomplete_config = AutocompleteConfig(
+        fields=["name", "pk"],
+        perms=("elnx.add_devicebooking",),
+    )
 
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT)
     name = models.CharField(max_length=64)
