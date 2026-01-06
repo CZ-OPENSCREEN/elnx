@@ -217,7 +217,7 @@
         <div class="q-gutter-y-md q-mt-md">
             <detail-hook :object="object" :cfg="cfg" v-bind="hooks.default"></detail-hook>
 
-            <div class="sx-object-section" v-if="object.metadata">
+            <div class="sx-object-section" v-if="object.metadata && Object.keys(object.metadata).length > 0">
                 <div class="sx-object-title q-mb-xs">
                     <div class="left items-start">
                         <q-icon name="far fa-clipboard-list" />
