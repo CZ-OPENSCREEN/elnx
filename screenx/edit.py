@@ -126,6 +126,19 @@ class ProjectEdit(EditViewBase):
                     ]
                 ).count() > 0
                 if not perm:
+                    # check if user is a head of one of the user groups that project belongs to
+                    ghs = set(
+                        UserToGroup.objects.filter(
+                            head=True, user=user
+                        ).values_list("usergroup_id", flat=True)
+                    )
+
+                    perm = len(
+                        set(self.object.user_groups.all().values_list("pk", flat=True))
+                        & ghs
+                    ) > 0
+
+                if not perm:
                     raise PermissionDenied()
             roles = {}
             for r in ProjectRole.objects.filter(project=self.object).select_related("user"):

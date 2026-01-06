@@ -112,6 +112,7 @@ class NotebookExport(export.ExportFormat):
     join = "\n"
     content_type = "application/zip"
 
+
 class ELNFormatExport(NotebookExport):
     name = "eln"
     label = "Export ELN"
@@ -131,7 +132,7 @@ class NotebookBrowse(ProjectBrowse):
     exports["eln"] = ELNFormatExport
     view_title = "Project notebooks"
     browse_include = [
-        "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"
+        "roles", "tags", "financing_model", "status", "notebook", "user_can_edit", "user_groups",
     ]
     app_namespace = "notebooks"
     module = "sxnotebook"
