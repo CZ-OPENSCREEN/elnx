@@ -1,6 +1,9 @@
+import json
+import logging
 import os
 import shutil
 # import time
+import subprocess
 import tempfile
 import io
 import requests
@@ -12,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
+from screenx.bubblewrap_helper import bubblewrap
 from screenx.celery import app
 from screenx.models import Project
 from screenx.utils import ImportFiles
@@ -168,6 +172,31 @@ def import_eln_records(self, user_id, crate_path, project=None, collection=None)
     finally:
         shutil.rmtree(crate_path, ignore_errors=True)
 
+
+# stolen from ffmpeg-python, but uses bubblewrap
+# the library seems unmaintained, so PR would take too long and at least they won't break their private API
+def ffprobe(filename, cmd=['ffprobe'], **kwargs):
+    """Run ffprobe on the specified file and return a JSON representation of the output.
+
+    Raises:
+        :class:`ffmpeg.Error`: if ffprobe returns a non-zero exit code,
+            an :class:`Error` is returned with a generic error message.
+            The stderr output can be retrieved by accessing the
+            ``stderr`` property of the exception.
+    """
+    args = [*cmd, '-show_format', '-show_streams', '-of', 'json']
+    args += ffmpeg._utils.convert_kwargs_to_cmd_line_args(kwargs)
+    args += [filename]
+
+    args = bubblewrap(args, replace_paths_ro=[filename])
+
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = p.communicate()
+    if p.returncode != 0:
+        raise Exception(f"ffprobe\nstdout: {out}\nstderr: {err}")
+    return json.loads(out.decode('utf-8'))
+
+
 def convert_videos(files):
     res = []
     for fp in files:
@@ -178,7 +207,7 @@ def convert_videos(files):
             prefix="screenx-video-convert-output_", suffix=".mp4"
         ) as tfres:
             try:
-                probe = ffmpeg.probe(fp)
+                probe = ffprobe(fp)
                 vs = None
                 pad = False
                 for s in probe["streams"]:
@@ -202,8 +231,11 @@ def convert_videos(files):
                     tfres.name,
                     **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
                 ).global_args("-y")
-                ffmp_obj.run(quiet=True)
-            except Exception:
+
+                bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])
+                ffmp_obj.run(quiet=True, cmd=bwrap_cmd)
+            except Exception as e:
+                logging.warning("An error occured during video conversion of file %s", fn, exc_info=e)
 
                 errors.append(f"An error occured during video conversion of file {fn}")
                 continue

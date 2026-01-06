@@ -126,7 +126,7 @@ class ScreenxUserAdmin(ScreenxUserActions):
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
         (_('Personal info'), {
-            'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')
+            'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url', 'orcid')
         }),
         (_('Organizations'), {'fields': ('organizations',)}),
         (_('Permissions'), {
