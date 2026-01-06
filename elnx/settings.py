@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "elnx",
     'screenx.absence',
     'screenx.people_booking',
+    'screenx.room_booking',
     'ontology.apps.OntologyConfigURLs',
     'rest_framework',
     'django_filters',
@@ -248,6 +249,7 @@ ABSENCE_FILTER_USERGROUP = True
 BOOKING_CALENDARS = [
     ('absence:absence', 'Absence'),
     ('people-booking', 'People'),
+    ('room-booking', 'Rooms'),
     ('device-booking', 'Devices'),
     ('event-calendar:events', 'Events'),
 ]
