@@ -140,7 +140,7 @@ class AutocompleteConfig:
     def __init__(self,
                  fields: list[str],
                  serializer: str | type | Literal['auto', 'pk_label'] = 'pk_label',
-                 serializer_params: dict[str, Any] = None,
+                 serializer_params: dict[str, Any] | None = None,
                  id_fields: list[str] = ["pk"],
                  allowed_filters: Iterable[str] = tuple(),
                  order_by: None | str = None,
