@@ -11,6 +11,14 @@ class ScreenxConfig(AppConfig):
     default = True
 
     def ready(self):
+        from django.contrib.auth.models import Group
+        from .models import AutocompleteConfig
+
+        Group.autocomplete_config = AutocompleteConfig(
+            ["pk", "name"],
+            perms=("auth.view_group", )
+        )
+
         autodiscover_modules("imports")
         autodiscover_modules("reformats")
         autodiscover_modules("navigation")
