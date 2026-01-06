@@ -66,10 +66,6 @@
                 <q-card-section class="sx-form q-pb-xs">
                     <metadata-block :metadata="initObj" :template="initObj" ></metadata-block>
                 </q-card-section>
-                
-                <!--<q-card-actions align="right" v-if="!readonly" style="border-top: solid #d2d2d2 1px" class="q-mx-md q-px-none">
-                    <q-btn label="Save" icon="fas fa-save" color="sx-dark-green" @click="submit"></q-btn>
-                </q-card-actions>-->
             </q-card>
         </q-dialog>
     </div>
@@ -126,7 +122,6 @@
             const editable = ref(false);
 
             async function getTemplates() {
-                // TODO: is this api call ok?
                 const response = await axios.get("/api/templates/", {
                     params: {
                         objecttype: RECORD_OBJECT_TYPE_ID

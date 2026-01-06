@@ -200,7 +200,6 @@
                         :model-value="fields.metadata.modelValue"
                         :metadata_templates="metadata_templates"
                         @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
-                        ref="recordMetadataRef"
                     />
                 </div>
             </div>
@@ -569,16 +568,13 @@
 
             const disableClose = computed(()=> rf.savingConcept.value || rf.saving.value || rf.videoLoading.value);
 
-            const recordMetadataRef = ref(null);
-
             return {
                 ...rf,
                 ...editorUtils(rf.recFiles, editor, rf), miniPaintFullscreen,
                 imgFileValue, editorToolbar, editor, imgSizes, imgSize,
                 excelTypes,
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
-                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading, disableClose,
-                recordMetadataRef
+                fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading, disableClose
             }
             
         },

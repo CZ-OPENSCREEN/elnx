@@ -47,21 +47,6 @@
 </style>
 
 <style scoped>
-
-    /*.rec-meta:hover .edit-btn{
-        opacity: 1;
-    }*/
-
-    /*.edit-btn{
-        float: right;
-        opacity: 0;
-        transition: opacity 0.3s;
-    }*/
-
-    /*.rec-meta .table{
-        font-size: 0.8rem;
-    }*/
-
     .sx-row .sx-label{
         color: var(--sx-black) !important;
         font-size: 0.6rem;
