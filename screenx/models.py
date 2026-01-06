@@ -3,7 +3,7 @@ import os
 import json
 import abc
 from collections import defaultdict
-from typing import Any, Callable, Literal
+from typing import Any, Callable, Literal, Iterable
 import secrets
 import uuid
 
@@ -140,17 +140,17 @@ class AutocompleteConfig:
     def __init__(self,
                  fields: list[str],
                  serializer: str | type | Literal['auto', 'pk_label'] = 'pk_label',
-                 serializer_params: dict[str, Any] = {},
+                 serializer_params: dict[str, Any] = None,
                  id_fields: list[str] = ["pk"],
-                 allowed_filters: set[str] = set(),
+                 allowed_filters: Iterable[str] = tuple(),
                  order_by: None | str = None,
                  perms: None | list[str] | Literal["anyone"] = None,
                  filter: Callable[[QuerySet], QuerySet] = lambda q: q):
         self.serializer = serializer
-        self.serializer_params = serializer_params
+        self.serializer_params = serializer_params or {}
         self.fields = fields
         self.id_fields = id_fields
-        self.allowed_filters = allowed_filters
+        self.allowed_filters = set(allowed_filters)
         self.order_by = order_by
         self.perms = perms
         self.filter = filter
