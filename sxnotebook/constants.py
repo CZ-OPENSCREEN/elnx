@@ -55,9 +55,9 @@ ZENODO_IMAGE_TYPES = [
 ]
 
 ZENODO_EXTRA_METADATA = [
-    { "value": "doi", "label": "DOI", "type": "string" },
+    { "value": "keywords", "label": "Keywords", "type": "list, string" },
+    { "value": "doi", "label": "DOI", "type": "string", "description": "Digital Object Identifier. If provided, must be valid (e.g., 10.5281/zenodo.1234567). If left empty, Zenodo will assign a DOI." },
     # { "value": "preserve_doi", "label": "Preserve DOI", "type": "boolean" },
-    # { "value": "keywords", "label": "Keywords", "type": "list, string" },
     # { "value": "notes", "label": "Notes", "type": "string" },
     # { "value": "related_identifiers", "label": "Related identifiers", "type": "list, dict" },
     # { "value": "contributors", "label": "Contributors", "type": "list, dict" },
@@ -83,11 +83,11 @@ ZENODO_EXTRA_METADATA = [
     # { "value": "thesis_supervisors", "label": "Thesis supervisors", "type": "list, dict" },
     # { "value": "thesis_university", "label": "Thesis university", "type": "string" },
     # { "value": "subjects", "label": "Subjects", "type": "list, dict" },
-    { "value": "version", "label": "Version", "type": "string" },
+    { "value": "version", "label": "Version", "type": "string", "description": "Version of the resource. The suggested format is a semantically versioned tag (e.g., 2.1.5)." },
     # { "value": "language", "label": "Language", "type": "string" },
     # { "value": "locations", "label": "Locations", "type": "list, dict" },
     # { "value": "dates", "label": "Dates", "type": "list, dict" },
-    { "value": "method", "label": "Method", "type": "string" },
+    { "value": "method", "label": "Method", "type": "string", "description": "The methodology employed for the study. Free text form." },
 ]
 
 # ==================================

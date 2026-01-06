@@ -31,7 +31,7 @@ def re_invite_action(cls=RegistrationView):
 
 
 def become_user(req, username):
-    ausr = authenticate(req, username=username)
+    ausr = authenticate(req, username=username, allow_password_bypass=True)
     if ausr:
         login(req, ausr)
     return HttpResponseRedirect("/")

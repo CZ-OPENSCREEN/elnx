@@ -5,14 +5,16 @@
         </template>
         <div class="d-grid grid-gap-1 grid-md-col-2 q-pa-md">
             <q-input
-                v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again']"
+                v-for="f in ['username', 'email', 'first_name', 'last_name', 'passwd', 'passwd_again', 'orcid']"
                 :key="f" v-bind="fields[f]"
+                :mask="f === 'orcid' ? '####-####-####-###X' : ''"
             >
                 <q-tooltip v-if="fields[f].readonly">Read-only</q-tooltip>
             </q-input>
             <q-input v-bind="fields.url" />
             <q-select multiple use-chips v-bind="fields.phone_numbers" use-input @new-value="addPhone" name="" hint="Confirm by pressing ENTER"></q-select>
             <input type="hidden" :name="fields.phone_numbers.name" :value="fields.phone_numbers.modelValue.join(',')">
+            <div class="q-pa-none"></div>
             
             <template v-if="twofa">
                 <q-btn class="q-pa-none" dense color="primary">
