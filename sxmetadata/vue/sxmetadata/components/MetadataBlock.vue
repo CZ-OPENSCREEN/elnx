@@ -59,6 +59,7 @@ export default {
                       {{m.value.value.label}}
                     </a>
                   </div>
+                  <div class="sx-value" v-else-if="m.type == 'Boolean'">{{m.value.value.label}}</div>
                   <div class="sx-value" v-else>{{m.value.value}}</div>
               </div>
           </div>
