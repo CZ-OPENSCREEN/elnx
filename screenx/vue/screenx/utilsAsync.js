@@ -30,7 +30,7 @@ export function watchTask(task_id, settings=null, signal=null){
     const successStates = new Set(['SUCCESS', ...opts.success]);
     // note: PENDING should not happen, basically it means that the ID was not found
     const failedStates = new Set(['FAILURE', 'REVOKED', 'PENDING', ...opts.fail]);
-    const runStates = new Set(['RECEIVED', 'STARTED', ...opts.running]);
+    const runStates = new Set(['QUEUED', 'RECEIVED', 'STARTED', ...opts.running]);
 
     return new Promise(async function(resolve, reject){
         let c = 0;
@@ -126,6 +126,7 @@ export function asyncTasks(){
                 case "PENDING":
                     delete asyncTaks.value[taskId];
                     break;
+                case "QUEUED":
                 case "RECEIVED":
                 case "STARTED":
                     asyncTaks.value[taskId].running = true;
