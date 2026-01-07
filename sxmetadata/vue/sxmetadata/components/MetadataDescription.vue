@@ -17,7 +17,7 @@
                                 <q-btn flat dense @click="element._collapsed = !element._collapsed" class="text-left">
                                     <span v-if="element.name?.ontology && element.name?.value?.length">
                                         {{ element.name.value[0].label }}
-                                        <q-badge color="blue-4" text-color="white" class="q-ml-sm q-mr-xs" style="font-size: 10px; padding: 2px 4px;">
+                                        <q-badge color="primary" text-color="white" class="q-ml-sm q-mr-xs" style="font-size: 10px; padding: 2px 4px;">
                                               {{ element.name.ontologies.join(", ") }}
                                         </q-badge>
                                     </span>

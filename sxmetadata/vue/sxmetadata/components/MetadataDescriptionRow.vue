@@ -447,7 +447,7 @@
                         }
                         updateAttr("name", name.value, "value", val);
                     },
-                    allowCustom: false,
+                    allowDropdown: false,
                 };
                 if(name.value.ontology){
                     // res.is = "OntologySelect";
@@ -495,7 +495,7 @@
                     res.ontology = ["uo"];
                     res.service = "ols";
                     res.maxValues = 1;
-                    res.allowCustom = false;
+                    res.allowDropdown = false;
                 } else {
                     res.modelValue = unit.value.value || "";
                 }
