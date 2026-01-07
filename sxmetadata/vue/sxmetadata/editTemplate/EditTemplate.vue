@@ -49,7 +49,8 @@
                 <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
             </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
-                <q-btn color="primary" type="submit" label="Save" :loading="loading" size="17px"/>
+                <q-btn type="a" color="secondary" label="Back" :href="cancelUrl" :disable="loading"></q-btn>
+                <q-btn color="primary" type="submit" label="Save" :loading="loading"/>
             </div>
         </q-card-section>
     </form>
@@ -144,9 +145,10 @@
             template: Object,
             initData: Object,
         },
-        setup(props, {emit}){
+        setup(props, context){
             const $q = useQuasar();
             const {objectId} = toRefs(props);
+            const { emit, attrs } = context;
             const metadataRefs = ref({});
 
             const htmlForm = ref(null);
@@ -163,6 +165,17 @@
             const userGroupErr = ref("");
             const objectTypeErr = ref("");
             const REQUIRED_ERROR = "This field is required";
+
+            let cancelUrlName;
+            if (!attrs.templateComponent && objectId.value) {
+                cancelUrlName = ["templates:detail", [objectId.value]];
+            } else {
+                cancelUrlName = ["templates:browse"];
+            }
+
+            urls(...cancelUrlName).then(u => {
+                cancelUrl.value = u;
+            });
 
             const {
                 form
