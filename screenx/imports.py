@@ -402,7 +402,7 @@ class Import(ScreenxView):
     @transaction.atomic
     def post(self, req: HttpRequest):
         itype = req.POST.get("importType")
-        self.run_async = bool(int(req.POST.get("async", "0"))) and False
+        self.run_async = bool(int(req.POST.get("async", "0")))
         importCls = get_import_cls(itype)
         if not importCls:
             return HttpResponseBadRequest(f"Invalid import type '{itype}'")
