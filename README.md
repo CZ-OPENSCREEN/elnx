@@ -16,6 +16,51 @@ For full-conteinerized run only a **Docker** and **Docker compose** is needed. H
 3. Create `docker-compose` file(s) and override(s) using provided samples
 4. (optional) create `settings_local.py` module using provided samples (or use the default one for simple configurations)
 
+### Configuration
+
+Here are some settings option you might want to use in your setting.py module:
+```python
+# Puts whole app in Debug mode: instead of alerting admins for some errors like HTTP 500 or 404 you'll see a debug page with all available information. Never use this in production environment, even though the most sensitive paramteres are hidden, also causes some lesser memory leaks.
+DEBUG = True
+
+# Mandatory security feature - all the hosts that ELNX is available at must be listed here or en error will be raised
+ALLOWED_HOSTS = ["elnx.cz"]
+
+# email settings
+EMAIL_HOST = 'elnx.cz'
+EMAIL_PORT = 25
+EMAIL_HOST_USER = "elnx@elnx.cz"
+EMAIL_HOST_PASSWORD = None
+EMAIL_USE_TLS = False
+EMAIL_USE_SSL = False
+DEFAULT_FROM_EMAIL = "admin@elnx.cz"
+
+# URL leading to DOCs
+DOCS_URL = "https://docs.elnx.cz/"
+# URL leading user support
+SUPPORT_URL = "https://support.elnx.cz"
+
+# Enable / disable the option to reset password (LDAP accounts canot be reset either way)
+LOGIN_PASSWORD_RESET = True
+
+# Text that shows above login form
+LOGIN_LABEL = "Insert your enterprise credentials"
+
+# Mandatory if HTTPS is handled by proxy
+# see: https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header
+# also the header and value must be passed / provided by web server
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# list of admins that will be alerted in case of server error
+ADMINS = (
+    ('Admin 1', 'admin1@elnx.cz'),
+    ('Admin 2', 'admin2@elnx.cz'),
+)
+
+# shows in HTML title and in some E-mail templates
+SITE_TITLE = "ELNX"
+```
+
 
 ## Build & run
  Build and run simply with command

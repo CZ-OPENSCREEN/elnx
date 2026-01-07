@@ -103,14 +103,10 @@ WSGI_APPLICATION = 'screenx.wsgi.application'
 
 DATABASES = {
     'default': {
-        'NAME': 'screenx',
+        'NAME': 'elnx',
         'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'USER': '***REMOVED***',
-        'PASSWORD': '***REMOVED***',
-        'TEST': {
-            'NAME': 'screenx_demo',
-        },
-        'ATOMIC_REQUESTS': True,
+        'USER': 'elnx',
+        'PASSWORD': 'password',
     },
 }
 
