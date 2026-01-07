@@ -103,7 +103,7 @@
             },
         },
         setup(props, {emit}){
-            const RECORD_OBJECT_TYPE_ID = 128;
+            const RECORD_VER_OBJECT_TYPE_ID = 130;
 
             const _templates = ref([]);
             const user = inject("user");
@@ -124,7 +124,7 @@
             async function getTemplates() {
                 const response = await axios.get("/api/templates/", {
                     params: {
-                        objecttype: RECORD_OBJECT_TYPE_ID
+                        objecttype: RECORD_VER_OBJECT_TYPE_ID
                     }
                 });
                 _templates.value = response.data.results;

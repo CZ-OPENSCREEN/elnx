@@ -265,7 +265,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             ret["contributor"] = contributor
             ret["ffmpeg"] = shutil.which("ffmpeg") is not None
             ret["zenodoExport"] = getattr(settings, "ZENODO_API", None) is not None
-            ret["metadata_templates"] = self.get_metadata_templates(model=models.Record)
+            ret["metadata_templates"] = self.get_metadata_templates(model=models.RecordVersion)
 
         except Exception as e:
             if isinstance(e, Http404):
