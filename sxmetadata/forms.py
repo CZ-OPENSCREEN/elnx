@@ -21,7 +21,7 @@ class MetadataField(forms.JSONField):
                     del converted[idx]["id"]
                     del converted[idx]["pk"]
                     del converted[idx]["_label"]
-                    del converted[idx]["user"]
+                    # del converted[idx]["user"]
                     del converted[idx]["created"]
                     del converted[idx]["objecttype"]
             return converted
