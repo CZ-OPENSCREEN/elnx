@@ -44,7 +44,7 @@ DEFAULT_FROM_EMAIL = "admin@elnx.cz"
 
 # URL leading to DOCs
 DOCS_URL = "https://docs.elnx.cz/"
-# URL leading user support
+# URL leading to user support
 SUPPORT_URL = "https://support.elnx.cz"
 
 # Enable / disable the option to reset password (LDAP accounts canot be reset either way)
@@ -66,6 +66,9 @@ ADMINS = (
 
 # shows in HTML title and in some E-mail templates
 SITE_TITLE = "ELNX"
+
+# path to media files, for Docker deployment the value should not change
+MEDIA_ROOT = "/opt/media"
 ```
 
 
