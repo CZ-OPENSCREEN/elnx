@@ -1029,3 +1029,38 @@ export function deepFreeze(obj) {
     return obj
 }
 
+export function clamp(a, min, max) {
+    if (a < min) return min
+    if (a > max) return max
+    return a
+}
+
+const siPrefixes = ['p', 'n', 'μ', 'm', '', 'k', 'M', 'G', 'T']
+const siPrefixesOffset = siPrefixes.indexOf('')
+const unitFixup = {
+    'kg': [1e3, 'g'],
+    'mol/l': [1, 'M'],
+    'mg/ml': [1e-3, 'g/ml']
+}
+
+/** Formats number in SI units
+ *  @param {number | null | undefined} num
+ *  @param {string} unit
+ *  @param {number} maximumSignificantDigits
+ */
+export function formatUnit(num, unit, maximumFractionDigits = 3, maximumSignificantDigits = 4) {
+    if (num == null) return `? ${unit}`
+    if (!Number.isFinite(num) || num == 0) return `${num.toLocaleString()} ${unit}`
+    if (unit in unitFixup) {
+        num *= unitFixup[unit][0]
+        unit = unitFixup[unit][1]
+    }
+    // prevent anomaly: 999.95 -> 1 000 instead of 1 K
+    const rounded = Number(num.toPrecision(Math.min(maximumFractionDigits + 3, maximumSignificantDigits)))
+
+    const orderUnbounded = Math.floor(Math.log10(Math.abs(rounded)) / 3)
+    const order = clamp(orderUnbounded, -siPrefixesOffset, siPrefixes.length - siPrefixesOffset - 1)
+    const prefix = siPrefixes[order + siPrefixesOffset]
+    const adjusted = rounded * 1e-3 ** order
+    return `${adjusted.toLocaleString('mfe', { maximumFractionDigits, maximumSignificantDigits })} ${prefix}${unit}`
+}
