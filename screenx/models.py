@@ -5,6 +5,7 @@ import abc
 from collections import defaultdict
 import uuid
 from ModelTracker.Tracker import ModelTracker
+from pandas.core.algorithms import mode
 from taggit.managers import TaggableManager
 
 from django_utils.middleware import get_current_user
@@ -702,9 +703,20 @@ class ExternalDB(models.Model):
         return self.name
 
 
+class AttributeTypeManager(models.Manager):
+
+    def get_by_natural_key(self, type):
+        return self.get(type=type)
+
+
 class AttributeType(models.Model):
+    objects = AttributeTypeManager()
+
     type = models.TextField(primary_key=True)
     description = models.TextField(blank=True)
+
+    def natural_key(self):
+        return self.type
 
     def __str__(self):
         return self.type
