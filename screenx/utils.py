@@ -4,7 +4,6 @@ import os
 import re
 import json
 import shutil
-import tempfile
 import pathlib
 from collections import defaultdict
 import mimetypes
@@ -16,7 +15,6 @@ import math
 # import codecs
 import csv
 from typing import Iterable, Any
-import uuid
 # import urllib.parse
 from django.db.backends.utils import CursorWrapper
 from django.utils.crypto import secrets

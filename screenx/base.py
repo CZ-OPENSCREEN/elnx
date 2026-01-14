@@ -33,7 +33,7 @@ from api.renderers import ScreenxJSONEncoder
 
 from . import forms
 from .models import UserSetting, UserToGroup
-from .export import ExportXLS, ExportCSV, ExportJSON, ExportMixin
+from .export import ExportFormat, ExportXLS, ExportCSV, ExportJSON, ExportMixin
 from .filters import FilterMixin
 from .stats import StatMixin
 from .utils import tag_update, _model_autocomplete
@@ -456,7 +456,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     # add object ID in detail page title
     id_detail_title = False
 
-    exports = OrderedDict([
+    exports: OrderedDict[str, type[ExportFormat]] = OrderedDict([
         ("csv", ExportCSV),
         ("excel", ExportXLS),
         ("json", ExportJSON),
