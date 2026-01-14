@@ -8,7 +8,8 @@ env
 
 sed -i 's/ssh:\/\/git@git[.]example/https:\/\/gitlab-ci-token:\${CI_JOB_TOKEN}@git.example/g' requirements.txt
 python -m venv /tmp/venv-screenx
-/tmp/venv-screenx/bin/python -m pip install -r requirements.txt
+py=/tmp/venv-screenx/bin/python 
+$py -m pip install -r requirements.txt
 
 rm -rf ../ontology ../sx-helpdesk sxhelpdesk || echo ok
 
@@ -22,8 +23,20 @@ ls -la
 ls -la ..
 
 pushd frontend
-    npm ci || npm install
+    npm ci || npm install # TODO: fix lockfile
 popd
 
+# TODO: wait for startup?
+psql -h host.containers.internal -p 5432 -U postgres -c "select 1" || echo "not works"
+# psql -h host.containers.internal -p 5439 -U postgres -c "select 1" || echo "not works"
+# psql -h sx-postgres -p 5439 -U postgres -c "select 1" || echo "not works"
+# psql -h sx-postgres -p 5432 -U postgres -c "select 1" || echo "not works"
+# # psql -h ::1 -p 5439 -U postgres -c "select 1" || echo "ip broken"
+#
+# cp ci/settings_local_ci.py screenx
+export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
+
+$py -m screenx.tests.run_tests
+#
 git diff
 
