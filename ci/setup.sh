@@ -4,7 +4,7 @@ set -e
 set -x
 
 env
-git clean -xfd
+# git clean -xfd
 
 sed -i 's/ssh:\/\/git@git[.]example/https:\/\/gitlab-ci-token:\${CI_JOB_TOKEN}@git.example/g' requirements.txt
 python -m venv /tmp/venv-screenx
