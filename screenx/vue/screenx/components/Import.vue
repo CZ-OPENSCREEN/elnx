@@ -117,7 +117,7 @@
     import {ref, toRefs, computed, defineAsyncComponent, reactive, watch} from "vue";
     import {escapeHtml} from "@vue/shared";
     import {Cookies, Notify} from "quasar";
-    import {hasKey} from "@screenx/core/utils";
+    import {deepFreeze, hasKey} from "@screenx/core/utils";
 
     import {urls, keySort} from "@screenx/core/utils";
     import {watchTask} from "@screenx/core/utilsAsync";
@@ -164,7 +164,7 @@
                     if(res.status){
                         fobj.__status = "uploaded";
                         fobj.__progressLabel = "100.00%";
-                        fobj.__meta.check = res["result"];
+                        fobj.__meta.check = deepFreeze(res["result"]);
                     }
                     else{
                         fobj.__status = "failed";
@@ -254,7 +254,7 @@
                     watchAsync(f, type);
                 }
                 else{
-                    f.__meta = {check: resp};
+                    f.__meta = {check: deepFreeze(resp)};
                 }
             }
 
