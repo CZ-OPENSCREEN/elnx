@@ -7,8 +7,8 @@ env
 # git clean -xfd
 
 sed -i 's/ssh:\/\/git@git[.]example/https:\/\/gitlab-ci-token:\${CI_JOB_TOKEN}@git.example/g' requirements.txt
-python -m venv /tmp/venv-screenx
-py=/tmp/venv-screenx/bin/python 
+python -m venv "$VENV_PATH"
+py=$VENV_PATH/bin/python 
 $py -m pip install -r requirements.txt
 
 rm -rf ../ontology ../sx-helpdesk sxhelpdesk || echo ok

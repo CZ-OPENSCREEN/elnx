@@ -8,6 +8,6 @@ psql -h host.containers.internal -p 5432 -U postgres -c "select 1"
 
 export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
 
-$py -m screenx.tests.run_tests
+$VENV_PATH/bin/python -m screenx.tests.run_tests
 
 
