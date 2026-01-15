@@ -27,7 +27,9 @@ pushd frontend
 popd
 
 # TODO: wait for startup?
-psql -h host.containers.internal -p 5432 -U postgres -c "select 1" || echo "not works"
+psql -h host.containers.internal -p 5432 -U postgres -c "select 1"
+# psql -h host.containers.internal -p 5432 -U postgres -c "create database screenx_test;"
+# psql -h host.containers.internal -p 5432 -U postgres -d screenx_test -c "create extension rdkit;"
 # psql -h host.containers.internal -p 5439 -U postgres -c "select 1" || echo "not works"
 # psql -h sx-postgres -p 5439 -U postgres -c "select 1" || echo "not works"
 # psql -h sx-postgres -p 5432 -U postgres -c "select 1" || echo "not works"

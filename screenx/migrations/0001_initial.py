@@ -9,7 +9,7 @@ import django.db.models.deletion
 import django.utils.timezone
 import screenx.models
 import taggit.managers
-
+from django.contrib.postgres.operations import CreateExtension
 
 class Migration(migrations.Migration):
 
@@ -22,6 +22,8 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        CreateExtension("rdkit"),
+        CreateExtension("unaccent"),
         migrations.CreateModel(
             name='User',
             fields=[

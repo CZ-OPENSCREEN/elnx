@@ -13,7 +13,9 @@ DATABASES = {
         'PASSWORD': '***REMOVED***',
         'HOST': 'host.containers.internal',
         'PORT': '5432',
-        'TEST': { 'NAME': 'screenx_test', },
+        'TEST': {
+            'NAME': 'screenx_test',
+        },
         'ATOMIC_REQUESTS': True,
     },
 }
@@ -24,5 +26,11 @@ INSTANCE_LABEL = "dev"
 
 SUPPORT_URL = "/helpdesk"
 
-INSTALLED_APPS = [ *INSTALLED_APPS, 'sxhelpdesk', 'sxczos' ]
+INSTALLED_APPS = [ *INSTALLED_APPS,
+                   'sxhelpdesk',
+                   'sxczos',
+                   'sxinventory',
+                   'sxcellario',
+                   # 'sxwebauthn'
+                  ]
 
