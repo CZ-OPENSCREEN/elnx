@@ -96,6 +96,7 @@ def invite_users(req, emails, group=None, usergroup=None, send_email=True, exist
             usr = User.objects.get(email__iexact=mail)
             if not exist_ok:
                 errors.append(f"User with e-mail {mail} already exists")
+            usr._created = False
             mail_res[usr.email.lower()] = usr
         except User.DoesNotExist:
             mail_set.add(mail)
@@ -113,6 +114,7 @@ def invite_users(req, emails, group=None, usergroup=None, send_email=True, exist
         for form in forms:
             rv = RegistrationView(request=req)
             new_user = rv.register(form, send_email)
+            new_user._created = True
             mail_res[new_user.email.lower()] = new_user
             ugs = form.cleaned_data.get("usergroup")
             if ugs:
