@@ -28,7 +28,7 @@ class ProjectBrowse(Browse):
     view_title = "Projects"
     app_namespace = "projects"
     # actions_links = PROJECT_ACTION_LINKS
-    browse_include = ["roles", "tags", "financing_model", "status", "user_can_edit"]
+    browse_include = ["roles", "tags", "financing_model", "status", "user_can_edit", "user_groups"]
 
     browse_exclude = ["description"]
 

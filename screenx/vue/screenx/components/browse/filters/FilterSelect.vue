@@ -77,7 +77,7 @@
             } = modelAutocomplete(
                 ref(filter.value.model),
                 // ref(filter.value.modelAutocomplete),
-                choices, null, null, null, false, null, null,
+                choices, null, null, false, null, null,
                 filter.value.natural_key || false
 
             );

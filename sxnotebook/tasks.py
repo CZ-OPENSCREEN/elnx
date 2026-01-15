@@ -1,9 +1,13 @@
+import json
+import logging
 import os
 import shutil
 # import time
+import subprocess
 import tempfile
 import io
 import requests
+import json
 
 import ffmpeg
 
@@ -11,16 +15,17 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
+from screenx.bubblewrap_helper import bubblewrap
 from screenx.celery import app
 from screenx.models import Project
 from screenx.utils import ImportFiles
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils_settings import CustomSettings
 
-from .utils_db import save_file
-from .models import Collection, ZenodoUpload
-from .export import NotebookExport
-from .imports import NotebookImport
+from .utils_db import save_file, get_root_collection_name
+from .export import NotebookExport, ELNFormatExport
+from .models import Collection, ZenodoUpload, Record
+from .imports import NotebookImport, ELNNotebookImport
 from .api.serializers import RecordFileSerializer
 
 User = get_user_model()
@@ -28,19 +33,24 @@ User = get_user_model()
 user_settings = CustomSettings()
 user_settings.add_section("zenodo", "Zenodo Integration")
 
-def export_name(ids):
-    return f"notebook_export_{sanitize_filename('-'.join([str(i) for i in ids]), max_len=192)}.zip"
-
+def export_name(ids, extension):
+    return f"notebook_export_{sanitize_filename('-'.join([str(i) for i in ids]), max_len=192)}{extension}"
 
 # def archive_notebooks(self, ids, url_template, notebook_project_url):
 @app.task(bind=True)
-def archive_notebooks(self, ids, notebook_project_url):
-    ne = NotebookExport(ids, notebook_project_url)
+def archive_notebooks(self, ids, notebook_project_url, format):
+    export_classes = {
+        'eln': ELNFormatExport,
+        'zip': NotebookExport,
+    }
+    export_class = export_classes.get(format, NotebookExport)
+    ne = export_class(ids, notebook_project_url)
+
     res = ne.run()
     res.seek(0)
     rd = join_path(tempfile.gettempdir(), "task-download", self.request.id)
     os.makedirs(rd, exist_ok=True)
-    name = export_name(ids)
+    name = export_name(ids, extension=f".{format}") 
     fp = join_path(rd, name)
     with open(fp, "wb") as w:
         w.write(res.read())
@@ -49,7 +59,6 @@ def archive_notebooks(self, ids, notebook_project_url):
         # "url": url_template.replace("__task_id__", self.request.id).replace("__name__", name)
         "file": name,
     }
-
 
 @app.task(bind=True)
 def import_records(self, user_id, d, fn, import_args, project=None, collection=None):
@@ -116,6 +125,77 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
         if import_dir:
             shutil.rmtree(import_dir)
 
+@app.task(bind=True)
+def import_eln_records(self, user_id, crate_path, project=None, collection=None):
+    user = User.objects.get(pk=user_id)
+
+    try:
+        if project:
+            project = Project.objects_all.get(pk=project)
+            params = {"project": project, "fragment": True}
+            if collection:
+                collection = Collection.objects.get(pk=collection)
+            else:
+                try:
+                    collection = Collection.objects.get(project=project, parent__isnull=True)
+                except Collection.DoesNotExist:
+                    collection = Collection.objects.create(
+                        name = get_root_collection_name(project.pk),
+                        project = project
+                    )
+                params["collection"] = collection
+        else:
+            params = {}
+
+        eln_imp = ELNNotebookImport(user=user, **params)
+        eln_imp.name = f"notebook-task-{self.request.id}"
+        errors = eln_imp.check_eln(crate_path)
+        if errors:
+            return {
+                "status": False,
+                "messages": errors
+            }
+
+        with transaction.atomic():
+            eln_imp.import_eln_crate(crate_path)
+
+        return {
+            "status": True,
+            "messages": [f"Successfully imported ELN archive."]
+        }
+
+    except Exception as e:
+        return {
+            "status": False,
+            "messages": [f"ELN import error: {str(e)}"]
+        }
+    finally:
+        shutil.rmtree(crate_path, ignore_errors=True)
+
+
+# stolen from ffmpeg-python, but uses bubblewrap
+# the library seems unmaintained, so PR would take too long and at least they won't break their private API
+def ffprobe(filename, cmd=['ffprobe'], **kwargs):
+    """Run ffprobe on the specified file and return a JSON representation of the output.
+
+    Raises:
+        :class:`ffmpeg.Error`: if ffprobe returns a non-zero exit code,
+            an :class:`Error` is returned with a generic error message.
+            The stderr output can be retrieved by accessing the
+            ``stderr`` property of the exception.
+    """
+    args = [*cmd, '-show_format', '-show_streams', '-of', 'json']
+    args += ffmpeg._utils.convert_kwargs_to_cmd_line_args(kwargs)
+    args += [filename]
+
+    args = bubblewrap(args, replace_paths_ro=[filename])
+
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = p.communicate()
+    if p.returncode != 0:
+        raise Exception(f"ffprobe\nstdout: {out}\nstderr: {err}")
+    return json.loads(out.decode('utf-8'))
+
 
 def convert_videos(files):
     res = []
@@ -127,7 +207,7 @@ def convert_videos(files):
             prefix="screenx-video-convert-output_", suffix=".mp4"
         ) as tfres:
             try:
-                probe = ffmpeg.probe(fp)
+                probe = ffprobe(fp)
                 vs = None
                 pad = False
                 for s in probe["streams"]:
@@ -151,8 +231,11 @@ def convert_videos(files):
                     tfres.name,
                     **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
                 ).global_args("-y")
-                ffmp_obj.run(quiet=True)
-            except Exception:
+
+                bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])
+                ffmp_obj.run(quiet=True, cmd=bwrap_cmd)
+            except Exception as e:
+                logging.warning("An error occured during video conversion of file %s", fn, exc_info=e)
 
                 errors.append(f"An error occured during video conversion of file {fn}")
                 continue
@@ -200,7 +283,7 @@ def notebook_videos(fs, upload_params):
 
     return {"files": res, "errors": errors}
 
-def publish_to_zenodo_task(upload_id, draft):
+def publish_to_zenodo_task(upload_id):
     upload = ZenodoUpload.objects.get(pk=upload_id)
     version = upload.version
     user = upload.user
@@ -228,6 +311,7 @@ def publish_to_zenodo_task(upload_id, draft):
 
         _add_metadata(upload, deposition_id, zenodo_api, params)
 
+        draft = upload.draft
         if not draft:
             _publish_deposition(deposition_id, zenodo_api, params)
 

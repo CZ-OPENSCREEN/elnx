@@ -18,46 +18,115 @@ export function getDefault(obj, key, def){
     }
 }
 
-export function median(arr, inPlace=false){
-    let nums = arr.filter(v=>v !== null);
-    if(nums.length == 0){
-        return null;
-    }
-    const mid = Math.floor(nums.length / 2);
-    nums.sort((a, b) => a - b);
-    return nums.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+function medianOfSorted(arr) {
+    const count = arr.length
+    const mid = Math.floor(count / 2)
+    return count % 2 != 0 ? arr[mid]
+                          : (arr[mid] + arr[mid - 1]) / 2
 }
 
-export function medDev(values){ // return median deviation from given list of numbers
-    const med = median(values);
-    if(med === null){
-        return null;
+/** @param {number[] | Float64Array | Float32Array | Int32Array} arr
+ *  @returns {{
+ *      mean: number | null
+ *      median: number | null
+ *      std: number | null
+ *      mad: number | null
+ *      min: number | null
+ *      max: number | null
+ *      count: number
+ *  }}
+ */
+export function calcStats(arr, includeMad=true){
+    // be a bit careful about load times of large experiments when editing this
+    //    https://jsperf.app/piwaza/2, https://jsperf.app/haqawo
+    // in short, we mainly want to call sort on Float64Array since it's way faster
+    let valuesArray = new Float64Array(arr.length)
+    let count = 0
+    let sum = 0
+    for (let i = 0; i < arr.length; i++) {
+        const x = arr[i]
+        if (x != null && Number.isFinite(x)) {
+            valuesArray[count] = x
+            sum += x
+            count++
+        }
     }
-    const devs = [];
+    if (count != valuesArray.length) {
+        valuesArray = new Float64Array(valuesArray.buffer, 0, count) // non-copying slice
+    }
 
-    for(const val of values){
-        devs.push(Math.abs((med - val)));
+    if (valuesArray.length <= 1){
+        const x = valuesArray[0] ?? null
+        return {mean: x, median: x, mad: null, std: null, min: x, max: x, count}
     }
-    return median(devs);
+
+    const mean = sum / count
+
+    valuesArray.sort()
+    const median = medianOfSorted(valuesArray)
+
+    let varianceSum = 0
+    let mad = null
+    if (includeMad) {
+        const medDeviations = new Float64Array(valuesArray.length)
+        for (let i = 0; i < valuesArray.length; i++) {
+            const x = valuesArray[i]
+            medDeviations[i] = Math.abs(x - median)
+            varianceSum += (x - mean) * (x - mean)
+        }
+        medDeviations.sort()
+        mad = medianOfSorted(medDeviations)
+    } else {
+        for (let i = 0; i < valuesArray.length; i++) {
+            const x = valuesArray[i]
+            varianceSum += (x - mean) * (x - mean)
+        }
+    }
+
+    return {
+        mean,
+        median,
+        std: Math.sqrt(varianceSum / count),
+        mad,
+        min: valuesArray[0],
+        max: valuesArray[count - 1],
+        count,
+    }
+}
+
+export function median(arr){
+    return calcStats(arr).median
 }
 
 export function average(values){
-    values = values.filter((v)=>v!==null);
-    if(values.length == 0){
+    let sum = 0
+    let count = 0
+    for (const x of values) {
+        if (Number.isFinite(x)) {
+            count++
+            sum += x
+        }
+    }
+    if(count == 0){
         return null;
     }
-    return values.reduce(function(x, y){return x + y;}) / values.length;
+    return sum / count
 }
 
 export function stDev(values){
     const avg = average(values);
-    if(avg === null){
+    if(avg == null){
         return null;
     }
-    return Math.sqrt(values.reduce(function(x, y){
-        return x + Math.pow(avg - y, 2);
-    }, 0) / values.length);
-
+    let varianceSum = 0
+    let count = 0
+    for (const x of values) {
+        if (Number.isFinite(x)) {
+            count++
+            varianceSum += (x - avg) * (x - avg)
+        }
+    }
+    return count <= 1 ? null : Math.sqrt(varianceSum / count)
 }
 
 export function sum(values){
@@ -139,7 +208,7 @@ export function transpose(arr){
 }
 
 export function shuffle(o){ // from http://dzone.com/snippets/array-shuffle-javascript
-    for(let j, x, i = o.length; i; j = parseInt(Math.random() * i), x = o[--i], o[i] = o[j], o[j] = x);
+    for(let j, x, i = o.length; i; j = (Math.random() * i) | 0, x = o[--i], o[i] = o[j], o[j] = x);
     return o;
 }
 
@@ -978,11 +1047,89 @@ export function getSettings(){
     // }
 }
 
-
 export function isDark(color){
     if(!color){
         return false;
     }
     const a = colors.textToRgb(color).a;
     return a !== undefined && a <= 65 ? false : colors.luminosity(color) <= 0.4;
+}
+
+/** Splits array into array of chunks of size maxSize
+ *  @template T
+ *  @param {T[]} array
+ *  @param {number} maxSize
+ *  @returns {T[][]} */
+export function chunkArray(array, maxSize) {
+    const count = Math.ceil(array.length / maxSize)
+    const size = Math.ceil(array.length / count)
+    const result = []
+    for (let i = 0; i < count; i++) {
+        result.push(array.slice(i * size, i * size + size))
+    }
+    return result
+}
+
+/** Applies Object.freeze recursively
+ *  @template T
+ *  @param {T} obj
+ *  @returns {Readonly<T>} */
+export function deepFreeze(obj) {
+    if (Object.isFrozen(obj) || !obj || typeof obj != "object" ||
+        ArrayBuffer.isView(obj)) // cannot be frozen
+    {
+        return obj
+    }
+
+    Object.freeze(obj)
+
+    if (obj instanceof Map) {
+        for (const elem of obj.values())
+            deepFreeze(elem)
+    }
+    else if (obj[Symbol.iterator]) {
+        for (const elem of obj)
+            deepFreeze(elem)
+    }
+    else {
+        for (const elem of Object.values(obj))
+            deepFreeze(elem)
+    }
+    return obj
+}
+
+export function clamp(a, min, max) {
+    if (a < min) return min
+    if (a > max) return max
+    return a
+}
+
+const siPrefixes = ['p', 'n', 'μ', 'm', '', 'k', 'M', 'G', 'T']
+const siPrefixesOffset = siPrefixes.indexOf('')
+const unitFixup = {
+    'kg': [1e3, 'g'],
+    'mol/l': [1, 'M'],
+    'mg/ml': [1e-3, 'g/ml']
+}
+
+/** Formats number in SI units
+ *  @param {number | null | undefined} num
+ *  @param {string} unit
+ *  @param {number} maximumSignificantDigits
+ */
+export function formatUnit(num, unit, maximumFractionDigits = 3, maximumSignificantDigits = 4) {
+    if (num == null) return `? ${unit}`
+    if (!Number.isFinite(num) || num == 0) return `${num.toLocaleString()} ${unit}`
+    if (unit in unitFixup) {
+        num *= unitFixup[unit][0]
+        unit = unitFixup[unit][1]
+    }
+    // prevent anomaly: 999.95 -> 1 000 instead of 1 K
+    const rounded = Number(num.toPrecision(Math.min(maximumFractionDigits + 3, maximumSignificantDigits)))
+
+    const orderUnbounded = Math.floor(Math.log10(Math.abs(rounded)) / 3)
+    const order = clamp(orderUnbounded, -siPrefixesOffset, siPrefixes.length - siPrefixesOffset - 1)
+    const prefix = siPrefixes[order + siPrefixesOffset]
+    const adjusted = rounded * 1e-3 ** order
+    return `${adjusted.toLocaleString('mfe', { maximumFractionDigits, maximumSignificantDigits })} ${prefix}${unit}`
 }

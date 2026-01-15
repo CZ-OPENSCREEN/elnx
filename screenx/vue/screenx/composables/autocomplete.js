@@ -3,11 +3,15 @@ import {ref} from "vue";
 import {urls} from "@screenx/core/utils";
 
 export function modelAutocomplete(
-    model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null,
-    keepObject=false, extraParams=null, optionsSort=null, naturalKey=false,
-    url=null
+// <<<<<<< HEAD
+//     model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null,
+//     keepObject=false, extraParams=null, optionsSort=null, naturalKey=false,
+//     url=null
+// =======
+    model, opts=null, prefilter=null, prefilterExclude=null, keepObject=false,
+    extraParams=null, optionsSort=null, naturalKey=false, url=null
+// >>>>>>> master
 ){
-
     const optionsLocal = ref(opts);
     const options = ref([]);
     const overflow = ref(false);
@@ -27,7 +31,6 @@ export function modelAutocomplete(
                     q: "__GET__",
                     prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
                     prefilter_exclude: prefilterExclude && prefilterExclude.value ? JSON.stringify(prefilterExclude.value) : null,
-                    order_by: orderBy && orderBy.value ? orderBy.value : null,
                     ...(extraParams ? extraParams.value : {})
                 }
             });
@@ -40,7 +43,7 @@ export function modelAutocomplete(
                         label: obj._label,
                         value: obj[naturalKey ? '_natural_key' : "pk"],
                     };
-                    if(keepObject.value){
+                    if(keepObject){
                         opt.object = obj;
                     }
                     resOpts.push(opt);
@@ -92,7 +95,6 @@ export function modelAutocomplete(
             model: model.value,
             prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
             prefilter_exclude: prefilterExclude && prefilterExclude.value ? JSON.stringify(prefilterExclude.value) : null,
-            oder_by: orderBy && orderBy.value ? orderBy.value : null,
             ...(extraParams ? extraParams.value : {})
         }
         if(Array.isArray(val)){
@@ -113,7 +115,7 @@ export function modelAutocomplete(
                 label: fk._label,
                 value: fk[naturalKey ? "_natural_key" : "pk"],
             }
-            if(keepObject.value){
+            if(keepObject){
                 opt.object = fk;
             }
             opts.push(opt);

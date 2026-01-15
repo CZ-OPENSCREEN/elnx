@@ -937,7 +937,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         res = []
         if isinstance(field, models.ForeignKey):
             rel_model = field.related_model
-            opts, count = _model_autocomplete(rel_model, query="__GET__", max_length=False)
+            opts, count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
             # all_ids = cls.get_ids()
             for opt in opts:
                 ids = cls.filter_fk(name, opt["pk"])

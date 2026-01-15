@@ -23,7 +23,7 @@
                         </div>
                     </div>
                 </template>
-                <div class="sx-row" v-if="object.attachments && object.attachments.length">
+                <div class="sx-row" v-if="object.attachments?.length">
                     <div class="sx-label">Attachments</div>
                     <div class="sx-value">
                         <attachment-list :attachments="object.attachments"></attachment-list>

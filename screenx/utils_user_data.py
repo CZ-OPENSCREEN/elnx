@@ -5,12 +5,15 @@ import re
 import tempfile
 import urllib.parse
 import uuid
+import requests
 
 from django.conf import settings
 # from django.core import exceptions
 from django.http import HttpResponseBadRequest
+from django.core.exceptions import ValidationError
 
 from screenx.file_utils import join_path
+
 
 def tmpdir(user, id: str):
     """ Returns full path of user's temporary directory """
@@ -52,9 +55,13 @@ def list_keys(dir: str, encoded: bool, prefix: str = "k:") -> dict[str, str]:
     keys = {}
     if os.path.isdir(dir):
         for i in os.listdir(dir):
-            fn, fext = os.path.splitext(i)
-            if encoded and prefix == "k:" and fext.lower() != ".json":
-                continue
+            item_path = join_path(dir, i)
+            if os.path.isdir(item_path):
+                fn = i
+            else:
+                fn, fext = os.path.splitext(i)
+                if fext.lower() != ".json":
+                    continue
             if encoded:
                 if not fn.startswith(prefix):
                     continue
@@ -130,3 +137,23 @@ def user_dir(user, dtype: str):
     if not os.path.exists(path):
         os.makedirs(path)
     return path
+
+
+def validate_orcid(orcid: str):
+    """
+    Validate an ORCID identifier.
+    Raises ValidationError if the ORCID is invalid or cannot be verified.
+    """
+    if not re.match(r"^\d{4}-\d{4}-\d{4}-\d{3}(\d|X)$", orcid):
+        raise ValidationError("Invalid ORCID format")
+
+    url = getattr(settings, "ORCID_URL", None) + orcid
+    headers = {"Accept": "application/json"}
+
+    try:
+        response = requests.get(url, headers=headers, timeout=5)
+    except requests.RequestException as exc:
+        raise ValidationError(f"Error validating ORCID: {exc}") from exc
+
+    if response.status_code != 200:
+        raise ValidationError("ORCID not found or invalid")

@@ -31,7 +31,6 @@ from screenx.file_utils import join_path
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 
-
 def get_project_collection(kwargs):
     try:
         if kwargs.get("template", False):
@@ -53,12 +52,14 @@ def get_project_collection(kwargs):
                 )
             except models.Collection.DoesNotExist:
                 collection = models.Collection.objects.create(
-                    project=proj, name=f"ROOT PROJECT {proj.pk}"
+                    project=proj, name=get_root_collection_name(proj.pk)
                 )
         return proj, collection
     except (Project.DoesNotExist, models.Collection.DoesNotExist, ValueError) as exc:
         raise Http404 from exc
-
+    
+def get_root_collection_name(proj_pk):
+    return f"ROOT PROJECT {proj_pk}"
 
 def project_permissions(user, project):
     contributor = False

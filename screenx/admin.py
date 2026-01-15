@@ -1,7 +1,12 @@
+from urllib.parse import quote as urlquote
 from django.contrib.auth import models as auth_models, get_user_model
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin  # , UserAdmin
 # from django.utils.html import format_html
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.http import HttpRequest, HttpResponseRedirect
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.apps import apps
 # from django.urls import path
@@ -24,6 +29,13 @@ class ScreenxAdminSite(admin.AdminSite):
     site_header = 'ScreenX administration'
 
     index_title = ''
+
+    @method_decorator(never_cache)
+    def login(self, request: HttpRequest, extra_context=None):
+        # login to ScreenX login view
+        if (next := request.GET.get("next")):
+            return HttpResponseRedirect(f"{reverse('login')}?next={urlquote(next)}")
+        return HttpResponseRedirect(reverse('login'))
 
 
 admin_site = ScreenxAdminSite()
@@ -99,7 +111,7 @@ class ScreenxUserAdmin(ScreenxUserActions):
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
         (_('Personal info'), {
-            'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url')
+            'fields': ('first_name', 'last_name', 'email', 'phone_numbers', 'url', 'orcid')
         }),
         (_('Organizations'), {'fields': ('organizations',)}),
         (_('Permissions'), {
