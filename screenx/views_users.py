@@ -287,7 +287,7 @@ class Login(ScreenxView):
                 with get_cursor() as cur:
                     cur.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE") # prevent getting more attempts through race conditions
                     if not settings.DEBUG:
-                        cur.execute("SET idle_in_transaction_session_timeout = 1") # prevent DB meltdown if one process hangs
+                        cur.execute("SET idle_in_transaction_session_timeout = 3") # prevent DB meltdown if one process hangs
                         cur.execute("SET lock_timeout = 15") # request times out in 30s anyway
                 locked = is_user_2fa_locked(user)
                 if not locked and twofa_method is User.TwofaMethods.auth:

@@ -120,6 +120,7 @@ def fields(cls):
         } for f in cls._meta.get_fields()
     }
 
+
 class AutocompleteConfig:
     """
     Configures how should model autocomplete work for this model:
@@ -140,7 +141,7 @@ class AutocompleteConfig:
     def __init__(self,
                  fields: list[str],
                  serializer: str | type | Literal['auto', 'pk_label'] = 'pk_label',
-                 serializer_params: dict[str, Any] = None,
+                 serializer_params: dict[str, Any] | None = None,
                  id_fields: list[str] = ["pk"],
                  allowed_filters: Iterable[str] = tuple(),
                  order_by: None | str = None,
@@ -158,9 +159,11 @@ class AutocompleteConfig:
     def validate_filter(self, filter: dict[str, Any]) -> dict[str, Any]:
         for k in filter:
             if k != "pk__in" and k != "pk" and k not in self.allowed_filters:
-                raise Exception(f"Filter {k} is not supported. It must be added to the autocomplete_config.allowed_prefilters list.")
+                raise Exception(
+                    f"Filter {k} is not supported."
+                    " It must be added to the autocomplete_config.allowed_prefilters list."
+                )
         return filter
-
 
 
 class ScreenxModel(models.Model):
@@ -335,8 +338,10 @@ class User(ScreenxModel, auth_models.AbstractUser):
 
     objects = UserManager()
 
-    # default is 128, which is too small for scrypt/argon2 hashes (well, the config included in hashes)
-    password = models.CharField("password", max_length=256) # we have to increase the max_length from default
+    # default is 128, which is too small for scrypt/argon2 hashes
+    # (well, the config included in hashes)
+    # we have to increase the max_length from default
+    password = models.CharField("password", max_length=256)
 
     email = models.EmailField(
         blank=True,
@@ -499,6 +504,7 @@ class LoginAttemptKind(models.TextChoices):
     failed_twofa_code = "failed_twofa_code", "Failed 2FA"
     failed_unlock_code = "failed_unlock_code", "Failed 2FA unlock"
 
+
 class LoginAttempt(models.Model):
     class Meta:
         indexes = [
@@ -512,56 +518,6 @@ class LoginAttempt(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     kind = models.CharField(choices=LoginAttemptKind.choices)
     # from_ip = models.TextField() # TODO: how to implement this behind the sketchy proxy?
-
-# class ParameterBase(models.Model):
-#
-#     class Meta:
-#         abstract = True
-#
-#     name = models.CharField(
-#         max_length=128,
-#         default="",
-#     )
-#
-#     ontology = models.CharField(
-#         max_length=128,
-#         null=True,
-#         blank=True
-#     )
-#
-#     iri = models.CharField(
-#         max_length=255,
-#         null=True,
-#         blank=True
-#     )
-#
-#     label = models.CharField(
-#         max_length=255,
-#         default="",
-#     )
-#
-#     group = models.CharField(
-#         max_length=255,
-#         default="",
-#         blank=True
-#     )
-#
-#     def as_json(self):
-#         res = {}
-#         for n in ["id", "name", "ontology", "iri", "label"]:
-#             res[n] = getattr(self, n)
-#         if self.ontology and self.iri:
-#             get_accession = get_ontology(self.ontology)["accession"]
-#             ontology = get_ontology(self.ontology)["ontology"]
-#             term = ontology[self.iri]
-#             accession = None
-#             try:
-#                 accession = term.id.first()
-#             except AttributeError:
-#                 accession = get_accession(self.iri)
-#             res["accession"] = accession
-#
-#         return res
 
 
 class Role(models.Model):
@@ -701,7 +657,10 @@ class Attachment(ScreenxModel):
         djfile = File(of, fn)
         # ID is used in filename for name conflict avoidance
         id = get_next_id(cls)
-        fa = cls(pk=id, object=obj, file=djfile, type=attachment_type, content_type=content_type, name=fn)
+        fa = cls(
+            pk=id, object=obj, file=djfile, type=attachment_type,
+            content_type=content_type, name=fn
+        )
         fa.save()
 
         return fa
@@ -1036,7 +995,10 @@ class ProjectStatus(ScreenxModel):
     class Meta(ScreenxModel.Meta):
         verbose_name_plural = "Project statuses"
 
-    autocomplete_config = AutocompleteConfig(["name", "description", "prefix"], perms=["screenx.view_project"])
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description", "prefix"],
+        perms=["screenx.view_project"]
+    )
 
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -1046,7 +1008,9 @@ class ProjectStatus(ScreenxModel):
 
 
 class ProjectType(ScreenxModel):
-    autocomplete_config = AutocompleteConfig(["name", "description", "prefix"], perms=["screenx.view_project"])
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description", "prefix"], perms=["screenx.view_project"]
+    )
 
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -1057,7 +1021,9 @@ class ProjectType(ScreenxModel):
 
 
 class FinancingModel(ScreenxModel):
-    autocomplete_config = AutocompleteConfig(["name", "description", "prefix"], perms=["screenx.view_project"])
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description", "prefix"], perms=["screenx.view_project"]
+    )
 
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)

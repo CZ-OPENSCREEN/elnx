@@ -144,16 +144,19 @@ def dumps(obj):
     from api.renderers import ScreenxJSONEncoder
     return json.dumps(obj, cls=ScreenxJSONEncoder)
 
+
 def _model_autocomplete(
     user,
-    model: type[models.Model], query: None | str=None, pks=None, prefilter=None,
+    model: type[models.Model], query: None | str = None, pks=None, prefilter=None,
     exclude_fields=None, max_length=50, prefilter_exclude=None
 ):
     from screenx.models import AutocompleteConfig
 
     config = getattr(model, "autocomplete_config", None)
     if not isinstance(config, AutocompleteConfig):
-        raise Exception(f"Model {model} does not support autocomplete. Add the autocomplete_config field.")
+        raise Exception(
+            f"Model {model} does not support autocomplete. Add the autocomplete_config field."
+        )
 
     perms = config.perms or [f"{model._meta.app_label}.view_{model._meta.model_name}"]
     if perms == "anyone":
@@ -161,7 +164,10 @@ def _model_autocomplete(
             raise PermissionDenied()
     elif not user.has_perms(perms):
         # raise PermissionDenied()
-        raise Exception(f"Temporary exception to know that our permissions are wrong: {model} autocomplete not accessible by {user}")
+        raise Exception(
+            "Temporary exception to know that our permissions are wrong: "
+            f"{model} autocomplete not accessible by {user}"
+        )
 
     prefilter = config.validate_filter(prefilter or {})
     prefilter_exclude = config.validate_filter(prefilter_exclude or {})
