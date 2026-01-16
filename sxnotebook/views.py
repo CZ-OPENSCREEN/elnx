@@ -4,8 +4,10 @@ import os
 import base64
 import shutil
 import tempfile
+import time
 import re
 import requests
+
 # import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
@@ -17,6 +19,7 @@ from django.http import (
     HttpResponseForbidden,  # HttpResponseNotFound,
 )
 from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
+from django.core import signing
 from django.utils import timezone  # , decorators
 from django.db.models import Model, Q, Max
 from django.db import transaction
@@ -51,7 +54,10 @@ from .utils import (
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
 from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
-from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES, ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
+from .constants import (
+    ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES,
+    ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
+)
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -263,6 +269,7 @@ class NotebookView(ScreenxView):
             ret["supervisor"] = supervisor
             ret["contributor"] = contributor
             ret["ffmpeg"] = shutil.which("ffmpeg") is not None
+            ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
             ret["zenodoExport"] = getattr(settings, "ZENODO_API", None) is not None
 
         except Exception as e:
@@ -293,17 +300,18 @@ class NotebookView(ScreenxView):
 
     @classmethod
     def _get_concept_cls(
-        cls, project=None, collection=None, record=None, user=None, select_related=None
+        cls, project=None, collection=None, record=None, user=None, select_related=None,
+        request=None
     ):
         lookup = {
             "concept": True,
-            "user": user or cls.request.user,
         }
         if record:  # version concept
             lookup[
                 cls._lookup_field("record", record)
             ] = record
         else:  # new record concept
+            lookup["user"] = user or request.user
             lookup[f"record__{cls._lookup_field('project', project)}"] = project
             if project and not collection:
                 try:
@@ -346,15 +354,48 @@ class NotebookView(ScreenxView):
                 q.get(**lookup)
         return None
 
+    @classmethod
+    def get_lock(cls, request):
+        return signing.dumps({
+            # "session_key": request.session.session_key,
+            "user": request.user.fullname,
+            "time": time.time(),
+            "device": "test"
+        })
+
+    @classmethod
+    def check_concept_lock(cls, request, concept, key, delete=False):
+        if concept.user != request.user:
+            return False, {"user": concept.user.fullname, "edit": True}
+        if concept.lock:
+            try:
+                lock = signing.loads(concept.lock, max_age=settings.NOTEBOOK_RECORD_LOCK_DURATION)
+                if concept.lock != key:
+                    return False, lock
+            except (signing.SignatureExpired, signing.BadSignature):
+                concept.lock = None
+        if not delete:
+            concept.lock = cls.get_lock(request)
+        concept.save()
+        return True, None if delete else time.time()
+
     def _get_concept(
-            self, project=None, collection=None, record=None, user=None, select_related=None
+            self, project=None, collection=None, record=None, user=None, select_related=None,
+            key=None, to_delete=False
     ):
-        return self._get_concept_cls(
-            project, collection, record, user or self.request.user, select_related
+
+        concept = self._get_concept_cls(
+            project, collection, record, user or self.request.user, select_related,
+            request=self.request
         )
+        if not concept:
+            return None, True
+        status, ts = self.check_concept_lock(self.request, concept, key, to_delete)
+        return concept if status else None, ts
 
     @transaction.atomic
     def delete(self, req, **kwargs):
+        data = json.loads(req.body or "{}")
         if kwargs.get("delete_record"):
             recid = kwargs.get("record")
             rec = models.Record.objects.get(pk=recid)
@@ -379,8 +420,9 @@ class NotebookView(ScreenxView):
             else:
                 rec = None
                 if "record" in kwargs:
-                    rv = self._get_concept(
-                        record=kwargs["record"], select_related=["record__collection"]
+                    rv, lock = self._get_concept(
+                        record=kwargs["record"], select_related=["record__collection"],
+                        to_delete=True, key=data.get("lock")
                     )
                     if not rv:
                         raise models.RecordVersion.DoesNotExist()
@@ -389,8 +431,13 @@ class NotebookView(ScreenxView):
                     # rv.delete()
                 else:
                     proj, col = dbutils.get_project_collection(kwargs)
-                    rv = self._get_concept(proj, col)
+                    rv, lock = self._get_concept(proj, col, to_delete=True, key=data.get("lock"))
                     rec = rv.record if rv else None
+                if not rv and lock:
+                    return JsonResponse({
+                        "status": False,
+                        "lock": lock,    
+                    })
 
                 if proj:
                     dbutils.perm_check(req.user, proj)
@@ -403,6 +450,7 @@ class NotebookView(ScreenxView):
                 if files:
                     dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
+            print("nig")
             pass
         ret = {
             "status": True,
@@ -424,13 +472,28 @@ class NotebookView(ScreenxView):
         # if collection:
         #     col = models.Collection.objects.get(pk=collection)
         # c_rv = c_rec = None
-        c_rv = None
+        c_rv, lock = None, None
         try:
-            c_rv = self._get_concept(proj, col)
+            c_rv, lock = self._get_concept(proj, col, key=req.POST.get("lock"))
+            if not c_rv and lock is not True:
+                return JsonResponse({
+                    "status": False,
+                    "lock": lock,
+                })
             # c_rec = c_rv.record
         except models.RecordVersion.DoesNotExist:
             pass
         concept = bool(req.POST.get("concept"))
+        unlock = bool(req.POST.get("unlock"))
+        no_change = bool(req.POST.get("noChange"))
+        if concept and no_change and unlock and c_rv:
+            c_rv.lock = None
+            c_rv.save()
+            return JsonResponse({
+                "status": True,
+                "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
+            })
+
         form = RecordForm(req.POST, concept=concept, instance=c_rv if concept else None)
 
         if form.is_valid():
@@ -438,6 +501,12 @@ class NotebookView(ScreenxView):
             files = set(req.POST.getlist("file"))
             try:
                 obj = form.save(proj, col, files, req.user, c_rv)
+                obj.lock = self.get_lock(req) if concept and not unlock else None
+                lock = time.time()
+                obj.save()
+                if col and col.custom_sort:
+                    col.custom_sort.insert(0, obj.record.pk)
+                    col.save()
                 if not obj.record.concept and col:
                     col.prepend_custom_sort(obj.record.pk)
             except MissingFile:
@@ -452,6 +521,7 @@ class NotebookView(ScreenxView):
 
             ret = {
                 "status": True,
+                "lockTime": lock,
                 "extra_files": RecordFileSerializer(
                     form.extra_files, many=True, include=["thumbnails"],
                 ).data
@@ -470,10 +540,14 @@ class NotebookView(ScreenxView):
                 ret["project"] = project_summary(proj.pk)
             return JsonResponse(ret)
         else:
-            return JsonResponse({
+            ret = {
                 "status": False,
-                "form": ScreenxSerializer(form).get_result()
-            })
+                "form": ScreenxSerializer(form).get_result(),
+            }
+            if c_rv:
+                ret["concept"] = {"lock": c_rv.lock}
+                ret["lockTime"] = lock
+            return JsonResponse(ret)
 
     @transaction.atomic
     def put(self, req, record):
@@ -485,12 +559,28 @@ class NotebookView(ScreenxView):
             if rec.user != req.user:
                 raise PermissionDenied()
         concept = bool(data.get("concept"))
+        unlock = bool(data.get("unlock"))
+
         c_rv = None
         try:
             # c_rv = models.RecordVersion.objects.get(
             #     record=rec, user=req.user, concept=True
             # )
-            c_rv = self._get_concept(record=rec)
+            c_rv, lock = self._get_concept(record=rec, key=data.get("lock"))
+            if not c_rv and lock is not True:
+                return JsonResponse({
+                    "status": False,
+                    "lock": lock,
+                })
+
+            no_change = bool(req.POST.get("noChange"))
+            if concept and no_change and unlock and c_rv:
+                c_rv.lock = None
+                c_rv.save()
+                return JsonResponse({
+                    "status": True,
+                    "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
+                })
         except models.RecordVersion.DoesNotExist:
             pass
         form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
@@ -498,6 +588,7 @@ class NotebookView(ScreenxView):
             files = set(data.getlist("file"))
             try:
                 obj = form.update(rec, files, req.user, c_rv)
+                obj.lock = self.get_lock(req)
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -522,8 +613,13 @@ class NotebookView(ScreenxView):
                 ).data
             }
             if concept:
+                obj.lock = None if unlock else self.get_lock(req)
+                obj.save()
                 ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
+                ret["lockTime"] = time.time()
             else:
+                obj.lock = None
+                obj.save()
                 ret["object"] = RecordSerializer(rec, include=RECORD_FIELDS).data
                 ret["edited"] = dbutils.project_last_rec(rec.project)
             if rec.collection:
@@ -714,7 +810,7 @@ class NotebookView(ScreenxView):
     def get_concept(cls, req):
         data = req.GET
         recid = data.get("record")
-        lookup = {"user": req.user}
+        lookup = {"user": req.user, "request": req}
         if recid:
             # lookup["record__id"] = recid
             lookup["record"] = recid
@@ -732,17 +828,34 @@ class NotebookView(ScreenxView):
 
         ret = None
         concept = cls._get_concept_cls(**lookup)
+        lock = None
         if concept:
+            status, lock = cls.check_concept_lock(req, concept, data.get("lock") or None)
+            if not status and lock is not True:
+                return JsonResponse({
+                    "status": False,
+                    "lock":  lock,
+                })
             ret = RecordVersionSerializer(concept, include=RECORD_VERSION_FIELDS).data
             # ret = RecordVersionSerializer(
             #     models.RecordVersion.objects.get(
             #         concept=True, **lookup
             #     ), include=RECORD_VERSION_FIELDS
             # ).data
-
-        return JsonResponse({
+            ret["lockTime"] = lock
+        ret_data = {
+            "status": True,
             "result": ret,
-        })
+
+        }
+        # if recid and ret is None:
+        if recid:
+            ret_data["record"] = RecordSerializer(
+                models.Record.objects.get(pk=recid),
+                include=RECORD_FIELDS
+            ).data
+
+        return JsonResponse(ret_data)
 
     @classmethod
     def get_file_obj(cls, fid: int) -> models.RecordFile:

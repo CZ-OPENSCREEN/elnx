@@ -2,9 +2,9 @@ import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive, inject
 import {escapeHtml} from "@vue/shared";
 import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
-import { EnhancedSet as ESet } from '@datastructures-js/set';
+// import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls, safeHtml /*, scrollToTarget*/} from "@screenx/core/utils";
+import {urls, safeHtml, hasKey /*, scrollToTarget*/} from "@screenx/core/utils";
 import MultiDialog from "@screenx/core/components/MultiDialog";
 import {watchTask, removeTask} from "@screenx/core/utilsAsync";
 import {extractUUIDs} from "../components/utils";
@@ -15,9 +15,50 @@ const FILE_VALIDATION_ERRORS = {
 }
 
 
+export function locKey(project, collection, revision){
+    const user = inject("user");
+    const locLockKey = computed(function(){
+        const res = [user.username];
+        if(revision.value){
+            res.push(`rec-${revision.value.pk}`);
+        }
+        else{
+            res.push(project.value.pk);
+            if(!collection.value || collection.value.is_root_node){
+                res.push(0);
+            }
+            else{
+                res.push(collection.value.id);
+            }
+        }
+        return res.join("_");
+    });
+    const _locKey = "sxnotebookRecordLock";
+    function getLoc(){
+        try{
+            return JSON.parse(localStorage.getItem(_locKey) || "{}");
+        }
+        catch(e){
+            return {};
+        }
+    }
+    function setLoc(loc){
+        localStorage.setItem(_locKey, JSON.stringify(loc));
+    }
+
+    function getLock(){
+        return getLoc()[locLockKey.value] || null;
+    }
+
+    return {
+        getLoc, setLoc, locLockKey, getLock
+    }
+}
+
+
 export default function(
     emit, frm, project, collection, revision,
-    concept, defaults, editor, template
+    concept, defaults, editor, template, lockDuration
 ){
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
@@ -26,6 +67,84 @@ export default function(
     const initObj = computed(function(){
         return concept.value || revision.value?.latest || {};
     });
+    const _lock = ref(null);
+    let lockTimeout = null;
+    let unlockAt = null;
+    
+    const lock = computed({
+        get(){
+            if(_lock.value){
+                return _lock.value;
+            }
+            // const loc = getLoc();
+            // if(hasKey(loc, locLockKey.value)){
+            //     return loc[locLockKey.value];
+            // }
+        },
+        set(val){
+            // const loc = getLoc();
+            if(lockTimeout){
+                clearTimeout(lockTimeout);
+                lockTimeout = null;
+                unlockAt = null;
+            }
+            if(val?.concept?.lock){
+                _lock.value = val.concept.lock;
+                // loc[locLockKey.value] = val.concept.lock;
+                if(val.lockTime){
+                    unlockAt = (val.lockTime + lockDuration.value) * 1000;
+                    lockTimeout = setTimeout(
+                        function(){
+                            _lock.value = null;
+                            // const loc = getLoc()
+                            // delete loc[locLockKey.value];
+                            // setLoc(loc);
+                            lockTimeout = null;
+                            Dialog.create({
+                                title: "Record lock expired",
+                                message: "Lock ont this recod has expired. Do you wan to re-lock the record and continue editing?",
+                                cancel: true,
+                                persistent: true,
+                            }).onOk(function(){
+                                saveEntry(true, false, true);
+                            }).onCancel(function(){
+                                emit("cancel");
+                            });
+                        },
+                        unlockAt - (new Date()).getTime(),
+                    );
+                }
+            }
+            else{
+                // delete loc[locLockKey.value];
+                _lock.value = null;
+            }
+            // setLoc(loc);
+        }
+    });
+
+    const lockInfo = ref({locked: false, toUnlock: ""});
+
+    let lockInfoInterval = setInterval(function(){
+        lockInfo.value.locked = _lock.value !== null;
+        if(unlockAt){
+            let lf = (unlockAt - new Date().getTime()) / 1000;
+            if(lf > 60){
+                lockInfo.value.toUnlock = `${parseInt(lf / 60)} m`;
+            }
+            else{
+                lockInfo.value.toUnlock = `${parseInt(lf)} s`;
+            }
+        }
+    }, 500);
+
+    if(initObj.value.lock){
+        const linit = {concept: {lock: initObj.value.lock}};
+        if(initObj.value.lockTime){
+            linit.lockTime = initObj.value.lockTime;
+        }
+        lock.value = linit;
+    }
     // const settings = inject("settings");
     for(const a of ["label", "text", "tags", "public", "user_groups", "metadata"]){
         for(const o of [initObj, defaults]){
@@ -45,6 +164,22 @@ export default function(
     urls("notebook:upload-file").then(u=>{
         uploadUrl.value = u;
     });
+
+    function handleLock(obj){
+        if(obj.lock){
+            Dialog.create({
+                title: "Record locked",
+                message: `This record is currently being modified by user: ${obj.lock.user}`,
+            }).onOk(function(){
+                emit("cancel");
+            });
+            return false;
+        }
+        return true;
+    }
+
+
+    // handleLock(initObj.value);
 
     function mergeFiles(files){
         const cfiles = new Set();
@@ -85,7 +220,7 @@ export default function(
                 });
             }
             mergeFiles(res.files);
-            saveConceptNow();
+            saveConceptNow(true);
             return res;
         }
         catch(e){
@@ -152,25 +287,26 @@ export default function(
         return str;
     }
 
-    async function saveEntry(concept=false){
+    async function saveEntry(concept=false, unlock=false, allowEmpty=false){
         if(formEl.value === null){
             return;
         }
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value); // TODO: tady stačí nastavit nějaké img onerror na repro
+        
+        let change = false;
         if(concept){
-            let change = false;
             for(const [k, v] of fd){
                 let dataVal = data.value[k];
                 const field = frm.value.fields[k];
                 if(field && ((field.widget == "ModelAutocomplete" && field.multiple) || field.widget == "TagWidget")){
-                    const init = new ESet(initObj.value[k] || []);
+                    const init = new Set(initObj.value[k] || []);
                     if(dataVal.length && dataVal[0].constructor === Object){
                         dataVal = dataVal.map(v=>v.value || v.name);
                     }
-                    const cval = new ESet(dataVal);
-                    if(!init.equals(cval)){
+                    const cval = new Set(dataVal);
+                    if(!init.symmetricDifference(cval).size == 0){
                         change = true;
                     }
                 }
@@ -183,15 +319,30 @@ export default function(
                 }
             }
             if(!change){
-                const initFiles = new ESet((initObj.value.files || []).map(f=>f.id));
-                const currentFiels = new ESet(recFiles.value.map(f=>f.id));
-                if(initFiles.equals(currentFiels)){
-                    return true;
+                if(!lock.value && !allowEmpty){
+                    emit("cancel");
+                    return;
+                }
+                const initFiles = new Set((initObj.value.files || []).map(f=>f.id));
+                const currentFiels = new Set(recFiles.value.map(f=>f.id));
+                if(initFiles.symmetricDifference(currentFiels).size == 0){
+                    if(unlock){
+                        fd.set("noChange", 1);
+                    }
+                    else if(!allowEmpty){
+                        return true;
+                    }
                 }
             }
             fd.set("concept", true);
+            if(unlock){
+                fd.set("unlock", 1);
+            }
         }
-        
+        if(lock.value){
+            fd.set("lock", lock.value);
+        }
+
         let res
         if(!concept){
             saving.value = true;
@@ -208,6 +359,9 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
+                if(!handleLock(res)){
+                    return;
+                }
             }
             else{
                 fd.set("csrfmiddlewaretoken", csrf);
@@ -217,20 +371,30 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
+                if(!handleLock(res)){
+                    return;
+                }
+                
             }
             // recFiles.value.push(...(res.extra_files || []));
             mergeFiles(res.extra_files || []);
             if(concept){
                 emit("update:concept", res.concept, revision.value || false, res.collection || null);
+                lock.value = unlock ? null : res;
                 return res;
             }
             if(res.status){
                 emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
+                lock.value = null;
             }
             else{
+                lock.value = res;
                 if(res.form){
                     errors.value = getErrors(res.form.errors);
                 }
+                // if(res.lock){
+                //     lock.value = res.lock;
+                // }
                 else if(res.message){
                     Notify.create({
                         message: res.message,
@@ -253,26 +417,8 @@ export default function(
     const el = document.createElement('input');
     const cameraCheck = el.capture != undefined;
     el.remove();
-    // const cameraCheck = false;
-
-    // const files = ref([]);
-    // const camera = ref(null);
-    // const cameraLoading = ref(false);
-    // const cameraInput = ref(null);
-    // const uploader = ref(null);
-
-    // watch(camera, async function(){
-    //     if(camera.value){
-    //         cameraLoading.value = true;
-    //         await uploadFiles([camera.value]);
-    //         camera.value = null;
-    //         cameraLoading.value = false;
-    //         cameraInput.value.blur();
-    //     }
-    // });
 
     const files = ref([]);
-    // const camera = ref(null);
     const cameraLoading = ref(false);
     const cameraInput = ref(null);
     const uploader = ref(null);
@@ -341,7 +487,7 @@ export default function(
         // recFiles.value.push(...data.files);
         mergeFiles(data.files);
         uploader.value.removeUploadedFiles();
-        saveConceptNow();
+        saveConceptNow(true);
     }
 
     const type2icon = {
@@ -377,12 +523,12 @@ export default function(
 
     const conceptStatus = ref(null);
 
-    async function saveConceptNow(){
+    async function saveConceptNow(allowEmpty=false){
         if(formEl.value === null || saving.value){
             return;
         }
         savingConcept.value = true;
-        const se = (await saveEntry(true));
+        const se = (await saveEntry(true, false, allowEmpty));
         savingConcept.value = false;
     }
 
@@ -408,15 +554,18 @@ export default function(
         savingConcept.value = true;
         try{
 
+            const data = {lock: lock.value};
+            if(revision.value){
+                data.revision = true;
+            }
+
             const res = (await axios.delete(
                 await urls(`notebook:${name}`, params),
                 {
                     headers: {
                         "X-CSRFToken": csrf,
                     },
-                    data: revision.value ? {
-                        revision: true
-                    } : null,
+                    data,
                     timeout: 5000,
                 }
             )).data;
@@ -426,6 +575,7 @@ export default function(
             });
             emit("update:concept", null, revision.value || false, res.collection || null);
             emit('cancel');
+            lock.value = null;
         }
         catch(e){
             Notify.create({
@@ -526,6 +676,7 @@ export default function(
 
     onUnmounted(function(){
         clearInterval(interval);
+        clearInterval(lockInfoInterval);;
     });
 
     const viewabeCt = new Set([
@@ -550,9 +701,23 @@ export default function(
 
     const viewFile = ref(null);
 
+    const {getLoc, setLoc, locLockKey} = locKey(project, collection, revision);
+
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
-            if(await saveEntry(true)){
+            let loc;
+            if(lock.value){
+                console.log("set key");
+                loc = getLoc();
+                loc[locLockKey.value] = lock.value;
+                setLoc(loc);
+            }
+            if(await saveEntry(true, true)){
+                if(loc){
+                    delete loc[locLockKey.value];
+                    setLoc(loc);
+                    console.log("del key");
+                }
                 emit('cancel');
             }
         }
@@ -791,105 +956,7 @@ export default function(
             evt.preventDefault();
             evt.stopImmediatePropagation();
             insertSanitizedHTML(phtml);
-            // const files = {
-            //     files: [...cd.files],
-            // }
-            // const items = [
-            //     {label: "HTML", value: "html"},
-            //     {label: "HTML without styles", value: "html-nostyle"},
-            // ]
-            // if(fileCount){
-            //     items.push({label: "Image", value: "image"})
-            // }
-            // if(items.length == 2 && settings.value.paste != "ask"){
-            //     return;
-            // }
-
-
-            //    Dialog.create({
-            //     // title: "Paste options",
-            //     component: MultiDialog,
-            //     componentProps: {
-            //         noHeader: true,
-            //         content: [
-            //             {
-            //                 message: "How do you want to paste this data as?",
-
-            //             },
-            //             {
-            //                 type: 'options',
-            //                 model: 'html',
-            //                 isValid: val => val !== null,
-            //                 props:{
-            //                     options: items
-            //                 }
-            //                 // items,
-            //             },
-            //             {
-            //                 type: "options",
-            //                 optionsType: "checkbox",
-            //                 // model: ,
-            //                 // props: {
-            //                 //     label: "Remember my choice"
-            //                 // }
-            //             }
-            //         ]
-            //     },
-            //     // options: {
-            //     // },
-            //     // ok: {
-            //     //         class: "paste-dialog-ok",
-            //     //     },
-            //     cancel: true,
-            //     persistent: true,
-            // })
-            
-            // Dialog.create({
-            //     title: "Paste options",
-            //     message: "How do you want to paste this data as?",
-            //     options: {
-            //         type: 'radio',
-            //         model: 'html',
-            //         isValid: val => val !== null,
-            //         items,
-            //     },
-            //     ok: {
-            //             class: "paste-dialog-ok",
-            //         },
-            //     cancel: true,
-            //     persistent: true,
-            // }).onOk(data=>{
-            //     if(data == "html"){
-            //         insertSanitizedHTML(phtml);
-            //     }
-            //     else if(data == "html-nostyle"){
-            //         insertSanitizedHTML(phtml, false, true);
-            //     }
-            //     else{
-            //         handleFilesInput(files);            
-            //     }
-            // });
-            // setTimeout(function(){
-            //     const el = document.getElementsByClassName("paste-dialog-ok");
-            //     if(el.length){
-            //         el[0].focus();
-            //     }
-            // }, 100);
-            // return;
         }
-
-        // if(cd && cd.files.length){
-        //     if(cd.files.length == 1 && phtml){
-        //     }
-        //     handleFilesInput(cd);
-        // }
-        // const phtml = cd.getData("text/html");
-        // if(phtml){
-        //     evt.preventDefault();
-        //     evt.stopImmediatePropagation();
-        //     insertSanitizedHTML(phtml);
-        // }
-        // return false;
     }
 
     function sanitizeContent(content){
@@ -906,20 +973,6 @@ export default function(
     function insertTemplate(template){
         editor.value.runCmd("mceInsertContent", template);
         templateDialog.value = false;
-        // if(fields.text.modelValue){
-        //     Dialog.create({
-        //         title: "Template confirmation",
-        //         message: "Using template will erase current content. Do you want to continue?",
-        //         cancel: true,
-        //     }).onOk(function(){
-        //         editor.value.runCmd("mceSetContent", template);
-        //         templateDialog.value = false;    
-        //     });
-        // }
-        // else{
-        //     editor.value.runCmd("mceSetContent", template);
-        //     templateDialog.value = false;
-        // }
     }
 
     async function pasteAs(){
@@ -1003,6 +1056,6 @@ export default function(
         thumbnailDragStart, dropCapture, insertImage, dragStartCapture, dragEndCapture, editorReady,
         uploaderDisabled, handlePaste, savingConcept, saving, saveConceptNow, insertTwoColumns, // tags,
         sanitizeContent, /*useTemplateDialog,*/ templateDialog, insertTemplate, videoInputChange, videoInput, videoLoading,
-        pasteAs, uploadImageMeta
+        pasteAs, uploadImageMeta, lockInfo
     }
 }
