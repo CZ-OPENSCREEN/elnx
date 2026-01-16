@@ -16,6 +16,11 @@ class ScreenxModelBackend(ModelBackend):
     """
 
     def authenticate(self, request, username=None, password=None, **kwargs):
+        if not kwargs.get("i_promise_i_will_verify_2FA"):
+            # prevent login through any kind of Django built-in login mechanism
+            # (admin has its own login page, who know what's there)
+            return None
+
         user_model = User
 
         if username is None:
@@ -49,8 +54,10 @@ class PasswordlessAuthBackend(ModelBackend):
 
     """
 
-    def authenticate(self, request, username=None):
-        if not request.user.is_superuser:
+    def authenticate(self, request, username=None, password=None, **kwargs):
+        if not request or not request.user.is_superuser:
+            return None
+        if not kwargs.get("allow_password_bypass"):
             return None
         try:
             return User.objects.get(username=username)

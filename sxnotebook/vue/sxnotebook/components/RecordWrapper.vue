@@ -122,7 +122,7 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
-                    <q-btn v-if="zenodoExport && author && project" dense flat color="primary" @click="startZenodoUpload">
+                    <q-btn v-if="zenodoExport && (author || supervisor) && project" dense flat color="primary" @click="startZenodoUpload">
                         <img src="../assets/img/zenodo_logo.svg" style="height: 22px; width: auto;" />
                         <q-tooltip>Publish to Zenodo</q-tooltip>
                     </q-btn>

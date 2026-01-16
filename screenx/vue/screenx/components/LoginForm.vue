@@ -23,7 +23,7 @@
                     unmasked-value
                     @update:model-value="otpUpdate"
                 >
-                    <template #append v-if="twofaMethod == 'email' && expirationProgress < 0.75">
+                    <template #append v-if="['email', 'email_unlock'].includes(twofaMethod) && expirationProgress < 0.75">
                         <q-btn
                             label="Resend" color="primary" flat
                             @click="submit(true)"
@@ -119,7 +119,7 @@
     import axios from "axios";
     import {ref, toRefs} from "vue";
     import {urls} from "@screenx/core/utils";
-    const otpFormat = /^\d{6}$/;
+    import { Notify } from 'quasar'
 
     export default {
         emits: ["persistence"],
@@ -226,6 +226,7 @@
         },
         methods: {
             async otpUpdate(val){
+                const otpFormat = this.twofaMethod == 'email_unlock' ? /^.{16}$/ : /^\d{6}$/;
                 if(val.match(otpFormat)){
                     await this.$nextTick();
                     this.submit();
@@ -238,70 +239,95 @@
                 if(this.loading || this.loginSuccess){
                     return;
                 }
-                const fd = new FormData(this.$el); 
-                if(resendOtp){
-                    fd.delete("otp");
-                }
-                this.loading = true;
-                this.$emit("persistence", true);
-                const res = (await axios({
-                    url: await urls("login"),
-                    method: "post",
-                    data: fd,
-                })).data;
-                this.loading = false;
-                this.$emit("persistence", false);
-                const m = res.twofa_method;
-                if(m){
-                    this.twofaMethod = m;
-                }
-                if(res.twofa_failed){
-                    this.otpError = "One time password is not correct";
-                }
-                else if(res.twofa_expired){
-                    this.otpError = "One time password expired";
-                }
-                else if(res.twofa_method){
+                try {
+                    const fd = new FormData(this.$el); 
+                    if(resendOtp){
+                        fd.delete("otp");
+                    }
+                    this.loading = true;
                     this.$emit("persistence", true);
-                    this.otpRequired = true;
-                    if(res.twofa_method == "auth"){
-                       this.twofaHint = "Enter one time password from your authenticator";
+                    const res = (await axios({
+                        url: await urls("login"),
+                        method: "post",
+                        data: fd,
+                    })).data;
+                    this.loading = false;
+                    this.otpError = null;
+                    this.twofaHint = null;
+                    this.expirationProgress = null;
+                    clearInterval(this.expirationTimer);
+                    this.$emit("persistence", false);
+                    const method = res.twofa_method;
+                    if(method){
+                        this.twofaMethod = method;
+                    }
+                    if(res.twofa_locked === false) {
+                        Notify.create({message: "You have successfuly unlocked your account." +
+                                                  (method ? " Now please enter the one-time password from your authenticator app." : ""),
+                                       type: "positive"})
+                    }
+                    if(res.twofa_failed){
+                        this.otpError = "One-time password is not correct";
+                    }
+                    else if(res.twofa_expired){
+                        this.otpError = "One-time password expired";
+                    }
+                    else if(method){
+                        this.$emit("persistence", true);
+                        this.otpRequired = true;
+                        if(res.twofa_method == "auth"){
+                           this.twofaHint = "Enter one-time password from your authenticator";
+                        }
+                        else{
+                            if(method == "email_unlock"){
+                                Notify.create({message: "You have entered an invalid one-time password too many time." +
+                                                          " We have sent you a longer verification password to your email.",
+                                               type: "warning"})
+                            }
+                            this.twofaHint = "Enter one-time password from email";
+                            this.expiration = [new Date(), new Date(res.twofa_expires)];
+                            this.expirationProgress = 1;
+                            this.expirationTimer = setInterval(()=>{
+                                const [s, e] = this.expiration;
+                                let val = (e - new Date())/(e - s)
+                                if(val <= 0){
+                                    val = 0
+                                    clearInterval(this.expirationTimer);
+                                    this.expirationTimer = null;
+                                    // this.expiration = null;
+                                    // this.expirationProgress = null;
+                                }
+                                else{
+                                    this.expirationProgress = val;
+                                }
+                            }, 1000);
+                        }
+                        await this.$nextTick();
+                        this.otpField.focus();
+                        // console.log(this.otpField.$el);
+                        this.otpField.$el.getElementsByClassName('q-field__native')[0].setSelectionRange(0, 0);
+                    }
+                    else if(res.status){
+                        this.redirect();
                     }
                     else{
-                        this.twofaHint = "Enter one time password from email";
-                        this.expiration = [new Date(), new Date(res.twofa_expires)];
-                        this.expirationProgress = 1;
-                        this.expirationTimer = setInterval(()=>{
-                            const [s, e] = this.expiration;
-                            let val = (e - new Date())/(e - s)
-                            if(val <= 0){
-                                val = 0
-                                clearInterval(this.expirationTimer);
-                                this.expirationTimer = null;
-                                // this.expiration = null;
-                                // this.expirationProgress = null;
-                            }
-                            else{
-                                this.expirationProgress = val;
-                            }
-                        }, 1000);
+                        this.applyErrorResponse(res)
                     }
-                    await this.$nextTick();
-                    this.otpField.focus();
-                    // console.log(this.otpField.$el);
-                    this.otpField.$el.getElementsByClassName('q-field__native')[0].setSelectionRange(0, 0);
-                }
-                else if(res.status){
-                    this.redirect();
-                }
-                else{
-                    this.applyErrorResponse(res)
+                } catch(e){
+                    this.loading = false;
+                    console.log("login error:", e)
+                    Notify.create({message: `Login failed ${e}`,
+                                   type: "negative"})
+                    this.applyErrorResponse({message: `Login failed ${e}`})
                 }
             }
         },
         computed: {
             mask(){
-                return this.twofaMethod == 'email' ? "###-###" : "### ###";
+                return this.twofaMethod == 'email' ? "###-###" :
+                       this.twofaMethod == 'email_unlock' ? 'xxxx-xxxx-xxxx-xxxx' :
+                       this.twofaMethod == 'auth' ? "### ###" :
+                       null;
             },
             loginButton(){
                 if(this.loginSuccess){

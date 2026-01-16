@@ -325,6 +325,7 @@ class ExportMixin:
         return post["ids"].split(",")
 
     def export(self):
+        resp = None
         try:
             frm = self.request.POST.get("format", "csv")
             self.download_token = self.request.POST.get("downloadToken")
@@ -365,7 +366,9 @@ class ExportMixin:
             now = timezone.now().astimezone(tz)
             timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
             resp["Content-Disposition"] = (
-                content_disposition_header(True, f"export_{name}_{timestamp}{export_cls.extension}")
+                content_disposition_header(
+                    True, f"export_{name}_{timestamp}{export_cls.extension}"
+                )
             )
 
             if self.download_token:
@@ -374,6 +377,9 @@ class ExportMixin:
             return resp
         except Exception as e:
             resp = HttpResponse(str(e))
+            if self.download_token:
+                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
+            raise
             resp["Content-Disposition"] = (
                 f"attachment; filename=export_error.txt"
             )

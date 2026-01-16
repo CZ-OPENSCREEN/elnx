@@ -3,7 +3,7 @@ import {ref} from "vue";
 import {urls} from "@screenx/core/utils";
 
 export function modelAutocomplete(
-    model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null, keepObject=false, extraParams=null, optionsSort=null,
+    model, opts=null, prefilter=null, prefilterExclude=null, keepObject=ref(false), extraParams=null, optionsSort=null,
 ){
 
     const optionsLocal = ref(opts);
@@ -25,7 +25,6 @@ export function modelAutocomplete(
                     q: "__GET__",
                     prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
                     prefilter_exclude: prefilterExclude && prefilterExclude.value ? JSON.stringify(prefilterExclude.value) : null,
-                    order_by: orderBy && orderBy.value ? orderBy.value : null,
                     ...(extraParams ? extraParams.value : {})
                 }
             });
@@ -90,7 +89,6 @@ export function modelAutocomplete(
             model: model.value,
             prefilter: prefilter && prefilter.value ? JSON.stringify(prefilter.value) : null,
             prefilter_exclude: prefilterExclude && prefilterExclude.value ? JSON.stringify(prefilterExclude.value) : null,
-            oder_by: orderBy && orderBy.value ? orderBy.value : null,
             ...(extraParams ? extraParams.value : {})
         }
         if(Array.isArray(val)){

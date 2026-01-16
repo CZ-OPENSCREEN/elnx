@@ -51,6 +51,46 @@ def format_duration(booking, tz, week_start):
             return f"{ftime} - {to}"
 
 
+class PostAbsence:
+    def __init__(self, client, channel, tables):
+        self.client = client
+        self.channel = channel
+        self.tables = tables
+        self.buffer = []
+        self.len = 0
+
+    def post(self):
+        self.buffer = ["Weekly absence summary", "```"]
+        for b in self.buffer:
+            self.len += len(b)
+        # self.len = len(self.buffer)
+        for table in self.tables:
+            for line in table.splitlines():
+                if len(self.buffer) == 0:
+                    self.buffer.append("```")
+                    self.len += 3
+                self.len += len(line)
+                self.buffer.append(line)
+                if self.len >= 3200:
+                    self.dump()
+            # if tidx < len(self.tables) - 1:
+            #     self.buffer.append("\n")
+        self.dump()
+
+    def dump(self):
+        if len(self.buffer):
+            self.buffer.append("```")
+            if settings.ABSENCE_NOTIFICATION_MOCK:
+                print("\n".join(self.buffer))
+            else:
+                self.client.chat_postMessage(
+                    channel=self.channel,
+                    text="\n".join(self.buffer)
+                )
+            self.buffer = []
+            self.len = 0
+
+
 @app.task
 def weekly_absence_notification():
     (sd, ed), (sdt, edt) = utils.this_week_bounds(2)
@@ -84,7 +124,6 @@ def weekly_absence_notification():
         u2gs[uid].append(gid)
     groups = {g.pk: g for g in UserGroup.objects.filter(pk__in=gids)}
     clients = utils.slack_clients(list(groups.values()))
-    print(clients)
 
     g2objs = defaultdict(list)
     for o in objs:
@@ -176,16 +215,7 @@ def weekly_absence_notification():
                     ])
             res.append(get_table(weeks, rows, w))
 
-        if settings.ABSENCE_NOTIFICATION_MOCK:
-            # print("\n\n".join(res))
-            print("Weekly absence summary\n```{}```".format(
-                    '\n\n'.join(res)
-                ))
-        else:
-            client, channel = clients[grp]
-            client.chat_postMessage(
-                channel=channel,
-                text="Weekly absence summary\n```{}```".format(
-                    '\n\n'.join(res)
-                )
-            )
+        client, channel = clients[grp]
+        pa = PostAbsence(client, channel, res)
+        pa.post()
+

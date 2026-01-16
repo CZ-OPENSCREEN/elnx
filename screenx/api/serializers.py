@@ -352,7 +352,18 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
                     and PR(role.role) in (PR.supervisor, PR.owner)
                 ):
                     return True
-
+        ugc = getattr(self, "_user_groups", None)
+        if ugc:
+            if not hasattr(user, "_user_groups"):
+                ugs = {}
+                for ug, head in models.UserToGroup.objects.filter(
+                    user=user
+                ).values_list("usergroup__pk", "head"):
+                    ugs[ug] = head
+                user._user_groups = ugs
+            for ug in ugc[obj.pk]:
+                if user._user_groups.get(ug.pk, False):
+                    return True
         return False
 
     def get_user_groups(self, obj):

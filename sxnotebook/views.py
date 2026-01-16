@@ -5,6 +5,9 @@ import base64
 import shutil
 import tempfile
 import time
+import re
+import requests
+
 # import zipfile
 # from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
@@ -28,10 +31,11 @@ from django_utils.middleware import get_current_request
 # from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project, User
+from screenx.models import Project, User, Organization
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils_user_data import validate_orcid
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
@@ -114,6 +118,7 @@ class NotebookExport(export.ExportFormat):
     join = "\n"
     content_type = "application/zip"
 
+
 class ELNFormatExport(NotebookExport):
     name = "eln"
     label = "Export ELN"
@@ -133,7 +138,7 @@ class NotebookBrowse(ProjectBrowse):
     exports["eln"] = ELNFormatExport
     view_title = "Project notebooks"
     browse_include = [
-        "roles", "tags", "financing_model", "status", "notebook", "user_can_edit"
+        "roles", "tags", "financing_model", "status", "notebook", "user_can_edit", "user_groups",
     ]
     app_namespace = "notebooks"
     module = "sxnotebook"
@@ -1226,9 +1231,6 @@ def start_zenodo_upload(req, version_id):
         version = models.RecordVersion.objects.get(pk=version_id)
     except models.RecordVersion.DoesNotExist:
         raise Http404("Record version not found")
-
-    if version.user != req.user:
-        raise PermissionDenied("Missing permission for current version")
     
     upload = models.ZenodoUpload.objects.filter(version_id=version_id, url__isnull=True).first()
     
@@ -1253,20 +1255,30 @@ def _create_creators(version):
             return f"{user.last_name}, {user.first_name}"
         return user.username
 
+    def creator_organizations(user):
+        organizations = user.organizations.all()
+        return [org.name for org in organizations if org.name != "None"]
+
+    def creator(user):
+        organizations = creator_organizations(user)
+        return {
+            "name": creator_name(user),
+            "organizations": organizations,
+            "affiliation": organizations[0] if organizations else None,
+            "orcid": user.orcid,
+            "validated_orcid": True if user.orcid else False,
+        }
+
     record = version.record
     project = record.project
     other_roles = project.projectrole_set.all()
 
-    creators = [{
-        "name": creator_name(version.user),
-    }]
+    creators = [creator(version.user)]
 
     for role in other_roles:
         user = role.user
         if user != version.user:
-            creators.append({
-                "name": creator_name(user),
-            })
+            creators.append(creator(user))
 
     return creators
 
@@ -1328,6 +1340,8 @@ def _validate_allowed_fields(upload):
     for creator in upload.creators:
         if not creator.get("name"):
             raise ValidationError("Each creator must have a name")
+        if creator.get("orcid") and creator.get("validated_orcid") == False:
+            validate_orcid(creator["orcid"])
     
     if upload.upload_type == "publication":
         if not upload.extra_metadata.get("publication_type"):
@@ -1339,4 +1353,10 @@ def _validate_allowed_fields(upload):
         
     if upload.access_right == "embargoed":
         if not upload.extra_metadata.get("embargo_date"):
-            raise ValidationError("Embargo date is required for embargoed access right")          
+            raise ValidationError("Embargo date is required for embargoed access right")
+
+    if upload.extra_metadata:
+        if upload.extra_metadata.get("doi"):
+            doi = upload.extra_metadata["doi"]
+            if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
+                raise ValidationError("Invalid DOI format")
