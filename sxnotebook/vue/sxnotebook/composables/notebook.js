@@ -130,16 +130,17 @@ export default function(
     const {getLock} = locKey(project, _col, _rec);
 
     async function checkConcept(rec=null, openRec=true, evt=null){
-        _col.value = collections.value.collectionMap[rec.collection]
-        _rec.value = rec;
         const lock = getLock();
         const params = {};
         if(rec){
             params.record = rec.id;
+            _col.value = collections.value.collectionMap[rec.collection]
+            _rec.value = rec;
         }
         else{
             params.project = project.value.id;
             params.collection = collection.value?.id;
+            _col.value = collection.value;
         }
         if(lock){
             params.lock = lock;
@@ -701,7 +702,7 @@ export default function(
     return {
         checkConcept, recSign, updateConcept, getRecords, search, /*importChanged,*/
         /*importRef,*/ recordRefs, getRecIds, collection, moveRecords: _moveRecords,
-        records, addRecord, concept, conceptScrollTo, editorFullscreen,
+        records, addRecord, concept, conceptScrollTo,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
