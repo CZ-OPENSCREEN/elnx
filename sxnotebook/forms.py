@@ -105,12 +105,6 @@ class RecordForm(forms.ModelForm):
         # if uuids_text - files:
         #     raise MissingFile()
 
-        if "metadata" in self.data:
-            try:
-                obj.metadata = json.loads(self.data["metadata"])
-            except (TypeError, ValueError):
-                pass
-
         self.get_missing_files(obj, files)
 
         if not self.concept:  # check for actual changes
