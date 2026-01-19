@@ -10,7 +10,7 @@ DATABASES = {
         'NAME': 'screenx',
         'ENGINE': 'django.db.backends.postgresql_psycopg2',
         'USER': 'postgres',
-        'PASSWORD': '***REMOVED***',
+        'PASSWORD': os.environ["PGPASSWORD"],
         'HOST': 'host.containers.internal',
         'PORT': '5432',
         'TEST': {
