@@ -23,6 +23,10 @@ ls -la
 ls -la ..
 
 pushd frontend
-    npm ci || npm install # TODO: fix lockfile
+    if ! npm ci; then
+        npm install # TODO: fix lockfile
+        git diff
+        # TODO: exit 1
+    fi
 popd
 
