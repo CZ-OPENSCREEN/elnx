@@ -552,7 +552,7 @@ export default function(
 
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
-            if(await saveEntry(concept=true)){
+            if(await saveEntry(true)){
                 emit('cancel');
             }
         }
