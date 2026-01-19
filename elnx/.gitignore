@@ -9,7 +9,7 @@ management/commands/local_*
 cfg/*
 !cfg/*.sample
 
-settings_local.py
+settings_local*.py
 settings_ldap.py
 
 .env
@@ -18,3 +18,6 @@ settings_ldap.py
 
 webpack-stats.json
 requirements?*.txt
+
+docker-compose.yml
+docker-override.yml

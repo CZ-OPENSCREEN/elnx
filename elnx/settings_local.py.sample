@@ -3,12 +3,16 @@ from .settings_ldap import *
 
 DATABASES = {
     'default': {
-        'NAME': 'elnx',
         'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'USER': 'elnx',
-        'ATOMIC_REQUESTS': True,
+        'NAME': os.environ.get('DATABASE_NAME'),
+        'USER': os.environ.get('DATABASE_USER'),
+        'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
+        'HOST': os.environ.get('DATABASE_HOST'),
+        'PORT': os.environ.get('DATABASE_PORT'),
     },
 }
+
+SECRET_KEY = os.environ.get('SECRET_KEY')
 
 DEBUG = False
 
@@ -19,7 +23,7 @@ ADMINS = (
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 ALLOWED_HOSTS = ["elnx.yourdomain.com"]
 
-MEDIA_ROOT = "/path/to/media/files"
+MEDIA_ROOT = os.environ.get('MEDIA_ROOT', "")
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 DEFAULT_FROM_EMAIL = 'ELNX Support <elnx-support@yourdomain.com>'
@@ -30,6 +34,9 @@ EMAIL_HOST_USER = DEFAULT_FROM_EMAIL
 EMAIL_HOST_PASSWORD = None
 EMAIL_USE_TLS = True
 EMAIL_USE_SSL = False
+
+CELERY_BROKER_URL = os.environ.get('BROKER_URL')
+CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND')
 
 DOCS_URL = "https://elnx-docs.yourdomain.com/"
 SUPPORT_URL = "https://elnx-support.yourdomain.com/"
