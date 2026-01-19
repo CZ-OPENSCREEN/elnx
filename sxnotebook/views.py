@@ -218,6 +218,12 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
+    def dispatch(self, req, *args, **kwargs):
+        if getattr(settings, "URLS_SECURED", True):
+            if not req.user.has_perm("screenx.view_project"):
+                raise PermissionDenied()
+        return super().dispatch(req, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         ret = super().get_context_data(**kwargs)
         pid = kwargs["project"]
