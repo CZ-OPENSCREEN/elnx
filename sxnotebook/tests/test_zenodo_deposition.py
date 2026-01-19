@@ -8,7 +8,8 @@ from screenx.models import (
 from sxnotebook.models import (
     Record, RecordVersion, RecordFile
 )
-from sxnotebook.tasks import publish_to_zenodo
+from sxnotebook.tasks import publish_to_zenodo_task
+from sxnotebook.views import publish_to_zenodo
 from screenx.utils_settings import CustomSettings
 
 User = get_user_model()
