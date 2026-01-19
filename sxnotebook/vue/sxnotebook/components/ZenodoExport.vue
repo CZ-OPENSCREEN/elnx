@@ -67,9 +67,11 @@
                             multiple use-chips
                             fill-input use-input
                             hint="Confirm by pressing ENTER"
-                            @new-value="val => {
+                            @new-value="(val, done) => {
                                 if (val && !zenodoMetadata.extra_metadata[field.value].includes(val)) {
-                                    zenodoMetadata.extra_metadata[field.value].push(val)
+                                    done(val)
+                                } else {
+                                    done()
                                 }
                             }"
                         >
@@ -279,7 +281,7 @@
                 Object.assign(zenodoMetadata, response.data.upload);
 
                 // initialize
-                zenodoMetadata.extra_metadata.keywords = rec.value.latest.tags || [];
+                zenodoMetadata.extra_metadata.keywords = [];
                 zenodoMetadata.extra_metadata.sandbox = true;
 
                 await fetchZenodoChoices('upload_type', uploadTypeOptions );
