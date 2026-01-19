@@ -1,5 +1,4 @@
 from .settings import *
-from .settings_ldap import *
 
 DATABASES = {
     'default': {
@@ -44,3 +43,6 @@ SUPPORT_URL = "https://elnx-support.yourdomain.com/"
 HTTP_PROXY = "http/proxy/url"
 HTTPS_PROXY = "https/proxy/url"
 SSRF_SAFE_PROXY="http://proxy.yourdomain.com:8080"
+
+
+# for LDAP config include or import settings from settings_ldap.py
