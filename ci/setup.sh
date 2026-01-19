@@ -3,7 +3,9 @@
 set -e
 set -x
 
-# git clean -xfd
+python --version
+node --version
+npm --version
 
 sed -i 's/ssh:\/\/git@git[.]example/https:\/\/gitlab-ci-token:\${CI_JOB_TOKEN}@git.example/g' requirements.txt
 python -m venv "$VENV_PATH"

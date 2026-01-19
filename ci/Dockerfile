@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     npm nodejs \
     postgresql-client \
     && apt clean -y \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g npm
 
 
