@@ -32,17 +32,16 @@ class MetadataEditBase(abc.ABC):
         result = MetadataTemplateSerializer(templates, many=True).data
         return result
 
-    def _process_metadata(self, obj):
+    def _process_metadata(self, obj, metadata):
         '''
         Should be used in form_valid() method to process the metadata to index table after saving object obj
 
         :param obj:
         :return:
         '''
-        if "metadata" in self.request.POST.keys():
+        if metadata:
             content_type = ContentType.objects.get_for_model(obj)
             Metadata.objects.filter(objecttype=content_type, object_id=obj.pk).delete()
-            #obj.metadata = json.loads(self.request.POST["metadata"])
             metadata = []
             for group in obj.metadata.values():
                 group_name = group["name"]

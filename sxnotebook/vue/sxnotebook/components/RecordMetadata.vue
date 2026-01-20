@@ -13,7 +13,7 @@
         </div>
 
         <div v-if="modelValue && Object.keys(modelValue).length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
-            <metadata-block v-for="metadata in modelValue" :metadata="metadata" :show-title="false"/>
+            <metadata-block v-for="(metadata, idx) in modelValue" :metadata="metadata" :show-title="false" :key="idx" />
         </div>
         <div class="q-px-md q-py-sm text-grey-7 text-italic" v-else>No metadata</div>
     </q-card>
@@ -71,7 +71,7 @@
 
     export default {
         props: {
-            modelValue: Array,
+            modelValue: Object,
             noHeader: {
                 type: Boolean,
                 default: false,

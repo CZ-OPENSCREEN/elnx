@@ -59,7 +59,7 @@
                         <span class="required" v-if="value.required">*</span>
                         <template v-if="type=='Ontology'">[{{value.ontologies.join(", ")}}]</template>
                     </template>
-                    <template v-if="type=='Select'" #option="scope">
+                    <template v-if="type=='Select' || type=='Boolean'" #option="scope">
                         <q-item v-bind="scope.itemProps">
                             <q-item-section>
                                 <span :class="scope.opt === ADD_OPTION_LABEL ? 'text-secondary' : ''">{{ scope.opt }}</span>
@@ -365,8 +365,8 @@
                 }
                 else if(type.value == "Boolean"){
                     ret.options = [
-                        {label: "True", value: true},
-                        {label: "False", value: false},
+                        "True",
+                        "False"
                     ];
                     setCustomClearAble(ret);
                  /* if(!value.value.required){

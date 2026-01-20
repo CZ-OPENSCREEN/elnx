@@ -49,7 +49,7 @@ export default {
                       <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
                   </div>
                   <div class="sx-value" v-else-if="m.type == 'Link'">
-                      <a :href="m.value.value.url" target="_blank">
+                      <a :href="m.value.value.url" target="_blank" v-if="m.value.value.url || m.value.value.label">
                         {{m.value.value.label}}
                         <q-icon name="fas fa-external-link"></q-icon>
                       </a>
@@ -59,7 +59,7 @@ export default {
                       {{m.value.value.label}}
                     </a>
                   </div>
-                  <div class="sx-value" v-else-if="m.type == 'Boolean'">{{m.value.value.label}}</div>
+                  <div class="sx-value" v-else-if="m.type == 'Boolean'">{{m.value.value}}</div>
                   <div class="sx-value" v-else>{{m.value.value}}</div>
               </div>
           </div>

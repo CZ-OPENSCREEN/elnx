@@ -443,7 +443,8 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 obj = form.save(proj, col, files, req.user, c_rv)
                 if not obj.record.concept and col:
                     col.prepend_custom_sort(obj.record.pk)
-                self._process_metadata(obj)
+                if not concept:
+                    self._process_metadata(obj, req.POST.get("metadata"))
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -502,7 +503,8 @@ class NotebookView(ScreenxView, MetadataEditBase):
             files = set(data.getlist("file"))
             try:
                 obj = form.update(rec, files, req.user, c_rv)
-                self._process_metadata(obj)
+                if not concept:
+                    self._process_metadata(obj, data.getlist("metadata"))
             except MissingFile:
                 return JsonResponse({
                     "status": False,
