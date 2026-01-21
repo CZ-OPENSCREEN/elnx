@@ -149,7 +149,7 @@
                 const res = [];
                 const fvl = (filterVal.value || "").toLowerCase();
                 for(const t of _templates.value){
-                    if(!filterVal.value || t.name.toLowerCase().includes(fvl)){
+                    if(t.name.toLowerCase().includes(fvl)){
                         const tc = {...t};
                         if(tc.public){
                             tc.icon = "lock-open";
