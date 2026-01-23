@@ -16,12 +16,13 @@ For full-conteinerized run only a **Docker** and **Docker compose** is needed. H
 3. Create Docker config files and edit them according to your configuration:
     1. Docker compose file: `cp docker-compose-default.yml docker-compose.yml`
     2. Environment file: `cp .env.sample .env`
-    3. Compose override: `cp docker-override.yml.sample docker-voverride.yml`
+    3. Compose override: `cp docker-override.yml.sample docker-override.yml`
 4. (optional) create `settings_local.py` via `cp settings_local.py.sample settings_local.py` (or use the default settings for simple configurations)
 
 ### Configuration
 
-Here are some settings option you might want to use in your setting.py module:
+Here are some settings option you might want to use in your local `setting_local.py` module. For a complete list of configuration options see `settings_local.py.sample`.
+
 ```python
 # Puts whole app in Debug mode: instead of alerting admins for some errors like HTTP 500 or 404 you'll see a debug page with all available information.
 # Never use this in production environment, even though the most sensitive paramteres are hidden, also causes some lesser memory leaks.

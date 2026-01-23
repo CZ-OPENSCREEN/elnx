@@ -46,3 +46,4 @@ SSRF_SAFE_PROXY="http://proxy.yourdomain.com:8080"
 
 
 # for LDAP config include or import settings from settings_ldap.py
+# from settings_ldap import *
