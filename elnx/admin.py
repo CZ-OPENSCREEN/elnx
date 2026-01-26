@@ -7,7 +7,7 @@ from django.utils.safestring import mark_safe
 
 
 from screenx.models import UserGroup, UserToGroup, Manufacturer, Location
-from screenx.admin_utils import ScreenxUserActions
+from screenx.admin_utils import ScreenxUserActions, re_invite_action
 
 from .models import Device
 from .forms import DeviceForm, ManufacturerForm
@@ -46,6 +46,8 @@ class UserAdmin(ScreenxUserActions):
     inlines = (UserGroupInline, )
 
     become_user = True
+
+    actions = [re_invite_action()]
 
     @admin.display(description="User groups")
     def ugrps(self, obj):
