@@ -194,10 +194,10 @@
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
     import LinkInput from "./LinkInput.vue";
-    import SXObjectInput from "./SXObjectInput.vue";
+    //import SXObjectInput from "./SXObjectInput.vue";
 
     export default  {
-        components: {LinkInput, OntologySelect, OntologyAutocomplete, SXObjectInput},
+        components: {LinkInput, OntologySelect, OntologyAutocomplete, /*SXObjectInput*/},
         props: {
             type: String,
             name: Object,
@@ -249,7 +249,7 @@
                 "Select": "Choose from predefined options",
                 "Ontology": "Select from ontology terms",
                 "Link": "URL or hyperlink",
-                "SXObject": "Reference to another object"
+                //"SXObject": "Reference to another object"
             };
 
             const showUnit = ref(
@@ -556,8 +556,8 @@
                         return OntologySelect;
                     case "Link":
                         return LinkInput;
-                    case "SXObject":
-                        return SXObjectInput;
+                    /*case "SXObject":
+                        return SXObjectInput;*/
                 }
                 return QInput;
             });

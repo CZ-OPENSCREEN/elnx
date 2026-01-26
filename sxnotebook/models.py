@@ -247,12 +247,12 @@ class Comment(ScreenxModel):
     parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)
 
 
-class MetadataTemplate(Timestamps):
-    name = models.CharField(max_length=128)
-    public = models.BooleanField(default=False)
-    data = models.JSONField(default=list)
-    user = models.ForeignKey(User, on_delete=models.PROTECT)
-    user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
+# class MetadataTemplate(Timestamps):
+#     name = models.CharField(max_length=128)
+#     public = models.BooleanField(default=False)
+#     data = models.JSONField(default=list)
+#     user = models.ForeignKey(User, on_delete=models.PROTECT)
+#     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
 
 
 class ZenodoUpload(ScreenxModel):

@@ -9,21 +9,32 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('contenttypes', '0002_remove_content_type_name'),
-        ('screenx', '0014_project_metadata'),
-        ('sxmetadata', '0003_rename_name_metadata_key_label'),
+        ('sxmetadata', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
+
+    def set_recordversion_for_groups(apps, schema_editor):
+        ContentType = apps.get_model("contenttypes", "ContentType")
+        UserGroup = apps.get_model("screenx", "UserGroup")
+        RecordVersion = apps.get_model("sxnotebook", "RecordVersion")
+
+        app_label = RecordVersion._meta.app_label  # "myapp"
+        model_name = RecordVersion._meta.model_name  # "mymodel" (lowercased)
+
+        recordversion_ct = ContentType.objects.get_by_natural_key(app_label, model_name)
+
+        TemplateableContentType = apps.get_model("sxmetadata", "TemplateableContentType")
+        tct = []
+        for ug in UserGroup.objects.all():
+            tct.append(TemplateableContentType(usergroup=ug, objecttype=recordversion_ct))
+
+        TemplateableContentType.objects.using(schema_editor).bulk_create(tct)
 
     operations = [
         migrations.AddField(
             model_name='metadatatemplate',
             name='mandatory',
             field=models.BooleanField(default=False),
-        ),
-        migrations.AlterField(
-            model_name='metadata',
-            name='type',
-            field=models.CharField(choices=[('ontology', 'Ontology'), ('integer', 'Integer'), ('string', 'String'), ('float', 'Float'), ('link', 'Link'), ('boolean', 'Boolean'), ('sxobject', 'SXObject')], max_length=16),
         ),
         migrations.AlterField(
             model_name='metadatatemplate',
@@ -55,5 +66,9 @@ class Migration(migrations.Migration):
                 ('objecttype', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='contenttypes.contenttype')),
                 ('user_groups', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='screenx.usergroup')),
             ],
+        ),
+        migrations.RunPython(
+            code=set_recordversion_for_groups,
+            reverse_code=migrations.RunPython.noop
         ),
     ]

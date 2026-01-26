@@ -2,11 +2,11 @@
     <div class="q-px-sm">
         <div class="flex items-center justify-between sx-form q-pa-sm">
             <div class="flex items-center">
-                <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" disable>
-                    <q-badge floating rounded color="red" v-if="newConcept"></q-badge>
-                    <q-tooltip>
+                <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" type="a" :href="_urls.add_template">
+                    <!--q-badge floating rounded color="red" v-if="newConcept"></q-badge-->
+                    <!--q-tooltip>
                         Only privileged users can create Metadata Templates in the <i class="far fa-clipboard-list q-ml-xs"></i> <b>Metadata Template module</b>
-                    </q-tooltip>
+                    </q-tooltip-->
                 </q-btn>
                 <q-btn v-bind="sortBtn('name', 'alpha')">
                     <q-tooltip>Sort by name</q-tooltip>
@@ -81,7 +81,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, inject, computed} from "vue";
+    import {ref, inject, computed, nextTick} from "vue";
     import {Cookies, debounce} from "quasar";
     
     import {urls, keySort} from "@screenx/core/utils";
@@ -120,15 +120,24 @@
             const filterVal = ref("");
             const readonly = ref(false);
             const editable = ref(false);
+            const _urls = ref({});
 
             async function getTemplates() {
-                const response = await axios.get("/api/templates/", {
+                const response = await axios.get(await urls("api:MetadataTemplate-list"), {
                     params: {
                         objecttype: RECORD_VER_OBJECT_TYPE_ID
                     }
                 });
                 _templates.value = response.data.results;
             }
+
+            urls(["templates:add", "api:MetadataTemplate-list"]).then(([at, api])=>{
+                _urls.value = {
+                    add_template: at,
+                    template_api: api
+                };
+
+            });
 
             getTemplates();
             
@@ -267,7 +276,7 @@
             return {
                 templates, dialog, mdRef, name, submit, pub, userGroups, selectedGroups, nameErr, currentUser: user,
                 buttonAttrs, initObj, filter, updateFilter, show, readonly, editable,
-                editId, useTemplate, sortBtn
+                editId, useTemplate, sortBtn, _urls
             }
         }
     }

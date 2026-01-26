@@ -1114,7 +1114,7 @@ class ProjectToGroup(models.Model):
     main = models.BooleanField(default=False)
 
 
-class Project(Timestamps, ModelTracker, MetadataModel):
+class Project(Timestamps, ModelTracker):
 
     class Meta:
         permissions = [

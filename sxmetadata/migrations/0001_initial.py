@@ -35,22 +35,5 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-        ),
-        migrations.CreateModel(
-            name='Metadata',
-            fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(default='', max_length=128)),
-                ('type', models.CharField(choices=[('ontology', 'Ontology'), ('integer', 'Integer'), ('string', 'String'), ('float', 'Float'), ('link', 'Link'), ('boolean', 'Boolean')], max_length=16)),
-                ('source', models.CharField(blank=True, max_length=128, null=True)),
-                ('iri', models.CharField(blank=True, max_length=255, null=True)),
-                ('label', models.CharField(default='', max_length=255)),
-                ('group', models.CharField(blank=True, default='', max_length=255)),
-                ('object_id', models.PositiveIntegerField()),
-                ('objecttype', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='contenttypes.contenttype')),
-            ],
-            options={
-                'abstract': False,
-            },
-        ),
+        )
     ]

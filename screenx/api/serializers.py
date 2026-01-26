@@ -417,7 +417,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
             return []
 
 
-class ProjectSerializer(ProjectSerializerBase, MetadataSerializerBase):
+class ProjectSerializer(ProjectSerializerBase):
     class Meta(ProjectSerializerBase.Meta):
         pass
 

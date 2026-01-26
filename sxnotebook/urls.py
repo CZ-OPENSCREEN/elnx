@@ -147,10 +147,10 @@ base_urlpatterns = [
     path("import-records", views_collections.import_records, name="import-records"),
     path("comment", views_comments.CommentView.as_view(), name="comment"),
     path("comment/rec-<int:recid>", views_comments.CommentView.as_view(), name="comment-rec"),
-    re_path(
-        r"metadata-template(?:/(?P<pk>\d+))?", views_metadata.MetadataTemplateView.as_view(),
-        name="metadata-template"
-    ),
+    # re_path(
+    #     r"metadata-template(?:/(?P<pk>\d+))?", views_metadata.MetadataTemplateView.as_view(),
+    #     name="metadata-template"
+    # ),
     path(
         "start-zenodo-upload/<int:version_id>", views.start_zenodo_upload, name="start-zenodo-upload"
     ),

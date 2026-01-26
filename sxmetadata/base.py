@@ -12,8 +12,8 @@ class MetadataModel(models.Model):
         blank=True
     )
 
-    metadata_objects = GenericRelation(
-        "sxmetadata.Metadata",
-        content_type_field="objecttype",
-        object_id_field="object_id",
-    )
+    # metadata_objects = GenericRelation(
+    #     "sxmetadata.Metadata",
+    #     content_type_field="objecttype",
+    #     object_id_field="object_id",
+    # )

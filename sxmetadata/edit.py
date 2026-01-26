@@ -13,7 +13,7 @@ from screenx.base import EditViewBase
 from django.core.exceptions import PermissionDenied
 
 from .api.serializers import MetadataTemplateSerializer
-from .models import MetadataTemplate, Metadata, MetadataBase
+from .models import MetadataTemplate #, Metadata, MetadataBase
 
 
 class MetadataEditBase(abc.ABC):
@@ -33,78 +33,79 @@ class MetadataEditBase(abc.ABC):
         return result
 
     def _process_metadata(self, obj, metadata):
-        '''
-        Should be used in form_valid() method to process the metadata to index table after saving object obj
-
-        :param obj:
-        :return:
-        '''
-        if metadata:
-            content_type = ContentType.objects.get_for_model(obj)
-            Metadata.objects.filter(objecttype=content_type, object_id=obj.pk).delete()
-            metadata = []
-            for group in obj.metadata.values():
-                group_name = group["name"]
-                for field in group["data"]:
-                    if field["name"]["value"] and type(field["name"]["value"]) == list:
-                        name = field["name"]["value"][0].get("label")
-                    else:
-                        name = field["name"]["value"]
-                    if field["type"] in (MetadataBase.Types.link.label):
-                        continue
-                    elif field["type"] == MetadataBase.Types.sxobject.label:
-                        value = field["value"]["value"]
-                        label = value["label"]
-                        try:
-                            source = value["contentType"]["model"]
-                        except (TypeError, KeyError):
-                            source = None
-                        v = value["pk"]
-                        metadata.append(
-                            Metadata(
-                                group=group_name,
-                                key_label=name,
-                                type=field["type"],
-                                value=v,
-                                label=label,
-                                source=source,
-                                objecttype=content_type,
-                                object_id=obj.pk)
-                        )
-                    elif isinstance(field["value"]["value"], list):
-                        for value in field["value"]["value"]:
-                            label = value["label"]
-                            source = value.get("ontology")
-                            value = value["value"]
-                            metadata.append(
-                                Metadata(
-                                    group=group_name,
-                                    key_label=name,
-                                    type=field["type"],
-                                    value=value,
-                                    label=label,
-                                    source=source,
-                                    objecttype=content_type,
-                                    object_id=obj.pk)
-                            )
-                    elif field["value"]["value"]:
-                        value = field["value"]["value"]
-                        label = field["value"].get("label", field["value"]["value"])
-                        source = field["value"].get("ontology")
-                        metadata.append(
-                            Metadata(
-                                group=group_name,
-                                key_label=name,
-                                type=field["type"],
-                                value=value,
-                                label=label,
-                                source=source,
-                                objecttype=content_type,
-                                object_id=obj.pk
-                            )
-                        )
-            obj.save()
-            Metadata.objects.bulk_create(metadata)
+        pass
+    #     '''
+    #     Should be used in form_valid() method to process the metadata to index table after saving object obj
+    #
+    #     :param obj:
+    #     :return:
+    #     '''
+    #     if metadata:
+    #         content_type = ContentType.objects.get_for_model(obj)
+    #         Metadata.objects.filter(objecttype=content_type, object_id=obj.pk).delete()
+    #         metadata = []
+    #         for group in obj.metadata.values():
+    #             group_name = group["name"]
+    #             for field in group["data"]:
+    #                 if field["name"]["value"] and type(field["name"]["value"]) == list:
+    #                     name = field["name"]["value"][0].get("label")
+    #                 else:
+    #                     name = field["name"]["value"]
+    #                 if field["type"] in (MetadataBase.Types.link.label):
+    #                     continue
+    #                 elif field["type"] == MetadataBase.Types.sxobject.label:
+    #                     value = field["value"]["value"]
+    #                     label = value["label"]
+    #                     try:
+    #                         source = value["contentType"]["model"]
+    #                     except (TypeError, KeyError):
+    #                         source = None
+    #                     v = value["pk"]
+    #                     metadata.append(
+    #                         Metadata(
+    #                             group=group_name,
+    #                             key_label=name,
+    #                             type=field["type"],
+    #                             value=v,
+    #                             label=label,
+    #                             source=source,
+    #                             objecttype=content_type,
+    #                             object_id=obj.pk)
+    #                     )
+    #                 elif isinstance(field["value"]["value"], list):
+    #                     for value in field["value"]["value"]:
+    #                         label = value["label"]
+    #                         source = value.get("ontology")
+    #                         value = value["value"]
+    #                         metadata.append(
+    #                             Metadata(
+    #                                 group=group_name,
+    #                                 key_label=name,
+    #                                 type=field["type"],
+    #                                 value=value,
+    #                                 label=label,
+    #                                 source=source,
+    #                                 objecttype=content_type,
+    #                                 object_id=obj.pk)
+    #                         )
+    #                 elif field["value"]["value"]:
+    #                     value = field["value"]["value"]
+    #                     label = field["value"].get("label", field["value"]["value"])
+    #                     source = field["value"].get("ontology")
+    #                     metadata.append(
+    #                         Metadata(
+    #                             group=group_name,
+    #                             key_label=name,
+    #                             type=field["type"],
+    #                             value=value,
+    #                             label=label,
+    #                             source=source,
+    #                             objecttype=content_type,
+    #                             object_id=obj.pk
+    #                         )
+    #                     )
+    #         obj.save()
+    #         Metadata.objects.bulk_create(metadata)
 
 class TemplateForm(forms.ModelForm):
     class Meta:

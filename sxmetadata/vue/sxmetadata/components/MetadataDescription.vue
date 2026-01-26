@@ -121,7 +121,7 @@
         },
         setup(props) {
             const types = ref([
-                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", "SXObject"
+                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
             ]);
             const {template, initData, edit_template} = toRefs(props);
             const defaultValues = {
