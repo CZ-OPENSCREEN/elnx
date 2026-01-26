@@ -13,22 +13,22 @@ class Migration(migrations.Migration):
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
-    def set_recordversion_for_groups(apps, schema_editor):
-        ContentType = apps.get_model("contenttypes", "ContentType")
-        UserGroup = apps.get_model("screenx", "UserGroup")
-        RecordVersion = apps.get_model("sxnotebook", "RecordVersion")
-
-        app_label = RecordVersion._meta.app_label  # "myapp"
-        model_name = RecordVersion._meta.model_name  # "mymodel" (lowercased)
-
-        recordversion_ct = ContentType.objects.get_by_natural_key(app_label, model_name)
-
-        TemplateableContentType = apps.get_model("sxmetadata", "TemplateableContentType")
-        tct = []
-        for ug in UserGroup.objects.all():
-            tct.append(TemplateableContentType(usergroup=ug, objecttype=recordversion_ct))
-
-        TemplateableContentType.objects.using(schema_editor).bulk_create(tct)
+    # def set_recordversion_for_groups(apps, schema_editor):
+    #     ContentType = apps.get_model("contenttypes", "ContentType")
+    #     UserGroup = apps.get_model("screenx", "UserGroup")
+    #     RecordVersion = apps.get_model("sxnotebook", "RecordVersion")
+    #
+    #     app_label = RecordVersion._meta.app_label  # "myapp"
+    #     model_name = RecordVersion._meta.model_name  # "mymodel" (lowercased)
+    #
+    #     recordversion_ct = ContentType.objects.get_by_natural_key(app_label, model_name)
+    #
+    #     TemplateableContentType = apps.get_model("sxmetadata", "TemplateableContentType")
+    #     tct = []
+    #     for ug in UserGroup.objects.all():
+    #         tct.append(TemplateableContentType(usergroup=ug, objecttype=recordversion_ct))
+    #
+    #     TemplateableContentType.objects.using(schema_editor).bulk_create(tct)
 
     operations = [
         migrations.AddField(
@@ -67,8 +67,8 @@ class Migration(migrations.Migration):
                 ('user_groups', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='screenx.usergroup')),
             ],
         ),
-        migrations.RunPython(
-            code=set_recordversion_for_groups,
-            reverse_code=migrations.RunPython.noop
-        ),
+        # migrations.RunPython(
+        #     code=set_recordversion_for_groups,
+        #     reverse_code=migrations.RunPython.noop
+        # ),
     ]
