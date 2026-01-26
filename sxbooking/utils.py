@@ -147,7 +147,7 @@ def get_bookings(
             item = {
                 "username": uname,
                 "user": uid,
-                "userLabel": user,
+                "userLabel": user or uname,
                 "resource": rid,
                 "date": bf.isoformat(),
                 "end": bt.isoformat(),
