@@ -1122,6 +1122,7 @@ class Project(Timestamps, ModelTracker):
 
     autocomplete_config = AutocompleteConfig(
         ['name', 'short_name', 'description'],
+        id_fields=["id"],
         serializer='auto',
         serializer_params={"include": ["children", "roles"]},
         order_by='pk',
@@ -1196,7 +1197,7 @@ class Project(Timestamps, ModelTracker):
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
 
     def __str__(self):
-        return self.short_name or self.name
+        return f"{self.pk}: {self.short_name or self.name}"
 
     # @property
     # def detail_url(self):

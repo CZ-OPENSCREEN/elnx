@@ -195,7 +195,7 @@ def _model_autocomplete(
         q = models.Q()
         pk_obj = None
         if not get_all:
-            id_fields = []
+            id_fields = config.id_fields or []
             fields = config.fields
 
             pk_obj = None

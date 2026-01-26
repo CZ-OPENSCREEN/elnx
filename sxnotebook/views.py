@@ -358,6 +358,12 @@ class NotebookView(ScreenxView):
                     if r != rec_keep:
                         r.delete()
                 q.get(**lookup)
+            else:  # version for multiple edit concept
+                vs = q.filter(**lookup).order_by("created")
+                for v in vs[1:]:
+                    v.delete()
+                return vs[0]
+
         return None
 
     @classmethod
