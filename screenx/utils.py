@@ -201,7 +201,10 @@ def _model_autocomplete(
             pk_obj = None
             id_q = models.Q()
             for idf in id_fields:
-                field = model._meta.get_field(idf)
+                if idf == "pk":
+                    field = model._meta.pk
+                else:
+                    field = model._meta.get_field(idf)
                 assert isinstance(field, models.Field)
                 try:
                     query_cast = field.to_python(query)
