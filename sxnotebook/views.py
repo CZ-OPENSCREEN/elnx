@@ -1079,7 +1079,15 @@ class NotebookView(ScreenxView):
                     col.pk, *col.get_descendants().values_list("pk", flat=True)
                 ]
 
-        fltr.update(dbutils.record_tag_filter(proj, req.GET, deleted))
+        tag_filter = dbutils.record_tag_filter(proj, req.GET, deleted)
+        person_filter = dbutils.record_person_filter(proj, req.GET, deleted)
+
+        if tag_filter and person_filter:
+            fltr["record__pk__in"] = tag_filter["record__pk__in"] & person_filter["record__pk__in"]
+        elif tag_filter:
+            fltr.update(tag_filter)
+        elif person_filter:
+            fltr.update(person_filter)
 
         ids = models.RecordVersion.objects.filter(*lfltr, **fltr).order_by(
             "-created" if sort_by == "modified" else "-record__created", "-record__pk"

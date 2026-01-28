@@ -11,6 +11,7 @@
                     :supervisor="supervisor" @dropCollection="drop" :contributor="contributor"
                     @update:collection="setCollection" @update:project-summary="projectSummary=$event"
                     @update:root-collection="rootCollection=$event" @sort="getRecIds(true)"
+                    @filterByPerson="handleFilterByPerson" :personFilter="personFilter"
                 />
                 
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
@@ -691,7 +692,8 @@
                 recRevised, recAdded, recFormHide, newRecConcept, recMove, /*postGetRecords,*/
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
-                tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord
+                tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord,
+                filterPerson, personFilter
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
@@ -809,6 +811,10 @@
                 catch(e){
                     console.log(e);
                 }
+            }
+
+            function handleFilterByPerson(person){
+                filterPerson(person);
             }
 
             function print(){
@@ -932,7 +938,7 @@
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
                 sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
-                scrollHandler, showArchiveDialog, confirmArchive
+                scrollHandler, showArchiveDialog, confirmArchive, handleFilterByPerson, personFilter
                 // prefDialog, prefRef, savePref,
             }
         },

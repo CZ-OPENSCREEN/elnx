@@ -33,7 +33,7 @@
             </div>
 
             <div class="q-pa-xs flex grid-gap-025">
-                <q-chip class="text-sx-white q-ma-none fs-07 lh-1" size="sm" color="sx-light-black" v-for="r in project.roles">
+                <q-chip clickable :color="personFilter?.id === r.user.id ? 'sx-dark-green' : 'sx-light-black'" class="text-sx-white q-ma-none fs-07 lh-1" size="sm" v-for="r in project.roles" @click="$emit('filterByPerson', r.user)">
                     <i :class="role2icon[r.role]" class="q-mr-xs"></i>
                     {{ r.user.fullname }}
                 </q-chip>
@@ -346,8 +346,8 @@
     import ImportNotebooks from "./ImportNotebooks";
 
     export default {
-        props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],
-        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection", "sort"],
+        props: ["projectUrl", "project", "collectionId", "supervisor", "contributor", "personFilter"],
+        emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection", "sort", "filterByPerson"],
         components: {
             TagEditDialog, TagWidget, CollectionCount, RootCollection,
             DialogHeader, VDraggable, RecSort, ImportNotebooks,

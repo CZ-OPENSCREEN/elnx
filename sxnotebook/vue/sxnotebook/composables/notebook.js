@@ -325,6 +325,7 @@ export default function(
                     deleted: showDeleted.value ? 1 : 0,
                     tags: tagFilters.value.size ? JSON.stringify([...tagFilters.value]): null,
                     currentCollection: currentCollectionRecord.value ? "1" : "0",
+                    person: personFilter.value?.id || null,
                     sortBy: sortBy.value,
                 }
             }
@@ -693,6 +694,18 @@ export default function(
         await getRecIds(true);
     }
 
+    const personFilter = ref(null);
+
+    async function filterPerson(person){
+        if(person === null){
+            personFilter.value = null;
+        }
+        else{
+            personFilter.value = personFilter.value?.id === person.id ? null : person;
+        }
+        await getRecIds(true);
+    }
+
     const sortBy = ref("default");
 
     watch(sortBy, function(){
@@ -707,6 +720,6 @@ export default function(
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
         tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy,
-        refreshRecord
+        refreshRecord, filterPerson, personFilter
     }
 }
