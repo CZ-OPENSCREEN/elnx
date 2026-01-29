@@ -198,8 +198,7 @@
                     
                     <record-metadata v-if="!template"
                         :model-value="fields.metadata.modelValue"
-                        :metadata_templates="metadata_templates"
-                        @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
+                        @update:model-value="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
                     />
                 </div>
             </div>
@@ -444,7 +443,7 @@
                 type: Boolean,
                 default: false,
             },
-            metadata_templates: Object,
+            metadataTemplates: Object,
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {

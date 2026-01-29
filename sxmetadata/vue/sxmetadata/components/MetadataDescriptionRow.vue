@@ -5,7 +5,7 @@
                 <slot name="start"></slot>
 
                  <!--  KEY ELELEMENTS -->
-                <component :is="nameType" v-bind="nameProps()" v-if="edit_template || not_in_template" :readonly="readonly" dense class="key-field">
+                <component :is="nameType" v-bind="nameProps()" v-if="editTemplate || notInTemplate" :readonly="readonly" dense class="key-field">
                     <template #append>
                         <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=!keyMenu">
                             <q-tooltip>Key options</q-tooltip>
@@ -37,7 +37,7 @@
 
                 <!-- TYPE SELECT -->
 
-                <q-select v-if="edit_template || not_in_template" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 105px; height: 3rem;" class="type-field">
+                <q-select v-if="editTemplate || notInTemplate" :readonly="readonly" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 105px; height: 3rem;" class="type-field">
                     <q-tooltip>{{ typeDescriptions[type] }}</q-tooltip>
                 </q-select>
 
@@ -78,7 +78,7 @@
                             <q-btn flat size="sm" @click="clearDateTime">Clear</q-btn>
                         </div>
                     </q-menu>
-                    <template #append v-if="edit_template || not_in_template">
+                    <template #append v-if="editTemplate || notInTemplate">
                         <q-btn ref="valElm" icon="far fa-sliders-h" size="sm" flat dense @click.stop="valMenu=!valMenu">
                             <q-tooltip>Value options</q-tooltip>
                         </q-btn>
@@ -122,7 +122,7 @@
                     </q-list>
                 </q-menu>
 
-                <div v-if="numTypes.has(type) && (edit_template || not_in_template)">
+                <div v-if="numTypes.has(type) && (editTemplate || notInTemplate)">
                     <component v-show="showUnit" :is="unitType" v-bind="unitProps()" :readonly="readonly" dense >
                             <template #append>
                                 <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
@@ -190,7 +190,7 @@
 
 <script>
     import {ref, toRefs, watch, computed, nextTick} from "vue";
-    import { date, QSelect, QInput, QToggle } from 'quasar';
+    import { date, QSelect, QInput } from 'quasar';
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
     import LinkInput from "./LinkInput.vue";
@@ -209,7 +209,7 @@
                 type: Boolean,
                 default: true,
             },
-            edit_template: {
+            editTemplate: {
                 type: Boolean,
                 default: false,
             },
@@ -217,15 +217,14 @@
                 type: Boolean,
                 default: false,
             },
-            not_in_template: {
+            notInTemplate: {
                 type: Boolean,
                 default: false,
             }
         },
         emits: ["update"],
         setup(props, {emit}){
-            const {name, type, value, unit, errors, readonly, edit} = toRefs(props);
-
+            const {name, type, value, unit, errors, readonly, edit, notInTemplate} = toRefs(props);
             const numTypes = new Set(["Integer", "Float"]);
 
             const type2val = {};

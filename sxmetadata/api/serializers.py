@@ -6,14 +6,18 @@ from django.contrib.contenttypes import models as ctt_models
 from api.serializers import ScreenXSerializer
 from sxmetadata import models
 
+
 class ObjectTypeSerializer(serializers.ModelSerializer):
     _label = serializers.CharField(source='model')
+
     class Meta:
         model = ctt_models.ContentType
         fields = ['id', '_label']
 
+
 class MetadataSerializerBase(serializers.ModelSerializer):
     metadata = serializers.JSONField()
+
 
 class MetadataTemplateSerializer(ScreenXSerializer):
     user = serializers.SerializerMethodField()

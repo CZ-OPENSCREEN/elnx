@@ -2,7 +2,8 @@
     <div class="q-px-sm">
         <div class="flex items-center justify-between sx-form q-pa-sm">
             <div class="flex items-center">
-                <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" type="a" :href="_urls.add_template">
+                <!-- <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" type="a" :href="purls.add_template"> -->
+                    <q-btn label="New template" color="primary" icon="fa fa-plus-circle" class="fs-08" type="a" @click="openTemplateDialog()">
                     <!--q-badge floating rounded color="red" v-if="newConcept"></q-badge-->
                     <!--q-tooltip>
                         Only privileged users can create Metadata Templates in the <i class="far fa-clipboard-list q-ml-xs"></i> <b>Metadata Template module</b>
@@ -68,6 +69,13 @@
                 </q-card-section>
             </q-card>
         </q-dialog>
+
+        <q-dialog :model-value="templateData !== null" @hide="templateData=null" full-height full-width>
+            <q-card>
+                <dialog-header>Add metadata template</dialog-header>
+                <edit-template @submitted="templateAdded" no-success-message v-bind="templateData"></edit-template>
+            </q-card>
+        </q-dialog>
     </div>
 </template>
 
@@ -81,16 +89,18 @@
 
 <script>
     import axios from "axios";
-    import {ref, inject, computed, nextTick} from "vue";
+    import {ref, inject, computed, toRefs} from "vue";
     import {Cookies, debounce} from "quasar";
     
     import {urls, keySort} from "@screenx/core/utils";
+    import initData from "@screenx/core/initData";
     import DialogHeader from "@screenx/core/components/DialogHeader";
 
     import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
+    import EditTemplate from "@screenx/sxmetadata/editTemplate/EditTemplate";
     
     export default {
-        components: {DialogHeader, MetadataBlock},
+        components: {DialogHeader, MetadataBlock, EditTemplate},
         emits: ["useTemplate"],
         props: {
             useButton: {
@@ -101,9 +111,10 @@
                 type: Boolean,
                 default: false,
             },
+            objectType: String,
         },
         setup(props, {emit}){
-            const RECORD_VER_OBJECT_TYPE_ID = 130;
+            // const RECORD_VER_OBJECT_TYPE_ID = 130;
 
             const _templates = ref([]);
             const user = inject("user");
@@ -120,19 +131,23 @@
             const filterVal = ref("");
             const readonly = ref(false);
             const editable = ref(false);
-            const _urls = ref({});
+            const purls = ref({});
+
+            const {objectType} = toRefs(props);
 
             async function getTemplates() {
+                const params = {};
+                if(objectType.value){
+                    params["objecttype_name"] = objectType.value;
+                }
                 const response = await axios.get(await urls("api:MetadataTemplate-list"), {
-                    params: {
-                        objecttype: RECORD_VER_OBJECT_TYPE_ID
-                    }
+                    params
                 });
                 _templates.value = response.data.results;
             }
 
             urls(["templates:add", "api:MetadataTemplate-list"]).then(([at, api])=>{
-                _urls.value = {
+                purls.value = {
                     add_template: at,
                     template_api: api
                 };
@@ -273,10 +288,24 @@
                 }
             }
 
+            const templateData = ref(null);
+            async function openTemplateDialog(){
+                const attrs = {};
+                if(objectType.value){
+                    attrs.objecttype_set = objectType.value;
+                }
+                templateData.value = await initData(await urls("templates:add"), attrs);
+                // templateDialog.value = true;
+            }
+
+            function templateAdded(val){
+                getTemplates();
+            }
+
             return {
                 templates, dialog, mdRef, name, submit, pub, userGroups, selectedGroups, nameErr, currentUser: user,
                 buttonAttrs, initObj, filter, updateFilter, show, readonly, editable,
-                editId, useTemplate, sortBtn, _urls
+                editId, useTemplate, sortBtn, purls, templateData, openTemplateDialog, templateAdded
             }
         }
     }

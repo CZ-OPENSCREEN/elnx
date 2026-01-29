@@ -14,60 +14,63 @@ export default {
             type: Boolean,
             default: true,
         },
-        edit_template: {
-            type: Boolean,
-            default: false,
-        },
-        add_field: {
-            type: Boolean,
-            default: true,
-        },
+        // edit_template: {
+        //     type: Boolean,
+        //     default: false,
+        // },
+        // add_field: {
+        //     type: Boolean,
+        //     default: true,
+        // },
         readonly: {
             type: Boolean,
             default: false,
         },
     },
-    setup(props, {}) {
-        const mdref = ref(null);
+    setup(props) {
+        // const mdref = ref(null);
         const {template, metadata} = toRefs(props);
-        function validate() {
-            return mdref.value.validate();
-        }
+        // function validate() {
+        //     return mdref.value.validate();
+        // }
 
-        function save() {
-            const data = mdref.value.save();
-            return {...template.value, data: data};
-        }
+        // function save() {
+        //     const data = mdref.value.save();
+        //     return {...template.value, data: data};
+        // }
 
+        console.log(template.value);
         const md = computed(()=> {
             const updatedTemplate = structuredClone(template.value);
 
-            for (const d of metadata.value.data) {
+            for (const d of metadata.value) {
                 let found = false
-                for (const old_d of updatedTemplate.data) {
+                for (const oldD of updatedTemplate.data) {
 
-                    if (old_d.name.ontology && d.name.ontology) {
-                        if ((old_d.name.value[0].label == d.name.value[0].label) &&
-                            (old_d.name.value[0].ontology == d.name.value[0].ontology)) {
-                                old_d.value = d.value;
+                    if (oldD.name.ontology && d.name.ontology) {
+                        if ((oldD.name.value[0].label == d.name.value[0].label) &&
+                            (oldD.name.value[0].ontology == d.name.value[0].ontology)) {
+                                oldD.value = d.value;
                                 found = true;
                             }
                     }
-                    else if ((old_d.name.value == d.name.value) &&
-                             (old_d.type == d.type)) {
-                        old_d.value = d.value;
+                    else if ((oldD.name.value == d.name.value) &&
+                             (oldD.type == d.type)) {
+                        oldD.value = d.value;
                         found = true;
                     }
                 }
                 if (!found) {
-                    d.not_in_template=true;
+                    d.notInTemplate = true;
                     updatedTemplate.data.push(d);
                 }
             }
             return updatedTemplate;
         });
 
-        return {validate, save, mdref, md}
+        console.log(md.value);
+
+        return {/* validate, save, mdref, */ md}
     }
 }
 </script>
@@ -82,13 +85,11 @@ export default {
                 :init-data="md.data"
                 :edit="edit"
                 :readonly="readonly"
-                :edit_template="edit_template"
-                :add_field="add_field"
-                ref="mdref" />
+                ref="mdref"
+                v-bind="$attrs"
+            />
+                <!-- :edit_template="edit_template"
+                :add_field="add_field" -->
         </div>
     </div>
 </template>
-
-<style scoped>
-
-</style>

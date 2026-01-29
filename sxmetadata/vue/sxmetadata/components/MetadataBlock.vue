@@ -1,7 +1,7 @@
 <script>
 import OntologyChip from "@screenx/sxmetadata/components/OntologyChip";
 import {urls} from "@screenx/core/utils";
-import {ref, onMounted} from 'vue';
+import {ref, toRefs} from 'vue';
 
 export default {
   name: "MetadataBlock",
@@ -14,17 +14,17 @@ export default {
   },
   components: {OntologyChip},
   setup(props, context) {
-    const urlmap = ref({});
-    onMounted(
-        async () => {
-          urlmap.value = await urls([
-              ['projects:detail', ['0000']],
-              ['experiments:detail', ['0000']]
-            ]
-          );
-        }
-    );
-    return {urlmap};
+    // const urlmap = ref({});
+    // onMounted(
+    //     async () => {
+    //       urlmap.value = await urls([
+    //           ['projects:detail', ['0000']],
+    //           ['experiments:detail', ['0000']]
+    //         ]
+    //       );
+    //     }
+    // );
+    // return {urlmap};
   }
 }
 </script>
@@ -60,7 +60,12 @@ export default {
                     </a>
                   </div-->
                   <div class="sx-value" v-else-if="m.type == 'Boolean'">{{m.value.value}}</div>
-                  <div class="sx-value" v-else>{{m.value.value}}</div>
+                  <div class="sx-value" v-else>
+                    {{m.value.value}}
+                    <template v-if="m.unit">
+                        {{m.unit.value}}
+                    </template>
+                  </div>
               </div>
           </div>
       </q-card>

@@ -4,17 +4,16 @@
             <div class="bg-grey-3 q-px-md q-pt-sm">
                 <div class="metadata-subtitle">Template Details</div>
                 <div class="d-grid grid-md-col-4 grid-gap-05" >
-                    <q-input dense class="grid-md-col-span-1" v-bind="fields.name" :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly"></q-input>
+                    <q-input dense class="grid-md-col-span-1" v-bind="fields.name" />
+                    <!-- :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly" -->
                     <q-select
                         dense multiple use-chips
                         v-bind="fields.user_groups" :readonly="readonly"
-                        :error="Boolean(userGroupErr)" :error-message="userGroupErr"
                     ></q-select>
                     <q-select
                         dense style="width: 300px"
                         v-bind="fields.objecttype"
                         :readonly="readonly" label="Object Type"
-                        :error="Boolean(objectTypeErr)" :error-message="objectTypeErr"
                     >
                         <template v-slot:option="scope">
                             <q-item v-bind="scope.itemProps">
@@ -107,26 +106,21 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs, defineAsyncComponent, watch, inject} from "vue";
-    import Draggable from "vuedraggable";
-    import {QInput, QSelect, Cookies, useQuasar} from "quasar";
+    import {ref, computed, toRefs, /*inject*/} from "vue";
+    import {Cookies, Notify} from "quasar";
 
     import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import BrowseComponent from "@screenx/core/components/BrowseComponent";
     import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RemoveForm from "@screenx/core/components/forms/RemoveForm";
     import {urls} from "@screenx/core/utils";
     import MetadataDescription from "../components/MetadataDescription.vue";
-    import initData from "../../../../screenx/vue/screenx/initData";
-    import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
+    // import initData from "@screenx/core/initData";
+    import {form as frm} from "@maddogcz/djangoforms";
 
     export default {
-        methods: {initData},
         components: {
-            DjangoFormSet, Draggable, RemoveForm, BrowseComponent,
             OntologySelect, DialogHeader,
-            ModelAutocomplete, QInput, QSelect,
+            ModelAutocomplete,
             MetadataDescription,
         },
         name: "EditTemplate",
@@ -136,19 +130,19 @@
                 type: Number,
                 default: null,
             },
-            cfg: Object,
+            // cfg: Object,
             form: Object,
             noSuccessMessage: {
                 type: Boolean,
                 default: false,
             },
             template: Object,
-            initData: Object,
+            objectType: String,  // force set object type for this form
+            // initData: Object,
         },
-        setup(props, context){
-            const $q = useQuasar();
-            const {objectId} = toRefs(props);
-            const { emit, attrs } = context;
+        setup(props, {emit, attrs}){
+            // const $q = useQuasar();
+            const {objectId, objectType} = toRefs(props);
             const metadataRefs = ref({});
 
             const htmlForm = ref(null);
@@ -159,12 +153,12 @@
             const initObj = ref(null);
             const editId = computed(() => objectId.value);
             const readonly = ref(false);
-            const user = inject("user");
+            // const user = inject("user");
 
-            const nameErr = ref("");
-            const userGroupErr = ref("");
-            const objectTypeErr = ref("");
-            const REQUIRED_ERROR = "This field is required";
+            // const nameErr = ref("");
+            // const userGroupErr = ref("");
+            // const objectTypeErr = ref("");
+            // const REQUIRED_ERROR = "This field is required";
 
             let cancelUrlName;
             if (!attrs.templateComponent && objectId.value) {
@@ -180,67 +174,82 @@
             const {
                 form
             } = toRefs(props);
-            const {fieldsCfg, errors, data, fieldType, cfg: fcfg} = frm(form);
+            const {fieldsCfg, errors, data, fieldType, cfg: fcfg, getErrors} = frm(form);
             const fields = fieldsCfg();
+            if(objectType.value && form.value.fields.objecttype.choices?.length){
+                data.value.objecttype = form.value.fields.objecttype.choices[0][0];
+            }
+
+            const formEl = ref(null);
 
             async function submit(){
-                ['name', 'user_groups', 'objecttype'].forEach(field => {
-                    validateRequired(field, data.value[field]);
-                });
+                // ['name', 'user_groups', 'objecttype'].forEach(field => {
+                //     validateRequired(field, data.value[field]);
+                // });
 
                 if(mdRef.value.validate()){
-                    const form_data = new FormData();
+                    const form_data = new FormData(formEl.value);
                     form_data.append("data", JSON.stringify(mdRef.value.save()));
-                    form_data.append("name", data.value.name);
-                    form_data.append("objecttype", data.value.objecttype);
-                    form_data.append("public", data.value.public);
-                    data.value.user_groups.forEach(id => form_data.append("user_groups", id));
-                    form_data.append("user", user.pk);
-                    form_data.append("mandatory", data.value.mandatory);
+                    if(objectType.value){
+                        form_data.append("objecttype_set", objectType.value);
+                    }
+                    // form_data.append("name", data.value.name);
+                    // form_data.append("objecttype", data.value.objecttype);
+                    // form_data.append("public", data.value.public);
+                    // data.value.user_groups.forEach(id => form_data.append("user_groups", id));
+                    // form_data.append("user", user.pk);
+                    // form_data.append("mandatory", data.value.mandatory);
 
-                    if(!nameErr.value){
-                        const u = await (objectId.value ? urls("templates:edit", [objectId.value]): urls("templates:add", null));
-                        const response = await axios.post(
-                            u, form_data, {
-                                headers: {
-                                    "X-CSRFToken": Cookies.get("csrftoken"),
-                                }
+
+                    const u = await (objectId.value ? urls("templates:edit", [objectId.value]): urls("templates:add", null));
+                    const response = (await axios.post(
+                        u, form_data, {
+                            headers: {
+                                "X-CSRFToken": Cookies.get("csrftoken"),
                             }
-                        );
-                        if(response.data.messages && response.data.messages.length){
-                            response.data.messages.forEach(msg => {
-                                $q.notify({
+                        }
+                    )).data;
+                    if(response.status){
+                        if(response.messages && response.messages.length){
+                            response.messages.forEach(msg => {
+                                Notify.create({
                                     message: msg.text,
                                     type: msg.level === "success" ? "positive" : undefined,
                                 });
                             });
-                        } else if (response.data.errors && response.data.errors.length) {
-                            response.data.errors.forEach(err => {
-                                $q.notify({
-                                    message: err,
-                                    type: "negative",
-                                });
-                            });
                         }
+                        response.errors = getErrors();
                         emit("submitted", response.data);
+                    }
+                    else{
+                        errors.value = getErrors(response.form.errors);
+                        // if(response.errors && response.errors.length) {
+                        //     response.errors.forEach(err => {
+                        //         Notify.create({
+                        //             message: err,
+                        //             type: "negative",
+                        //         });
+                        //     });
+                        // }
+
                     }
                 }
             }
 
-            function validateRequired(fieldName, value){
-                const isEmpty = value === null || (Array.isArray(value) && value.length === 0) || (typeof value === 'string' && value.trim() === "");
-                const errorRef = {
-                    'name': nameErr,
-                    'user_groups': userGroupErr,
-                    'objecttype': objectTypeErr
-                }[fieldName];
+            // function validateRequired(fieldName, value){
+            //     const isEmpty = value === null || (Array.isArray(value) && value.length === 0) || (typeof value === 'string' && value.trim() === "");
+            //     const errorRef = {
+            //         'name': nameErr,
+            //         'user_groups': userGroupErr,
+            //         'objecttype': objectTypeErr
+            //     }[fieldName];
 
-                errorRef.value = isEmpty ? REQUIRED_ERROR : "";
-            }
+            //     errorRef.value = isEmpty ? REQUIRED_ERROR : "";
+            // }
 
             return {
-                loading, htmlForm, cancelUrl, readonly, nameErr, userGroupErr, objectTypeErr,
-                selectedGroups, editId, submit, mdRef, fields, data, user, metadataRefs
+                loading, htmlForm, cancelUrl, readonly, // nameErr, userGroupErr, objectTypeErr,
+                selectedGroups, editId, submit, mdRef, fields, data, metadataRefs, formEl
             }
         },
     }

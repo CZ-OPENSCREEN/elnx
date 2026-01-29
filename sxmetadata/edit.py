@@ -13,7 +13,7 @@ from screenx.base import EditViewBase
 from django.core.exceptions import PermissionDenied
 
 from .api.serializers import MetadataTemplateSerializer
-from .models import MetadataTemplate #, Metadata, MetadataBase
+from .models import MetadataTemplate  # , Metadata, MetadataBase
 
 
 class MetadataEditBase(abc.ABC):
@@ -107,21 +107,34 @@ class MetadataEditBase(abc.ABC):
     #         obj.save()
     #         Metadata.objects.bulk_create(metadata)
 
+
 class TemplateForm(forms.ModelForm):
     class Meta:
         model = MetadataTemplate
-        exclude = ["created", "modified"]
+        exclude = ["created", "modified", "user"]
 
-    def __init__(self, *args, **kwargs):
+    # objecttype_set = forms.CharField()
+
+    def __init__(self, *args, objecttype=None, **kwargs):
         super().__init__(*args, **kwargs)
         user = get_current_user()
-        self.fields['objecttype'] = forms.ModelChoiceField(
-            queryset=ContentType.objects.filter(templateablecontenttype__user_groups__in=user.user_groups.all()),
-        )
+        otq = None
+        if objecttype:
+            try:
+                app, name = objecttype.split(".")
+                otq = ContentType.objects.filter(app_label=app, model=name)
+            except Exception as e:
+                pass
+        if not otq:
+            otq = ContentType.objects.filter(
+                templateablecontenttype__user_groups__in=user.user_groups.all()
+            )
+        self.fields['objecttype'] = forms.ModelChoiceField(queryset=otq)
         self.fields['objecttype'].empty_label = None
         self.fields['objecttype'].label_from_instance = lambda ct: (
             f"{ct.model.title()} ({apps.get_app_config(ct.app_label).verbose_name})"
         )
+
 
 class TemplateEdit(EditViewBase):
     model = MetadataTemplate
@@ -132,6 +145,32 @@ class TemplateEdit(EditViewBase):
 
     form = TemplateForm
 
+    def _get_objecttype(self):
+        return getattr(self.request, "GET" if self.request.method == "GET" else "POST").get(
+            "objecttype_set"
+        )
+
+    def get_form_instance(self, data=None):
+        ot = self._get_objecttype()
+        params = {}
+        if ot:
+            params["objecttype"] = ot
+        self.form_instance = self.form(
+            data, instance=self.object, initial=self.form_initial,
+            prefix=self.form_prefix, **params
+        )
+
+    def init_data(self):
+        ret = super().init_data()
+        ot = self._get_objecttype()
+        if ot:
+            ret["objectType"] = ot
+        return ret
+
+    # @property
+    # def form_initial(self):
+    #     return {"user": self.request.user}
+
     def check_permission(self, pk):
         perm = self.perm_name("change" if pk else "add")
         if not self.request.user.has_perm(perm):
@@ -139,12 +178,15 @@ class TemplateEdit(EditViewBase):
 
     def validate_form(self, form):
         ret = form.is_valid()
-        if form.instance.user == self.request.user:
-            return ret
-        else:
-            # form.errors.get("user", [])
-            # return False
-            raise PermissionDenied()
+        if not hasattr(form.instance, "user"):
+            form.instance.user = self.request.user
+        return ret
+        # if form.instance.user == self.request.user:
+        #     return ret
+        # else:
+        #     # form.errors.get("user", [])
+        #     # return False
+        #     raise PermissionDenied()
 
     def post_success_return(self):
         messages_list = [

@@ -159,9 +159,10 @@ class EditViewBase(ScreenxView):
     def perm_name(cls, name):
         return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
 
-    def get_form_instance(self):
+    def get_form_instance(self, data=None):
         self.form_instance = self.form(
-            instance=self.object, initial=self.form_initial, prefix=self.form_prefix
+            data, instance=self.object,
+            initial=self.form_initial, prefix=self.form_prefix
         )
 
     def init_data(self):
@@ -255,12 +256,13 @@ class EditViewBase(ScreenxView):
 
     def commit(self, obj=None):
         self.object = obj
-        form = self.form(self.request.POST, instance=obj, prefix=self.form_prefix)
-        self.form_instance = form
-        if not self.validate_form(form):
+        self.get_form_instance(self.request.POST)
+        # form = self.form(self.request.POST, instance=obj, prefix=self.form_prefix)
+        # self.form_instance = form
+        if not self.validate_form(self.form_instance):
             return False
         else:
-            return self.form_valid(form)
+            return self.form_valid(self.form_instance)
 
     def get_result_object(self):
         return self.object.as_json(False, False)
@@ -295,7 +297,6 @@ class EditViewBase(ScreenxView):
 
             return JsonResponse(self.post_success_return())
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,

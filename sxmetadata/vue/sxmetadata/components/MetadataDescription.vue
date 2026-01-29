@@ -34,20 +34,20 @@
                                 </q-btn>
                             </div>
                             <div class="metadata-actions">
-                                <q-icon v-if="(edit_template && !readonly) && metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
+                                <q-icon v-if="(editTemplate && !readonly) && metadata.length > 1" class="sort-handle q-pa-xs" name="fa fa-arrows-v" size="xs">
                                     <q-tooltip>Move row</q-tooltip>
                                 </q-icon>
-                                <q-btn v-if="edit_template && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
+                                <q-btn v-if="editTemplate && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="((edit_template && !readonly) && metadata.length > 1) || metadata[index].not_in_template" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
+                                <q-btn v-if="((editTemplate && !readonly) && metadata.length > 1) || metadata[index].notInTemplate" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </div>
                         </div>
                         <div v-show="!element._collapsed || errors[element._key]">
                             <metadata-description-row
-                                v-bind="element" :onUpdate="updateRow(element)" :types="types" :edit_template="edit_template" :edit="edit" :errors="errors[element._key] || null"
+                                v-bind="element" :onUpdate="updateRow(element)" :types="types" :editTemplate="editTemplate" :edit="edit" :errors="errors[element._key] || null"
                                 :readonly="readonly"
                             >
                             </metadata-description-row>
@@ -58,7 +58,7 @@
         </vue-draggable>
         <div class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
             <div class="row items-center justify-between q-gutter-sm">
-                <q-btn v-if="edit_template || add_field" icon="fa fa-plus" color="accent" @click="metadata.push(addMeta())" label="Metadata field" />
+                <q-btn v-if="editTemplate || addField" icon="fa fa-plus" color="accent" @click="metadata.push(addMeta())" label="Metadata field" />
                 <div class="q-mx-xs" style="flex: 1;"></div>
                 <div class="row q-gutter-sm">
                     <q-btn flat dense color="primary" icon="fa fa-angle-double-down" @click="expandAll" :disable="metadata.length === 0" />
@@ -105,11 +105,11 @@
                 type: Boolean,
                 default: true,
             },
-            edit_template: {
+            editTemplate: {
               type: Boolean,
               default: false,
             },
-            add_field: {
+            addField: {
               type: Boolean,
               default: true,
             },
@@ -123,7 +123,7 @@
             const types = ref([
                 "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
             ]);
-            const {template, initData, edit_template} = toRefs(props);
+            const {template, initData, editTemplate} = toRefs(props);
             const defaultValues = {
                 String: "",
                 Integer: null,
@@ -168,7 +168,7 @@
                         value: null,
                         ontology: false,
                     },
-                    not_in_template: true,
+                    notInTemplate: true,
                 };
             }
 
@@ -177,7 +177,7 @@
             if(initData.value?.length){
                 load(initData.value);
             }
-            else if(edit_template.value){
+            else if(editTemplate.value){
                 metadata.value.push(addMeta(true));
             }
 
@@ -252,10 +252,11 @@
                     if(d.unit){
                         m.unit = {...m.unit, ...d.unit};
                     }
-                    m.not_in_template=d.not_in_template || false;
+                    m.notInTemplate = d.notInTemplate || false;
                     m._collapsed = true;
                     res.push(m);
                 }
+                console.log(res);
                 metadata.value = res;
             }
 
