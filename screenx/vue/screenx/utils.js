@@ -133,17 +133,17 @@ export function sum(values){
     return values.reduce((a, b) => a + b, 0);
 }
 
-export function roundNumber(num, dec=null) { // round number to specified number of decimal places
+export function roundNumber(num, dec = 0) { // round number to specified number of decimal places
     if (num == null) return num
     return Math.round(num * 10**dec) / 10**dec;
 }
 
-export function floorNumber(num, dec) { // round number to specified number of decimal places
+export function floorNumber(num, dec = 0) { // round number to specified number of decimal places
     if (num == null) return num
     return Math.floor(num * 10**dec) / 10**dec;
 }
 
-export function ceilNumber(num, dec) { // round number to specified number of decimal places
+export function ceilNumber(num, dec = 0) { // round number to specified number of decimal places
     if (num == null) return num
     return Math.ceil(num * 10**dec) / 10**dec;
 }
