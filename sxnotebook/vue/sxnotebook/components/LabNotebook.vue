@@ -12,6 +12,7 @@
                     @update:collection="setCollection" @update:project-summary="projectSummary=$event"
                     @update:root-collection="rootCollection=$event" @sort="getRecIds(true)"
                     @filterByPerson="handleFilterByPerson" :personFilter="personFilter"
+                    :highlightedCollections="highlightedCollections"
                 />
                 
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
@@ -693,7 +694,7 @@
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
                 tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord,
-                filterPerson, personFilter
+                filterPerson, personFilter, highlightedCollections
             } = ntb(
                 lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
@@ -938,7 +939,7 @@
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
                 sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
-                scrollHandler, showArchiveDialog, confirmArchive, handleFilterByPerson, personFilter
+                scrollHandler, showArchiveDialog, confirmArchive, handleFilterByPerson, personFilter, highlightedCollections
                 // prefDialog, prefRef, savePref,
             }
         },

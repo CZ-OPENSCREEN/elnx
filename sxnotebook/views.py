@@ -21,7 +21,7 @@ from django.http import (
 from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.core import signing
 from django.utils import timezone  # , decorators
-from django.db.models import Model, Q, Max
+from django.db.models import Model, Q, Max, Count
 from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
@@ -1105,6 +1105,26 @@ class NotebookView(ScreenxView):
 
         return JsonResponse({
             "ids": list(ids),
+        })
+
+    @classmethod
+    def get_record_collection_ids(cls, req, **kwargs):
+        """
+        Get collection IDs with record counts for a list of record IDs.
+        """
+        data = req.GET if req.method == "GET" else req.POST
+        proj, _ = dbutils.get_project_collection(kwargs)
+
+        ids = [int(i) for i in data.getlist("ids[]")]
+
+        collection_counts = models.Record.objects.filter(
+            pk__in=ids,
+            project=proj,
+            collection__isnull=False
+        ).values_list("collection_id").annotate(count=Count("id"))
+
+        return JsonResponse({
+            "collection_counts": dict(collection_counts),
         })
 
     @classmethod

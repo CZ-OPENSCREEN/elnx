@@ -147,7 +147,7 @@
                         :draggable="contributor" @dragstart="dragStart($event, node)" @dragenter="dragEnter($event, node)"
                         @drop="drop($event, node)" @dragover="dragOver"
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
-                        :class="{'drop-target': dropzone?.id === node.id}" @dragleave="dragLeave" @dragend="dragEnd"
+                        :class="{'drop-target': dropzone?.id === node.id, 'highlighted-collection': highlightedCollections && highlightedCollections[node.id]}" @dragleave="dragLeave" @dragend="dragEnd"
                     >   
                         <q-menu touch-position context-menu v-if="contributor">
                             <q-list>
@@ -196,13 +196,21 @@
                             </q-list>
                         </q-menu>
                         <div>
-                            <div class="fw-600">
+                            <div class="fw-600 relative-position">
                                 {{node.name}}
                                 <i v-if="node.summary" class="fs-06 fw-400 q-ml-xs edited">
                                     <q-tooltip>Last edit: {{new Date(node.summary.edited).toLocaleString()}}</q-tooltip>
                                     <i class="far fa-edit"></i>
                                     {{ new Date(node.summary.edited).toDateString() }}
                                 </i>
+                                <q-badge v-if="highlightedCollections && highlightedCollections[node.id]"
+                                    class="absolute-top-left flex flex-center hit-count-badge"
+                                    floating rounded dense >
+                                    {{highlightedCollections[node.id] < 9 ? highlightedCollections[node.id] : '9+'}}
+                                    <q-tooltip>
+                                        Number of filtered records
+                                    </q-tooltip>
+                                </q-badge>
                             </div>
                         </div>
                         <collection-count :node="node" :supervisor="supervisor"></collection-count>
@@ -328,6 +336,17 @@
         outline: dotted var(--q-accent) 3px;
     }
 
+    .highlighted-collection{
+        background-color: rgba(109, 169, 0, 0.25);
+    }
+
+    .hit-count-badge{
+        background-color: var(--sx-dark-green);
+        width: 18px;
+        opacity: 0.6;
+        top: -10px;
+        left: -12px;
+    }
 </style>
 
 <script>
@@ -346,7 +365,7 @@
     import ImportNotebooks from "./ImportNotebooks";
 
     export default {
-        props: ["projectUrl", "project", "collectionId", "supervisor", "contributor", "personFilter"],
+        props: ["projectUrl", "project", "collectionId", "supervisor", "contributor", "personFilter", "highlightedCollections"],
         emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection", "sort", "filterByPerson"],
         components: {
             TagEditDialog, TagWidget, CollectionCount, RootCollection,

@@ -316,6 +316,7 @@ export default function(
     }
 
     const currentCollectionRecord = ref(false);
+    const highlightedCollections = ref({});
 
     async function getRecIds(set=false){
         const ret = (await axios.get(
@@ -332,8 +333,34 @@ export default function(
         )).data.ids;
         if(set){
             recIds.value = ret;
+            await updateHighlightedCollections(ret);
         }
         return ret;
+    }
+
+    async function updateHighlightedCollections(recordIds){
+        if(!hasActiveFilters()){
+            highlightedCollections.value = {};
+            return;
+        }
+
+        const res = await axios.get(
+            await urls("notebook:get-record-collection-ids", [], grParams.value),
+            {
+                params: {
+                    'ids[]': recordIds
+                }
+            }
+        );
+        highlightedCollections.value = res.data.collection_counts || {};
+    }
+
+    function hasActiveFilters(){
+        const hasPersonFilter = personFilter.value !== null;
+        const hasTagFilter = tagFilters.value.size > 0;
+        if (hasPersonFilter || hasTagFilter)
+            return true;
+        return false;
     }
 
     watch(currentCollectionRecord, function(){
@@ -720,6 +747,6 @@ export default function(
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
         tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy,
-        refreshRecord, filterPerson, personFilter
+        refreshRecord, filterPerson, personFilter, highlightedCollections
     }
 }
