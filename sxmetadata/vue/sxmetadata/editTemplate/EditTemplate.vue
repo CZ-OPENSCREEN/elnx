@@ -45,7 +45,7 @@
                         Define at least 1 metadata field to make this template valid
                     </q-tooltip>
                 </span>
-                <metadata-description style="border-top: solid #d2d2d2 1px;" :edit_template="true" :edit="true" :init-data="data.data" ref="mdRef" template></metadata-description>
+                <metadata-description style="border-top: solid #d2d2d2 1px;" :edit-template :init-data="data.data" ref="mdRef" template></metadata-description>
             </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
                 <q-btn type="a" color="secondary" label="Back" :href="cancelUrl" :disable="loading"></q-btn>

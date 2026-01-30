@@ -140,21 +140,25 @@
                 if(objectType.value){
                     params["objecttype_name"] = objectType.value;
                 }
-                const response = await axios.get(await urls("api:MetadataTemplate-list"), {
+                const response = await axios.get(purls.value.template_api, {
                     params
                 });
                 _templates.value = response.data.results;
             }
 
-            urls(["templates:add", "api:MetadataTemplate-list"]).then(([at, api])=>{
+            const prm = urls(
+                ["templates:add", "api:MetadataTemplate-list", ["api:MetadataTemplate-detail", ["0000"]]]
+            ).then(([at, api, td])=>{
                 purls.value = {
                     add_template: at,
-                    template_api: api
+                    template_api: api,
+                    template_detail: td,
                 };
 
             });
 
-            getTemplates();
+            prm.then(()=>getTemplates());
+
             
             const updateFilterVal = debounce(function(){
                 filterVal.value = filter.value;
@@ -238,7 +242,7 @@
             }
 
             async function getTemplate(pk) {
-                return (await axios.get(`/api/templates/${pk}/`)).data;
+                return (await axios.get(purls.value.template_detail.replace("0000", pk))).data;
             }
 
             function openDialog(){

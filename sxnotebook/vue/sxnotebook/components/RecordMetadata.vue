@@ -26,7 +26,7 @@
             </dialog-header>
 
             <q-card-section>
-                <metadata-edit-block v-for="(md, tid) in localValue" :metadata="md" :template="templates.get(Number(tid))" :key="tid" />
+                <metadata-edit-block v-for="me in metadataEdit" v-model="me.data" :name="me.name" />
                 <!-- <metadata-edit-block v-for="(d, idx) in metadataSource" :metadata="d.metadata" :template="d.template" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" /> -->
             </q-card-section>
 
@@ -66,9 +66,10 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordTemplatesDialog from "./RecordTemplatesDialog";
 
-    import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
+    // import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
     import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
     import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock";
+    import {templateMetadataCombine} from "@screenx/sxmetadata/components/utils";
     import {urls} from "@screenx/core/utils";
 
     import OntologyChip from "./OntologyChip";
@@ -87,39 +88,62 @@
             // metadataTemplates: Object,
         },
         emits: ["update:modelValue"],
-        components: {MetadataDescription, MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog, OntologyChip},
+        components: {/*MetadataDescription,*/ MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog, OntologyChip},
         setup(props, {emit}){
             const {modelValue} = toRefs(props);
             const dialog = ref(false);
             const metaDialog = ref(false);
 
-            const localValue = ref({}); // keep values locally until save, only them propagate them up
-            watch(modelValue, function(){
-                const val = {};
-                for(const id of Object.keys(modelValue.value)){
-                    val[id] = modelValue.value[id].data;
-                }
-                localValue.value = val;
-            }, {immediate: true});
+            // const localValue = ref({}); // keep values locally until save, only them propagate them up
+            // watch(modelValue, function(){
+            //     const val = {};
+            //     for(const id of Object.keys(modelValue.value)){
+            //         val[id] = modelValue.value[id].data;
+            //     }
+            //     localValue.value = val;
+            // }, {immediate: true});
 
+            const metadataEdit = ref(null);
             function openDialog(val){
+                const medit = [];
                 if(val && (!modelValue.value ||  Object.keys(modelValue.value).length == 0)){
-                    metaDialog.value = true;
-                    dialog.value = false;
-                    return;
+                    for(const tid of Object.keys(modelValue.value)){
+                        const mval = modelValue.value[tid];
+                        const template = templates.value.get(Number(tid));
+                        const rv = {name: template.name, data: templateMetadataCombine(template, mval)};
+                        medit.push(rv);
+                    }
+                    // return;
                 }
-                dialog.value = val;
+                console.log(medit);
+                if(medit.length){
+                    metadataEdit.value = medit;
+                    metaDialog.value = false;
+                    dialog.value = true;
+                }
+                else{
+                    metaDialog.value = true;
+                }
+
+
+                // dialog.value = false;
             }
 
-            const edit = ref(false);
-            const template = ref(null);
+            // const edit = ref(false);
+            // const template = ref(null);
 
             async function loadTemplate(data){
+                // const v = {};
+                // v[data.pk] = [];
+                // localValue.value = v;
+                metadataEdit.value = [{name: data.name, data: templateMetadataCombine(data)}];
+                console.log(metadataEdit.value);
                 dialog.value = true;
                 metaDialog.value = false;
-                await nextTick, watch();
-                template.value = data;
-                edit.value = false;
+                templates.value.set(data.pk, data);
+                // await nextTick();
+                // template.value = data;
+                // edit.value = false;
             }
 
             // const metadataRefs = ref({});
@@ -211,8 +235,8 @@
             // });
 
             return {
-                dialog, metaDialog, openDialog, loadTemplate, edit, submit, del, localValue,
-                metaValue, template, /*metadataSource,*/ templates, /*metadataRefs,*/
+                dialog, metaDialog, openDialog, loadTemplate, /*edit,*/ submit, del, // , localValue,
+                metaValue, metadataEdit, /* template, metadataSource,*/ templates, /*metadataRefs,*/
             }
         }
     }

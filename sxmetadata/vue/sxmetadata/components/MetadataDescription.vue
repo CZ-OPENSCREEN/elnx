@@ -1,8 +1,9 @@
 <template>
     <div class="q-pa-sm">
         <vue-draggable
-            v-model="metadata"
-            item-key="_key"
+            :model-value="modelValue"
+            @update:model-value="$emit('update:modelValue', $event)"
+            item-key="_meta.key"
             handle=".sort-handle"
             ghost-class="bg-grey-4"
             tag="QList"
@@ -40,17 +41,18 @@
                                 <q-btn v-if="editTemplate && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="((editTemplate && !readonly) && metadata.length > 1) || metadata[index].notInTemplate" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
+                                <q-btn v-if="((editTemplate && !readonly) && metadata.length > 1) || !element._meta.inTemplate" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </div>
                         </div>
                         <div v-show="!element._collapsed || errors[element._key]">
-                            <metadata-description-row
+                            PLACEHOLDER MD-row
+                           <!--  <metadata-description-row
                                 v-bind="element" :onUpdate="updateRow(element)" :types="types" :editTemplate="editTemplate" :edit="edit" :errors="errors[element._key] || null"
                                 :readonly="readonly"
                             >
-                            </metadata-description-row>
+                            </metadata-description-row> -->
                         </div>
                     </q-item-section>
                 </q-item>
@@ -97,10 +99,10 @@
     export default {
         components: {VueDraggable, MetadataDescriptionRow},
         props: {
-            template: {
-                type: Boolean,
-                default: false,
-            },
+            // template: {
+            //     type: Boolean,
+            //     default: false,
+            // },
             edit: {
                 type: Boolean,
                 default: true,
@@ -113,17 +115,19 @@
               type: Boolean,
               default: true,
             },
-            initData: Array,
+            // initData: Array,
             readonly: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            modelValue: Array,
         },
-        setup(props) {
+        emits: ["update:modelValue"],
+        setup(props, {emit}) {
             const types = ref([
                 "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
             ]);
-            const {template, initData, editTemplate} = toRefs(props);
+            const {template, initData, editTemplate, modelValue} = toRefs(props);
             const defaultValues = {
                 String: "",
                 Integer: null,
@@ -146,9 +150,19 @@
             const errors = ref({});
 
             function addMeta(collapsed = false){
-                return {
-                    _key: k++,
-                    _collapsed: collapsed,
+                const res = [];
+                const ks = [];
+                for(const v of modelValue.value){
+                    ks.push(v._meta.key);
+                }
+                const k = Math.max(ks);
+                const m = {
+                    _meta: {
+                        key: k + 1,
+                        inTemplate: false,
+                    },
+                    // _key: k++,
+                    // _collapsed: collapsed,
                     type: types.value[0],
                     name: {
                         value: "",
@@ -168,18 +182,20 @@
                         value: null,
                         ontology: false,
                     },
-                    notInTemplate: true,
+                    // notInTemplate: true,
                 };
+
+                emit("update:modelValue", [...modelValue.value, m]);
             }
 
             const metadata = ref([]);
 
-            if(initData.value?.length){
-                load(initData.value);
-            }
-            else if(editTemplate.value){
-                metadata.value.push(addMeta(true));
-            }
+            // if(initData.value?.length){
+            //     load(initData.value);
+            // }
+            // else if(editTemplate.value){
+            //     metadata.value.push(addMeta(true));
+            // }
 
             function updateRow(row){
                 return function(name, val, prevVal=null){
@@ -242,23 +258,22 @@
                 return res;
             }
 
-            function load(data){
-                const res = [];
-                for(const d of data){
-                    const m = addMeta();
-                    m.type = d.type;
-                    m.name = {...m.name, ...d.name};
-                    m.value = {...m.value, ...d.value};
-                    if(d.unit){
-                        m.unit = {...m.unit, ...d.unit};
-                    }
-                    m.notInTemplate = d.notInTemplate || false;
-                    m._collapsed = true;
-                    res.push(m);
-                }
-                console.log(res);
-                metadata.value = res;
-            }
+            // function load(data){
+            //     const res = [];
+            //     for(const d of data){
+            //         const m = addMeta();
+            //         m.type = d.type;
+            //         m.name = {...m.name, ...d.name};
+            //         m.value = {...m.value, ...d.value};
+            //         if(d.unit){
+            //             m.unit = {...m.unit, ...d.unit};
+            //         }
+            //         m.notInTemplate = d.notInTemplate || false;
+            //         m._collapsed = true;
+            //         res.push(m);
+            //     }
+            //     metadata.value = res;
+            // }
 
             function expandAll(){
                 for(const m of metadata.value) m._collapsed = false;
@@ -285,29 +300,30 @@
                         keys.add(key);
                     }
 
-                    if(!template.value && m.value.required){
-                        let req = false;
-                        if(m.type == "Ontology"){
-                            if(m.value.value.length == 0){
-                                req = true;
-                            }
-                        }
-                        else if(["Integer", "Float", "Date"].includes(m.type)){
-                            if(m.value.value === null){
-                                req = true;
-                            }
-                        }
-                        else if(["String", "Select"].includes(m.type)){
-                            if(m.value.value == ""){
-                                req = true;
-                            }
-                        }
+                    // TODO
+                    // if(!template.value && m.value.required){
+                    //     let req = false;
+                    //     if(m.type == "Ontology"){
+                    //         if(m.value.value.length == 0){
+                    //             req = true;
+                    //         }
+                    //     }
+                    //     else if(["Integer", "Float", "Date"].includes(m.type)){
+                    //         if(m.value.value === null){
+                    //             req = true;
+                    //         }
+                    //     }
+                    //     else if(["String", "Select"].includes(m.type)){
+                    //         if(m.value.value == ""){
+                    //             req = true;
+                    //         }
+                    //     }
 
 
-                        if(req){
-                            errs[m._key].value = "This field is required";
-                        }
-                    }
+                    //     if(req){
+                    //         errs[m._key].value = "This field is required";
+                    //     }
+                    // }
 
                     if(m.type == "Select" && m.value.options.filter(o=>o.trim() != "").length == 0){
                         errs[m._key].value = "No valid choices set";
@@ -356,7 +372,7 @@
 
 
             return {
-                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, load, validate, 
+                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, /*load,*/ validate, 
                 expandAll, collapseAll, removeMetadataField
             }
         }
