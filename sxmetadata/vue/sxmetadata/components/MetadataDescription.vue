@@ -47,12 +47,14 @@
                             </div>
                         </div>
                         <div v-show="!element._collapsed || errors[element._key]">
-                            PLACEHOLDER MD-row
-                           <!--  <metadata-description-row
+                           <!-- <metadata-description-row
                                 v-bind="element" :onUpdate="updateRow(element)" :types="types" :editTemplate="editTemplate" :edit="edit" :errors="errors[element._key] || null"
                                 :readonly="readonly"
-                            >
-                            </metadata-description-row> -->
+                            /> -->
+                            <metadata-description-row
+                                :model-value="element" @update:model-value="updateRow($event, index)" :editTemplate="editTemplate" :edit="edit"
+                                :readonly="readonly"
+                            />
                         </div>
                     </q-item-section>
                 </q-item>
@@ -96,6 +98,8 @@
 
     import MetadataDescriptionRow from "./MetadataDescriptionRow";
 
+    import {metadataValueTypes} from "./utils";
+
     export default {
         components: {VueDraggable, MetadataDescriptionRow},
         props: {
@@ -124,9 +128,9 @@
         },
         emits: ["update:modelValue"],
         setup(props, {emit}) {
-            const types = ref([
-                "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
-            ]);
+            // const types = ref([
+            //     "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
+            // ]);
             const {template, initData, editTemplate, modelValue} = toRefs(props);
             const defaultValues = {
                 String: "",
@@ -163,7 +167,7 @@
                     },
                     // _key: k++,
                     // _collapsed: collapsed,
-                    type: types.value[0],
+                    type: metadataValueTypes[0],
                     name: {
                         value: "",
                         ontology: false,
@@ -197,14 +201,18 @@
             //     metadata.value.push(addMeta(true));
             // }
 
-            function updateRow(row){
-                return function(name, val, prevVal=null){
-                    row[name] = val;
-                    if(name == "type"){
-                        const dv = defaultValues[val];
-                        row.value.value = prevVal || (typeof dv == "function" ? dv() : dv);
-                    }
-                }
+            function updateRow(row, index){
+                const res = [...modelValue.value];
+                console.log(res);
+                res[index] = row;
+                emit("update:modelValue", res);
+                // return function(name, val, prevVal=null){
+                //     row[name] = val;
+                //     if(name == "type"){
+                //         const dv = defaultValues[val];
+                //         row.value.value = prevVal || (typeof dv == "function" ? dv() : dv);
+                //     }
+                // }
             }
 
             function clone(idx){
@@ -362,17 +370,18 @@
                 return Object.keys(errors.value).length == 0;
             }
 
-            function removeMetadataField(index) {
-                const removed = metadata.value[index];
-                if (removed && errors.value[removed._key]) {
-                    delete errors.value[removed._key];
-                }
-                metadata.value.splice(index, 1);
+            function removeMetadataField(index){
+                emit("update:modelValue", [modelValue.value.slice(index, index + 1)])
+                // const removed = metadata.value[index];
+                // if (removed && errors.value[removed._key]) {
+                //     delete errors.value[removed._key];
+                // }
+                // metadata.value.splice(index, 1);
             }
 
 
             return {
-                metadata, addMeta, updateRow, types, defaultValues, errors, clone, save, /*load,*/ validate, 
+                metadata, addMeta, updateRow, /*types,*/ defaultValues, errors, clone, save, /*load,*/ validate, 
                 expandAll, collapseAll, removeMetadataField
             }
         }

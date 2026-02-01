@@ -45,7 +45,7 @@
                         Define at least 1 metadata field to make this template valid
                     </q-tooltip>
                 </span>
-                <metadata-description style="border-top: solid #d2d2d2 1px;" :edit-template :init-data="data.data" ref="mdRef" template></metadata-description>
+                <metadata-description style="border-top: solid #d2d2d2 1px;" edit-template v-model="md"></metadata-description>
             </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
                 <q-btn type="a" color="secondary" label="Back" :href="cancelUrl" :disable="loading"></q-btn>
@@ -149,9 +149,9 @@
             const mdRef = ref(null);
             const loading = ref(false);
             const cancelUrl = ref("");
-            const selectedGroups = ref([]);
-            const initObj = ref(null);
-            const editId = computed(() => objectId.value);
+            // const selectedGroups = ref([]);
+            // const initObj = ref(null);
+            // const editId = computed(() => objectId.value);
             const readonly = ref(false);
             // const user = inject("user");
 
@@ -247,9 +247,11 @@
             //     errorRef.value = isEmpty ? REQUIRED_ERROR : "";
             // }
 
+            const md = ref([]);
+
             return {
                 loading, htmlForm, cancelUrl, readonly, // nameErr, userGroupErr, objectTypeErr,
-                selectedGroups, editId, submit, mdRef, fields, data, metadataRefs, formEl
+                /* selectedGroups, editId,*/ submit, mdRef, fields, data, metadataRefs, formEl, md,
             }
         },
     }

@@ -46,3 +46,20 @@ export function templateMetadataCombine(template, metadata=null){
     }
     return res;
 }
+
+
+export const metadataValueTypes = [
+    "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
+]
+
+export const typeDescriptions = {
+    "String": "Free text input",
+    "Integer": "Whole number",
+    "Float": "Decimal number",
+    "Boolean": "True/False value",
+    "Date": "Date and time",
+    "Select": "Choose from predefined options",
+    "Ontology": "Select from ontology terms",
+    "Link": "URL or hyperlink",
+    //"SXObject": "Reference to another object"
+};

@@ -10,7 +10,8 @@ export default {
   components: {
   },
   setup(props, { emit }) {
-
+    const {modelValue} = toRefs(props);
+    console.log(modelValue.value);
   }
 }
 </script>
