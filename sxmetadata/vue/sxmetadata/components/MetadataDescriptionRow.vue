@@ -4,6 +4,8 @@
             <div class="flex grid-gap-05 sx-form items-center">
                 <slot name="start"></slot>
 
+                {{modelValue}}
+
                  <!--  KEY ELELEMENTS -->
                 <component :is="nameType" v-bind="nameProps" v-if="editTemplate || notInTemplate" :readonly="readonly" dense class="key-field">
                     <template #append>
@@ -43,7 +45,7 @@
                 <q-select
                     v-if="editTemplate || notInTemplate" :readonly="readonly" label="Type"
                     :options="types" dense style="width: 105px; height: 3rem;" class="type-field"
-                    v-bind="getModelValue('type')"
+                    v-bind="typeProps"
                 >
                     <q-tooltip>{{ typeDescriptions[modelValue.type] }}</q-tooltip>
                 </q-select>
@@ -59,7 +61,7 @@
                     </template>
                 </q-input>
 
-                <component v-else :is="valType" dense label-slot v-bind="valueProps()" class="val-input">
+                <component v-else :is="valType" dense label-slot v-bind="valueProps" class="val-input">
                     <template #label>
                         <template v-if="type == 'Ontology' && modelValue.value.ontologies.length == 0">Select ontologies</template>
                         <template v-else>Value {{ labelAdd }}</template>
@@ -147,7 +149,7 @@
                 </q-menu>
 
                 <div v-if="numTypes.has(type) && (editTemplate || notInTemplate)">
-                    <component v-show="showUnit" :is="unitType" v-bind="unitProps()" :readonly="readonly" dense >
+                    <component v-show="showUnit" :is="unitType" v-bind="unitProps" :readonly="readonly" dense >
                             <template #append>
                                 <q-btn ref="unitElm" icon="far fa-sliders-h" flat dense size="sm" @click="unitMenu=!unitMenu">
                                     <q-tooltip>Unit options</q-tooltip>
@@ -166,7 +168,7 @@
                     <q-list>
                         <q-item>
                             <q-item-section>
-                                <q-toggle :model-value="unit.ontology" @update:model-value="updateUnitOnto">
+                                <q-toggle v-bind="unitOntoProps">
                                     <span>
                                         Use <span class="text-secondary"><b>Units of measurement ontology</b></span>
                                     </span>
@@ -283,15 +285,11 @@
             //     //"SXObject": "Reference to another object"
             // };
 
-            // const showUnit = ref(
-            //     unit.value.ontology
-            //         ? !!unit.value.iri
-            //         : !!unit.value.value
-            // );
-            const showUnit = computed(function(){
-                const unit = modelValue.value.unit;
-                return unit.ontology ? !!unit.iri : !!unit.value;
-            });
+            
+            // const showUnit = computed(function(){
+            //     const unit = modelValue.value.unit;
+            //     return unit.ontology ? !!unit.iri : !!unit.value;
+            // });
             // ref(
             //     unit.value.ontology
             //         ? !!unit.value.iri
@@ -314,16 +312,26 @@
                 modelValue.value.value.ontologies = val.map(k=>k.value);
             }
 
+            const unitOntoProps = computed(function(){
+                const res = getModelValue(
+                    "unit.ontology",
+                    function(r, val){
+                        const uv = {...unit.value};
+                        uv.ontology = val;
+                        unitOntoVal.value = [];
+                        if(!val){
+                            uv.value = null;
+                            uv.iri = null;
+                        } else {
+                            uv.iri = null;
+                        }
+                        r.unit = uv;
+                    }
+                )
+                return res;
+            });
+
             function updateUnitOnto(val){
-                const uv = {...unit.value};
-                uv.ontology = val;
-                if(!val){
-                    uv.value = null;
-                    uv.iri = null;
-                } else {
-                    uv.iri = null;
-                }
-                emit("update", "unit", uv);
             }
 
             const selectOptions = computed(function(){
@@ -345,7 +353,7 @@
 
             const labelAdd = ref("");
 
-            function valueProps(){
+            const valueProps = computed(function(){
                 // const ret = {
                 //     modelValue: value.value.value,
                 //     "onUpdate:modelValue"(val){
@@ -439,7 +447,7 @@
                 // }
 
                 return ret;
-            }
+            });
 
             const addNewOptionMode = ref(false);
             const newOptionInput = ref("");
@@ -550,7 +558,6 @@
                 if(modelValue.value.name.ontology){
                     // res.is = "OntologySelect";
                     const onts = modelValue.value.name.ontologies;
-                    console.log(onts);
                     if(onts.length){
                         label = `${label} [${onts.join(', ')}]`
                     }
@@ -571,37 +578,60 @@
 
                 return res;
             })
+
+            const unitOntoVal = ref([]);
             
 
-            function unitProps(){
-                const res = {
-                    "onUpdate:modelValue"(val){
-                        if(unit.value.ontology){
-                            if(val.length){
-                                const v = val[0];
-                                emit("update", "unit", {value: v.label, iri: v.value, ontology: true});
-                            } else {
-                                emit("update", "unit", {value: null, iri: null, ontology: true});
-                            }
-                        } else {
-                            updateAttr("unit", unit.value, "value", val);
-                        }
-                    },
-                    label: "Unit",
-                };
+            const unitProps = computed(function(){
 
+
+                // const res = {
+                //     "onUpdate:modelValue"(val){
+                //     },
+                //     label: "Unit",
+                // };
+                let res;
                 if(unit.value.ontology){
-                    res.modelValue = unit.value.iri ? [{value: unit.value.iri, label: unit.value.value}] : [];
+                    res = reactive({});
+                    res.modelValue = unitOntoVal;
+                    res["onUpdate:modelValue"] = function(val){
+                        unitOntoVal.value = val;
+                        if(val.length){
+                            const v = val[0];
+                            modelValue.value.unit = {iri: v.value, label: v.label, ontology: true}
+                        }
+                    }
+                    // modelValue.value = unit.value.iri ? [{value: unit.value.iri, label: unit.value.value}] : [];
                     res.ontology = ["uo"];
                     res.service = "ols";
                     res.maxValues = 1;
                     res.allowDropdown = false;
                 } else {
-                    res.modelValue = unit.value.value || "";
+                    res = getModelValue(
+                        "unit.value",
+                        function(r, val){
+                            if(unit.value.ontology){
+                                if(val.length){
+                                    const v = val[0];
+                                    r.unit = {value: v.label, iri: v.value, ontology: true};
+
+                                    // emit("update", "unit", {value: v.label, iri: v.value, ontology: true});
+                                } else {
+                                    r.unit = {value: null, iri: null, ontology: true};
+                                    // emit("update", "unit", {value: null, iri: null, ontology: true});
+                                }
+                            } else {
+                                r.unit.value = val;
+                                // updateAttr("unit", unit.value, "value", val);
+                            }
+                        }
+                    )
+                    // res.modelValue = unit.value.value || "";
                 }
 
+                res.label = "Unit";
                 return res;
-            }
+            });
 
             function updateAttr(name, obj, attr, val){
                 const nval = {...obj};
@@ -698,6 +728,23 @@
             const value = computed(()=>modelValue.value.value);
             const unit = computed(()=>modelValue.value.unit);
 
+            const showUnit = ref(
+                unit.value.ontology
+                    ? !!unit.value.iri
+                    : !!unit.value.value
+            );
+
+            const typeProps = computed(function(){
+                const ret = getModelValue(
+                    'type',
+                    function(r, val){
+
+                        r.type = val;
+                    }
+                );
+                return ret;
+            });
+
             return {
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, /*updateType,*/
                 dateValue, timeValue, updateUnit, valMenu, valElm,
@@ -707,7 +754,7 @@
                 resetNewOptionInput, addNewOptionMode, newOptionInput, newOptionRef, deleteOption, ADD_OPTION_LABEL,
                 showUnit, clearDateTime, resetUnit,
                 getModelValue, not, types: metadataValueTypes, typeDesc, type, value,
-                nameOnto, valOnto, updateValOnto,
+                nameOnto, valOnto, updateValOnto, unitOntoProps, typeProps
             }
         }
     }
