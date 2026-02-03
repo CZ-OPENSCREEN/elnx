@@ -84,12 +84,11 @@
                                             'bg-negative': details.type == 'error',
                                             'bg-warning': details.type == 'warning',
                                             'bg-positive': details.type == 'positive',
-                                            'text-white': details.type == 'error',
+                                            'text-white': details.type == 'error' || details.type == 'positive',
                                             'text-black': details.type == 'warning',
-                                            'text-white': details.type == 'positive',
                                         }"
                                     >
-                                        <q-toolbar-title>{{details.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
+                                        <q-toolbar-title>{{details.type == 'error' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
                                         <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list class="q-pa-sm" bordered separator>

@@ -130,10 +130,15 @@ def bulk_store(objects, table=None, app=None):
 
 
 def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
+    """
+    rename_dict({'a': 1, 'b': 2}, a="b", b="a", x="a")
+        -> {'a': 2, 'b': 1, 'x': 1}
+    """
     new = {**source}
+    for fr in kwargs.values():
+        del new[fr]
     for to, fr in kwargs.items():
         new[to] = source[fr]
-        del new[fr]
     return new
 
 def rename_dicts[T](source: Iterable[dict[str, T]], **kwargs: str) -> Iterable[dict[str, T]]:
