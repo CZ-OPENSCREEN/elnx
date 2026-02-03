@@ -252,7 +252,7 @@ class ProjectEdit(EditViewBase):
                     msg = f"You have been removed from project {pl}"
                 elif r["user"] not in self.init_instance["roles"]:
                     rl = ProjectRole.Roles(r["role"]).label
-                    msg = f"You have been added to project {pl} wit role {rl}"
+                    msg = f"You have been added to project {pl} with role {rl}"
                 elif self.init_instance["roles"][r["user"]] != r["role"]:
                     pr = ProjectRole.Roles(self.init_instance["roles"][r["user"]]).label
                     nr = ProjectRole.Roles(r["role"]).label

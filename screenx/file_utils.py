@@ -44,7 +44,7 @@ def sanitize_filename(fn: str, prefix='', suffix='', max_len=100, basename=False
     * strips all combining and non-printabe characters
     * URL-encodes the rest (converts character to '%12')
        - only special ASCII characters in the result should be % + _ - . ~ ( )
-       - most reasonable distict filenames will remain distinct after sanitization,
+       - most reasonable distinct filenames will remain distinct after sanitization,
          but it's not guaranteed
     * limits the resulting name length
 

@@ -71,7 +71,7 @@ def fire_reminder(rid):
         return
     users = set()
     groups = event.groups.all()
-    _users = list(event.users.all())  # just explicitely set users
+    _users = list(event.users.all())  # just explicitly set users
     if reminder.user is None:
         users.add(event.user)
         users.update(_users)

@@ -377,9 +377,6 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        # notificaitons = defaultdict(defaultdict)
-        # for n in self.notifications:
-        #     notificaitons[n.key][n.type] = n.enabled
 
         settings = user.settings or {}
         usettings = user_settings.get_settings(settings.get("settings") or {}, user)
@@ -393,7 +390,6 @@ class ProfileUpdate(ScreenxView):
             #     apps.is_installed("sxassay.device_booking")
             #     and user_view_permission(user, name="device-calendar")
             # ),
-            # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
         }
