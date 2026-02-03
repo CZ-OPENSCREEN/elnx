@@ -10,7 +10,8 @@ export default {
     showTitle: {
       type: Boolean,
       default: true
-    }
+    },
+    title: "String"
   },
   components: {OntologyChip},
   setup(props, context) {
@@ -30,17 +31,17 @@ export default {
 </script>
 
 <template>
-  <div class="sx-object-section" v-if="metadata.data.length > 0">
+  <div class="sx-object-section" v-if="metadata.length > 0">
       <div v-if="showTitle" class="sx-object-title">
           <div class="left">
               <!--i class="fal fa-microscope"></i-->
               <!-- img class="icon" :src="icons.device" alt=""-->
-              {{metadata.name}}
+              {{title}}
           </div>
       </div>
       <q-card class="q-pb-sm">
           <div class="sx-table">
-              <div class="sx-row" v-for="m in metadata.data">
+              <div class="sx-row" v-for="m in metadata">
                   <div class="sx-label" v-if="m.name.ontology">
                       <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
                   </div>

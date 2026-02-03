@@ -26,8 +26,7 @@
             </dialog-header>
 
             <q-card-section>
-                <metadata-edit-block v-for="me in metadataEdit" v-model="me.data" :name="me.name" />
-                <!-- <metadata-edit-block v-for="(d, idx) in metadataSource" :metadata="d.metadata" :template="d.template" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" /> -->
+                <metadata-edit-block v-for="me in metadataEdit" v-model="me.data" :name="me.name" :ref="(el) => (metadataRefs[me.templateId] = el)" />
             </q-card-section>
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
@@ -66,13 +65,11 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordTemplatesDialog from "./RecordTemplatesDialog";
 
-    // import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
     import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
     import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock";
-    import {templateMetadataCombine} from "@screenx/sxmetadata/components/utils";
+    import {templateMetadataCombine, exportMetadata} from "@screenx/sxmetadata/components/utils";
     import {urls} from "@screenx/core/utils";
 
-    import OntologyChip from "./OntologyChip";
 
     export default {
         props: {
@@ -85,37 +82,25 @@
                 type: Boolean,
                 default: false,
             },
-            // metadataTemplates: Object,
         },
         emits: ["update:modelValue"],
-        components: {/*MetadataDescription,*/ MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog, OntologyChip},
+        components: {MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog},
         setup(props, {emit}){
             const {modelValue} = toRefs(props);
             const dialog = ref(false);
             const metaDialog = ref(false);
 
-            // const localValue = ref({}); // keep values locally until save, only them propagate them up
-            // watch(modelValue, function(){
-            //     const val = {};
-            //     for(const id of Object.keys(modelValue.value)){
-            //         val[id] = modelValue.value[id].data;
-            //     }
-            //     localValue.value = val;
-            // }, {immediate: true});
-
             const metadataEdit = ref(null);
             function openDialog(val){
                 const medit = [];
-                if(val && (!modelValue.value ||  Object.keys(modelValue.value).length == 0)){
+                if(val && Object.keys(modelValue.value || {}).length > 0){
                     for(const tid of Object.keys(modelValue.value)){
                         const mval = modelValue.value[tid];
                         const template = templates.value.get(Number(tid));
-                        const rv = {name: template.name, data: templateMetadataCombine(template, mval)};
+                        const rv = {name: template.name, data: templateMetadataCombine(template, mval), templateId: tid};
                         medit.push(rv);
                     }
-                    // return;
                 }
-                console.log(medit);
                 if(medit.length){
                     metadataEdit.value = medit;
                     metaDialog.value = false;
@@ -125,60 +110,35 @@
                     metaDialog.value = true;
                 }
 
-
-                // dialog.value = false;
             }
 
-            // const edit = ref(false);
-            // const template = ref(null);
-
             async function loadTemplate(data){
-                // const v = {};
-                // v[data.pk] = [];
-                // localValue.value = v;
-                metadataEdit.value = [{name: data.name, data: templateMetadataCombine(data)}];
-                console.log(metadataEdit.value);
+                metadataEdit.value = [
+                    {name: data.name, data: templateMetadataCombine(data), templateId: data.id}
+                ];
                 dialog.value = true;
                 metaDialog.value = false;
                 templates.value.set(data.pk, data);
-                // await nextTick();
-                // template.value = data;
-                // edit.value = false;
             }
 
-            // const metadataRefs = ref({});
-
-            function createMetadataObject(source) {
-                return {
-                    [source.id]: {
-                        data: source.data,
-                        detail_url: source.detail_url,
-                        modified: source.modified,
-                        mandatory: source.mandatory,
-                        public: source.public,
-                        name: source._label ?? source.name,
-                        objecttype: source.objecttype,
-                    }
-                };
-            }
+            const metadataRefs = ref({});
 
             async function submit() {
-                // const refs = Object.values(metadataRefs.value || {});
-
-                // for (const metadataRef of refs) {
-                //     if (!metadataRef) continue;
-
-                //     if (!metadataRef.validate()) {
-                //         Notify.create({
-                //             message: "Please fix errors in metadata",
-                //             type: "negative",
-                //         });
-                //         return;
-                //     }
-                //     const m = metadataRef.save();
-                //     emit("update:modelValue", createMetadataObject(m));
-                // }
-                dialog.value = false;
+                let allOk = true;
+                const res = {};
+                for(const {templateId, data} of metadataEdit.value){
+                    const mref = metadataRefs.value[templateId];
+                    if(!mref.validate()){
+                        allOk = false;
+                    }
+                    else{
+                        res[templateId] = exportMetadata(data)
+                    }
+                }
+                if(allOk){
+                    emit("update:modelValue", res);
+                    dialog.value = false;
+                }
             }
 
             function del(){
@@ -215,28 +175,9 @@
 
             getTemplates();
 
-
-            // const metadataSource = computed(() => {
-            //     const md = {};
-            //     if (template.value){
-            //         md[template.value.id] = {template: template.value, metadata: createMetadataObject(template.value)[template.value.id]};
-            //     }
-            //     else if (modelValue.value && Object.keys(modelValue.value).length > 0) {
-            //         // assuming there is always only one metadata object for record
-            //         const [key, obj] = Object.entries(modelValue.value)[0];
-            //         for (const [tid, t] of templates.value.entries()) {
-            //             if (tid === Number(key)) {
-            //                 md[t.id] = {template: t, metadata: obj};
-            //                 break;
-            //             }
-            //         }
-            //     }
-            //     return md;
-            // });
-
             return {
-                dialog, metaDialog, openDialog, loadTemplate, /*edit,*/ submit, del, // , localValue,
-                metaValue, metadataEdit, /* template, metadataSource,*/ templates, /*metadataRefs,*/
+                dialog, metaDialog, openDialog, loadTemplate, submit, del, 
+                metaValue, metadataEdit, templates, metadataRefs,
             }
         }
     }

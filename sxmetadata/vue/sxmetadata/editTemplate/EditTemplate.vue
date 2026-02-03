@@ -1,18 +1,17 @@
 <template>
-    <form ref="formEl" @submit.prevent="submit" id="template-edit-form" novalidate class="sx-form" style="width: calc(100% - 20px);">
-        <q-card-section class="sx-form q-pb-xs">
-            <div class="bg-grey-3 q-px-md q-pt-sm">
+    <form ref="formEl" @submit.prevent="submit" id="template-edit-form" novalidate style="width: calc(100% - 20px);">
+        <q-card-section class="q-pb-xs">
+            <div class="bg-grey-3 q-px-md q-py-sm">
                 <div class="metadata-subtitle">Template Details</div>
                 <div class="d-grid grid-md-col-4 grid-gap-05" >
-                    <q-input dense class="grid-md-col-span-1" v-bind="fields.name" />
-                    <!-- :error="Boolean(nameErr)" :error-message="nameErr" :readonly="readonly" -->
+                    <q-input dense class="grid-md-col-span-1" bg-color="white" v-bind="fields.name" outlined />
                     <q-select
-                        dense multiple use-chips
+                        dense multiple use-chips outlined bg-color="white"
                         v-bind="fields.user_groups" :readonly="readonly"
                     ></q-select>
                     <q-select
-                        dense style="width: 300px"
-                        v-bind="fields.objecttype"
+                        dense style="width: 300px" outlined
+                        v-bind="fields.objecttype" bg-color="white"
                         :readonly="readonly" label="Object Type"
                     >
                         <template v-slot:option="scope">
@@ -45,7 +44,7 @@
                         Define at least 1 metadata field to make this template valid
                     </q-tooltip>
                 </span>
-                <metadata-description style="border-top: solid #d2d2d2 1px;" edit-template v-model="md"></metadata-description>
+                <metadata-description style="border-top: solid #d2d2d2 1px;" edit-template ref="mdRef" v-model="metadata"></metadata-description>
             </div>
             <div class="sx-buttons justify-end q-pa-md bg-grey-2">
                 <q-btn type="a" color="secondary" label="Back" :href="cancelUrl" :disable="loading"></q-btn>
@@ -106,21 +105,18 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs, /*inject*/} from "vue";
+    import {ref, computed, toRefs} from "vue";
     import {Cookies, Notify} from "quasar";
 
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
     import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
     import {urls} from "@screenx/core/utils";
     import MetadataDescription from "../components/MetadataDescription.vue";
-    // import initData from "@screenx/core/initData";
     import {form as frm} from "@maddogcz/djangoforms";
+    import {exportMetadata, templateMetadataCombine} from "../components/utils";
 
     export default {
         components: {
-            OntologySelect, DialogHeader,
-            ModelAutocomplete,
+            OntologySelect,
             MetadataDescription,
         },
         name: "EditTemplate",
@@ -130,7 +126,6 @@
                 type: Number,
                 default: null,
             },
-            // cfg: Object,
             form: Object,
             noSuccessMessage: {
                 type: Boolean,
@@ -138,10 +133,8 @@
             },
             template: Object,
             objectType: String,  // force set object type for this form
-            // initData: Object,
         },
         setup(props, {emit, attrs}){
-            // const $q = useQuasar();
             const {objectId, objectType} = toRefs(props);
             const metadataRefs = ref({});
 
@@ -149,16 +142,7 @@
             const mdRef = ref(null);
             const loading = ref(false);
             const cancelUrl = ref("");
-            // const selectedGroups = ref([]);
-            // const initObj = ref(null);
-            // const editId = computed(() => objectId.value);
             const readonly = ref(false);
-            // const user = inject("user");
-
-            // const nameErr = ref("");
-            // const userGroupErr = ref("");
-            // const objectTypeErr = ref("");
-            // const REQUIRED_ERROR = "This field is required";
 
             let cancelUrlName;
             if (!attrs.templateComponent && objectId.value) {
@@ -181,25 +165,24 @@
             }
 
             const formEl = ref(null);
+            const metadata = ref(templateMetadataCombine(null, data.value.data || []));
 
             async function submit(){
-                // ['name', 'user_groups', 'objecttype'].forEach(field => {
-                //     validateRequired(field, data.value[field]);
-                // });
 
                 if(mdRef.value.validate()){
                     const form_data = new FormData(formEl.value);
-                    form_data.append("data", JSON.stringify(mdRef.value.save()));
+                    const data = exportMetadata(metadata.value)
+                    if(data.length == 0){
+                        Notify.create({
+                            type: "negative",
+                            message: "No metadata set",
+                        });
+                        return;
+                    }
+                    form_data.append("data", JSON.stringify(data));
                     if(objectType.value){
                         form_data.append("objecttype_set", objectType.value);
                     }
-                    // form_data.append("name", data.value.name);
-                    // form_data.append("objecttype", data.value.objecttype);
-                    // form_data.append("public", data.value.public);
-                    // data.value.user_groups.forEach(id => form_data.append("user_groups", id));
-                    // form_data.append("user", user.pk);
-                    // form_data.append("mandatory", data.value.mandatory);
-
 
                     const u = await (objectId.value ? urls("templates:edit", [objectId.value]): urls("templates:add", null));
                     const response = (await axios.post(
@@ -223,35 +206,13 @@
                     }
                     else{
                         errors.value = getErrors(response.form.errors);
-                        // if(response.errors && response.errors.length) {
-                        //     response.errors.forEach(err => {
-                        //         Notify.create({
-                        //             message: err,
-                        //             type: "negative",
-                        //         });
-                        //     });
-                        // }
-
                     }
                 }
             }
 
-            // function validateRequired(fieldName, value){
-            //     const isEmpty = value === null || (Array.isArray(value) && value.length === 0) || (typeof value === 'string' && value.trim() === "");
-            //     const errorRef = {
-            //         'name': nameErr,
-            //         'user_groups': userGroupErr,
-            //         'objecttype': objectTypeErr
-            //     }[fieldName];
-
-            //     errorRef.value = isEmpty ? REQUIRED_ERROR : "";
-            // }
-
-            const md = ref([]);
-
             return {
-                loading, htmlForm, cancelUrl, readonly, // nameErr, userGroupErr, objectTypeErr,
-                /* selectedGroups, editId,*/ submit, mdRef, fields, data, metadataRefs, formEl, md,
+                loading, htmlForm, cancelUrl, readonly,
+                submit, mdRef, fields, data, metadataRefs, formEl, metadata,
             }
         },
     }

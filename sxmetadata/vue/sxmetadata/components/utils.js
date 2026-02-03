@@ -1,3 +1,6 @@
+import {extend} from "quasar";
+
+
 const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;
 
 export function extractUUIDs(text){
@@ -9,19 +12,51 @@ export function extractUUIDs(text){
 }
 
 
+export const metadataValueTypes = [
+    "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
+]
+
+export const metaBase = {
+    type: metadataValueTypes[0],
+    name: {
+        value: "",
+        ontology: false,
+        ontologies: [],
+    },
+    value: {
+        value: "",
+        required: false,
+        min: null,
+        max: null,
+        single: true,
+        ontologies: [],
+        options: [""]
+    },
+    unit: {
+        value: null,
+        ontology: false,
+    }
+}
+
 export function templateMetadataCombine(template, metadata=null){
     let k = 0;
-    const res = structuredClone(template).data;
-    for(const r of res){
-        r._meta = {
-            inTemplate: true,
-            key: k++,
+    let res
+    if(template){
+        res = structuredClone(template).data;
+        for(const r of res){
+            r._meta = {
+                inTemplate: true,
+                key: k++,
+            }
         }
     }
+    else{
+        res = [];
+    }
 
-    for (const d of metadata || []) {
+    for (const d of (metadata || [])) {
         let found = false
-        for (const oldD of res.data) {
+        for (const oldD of res) {
 
             if (oldD.name.ontology && d.name.ontology) {
                 if ((oldD.name.value[0].label == d.name.value[0].label) &&
@@ -41,16 +76,19 @@ export function templateMetadataCombine(template, metadata=null){
                 inTemplate: false,
                 key: k++,
             }
-            res.data.push(d);
+            res.push(d);  //extend(true, {}, metaBase, d));
         }
+        // else{
+        //     res.push(extend(true, {}, metaBase, oldD);
+        // }
     }
-    return res;
+    const fres = [];
+    for(const d of res){
+        fres.push(extend(true, {}, metaBase, d));
+    }
+    
+    return fres;
 }
-
-
-export const metadataValueTypes = [
-    "String", "Integer", "Float", "Boolean", "Date", "Select", "Ontology", "Link", // "SXObject"
-]
 
 export const typeDescriptions = {
     "String": "Free text input",
@@ -63,3 +101,30 @@ export const typeDescriptions = {
     "Link": "URL or hyperlink",
     //"SXObject": "Reference to another object"
 };
+
+export function exportMetadata(md){
+    // Minimize data for database
+    const res = [];
+    for(const m of md){
+        const cp = structuredClone(m);
+        delete cp._meta;
+        if(!m.name.ontology){
+            delete m.name.ontologies;
+        }
+        if(m.type != "Ontology"){
+            delete m.value.ontologies;
+            delete m.value.single;
+        }
+        if(!["Integer", "Float"].includes(m.type)){
+            delete m.value.min;
+            delete m.value.max;
+            delete m.unit;
+        }
+        if(m.type != "Select"){
+            delete m.value.options;
+        }
+
+        res.push(cp);
+    }
+    return res
+}
