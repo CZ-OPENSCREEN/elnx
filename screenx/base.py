@@ -366,7 +366,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             [
                 {
                     "name": field name, mostly key in serialized object,
-                    "label": filed label to be displayed in table header,
+                    "label": field label to be displayed in table header,
                     "sortable": boolean
                 }
             ]

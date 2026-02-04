@@ -17,7 +17,9 @@ import math
 import csv
 from typing import Any
 # import urllib.parse
+from django.core.files import File
 from django.db.backends.utils import CursorWrapper
+from django.utils.datastructures import MultiValueDict
 import pandas
 # from wsgiref.util import FileWrapper
 
@@ -25,7 +27,7 @@ from django.shortcuts import render
 from django.apps import apps
 from django.http import (
     FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
-    JsonResponse, StreamingHttpResponse
+    JsonResponse, QueryDict, StreamingHttpResponse
 )
 from django.db import models, transaction, connections
 from django.conf import settings
@@ -310,7 +312,7 @@ def model_autocomplete(req):
     })
 
 
-def parse_request_data(request):
+def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[str, File]]:
     bio = io.BytesIO(request.body)
     data, files = MultiPartParser(request.META, bio, []).parse()
     return data, files
@@ -866,7 +868,7 @@ pagination_defaults = {
 def browse_model(queryset, search_fields, q=None, pagination_params=None):
     """
         @queryset: QuerySet to browse
-        @search_fields: list of fields or tuples (filed, mode) to search
+        @search_fields: list of fields or tuples (field, mode) to search
             (default mode is __icontains)
         @q: str saarch query
         @pagination_params: dict-like object (e.g. request.GET) containing pagination parameters:

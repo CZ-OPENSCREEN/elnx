@@ -105,7 +105,7 @@ user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Z
 #         def function(settings):
 #             cryo_settings = settings.get("cryobase")
 #             if cryo_settings and cryo_settings.get("access_token"):
-#                 resp = views_cryo.cryo_connetion(cryo_settings, "")
+#                 resp = views_cryo.cryo_connection(cryo_settings, "")
 #                 if resp["status"] != 200:
 #                     views_cryo.refresh_cryobase_tokens(user)
 #                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
@@ -182,7 +182,7 @@ class Login(ScreenxView):
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
             ret["login_options"].append(
-                {"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"}
+                {"label": "WebAuthn authentication", "function": "sxwebauthn/composables/webauthn"}
             )
         return ret
 

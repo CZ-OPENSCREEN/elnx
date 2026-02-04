@@ -50,7 +50,7 @@ class RecordForm(forms.ModelForm):
                 upload_images=False
             )
             if res["files"]:
-                self.add_error("text", "Not-uploaded filed detected")
+                self.add_error("text", "Not-uploaded files detected")
             return res["html"]
         except Exception:
             self.add_error("text", "HTML sanitization failed")
