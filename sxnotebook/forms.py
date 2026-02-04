@@ -30,6 +30,7 @@ class RecordForm(forms.ModelForm):
         field_classes = {
             "user_groups": ModelMultipleField,
         }
+    instance: RecordVersion
 
     def __init__(self, *args, concept=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -60,14 +61,16 @@ class RecordForm(forms.ModelForm):
         Record.objects.all(), widget=forms.HiddenInput(), required=False
     )
 
-    def get_missing_files(self, obj, files):
+    def get_missing_files(self, obj: RecordVersion, files: set[str]):
         uuids_text = extract_uuids(obj.text)
         missing_files = uuids_text - files
         if missing_files:
             # raise MissingFile()
             self.extra_files.update(RecordFile.objects.filter(pk__in=missing_files))
 
-    def save(self, project, collection, files, user, concept_version=None):
+    def save(self, project, collection, files: set[str], user,
+             concept_version: RecordVersion | None = None
+    ) -> RecordVersion:
         obj = self.instance
         concept_record = concept_version.record if concept_version else None
         self.get_missing_files(obj, files)
@@ -99,7 +102,9 @@ class RecordForm(forms.ModelForm):
         obj.user_groups.set(self.cleaned_data["user_groups"])
         return self.instance
 
-    def update(self, record, files, user, concept_version=None):
+    def update(self, record: Record, files, user,
+               concept_version: RecordVersion | None = None,
+    ) -> RecordVersion:
         obj = self.instance
         # uuids_text = extract_uuids(obj.text)
         # if uuids_text - files:
