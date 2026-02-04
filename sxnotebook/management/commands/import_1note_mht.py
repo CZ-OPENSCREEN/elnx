@@ -60,7 +60,7 @@ class Command(BaseCommand):
         #     help="Which locale to use (mainly for parsing dates"
         # )
         # parser.add_argument(
-        #     "-d", "--date-format", dest="df", help="Python date formating",
+        #     "-d", "--date-format", dest="df", help="Python date formatting",
         #     required=True, nargs="+"
         # )
         # parser.add_argument(

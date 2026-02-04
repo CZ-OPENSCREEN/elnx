@@ -522,7 +522,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     # if not req:
     #     print(
     #         "WARNING: sanitizing without request object, will not recognize local src. "
-    #         "Should happend only in CLI"
+    #         "Should happen only in CLI"
     #     )
     warnings = []
     for img in soup.find_all("img"):

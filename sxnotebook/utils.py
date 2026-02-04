@@ -396,7 +396,7 @@ class MHTMLParser:
         # if getattr(self, "_boundary_re", False):
         #     return self._boundary_re
         if not self.boundary:
-            raise ValueError("Boudary not set")
+            raise ValueError("Boundary not set")
         return re.compile(
             b"".join([b"^--", self.boundary, b"(--)?$"])
         )

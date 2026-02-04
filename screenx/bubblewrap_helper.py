@@ -28,7 +28,7 @@ DEFAULT_MOUNT: Sequence[FsMountOption] = (
     ("ro", "/etc"),
     ("ro", "/opt"),
     ("ro", "/sys"),
-    ("tmp-mask", "/opt/media"), # protect attachements
+    ("tmp-mask", "/opt/media"), # protect attachments
     ("tmp-mask", "/opt/screenx"), # protect source code (secrets in settings.py, etc.)
     ("tmp-mask", "/home"), # simulate /opt/screnx protection on dev machines
     ("tmp-mask", "/opt/tmp"),
@@ -39,7 +39,7 @@ DEFAULT_MOUNT: Sequence[FsMountOption] = (
 )
 
 
-# This does not work in (unpriviledged) Docker and Podman containers
+# This does not work in (unprivileged) Docker and Podman containers
 # it's not a big deal, but it's better to limit access to other running processes if we can
 # * https://github.com/containers/bubblewrap/issues/284
 _can_use_pid_namespace = None
