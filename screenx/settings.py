@@ -344,6 +344,7 @@ _debug_logging_modules = [
 ]
 LOGGING = {
     'version': 1,
+    'filters': {},
     'formatters': {
         'default': {
             'datefmt': '%Y-%m-%d %H:%M:%S',

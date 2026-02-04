@@ -322,7 +322,7 @@
         @use-template="insertTemplate" /> -->
 
         <component :is="RecordTemplatesDialog" only-record v-model="templateDialog" use-button
-            @use-template="insertTemplate" />
+            @use-template="insertTemplate" :record-lock-duration="recordLockDuration"  />
     </form>
 </template>
 
@@ -575,14 +575,9 @@
 
             const disableClose = computed(()=> rf.savingConcept.value || rf.saving.value || rf.videoLoading.value);
 
-            function windowUnload(){
-                rf.handleClose();
-            }
-
-            window.addEventListener("beforeunload", windowUnload);
-            onBeforeUnmount(function(){
-                window.removeEventListener("beforeunload", windowUnload);
-            })
+            // onBeforeUnmount(function(){
+            //     window.removeEventListener("beforeunload", windowUnload);
+            // })
 
             return {
                 ...rf,
