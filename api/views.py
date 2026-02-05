@@ -15,7 +15,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
 
     filterset_class = filters.FilterSet
 
-    # specify additional ID filed to filter by
+    # specify additional ID fields to filter by
     # [(param, attribute), (...), ...]
     id_fields = None
 

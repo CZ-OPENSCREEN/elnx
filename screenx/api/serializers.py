@@ -136,7 +136,7 @@ class AttachmentMixin(serializers.Serializer):
 class RoleMixin(serializers.Serializer):
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
-    @roles_field: str - name of the filed in connector class that connects to your model
+    @roles_field: str - name of the field in connector class that connects to your model
     @roles_serializer: Serializer for roles class
 
     also add _prepare_roles() to __init__ if needed

@@ -127,7 +127,7 @@ class Notify(object):
                     continue
                 client = slack.WebClient(token=token)
                 if DEV_MARK:
-                    messages = [{"slack": f"*{DEV_MARK}*", "mesage": DEV_MARK}, *messages]
+                    messages = [{"slack": f"*{DEV_MARK}*", "message": DEV_MARK}, *messages]
 
                 msgs, files = [], []
                 for m in messages:
@@ -172,7 +172,7 @@ class Notify(object):
 
         errs = []
         if errors:
-            errs = ["An arror occured during another notification:", *errors]
+            errs = ["An arror occurred during another notification:", *errors]
 
         mail_kwa = {}
         if "reply_to" in self.extra:

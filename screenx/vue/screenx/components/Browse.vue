@@ -450,22 +450,6 @@
 
             const sortBy = ref(null); // filter that is used for sorting, must contain 'sortMap' key
 
-            const hashValue = ref("");
-
-            function eh(){
-                if(!noHash.value){
-                    hashValue.value = encodeHash(filters.value, sortBy.value, sortOrder.value, page.value, onPage.value);
-                }
-            }
-
-            async function filtersChanged(f){
-                await _filtersChanged(f);
-                eh();
-            }
-
-            watch(page, eh);
-            watch(onPage, eh);
-
             const bcfg = getBrowse(cfg.value);
             const RowComponent = bcfg.getComponent('row');
             const BrowseActions = bcfg.getComponent('actions');
@@ -550,6 +534,24 @@
                 sortBy, sortMap, sortOrder, eh, filtersChanged, evalPrefilters,
                 filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
             );
+
+            const hashValue = ref("");
+            const detailId = computed(function(){
+                if(browseMain.detailCfg.value && browseMain.configCopy.value){
+                    return browseMain.detailCfg.value.object.pk;
+                }
+                return null;
+            });
+            function eh(){
+                if(!noHash.value){
+                    hashValue.value = encodeHash(filters.value, sortBy.value, sortOrder.value, page.value, onPage.value, detailId.value);
+                }
+            }
+            async function filtersChanged(f){
+                await _filtersChanged(f);
+                eh();
+            }
+            watch([page, onPage, detailId], eh);
 
             const tableColsHooks = computed(function(){
                 const ret = [...browseMain.tableCols.value];

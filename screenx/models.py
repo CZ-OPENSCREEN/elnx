@@ -595,7 +595,7 @@ class Role(models.Model):
 #         return res
 
 
-def filefiled_split_by_object(instance, filename):
+def filefield_split_by_object(instance, filename):
     ct = instance.objecttype
     obj_model = ct.model_class()
     dedup_id = instance.pk or uuid.uuid4()
@@ -618,7 +618,7 @@ class Attachment(ScreenxModel):
     file = models.FileField(
         blank=False,
         null=False,
-        upload_to=filefiled_split_by_object,
+        upload_to=filefield_split_by_object,
     )
     type = models.CharField(
         help_text="A short description of the attachment type (e.g. LCMS, NMR, et.c)",
@@ -687,7 +687,7 @@ class Attachment(ScreenxModel):
     def rename(self, name):
         self.name = os.path.basename(name)
         old_path = join_path(settings.MEDIA_ROOT, self.file.name)
-        new_path = filefiled_split_by_object(self, name)
+        new_path = filefield_split_by_object(self, name)
         if os.path.exists(new_path):
             raise Exception(
                 f"File with name '{name}' already exists for this object"
@@ -1122,6 +1122,7 @@ class Project(Timestamps, ModelTracker):
 
     autocomplete_config = AutocompleteConfig(
         ['name', 'short_name', 'description'],
+        id_fields=["id"],
         serializer='auto',
         serializer_params={"include": ["children", "roles"]},
         order_by='pk',
@@ -1196,7 +1197,7 @@ class Project(Timestamps, ModelTracker):
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
 
     def __str__(self):
-        return self.short_name or self.name
+        return f"{self.pk}: {self.short_name or self.name}"
 
     # @property
     # def detail_url(self):

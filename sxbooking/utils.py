@@ -127,7 +127,7 @@ def get_bookings(
             # if resource is booked till midnight, don't show it in this day
             if not wd and (span_base - bt).total_seconds() == 0:
                 continue
-            # elimiate some very long out-of-scope bookings
+            # eliminate some very long out-of-scope bookings
             if date_from and date_to:
                 dc = date_from
                 dec = date_to
@@ -147,7 +147,7 @@ def get_bookings(
             item = {
                 "username": uname,
                 "user": uid,
-                "userLabel": user,
+                "userLabel": user or uname,
                 "resource": rid,
                 "date": bf.isoformat(),
                 "end": bt.isoformat(),

@@ -105,7 +105,7 @@ user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Z
 #         def function(settings):
 #             cryo_settings = settings.get("cryobase")
 #             if cryo_settings and cryo_settings.get("access_token"):
-#                 resp = views_cryo.cryo_connetion(cryo_settings, "")
+#                 resp = views_cryo.cryo_connection(cryo_settings, "")
 #                 if resp["status"] != 200:
 #                     views_cryo.refresh_cryobase_tokens(user)
 #                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
@@ -182,7 +182,7 @@ class Login(ScreenxView):
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
             ret["login_options"].append(
-                {"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"}
+                {"label": "WebAuthn authentication", "function": "sxwebauthn/composables/webauthn"}
             )
         return ret
 
@@ -377,9 +377,6 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        # notificaitons = defaultdict(defaultdict)
-        # for n in self.notifications:
-        #     notificaitons[n.key][n.type] = n.enabled
 
         settings = user.settings or {}
         usettings = user_settings.get_settings(settings.get("settings") or {}, user)
@@ -393,7 +390,6 @@ class ProfileUpdate(ScreenxView):
             #     apps.is_installed("sxassay.device_booking")
             #     and user_view_permission(user, name="device-calendar")
             # ),
-            # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
         }

@@ -80,7 +80,7 @@ class BigRequest(View):  # TODO: test
         post = json.loads(req.body)
         tmpdir = user_data.tmpdir(req.user, str(post["dir"]))
         finish = bool(int(post.get("finish", "0")))
-        if finish:  # all data transfered -> move it to user folder
+        if finish:  # all data transferred -> move it to user folder
             name = str(post["name"])  # TODO: fix - dont move when finish??
             dtype = str(post["type"])
             rewrite = bool(int(post.get("rewrite", "0")))

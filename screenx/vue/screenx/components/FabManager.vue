@@ -1,5 +1,5 @@
 <template>
-    <q-page-sticky position="bottom-right" :offset="[18, 18]">
+    <q-page-sticky position="bottom-right" :offset="[18, 18]" class="container">
         <div class="q-gutter-sm flex">
             <transition-group
                 appear
@@ -27,15 +27,20 @@
     </q-page-sticky>
 </template>
 
-<style>
+<style scoped>
     .fab-transparent{
         opacity: 50%;
         transition: opacity 0.5s;
     }
 
     .fab-transparent:hover{
-        opacity: 100%;   
+        opacity: 100%;
     }
+
+    .container{
+        z-index: 3001;
+    }
+
 </style>
 
 <script>

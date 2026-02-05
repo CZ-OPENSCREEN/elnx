@@ -1,5 +1,5 @@
 <template>
-    <div>        
+    <div v-bind="$attrs">        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
              <q-scroll-observer @scroll="scrollHandler" />
             
@@ -321,9 +321,9 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg"
-
-                        ></record-form>
+                            :project="lproject" :collection="collection" v-bind="$attrs"
+                        />
+                            <!-- :record-lock-duration="recordLockDuration" :ffmpeg="ffmpeg" :form="form" -->
                     </q-card>
                 </q-dialog>
             
@@ -626,8 +626,13 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
+// <<<<<<< HEAD
             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
-            "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
+            "supervisor", "hasConcept", "record", "recordVersion", // "ffmpeg", "recordLockDuration", "form",
+// =======
+//             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
+//             "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
+// >>>>>>> master
         ],
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);

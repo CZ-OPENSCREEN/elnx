@@ -91,13 +91,13 @@ def get_project_form(usergroup=None, fields=None):
             if f in self.fields:
                 self.fields[f].required = r
 
-        if not self.instance.pk:
-            if "user_groups" in self.fields:
-                user = get_current_user()
-                ugs = self.fields["user_groups"]
-                ugs.queryset = user.user_groups.all()
-                self.initial["user_groups"] = user.user_groups.all()
-        else:
+        # if not self.instance.pk:
+            # user = get_current_user()
+            # if "user_groups" in self.fields:
+            #     ugs = self.fields["user_groups"]
+            #     ugs.queryset = user.user_groups.all()
+            # self.initial["user_groups"] = user.user_groups.all()
+        if self.instance.pk:
             # mg = None
             try:
 

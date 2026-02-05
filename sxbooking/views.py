@@ -264,7 +264,7 @@ class BookingActionsBase(View):
             extra_exclude=cls.export_form_extra_exclude,
         )
 
-    #  list of extra fileds to pullfrom DB to bookings
+    #  list of extra fields to pullfrom DB to bookings
     booking_extra_fields = []
 
     # may be function to process extra fields into booking item as follows:

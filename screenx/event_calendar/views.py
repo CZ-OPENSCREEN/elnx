@@ -26,7 +26,7 @@ from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
-from .tasks import notify_group
+from .tasks import notify_groups
 from .utils import Text2HTML
 
 User = get_user_model()
@@ -234,12 +234,20 @@ class EventActions(BookingActionsBase):
                 [cal_file]
             )
 
-        for grp in set(all_groups) - form.init_groups:
-            notify_group(
-                grp,
-                f"{cu.fullname} added new group event: <{link}|{obj.label}>",
-                [cal_file], n
-            )
+        gmsg = {
+            "message": f"{cu.fullname} added new group event {obj.label} {link}",
+            "slack": f"{cu.fullname} added new group event: <{link}|{obj.label}>",
+            "email-html": (
+                f"<b>{cu.fullname}</b> added new group event: <a href='{link}'>{obj.label}</a>"
+            ),
+        }
+
+        notify_groups(
+            set(all_groups) - form.init_groups,
+            gmsg,
+            [cal_file], n
+        )
+        # for grp in set(all_groups) - form.init_groups:
 
         # time changed
         if not form.new and (form.init_bf != bf or form.repeat_changed):
@@ -250,15 +258,19 @@ class EventActions(BookingActionsBase):
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
 
+            message = {
+                "message": "{}\n\n{}".format(msg.format(obj.label), link),
+                "slack": slack_msg,
+                "email-html": msg.format(
+                    f"<a href='{link}'>{obj.label}</a>"
+                )
+            }
+
             users_notify = self.users_outside_groups(obj, users, all_groups)
             if users_notify:
                 n.add(
                     list(users_notify), "event_calendar.notification",
-                    {
-                        "message": "{}\n\n{}".format(msg.format(obj.label), link),
-                        "slack": slack_msg,
-                        # "{}\n<{}|Go to event>".format(msg.format(), link)
-                    },
+                    message,
                     [cal_file]
                 )
             # if(  # purely group event
@@ -268,8 +280,7 @@ class EventActions(BookingActionsBase):
             # ):
             #     pass
             # else:
-            for grp in all_groups:
-                notify_group(grp, slack_msg, [cal_file], n)
+            notify_groups(all_groups, slack_msg, [cal_file], n)
         n.send()
 
         return obj
@@ -285,13 +296,14 @@ class EventActions(BookingActionsBase):
         users = set([booking.user, *_users])
         cu = get_current_user()
         users -= {cu}
-        msg = (
-            f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
-            f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
-        )
+        msg = {
+            "message": (
+                f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
+                f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
+            )
+        }
         all_groups = booking.groups.all()
-        for grp in all_groups:
-            notify_group(grp, msg)
+        notify_groups(all_groups, msg)
         user_alert = self.users_outside_groups(booking, users, all_groups)
         if user_alert:
             n = Notify(user_alert)
@@ -376,9 +388,9 @@ class ICSView(View):
                                     raise Exception("nope")
                             if byday:
                                 if byday.startswith("-1"):
-                                    suffix == "_last"
+                                    suffix = "_last"
                                 elif byday[0] in {"1", "2", "3", "4"}:
-                                    suffix == "_ord"
+                                    suffix = "_ord"
                                 else:
                                     raise Exception("nope")
 
@@ -391,7 +403,7 @@ class ICSView(View):
 
                 except Exception:
                     warnings.append("Incompatible reoccurence")
-            res.append(evt_res)
+                res.append(evt_res)
 
         except Exception as e:
             return JsonResponse({
