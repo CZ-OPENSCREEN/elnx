@@ -126,6 +126,19 @@ class ProjectEdit(EditViewBase):
                     ]
                 ).count() > 0
                 if not perm:
+                    # check if user is a head of one of the user groups that project belongs to
+                    ghs = set(
+                        UserToGroup.objects.filter(
+                            head=True, user=user
+                        ).values_list("usergroup_id", flat=True)
+                    )
+
+                    perm = len(
+                        set(self.object.user_groups.all().values_list("pk", flat=True))
+                        & ghs
+                    ) > 0
+
+                if not perm:
                     raise PermissionDenied()
             roles = {}
             for r in ProjectRole.objects.filter(project=self.object).select_related("user"):
@@ -239,7 +252,7 @@ class ProjectEdit(EditViewBase):
                     msg = f"You have been removed from project {pl}"
                 elif r["user"] not in self.init_instance["roles"]:
                     rl = ProjectRole.Roles(r["role"]).label
-                    msg = f"You have been added to project {pl} wit role {rl}"
+                    msg = f"You have been added to project {pl} with role {rl}"
                 elif self.init_instance["roles"][r["user"]] != r["role"]:
                     pr = ProjectRole.Roles(self.init_instance["roles"][r["user"]]).label
                     nr = ProjectRole.Roles(r["role"]).label

@@ -3,7 +3,17 @@
         <div class="flex items-center grid-gap-05 justify-between full-width no-wrap">
             <div class="flex grid-gap-05 sx-form items-center">
                 <slot name="start"></slot>
-                <q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem"></q-select>
+                <!--<q-select :readonly="readonly" v-if="edit" label="Type" :options="types" :model-value="type" @update:model-value="updateType" dense style="width: 120px; height: 3rem"></q-select>-->
+                <q-select :readonly="readonly" v-if="edit" label="Type" :options="flatOptions" :model-value="type" @update:model-value="updateType" emit-value dense style="width: 120px; height: 3rem" >
+                    <template v-slot:option="scope">
+                        <div v-if="scope.opt.isHeader">
+                            <q-item-label header>{{ scope.opt.headerLabel }}</q-item-label>
+                        </div>
+                        <q-item v-else v-bind="scope.itemProps">
+                            <q-item-section>{{ scope.opt.label }}</q-item-section>
+                        </q-item>
+                    </template>
+                </q-select>
                 <component :is="nameType" v-bind="nameProps()" v-if="edit" :readonly="readonly" dense>
                     <template #append>
                         <q-btn ref="keyElm" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=true">
@@ -178,6 +188,31 @@
                 "true": [],
                 "false": "",
             }
+
+            console.log("Props types:", props.types);
+            
+            //To add option headers
+            const flatOptions = computed(() => {
+                const arr = [];
+                const typesArr = Array.isArray(props.types) ? props.types : Object.values(props.types);
+                const standardTypes = new Set(['String', 'Integer', 'Float', 'Boolean', 'Date']);
+                const advancedTypes = new Set(['Ontology', 'Select']);
+
+                arr.push({ isHeader: true, headerLabel: 'Standard' });
+                typesArr.forEach(type => {
+                    if (standardTypes.has(type)) {
+                    arr.push({ isHeader: false, label: type, value: type });
+                    }
+                });
+
+                arr.push({ isHeader: true, headerLabel: 'Advanced' });
+                typesArr.forEach(type => {
+                    if (advancedTypes.has(type)) {
+                    arr.push({ isHeader: false, label: type, value: type });
+                    }
+                });
+                return arr;
+            });
 
             function updateNameOnto(val){
                 nameVals[!val] = name.value.value;
@@ -382,7 +417,7 @@
                 valueProps, nameProps, updateAttr, keyMenu, keyElm, numTypes, updateType,
                 dateValue, timeValue, updateUnit, valMenu, valElm, addOpt, updateOpt, deleteOpt,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
-                filterOntoValue, labelAdd,
+                filterOntoValue, labelAdd, flatOptions
             }
         }
     }

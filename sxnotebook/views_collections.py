@@ -1,6 +1,8 @@
 import json
 import tempfile
 import os
+import zipfile
+from pathlib import Path
 
 from django.views import View
 from django.http import JsonResponse, HttpResponseBadRequest
@@ -8,6 +10,7 @@ from taggit.utils import parse_tags
 from django.db import transaction
 
 from screenx.imports import extract_archive
+from screenx.file_utils import join_path, sanitize_filename
 
 from .api.serializers import CollectionSerializer
 from . import utils_db as dbutils
@@ -15,6 +18,7 @@ from . import models
 from .utils import COLLECTION_FILEDS
 from .views import project_summary
 from .tasks import import_records as import_records_task
+from .tasks import import_eln_records as import_eln_records_task
 from .imports import NotebookImport
 
 
@@ -183,16 +187,38 @@ class RecSort(View):
 
 def import_records(req):
     file = req.FILES["file"]
+    filename = sanitize_filename(file.name)
+    extension = Path(filename).suffix.lower()
     td = tempfile.mkdtemp()
-    extract_archive(file, file.name, os.path.join(td, file.name))
-    ni = NotebookImport(request=req)
+
     data = req.POST
     params = {}
+
+    # when importing inside a project
     if "project" in data:
         params["project"] = data["project"]
         if "collection" in data:
             params["collection"] = data["collection"]
-    res = import_records_task.delay(req.user.pk, td, file.name, ni.extra_params(), **params)
+
+    extracted_path = join_path(td, filename)
+
+    if extension == ".eln":
+        os.makedirs(extracted_path, exist_ok=True)
+
+        with zipfile.ZipFile(file, 'r') as zf:
+            zf.extractall(extracted_path)
+
+        entries = os.listdir(extracted_path)
+        if len(entries) == 1:
+            single_entry_path = os.path.join(extracted_path, entries[0])
+            if os.path.isdir(single_entry_path):
+                extracted_path = single_entry_path
+
+        res = import_eln_records_task.delay(req.user.pk, extracted_path, **params)
+    else:
+        extract_archive(file, filename, extracted_path)
+        ni = NotebookImport(request=req)
+        res = import_records_task.delay(req.user.pk, td, filename, ni.extra_params(), **params)
     return JsonResponse({
         "taskId": res.id,
     })

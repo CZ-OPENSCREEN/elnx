@@ -3,6 +3,7 @@ import json
 import io
 import csv
 import math
+from django.utils.http import content_disposition_header
 import pytz
 
 import pandas
@@ -31,6 +32,7 @@ class ExportFormat(abc.ABC):
 
     async_export = False
     streaming = False
+    export_batch_size = 1000
     serialize_many = False
     join = ""
     content_type = "application/octet-stream"
@@ -272,14 +274,14 @@ class ExportMixin:
             include.append("tags")
         return tuple(include), tuple(exclude)
 
-    def export_iterator(self, ids, export_obj):
-        bs = self.export_batch_size
+    def export_iterator(self, ids, export_obj: ExportFormat):
+        bs = export_obj.export_batch_size
         batches = math.ceil(len(ids) / bs)
 
         buffer = []
         # cfg_obj = cfg()
         include, exclude = self.get_include_exclude(export_obj)
-        # we gotrta explicitly re-set current user cause this informating is lost in streaming
+        # we gotta explicitly re-set current user cause this informating is lost in streaming
         # response and there might be some permission-related consequences
         set_current_user(self.request.user)
         for bi in range(batches):
@@ -323,12 +325,13 @@ class ExportMixin:
         return post["ids"].split(",")
 
     def export(self):
+        resp = None
         try:
             frm = self.request.POST.get("format", "csv")
             self.download_token = self.request.POST.get("downloadToken")
             ids = self.export_ids(self.request.POST)
             id2idx = {i: idx for idx, i in enumerate(ids)}
-            # double check IDS becouse of permissions
+            # double check IDS because of permissions
             ids = list(self.model.objects.filter(pk__in=ids).values_list("pk", flat=True))
             ids.sort(key=lambda i: id2idx[str(i)])
             export_cls = self.exports.get(frm)
@@ -363,7 +366,9 @@ class ExportMixin:
             now = timezone.now().astimezone(tz)
             timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
             resp["Content-Disposition"] = (
-                f"attachment; filename=export_{name}_{timestamp}{export_cls.extension}"
+                content_disposition_header(
+                    True, f"export_{name}_{timestamp}{export_cls.extension}"
+                )
             )
 
             if self.download_token:
@@ -372,6 +377,9 @@ class ExportMixin:
             return resp
         except Exception as e:
             resp = HttpResponse(str(e))
+            if self.download_token:
+                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
+            raise
             resp["Content-Disposition"] = (
                 f"attachment; filename=export_error.txt"
             )

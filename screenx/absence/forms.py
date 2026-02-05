@@ -13,7 +13,7 @@ def get_permissions(user, booking=None):
     # has permission
     approve_perm = user.has_perm("absence.approve")
 
-    # set of groups wher user is head
+    # set of groups where user is head
     groups_head = set(UserToGroup.objects.filter(user=user, head=True).values_list(
         "usergroup_id", flat=True
     ))

@@ -180,7 +180,7 @@ class BookingFormBase(forms.ModelForm):
         resource = self.cleaned_data.get("resource")
         return check_resource_available(
             self._meta.model, resource, self.timezone,
-            tfrom, tto, exclude=None, user=None, return_query=False
+            tfrom, tto, exclude=exclude, user=user, return_query=return_query
         )
 
     def clean(self):
@@ -259,7 +259,7 @@ class BookingFormBase(forms.ModelForm):
 
         if (self.instance.pk is None or self.repeat_time_changed):
             if (
-                bt.type != BOOKING_TYPES["failure"]  # failure don't check for availabality
+                bt.type != BOOKING_TYPES["failure"]  # failure don't check for availability
                 and not self.check_resource_available(
                     booked_from, booked_to, {"pk": self.instance.pk}, user
                 )
@@ -270,7 +270,7 @@ class BookingFormBase(forms.ModelForm):
             self.repeat_clean()
 
         if self.passable_clash:
-            # no booking or request in clashes e.g. indirect failures or maintanance
+            # no booking or request in clashes e.g. indirect failures or maintenance
             # just warn user and let him / her make the booking
             nbr = True
             br_set = {BOOKING_TYPES["booking"], BOOKING_TYPES["request"]}
@@ -324,7 +324,7 @@ class BookingFormBase(forms.ModelForm):
                         "type": "replace",
                         "delete": to_del
                     }
-                    # onyly time changed -> just replace delted events
+                    # onyly time changed -> just replace deleted events
                     if not self.repeat_period_changed:
                         del_replace = len(to_del)
             else:

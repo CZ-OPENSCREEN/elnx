@@ -9,7 +9,7 @@
                     active-bg-color='primary' 
                     indicator-color="transparent" 
                     content-class="bg-sx-light-gray" v-if="!onlyRecord && !onlyMetadata">
-                    <q-tab name="record" label="Record"></q-tab>
+                    <q-tab name="record" label="Content"></q-tab>
                     <q-tab name="metadata" label="Metadata"></q-tab>
                 </q-tabs>
                 <q-tab-panels v-model="tab" style="border-top: dashed #d2d2d2 1px" class="q-mt-sm">
@@ -18,12 +18,6 @@
                     </q-tab-panel>
                     <q-tab-panel name="metadata" class="q-pa-none">
                         <metadata-templates v-bind="$attrs"></metadata-templates>
-                        <!-- <q-toggle label="Template" v-model="template"></q-toggle>
-                        <q-toggle label="Edit" v-model="edit"></q-toggle>
-                        <metadata-description ref="md" :edit="edit" :template="template"></metadata-description>
-                        <q-btn label="Save" color="accent" @click="save"></q-btn>
-                        <q-btn label="Load" color="accent" @click="load"></q-btn>
-                        <q-btn label="Validate" color="accent" @click="validate"></q-btn> -->
                     </q-tab-panel>
                 </q-tab-panels>
                 <slot name="after"></slot>

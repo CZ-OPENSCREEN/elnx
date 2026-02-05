@@ -31,7 +31,7 @@ class UserSerializer(ScreenXSerializer):
 
     def get_groups(self, obj):
         res = UserGroupSerializer(
-            self._user2groups.get(obj.pk, []), many=True, exclude=("settings", )
+            self._user2groups.get(obj.pk, []), many=True
         ).data
         for r in res:
             r["head"] = r["id"] in self._uid2gid_head[obj.pk]
@@ -60,6 +60,7 @@ class UserSerializer(ScreenXSerializer):
 class UserGroupSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.UserGroup
+        exclude = ["settings"]
 
 
 class OrganizationSerializer(ScreenXSerializer):
@@ -99,15 +100,16 @@ class EventMixin(serializers.Serializer):
 class AttachmentSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.Attachment
+        exclude = ["file"]
 
     filename = serializers.SerializerMethodField()
 
-    def get_filename(self, obj):
-        return os.path.split(obj.file.name)[1]
+    def get_filename(self, obj: models.Attachment):
+        return obj.name
 
     url = serializers.SerializerMethodField()
 
-    def get_url(self, obj):
+    def get_url(self, obj: models.Attachment):
         return reverse("get-attachment", args=(obj.pk, ))
 
 
@@ -134,7 +136,7 @@ class AttachmentMixin(serializers.Serializer):
 class RoleMixin(serializers.Serializer):
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
-    @roles_field: str - name of the filed in connector class that connects to your model
+    @roles_field: str - name of the field in connector class that connects to your model
     @roles_serializer: Serializer for roles class
 
     also add _prepare_roles() to __init__ if needed
@@ -350,7 +352,18 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
                     and PR(role.role) in (PR.supervisor, PR.owner)
                 ):
                     return True
-
+        ugc = getattr(self, "_user_groups", None)
+        if ugc:
+            if not hasattr(user, "_user_groups"):
+                ugs = {}
+                for ug, head in models.UserToGroup.objects.filter(
+                    user=user
+                ).values_list("usergroup__pk", "head"):
+                    ugs[ug] = head
+                user._user_groups = ugs
+            for ug in ugc[obj.pk]:
+                if user._user_groups.get(ug.pk, False):
+                    return True
         return False
 
     def get_user_groups(self, obj):

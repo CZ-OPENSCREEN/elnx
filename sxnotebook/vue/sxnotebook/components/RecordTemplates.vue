@@ -12,7 +12,7 @@
                     <q-tooltip>Sort by date created</q-tooltip>
                 </q-btn>
             </div>
-            <q-input dense placeholder="Search templates" :model-value="filter" @update:model-value="updateFilter" clearable>
+            <q-input dense placeholder="Search" :model-value="filter" @update:model-value="updateFilter" clearable>
                 <template #append>
                     <q-icon name="fa fa-search"></q-icon>
                 </template>
@@ -66,9 +66,10 @@
             <record-form
                 :form="form" template :revision="revision" :defaults="defaults" v-model:concept="concept"
                 @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)" @update:concept="updateConcept"
+                :record-lock-duration="recordLockDuration"
             >
                 <template #title>
-                    <template v-if="revision">Edit</template><template v-else>Create</template> record template
+                    <template v-if="revision">Edit</template><template v-else>Create</template> content template
                 </template>
             </record-form>
         </q-card>
@@ -93,7 +94,8 @@
             useButton: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            recordLockDuration: Number,
         },
         emits: ["useTemplate"],
         setup(props){

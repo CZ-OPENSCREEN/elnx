@@ -295,7 +295,6 @@ class EditViewBase(ScreenxView):
 
             return JsonResponse(self.post_success_return())
         except Exception as e:
-            raise
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,
@@ -367,7 +366,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             [
                 {
                     "name": field name, mostly key in serialized object,
-                    "label": filed label to be displayed in table header,
+                    "label": field label to be displayed in table header,
                     "sortable": boolean
                 }
             ]
@@ -409,7 +408,6 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     detail_exclude = []
     export_include = []
     export_exclude = []
-    export_batch_size = 1000
 
     filters = {}
     prefilters = []
@@ -843,14 +841,14 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                                     tag_update(query, val["name"], not val.get("remove"))
                         elif isinstance(desc.field, models.ManyToManyField):
                             if desc.reverse:
-                                accesssor = desc.field.attname
+                                accessor = desc.field.attname
                             else:
-                                accesssor = desc.field.remote_field.get_accessor_name()
+                                accessor = desc.field.remote_field.get_accessor_name()
 
                             for obj in v.get("add", []):
-                                getattr(obj, accesssor).add(*query)
+                                getattr(obj, accessor).add(*query)
                             for obj in v.get("remove", []):
-                                getattr(obj, accesssor).remove(*query)
+                                getattr(obj, accessor).remove(*query)
                         else:
                             update[k] = v
                 query.update(**update)
@@ -930,7 +928,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         res = []
         if isinstance(field, models.ForeignKey):
             rel_model = field.related_model
-            opts, count = _model_autocomplete(rel_model, query="__GET__", max_length=False)
+            opts, count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
             # all_ids = cls.get_ids()
             for opt in opts:
                 ids = cls.filter_fk(name, opt["pk"])

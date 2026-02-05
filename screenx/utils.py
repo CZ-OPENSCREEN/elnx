@@ -1,3 +1,5 @@
+import base64
+# import html
 import os
 import re
 import json
@@ -13,26 +15,34 @@ import io
 import math
 # import codecs
 import csv
+from typing import Any
+# import urllib.parse
+from django.core.files import File
+from django.db.backends.utils import CursorWrapper
+from django.utils.datastructures import MultiValueDict
 import pandas
-from wsgiref.util import FileWrapper
+# from wsgiref.util import FileWrapper
 
+from django.shortcuts import render
 from django.apps import apps
-from django.http import JsonResponse
+from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
+    JsonResponse, QueryDict, StreamingHttpResponse
+)
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
+from django.http import Http404
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
-from django.core.exceptions import ValidationError
+from django.utils.http import content_disposition_header
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.urls import reverse
+from rest_framework.serializers import Serializer
 from taggit import models as tg_models
 from charset_normalizer import from_bytes
-from django.http import StreamingHttpResponse
-from django.urls import reverse
 
-from api.renderers import ScreenxJSONEncoder
-
-from screenx.models import object2json
-
+from .file_utils import join_path
 
 logger = logging.getLogger(__name__)
 
@@ -52,47 +62,24 @@ def dictfetchall(cursor):
         return []
 
 
-def get_cursor(db="default"):
+def get_cursor(db="default") -> CursorWrapper:
     cursor = connections[db].cursor()
     return cursor
 
 
-def sql(sql, db="default"):
+def sql(sql_val, db="default") -> list[dict[str, Any]]:
     cursor = get_cursor(db)
-    cursor.execute(sql)
+    cursor.execute(sql_val)
     return dictfetchall(cursor)
 
 
-def json_dir2data(datadir):
-    res = {}
-    lists = defaultdict(list)
-    dirpath = os.path.join(tempfile.gettempdir(), datadir)
-    files = os.listdir(dirpath)
-    files.sort()
-    list_pattern = re.compile(r"_list_(\d+)_(.+)")
-    for f in files:
-        fn, ext = os.path.splitext(f)
-        if ext.lower() == ".json":
-            fpath = os.path.join(dirpath, f)
-            data = None
-            with open(fpath, "r") as r:
-                data = json.load(r)
-            m = list_pattern.match(fn)
-            if m:
-                fi, fn = m.groups()
-                # if fn not in lists:
-                #     lists[fn] = []
-                lists[fn].append((int(fi), data))
-            else:
-                res[fn] = data
-    for ln, lds in lists.items():
-        lds.sort(key=lambda x: x[0])
-        rl = []
-        for li, ld in lds:
-            rl.extend(ld)
-        res[ln] = rl
-        # res[ln] = map(lambda x: x[1], ld)
-    return res
+def get_next_id(model_class: type[models.Model]):
+    """ Manually assigns model ID from the PostgreSQL serial sequence """
+    table = model_class._meta.db_table
+    id_column = model_class._meta.pk.name
+    with get_cursor() as cur:
+        cur.execute("SELECT nextval(pg_get_serial_sequence(%s, %s))", [table, id_column])
+        return cur.fetchone()[0]
 
 
 def setify(records, field=None):
@@ -156,116 +143,133 @@ def order_by_pks(ids, field="pk"):
 
 
 def dumps(obj):
+    from api.renderers import ScreenxJSONEncoder
     return json.dumps(obj, cls=ScreenxJSONEncoder)
 
 
 def _model_autocomplete(
-    model, query=None, pks=None, prefilter=None,
-    exclude_fields=None, order_by=None, max_length=50,
-    serializer=None, serializer_params=None, prefilter_exclude=None
+    user,
+    model: type[models.Model], query: None | str = None, pks=None, prefilter=None,
+    exclude_fields=None, max_length=50, prefilter_exclude=None
 ):
-    prefilter = prefilter or {}
-    prefilter_exclude = prefilter_exclude or {}
+    from screenx.models import AutocompleteConfig
+
+    config = getattr(model, "autocomplete_config", None)
+    if not isinstance(config, AutocompleteConfig):
+        raise Exception(
+            f"Model {model} does not support autocomplete. Add the autocomplete_config field."
+        )
+
+    perms = config.perms or [f"{model._meta.app_label}.view_{model._meta.model_name}"]
+    if perms == "anyone":
+        if user.is_anonymous:
+            raise PermissionDenied()
+    elif not user.has_perms(perms):
+        # raise PermissionDenied()
+        raise Exception(
+            "Temporary exception to know that our permissions are wrong: "
+            f"{model} autocomplete not accessible by {user}"
+        )
+
+    prefilter = config.validate_filter(prefilter or {})
+    prefilter_exclude = config.validate_filter(prefilter_exclude or {})
     exclude_fields = set(exclude_fields or [])
+
+    dbquery = model.objects.filter(**prefilter).exclude(**prefilter_exclude)
+    if config.filter:
+        dbquery = config.filter(dbquery)
 
     res = []
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
-        objs = model.objects.filter(pk__in=pks).select_related()
+        objs = dbquery.filter(pk__in=pks).select_related()
         count = objs.count()
         for obj in objs:
             res.append(obj)
         res.sort(key=lambda x: pk2idx[str(x.pk)])
-        # return JsonResponse({
-        #     "results": [obj.as_json(False) for obj in model.objects.filter(pk__in=pk)]
-        # })
     else:
-        # query = req.GET["q"]
+        assert query is not None
         get_all = False
         if query == "__GET__":
-            # if req.GET.get("get_all", False):
-            if not max_length:
-                get_all = True
-                max_length = model.objects.filter(**prefilter).exclude(**prefilter_exclude).count()
-            elif model.objects.filter(**prefilter).exclude(
-                **prefilter_exclude
-            ).count() <= max_length:
-                get_all = True
-            else:
+            get_all = True
+            if max_length and dbquery.count() > max_length:
                 return None, None
-                # return JsonResponse({
-                #     "results": False,
-                # })
         q = models.Q()
         pk_obj = None
         if not get_all:
-            id_fields = []
-            fields = getattr(model, "autocomplete_fields", None)
-            if fields is None:
-                fields = []
-                for field in model._meta.fields:
-                    if field.unique:
-                        try:
-                            field.to_python(query)
-                            id_fields.append(field.attname)
-                        except ValidationError:
-                            pass
-                    if field.name in exclude_fields:
-                        continue
-                    if isinstance(field, models.CharField):
-                        fields.append(field.attname)
+            id_fields = config.id_fields or []
+            fields = config.fields
 
             pk_obj = None
             id_q = models.Q()
             for idf in id_fields:
-                id_q |= models.Q(**{idf: query})
+                if idf == "pk":
+                    field = model._meta.pk
+                else:
+                    field = model._meta.get_field(idf)
+                assert isinstance(field, models.Field)
+                try:
+                    query_cast = field.to_python(query)
+                    id_q |= models.Q(**{idf: query_cast})
+                except ValidationError:
+                    pass
             if id_q:
                 try:
-                    pk_obj = model.objects.get(id_q)
+                    pk_obj = dbquery.get(id_q)
                 except model.DoesNotExist:
                     pass
 
             for qp in re.split(r"\s+", query):
                 oq = models.Q()
                 for field in fields:
+                    if field in exclude_fields:
+                        continue
                     if getattr(settings, "UNACCENT", None) is False:
                         oq |= models.Q(**{f"{field}__icontains": qp})
                     else:
                         oq |= models.Q(**{f"{field}__unaccent__icontains": qp})
-                # intval = None
-                # try:
-                #     intval = int(qp)
-                # except ValueError:
-                #     pass
-                # try:
-                #     pk_obj = model.objects.get(pk=intval)
-                # except model.DoesNotExist:
-                #     pass
                 q &= oq
 
         if pk_obj:  # pk goes on first
             res.append(pk_obj)
-        query = model.objects.filter(q, **prefilter).exclude(**prefilter_exclude).distinct()
+        dbquery = dbquery.filter(q)
         if pk_obj:  # if we already got object by pk, remove it from the rest of the query
-            query = query.exclude(pk=pk_obj.pk)
-        if order_by:
-            query = query.order_by(order_by)
-        count = query.count()
-        for obj in query.select_related()[0:(max_length - (1 if pk_obj else 0))]:
-            res.append(obj)
+            dbquery = dbquery.exclude(pk=pk_obj.pk)
+        if config.order_by:
+            dbquery = dbquery.order_by(config.order_by)
 
-    # serializer = req.GET.get("serializer")
-    if serializer:
-        serializer = import_string(serializer)
-        # serializer_params = json.loads(req.GET.get("serializer_params") or "{}")
-        res = serializer(res, many=True, **(serializer_params or {})).data
+        if max_length is None:
+            res.extend(dbquery.select_related())
+            count = len(res)
+        else:
+            for obj in dbquery.select_related()[0:(max_length - (1 if pk_obj else 0))]:
+                res.append(obj)
+            if len(res) == max_length:
+                count = dbquery.count() + (1 if pk_obj else 0)
+            else:
+                count = len(res)
+
+    if config.serializer == "pk_label":
+        serialized = [ {"_label": str(obj), "pk": int(obj.pk)} for obj in res]
+        return serialized, count
+
+    if config.serializer == 'auto':
+        # auto-discover based on naming conventions
+        module_name = model.__module__
+        class_name = model.__name__
+        assert module_name.endswith(".models")
+        serializer = import_string(f"{module_name.removesuffix('.models')}.api.serializers.{class_name}Serializer")
+    elif isinstance(config.serializer, str):
+        serializer = import_string(config.serializer)
     else:
-        res = [
-            r.as_json(False) if hasattr(r, "as_json") else object2json(r, False)
-            for r in res
-        ]
+        serializer = config.serializer
+    if not issubclass(serializer, Serializer):
+        raise Exception(f"{serializer} is not a serializer")
+    if serializer.Meta.model != model:
+        raise Exception(f"{serializer} does not serialize {model}")
+    serialized = serializer(res, many=True, **config.serializer_params).data
 
-    return res, count
+    return serialized, count
 
 
 def model_autocomplete(req):
@@ -290,7 +294,6 @@ def model_autocomplete(req):
     params = {
         # "model": model,
         "exclude_fields": exclude_fields,
-        "order_by": req.GET.get("order_by"),
         "prefilter": prefilter,
         "prefilter_exclude": prefilter_exclude,
     }
@@ -299,42 +302,35 @@ def model_autocomplete(req):
     else:
         params["query"] = req.GET["q"]
 
-    serializer = req.GET.get("serializer")
-    if serializer:
-        params.update({
-            "serializer": serializer,
-            "serializer_params": json.loads(req.GET.get("serializer_params") or "{}"),
-        })
-
     if req.GET.get("get_all", False):
         params["max_length"] = False
 
-    res, count = _model_autocomplete(model, **params)
+    res, count = _model_autocomplete(req.user, model, **params)
     return JsonResponse({
         "results": res,
         "count": count,
     })
 
 
-def parse_request_data(request):
+def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[str, File]]:
     bio = io.BytesIO(request.body)
     data, files = MultiPartParser(request.META, bio, []).parse()
     return data, files
 
 
-class ImportFiles(object):
+class ImportFiles:
 
     def __init__(self, user):
         self.user = user
 
     @property
     def user_dir(self):
-        return os.path.join(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
         now_str = now.strftime("%Y%m%d-%H%M%S")
-        return os.path.join(
+        return join_path(
             settings.MEDIA_ROOT, "import", "finished",
             f"{now_str}_{self.user.username}_{itype}"
         )
@@ -342,13 +338,15 @@ class ImportFiles(object):
     def type_dir(self, itype):
         if not os.path.exists(self.user_dir):
             os.makedirs(self.user_dir)
-        return os.path.join(self.user_dir, itype)
+        if os.path.isabs(itype):
+            itype = os.path.relpath(itype, self.user_dir)
+        return join_path(self.user_dir, itype)
 
     def dir_meta(self, itype):
-        return os.path.join(self.type_dir(itype), "__meta.json")
+        return join_path(self.type_dir(itype), "__meta.json")
 
     def file_path(self, itype, filename):
-        return os.path.join(self.type_dir(itype), filename)
+        return join_path(self.type_dir(itype), filename)
 
     def meta_file(self, filename):
         return f"{filename}.json"
@@ -357,7 +355,9 @@ class ImportFiles(object):
         itd = self.type_dir(itype)
         if not os.path.exists(itd):
             os.makedirs(itd)
-        return os.path.join(itd, self.meta_file(filename))
+        if os.path.isabs(filename):
+            filename = os.path.basename(filename)
+        return join_path(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
         ret = {}
@@ -386,12 +386,13 @@ class ImportFiles(object):
     def upload(self, of, itype, check=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        file_path = self.file_path(itype, os.path.basename(of.name))
 
+        basename = os.path.basename(of.name)
+        file_path = self.file_path(itype, basename)
         with open(file_path, "wb") as w:
             w.write(of.read())
 
-        meta = self.get_meta(itype, file_path)
+        meta = self.get_meta(itype, basename)
         if check:
             meta["check"] = check
         elif "check" in meta:
@@ -405,7 +406,7 @@ class ImportFiles(object):
     def upload_dir(self, path, itype, check=None, filename=None):
         dir_path = self.type_dir(itype)
         pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
-        shutil.move(path, os.path.join(dir_path, os.path.basename(filename)))
+        shutil.move(path, join_path(dir_path, os.path.basename(filename)))
 
         meta = self.get_meta(itype, filename)
         if check:
@@ -432,16 +433,16 @@ class ImportFiles(object):
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
-                type_dir = os.path.join(ud, d)
+                type_dir = join_path(ud, d)
                 if itype and d != itype:
                     continue
                 files = set()
                 meta = set()
                 for fn in os.listdir(type_dir):
-                    fpath = os.path.join(type_dir, fn)
+                    fpath = join_path(type_dir, fn)
                     # if os.path.isdir(fpath):
                     #     for nfn in os.listdir(fpath):
-                    #         yield d, nfn, os.path.join(fpath, nfn)
+                    #         yield d, nfn, join_paths(fpath, nfn)
                     #     continue
                     fne, ext = os.path.splitext(fn)
                     if fne == "__meta":
@@ -456,7 +457,7 @@ class ImportFiles(object):
                         yield d, m, None
 
     def get_files(self, itype):
-        for t, fn, fp in self._get_files(itype):
+        for _, fn, fp in self._get_files(itype):
             yield fn, fp
 
     def get_all(self, itype=None, file_only=False, meta_only=False):
@@ -467,7 +468,7 @@ class ImportFiles(object):
             if "content_type" in meta:
                 content_type = meta["content_type"]
             elif fp:
-                content_type, enc = mimetypes.guess_type(fp)
+                content_type, _ = mimetypes.guess_type(fp)
             files[t].append({
                 "filename": f,
                 "props": {
@@ -482,7 +483,7 @@ class ImportFiles(object):
         If only some of the files in archive were used, remove the rest
         """
         for i in os.listdir(d):
-            p = os.path.join(d, i)
+            p = join_path(d, i)
             if os.path.isdir(p):
                 self.clean_archive(p, keep)
             elif os.path.isfile(p) and i not in keep:
@@ -503,20 +504,20 @@ class ImportFiles(object):
             if os.path.isdir(fp) and archive_used:
                 self.clean_archive(fp, archive_used)
             if trash:
-                shutil.rmtree(os.path.join(self.type_dir(itype), f))
+                shutil.rmtree(join_path(self.type_dir(itype), f))
             else:
-                np = os.path.join(res_dir, f)
+                np = join_path(res_dir, f)
                 os.rename(fp, np)
             meta = self.get_meta(itype, f)
             meta["import"] = res
             self.write_meta(itype, f, meta)
             os.rename(
                 self.meta_path(itype, f),
-                os.path.join(res_dir, self.meta_file(f))
+                join_path(res_dir, self.meta_file(f))
             )
 
 
-class Progress(object):
+class Progress:
     """
     Display some nice progress bar in console
     Combined solution of:
@@ -562,8 +563,8 @@ class Progress(object):
         if total is not None:
             percent = (f"{{0:.{self.decimals}f}}").format(100 * (current / total))
             filled_length = self.length * (current or 0) // total
-            bar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
-            self.scr.addstr(i, 0, f'{self.prefix} |{bar}| {percent}% {self.suffix}')
+            pbar = f"{self.fill * filled_length}{'-' * (self.length - filled_length)}"
+            self.scr.addstr(i, 0, f'{self.prefix} |{pbar}| {percent}% {self.suffix}')
             i += 1
         if details:
             for d in self.detail_list(details):
@@ -586,7 +587,7 @@ def tag_update(queryset, tag, add=True):
         ).delete()
         return
 
-    tag, created = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
+    tag, _ = tg_models.Tag.objects.get_or_create(name__iexact=tag, defaults={"name": tag})
     tagged = set(tg_models.TaggedItem.objects.filter(
         tag=tag, object_id__in=pks, content_type=ct
     ).values_list("object_id", flat=True))
@@ -642,13 +643,13 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 reader = csv.reader(sio, **params)
             for row in reader:
                 yield row
-        except UnicodeDecodeError:
-            raise Exception("Error reading CSV file")
+        except UnicodeDecodeError as e:
+            raise Exception("Error reading CSV file") from e
     elif type == excel_ct:
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
-            for idx, row in df.iterrows():
+            for _, row in df.iterrows():
                 yield row
         else:
             sheet = xl_file.book.get_sheet_by_name(xl_file.sheet_names[0])
@@ -681,13 +682,19 @@ def file_iterator(file_path, chunk_size=8192, offset=0, length=None):
             yield data
 
 
-def stream_video(path, request, content_type):
+def stream_returned_file(path, abs_path, request, content_type):
+    if not getattr(settings, "DEBUG", False) and not os.path.isabs(path):
+        response = HttpResponse(content_type=content_type)
+        response["X-Accel-Redirect"] = f"/media-secure/{path}"
+        return response
     # path = str(settings.BASE_DIR / "data" / "earth.mp4")
     # content_type = "video/mp4"
+    if not os.path.exists(abs_path):
+        raise Http404("File not found")
 
     range_header = request.META.get("HTTP_RANGE", "").strip()
     range_match = RANGE_RE.match(range_header)
-    size = os.path.getsize(path)
+    size = os.path.getsize(abs_path)
 
     if range_match:
         first_byte, last_byte = range_match.groups()
@@ -699,18 +706,154 @@ def stream_video(path, request, content_type):
             last_byte = size - 1
         length = last_byte - first_byte + 1
         response = StreamingHttpResponse(
-            file_iterator(path, offset=first_byte, length=length),
+            file_iterator(abs_path, offset=first_byte, length=length),
             status=206,
             content_type=content_type,
         )
         response["Content-Range"] = f"bytes {first_byte}-{last_byte}/{size}"
+        response["Content-Length"] = length
 
     else:
-        response = StreamingHttpResponse(
-            FileWrapper(open(path, "rb")), content_type=content_type
+        response = FileResponse(
+            open(abs_path, "rb"), content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response
+
+
+_safe_inline_mime_types = {
+ # hope that the JavaScript in PDFs actually can't do any IO
+ 'application/pdf',
+ 'audio/3gpp',
+ 'audio/3gpp2',
+ 'audio/aac',
+ 'audio/midi',
+ 'audio/mpeg',
+ 'audio/ogg',
+ 'audio/wav',
+ 'audio/webm',
+ 'audio/x-midi',
+ 'image/apng',
+ 'image/avif',
+ 'image/bmp',
+ 'image/gif',
+ 'image/jpeg',
+ 'image/jxl',
+ 'image/png',
+ 'image/tiff',
+ 'image/vnd.microsoft.icon',
+ 'image/webp',
+ 'text/csv',
+ 'text/plain',
+ 'video/3gpp',
+ 'video/3gpp2',
+ 'video/mp4',
+ 'video/mpeg',
+ 'video/ogg',
+ 'video/x-msvideo'}
+
+
+def _svg_image_wrapper(req, img_path: str, file_name: str):
+    """
+    Simple HTML page containing SVG image.
+    Browsers then block JS and foreignObjects are not interactive
+    """
+
+    with open(img_path, 'rb') as file:
+        content = file.read()
+
+    data_uri = "data:image/svg+xml;base64," + base64.b64encode(content).decode()
+    return render(
+        req, "svg_image.html",
+        context={"img_src": data_uri, "title": f"SVG image {file_name}"}
+    )
+
+
+def maybe_safe_return_file(
+    file_path: str, content_type: str, request: HttpRequest, download: bool,
+    file_name: str, *, is_absolute_path=False
+) -> HttpResponseBase:
+    """
+    returns a user-supplied attachment while trying to prevent script injection attacks.
+    """
+    sec_fetch_dest = request.headers.get("Sec-Fetch-Dest")
+    sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
+    sec_fetch_site = request.headers.get("Sec-Fetch-Site")
+
+    if is_absolute_path:
+        abs_path = file_path
+    else:
+        assert not os.path.isabs(file_path), "use the is_absolute_path if you are sure"
+        abs_path = join_path(settings.MEDIA_ROOT, file_path)
+
+    # disable cross-origin sharing (navigate is OK, that's a link click)
+    if (
+        sec_fetch_site is not None
+        and sec_fetch_site != "same-origin"
+        and sec_fetch_site != "none"
+        and sec_fetch_mode != "navigate"
+    ):
+        return HttpResponse(b"Cross-origin requests not allowed", status=400)
+
+    # any kind of script -> no, thanks
+    if sec_fetch_dest in [
+        "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
+        "sharedworker", "style", "webidentity", "worker", "xslt"
+    ]:
+        return HttpResponse(b"This is attachment, not a script", status=400)
+
+    csp = [
+        "default-src 'none'",
+        "style-src 'unsafe-inline'",
+        "img-src 'self' data:",
+        "form-action 'none'",
+        "child-src 'none'",
+        "upgrade-insecure-requests",
+        "sandbox",
+    ]
+
+    if content_type == "image/svg+xml" and not download:
+        if sec_fetch_dest == "document":
+            # when loaded as top-level document, SVG supports JS and can contain
+            # any interactive HTML through foreignObject
+            # so we make a HTML page with img tag to make the SVG static
+            res = _svg_image_wrapper(request, abs_path, file_name)
+        else:
+            res = stream_returned_file(
+                file_path, abs_path, request, content_type
+                if sec_fetch_dest == 'image'
+                else 'application/octet-stream'
+            )
+    elif sec_fetch_dest == "iframe" and content_type == "text/html":
+        # most sketchy part: we allow HTML in a same-site iframe, but apply CSP sandboxing restrictions
+        # the iframe itself is sandboxed, so we can allow inlined scripts
+        # * all third-party requests are still disabled to avoid data exfiltration
+        # * it is not possible to craft a link to the RecordFile component, making it less useful for phishing
+        # * browsers will not pre-fill passwords in sandboxed iframes
+        # * while we could allow requests to 3rd party CDNs, it's better to force users to self-contain
+        #   all assets for archival purposes (like we do in notebook content)
+        res = stream_returned_file(file_path, abs_path, request, content_type)
+        csp.append("script-src 'unsafe-inline' 'unsafe-eval'")
+        csp.remove("sandbox")
+        csp.append("sandbox allow-scripts")
+    elif content_type in _safe_inline_mime_types:
+        # probably safe to display to the user directory
+        res = stream_returned_file(file_path, abs_path, request, content_type)
+    else:
+        # otherwise force download
+        res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
+        download = True
+
+    res["Content-Disposition"] = content_disposition_header(download, file_name)
+    res["X-Content-Type-Options"] = "nosniff"
+    res["X-Frame-Options"] = "SAMEORIGIN" # PDF preview
+    # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
+    #          * our images, no 3rd party request can be made
+    #             - Together with upgrade-insecure-requests,
+    #               it should be impossible to smuggle any info out
+    # Sandbox among other things prevents sessions cookies being used in the page requests
+    res['Content-Security-Policy'] = ";".join(csp)
+    return res
 
 
 bool_map = {"true": True, "false": False, "1": True, "0": False}
@@ -725,10 +868,10 @@ pagination_defaults = {
 def browse_model(queryset, search_fields, q=None, pagination_params=None):
     """
         @queryset: QuerySet to browse
-        @search_fields: list of fields or tuples (filed, mode) to search
-            (default mdoe is __icontains)
+        @search_fields: list of fields or tuples (field, mode) to search
+            (default mode is __icontains)
         @q: str saarch query
-        @pagination_params: dict-like object (e.g. request.GET) containg pagination parameters:
+        @pagination_params: dict-like object (e.g. request.GET) containing pagination parameters:
             page, onPage, sortBy, desc
     """
     pagination = None

@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 import datetime
+from typing import Sequence
 
 # import tempfile
 
@@ -76,6 +77,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'screenx.csp_middleware.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -86,6 +88,13 @@ MIDDLEWARE = [
     'ModelTracker.middleware.ModelTrackerMiddleware',
     'screenx.middleware.DynamicSessionExpiration',
 ]
+
+SECURE_CSP = {
+    # prevents sandboxed iframe in RecordFile.vue from sending data elsewhere by navigation
+    "child-src": "'self'",
+}
+
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
 ROOT_URLCONF = 'screenx.urls'
 
@@ -149,6 +158,16 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
+    {
+        'NAME': 'screenx.password_validation.NotPwnedPasswordValidator',
+    },
+]
+
+# we use scrypt as it works without additional dependencies
+PASSWORD_HASHERS = [
+    "screenx.auth_backends.ScreenXScryptPasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
 ]
 
 REST_FRAMEWORK = {
@@ -230,10 +249,6 @@ SCREENX_IMPORT_LIST = []
 SESSION_ENGINE = "screenx.sessions_backend"
 
 INSTANCE_LABEL = ""
-PRINTWES_URI = (
-    "wss://printwes.org/ws/pwserver/mullert/"
-    "?token=***REMOVED***"
-)
 
 HTML_HEAD = [
     {
@@ -312,3 +327,49 @@ SUPPORT_URL = None
 CRYOBASE_REFRESH_PERIOD = 60 * 60 * 3
 
 CRYOBASE_CONNECTION = False
+
+
+SSRF_SAFE_PROXY: str | None = None
+# (cidr, allowed ports)
+SSRF_SAFE_LOCAL_IPS: list[tuple[str, Sequence[int]]] = []
+
+# ZENODO_API = None
+ZENODO_API = "https://sandbox.zenodo.org/api/"
+
+ORCID_URL = "https://orcid.org/"
+
+_debug_logging_modules = [
+    mod.strip()
+    for mod in os.environ.get("SCREENX_LOG_DEBUG_MODULES", "").split(",")
+    if mod.strip() != ''
+]
+LOGGING = {
+    'version': 1,
+    'filters': {},
+    'formatters': {
+        'default': {
+            'datefmt': '%Y-%m-%d %H:%M:%S',
+            'format': '[%(asctime)s.%(msecs)03d] %(levelname)-8s %(name)-15s %(message)s',
+        }
+    },
+    'handlers': {
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'formatter': 'default',
+        }
+    },
+    'loggers': {
+        module: {
+            'level': 'DEBUG',
+            'handlers': ['console'],
+            'propagate': False,
+        }
+        for module in _debug_logging_modules
+    },
+    'disable_existing_loggers': False,
+    'root': {
+        'level': os.environ.get("SCREENX_LOG_LEVEL", "INFO"),
+        'handlers': ['console'],
+    },
+}

@@ -13,6 +13,8 @@ from django.conf import settings
 
 from django_utils.forms import FormSerializer
 
+from .utils_user_data import validate_orcid
+
 # from .models import UserGroup
 
 User = get_user_model()
@@ -323,7 +325,7 @@ class UserForm(forms.ModelForm):
         model = User
         fields = [
             "username", "first_name", "last_name", "email",
-            "twofa_method", "phone_numbers", "url"
+            "twofa_method", "phone_numbers", "url", "orcid"
         ]
 
     passwd = forms.CharField(
@@ -409,6 +411,14 @@ class UserForm(forms.ModelForm):
                 user.settings["settings"] = ns
             except Exception as e:
                 self.add_error("extraData", str(e))
+
+        orcid = self.cleaned_data["orcid"]
+        if orcid:
+            try:
+                validate_orcid(orcid)
+            except ValidationError as errors:
+                for error in errors:
+                    self.add_error("orcid", error)
 
     def save(self, commit=True):
         user = super().save(commit=False)

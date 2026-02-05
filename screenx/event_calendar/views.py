@@ -26,7 +26,7 @@ from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
-from .tasks import notify_group
+from .tasks import notify_groups
 from .utils import Text2HTML
 
 User = get_user_model()
@@ -62,14 +62,15 @@ class EventActions(BookingActionsBase):
     resource_id_name = None
     url_name = "events"
     url_namespace = "event-calendar"
-    booking_extra_fields = ["description", "room__name", "room_id"]
+    booking_extra_fields = ["description", "room__name", "room_id", "url"]
 
     @staticmethod
     def booking_extra(booking, values):
-        d, rn, rid = values
+        d, rn, rid, url = values
         booking["description"] = d
         booking["room"] = rid
         booking["room_name"] = rn
+        booking["url"] = url
 
     def get_bookings(self, *args, **kwargs):
         ret = super().get_bookings(*args, **kwargs)
@@ -98,12 +99,32 @@ class EventActions(BookingActionsBase):
         return ret
 
     @classmethod
-    def format_time(cls, obj):
+    def format_time(cls, obj: Event):
         df = "%Y-%m-%d"
         return (
             obj.dbooked_from.strftime(df) if obj.whole_day
             else obj.booked_from.strftime(f"{df} %H:%M")
         )
+
+    @classmethod
+    def format_duration(cls, obj: Event) -> str:
+        if obj.whole_day:
+            if obj.dbooked_from == obj.dbooked_to:
+                return "the whole day"
+            else:
+                days = obj.dbooked_to - obj.dbooked_from
+                days += 1 # inclusive range
+                return f"{days} days"
+        else:
+            minutes = (obj.booked_to - obj.booked_from).total_seconds() / 60
+            hours = int(minutes // 60)
+            minutes = int(round(minutes % 60))
+            parts = [
+                None if hours == 0 else   f"{hours} hour{'' if hours == 1 else 's'}",
+                None if minutes == 0 else f"{minutes} minute{'' if minutes == 1 else 's'}",
+            ]
+            parts = filter(lambda x: x is not None, parts)
+            return " and ".join(parts)
 
     def users_outside_groups(self, obj, users, groups):
         if not groups:
@@ -123,7 +144,7 @@ class EventActions(BookingActionsBase):
         return res
 
     def alert_users(self, form):
-        obj = form.instance
+        obj: Event = form.instance
         if obj.parent and form.repeat == "all":
             obj = obj.parent
 
@@ -195,8 +216,15 @@ class EventActions(BookingActionsBase):
         cal_file.title = "Calendar"
         cal_file.content_type = "text/calendar"
 
+        event_type = dict(obj._meta.get_field("type").get_choices()).get(obj.type, "event")
+        if obj.room:
+            room_msg = f" in {obj.room}"
+        else:
+            room_msg = ""
+
         if invite:
-            msg = f"{obj.user.fullname} invites you to event: {obj.label}"
+            msg = f"{obj.user.fullname} invites you to {event_type.lower()}: {obj.label}"
+            msg += f"\nScheduled at {self.format_time(obj)} for {self.format_duration(obj)}{room_msg}"
             n.add(
                 [*invite], "event_calendar.notification",
                 {
@@ -206,31 +234,43 @@ class EventActions(BookingActionsBase):
                 [cal_file]
             )
 
-        for grp in set(all_groups) - form.init_groups:
-            notify_group(
-                grp,
-                f"{cu.fullname} added new group event: <{link}|{obj.label}>",
-                [cal_file], n
-            )
+        gmsg = {
+            "message": f"{cu.fullname} added new group event {obj.label} {link}",
+            "slack": f"{cu.fullname} added new group event: <{link}|{obj.label}>",
+            "email-html": (
+                f"<b>{cu.fullname}</b> added new group event: <a href='{link}'>{obj.label}</a>"
+            ),
+        }
+
+        notify_groups(
+            set(all_groups) - form.init_groups,
+            gmsg,
+            [cal_file], n
+        )
+        # for grp in set(all_groups) - form.init_groups:
 
         # time changed
         if not form.new and (form.init_bf != bf or form.repeat_changed):
             nt = self.format_time(obj)
             msg = (
-                f"{cu.fullname} changed starting time of event {{}} "
+                f"{cu.fullname} changed starting time of {event_type} {{}} "
                 f"to {nt}"
             )
             slack_msg = msg.format(f"<{link}|{obj.label}>")
+
+            message = {
+                "message": "{}\n\n{}".format(msg.format(obj.label), link),
+                "slack": slack_msg,
+                "email-html": msg.format(
+                    f"<a href='{link}'>{obj.label}</a>"
+                )
+            }
 
             users_notify = self.users_outside_groups(obj, users, all_groups)
             if users_notify:
                 n.add(
                     list(users_notify), "event_calendar.notification",
-                    {
-                        "message": "{}\n\n{}".format(msg.format(obj.label), link),
-                        "slack": slack_msg,
-                        # "{}\n<{}|Go to event>".format(msg.format(), link)
-                    },
+                    message,
                     [cal_file]
                 )
             # if(  # purely group event
@@ -240,8 +280,7 @@ class EventActions(BookingActionsBase):
             # ):
             #     pass
             # else:
-            for grp in all_groups:
-                notify_group(grp, slack_msg, [cal_file], n)
+            notify_groups(all_groups, slack_msg, [cal_file], n)
         n.send()
 
         return obj
@@ -257,13 +296,14 @@ class EventActions(BookingActionsBase):
         users = set([booking.user, *_users])
         cu = get_current_user()
         users -= {cu}
-        msg = (
-            f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
-            f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
-        )
+        msg = {
+            "message": (
+                f"{cu.fullname} cancelled event {booking.label} on {self.format_time(booking)}"
+                f"{f': {booking.rejected_reason}' if booking.rejected_reason else ''}"
+            )
+        }
         all_groups = booking.groups.all()
-        for grp in all_groups:
-            notify_group(grp, msg)
+        notify_groups(all_groups, msg)
         user_alert = self.users_outside_groups(booking, users, all_groups)
         if user_alert:
             n = Notify(user_alert)
@@ -348,9 +388,9 @@ class ICSView(View):
                                     raise Exception("nope")
                             if byday:
                                 if byday.startswith("-1"):
-                                    suffix == "_last"
+                                    suffix = "_last"
                                 elif byday[0] in {"1", "2", "3", "4"}:
-                                    suffix == "_ord"
+                                    suffix = "_ord"
                                 else:
                                     raise Exception("nope")
 
@@ -363,7 +403,7 @@ class ICSView(View):
 
                 except Exception:
                     warnings.append("Incompatible reoccurence")
-            res.append(evt_res)
+                res.append(evt_res)
 
         except Exception as e:
             return JsonResponse({

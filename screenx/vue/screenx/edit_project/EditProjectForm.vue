@@ -105,10 +105,6 @@
                                     <input v-for="idf in rolesForm.id_fields" :key="idf" v-bind="formCfg.fieldsCfg[idf]">
                                     <model-autocomplete
                                         v-bind='formCfg.fieldsCfg.user' keep-object
-                                        :autocomplete-extra="{
-                                            'serializer': 'screenx.api.serializers.UserSerializer',
-                                            'serializer_params': JSON.stringify({'include': ['groups']}),
-                                        }"
                                     >
                                         <template #option="scope">
                                             <q-item v-bind="scope.itemProps">
@@ -209,7 +205,6 @@
         props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId"],
         emits: ["success", "cancel"],
         setup(props, {emit}) {
-            // const form = ref(document.form);
             const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit} = toRefs(props);
 
             const {fieldsCfg, errors, data, fieldType, cfg} = frm(form);
@@ -242,8 +237,6 @@
                     if(f.startsWith("parameter_")){
                         delete form.value.fields[f];
                         delete fields[f];
-                        // delete data.value[f];
-                        // delete errors.value[f];
                     }
                 }
                 if(!val){
@@ -277,13 +270,10 @@
                 return res;
             });
 
-            // const eForm = ref(document.eid_form);
             const {
                 data: eData, errors: eErrors,
                 getData: getEData, getErrors: getEErrors
             } = formsetValues(eidForm);
-
-            // const rForm = ref(document.roles_form);
 
             const {
                 data: rData, errors: rErrors,
@@ -301,10 +291,6 @@
             };
 
             const funds = ref([]);
-            // const cancelUrl = ref("");
-            // (objectId.value ? urls("projects:detail", [objectId.value]) : urls("projects:browse")).then(url => {
-            //     cancelUrl.value = url;
-            // });
             const htmlForm = ref(null);
             const { register, unregister } = unloadCheck();
             const headerTop = ref(0);
@@ -347,6 +333,8 @@
                         emit("success", res.url);
                         window.location = res.url;
                     }
+                    unregister();
+                    emit("success", res.url);
                 }
                 else{
                     if(res.roles_form && res.roles_form.errors){

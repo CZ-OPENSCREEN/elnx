@@ -122,6 +122,13 @@
                         <q-tooltip>Edit record <template v-if="rec.has_concept">(has concept)</template></q-tooltip>
                     </q-btn>
 
+                    <q-btn v-if="zenodoExport && (author || supervisor) && project" dense flat color="primary" @click="startZenodoUpload">
+                        <img src="../assets/img/zenodo_logo.svg" style="height: 22px; width: auto;" />
+                        <q-tooltip>Publish to Zenodo</q-tooltip>
+                    </q-btn>
+
+                    <zenodo-export v-if="showZenodoDialog" :rec="rec" @close="closeZenodoDialog" />
+
                     <q-btn dense flat :color="!rec.deleted ? 'negative' : 'sx-dark-green'" :icon="`fas ${rec.deleted ? 'fa-power-off' : 'fa-power-off'}`" @click="delRec" v-if="author && project">
                         <q-tooltip>{{rec.deleted ? 'Restore' : 'Hide'}} record</q-tooltip>
                     </q-btn>
@@ -272,6 +279,7 @@
     .entry-buttons:hover{
         opacity: 1;
     }
+
 </style>
 
 <style>
@@ -295,6 +303,7 @@
     import DialogHeader from "@screenx/core/components/DialogHeader";
     import RecordInner from "./RecordInner";
     import RecordComments from "./RecordComments";
+    import ZenodoExport from "./ZenodoExport.vue";
 
     export default {
         name: "RecordWrapper",
@@ -314,9 +323,13 @@
                 default: false,
             },
             tagFilters: Set,
+            zenodoExport: {
+                type: Boolean,
+                default: false,
+            }
         },
         emits: ["update:collection", "reviseRecord", "sign", "deleteRecord", "dragend", "toggleTag", "refresh", "recordDetail"],
-        components: {RecordInner, DialogHeader, RecordComments},
+        components: {RecordInner, DialogHeader, RecordComments, ZenodoExport},
         setup(props, {emit}){
             const {rec, project} = toRefs(props);
 
@@ -493,10 +506,21 @@
 
             const commentsPersistent = ref(false);
 
+            const showZenodoDialog = ref(false);
+
+            const startZenodoUpload = () => {
+                showZenodoDialog.value = true;
+            }
+
+            const closeZenodoDialog = () => {
+                showZenodoDialog.value = false;
+            }
+            
             return {
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
-                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent,
+                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
+                showZenodoDialog, startZenodoUpload, closeZenodoDialog,
             }
         }
     }

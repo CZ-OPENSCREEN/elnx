@@ -3,7 +3,13 @@ import os
 import json
 import abc
 from collections import defaultdict
+from typing import Any, Callable, Literal, Iterable
+import secrets
+import uuid
+
+from django.utils import crypto
 from ModelTracker.Tracker import ModelTracker
+from django_utils.db import QuerySet
 from taggit.managers import TaggableManager
 
 from django_utils.middleware import get_current_user
@@ -23,6 +29,9 @@ from django.utils.functional import cached_property
 from django.apps import apps
 
 from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
+
+from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils import get_next_id
 
 # try:
 #     from ontology.utils import get_ontology
@@ -111,13 +120,58 @@ def fields(cls):
     }
 
 
+class AutocompleteConfig:
+    """
+    Configures how should model autocomplete work for this model:
+
+    :fields: List of fields for full-text search
+    :serializer: Serializer class to use for output (may be a string to solve cycli)
+         Two values have a special meaning:
+          - "auto" - equivalent to "{app}.api.serializers.{ModelName}Serializer"
+          - "pk_label" - will only return {"pk": o.id, "_label": str(o)}
+    :serializer_params: **kwargs of for the serializer
+    :id_fields: List of fields for exact match search (i.e. numerical IDs)
+    :allowed_filters: Keys allowed in prefilter and prefilter_exclude
+    :perms: Required permissions to access the autocomplete
+            If None, "{app}.view_{model_name}" is required
+    :filter: QuerySet filter applied to all autocomplete operation
+             (may be used to restrict permissions)
+    """
+    def __init__(self,
+                 fields: list[str],
+                 serializer: str | type | Literal['auto', 'pk_label'] = 'pk_label',
+                 serializer_params: dict[str, Any] | None = None,
+                 id_fields: list[str] = ["pk"],
+                 allowed_filters: Iterable[str] = tuple(),
+                 order_by: None | str = None,
+                 perms: None | list[str] | Literal["anyone"] = None,
+                 filter: Callable[[QuerySet], QuerySet] = lambda q: q):
+        self.serializer = serializer
+        self.serializer_params = serializer_params or {}
+        self.fields = fields
+        self.id_fields = id_fields
+        self.allowed_filters = set(allowed_filters)
+        self.order_by = order_by
+        self.perms = perms
+        self.filter = filter
+
+    def validate_filter(self, filter: dict[str, Any]) -> dict[str, Any]:
+        for k in filter:
+            if k != "pk__in" and k != "pk" and k not in self.allowed_filters:
+                raise Exception(
+                    f"Filter {k} is not supported."
+                    " It must be added to the autocomplete_config.allowed_prefilters list."
+                )
+        return filter
+
+
 class ScreenxModel(models.Model):
 
     class Meta:
         abstract = True
     component = "DefaultForeignKey"
 
-    autocomplete_fields = None
+    autocomplete_config: None | AutocompleteConfig = None
 
     tags = TaggableManager(help_text="", blank=True)
 
@@ -200,6 +254,7 @@ class Timestamps(ScreenxModel):
 
 
 class Organization(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(["name"], perms=["screenx.view_user"])
 
     name = models.CharField(max_length=255)
 
@@ -214,6 +269,11 @@ class UserGroupManager(models.Manager):
 
 
 class UserGroup(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description"],
+        allowed_filters={"user"},
+        perms=["screenx.view_user"]
+    )
 
     objects = UserGroupManager()
 
@@ -267,10 +327,20 @@ class UserManager(auth_models.UserManager):
 
 
 class User(ScreenxModel, auth_models.AbstractUser):
-
-    autocomplete_fields = ["first_name", "last_name", "username"]
+    # all users should see everyone one
+    autocomplete_config = AutocompleteConfig(
+        ["first_name", "last_name", "username"],
+        'screenx.api.serializers.UserSerializer',
+        {"exclude": ["phone_numbers"], "include": ["groups"]},
+        id_fields=["pk", "email"],
+    )
 
     objects = UserManager()
+
+    # default is 128, which is too small for scrypt/argon2 hashes
+    # (well, the config included in hashes)
+    # we have to increase the max_length from default
+    password = models.CharField("password", max_length=256)
 
     email = models.EmailField(
         blank=True,
@@ -293,6 +363,8 @@ class User(ScreenxModel, auth_models.AbstractUser):
     )
 
     url = models.URLField(blank=True)
+
+    orcid = models.CharField(blank=True, max_length=19)
 
     organizations = models.ManyToManyField(Organization, blank=True)
 
@@ -396,65 +468,55 @@ class LoginVerification(models.Model):
 
     created = models.DateTimeField(auto_now_add=True)
 
-    count = models.IntegerField(default=0)
+    code_hmac = models.BinaryField()
+    code_hmac_salt = models.BinaryField()
 
-    def save(self, *args, **kwargs):
-        q = LoginVerification.objects.filter(user=self.user).order_by("-created")
-        if q.count():
-            self.count = q[0].count + 1
-        super().save(*args, **kwargs)
+    is_used = models.BooleanField(default=False)
+
+    # unlock code is sent to allow login after a certain amount of failed 2FA attempts
+    is_unlock = models.BooleanField(default=False)
+
+    def set_code(self, code: str):
+        # store the HMAC to protect against online DB leaks (we have a history with filter(**req.GET))
+        self.code_hmac_salt = secrets.token_bytes(16)
+        self.code_hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
+
+    def verify_code(self, code: str):
+        hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
+        return hmac == bytes(self.code_hmac)
+
+    def expires(self) -> datetime.datetime:
+        return self.created + datetime.timedelta(minutes=2)
+
+    @staticmethod
+    def create(user, code, is_unlock=False):
+        lv = LoginVerification(user=user, is_unlock=is_unlock)
+        lv.set_code(code)
+        lv.save()
+        return lv
 
 
-class ParameterBase(models.Model):
+class LoginAttemptKind(models.TextChoices):
+    ok = "ok", "OK"
+    ok_unlocked = "ok_unlocked", "OK: 2FA unlocked"
+    failed_password = "failed_password", "Failed password"
+    failed_twofa_code = "failed_twofa_code", "Failed 2FA"
+    failed_unlock_code = "failed_unlock_code", "Failed 2FA unlock"
 
+
+class LoginAttempt(models.Model):
     class Meta:
-        abstract = True
+        indexes = [
+            models.Index(fields=['user', 'id'],
+                         condition=~models.Q(kind=LoginAttemptKind.failed_password),
+                         name="ix_loginattempt_pass_ok")
+        ]
 
-    name = models.CharField(
-        max_length=128,
-        default="",
-    )
-
-    ontology = models.CharField(
-        max_length=128,
-        null=True,
-        blank=True
-    )
-
-    iri = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True
-    )
-
-    label = models.CharField(
-        max_length=255,
-        default="",
-    )
-
-    group = models.CharField(
-        max_length=255,
-        default="",
-        blank=True
-    )
-
-    def as_json(self):
-        from ontology.utils import get_ontology
-        res = {}
-        for n in ["id", "name", "ontology", "iri", "label"]:
-            res[n] = getattr(self, n)
-        if self.ontology and self.iri:
-            get_accession = get_ontology(self.ontology)["accession"]
-            ontology = get_ontology(self.ontology)["ontology"]
-            term = ontology[self.iri]
-            accession = None
-            try:
-                accession = term.id.first()
-            except AttributeError:
-                accession = get_accession(self.iri)
-            res["accession"] = accession
-
-        return res
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True)
+    username = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+    kind = models.CharField(choices=LoginAttemptKind.choices)
+    # from_ip = models.TextField() # TODO: how to implement this behind the sketchy proxy?
 
 
 class Role(models.Model):
@@ -481,15 +543,73 @@ class Role(models.Model):
         return res
 
 
-def filefiled_split_by_object(instance, filename):
+# class ParameterBase(models.Model):
+#
+#     class Meta:
+#         abstract = True
+#
+#     name = models.CharField(
+#         max_length=128,
+#         default="",
+#     )
+#
+#     ontology = models.CharField(
+#         max_length=128,
+#         null=True,
+#         blank=True
+#     )
+#
+#     iri = models.CharField(
+#         max_length=255,
+#         null=True,
+#         blank=True
+#     )
+#
+#     label = models.CharField(
+#         max_length=255,
+#         default="",
+#     )
+#
+#     group = models.CharField(
+#         max_length=255,
+#         default="",
+#         blank=True
+#     )
+#
+#     def as_json(self):
+#         from ontology.utils import get_ontology
+#         res = {}
+#         for n in ["id", "name", "ontology", "iri", "label"]:
+#             res[n] = getattr(self, n)
+#         if self.ontology and self.iri:
+#             get_accession = get_ontology(self.ontology)["accession"]
+#             ontology = get_ontology(self.ontology)["ontology"]
+#             term = ontology[self.iri]
+#             accession = None
+#             try:
+#                 accession = term.id.first()
+#             except AttributeError:
+#                 accession = get_accession(self.iri)
+#             res["accession"] = accession
+#
+#         return res
+
+
+def filefield_split_by_object(instance, filename):
     ct = instance.objecttype
     obj_model = ct.model_class()
-    return os.path.join(
-        '.', 'attachments', obj_model.__name__, str(instance.object_id), filename
+    dedup_id = instance.pk or uuid.uuid4()
+    filename = sanitize_filename(filename, prefix=f"a{dedup_id}_", suffix=".bin", basename=True)
+    return join_path(
+        'attachments', obj_model.__name__, str(instance.object_id), filename
     )
 
 
 class Attachment(ScreenxModel):
+    class Meta:
+        indexes = [
+            models.Index(fields=['objecttype', 'object_id', 'name'])
+        ]
 
     objecttype = models.ForeignKey(ctt_models.ContentType, on_delete=models.CASCADE,)
     object_id = models.PositiveIntegerField()
@@ -498,12 +618,16 @@ class Attachment(ScreenxModel):
     file = models.FileField(
         blank=False,
         null=False,
-        upload_to=filefiled_split_by_object,
+        upload_to=filefield_split_by_object,
     )
     type = models.CharField(
         help_text="A short description of the attachment type (e.g. LCMS, NMR, et.c)",
         blank=True,
         max_length=40,
+    )
+    name = models.CharField(
+        help_text="The user-supplied file name",
+        max_length=256
     )
 
     content_type = models.CharField(max_length=256, blank=True, null=True)
@@ -513,36 +637,35 @@ class Attachment(ScreenxModel):
         cls, obj, of, filename=None, attachment_type="", ignore_existing=False,
         rename=False, content_type=None
     ):
-        fn = os.path.split(filename or of.name)[1]
-        target_dir = os.path.join(
-            ".", "attachments", obj.__class__.__name__, str(obj.pk)
-        )
+        fn = os.path.basename(filename or of.name)
 
-        if os.path.exists(os.path.join(target_dir, fn)):
-            if ignore_existing:
-                return None
-            elif rename:
-                i = 1
-                fne, ext = os.path.splitext(fn)
-                while True:
-                    nfn = f"{fne}_{i}{ext}"
-                    nfp = os.path.join(
-                        target_dir, nfn
-                    )
-                    if not os.path.exists(nfp):
-                        fn = nfn
-                        break
-                    i += 1
-            else:
-                raise Exception(f"File with name '{fn}' already exists for this object")
+        if not ignore_existing:
+            fne, ext = os.path.splitext(fn)
+            existing_names = Attachment.get_attachments(obj, {"name__startswith":fne}).values_list('name', 'file')
+            existing_names = {name or os.path.basename(path) for (name, path) in existing_names}
+            if fn in existing_names:
+                if rename:
+                    i = 1
+                    fne, ext = os.path.splitext(fn)
+                    while fn in existing_names:
+                        fn = f"{fne}_{i}{ext}"
+                        i += 1
+                else:
+                    raise Exception(f"File with name '{fn}' already exists for this object")
 
         djfile = File(of, fn)
-        fa = cls(object=obj, file=djfile, type=attachment_type, content_type=content_type)
+        # ID is used in filename for name conflict avoidance
+        id = get_next_id(cls)
+        fa = cls(
+            pk=id, object=obj, file=djfile, type=attachment_type,
+            content_type=content_type, name=fn
+        )
         fa.save()
+
         return fa
 
     @classmethod
-    def get_attachments(cls, obj, filters=None):
+    def get_attachments(cls, obj, filters=None) -> models.QuerySet['Attachment']:
         """
         Returns list of all attachmnents to given object
 
@@ -562,31 +685,30 @@ class Attachment(ScreenxModel):
         return atts
 
     def rename(self, name):
-        # new_name = data["filename"]
-        old_path = os.path.join(settings.MEDIA_ROOT, self.file.name)
-        reldir = os.path.split(self.file.name)[0]
-        new_path = os.path.join(settings.MEDIA_ROOT, reldir, name)
+        self.name = os.path.basename(name)
+        old_path = join_path(settings.MEDIA_ROOT, self.file.name)
+        new_path = filefield_split_by_object(self, name)
         if os.path.exists(new_path):
             raise Exception(
                 f"File with name '{name}' already exists for this object"
             )
 
-        self.file.name = os.path.join(reldir, name)
+        self.file.name = new_path
         self.save()
-        os.rename(old_path, new_path)
+        os.rename(old_path, join_path(settings.MEDIA_ROOT, new_path))
 
     def as_json(self, *args):
         return {
             "pk": self.pk,
             "id": self.pk,
             "type": self.type,
-            "filename": os.path.split(self.file.name)[1],
+            "filename": self.name,
             "content_type": self.content_type,
             "_label": str(self),
         }
 
     def __str__(self):
-        return os.path.split(self.file.name)[1]
+        return self.name or os.path.basename(self.file.name)
 
     def delete(self, using=None, keep_parents=False):
         if Attachment.objects.filter(file=self.file).count() == 1:
@@ -744,6 +866,9 @@ class ManufacturerManager(models.Manager):
 
 
 class Manufacturer(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ['abbr', 'name'], order_by='abbr',
+        perms='anyone')
 
     objects = ManufacturerManager()
 
@@ -833,6 +958,12 @@ class AddAttributes(abc.ABC):
 
 class Location(ScreenxModel):
 
+    autocomplete_config = AutocompleteConfig(
+        ["name"],
+        allowed_filters={'bookable'},
+        perms="anyone"
+    )
+
     name = models.CharField(max_length=255)
 
     number = models.CharField(max_length=64, blank=True)
@@ -863,6 +994,11 @@ class ProjectStatus(ScreenxModel):
     class Meta(ScreenxModel.Meta):
         verbose_name_plural = "Project statuses"
 
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description", "prefix"],
+        perms=["screenx.view_project"]
+    )
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
 
@@ -871,6 +1007,10 @@ class ProjectStatus(ScreenxModel):
 
 
 class ProjectType(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description", "prefix"], perms=["screenx.view_project"]
+    )
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     prefix = models.CharField(max_length=10)
@@ -880,6 +1020,10 @@ class ProjectType(ScreenxModel):
 
 
 class FinancingModel(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ["name", "description", "prefix"], perms=["screenx.view_project"]
+    )
+
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     prefix = models.CharField(max_length=10, blank=True)
@@ -904,6 +1048,11 @@ class ExternalID(ScreenxModel):
 
 
 class Fund(ScreenxModel):
+    autocomplete_config = AutocompleteConfig(
+        ["code", "provider", "programme", "description", "url"],
+        perms=["screenx.view_project"]
+    )
+
     code = models.CharField(max_length=255)
     provider = models.CharField(max_length=255, blank=True)
     programme = models.CharField(max_length=255, blank=True)
@@ -970,6 +1119,15 @@ class Project(Timestamps, ModelTracker):
         permissions = [
             ("view_all_projects", "Can view all projects"),
         ]
+
+    autocomplete_config = AutocompleteConfig(
+        ['name', 'short_name', 'description'],
+        id_fields=["id"],
+        serializer='auto',
+        serializer_params={"include": ["children", "roles"]},
+        order_by='pk',
+        allowed_filters={'project_parent__isnull'},
+    )
 
     objects_all = models.Manager()
     objects = ProjectManager()
@@ -1039,7 +1197,7 @@ class Project(Timestamps, ModelTracker):
     # external_ids = models.ManyToManyField(ExternalID, verbose_name="External IDs")
 
     def __str__(self):
-        return self.short_name or self.name
+        return f"{self.pk}: {self.short_name or self.name}"
 
     # @property
     # def detail_url(self):

@@ -1,42 +1,57 @@
+import json
+import logging
 import os
 import shutil
 # import time
+import subprocess
 import tempfile
 import io
+import requests
+import json
 
 import ffmpeg
 
-# from django.conf import settings
+from django.conf import settings
 from django.contrib.auth import get_user_model
-# from django.db import transaction
+from django.db import transaction
 
+from screenx.bubblewrap_helper import bubblewrap
 from screenx.celery import app
 from screenx.models import Project
 from screenx.utils import ImportFiles
+from screenx.file_utils import join_path, sanitize_filename
+from screenx.utils_settings import CustomSettings
 
-from .utils_db import save_file
-from .models import Collection
-from .export import NotebookExport
-from .imports import NotebookImport
+from .utils_db import save_file, get_root_collection_name
+from .export import NotebookExport, ELNFormatExport
+from .models import Collection, ZenodoUpload, Record
+from .imports import NotebookImport, ELNNotebookImport
 from .api.serializers import RecordFileSerializer
 
 User = get_user_model()
 
+user_settings = CustomSettings()
+user_settings.add_section("zenodo", "Zenodo Integration")
 
-def export_name(ids):
-    return f"notebook_export_{'-'.join([str(i) for i in ids])}.zip"
-
+def export_name(ids, extension):
+    return f"notebook_export_{sanitize_filename('-'.join([str(i) for i in ids]), max_len=192)}{extension}"
 
 # def archive_notebooks(self, ids, url_template, notebook_project_url):
 @app.task(bind=True)
-def archive_notebooks(self, ids, notebook_project_url):
-    ne = NotebookExport(ids, notebook_project_url)
+def archive_notebooks(self, ids, notebook_project_url, format):
+    export_classes = {
+        'eln': ELNFormatExport,
+        'zip': NotebookExport,
+    }
+    export_class = export_classes.get(format, NotebookExport)
+    ne = export_class(ids, notebook_project_url)
+
     res = ne.run()
     res.seek(0)
-    rd = os.path.join(tempfile.gettempdir(), "task-download", self.request.id)
+    rd = join_path(tempfile.gettempdir(), "task-download", self.request.id)
     os.makedirs(rd, exist_ok=True)
-    name = export_name(ids)
-    fp = os.path.join(rd, name)
+    name = export_name(ids, extension=f".{format}") 
+    fp = join_path(rd, name)
     with open(fp, "wb") as w:
         w.write(res.read())
 
@@ -44,7 +59,6 @@ def archive_notebooks(self, ids, notebook_project_url):
         # "url": url_template.replace("__task_id__", self.request.id).replace("__name__", name)
         "file": name,
     }
-
 
 @app.task(bind=True)
 def import_records(self, user_id, d, fn, import_args, project=None, collection=None):
@@ -67,14 +81,14 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             params = {}
         imp = NotebookImport(user=user, **params)
         imp.name = f"notebook-task-{self.request.id}"
-        status, msgs = imp.file_check(os.path.join(d, fn))
+        status, msgs = imp.file_check(join_path(d, fn))
         if not status:
             return {
                 "status": False, "messages": msgs
             }
         else:
             i.upload_dir(
-                os.path.join(d, fn),
+                join_path(d, fn),
                 imp.name,
                 msgs,
                 fn
@@ -82,13 +96,13 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             import_dir = i.type_dir(imp.name)
             imp.import_files = i
 
-            status = True
-            data = {"messages": ["test"]}
+            # status = True
+            # data = {"messages": ["test"]}
             # time.sleep(5)
-            # with transaction.atomic():
-            #     _, ress = imp.run(i.type_dir(imp.name), **import_args)
+            with transaction.atomic():
+                _, ress = imp.run(i.type_dir(imp.name), **import_args)
 
-            # status, fn, data = ress[0]
+            status, fn, data = ress[0]
 
             if status:
                 i.complete(imp.name, [(fn, data)])
@@ -111,6 +125,77 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
         if import_dir:
             shutil.rmtree(import_dir)
 
+@app.task(bind=True)
+def import_eln_records(self, user_id, crate_path, project=None, collection=None):
+    user = User.objects.get(pk=user_id)
+
+    try:
+        if project:
+            project = Project.objects_all.get(pk=project)
+            params = {"project": project, "fragment": True}
+            if collection:
+                collection = Collection.objects.get(pk=collection)
+            else:
+                try:
+                    collection = Collection.objects.get(project=project, parent__isnull=True)
+                except Collection.DoesNotExist:
+                    collection = Collection.objects.create(
+                        name = get_root_collection_name(project.pk),
+                        project = project
+                    )
+                params["collection"] = collection
+        else:
+            params = {}
+
+        eln_imp = ELNNotebookImport(user=user, **params)
+        eln_imp.name = f"notebook-task-{self.request.id}"
+        errors = eln_imp.check_eln(crate_path)
+        if errors:
+            return {
+                "status": False,
+                "messages": errors
+            }
+
+        with transaction.atomic():
+            eln_imp.import_eln_crate(crate_path)
+
+        return {
+            "status": True,
+            "messages": [f"Successfully imported ELN archive."]
+        }
+
+    except Exception as e:
+        return {
+            "status": False,
+            "messages": [f"ELN import error: {str(e)}"]
+        }
+    finally:
+        shutil.rmtree(crate_path, ignore_errors=True)
+
+
+# stolen from ffmpeg-python, but uses bubblewrap
+# the library seems unmaintained, so PR would take too long and at least they won't break their private API
+def ffprobe(filename, cmd=['ffprobe'], **kwargs):
+    """Run ffprobe on the specified file and return a JSON representation of the output.
+
+    Raises:
+        :class:`ffmpeg.Error`: if ffprobe returns a non-zero exit code,
+            an :class:`Error` is returned with a generic error message.
+            The stderr output can be retrieved by accessing the
+            ``stderr`` property of the exception.
+    """
+    args = [*cmd, '-show_format', '-show_streams', '-of', 'json']
+    args += ffmpeg._utils.convert_kwargs_to_cmd_line_args(kwargs)
+    args += [filename]
+
+    args = bubblewrap(args, replace_paths_ro=[filename])
+
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = p.communicate()
+    if p.returncode != 0:
+        raise Exception(f"ffprobe\nstdout: {out}\nstderr: {err}")
+    return json.loads(out.decode('utf-8'))
+
 
 def convert_videos(files):
     res = []
@@ -122,7 +207,7 @@ def convert_videos(files):
             prefix="screenx-video-convert-output_", suffix=".mp4"
         ) as tfres:
             try:
-                probe = ffmpeg.probe(fp)
+                probe = ffprobe(fp)
                 vs = None
                 pad = False
                 for s in probe["streams"]:
@@ -146,10 +231,13 @@ def convert_videos(files):
                     tfres.name,
                     **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
                 ).global_args("-y")
-                ffmp_obj.run(quiet=True)
-            except Exception:
 
-                errors.append(f"An error occured during video conversion of file {fn}")
+                bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])
+                ffmp_obj.run(quiet=True, cmd=bwrap_cmd)
+            except Exception as e:
+                logging.warning("An error occurred during video conversion of file %s", fn, exc_info=e)
+
+                errors.append(f"An error occurred during video conversion of file {fn}")
                 continue
 
             tfres.seek(0)
@@ -163,7 +251,7 @@ def convert_videos(files):
             iores = io.BytesIO(tfres.read())
             iores.name = f"{name}.mp4"
             iores.content_type = "video/mp4"
-            res.append((iores, errors))
+            res.append((fp, iores, errors))
     return res
 
 
@@ -172,11 +260,12 @@ def notebook_videos(fs, upload_params):
 
     fpaths = []
     tpaths = []
-    for tdir, fn, ft in fs:
-        tpath = os.path.join(tempfile.gettempdir(), tdir)
+    fnames = dict()
+    for tpath, fn, name, ft in fs:
         tpaths.append(tpath)
-        fpath = os.path.join(tpath, fn)
+        fpath = join_path(tpath, fn)
         fpaths.append(fpath)
+        fnames[fpath] = name
 
     files = convert_videos(fpaths)
 
@@ -185,11 +274,107 @@ def notebook_videos(fs, upload_params):
 
     res = []
     errors = []
-    for f, err in files:
+    for orig_path, f, err in files:
         if err:
             errors.append(err)
         else:
-            rf = save_file(f, **upload_params)
+            rf = save_file(f, name=fnames[orig_path], **upload_params)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
     return {"files": res, "errors": errors}
+
+def publish_to_zenodo_task(upload_id):
+    upload = ZenodoUpload.objects.get(pk=upload_id)
+    version = upload.version
+    user = upload.user
+
+    user_settings = user.settings.get("settings", {})
+    zenodo_access_token = user_settings.get("zenodo_access_token")
+    zenodo_api = getattr(settings, "ZENODO_API", None)
+
+    if not zenodo_access_token:
+        raise Exception("Missing Zenodo access token")
+    
+    headers = {
+        "Authorization": f"Bearer {zenodo_access_token}"
+    }
+    params = {
+        "access_token": zenodo_access_token
+    }
+
+    try:
+        deposition = _create_deposition(zenodo_api, headers)
+        deposition_id = deposition["id"]
+        bucket_url = deposition["links"]["bucket"]
+
+        _upload_files(bucket_url, version.files.all(), headers)
+
+        _add_metadata(upload, deposition_id, zenodo_api, params)
+
+        draft = upload.draft
+        if not draft:
+            _publish_deposition(deposition_id, zenodo_api, params)
+
+        upload.url = _create_upload_url(draft, deposition_id, zenodo_api)
+        upload.save()
+        return upload.url
+    except Exception as e:
+        raise Exception("Publishing failed: " + str(e))
+
+def _create_deposition(zenodo_api, headers):
+    r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
+    if (r.status_code == 401 or r.status_code == 403):
+        raise Exception("Zenodo access token is invalid or unauthorized")
+    return r.json()
+
+def _upload_files(bucket_url, files, headers):
+    for f in files:
+        file_path = f.file.path
+        file_name = f.name
+
+        with open(file_path, "rb") as fp:
+            r = requests.put(f'{bucket_url}/{file_name}', data=fp, headers={**headers, "Content-Type": "application/octet-stream"})
+            r.raise_for_status()
+
+def _add_metadata(upload, deposition_id, zenodo_api, params):
+    metadata = _create_metadata(upload)
+    r = requests.put(
+		f"{zenodo_api}/deposit/depositions/{deposition_id}",
+		params=params,
+		json={"metadata": metadata}
+	)
+    r.raise_for_status()
+
+def _create_metadata(upload):
+    metadata = {
+		"title": upload.title,
+        "upload_type": upload.upload_type,
+        "description": upload.description,
+        "access_right": upload.access_right,
+        "creators": upload.creators,
+	}
+    return {**metadata, **upload.extra_metadata}
+
+def _publish_deposition(deposition_id, zenodo_api, params):
+    r = requests.post(
+        f"{zenodo_api}/deposit/depositions/{deposition_id}/actions/publish",
+        params=params,
+	)
+    # mainly to catch wrong DOIs
+    if r.status_code == 400:
+        try:
+            error_data = r.json()
+            errors = error_data.get("errors", [])
+            message = "; ".join(f"{e.get('field', 'unknown')} {e.get('message', '')}" for e in errors)
+        except Exception:
+            message = "Metadata submission failed with status 400"
+        raise Exception(f"Metadata error: {message}")
+    r.raise_for_status()
+    return r.json()
+
+def _create_upload_url(draft, deposition_id, zenodo_api):
+    base_url = zenodo_api.replace('/api/', '')
+    path = 'uploads' if draft else 'records'
+    return f"{base_url}/{path}/{deposition_id}"
+
+

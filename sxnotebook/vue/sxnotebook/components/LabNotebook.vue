@@ -1,5 +1,5 @@
 <template>
-    <div>        
+    <div v-bind="$attrs">        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
              <q-scroll-observer @scroll="scrollHandler" />
             
@@ -321,9 +321,9 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg"
-
-                        ></record-form>
+                            :project="lproject" :collection="collection" v-bind="$attrs"
+                        />
+                            <!-- :record-lock-duration="recordLockDuration" :ffmpeg="ffmpeg" :form="form" -->
                     </q-card>
                 </q-dialog>
             
@@ -365,7 +365,7 @@
                             :collection-map="collections?.collectionMap" :supervisor="supervisor" :contributor="contributor"
                             @reviseRecord="(rec, evt) => checkConcept(rec, true, evt)" ref="recordRefs"
                             @sign="recSign" @deleteRecord="deleteRecord" @dragend="dragEnd" @toggleTag="filterTag" :tag-filters="tagFilters"
-                            @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail"
+                            @refresh="refreshRecord(rec)" @record-detail="gotoRecDetail" :zenodo-export="zenodoExport"
                         />
                         <!-- :view-only="lrec !== null" -->
                     </div>
@@ -412,6 +412,32 @@
             v-model="importRecDialog" @submitted="importRecDialog=false"
         />
     </div>
+    <q-dialog v-model="showArchiveDialog">
+        <q-card style="min-width: 300px">
+            <q-card-section>
+                <div class="text-h6">Choose Archive Format</div>
+            </q-card-section>
+            <q-card-section class="q-pt-none">
+                <div class="column gap-2">
+                    <q-btn 
+                        color="secondary" 
+                        label="ZIP" 
+                        @click="confirmArchive('zip')"
+                        class="q-mb-sm"
+                    />
+                    <q-btn 
+                        color="secondary" 
+                        label="ELN" 
+                        @click="confirmArchive('eln')"
+                    />
+                </div>
+            </q-card-section>
+            <q-card-actions align="right">
+                <q-btn flat label="Cancel" color="primary" @click="showArchiveDialog = false" />
+            </q-card-actions>
+        </q-card>
+    </q-dialog>
+
 </template>
 
 <style>
@@ -600,8 +626,13 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
-            "project", "collectionId", /*"collectionCount",*/ "contributor",
-            "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
+// <<<<<<< HEAD
+            "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
+            "supervisor", "hasConcept", "record", "recordVersion", // "ffmpeg", "recordLockDuration", "form",
+// =======
+//             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
+//             "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
+// >>>>>>> master
         ],
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);
@@ -852,6 +883,14 @@
                 hideBody.value=!hideBody.value;
                 window.localStorage.setItem("screenxNotebook.hideBody", JSON.stringify(hideBody.value));
             }
+
+            const showArchiveDialog = ref(false)
+
+            function confirmArchive(format) {
+                showArchiveDialog.value = false
+                archiveNotebooks([project.value.pk], format)
+            }
+
             const recordsMenuItems = computed(function(){
 
 
@@ -859,13 +898,13 @@
                     {test: contributor.value, icon: "power-off", label: `${showDeleted.value ? "Hide" : "Show"} hidden`, click(){toggleDeleted()}},
                     {click(){currentCollectionRecord.value=!currentCollectionRecord.value}, icon: "copy", label: "Current collection records", tooltip: "Show only records assigned specifically to the current collection, not to its subcollections"},
                     {click(){recMove.value=true}, test: contributor.value, label: "Move records", icon: "check-square"},
-                    {test: contributor, click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
+                    {test: contributor.value, click(){collections.value.sortCol= collection.value || rootCollection.value}, icon: "sort-shapes-up", label: "Custom record sort"},
                     {click(){toggleContent()}, icon: "eye-slash", label: "Toggle record content", tooltip: "Toggle full record X label only"},
                     {click(){recSign(true)}, test: supervisor.value && records.value.length, label: "Sign all", tooltip: "Sign all unsigned records record", icon: "file-signature"},
                     {click(){fullscreen.value=!fullscreen.value}, label: "Fullscreen mode", icon: "expand-wide"},
                     // {click(){prefDialog.value=true}, label: "Edit preferences", icon: "sliders-h"},
                     {click(){print()}, icon: "print", label: "Print notebook"},
-                    {click(){archiveNotebooks([project.value.pk])}, icon: "download", label: "Archive notebook"},
+                    {click(){showArchiveDialog.value = true}, icon: "download", label: "Archive notebook"},
                 ]
             })
 
@@ -893,7 +932,7 @@
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
                 sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
-                scrollHandler,
+                scrollHandler, showArchiveDialog, confirmArchive
                 // prefDialog, prefRef, savePref,
             }
         },

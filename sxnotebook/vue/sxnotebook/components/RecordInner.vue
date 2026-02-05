@@ -3,7 +3,7 @@
         <div v-if="record.latest.text.length" class="timeline-record-content q-ma-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml" @dblclick="$emit('reviseRecord', $event)">
         </div>
         <q-menu
-            anchor="top right" self="top right" :offset="[-10, -10]"
+            anchor="top right" self="top right" :offset="[-10, -10]" class="enlarge-img"
             :model-value="true" v-if="imgView!==null" :target="imgView" no-parent-event
             >
                 <q-btn ref="imgViewButton" icon="fa fa-expand-alt" color="primary" size="sm" @click="enlargeImg" />

@@ -1,4 +1,5 @@
 from django.contrib.auth.backends import ModelBackend
+from django.contrib.auth.hashers import ScryptPasswordHasher
 from django.contrib import auth
 from django.db.models import Q
 from django.conf import settings
@@ -15,6 +16,11 @@ class ScreenxModelBackend(ModelBackend):
     """
 
     def authenticate(self, request, username=None, password=None, **kwargs):
+        if not kwargs.get("i_promise_i_will_verify_2FA"):
+            # prevent login through any kind of Django built-in login mechanism
+            # (admin has its own login page, who know what's there)
+            return None
+
         user_model = User
 
         if username is None:
@@ -48,8 +54,10 @@ class PasswordlessAuthBackend(ModelBackend):
 
     """
 
-    def authenticate(self, request, username=None):
-        if not request.user.is_superuser:
+    def authenticate(self, request, username=None, password=None, **kwargs):
+        if not request or not request.user.is_superuser:
+            return None
+        if not kwargs.get("allow_password_bypass"):
             return None
         try:
             return User.objects.get(username=username)
@@ -61,3 +69,9 @@ class PasswordlessAuthBackend(ModelBackend):
             return User.objects.get(pk=user_id)
         except User.DoesNotExist:
             return None
+
+
+class ScreenXScryptPasswordHasher(ScryptPasswordHasher):
+    parallelism = 1 # it does not work anyway and runs serially
+    work_factor = 2 ** 18 # better use the time to increase the memory consumption
+    maxmem = 300_000_000 # to 256M, so good luck running 1000 threads on your GPU

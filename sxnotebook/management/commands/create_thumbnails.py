@@ -2,6 +2,7 @@ import os
 
 from django.core.management.base import BaseCommand
 
+from screenx.file_utils import join_path
 from sxnotebook.models import RecordFile
 from sxnotebook.utils import create_thumbnails
 
@@ -38,6 +39,6 @@ class Command(BaseCommand):
                 d, fn = os.path.split(fp)
                 for tn in os.listdir(d):
                     if tn.startswith(f"{f.id}_tn_"):
-                        os.remove(os.path.join(d, tn))
+                        os.remove(join_path(d, tn))
             create_thumbnails(f, None)
         # create_thumbnails(RecordFile.objects.get(id=options["imgid"]), None)
