@@ -5,7 +5,7 @@
     <q-btn icon="fa fa-download" class="fa-rotate-180" color="primary" v-if="cfg.permissions.add" @click="inDialog=true">
         <q-tooltip>Import notebooks</q-tooltip>
     </q-btn>
-    <record-templates-dialog v-model="dialog"></record-templates-dialog>
+    <record-templates-dialog :record-lock-duration="cfg.recordLockDuration" v-model="dialog"></record-templates-dialog>
     <import-notebooks v-model="inDialog"></import-notebooks>
 </template>
 

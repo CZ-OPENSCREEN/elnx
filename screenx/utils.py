@@ -17,7 +17,9 @@ import math
 import csv
 from typing import Any
 # import urllib.parse
+from django.core.files import File
 from django.db.backends.utils import CursorWrapper
+from django.utils.datastructures import MultiValueDict
 import pandas
 # from wsgiref.util import FileWrapper
 from charset_normalizer import from_bytes
@@ -26,7 +28,7 @@ from django.shortcuts import render
 from django.apps import apps
 from django.http import (
     FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
-    JsonResponse, StreamingHttpResponse
+    JsonResponse, QueryDict, StreamingHttpResponse
 )
 from django.db import models, transaction, connections
 from django.conf import settings
@@ -232,13 +234,16 @@ def _model_autocomplete(
         q = models.Q()
         pk_obj = None
         if not get_all:
-            id_fields = []
+            id_fields = config.id_fields or []
             fields = config.fields
 
             pk_obj = None
             id_q = models.Q()
             for idf in id_fields:
-                field = model._meta.get_field(idf)
+                if idf == "pk":
+                    field = model._meta.pk
+                else:
+                    field = model._meta.get_field(idf)
                 assert isinstance(field, models.Field)
                 try:
                     query_cast = field.to_python(query)
@@ -354,7 +359,7 @@ def model_autocomplete(req):
     })
 
 
-def parse_request_data(request):
+def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[str, File]]:
     bio = io.BytesIO(request.body)
     data, files = MultiPartParser(request.META, bio, []).parse()
     return data, files
@@ -820,7 +825,7 @@ def maybe_safe_return_file(
     file_name: str, *, is_absolute_path=False
 ) -> HttpResponseBase:
     """
-    returns a user-supplied attachement while trying to prevent script injection attacks.
+    returns a user-supplied attachment while trying to prevent script injection attacks.
     """
     sec_fetch_dest = request.headers.get("Sec-Fetch-Dest")
     sec_fetch_mode = request.headers.get("Sec-Fetch-Mode")
@@ -846,7 +851,7 @@ def maybe_safe_return_file(
         "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
         "sharedworker", "style", "webidentity", "worker", "xslt"
     ]:
-        return HttpResponse(b"This is attachement, not a script", status=400)
+        return HttpResponse(b"This is attachment, not a script", status=400)
 
     csp = [
         "default-src 'none'",
@@ -914,10 +919,10 @@ pagination_defaults = {
 def browse_model(queryset, search_fields, q=None, pagination_params=None):
     """
         @queryset: QuerySet to browse
-        @search_fields: list of fields or tuples (filed, mode) to search
-            (default mdoe is __icontains)
+        @search_fields: list of fields or tuples (field, mode) to search
+            (default mode is __icontains)
         @q: str saarch query
-        @pagination_params: dict-like object (e.g. request.GET) containg pagination parameters:
+        @pagination_params: dict-like object (e.g. request.GET) containing pagination parameters:
             page, onPage, sortBy, desc
     """
     pagination = None

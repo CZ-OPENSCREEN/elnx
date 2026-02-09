@@ -3,7 +3,10 @@
         <slot>
             {{details.label || name}}
         </slot>
-        <template v-if="propLoaded">
+        <q-skeleton style="height: 130px;" v-if="detailsEmpty"></q-skeleton>
+        <template v-else>
+            
+            {{details.label || name}}
             <q-range
                 v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
                 v-model="model" @change="val=>{value=val}" :step="step"
@@ -111,6 +114,11 @@
                 propLoaded.value = true;
             })()
 
+            const detailsEmpty = computed(function(v){
+                return Object.keys(details.value).length == 0;
+            });
+
+
             const minErr = ref(null);
             const maxErr = ref(null);
 
@@ -151,7 +159,7 @@
                 // modEval,
                 name, details, model, value,
                 updateMax: debounce(updateMax, 700), updateMin: debounce(updateMin, 700),
-                minErr, maxErr, step, propLoaded
+                minErr, maxErr, step, detailsEmpty
             }
         }
 

@@ -147,7 +147,7 @@ export function fp2idlist(fp, from=1){
 }
 
 
-export function decodeHash(){
+export function decodeHash(showDetail=null){
     const bool2name = {"&": "and", "|": "or", "-": "andNot"}
     const res = {
         sortBy: {
@@ -180,10 +180,13 @@ export function decodeHash(){
 
         if(fcname == '@'){
             try{
-                let [page, onPage] = fcargs.split(",");
+                let [page, onPage, detailId] = fcargs.split(",");
                 if(page && onPage){
                     res.page = page;
                     res.onPage = onPage;
+                }
+                if(detailId && showDetail){
+                    showDetail(detailId);
                 }
 
             }
@@ -244,7 +247,7 @@ export function decodeHash(){
 
 }
 
-export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
+export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20, detailId=null){
     const res = [];
     const bool2symbol = {
         "and": "",
@@ -284,15 +287,19 @@ export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1,
             res.push(`${bool2symbol[f.bool || "and"]}${f.name}{${args.join(",")}}`);
         }
     }
-    if(page > 1){
-        res.push(`@{${page},${onPage}}`);
+    if(page > 1 || detailId){
+        const vals = [page, onPage];
+        if(detailId){
+            vals.push(detailId);
+        }
+        res.push(`@{${vals.join(",")}}`);
     }
     return res.join("");
     // const ret = res.join("")
 }
 
 
-export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20){
-    window.location.hash = getFilterHash(filters, sortFilter, sortOrder, page, onPage);
+export function encodeHash(filters, sortFilter=null, sortOrder=false, page=1, onPage=20, detailId=null){
+    window.location.hash = getFilterHash(filters, sortFilter, sortOrder, page, onPage, detailId);
 
 }

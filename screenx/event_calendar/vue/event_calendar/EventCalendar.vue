@@ -26,15 +26,15 @@
                                     <q-item-section>
                                         <div class="flex items-center">
                                             <q-select :readonly="r.readonly || readonly" dense style="min-width: 70px;" :options="forOpts" label="For" v-model="r.reminderFor" />
-                                            <q-input :readonly="r.readonly" dense type="number" v-model.number="r.ammount" min="0" style="max-width: 70px;" />
+                                            <q-input :readonly="r.readonly" dense type="number" v-model.number="r.amount" min="0" style="max-width: 70px;" />
                                             <q-select :readonly="r.readonly" dense :options="data.whole_day ? unitWdOpts : unitOpts" v-model="r.unit" />
                                             <template v-if="data.whole_day">
                                                 <span class="q-mx-sm">at</span>
-                                                <q-input :readonly="r.readonly" style="max-width: 100px;" dense label="Time" v-model="r.ammount_time" v-if="data.whole_day">
+                                                <q-input :readonly="r.readonly" style="max-width: 100px;" dense label="Time" v-model="r.amount_time" v-if="data.whole_day">
                                                     <template #append>
                                                         <q-btn icon="fa fa-clock" flat>
                                                             <q-popup-proxy>
-                                                                <q-time format24h v-model="r.ammount_time"></q-time>
+                                                                <q-time format24h v-model="r.amount_time"></q-time>
                                                             </q-popup-proxy>
                                                         </q-btn>
                                                     </template>
@@ -167,13 +167,13 @@
                 const row = {};
                 row.reminderFor = forOpts.value[ro ? 1 : 0];
                 if(wd){
-                    row.ammount = 1;
+                    row.amount = 1;
                     row.unit = unitMap["days"];
-                    row.ammount_time = "09:00";
+                    row.amount_time = "09:00";
                     remindersWD.value.push(row);
                 }
                 else{
-                    row.ammount = 10;
+                    row.amount = 10;
                     row.unit = unitMap["minutes"];
                     remindersT.value.push(row);
                 }
@@ -190,10 +190,10 @@
                     const res = (await axios.get(await urls("event-calendar:reminder", [booking.id]))).data;
                     const rems = [];
                     const ro = user.pk != booking.user && !permissions.value.modify_others;
-                    for(const {ammount, ammount_time, id, unit, reminder_for} of res.reminders){
+                    for(const {amount, amount_time, id, unit, reminder_for} of res.reminders){
                         const reminderFor = forMap[reminder_for];
                         const mr = {
-                            id, ammount, unit: unitMap[unit], reminderFor , ammount_time,
+                            id, amount, unit: unitMap[unit], reminderFor, amount_time,
                             readonly: ro && reminder_for == "all",
                         };
 

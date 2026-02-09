@@ -281,7 +281,7 @@ class ExportMixin:
         buffer = []
         # cfg_obj = cfg()
         include, exclude = self.get_include_exclude(export_obj)
-        # we gotrta explicitly re-set current user cause this informating is lost in streaming
+        # we gotta explicitly re-set current user cause this informating is lost in streaming
         # response and there might be some permission-related consequences
         req = getattr(self, "request", None)
         if req is not None:
@@ -332,7 +332,7 @@ class ExportMixin:
             self.download_token = self.request.POST.get("downloadToken")
             ids = self.export_ids(self.request.POST)
             id2idx = {i: idx for idx, i in enumerate(ids)}
-            # double check IDS becouse of permissions
+            # double check IDS because of permissions
             ids = list(self.model.objects.filter(pk__in=ids).values_list("pk", flat=True))
             ids.sort(key=lambda i: id2idx[str(i)])
             export_cls = self.exports.get(frm)

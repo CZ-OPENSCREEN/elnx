@@ -372,7 +372,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             [
                 {
                     "name": field name, mostly key in serialized object,
-                    "label": filed label to be displayed in table header,
+                    "label": field label to be displayed in table header,
                     "sortable": boolean
                 }
             ]
@@ -850,14 +850,14 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                                     tag_update(query, val["name"], not val.get("remove"))
                         elif isinstance(desc.field, models.ManyToManyField):
                             if desc.reverse:
-                                accesssor = desc.field.attname
+                                accessor = desc.field.attname
                             else:
-                                accesssor = desc.field.remote_field.get_accessor_name()
+                                accessor = desc.field.remote_field.get_accessor_name()
 
                             for obj in v.get("add", []):
-                                getattr(obj, accesssor).add(*query)
+                                getattr(obj, accessor).add(*query)
                             for obj in v.get("remove", []):
-                                getattr(obj, accesssor).remove(*query)
+                                getattr(obj, accessor).remove(*query)
                         else:
                             update[k] = v
                 query.update(**update)
