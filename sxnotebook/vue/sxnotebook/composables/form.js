@@ -316,11 +316,7 @@ export default function(
                         dataVal = dataVal.map(v=>v.value || v.name);
                     }
                     const cval = new Set(dataVal);
-<<<<<<< HEAD
-                    if(init.union(cval).size != init.size){ // not equals
-=======
                     if(!init.symmetricDifference(cval).size == 0){
->>>>>>> 568d301a3cb036422c218dfe32d38d73457145ce
                         change = true;
                     }
                 }
@@ -333,12 +329,6 @@ export default function(
                 }
             }
             if(!change){
-<<<<<<< HEAD
-                const initFiles = new Set((initObj.value.files || []).map(f=>f.id));
-                const currentFiels = new Set(recFiles.value.map(f=>f.id));
-                if(initFiles.union(currentFiels).size == initFiles.size){  // equals
-                    return true;
-=======
                 if(!lock.value && !allowEmpty){
                     emit("cancel");
                     return;
@@ -352,7 +342,6 @@ export default function(
                     else if(!allowEmpty){
                         return true;
                     }
->>>>>>> 568d301a3cb036422c218dfe32d38d73457145ce
                 }
             }
             fd.set("concept", true);
