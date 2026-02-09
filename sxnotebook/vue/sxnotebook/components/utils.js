@@ -17,6 +17,7 @@ const type2icon = new Map([
     ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "fa-file-word"],
     ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "fa-file-powerpoint"],
     ["text/csv", "fa-file-csv"],
+    ["application/vnd.ms-excel", "fa-file-csv"],
     ["application/pdf", "fa-file-pdf"],
     ["text/html", "fa-file-code"],
 ]);

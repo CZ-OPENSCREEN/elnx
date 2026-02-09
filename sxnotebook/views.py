@@ -996,7 +996,10 @@ class NotebookView(ScreenxView):
     @classmethod
     def preview_xlsx(cls, req: HttpRequest, file: uuid.UUID, sheet=None):
         fobj = models.RecordFile.objects.get(pk=file)
-        if fobj.type == "text/csv":
+        if (
+            fobj.type == "text/csv"
+            or os.path.splitext(fobj.name)[1].lower() == ".csv"
+        ):
             res = preview_csv(fobj)
         else:
             res = preview_xlsx(fobj, sheet)
