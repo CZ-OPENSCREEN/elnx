@@ -213,7 +213,7 @@
             // };
 
             // let icon = type2icon[type.value] || "fa-file";
-            const icon = fileType2icon(type.value, "fal");
+            const icon = fileType2icon(type.value, "fal", name.value);
             const ftype = ref("other");
             const mt = type.value.split("/")[0];
             if(type.value == "application/pdf"){
@@ -315,7 +315,7 @@
             ])
 
             const isExcel = computed(function(){
-                return _preview.has(type.value);
+                return _preview.has(type.value) || name.value.toLowerCase().endsWith(".csv");
             });
 
             const isOffice = computed(function(){

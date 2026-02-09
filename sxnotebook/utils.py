@@ -95,8 +95,8 @@ def create_thumbnails(file, json_data=None, save=True):
             # fmt = img.format
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                fpath = f"{f.path}_{n}"
                 if save:
-                    fpath = f"{f.path}_{n}"
                     if os.path.exists(fpath):
                         continue
                 if img.width > w:
@@ -168,7 +168,10 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
 
     max_col_number = 0
 
-    images = images_to_data(ws)
+    try:
+        images = images_to_data(ws)
+    except Exception:
+        images = {}
     for k, chrs in (charts or {}).items():
         images[k].extend(chrs)
 
