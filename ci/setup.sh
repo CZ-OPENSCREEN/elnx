@@ -7,11 +7,14 @@ python --version
 node --version
 npm --version
 
-sed -i 's/ssh:\/\/git@git[.]example/https:\/\/gitlab-ci-token:\${CI_JOB_TOKEN}@git.example/g' requirements.txt
-python -m venv "$VENV_PATH"
-py=$VENV_PATH/bin/python 
-echo -e "\e[0Ksection_start:`date +%s`:section_pip_install\r\e[0Kpip install"
-$py -m pip install -r requirements.txt
+echo -e "\e[0Ksection_start:`date +%s`:section_pip_install\r\e[0Kuv sync --locked"
+
+    # Configure Git to use HTTPS instead of SSH for GitLab repos
+    git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/".insteadOf \
+                            'git@git.example/'
+
+    uv sync --locked
+
 echo -e "\e[0Ksection_end:`date +%s`:section_pip_install\r\e[0K"
 
 # TODO: fix this madnes
