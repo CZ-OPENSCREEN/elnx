@@ -1,6 +1,7 @@
 import datetime
 import json
 import abc
+from typing import Literal
 import pytz
 from dateutil.relativedelta import relativedelta
 from dateutil.parser import isoparse
@@ -793,7 +794,7 @@ class BookingSecurityBase(abc.ABC):
 
     def __init__(
         self, permissions=None, edit=False, delete=False,
-        approve=False, parse_body=False,
+        approve=False, parse_body: str | Literal[False] = False,
     ):
         if isinstance(permissions, str):
             permissions = (permissions, )
