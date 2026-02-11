@@ -87,7 +87,7 @@
                 <q-card-section>
                     <p class="q-mb-sm">
                         This password has been found
-                        <strong>{{ weakPasswordDialog.pwned }}</strong> time{{ weakPasswordDialog.pwned === 1 ? '' : 's' }}
+                        <strong>{{ weakPasswordDialog?.pwned }}</strong> time{{ weakPasswordDialog?.pwned === 1 ? '' : 's' }}
                         in data‑breach databases
                         (according to the data from
                         <a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener">Have I Been Pwned</a>)

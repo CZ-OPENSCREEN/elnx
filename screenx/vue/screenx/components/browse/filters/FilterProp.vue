@@ -24,7 +24,6 @@
                     <!-- :onUpdate:model-value="updateValue('max')" -->
             </div>
         </template>
-        <q-skeleton v-else height="130px" square />
     </div>
 </template>
 

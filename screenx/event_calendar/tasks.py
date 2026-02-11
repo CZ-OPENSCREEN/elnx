@@ -30,6 +30,8 @@ def notify_group(group, message, files=None, notif=None, subject="Notification",
     # if settings.EVENTS_CALENDAR_REMINDER_MOCK:
     #     print(f"Group Slack notification: {message["message"]}")
     #     return set()
+    if nfilter is None:
+        nfilter = set()
     if token and channel and not settings.EVENTS_CALENDAR_REMINDER_MOCK:
         nkey = (token, channel)
         if nkey in nfilter:
@@ -55,7 +57,10 @@ def notify_group(group, message, files=None, notif=None, subject="Notification",
         emails = []
         for email in group.user_set.filter(is_active=True).values_list("email", flat=True):
             if email:
-                emails.append(email)
+                if email not in nfilter:
+                    emails.append(email)
+        if not emails:
+            return set()
         ema = EmailMultiAlternatives(
             subject,
             message["message"],
@@ -68,7 +73,6 @@ def notify_group(group, message, files=None, notif=None, subject="Notification",
             for f in files or []:
                 ema.attach(f.filename, f.read(), f.content_type)
                 f.seek(0)
-        ema.send()
         ema.send()
         notified.update(emails)
 
@@ -110,20 +114,20 @@ def fire_reminder(rid):
         return
     users = set()
     groups = event.groups.all()
+    group_users = set()
+    for g in groups:
+        group_users.update(g.user_set.all())
     _users = list(event.users.all())  # just explicitly set users
     if reminder.user is None:
         users.add(event.user)
         users.update(_users)
-    else:
-        users.add(reminder.user)
-    if (  # purely group event
-        not _users
-        and groups
-        and event.user.user_groups.filter(pk__in=[g.pk for g in groups]).count()
-    ):
-        users = []
 
-    # emails = [u.email for u in users if u.email]
+        # remove users that will be notified through group
+        users -= group_users
+    else:
+        # personal remider
+        users = set([reminder.user])
+        groups = []
 
     def plural(num):
         return "s" if num > 1 else ""
@@ -179,10 +183,4 @@ def fire_reminder(rid):
         )
 
     if reminder.user is None:
-        notify_groups(groups, msg, subject=f"{settings.SITE_TITLE} event notigication",)
-        # notified = set()
-        # for g in groups:
-        #     n = notify_group(
-        #         g, msg, subject=f"{settings.SITE_TITLE} event notigication", nfilter=notified
-        #     )
-        #     notified.update(n)
+        notify_groups(groups, msg, subject=f"{settings.SITE_TITLE} event notification",)

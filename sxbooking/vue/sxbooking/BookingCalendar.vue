@@ -312,7 +312,9 @@
     import {ref, toRefs, watch, inject} from "vue";
     import {debounce, colors, Cookies} from "quasar";
     import axios from "axios";
-    import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+    // import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+    import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar'
+
 
     import draggableDialog from "@screenx/core/composables/draggableDialog";
     import {contrast} from "@screenx/core/utils_colors";
@@ -324,9 +326,11 @@
     import calendarUtils from "./composables_calendar";
     import BookingExport from "./BookingExport";
 
-    import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
-    import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
-    import '@quasar/quasar-ui-qcalendar/src/QCalendarMonth.sass'
+    import '@quasar/quasar-ui-qcalendar/index.css'
+
+    // import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
+    // import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
+    // import '@quasar/quasar-ui-qcalendar/src/QCalendarMonth.sass'
     export default {
         components: {
             QCalendarMonth, ResourcePlanner, DialogHeader, BookingExport // BookingForm
