@@ -67,7 +67,7 @@ class BookingFormBase(forms.ModelForm):
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(
-        self, *args, user=None, repeat="this", timezone=None, **kwargs
+        self, *args, user: User | None = None, repeat="this", timezone=None, **kwargs
     ):
         self.user = user
         self.repeat = repeat
