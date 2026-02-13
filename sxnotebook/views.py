@@ -384,7 +384,9 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
-    def check_concept_lock(cls, request: HttpRequest, concept: models.RecordVersion, key: str, delete=False):
+    def check_concept_lock(
+        cls, request: HttpRequest, concept: models.RecordVersion, key: str, delete=False
+    ):
         if concept.user != request.user:
             return False, {"user": concept.user.fullname, "edit": True}
         if concept.lock:
@@ -394,8 +396,8 @@ class NotebookView(ScreenxView):
                     return False, lock
             except (signing.SignatureExpired, signing.BadSignature):
                 concept.lock = None
-        if not delete:
-            concept.lock = cls.get_lock(request)
+        # if not delete:
+        #     concept.lock = cls.get_lock(request)
         concept.save()
         return True, None if delete else time.time()
 
