@@ -95,7 +95,10 @@ class ScreenXSerializer(
     _natural_key = serializers.SerializerMethodField()
 
     def get__natural_key(self, obj):
-        ret = obj.natural_key()
+        nk = getattr(obj, "natural_key", None)
+        if nk is None:
+            return None
+        ret = nk()
         if isinstance(ret, tuple) and len(ret) == 1:
             ret = ret[0]
         return ret
