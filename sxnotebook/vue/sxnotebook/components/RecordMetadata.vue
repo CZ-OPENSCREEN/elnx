@@ -6,7 +6,7 @@
                 <span>Metadata</span>
             </div>
             <div v-if="!noEdit">
-                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="openDialog(true)">
+                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="dialog=true;">
                     <q-tooltip>Edit metadata</q-tooltip>
                 </q-btn>
             </div>
@@ -19,10 +19,10 @@
     </q-card>
 
     <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
-    <q-dialog v-if="templates.size > 0" v-model="dialog" @update:model-value="openDialog" full-width full-height >
+    <q-dialog v-model="dialog" full-width full-height >
         <q-card>
             <dialog-header class="dialog-header-dark">
-                Review selected template
+                Edit metadata
             </dialog-header>
 
             <q-card-section>
@@ -30,7 +30,7 @@
             </q-card-section>
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
-                <q-btn label="Other templates" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
+                <q-btn label="Use template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
                 <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
                 <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
             </q-card-actions>
@@ -89,33 +89,72 @@
             const {modelValue} = toRefs(props);
             const dialog = ref(false);
             const metaDialog = ref(false);
+            const metadataEdit = ref({});
 
-            const metadataEdit = ref(null);
-            function openDialog(val){
-                const medit = [];
-                if(val && Object.keys(modelValue.value || {}).length > 0){
-                    for(const tid of Object.keys(modelValue.value)){
-                        const mval = modelValue.value[tid];
-                        const template = templates.value.get(Number(tid));
-                        const rv = {name: template.name, data: templateMetadataCombine(template, mval), templateId: tid};
-                        medit.push(rv);
+            const templates = ref(new Map());
+
+            const generalTemplate = {
+                "id": 0,
+                "pk": 0,
+                "_label": "General metadata",
+                "name": "General metadata",
+                "public": false,
+                "mandatory": true,
+                "data": [],
+            };
+
+            templates.value.set(0,
+                generalTemplate
+            );
+
+            async function getTemplates(){
+                const ids = []
+                for(const id of Object.keys(modelValue.value)){
+                    if(!templates.value.has(id)){
+                        ids.push(id);
                     }
                 }
-                if(medit.length){
-                    metadataEdit.value = medit;
-                    metaDialog.value = false;
-                    dialog.value = true;
-                }
-                else{
-                    metaDialog.value = true;
+                if(ids.length){
+                    const resp = (await axios.get(await urls("api:MetadataTemplate-list"), {params: {ids}})).data;
+                    for(const res of resp.results){
+                        templates.value.set(res["id"], res);
+                    }
                 }
 
+                if(Object.keys(modelValue.value || {}).length > 0) {
+                    for (const tid of Object.keys(modelValue.value)) {
+                        const mval = modelValue.value[tid];
+                        // TODO solve what if template is undefined (put it to general template)
+                        if (templates.value.has(Number(tid))) {
+                            const template = templates.value.get(Number(tid));
+                            const rv = {name: template.name, data: [template, mval], templateId: tid};
+                            metadataEdit.value[tid] = rv;
+                        } else {
+                            metadataEdit.value[0].data[1] = [...metadataEdit.value[0].data[1], ...mval];
+                        }
+                    }
+                } else {
+                    // TODO solve possibilities for metadata without template from old elnx = null, [], {},? {data: []}
+                    const rv = {name: generalTemplate.name, data: [generalTemplate, modelValue.value[0]], templateId: 0};
+                    metadataEdit.value[0] = rv;
+                }
+                for (const me of Object.values(metadataEdit.value)) {
+                    me.data = templateMetadataCombine(...me.data)
+                }
             }
 
+            getTemplates();
+
             async function loadTemplate(data){
-                metadataEdit.value = [
-                    {name: data.name, data: templateMetadataCombine(data), templateId: data.id}
-                ];
+                const newTemplate = {name: data.name, data: templateMetadataCombine(data), templateId: data.id};
+
+                if (metadataEdit.value && Object.keys(metadataEdit.value).length > 0) {
+                    // Check if template already exists to avoid duplicates
+                    if (!data.id in metadataEdit.value) {
+                        metadataEdit.value[data.id] = newTemplate;
+                    }
+                }
+
                 dialog.value = true;
                 metaDialog.value = false;
                 templates.value.set(data.pk, data);
@@ -126,7 +165,7 @@
             async function submit() {
                 let allOk = true;
                 const res = {};
-                for(const {templateId, data} of metadataEdit.value){
+                for(const {templateId, data} of Object.values(metadataEdit.value)){
                     const mref = metadataRefs.value[templateId];
                     if(!mref.validate()){
                         allOk = false;
@@ -156,27 +195,8 @@
                 return JSON.stringify(modelValue.value);
             });
 
-            const templates = ref(new Map());
-
-            async function getTemplates(){
-                const ids = []
-                for(const id of Object.keys(modelValue.value)){
-                    if(!templates.value.has(id)){
-                        ids.push(id);
-                    }
-                }
-                if(ids.length){
-                    const resp = (await axios.get(await urls("api:MetadataTemplate-list"), {params: {ids}})).data;
-                    for(const res of resp.results){
-                        templates.value.set(res["id"], res);
-                    }
-                }
-            }
-
-            getTemplates();
-
             return {
-                dialog, metaDialog, openDialog, loadTemplate, submit, del, 
+                dialog, metaDialog, loadTemplate, submit, del,
                 metaValue, metadataEdit, templates, metadataRefs,
             }
         }

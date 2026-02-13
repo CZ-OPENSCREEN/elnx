@@ -3,7 +3,7 @@ import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescript
 import {ref, toRefs, computed} from "vue";
 
 export default {
-    name: "MetadataBlock",
+    name: "MetadataEditBlock",
     components: {
         MetadataDescription
     },

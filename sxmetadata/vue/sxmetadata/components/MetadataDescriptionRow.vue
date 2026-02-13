@@ -626,7 +626,7 @@
             const type = computed(()=>modelValue.value.type);
             const typeDesc = computed(()=>typeDescriptions[type.value]);
             const value = computed(()=>modelValue.value.value);
-            const unit = computed(()=>modelValue.value.unit);
+            const unit = computed(()=>modelValue.value.unit || {value: null, ontology: false});
             const inTemplate = computed(()=>modelValue.value._meta.inTemplate)
 
             const showUnit = ref(
