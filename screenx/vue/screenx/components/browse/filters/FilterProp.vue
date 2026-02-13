@@ -5,8 +5,6 @@
         </slot>
         <q-skeleton style="height: 130px;" v-if="detailsEmpty"></q-skeleton>
         <template v-else>
-            
-            {{details.label || name}}
             <q-range
                 v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
                 v-model="model" @change="val=>{value=val}" :step="step"

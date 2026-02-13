@@ -10,8 +10,10 @@ from django.http import JsonResponse, HttpResponseBadRequest
 from django.db import models
 from django.urls import reverse
 from django.contrib.contenttypes.models import ContentType
-from .models import CustomFilter
 
+from api.renderers import ScreenxJSONEncoder
+
+from .models import CustomFilter
 from . import models as sx_models
 
 STRINGS = (models.CharField, models.TextField)
@@ -184,7 +186,7 @@ class FilterMixin:
                     cls.serialize_filter(f) for f in flist
                 ],
                 "custom_filters": clist
-            })
+            }, encoder=ScreenxJSONEncoder)
         elif action == "filter":
             filters = json.loads(qdict.get("filters", "[]"))
             ids = cls.get_ids(all_ids)
@@ -206,8 +208,8 @@ class FilterMixin:
                 except Exception:
                     res.append({})
             return JsonResponse({
-                "filters": res
-            })
+                "filters": res,
+            }, encoder=ScreenxJSONEncoder)
 
     @staticmethod
     def base_sort():
