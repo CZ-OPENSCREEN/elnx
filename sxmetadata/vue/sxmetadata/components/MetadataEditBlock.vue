@@ -17,8 +17,13 @@ export default {
             type: Boolean,
             default: false,
         },
+        mandatory: {
+          type: Boolean,
+          default: false,
+        },
     },
-    setup(props) {
+    emits: ["update:removeBlock"],
+    setup(props, {emit}) {
         const md = ref(null);
 
         function validate(){
@@ -36,7 +41,12 @@ export default {
     <div class="sx-object-section q-mt-md q-pt-md" style="border-top: dashed #a2a2a2 1px">
         <div class="sx-object-title">
             {{ name }}
+            <q-btn v-if="!mandatory" icon="fa fa-minus-square" flat dense
+                    @click="$emit('update:removeBlock', $event)">
+                <q-tooltip>Remove metadata block</q-tooltip>
+            </q-btn>
         </div>
+
         <div class="d-grid grid-gap-1 q-py-md">
             <metadata-description
                 :edit="edit"

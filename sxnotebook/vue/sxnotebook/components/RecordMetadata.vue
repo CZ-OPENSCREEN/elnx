@@ -26,13 +26,19 @@
             </dialog-header>
 
             <q-card-section>
-                <metadata-edit-block v-for="me in metadataEdit" v-model="me.data" :name="me.name" :ref="(el) => (metadataRefs[me.templateId] = el)" />
+                <metadata-edit-block v-for="me in metadataEdit"
+                                     v-model="me.data"
+                                     :name="me.name"
+                                     :mandatory="me.mandatory"
+                                     :ref="(el) => (metadataRefs[me.templateId] = el)"
+                                     @update:removeBlock="removeBlock(me.templateId)"
+                />
             </q-card-section>
 
             <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
                 <q-btn label="Use template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true"></q-btn>
                 <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
-                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
+                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="clear" />
             </q-card-actions>
         </q-card>
     </q-dialog>
@@ -127,7 +133,7 @@
                         // TODO solve what if template is undefined (put it to general template)
                         if (templates.value.has(Number(tid))) {
                             const template = templates.value.get(Number(tid));
-                            const rv = {name: template.name, data: [template, mval], templateId: tid};
+                            const rv = {name: template.name, mandatory: template.mandatory, data: [template, mval], templateId: tid};
                             metadataEdit.value[tid] = rv;
                         } else {
                             metadataEdit.value[0].data[1] = [...metadataEdit.value[0].data[1], ...mval];
@@ -148,11 +154,9 @@
             async function loadTemplate(data){
                 const newTemplate = {name: data.name, data: templateMetadataCombine(data), templateId: data.id};
 
-                if (metadataEdit.value && Object.keys(metadataEdit.value).length > 0) {
-                    // Check if template already exists to avoid duplicates
-                    if (!data.id in metadataEdit.value) {
-                        metadataEdit.value[data.id] = newTemplate;
-                    }
+                // Check if template already exists to avoid duplicates
+                if (!(data.id in Object.keys(metadataEdit.value))) {
+                    metadataEdit.value[data.id] = newTemplate;
                 }
 
                 dialog.value = true;
@@ -180,14 +184,28 @@
                 }
             }
 
-            function del(){
+            function removeBlock(id) {
+                delete metadataEdit.value[id];
+            }
+
+            function clear(){
                 Dialog.create({
                     title: "Metadata remove confirmation",
                     message: "Are you sure you want to remove metadata from this record?",
                     cancel: true,
                 }).onOk(function(){
-                    emit("update:modelValue", {});
-                    dialog.value = false;
+                    const id2remove = [];
+                    for (const id of Object.keys(metadataEdit.value)) {
+                        const e = metadataEdit.value[id];
+                        if (!e.mandatory) {
+                            id2remove.push(id);
+                        } else {
+                            e.data = e.data.filter(d => d._meta.inTemplate);
+                        }
+                    }
+                    for (const id of id2remove) {
+                        removeBlock(id);
+                    }
                 });
             }
 
@@ -196,8 +214,9 @@
             });
 
             return {
-                dialog, metaDialog, loadTemplate, submit, del,
+                dialog, metaDialog, loadTemplate, submit, clear,
                 metaValue, metadataEdit, templates, metadataRefs,
+                removeBlock,
             }
         }
     }
