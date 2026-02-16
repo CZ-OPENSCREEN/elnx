@@ -15,7 +15,7 @@ $py -m pip install -r requirements.txt
 echo -e "\e[0Ksection_end:`date +%s`:section_pip_install\r\e[0K"
 
 # TODO: fix this madnes
-rm -rf ../ontology ../sx-helpdesk sxhelpdesk || echo ok
+rm -rf ../ontology ../sx-helpdesk sxhelpdesk || true
 pushd ..
     git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/czos/ontology.git
     git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/czos/czos-swdev/sx-helpdesk.git
@@ -27,7 +27,7 @@ ls -la ..
 
 pushd frontend
     if ! npm ci; then
-        npm ci --verbose || echo
+        npm ci --verbose || true
         npm install
         git diff
         exit 1

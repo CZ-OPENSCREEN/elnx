@@ -8,12 +8,17 @@ from screenx.settings_ontology import *
 DATABASES = {
     'default': {
         'NAME': 'screenx',
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'ENGINE': 'screenx.db.backends.postgresql',
         'USER': 'postgres',
         'PASSWORD': os.environ["PGPASSWORD"],
         'HOST': 'host.containers.internal',
         'PORT': '5432',
+        'CREATE_EXTENSIONS': [
+            'rdkit',
+            'unaccent',
+        ],
         'TEST': {
+            'CREATE_EXTENSIONS': [ 'unaccent', 'rdkit' ],
             'NAME': 'screenx_test',
         },
         'ATOMIC_REQUESTS': True,
