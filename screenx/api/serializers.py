@@ -120,7 +120,7 @@ class AttachmentMixin(serializers.Serializer):
     def get_attachments(self, obj):
         return AttachmentSerializer(
             models.Attachment.get_attachments(obj),
-            many=True, include=("url", "filename",), exclude=("file")
+            many=True, include=("url", "filename",), exclude=("file", "object_id", "objecttype")
         ).data
 
     def update(self, instance, validated_data):
@@ -137,7 +137,7 @@ class AttachmentMixin(serializers.Serializer):
 class RoleMixin(serializers.Serializer):
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
-    @roles_field: str - name of the filed in connector class that connects to your model
+    @roles_field: str - name of the field in connector class that connects to your model
     @roles_serializer: Serializer for roles class
 
     also add _prepare_roles() to __init__ if needed
@@ -354,7 +354,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
                 ):
                     return True
         ugc = getattr(self, "_user_groups", None)
-        if ugc:
+        if not user.is_anonymous and ugc:
             if not hasattr(user, "_user_groups"):
                 ugs = {}
                 for ug, head in models.UserToGroup.objects.filter(

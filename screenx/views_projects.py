@@ -149,7 +149,7 @@ class ProjectBrowse(Browse):
 
     def get_prefilters(self):
         pre = [*self.prefilters]
-        if self.request.user:
+        if not self.request.user.is_anonymous:
             pre.append({
                 "name": "people",
                 "value": {"value": [self.request.user.id]},
@@ -164,19 +164,20 @@ class ProjectBrowse(Browse):
         ret["subprojects"] = True
         return ret
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         # group_head = []
-        for ugid, name in UserToGroup.objects.filter(
-            user=self.request.user, head=True
-        ).values_list(
-            "usergroup_id", "usergroup__name"
-        ):
-            ret["actionsLinks"].append((
-                f"{name} ontology settings",
-                reverse("projects:onto-definition", args=(ugid,)),
-                "far fa-sitemap"
-            ))
+        if not self.request.user.is_anonymous:
+            for ugid, name in UserToGroup.objects.filter(
+                user=self.request.user, head=True
+            ).values_list(
+                "usergroup_id", "usergroup__name"
+            ):
+                ret["actionsLinks"].append((
+                    f"{name} ontology settings",
+                    reverse("projects:onto-definition", args=(ugid,)),
+                    "far fa-sitemap"
+                ))
 
         # print(ret["actionsLinks"])
 

@@ -8,7 +8,7 @@ import {idFilterSortMap} from "../utils";
 import customFilters from "./customFilters";
 import {decodeHash, fp2idlist} from "./browse";
 import {getSortmap} from "./browseComponent";
-
+import settings from "/config/settings";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
@@ -75,7 +75,7 @@ export default function(
     }
 
     async function getObjectsPage(){
-        Loading.show();
+        Loading.show(settings.loading || null);
 
         // we gotta be sure we still work with the same numbers (since the array is reactive and all)
         const ids = [...idsPage.value];
@@ -218,7 +218,7 @@ export default function(
     }
 
     async function filtersLoaded(filters, customFilters){
-        const dh = decodeHash();
+        const dh = decodeHash(showDetail);
         filterList.value = filters;
         customFilterList.value = customFilters;
         await idsPromise;

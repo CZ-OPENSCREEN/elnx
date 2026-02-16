@@ -2,7 +2,7 @@
     <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit" novalidate>
         <div class="sx-container q-my-lg">
             <div
-                class="flex items-center justify-between q-pa-sm bg-sx-black text-sx-white grid-gap-05"
+                class="flex items-center justify-between q-pa-sm bg-primary text-sx-white grid-gap-05"
                 :style="{position: 'sticky', top: `${headerTop}px`, 'z-index': 10,}"
             >
                 <div class="q-ml-sm sx-title fs-1">

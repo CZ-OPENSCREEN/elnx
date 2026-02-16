@@ -3,7 +3,8 @@ import {Notify, date} from "quasar";
 import axios from "axios";
 // import DateFormat from "date-format";
 
-import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+// import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+import {today} from '@quasar/quasar-ui-qcalendar'
 
 import {urls, hasKey} from "@screenx/core/utils";
 
@@ -510,7 +511,7 @@ export function day(modelValue, bookingForm, resources, permissions, getBookings
         return res;
     });
 
-    function onDrop(evt, type, scope){
+    function onDrop(evt, type, {scope}){
         if(scope.timestamp.date == moveEvent.value.timestamp.date){
             return;
         }

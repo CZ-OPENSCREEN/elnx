@@ -204,7 +204,7 @@
                 }
             }
 
-            const groupSettings = inject("groupSettings");
+            const groupSettings = inject("groupSettings") || {};
             const gsComponent = {};
             for(const name of Object.keys(groupSettings)){
                 const {app, component} = groupSettings[name];

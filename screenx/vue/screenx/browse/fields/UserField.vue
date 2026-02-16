@@ -3,7 +3,6 @@
         <div class="flex itemx-center grid-gap-025" style="max-width: 250px;">
             <q-chip clickable dense class="q-ma-none cursor-pointer fs-07 lh-1" v-for="p in screeners" :key="p.id" @click="onClick(p.user.id)" style="width: fit-content;">
                 <i :class="role2icon[p.role]"></i>
-            
                 <span class="q-ml-xs fw-500">{{p.user.fullname}}</span>
                 <!-- <template v-if="!roles">
                     <span>
@@ -23,12 +22,20 @@
                 </q-banner>
               </q-popup-proxy>
             </q-chip>
+            <q-chip clickable dense color="white" class="q-ma-none cursor-pointer fs-07 lh-1" @click="allPpl = !allPpl" v-if="props.row.roles.length > 4">
+                <template v-if="allPpl">
+                    Show less
+                </template>
+                <template v-else>
+                    Show all (+ {{props.row.roles.length - 3}})
+                </template>
+            </q-chip>
         </div>
     </q-td>
 </template>
 
 <script>
-    import {computed, toRefs} from "vue";
+    import {computed, toRefs, ref} from "vue";
     export default {
         props: {
             props: Object, 
@@ -49,14 +56,23 @@
                 "researcher": "far fa-user-cog",
                 "reader": "far fa-book-reader",
             };
+
+            const allPpl = ref(false);
+
             const screeners = computed(() => {
                 const rls = ps.value.row.roles
+                let rs = rls;
                 if(roles.value && roles.value.length){
-                    return rls.filter((role) => {return roles.value.includes(role.role)});
+                    rs = rls.filter((role) => {return roles.value.includes(role.role)});
+                }
+
+                if(rs.length > 4 && !allPpl.value){
+                    return rs.slice(0,3);
                 }
                 else{
-                    return rls;
+                    return rs;
                 }
+
             });
 
             function onClick(uid){
@@ -66,7 +82,7 @@
             }
 
             return {
-                screeners, onClick, role2icon
+                screeners, onClick, role2icon, allPpl
             }
         }
     }

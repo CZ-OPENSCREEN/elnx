@@ -31,7 +31,7 @@ ZENODO_PUBLICATION_TYPES = [
     ("milestone", "Project milestone"),
     ("proposal", "Proposal"),
     ("softwaredocumentation", "Software documentation"),
-    ("taxnomictreatment", "Taxonomic treatment"),
+    ("taxonomictreatment", "Taxonomic treatment"),
     ("article", "Journal article"),
     ("book", "Book"),
     ("section", "Book section"),

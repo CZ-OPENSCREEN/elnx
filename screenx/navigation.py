@@ -149,13 +149,21 @@ class Reformats(NavItem):
     label = "Reformats"
     icon = "fad fa-th"
 
+class Assayplates(NavItem):
+    name = "assayplates:browse"
+    label = "Assay Plates"
+    icon = "fad fa-eye-dropper"
+
+    @property
+    def perm(self):
+        return self.user.has_perm("sxassay.view_plate")
 
 class Plates(NavItem):
     name = "plates:browse"
     label = "Plates"
     icon = "./assets/img/icons/plate_icon.svg"
 
-    children = [Reformats]
+    children = [Reformats, Assayplates]
     children_split = True
 
 

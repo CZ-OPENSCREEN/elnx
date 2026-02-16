@@ -248,10 +248,6 @@ SCREENX_IMPORT_LIST = []
 SESSION_ENGINE = "screenx.sessions_backend"
 
 INSTANCE_LABEL = ""
-PRINTWES_URI = (
-    "wss://printwes.org/ws/pwserver/mullert/"
-    "?token=***REMOVED***"
-)
 
 HTML_HEAD = [
     {
@@ -341,10 +337,14 @@ ZENODO_API = "https://sandbox.zenodo.org/api/"
 
 ORCID_URL = "https://orcid.org/"
 
-_debug_logging_modules = [mod.strip() for mod in os.environ.get("SCREENX_LOG_DEBUG_MODULES", "").split(",")
-                                      if mod.strip() != '']
+_debug_logging_modules = [
+    mod.strip()
+    for mod in os.environ.get("SCREENX_LOG_DEBUG_MODULES", "").split(",")
+    if mod.strip() != ''
+]
 LOGGING = {
     'version': 1,
+    'filters': {},
     'formatters': {
         'default': {
             'datefmt': '%Y-%m-%d %H:%M:%S',
@@ -372,4 +372,3 @@ LOGGING = {
         'handlers': ['console'],
     },
 }
-

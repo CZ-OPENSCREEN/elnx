@@ -8,6 +8,7 @@ require("@screenx/core/assets/fontawesome/css/solid.min.css");
 require("@screenx/core/assets/fontawesome/css/regular.min.css");
 require("@screenx/core/assets/fontawesome/css/light.min.css");
 require("@screenx/core/assets/fontawesome/css/duotone.min.css");
+require("@screenx/core/assets/fontawesome/css/brands.min.css");
 // import apps from "/config/apps";
 import apps from "@screenx/core/config/apps"
 import fab from "./composables/fab";
@@ -45,5 +46,8 @@ initData().then(props=>{
     ) : settings.template;
     app.component("ScreenxTemplate", template);
     app.component("QList", QList);
+    for(const [name, comp] of settings.globalComponents){
+        app.component(name, comp);
+    }
     app.mount('#app');
 });

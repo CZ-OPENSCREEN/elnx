@@ -87,11 +87,11 @@ class ImportBase(abc.ABC):
 
         e.g.:
         return True {'messages': ['All OK''], warnings: ['Not really']}
-        return False, ['An error occured']
+        return False, ['An error occurred']
 
         or
 
-        return False, {'errors': ['An error occured']}
+        return False, {'errors': ['An error occurred']}
         """
         return True, {}
 
@@ -243,7 +243,7 @@ class Import(ScreenxView):
     app = "import"
     title = "Import"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         user = self.request.user
         # i = ImportFiles(user)
         return {

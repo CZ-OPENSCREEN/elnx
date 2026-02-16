@@ -1,22 +1,27 @@
 <template>
     <div>
-        {{details.label || name}}
-        <q-range
-            v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
-            v-model="model" @change="val=>{value=val}" :step="step"
-        />
-        <div class="row justify-between items-center">
-            <q-input
-                type="number" dense label="Min" :model-value="model.min" style="width: 80px"
-                @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+        <slot>
+            {{details.label || name}}
+        </slot>
+        <q-skeleton style="height: 130px;" v-if="detailsEmpty"></q-skeleton>
+        <template v-else>
+            <q-range
+                v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
+                v-model="model" @change="val=>{value=val}" :step="step"
             />
-            <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
-            <q-input
-                type="number" dense label="Max" :model-value="model.max" style="width: 80px"
-                @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
-            />
-                <!-- :onUpdate:model-value="updateValue('max')" -->
-        </div>
+            <div class="row justify-between items-center">
+                <q-input
+                    type="number" dense label="Min" :model-value="model.min" style="width: 80px"
+                    @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+                />
+                <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
+                <q-input
+                    type="number" dense label="Max" :model-value="model.max" style="width: 80px"
+                    @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
+                />
+                    <!-- :onUpdate:model-value="updateValue('max')" -->
+            </div>
+        </template>
     </div>
 </template>
 
@@ -30,10 +35,19 @@
     // import {propDetails} from "./utils";
 
     export default {
-        props: ["filter", "cfg"],
-        emits: ["eval"],
+        props: {
+            filter: Object,
+            cfg: Object,
+            detailParams: {
+                type: Object,
+                default(){
+                    return {};
+                }
+            }
+        },
+        emits: ["eval", "update:details"],
         setup(props, {emit}){
-            const {filter, cfg} = toRefs(props);
+            const {filter, cfg, detailParams} = toRefs(props);
             const name = filter.value.value?.name;
             // const name = ref(null);
             const details = ref({});
@@ -69,37 +83,38 @@
                 if(name){
                     ret.name = name;
                 }
-                return {
-                    name, min: value.value.min, max: value.value.max,
-                }
+                return ret;
             });
 
             watch(filterVal, function(){
                 emit("eval", filterVal.value);
             }, {deep: true});
 
+            const propLoaded = ref(false);
             (async function(){
                 const res = (
                     await axios.get(
                         await urls(
                             `${cfg.value.appNamespace}:prop-details`,
                             [name || filter.value.name]
-                        )
+                        ),
+                        {
+                            params: detailParams.value,
+                        }
                     )
                 ).data;
-                model.value = {min: Math.floor(res.min), max: Math.ceil(res.max)};
-                value.value = {...model.value};
+                emit("update:details", res);
+                const mv = {...model.value};
+                model.value = {min: Math.floor(res.min), max: Math.ceil(res.max), ...mv};
+                value.value = {...mv};
                 details.value = res;
+                propLoaded.value = true;
             })()
 
-            // propDetails(name).then((res)=>{
-            //     if(Object.keys(model.value).length == 0){
-            //         model.value = {min: Math.floor(res.min), max: Math.ceil(res.max)};
-            //         value.value = {...model.value};
-            //     }
-            //     details.value = res;
-            //     // emit("eval", filterVal.value);
-            // });
+            const detailsEmpty = computed(function(v){
+                return Object.keys(details.value).length == 0;
+            });
+
 
             const minErr = ref(null);
             const maxErr = ref(null);
@@ -141,7 +156,7 @@
                 // modEval,
                 name, details, model, value,
                 updateMax: debounce(updateMax, 700), updateMin: debounce(updateMin, 700),
-                minErr, maxErr, step
+                minErr, maxErr, step, detailsEmpty
             }
         }
 

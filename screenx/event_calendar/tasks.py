@@ -4,9 +4,11 @@ try:
 except ImportError:
     slack = None
 
+from django.core.checks import messages
 from django.utils.timezone import now
 # from django.core.mail import send_mail
 from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
 from screenx.celery import app
 from pandas import Timedelta
 from screenx.utils_notification import Notify
@@ -19,30 +21,71 @@ from .models import Reminder
 # )
 
 
-def notify_group(group, message, files=None, notif=None):
+def notify_group(group, message, files=None, notif=None, subject="Notification", nfilter=None):
+    notified = set()
     token, channel = group.get_settings(
         "slack_api_token",
         "event_calendar_slack_channel"
     )
-    if settings.EVENTS_CALENDAR_REMINDER_MOCK:
-        print(f"Group Slack notification: {message}")
-        return
-    if token and channel:
+    # if settings.EVENTS_CALENDAR_REMINDER_MOCK:
+    #     print(f"Group Slack notification: {message["message"]}")
+    #     return set()
+    if nfilter is None:
+        nfilter = set()
+    if token and channel and not settings.EVENTS_CALENDAR_REMINDER_MOCK:
+        nkey = (token, channel)
+        if nkey in nfilter:
+            return set()
         client = slack.WebClient(token=token)
         uf = []
+        slack_msg = message.get("slack") or message["message"]
         for f in files or []:
             title, link = notif.slack_upload(client, f)
             uf.append(f"<{link}|{title}>")
 
         if uf:
-            message = "{}\n{}".format(
-                message, "\n".join(uf)
+            slack_msg = "{}\n{}".format(
+                slack_msg, "\n".join(uf)
             )
 
         client.chat_postMessage(
             channel=channel,
-            text=message
+            text=slack_msg
         )
+        notified.add(nkey)
+    else:
+        emails = []
+        for email in group.user_set.filter(is_active=True).values_list("email", flat=True):
+            if email:
+                if email not in nfilter:
+                    emails.append(email)
+        if not emails:
+            return set()
+        ema = EmailMultiAlternatives(
+            subject,
+            message["message"],
+            settings.DEFAULT_FROM_EMAIL,
+            emails,
+        )
+        if "email-html" in message:
+            ema.attach_alternative(message["email-html"], "text/html")
+        for m in message:
+            for f in files or []:
+                ema.attach(f.filename, f.read(), f.content_type)
+                f.seek(0)
+        ema.send()
+        notified.update(emails)
+
+    return notified
+
+
+def notify_groups(groups, message, files=None, notif=None, subject="Notification"):
+    notified = set()
+    for g in groups:
+        n = notify_group(
+            g, message, files, notif, subject, nfilter=notified
+        )
+        notified.update(n)
 
 
 @app.task(ignore_results=True)
@@ -71,20 +114,20 @@ def fire_reminder(rid):
         return
     users = set()
     groups = event.groups.all()
-    _users = list(event.users.all())  # just explicitely set users
+    group_users = set()
+    for g in groups:
+        group_users.update(g.user_set.all())
+    _users = list(event.users.all())  # just explicitly set users
     if reminder.user is None:
         users.add(event.user)
         users.update(_users)
-    else:
-        users.add(reminder.user)
-    if(  # purely group event
-        not _users
-        and groups
-        and event.user.user_groups.filter(pk__in=[g.pk for g in groups]).count()
-    ):
-        users = []
 
-    # emails = [u.email for u in users if u.email]
+        # remove users that will be notified through group
+        users -= group_users
+    else:
+        # personal remider
+        users = set([reminder.user])
+        groups = []
 
     def plural(num):
         return "s" if num > 1 else ""
@@ -125,8 +168,13 @@ def fire_reminder(rid):
 
     msg = {
         "message": f"{event.label} starts {starts}\n{event_url} {event.url}",
-        "slack": f"<{event_url}|{event.label} starts {starts}>{slack_url}"
+        "slack": f"<{event_url}|{event.label} starts {starts}>{slack_url}",
+        "email-html": (
+            f"<b>{event.label}</b> starts in <b>{starts}</b> "
+            f"<a href='{event_url}'>Go to event</a>"
+        ),
     }
+
     if users:
         n = Notify(users)
         n.add(True, "event_calendar.reminder", msg)
@@ -135,5 +183,4 @@ def fire_reminder(rid):
         )
 
     if reminder.user is None:
-        for g in groups:
-            notify_group(g, msg["slack"])
+        notify_groups(groups, msg, subject=f"{settings.SITE_TITLE} event notification",)

@@ -6,7 +6,7 @@
                 {{object.short_name || object.name}}
             </div>
             <div class="sx-buttons">
-                <event-subscribe :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
+                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -165,7 +165,7 @@
 
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 
-                    <q-card class="q-pb-sm">
+                    <q-card class="q-pb-sm" v-if="roles.length">
                         <div class="sx-table">
                             <div class="sx-row" v-for="(role, role_name) in roles" :key="role_name">
                                 <template v-if="role && role.length">
@@ -341,7 +341,7 @@ export default {
         const hooks = getHooksProps(cfg.value, "detail");
 
         return {
-            roles,
+            roles, user,
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
