@@ -14,6 +14,7 @@ from django.core.exceptions import ValidationError
 
 from screenx.file_utils import join_path
 
+
 def tmpdir(user, id: str):
     """ Returns full path of user's temporary directory """
     uid = int(user.pk)
@@ -136,6 +137,7 @@ def user_dir(user, dtype: str):
     if not os.path.exists(path):
         os.makedirs(path)
     return path
+
 
 def validate_orcid(orcid: str):
     """

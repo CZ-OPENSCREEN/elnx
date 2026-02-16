@@ -91,7 +91,7 @@ class ScreenxView(abc.ABC, TemplateView):
             "support_url": settings.SUPPORT_URL,
         }
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         module = self.module
         if not module:
             app = apps.get_containing_app_config(self.__module__)
@@ -105,7 +105,7 @@ class ScreenxView(abc.ABC, TemplateView):
     @method_decorator(never_cache)
     def get(self, req, *args, **kwargs):
         if len(req.accepted_types) == 1 and req.accepts("application/json"):
-            return JsonResponse(self.init_data(), encoder=ScreenxJSONEncoder)
+            return JsonResponse(self.init_data(*args, **kwargs), encoder=ScreenxJSONEncoder)
         return super().get(req, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -146,6 +146,12 @@ class EditViewBase(ScreenxView):
     template_component = False
     wide_edit = False  # take full width of page for edit form
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.form_instance = None
+        self.object = None
+        self.saved = False
+
     @property
     @abc.abstractmethod
     def model(self):
@@ -164,7 +170,7 @@ class EditViewBase(ScreenxView):
             instance=self.object, initial=self.form_initial, prefix=self.form_prefix
         )
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         self.get_form_instance()
         form = forms.ScreenxSerializer(self.form_instance).get_result()
         return {
@@ -208,9 +214,9 @@ class EditViewBase(ScreenxView):
         if pk:
             try:
                 self.object = self.model.objects.get(**{self.pk_field: pk})
-            except self.model.DoesNotExist:
+            except self.model.DoesNotExist as e:
                 if raise_err:
-                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist")
+                    raise Http404(f"{self.model._meta.model_name} '{pk}' does not exist") from e
 
     @classmethod
     def get_permissions(cls, user):
@@ -228,10 +234,10 @@ class EditViewBase(ScreenxView):
         if not self.permissions["change" if pk else "add"]:
             raise PermissionDenied()
 
-    def get(self, req, pk=None):
+    def get(self, req, pk=None, *args, **kwargs):
         self.check_permission(pk)
         self.get_object(pk)
-        return super().get(req)
+        return super().get(req, *args, **kwargs)
 
     def validate_form(self, form):
         return form.is_valid()
@@ -303,14 +309,14 @@ class EditViewBase(ScreenxView):
 
 class BrowseMeta(type(ScreenxView), type):
 
-    def __init__(cls, name, bases, attrs):
-        cls._hooks = {
+    def __init__(self, name, bases, attrs):
+        self._hooks = {
             "browseTable": [],
             "browseTile": [],
             "detail": [],
             "filterType": {},
         }
-        cls._hook_include = {
+        self._hook_include = {
             "browse": [],
             "detail": [],
             "export": [],
@@ -463,6 +469,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
     icon = None
     view_title = None
+    detail_title = None
 
     @classmethod
     def hook(cls, type, module, component, props=None):
@@ -520,12 +527,15 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         return self.prefilters
 
     def browse_cfg(self):
-        try:
-            browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
-                key=f"browse.{self.app_namespace}", user=self.request.user,
-            )
-        except UserSetting.DoesNotExist:
-            browse_setings = {}
+        browse_setings = {}
+        if not self.request.user.is_anonymous:
+            try:
+                browse_setings = UserSetting.objects.values_list("settings", flat=True).get(
+                    key=f"browse.{self.app_namespace}", user=self.request.user,
+                )
+            except UserSetting.DoesNotExist:
+                pass
+
         wide_edit = self.edit_class.wide_edit if self.edit_class else self.wide_edit
         ret = {
             "module": self.module or self.model._meta.app_label,
@@ -624,7 +634,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                     res.append(lnk)
         return res
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         return {
             **super().init_data(),
             "cfg": self.browse_cfg(),
@@ -738,10 +748,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
     def detail(self, pk):
         obj = self.get_object(pk).first()
-
+        self.object = obj
+        dt = self.detail_title
+        if dt is None:
+            dt = f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
-            "title": f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
+            "title": dt,
         })
 
     @classmethod

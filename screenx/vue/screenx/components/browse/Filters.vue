@@ -20,8 +20,20 @@
             <template #prepend>
                 <q-icon name="fa fa-search"></q-icon>
             </template>
+            <template #append v-if="$slots.appendFilters">
+                <slot name="appendFilters" :add-filter="addFilter" :filters="filterList"></slot>
+            </template>
             <template #after v-if="$slots.afterFilters">
                 <slot name="afterFilters" :add-filter="addFilter" :filters="filterList"></slot>
+            </template>
+            <template #option="scope">
+                <q-item v-bind="scope.itemProps" :clickable="scope.opt.clickable === false ? false : true">
+                    <component @add-filter="addFromComponent" :is="scope.opt.component" v-if="scope.opt.component" :opt="scope.opt" />
+                    <q-item-section v-else>
+                        {{scope.label}}
+                    </q-item-section>
+                </q-item>
+                
             </template>
         </q-select>
 
@@ -61,7 +73,7 @@
 <script>
     import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, nextTick} from "vue";
 
     import {getSortmap} from "./composables/browseComponent";
     import FilterWrapper from "./FilterWrapper";
@@ -105,16 +117,10 @@
             const filterVal = ref("");
             const filters =  ref([]);
             const fwraps = ref([]);
+            const select = ref(null)
 
-            return {
-                select: ref(null), filterList, 
-                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList,
-            }
-        },
-        methods: {
-            async enter(val){
-
-                this.filterVal = {
+            function getFulltext(val){
+                return {
                     name: "filter",
                     label: "Fulltext filter",
                     type: "str",
@@ -126,6 +132,45 @@
                         noMode: true,
                     }
                 }
+            }
+
+            function addFilter(opt){
+                if(opt.type == 'filter'){
+                    opt = getFulltext(opt.value.value);
+                }
+                const filter = {
+                    bfp: null,
+                    bool: "and",
+                    id: `filter-${filterCounter++}`,
+                };
+                for(const key of Object.keys(opt)){
+                    filter[key] = opt[key];
+                }
+                filters.value.push(filter);
+                return filter;
+            }
+
+            function addFromComponent(name, value){
+                for(const f of filterList.value){
+                    if(f.name == name){
+                        addFilter({...f, value: value});
+                        break;
+                    }
+                }
+                // console.log(name, value, filterList.value);
+            }
+
+            return {
+                select, filterList, 
+                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList,
+                addFromComponent, addFilter, getFulltext,
+            }
+        },
+        methods: {
+
+            async enter(val){
+                this.filterVal = this.getFulltext(val);
+                // this.addFulltext(val);
                 this.select.updateInputValue("", false);
                 await this.$nextTick();
                 this.select.hidePopup();
@@ -190,18 +235,6 @@
                 if(refresh){
                     this.$emit("filtersChanged", this.filters);
                 }
-            },
-            addFilter(opt){
-                const filter = {
-                    bfp: null,
-                    bool: "and",
-                    id: `filter-${filterCounter++}`,
-                };
-                for(const key of Object.keys(opt)){
-                    filter[key] = opt[key];
-                }
-                this.filters.push(filter);
-                return filter;
             },
             sortByIndex(filterIndex, order=null, refresh=true){
                 return this.sort(this.filters[filterIndex], order, refresh);

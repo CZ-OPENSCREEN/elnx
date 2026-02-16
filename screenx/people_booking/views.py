@@ -129,7 +129,7 @@ class PeopleBookingView(BookingViewBase):
     actions = PeopleBookingActions
     module = "peopleBooking"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["bookSelf"] = self.request.user.has_perm("sxassay.view_all_projects")
         ret["bookingColors"] = {

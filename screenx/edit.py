@@ -63,7 +63,7 @@ class ProjectEdit(EditViewBase):
     template_component = True
     # bundle = "edit_project"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         roles_initial = getattr(settings, "PROJECT_ROLES_DEFAULT", None)
         roles_initial_val = None
@@ -343,7 +343,7 @@ class OntoDefinition(ScreenxView):
     # def get_formset(self):
     #     return self.formset(self.group)
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["group"] = {
             "id": self.group.pk,

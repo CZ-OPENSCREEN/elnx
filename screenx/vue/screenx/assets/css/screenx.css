@@ -431,13 +431,15 @@ a, .sx-link, .sx-underline, .clickable{
 }
 
 .q-table th.sorted{
-    background-color: var(--sx-blue);
+    /*background-color: var(--sx-blue);*/
+    background-color: var(--q-accent);
     font-weight: 500;
     color: white;
 }
 
 .q-table th.sorted.sort-desc{
-    background-color: var(--sx-dark-green);
+    /*background-color: var(--sx-dark-green);*/
+    background-color: var(--q-accent);
 }
 
 .q-tab .q-tab__indicator{
@@ -664,24 +666,39 @@ a:hover .sx-title{
     grid-template-columns: 100px auto;
 }
 
-.sx-row .sx-value{
-    justify-content: right;
+.sx-table.label-200 .sx-row{
+    grid-template-columns: 200px auto;
+}
+
+.sx-table.label-300 .sx-row{
+    grid-template-columns: 300px auto;
+}
+
+
+.sx-table .sx-row .sx-value{
     font-weight: 500;
     padding: 0.25rem 0.75rem;
     overflow-wrap: anywhere;
+}
+
+.sx-table:NOT(.align-left) .sx-row .sx-value{
+    justify-content: right;
     text-align: right;
 }
 
-.sx-row .sx-label{
-    text-align: right;
+.sx-table .sx-row .sx-label{
     background-color: white;
     font-size: 0.6rem;
     font-weight: 600;
     color: var(--sx-light-black);
+}
+
+.sx-table:NOT(.align-left) .sx-row .sx-label{
+    text-align: right;
     justify-content: right;
 }
 
-.q-card{
+.q-card:NOT(.no-border){
     border-radius: 0px !important;
     border-top: solid var(--sx-dark-gray) 3px;
 }
@@ -711,8 +728,12 @@ a:hover .sx-title{
     font-weight: 500;
     font-size: 0.65rem;
     color: var(--sx-black);
-    text-transform: uppercase;
     /*background-color: var(--sx-light-gray);*/
+}
+
+.sx-label:NOT(.no-uppercase){
+    text-transform: uppercase;
+
 }
 
 .sx-value{

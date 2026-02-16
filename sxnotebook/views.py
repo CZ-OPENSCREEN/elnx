@@ -242,7 +242,7 @@ class NotebookView(ScreenxView):
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
         # if "project" in rma:
@@ -384,7 +384,9 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
-    def check_concept_lock(cls, request: HttpRequest, concept: models.RecordVersion, key: str, delete=False):
+    def check_concept_lock(
+        cls, request: HttpRequest, concept: models.RecordVersion, key: str, delete=False
+    ):
         if concept.user != request.user:
             return False, {"user": concept.user.fullname, "edit": True}
         if concept.lock:
@@ -394,8 +396,8 @@ class NotebookView(ScreenxView):
                     return False, lock
             except (signing.SignatureExpired, signing.BadSignature):
                 concept.lock = None
-        if not delete:
-            concept.lock = cls.get_lock(request)
+        # if not delete:
+        #     concept.lock = cls.get_lock(request)
         concept.save()
         return True, None if delete else time.time()
 
@@ -996,7 +998,10 @@ class NotebookView(ScreenxView):
     @classmethod
     def preview_xlsx(cls, req: HttpRequest, file: uuid.UUID, sheet=None):
         fobj = models.RecordFile.objects.get(pk=file)
-        if fobj.type == "text/csv":
+        if (
+            fobj.type == "text/csv"
+            or os.path.splitext(fobj.name)[1].lower() == ".csv"
+        ):
             res = preview_csv(fobj)
         else:
             res = preview_xlsx(fobj, sheet)

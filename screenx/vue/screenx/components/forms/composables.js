@@ -147,7 +147,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
     
     const loading = ref(false);
 
-    async function submit(evt){
+    async function submit(evt, url=null){
         evt.preventDefault();
         const fd = new FormData(formEl.value);
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
@@ -160,7 +160,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
         loading.value = true;
         let res;
         try{
-            res = (await axios.post(postUrl.value, fd)).data;
+            res = (await axios.post(url || postUrl.value, fd)).data;
         }
         catch(e){
             Notify.create({
@@ -183,6 +183,9 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
                 html: true,
                 type: "negative",
             });
+        }
+        else{
+            errors.value = {};
         }
         if(res.form){
             errors.value = res.form.errors;

@@ -273,14 +273,7 @@ class EventActions(BookingActionsBase):
                     message,
                     [cal_file]
                 )
-            # if(  # purely group event
-            #     not _users
-            #     and all_groups
-            #     and obj.user.user_groups.filter(pk__in=[g.pk for g in all_groups]).count()
-            # ):
-            #     pass
-            # else:
-            notify_groups(all_groups, slack_msg, [cal_file], n)
+            notify_groups(all_groups, message, [cal_file], n)
         n.send()
 
         return obj

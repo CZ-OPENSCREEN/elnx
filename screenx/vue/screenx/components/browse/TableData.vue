@@ -83,7 +83,7 @@
 </style>
 
 <script>
-    import { EnhancedSet as ESet } from '@datastructures-js/set';
+    // import { EnhancedSet as ESet } from '@datastructures-js/set';
 
     export default {
         props: {
@@ -122,16 +122,18 @@
         emits: ["update:selection", "sort", "row:click"],
         methods: {
             checkPage(){
-                const selected = new ESet([...this.selection]);
-                const page = new ESet(this.objects.map(x=>x.id));
-                if(page.intersect(selected).size){
+                // const selected = new ESet([...this.selection]);
+                // const page = new ESet(this.objects.map(x=>x.id));
+                const selected = new Set([...this.selection]);
+                const page = new Set(this.objects.map(x=>x.id));
+                if(page.intersection(selected).size){
                     this.$emit(
                         "update:selection",
-                        selected.filter((v)=>!page.has(v)).toArray(),
+                        [...selected.filter((v)=>!page.has(v))],
                     )
                 }
                 else{
-                    for(const v of page.complement(selected)){
+                    for(const v of page){
                         selected.add(v);
                     }
                     this.$emit("update:selection", [...selected]);
@@ -139,7 +141,7 @@
                 }
             },
             checkAll(){
-                const selected = new ESet(Object.values(this.selection));
+                const selected = new Set(Object.values(this.selection));
                 for(const id of this.ids){
                     selected.add(id);
                 }

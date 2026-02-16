@@ -498,7 +498,7 @@ class ActivateView(views_users.ScreenxActivationView):
 
     app = "simpleForm"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["component"] = "activate"
         ret["label"] = "Activate user"
@@ -509,7 +509,7 @@ class InviteView(views_users.ScreenxInviteView):
 
     app = "simpleForm"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["component"] = "invite"
         ret["label"] = "Invite users"

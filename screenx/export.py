@@ -112,7 +112,7 @@ class ExportJSON(ExportFormat):
     join = "\n"
     content_type = "application/json"
 
-    allowed_types = (str, int, float, bool, type(None), list, dict)
+    # allowed_types = (str, int, float, bool, type(None), list, dict)
 
     # @classmethod
     # def val(cls, v):
@@ -193,8 +193,8 @@ class ExportCSV(ExportFormat):
                 val = val["_label"]
             if val is not None and not isinstance(val, (list, dict)):
                 row[h] = val
-            if h == "tags" and val: # handler already put it to string
-                row[h] = val # ";".join(val)
+            if h == "tags" and val:  # handler already put it to string
+                row[h] = val  # ";".join(val)
         return row
 
     def format(self, objs, batch_idx, batches, object_idx=None, objects=None):
@@ -283,7 +283,9 @@ class ExportMixin:
         include, exclude = self.get_include_exclude(export_obj)
         # we gotta explicitly re-set current user cause this informating is lost in streaming
         # response and there might be some permission-related consequences
-        set_current_user(self.request.user)
+        req = getattr(self, "request", None)
+        if req is not None:
+            set_current_user(self.request.user)
         for bi in range(batches):
             id_slice = ids[bi * bs:bi * bs + bs]
             objs = []
@@ -296,7 +298,7 @@ class ExportMixin:
                     many=True,
                     include=include,
                     exclude=exclude,
-                    hooks=self._hook_include["export"],
+                    hooks=getattr(self, "_hook_include", {}).get("export", []),
                 ).data
             ):
                 if export_obj.serialize_many:
@@ -314,7 +316,6 @@ class ExportMixin:
                 export_obj.batch(buffer)
             if bi == batches - 1:
                 if self.download_token:
-                    print(self.download_token, self.response)
                     self.response.set_cookie("downloadFinished", self.download_token, max_age=5)
 
             yield export_obj.join.join(buffer)
@@ -376,6 +377,7 @@ class ExportMixin:
 
             return resp
         except Exception as e:
+            raise
             resp = HttpResponse(str(e))
             if self.download_token:
                 resp.set_cookie("downloadFinished", self.download_token, max_age=5)
@@ -383,4 +385,6 @@ class ExportMixin:
             resp["Content-Disposition"] = (
                 f"attachment; filename=export_error.txt"
             )
+            if self.download_token:
+                resp.set_cookie("downloadFinished", self.download_token, max_age=5)
             return resp

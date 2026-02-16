@@ -1,10 +1,14 @@
 <template>
     <screenx-template :embedded="embedded">
+        <template v-for="(tc, tcn) in templateComponents" #[tcn]>
+            <component :is="tc" :add-filter="addFilter" :cfg="cfg" />
+        </template>
+
         <template #page>
-            <div id="top-nav" :style="{top: embedded ? 0 : '2.5rem'}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
+            <div id="top-nav" :style="{top: embedded ? 0 : `${headerHeight}px`}" class="flex q-py-sm q-px-md justify-between items-center grid-gap-05">
                 <div class="flex grid-gap-025">
                     <div class="sx-view-title">
-                        <i class="icon fas fa-circle q-mr-sm text-sx-green"></i>
+                        <q-icon :name="cfg.icon || 'fa fa-circle'" class="q-mr-sm" color="accent"/>
                         {{ cfg.viewTitle }}
                     </div>
                     <q-btn icon="fa fa-plus" size="md" color="accent" unelevated v-bind="addItemCfg()" v-if="cfg.addObject && cfg.permissions.add">
@@ -47,7 +51,7 @@
                     />
                     
                     <div>
-                        <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-sx-dark-green">{{records}}</span>
+                        <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-accent">{{records}}</span>
                         <q-popup-edit v-model="page" v-slot="scope" auto-save :validate="val=>val>=1 && val<=pages">
                             <q-input
                                 type="number" v-model.number="scope.value" @keyup.enter="scope.set"
@@ -58,7 +62,7 @@
                 </div>
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
-                        <component :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
+                        <component @update:stat-on="statsOn=$event" :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
                     </slot>
                     <q-btn
                         :icon="'fas fa-chart-pie'"
@@ -98,8 +102,8 @@
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
-                        :hooks="tilHooks"
                     />
+                        <!-- :hooks="tilHooks" -->
                 </slot>
             </q-card>
             <template v-if="objectsPage.length">
@@ -107,7 +111,7 @@
                     v-if="table"
                     class="q-pa-sm"
                     :rows="objectsPage" :columns="tableColsHooks"
-                    :table-header-style="{ backgroundColor: '#444', color: 'white', textTransform: 'uppercase' }"
+                    :table-header-style="{ backgroundColor: 'var(--q-primary)', color: 'white', textTransform: 'uppercase' }"
                     :pagination="{sortBy, descending: sortOrder, page, rowsPerPage: onPage, rowsNumber: records}"
                     @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
                     hide-bottom
@@ -270,65 +274,75 @@
 
         </template>
         <template #left>
-            <q-select
-                class="q-pa-sm"
-                multiple
-                :options="prefilterCustomOptions"
-                :modelValue="prefiltersModel"
-                @update:modelValue="prefilterSelect"
-                use-chips
-                options-selected-class="text-accent"
-                :label="prefilterCustomOptions.length==0?'Do you want to create own filter?':'Prefilters and custom filters'"
-                ref="prefRef"
-            >
-                <template v-slot:no-option>
-                    <q-item>
-                        <q-item-section class="text-grey">
-                          First, select at least one filter, then save it as custom filter.
-                        </q-item-section>
-                    </q-item>
-                </template>
-                <template v-slot:option="scope">
-                    <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-sx-black text-white">
-                        <q-item-section>
-                            {{scope.opt.group}}
-                        </q-item-section>
-                    </q-item>
-                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">
-                        <q-item-section>
-                            {{scope.opt.label}}
-                        </q-item-section>
-                    </q-item>
-                    <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
-                        <q-item-section>
-                          <q-item-label v-html="scope.opt.name" />
-                        </q-item-section>
-                        <q-item-section side>
-                            <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
-                        </q-item-section>
-                    </q-item>
-                </template>
+            <div class="browse-left-col">
+                <q-select
+                    v-if="prefilterCustomOptions.length > 0 || user"
+                    class="q-pa-sm prefilters"
+                    multiple
+                    :options="prefilterCustomOptions"
+                    :modelValue="prefiltersModel"
+                    @update:modelValue="prefilterSelect"
+                    use-chips
+                    options-selected-class="text-accent"
+                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create own filter?' : 'Prefilters and custom filters'"
+                    ref="prefRef" v-bind="browseCfg.customFilterProps || {}"
+                >
+                    <template v-slot:no-option>
+                        <q-item>
+                            <q-item-section class="text-grey">
+                              First, select at least one filter, then save it as custom filter.
+                            </q-item-section>
+                        </q-item>
+                    </template>
+                    <template v-slot:option="scope">
+                        <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-primary text-white">
+                            <q-item-section>
+                                {{scope.opt.group}}
+                            </q-item-section>
+                        </q-item>
+                        <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">
+                            <q-item-section>
+                                {{scope.opt.label}}
+                            </q-item-section>
+                        </q-item>
+                        <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
+                            <q-item-section>
+                              <q-item-label v-html="scope.opt.name" />
+                            </q-item-section>
+                            <q-item-section side>
+                                <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
+                            </q-item-section>
+                        </q-item>
+                    </template>
 
-                <template #after v-if="hasFilters">
-                    <custom-filters :cfg="cfg" :filters="filters" v-model:custom-filters="customFilterList"></custom-filters>
-                </template>
-            </q-select>
+                    <template #after v-if="hasFilters">
+                        <custom-filters :color="browseCfg.customFilterButtonColor" :cfg="cfg" :filters="filters" v-model:custom-filters="customFilterList"></custom-filters>
+                    </template>
+                </q-select>
 
 
-            <filter-component
-                ref="filtersComp"
-                :cfg="cfg"
-                :sortFilter="sortBy"
-                :sortOrder="sortOrder"
-                @sort="sort"
-                @filters-changed="filtersChanged"
-                @loaded:filters="filtersLoaded"
-                :filter-select="browseCfg.filterSearch()"
-            >
-                <template #afterFilters="props" v-if="AfterFiltersComponent">
-                    <component :is="AfterFiltersComponent" v-bind="props" />
-                </template>
-            </filter-component>
+                <filter-component
+                    ref="filtersComp"
+                    :cfg="cfg"
+                    :sortFilter="sortBy"
+                    :sortOrder="sortOrder"
+                    @sort="sort"
+                    @filters-changed="filtersChanged"
+                    @loaded:filters="filtersLoaded"
+                    :filter-select="browseCfg.filterSearch()"
+                >
+                    <template #appendFilters="props" v-if="AppendFilters">
+                        <component :is="AppendFilters" v-bind="props" />
+                    </template>
+                    <template #afterFilters="props" v-if="AfterFiltersComponent">
+                        <component :is="AfterFiltersComponent" v-bind="props" />
+                    </template>
+                </filter-component>
+
+                <slot>
+                    <component @add-filter="addFilter" :is="UnderFilters" :cfg="cfg" :filters="filters" v-if="UnderFilters" />
+                </slot>
+            </div>
         </template>
     </screenx-template>
 </template>
@@ -371,7 +385,7 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs, provide, computed} from "vue";
+    import {ref, watch, toRefs, provide, inject, computed} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
@@ -461,6 +475,8 @@
             const TopRightComponent = bcfg.getComponent('topRight');
             const AfterFiltersComponent = bcfg.getComponent('afterFilters');
             const StatisticComponent =  bcfg.getComponent('statistics');
+            const UnderFilters = bcfg.getComponent('underFilters');
+            const AppendFilters = bcfg.getComponent('appendFilters');
 
             const tableCells = {};
             const hookComps = getHookMap(cfg.value, "browseTable");
@@ -580,20 +596,44 @@
                 return ret;
             });
 
+            const headerHeight = ref(0);
+
+            const getHeader = new Promise(function(resolve, reject){
+                let c = 0;
+                const i = setInterval(function(){
+                    const header = document.getElementsByTagName("header");
+                    c++;
+                    if(header.length){
+                        clearInterval(i);
+                        resolve(header[0])
+                    }
+                    if(c > 50){
+                        clearInterval(i);
+                        reject(null);
+                    }
+                }, 50);
+            });
+            getHeader.then(function(header){
+                headerHeight.value = header.clientHeight;
+            });
+
             // const tileHooks = getHooksProps(cfg.value, "browseTile");
             // const tileHooks = getHooks(cfg.value, "browseTile");
 
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
-                queryIds, sortMap, sortOrder, filters, records,
+                queryIds, sortMap, sortOrder, filters, records, headerHeight,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
-                TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent,
+                TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent, UnderFilters,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids,
                 useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
                 filtersComp, prefilterSelect, hasFilters,
-                ...browseMain, tableColsHooks //, tileHooks
+                ...browseMain, tableColsHooks, //, tileHooks
+                templateComponents: bcfg.getTemplateComponents(), customFilterProps: bcfg.customFilterProps,
+                AppendFilters,
+                user: inject("user"),
             }
         },
     }

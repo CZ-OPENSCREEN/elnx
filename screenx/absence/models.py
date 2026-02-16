@@ -28,6 +28,7 @@ class AbsenceChoices(AbsenceChoice, models.Choices):
     WT = "work-trip", BOOKING_TYPES["booking"], 'cyan-7', "Work trip"
     HO = "home-office", BOOKING_TYPES["booking"], 'blue-7', True, "Home office"
     DOC = "doctors-appointment", BOOKING_TYPES["booking"], 'deep-purple-7', "Doctor's appointment"
+    PT = "part-time", BOOKING_TYPES["booking"], "grey-6", "Part-time"
     OT = "other", BOOKING_TYPES["booking"], 'brown-6', "Other"
 
 

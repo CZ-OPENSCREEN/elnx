@@ -22,6 +22,7 @@ from django.db.backends.utils import CursorWrapper
 from django.utils.datastructures import MultiValueDict
 import pandas
 # from wsgiref.util import FileWrapper
+from charset_normalizer import from_bytes
 
 from django.shortcuts import render
 from django.apps import apps
@@ -36,11 +37,11 @@ from django.http import Http404
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.utils.http import content_disposition_header
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
+from django_utils.middleware import get_current_request
 from django.urls import reverse
 from rest_framework.serializers import Serializer
 from taggit import models as tg_models
-from charset_normalizer import from_bytes
 
 from .file_utils import join_path
 
@@ -71,6 +72,38 @@ def sql(sql_val, db="default") -> list[dict[str, Any]]:
     cursor = get_cursor(db)
     cursor.execute(sql_val)
     return dictfetchall(cursor)
+
+
+def json_dir2data(datadir):
+    res = {}
+    lists = defaultdict(list)
+    dirpath = os.path.join(tempfile.gettempdir(), datadir)
+    files = os.listdir(dirpath)
+    files.sort()
+    list_pattern = re.compile(r"_list_(\d+)_(.+)")
+    for f in files:
+        fn, ext = os.path.splitext(f)
+        if ext.lower() == ".json":
+            fpath = os.path.join(dirpath, f)
+            data = None
+            with open(fpath, "r") as r:
+                data = json.load(r)
+            m = list_pattern.match(fn)
+            if m:
+                fi, fn = m.groups()
+                # if fn not in lists:
+                #     lists[fn] = []
+                lists[fn].append((int(fi), data))
+            else:
+                res[fn] = data
+    for ln, lds in lists.items():
+        lds.sort(key=lambda x: x[0])
+        rl = []
+        for _, ld in lds:
+            rl.extend(ld)
+        res[ln] = rl
+        # res[ln] = map(lambda x: x[1], ld)
+    return res
 
 
 def get_next_id(model_class: type[models.Model]):
@@ -122,7 +155,7 @@ def group_by(records, field):
 
 @transaction.atomic
 def bulk_store(objects, table=None, app=None):
-    logger.debug("STORE {} OBJECTS".format(len(objects)))
+    logger.debug("STORE %d OBJECTS", len(objects))
     if table is None or app is None:
         for obj in objects:
             obj.save()
@@ -150,7 +183,7 @@ def dumps(obj):
 def _model_autocomplete(
     user,
     model: type[models.Model], query: None | str = None, pks=None, prefilter=None,
-    exclude_fields=None, max_length=50, prefilter_exclude=None
+    exclude_fields=None, max_length=50, prefilter_exclude=None, nks=None
 ):
     from screenx.models import AutocompleteConfig
 
@@ -162,7 +195,7 @@ def _model_autocomplete(
 
     perms = config.perms or [f"{model._meta.app_label}.view_{model._meta.model_name}"]
     if perms == "anyone":
-        if user.is_anonymous:
+        if getattr(settings, "URLS_BASE_SECURED", True) and user.is_anonymous:
             raise PermissionDenied()
     elif not user.has_perms(perms):
         # raise PermissionDenied()
@@ -180,6 +213,10 @@ def _model_autocomplete(
         dbquery = config.filter(dbquery)
 
     res = []
+    if nks:
+        pks = []
+        for nk in nks:
+            pks.append(str(model.objects.get_by_natural_key(nk).pk))
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
         objs = dbquery.filter(pk__in=pks).select_related()
@@ -250,7 +287,12 @@ def _model_autocomplete(
                 count = len(res)
 
     if config.serializer == "pk_label":
-        serialized = [ {"_label": str(obj), "pk": int(obj.pk)} for obj in res]
+        serialized = []
+        for obj in res:
+            r = {"_label": str(obj), "pk": obj.pk}
+            if hasattr(obj, "natural_key"):
+                r["_natural_key"] = obj.natural_key()
+            serialized.append(r)
         return serialized, count
 
     if config.serializer == 'auto':
@@ -258,7 +300,9 @@ def _model_autocomplete(
         module_name = model.__module__
         class_name = model.__name__
         assert module_name.endswith(".models")
-        serializer = import_string(f"{module_name.removesuffix('.models')}.api.serializers.{class_name}Serializer")
+        serializer = import_string(
+            f"{module_name.removesuffix('.models')}.api.serializers.{class_name}Serializer"
+        )
     elif isinstance(config.serializer, str):
         serializer = import_string(config.serializer)
     else:
@@ -291,13 +335,16 @@ def model_autocomplete(req):
     app = apps.get_app_config(".".join(ps[:-1]))
     model = app.get_model(ps[-1])
     pks = req.GET.getlist("pk", req.GET.getlist("pk[]"))
+    nks = req.GET.getlist("nk", req.GET.getlist("nk[]"))
     params = {
         # "model": model,
         "exclude_fields": exclude_fields,
         "prefilter": prefilter,
         "prefilter_exclude": prefilter_exclude,
     }
-    if pks:
+    if nks:
+        params["nks"] = nks
+    elif pks:
         params["pks"] = pks
     else:
         params["query"] = req.GET["q"]
@@ -650,7 +697,11 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
             for _, row in df.iterrows():
-                yield row
+                # excplicitely strip column 
+                sr = {}
+                for k, v in row.items():
+                    sr[k.strip()] = v.strip() if isinstance(v, str) else v
+                yield sr
         else:
             sheet = xl_file.book.get_sheet_by_name(xl_file.sheet_names[0])
             for row in sheet.iter_rows():
@@ -932,6 +983,13 @@ def build_absolute_url(name, *args, **kwargs):
     Heavily relies on having correct domain in ALLOWED_HOSTS settings
     at first index, but don't require request to work
     """
+    path = reverse(name, args=args, kwargs=kwargs)
+    req = get_current_request()
+    if req:
+        return req.build_absolute_uri(path)
+    dd = getattr(settings, "DEFAULT_DOMAIN", None)
+    if dd:
+        return f"{dd.strip('/')}/{path}"
     ah = settings.ALLOWED_HOSTS
     protocol = getattr(settings, "PROTOCOL", None)
     domain = None
@@ -945,5 +1003,5 @@ def build_absolute_url(name, *args, **kwargs):
     domain = ah[0] if ah else "127.0.0.1"
     return (
         f"{protocol}://{domain}{f':{port}' if port else ''}"
-        f"{reverse(name, args=args, kwargs=kwargs)}"
+        f"{path}"
     )

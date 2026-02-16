@@ -66,18 +66,22 @@ class ModelTrackerMixin(serializers.Serializer):
 
         for track in History.objects.filter(
             primary_key__in=self.instance_ids, table=table_name
-        ).order_by("-done_on").values("name", "primary_key", "old_state", "new_state", 'done_by', 'done_on'):
+        ).order_by("-done_on").values(
+            "name", "primary_key", "old_state", "new_state", 'done_by', 'done_on'
+        ):
             obj2tracks[track["primary_key"]].append(track)
         self.object_tracks = obj2tracks
 
 
 class SSMEta(type(serializers.ModelSerializer)):
-    def __init__(cls, name, bases, attrs):
-        cls._hooks = {}
-        cls._hooks_cache = {}
+    def __init__(self, name, bases, attrs):
+        self._hooks = {}
+        self._hooks_cache = {}
 
 
-class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, ModelTrackerMixin, metaclass=SSMEta):
+class ScreenXSerializer(
+    serializers.ModelSerializer, TagsMixin, ModelTrackerMixin, metaclass=SSMEta
+):
 
     class Meta:
         exclude = []
@@ -88,6 +92,16 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, ModelTrackerMixi
 
     pk = serializers.IntegerField(read_only=True)
     _label = serializers.CharField(source='__str__', read_only=True)
+    _natural_key = serializers.SerializerMethodField()
+
+    def get__natural_key(self, obj):
+        nk = getattr(obj, "natural_key", None)
+        if nk is None:
+            return None
+        ret = nk()
+        if isinstance(ret, tuple) and len(ret) == 1:
+            ret = ret[0]
+        return ret
 
     def __init__(
         self, instance=None, allowed=None, include=None, exclude=None,
@@ -125,17 +139,16 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, ModelTrackerMixi
             all_fields = set(allowed)
         else:
             all_fields -= model_m2m
-            include = include or set()
+            include = set(include) if include else set()
             for k, v in self.fields.items():
                 if isinstance(v, serializers.BaseSerializer):
                     # by default remove all nested Foreign keys
                     if k in model_fks and "fks" in include:
                         continue
-                    else:
-                        try:
-                            all_fields.remove(k)
-                        except KeyError:
-                            pass
+                    try:
+                        all_fields.remove(k)
+                    except KeyError:
+                        pass
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():
@@ -153,6 +166,9 @@ class ScreenXSerializer(serializers.ModelSerializer, TagsMixin, ModelTrackerMixi
                 all_fields -= set(shallow_excludes)
                 if deep_excludes:
                     self.excludes = deep_excludes
+            if hasattr(Model, "natural_key"):
+                if not exclude or "_natural_key" not in exclude:
+                    include.add("_natural_key")
             if include:
                 all_fields |= set(include)
 

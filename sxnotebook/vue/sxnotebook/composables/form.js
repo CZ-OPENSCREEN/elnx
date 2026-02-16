@@ -111,7 +111,7 @@ export default function(
                                 emit("cancel");
                             });
                         },
-                        unlockAt - (new Date()).getTime(),
+                        unlockAt - Date.now(),
                     );
                 }
             }

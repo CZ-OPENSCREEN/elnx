@@ -82,6 +82,11 @@ def object2json(obj, follow_fk=True, attachments=True, include_labels=True):
     if include_labels:
         res["_labels"] = labels
     res["pk"] = obj.pk
+    if hasattr(obj, "natural_key"):
+        nk = obj.natural_key()
+        if isinstance(nk, tuple) and len(nk) == 1:
+            nk = nk[0]
+        res["_natural_key"] = nk
     if attachments:
         res["attachments"] = [a.as_json() for a in Attachment.get_attachments(obj)]
     return res
@@ -807,9 +812,20 @@ class ExternalDB(models.Model):
         return self.name
 
 
+class AttributeTypeManager(models.Manager):
+
+    def get_by_natural_key(self, type):
+        return self.get(type=type)
+
+
 class AttributeType(models.Model):
+    objects = AttributeTypeManager()
+
     type = models.TextField(primary_key=True)
     description = models.TextField(blank=True)
+
+    def natural_key(self):
+        return self.type
 
     def __str__(self):
         return self.type
