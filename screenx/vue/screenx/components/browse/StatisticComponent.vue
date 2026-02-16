@@ -31,7 +31,7 @@
 import {toRefs, ref, computed, onMounted, watch} from "vue";
 import StatPlot from "@screenx/core/components/browse/stats/StatPlot";
 import Histogram from "@screenx/core/components/browse/stats/Histogram";
-import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent";
+// import ChemSpaceComponent from "@screenx/core/components/browse/stats/ChemSpaceComponent";
 import axios from "axios";
 
 export default {
@@ -90,8 +90,8 @@ export default {
                             return StatPlot;
                         } else if(sf.type == "histogram"){
                             return Histogram;
-                        } else if (sf.type == "chemspace") {
-                            return ChemSpaceComponent;
+                        // } else if (sf.type == "chemspace") {
+                        //     return ChemSpaceComponent;
                         } else {
                             throw Error("Unknown statistic component");
                         }

@@ -1,6 +1,7 @@
 import datetime
 import json
 import abc
+from typing import Literal
 import pytz
 from dateutil.relativedelta import relativedelta
 from dateutil.parser import isoparse
@@ -85,7 +86,7 @@ class BookingViewBase(ScreenxView):
     def form_initial(self):
         return {}
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         model = self.form._meta.model
         booking_types = {}
         settings_key = f"booking.{self.url_name}"
@@ -264,7 +265,7 @@ class BookingActionsBase(View):
             extra_exclude=cls.export_form_extra_exclude,
         )
 
-    #  list of extra fileds to pullfrom DB to bookings
+    #  list of extra fields to pullfrom DB to bookings
     booking_extra_fields = []
 
     # may be function to process extra fields into booking item as follows:
@@ -793,7 +794,7 @@ class BookingSecurityBase(abc.ABC):
 
     def __init__(
         self, permissions=None, edit=False, delete=False,
-        approve=False, parse_body=False,
+        approve=False, parse_body: str | Literal[False] = False,
     ):
         if isinstance(permissions, str):
             permissions = (permissions, )

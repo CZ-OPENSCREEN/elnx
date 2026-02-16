@@ -174,7 +174,7 @@
             defaultValues: Array,
             namePrefix: String,
             /*
-                suggest ontology terms when seasrch filed is empty
+                suggest ontology terms when search field is empty
                 function(name){
                     return [
                         {

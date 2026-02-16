@@ -14,7 +14,7 @@ from screenx.forms import ModelMultipleField
 # from sxassay.models import Device  # , DeviceGroup
 
 # from .models import DeviceBooking, BOOKING_TYPES
-from .models import BOOKING_TYPES
+from .models import BOOKING_TYPES, BookingTypesBase
 # from .utils import permissions
 
 User = get_user_model()
@@ -67,7 +67,7 @@ class BookingFormBase(forms.ModelForm):
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(
-        self, *args, user=None, repeat="this", timezone=None, **kwargs
+        self, *args, user: User | None = None, repeat="this", timezone=None, **kwargs
     ):
         self.user = user
         self.repeat = repeat
@@ -174,7 +174,7 @@ class BookingFormBase(forms.ModelForm):
     @classmethod
     @abc.abstractmethod
     def get_permissions(cls, user):
-        pass
+        raise NotImplemented
 
     def check_resource_available(self, tfrom, tto, exclude=None, user=None, return_query=False):
         resource = self.cleaned_data.get("resource")
@@ -225,9 +225,9 @@ class BookingFormBase(forms.ModelForm):
         except Exception:
             pass
 
-        DBT = self._meta.model.BookingTypes
+        DBT: type[BookingTypesBase] = self._meta.model.BookingTypes
         type_field = self._meta.model._meta.get_field("type")
-        booking_type = type_field.default
+        booking_type: BookingTypesBase = type_field.default
         bt = d.get("type")
         if bt:
             bt = DBT(bt)
@@ -259,7 +259,7 @@ class BookingFormBase(forms.ModelForm):
 
         if (self.instance.pk is None or self.repeat_time_changed):
             if (
-                bt.type != BOOKING_TYPES["failure"]  # failure don't check for availabality
+                bt.type != BOOKING_TYPES["failure"]  # failure don't check for availability
                 and not self.check_resource_available(
                     booked_from, booked_to, {"pk": self.instance.pk}, user
                 )
@@ -270,7 +270,7 @@ class BookingFormBase(forms.ModelForm):
             self.repeat_clean()
 
         if self.passable_clash:
-            # no booking or request in clashes e.g. indirect failures or maintanance
+            # no booking or request in clashes e.g. indirect failures or maintenance
             # just warn user and let him / her make the booking
             nbr = True
             br_set = {BOOKING_TYPES["booking"], BOOKING_TYPES["request"]}
@@ -324,7 +324,7 @@ class BookingFormBase(forms.ModelForm):
                         "type": "replace",
                         "delete": to_del
                     }
-                    # onyly time changed -> just replace delted events
+                    # onyly time changed -> just replace deleted events
                     if not self.repeat_period_changed:
                         del_replace = len(to_del)
             else:

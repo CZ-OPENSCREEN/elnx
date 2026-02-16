@@ -63,7 +63,7 @@ class ScreenxSerializer(FormSerializer):
 
     def field_ProteinSelect(self, field):
         return {
-            "url": str(field.url),
+            # "url": str(field.url),
             "multiple": True,
         }
 

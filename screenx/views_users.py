@@ -1,10 +1,9 @@
-from datetime import timedelta
 import logging
 import secrets
 import base64
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
-from numpy import record
+# from numpy import record
 import pyotp
 import re
 # import json
@@ -14,23 +13,24 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 # from django.views.generic import View
 from django.http import (
-    HttpRequest, HttpResponse, JsonResponse, HttpResponseRedirect, HttpResponseBadRequest, HttpResponseNotAllowed
+    HttpRequest, JsonResponse, HttpResponseRedirect,
+    HttpResponseBadRequest, HttpResponseNotAllowed
 )
 
 from django.urls import reverse, reverse_lazy
-from django import forms as dj_forms
+# from django import forms as dj_forms
 from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.forms import UserCreationForm
+# from django.contrib.auth.forms import UserCreationForm
 from django.contrib.messages import success, info
 from django.apps import apps
-from django.contrib.auth.models import Group
+# from django.contrib.auth.models import Group
 from django.db import transaction
-from django.utils.datastructures import MultiValueDict
+# from django.utils.datastructures import MultiValueDict
 
 from django_registration.exceptions import ActivationError
 from django_registration.backends.activation.views import (
@@ -49,6 +49,7 @@ from .base import ScreenxView, Browse
 from .utils_settings import CustomSettings, NotificationSettings
 from .api.serializers import UserSerializer
 from .utils_settings import GROUP_SETTINGS
+from .utils_invite import UserForm, invite_users, InviteError
 
 logger = logging.getLogger("views_users")
 User = get_user_model()
@@ -105,7 +106,7 @@ user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Z
 #         def function(settings):
 #             cryo_settings = settings.get("cryobase")
 #             if cryo_settings and cryo_settings.get("access_token"):
-#                 resp = views_cryo.cryo_connetion(cryo_settings, "")
+#                 resp = views_cryo.cryo_connection(cryo_settings, "")
 #                 if resp["status"] != 200:
 #                     views_cryo.refresh_cryobase_tokens(user)
 #                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
@@ -125,6 +126,7 @@ user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Z
 #         return function
 
 #     user_settings.add_dynamic_setting("cryobase", cryobase)
+
 
 def is_user_2fa_locked(user):
     max_fail_count = 10
@@ -151,11 +153,13 @@ def is_user_2fa_locked(user):
     logging.info("User %s has %s out of %s failed OTP attempts", user, fail_count, max_fail_count)
     return fail_count >= max_fail_count
 
+
 def chunk_string(str, chunk_size):
     return "-".join(
         str[ix:ix+chunk_size]
         for ix in range(0, len(str), chunk_size)
     )
+
 
 def mask_exceptions_hack(f):
     """
@@ -165,24 +169,29 @@ def mask_exceptions_hack(f):
         try:
             return f(*args, **kwargs)
         except Exception as e:
-            logging.warn("View failed, returning 400 to avoid sending sensitive data via e-mail", exc_info=e)
+            logging.warn(
+                "View failed, returning 400 to avoid sending sensitive data via e-mail",
+                exc_info=e
+            )
             return HttpResponseBadRequest("Internal server error")
     return inner
 
-# it would be security bug if we login user and THEN fail to commit a transaction with LoginAttempt write
-@method_decorator(transaction.non_atomic_requests, name='dispatch') 
+
+# it would be security bug if we login user and
+# THEN fail to commit a transaction with LoginAttempt write
+@method_decorator(transaction.non_atomic_requests, name='dispatch')
 class Login(ScreenxView):
 
     app = "simpleForm"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["component"] = "login"
         ret["label"] = "Login"
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
             ret["login_options"].append(
-                {"label": "Webauthn authentication", "function": "sxwebauthn/composables/webauthn"}
+                {"label": "WebAuthn authentication", "function": "sxwebauthn/composables/webauthn"}
             )
         return ret
 
@@ -192,7 +201,9 @@ class Login(ScreenxView):
     def post(self, req: HttpRequest):
         username = req.POST["username"]
         password = req.POST["password"]
-        user = authenticate(req, username=username, password=password, i_promise_i_will_verify_2FA=True)
+        user = authenticate(
+            req, username=username, password=password, i_promise_i_will_verify_2FA=True
+        )
         user_id = User.objects.filter(username=username).values_list('pk', flat=True).first()
 
         def record_attempt(kind: screenx_models.LoginAttemptKind):
@@ -206,7 +217,7 @@ class Login(ScreenxView):
         def successful_login():
             record_attempt(screenx_models.LoginAttemptKind.ok)
             login(req, user)
-            return JsonResponse({ "status": True, })
+            return JsonResponse({"status": True, })
 
         def send_2fa_unlock_mail():
             token_len = 16
@@ -214,16 +225,21 @@ class Login(ScreenxView):
             #  * we send 16-character code which is unfeasible to bruteforce
             #  * after entering the correct code:
             #     - if twofa_method == 'email': user is logged in
-            #     - if twofa_method == 'auth': user needs to enter the TOTP code to avoid account compromise if email is compromised
-            otp_code = base64.b32encode(secrets.token_bytes(token_len))[:token_len].decode().lower()
+            #     - if twofa_method == 'auth': user needs to enter the TOTP code
+            #       to avoid account compromise if email is compromised
+            otp_code = base64.b32encode(
+                secrets.token_bytes(token_len)
+            )[:token_len].decode().lower()
             lv = screenx_models.LoginVerification.create(user, otp_code, is_unlock=True)
             send_mail(
                 f"{settings.SITE_TITLE} 2FA unlock",
-                f"You have exceeded the maximum number of unsuccessful logins to {settings.SITE_TITLE}." +
-                f"Please enter the following code to unlock your account: " +
-                chunk_string(otp_code, 4) +
-                "\n\n" +
-                "If this wasn't you who entered the invalid code multiple times, please also reset your password.",
+                "You have exceeded the maximum number of unsuccessful logins "
+                f"to {settings.SITE_TITLE}."
+                "Please enter the following code "
+                f"to unlock your account: {chunk_string(otp_code, 4)}"
+                "\n\n"
+                "If this wasn't you who entered the invalid code multiple times, "
+                "please also reset your password.",
                 settings.DEFAULT_FROM_EMAIL, [user.email]
             )
             return JsonResponse({
@@ -266,13 +282,15 @@ class Login(ScreenxView):
                 "user_deactivated": True,
             })
 
-        if not user.ldap: # not our problem I guess
+        if not user.ldap:  # not our problem I guess
 
             pwned_count = password_leak_count(password)
             if pwned_count is None and not user.twofa:
                 # service is down, allow access only to users with 2FA
-                raise Exception("haveibeenpwned range service is down and user does not have 2FA enabled")
-            if pwned_count:# and not settings.DEBUG:
+                raise Exception(
+                    "haveibeenpwned range service is down and user does not have 2FA enabled"
+                )
+            if pwned_count:  # and not settings.DEBUG:
                 return JsonResponse({
                     "status": False,
                     "pwned": pwned_count,
@@ -286,10 +304,13 @@ class Login(ScreenxView):
             otp = otp.replace(" ", "").replace("-", "").lower()
             with transaction.atomic(durable=True):
                 with get_cursor() as cur:
-                    cur.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE") # prevent getting more attempts through race conditions
+                    cur.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+                    # prevent getting more attempts through race conditions
                     if not settings.DEBUG:
-                        cur.execute("SET idle_in_transaction_session_timeout = 3") # prevent DB meltdown if one process hangs
-                        cur.execute("SET lock_timeout = 15") # request times out in 30s anyway
+                        # prevent DB meltdown if one process hangs
+                        cur.execute("SET idle_in_transaction_session_timeout = '1s'")
+                        # request times out in 30s anyway
+                        cur.execute("SET lock_timeout = '15s'")
                 locked = is_user_2fa_locked(user)
                 if not locked and twofa_method is User.TwofaMethods.auth:
                     if pyotp.TOTP(user.twofa).verify(otp, valid_window=1):
@@ -302,16 +323,19 @@ class Login(ScreenxView):
                 else:
                     lv = screenx_models.LoginVerification.objects.filter(
                         user=user
-                    ).order_by("-created")[0]
+                    ).order_by("-created").first()
                     if locked and len(otp) < 10:
                         return send_2fa_unlock_mail()
-                    if lv.expires() < timezone.now() or lv.is_used:
+                    if lv is not None and (lv.expires() < timezone.now() or lv.is_used):
                         return JsonResponse({
                             "status": False,
                             "twofa_expired": True,
                         })
                     if not lv.verify_code(otp):
-                        record_attempt(screenx_models.LoginAttemptKind.failed_unlock_code if lv.is_unlock else screenx_models.LoginAttemptKind.failed_twofa_code)
+                        record_attempt(
+                            screenx_models.LoginAttemptKind.failed_unlock_code
+                            if lv.is_unlock else screenx_models.LoginAttemptKind.failed_twofa_code
+                        )
                         return JsonResponse({
                             "status": False,
                             "twofa_failed": True
@@ -346,6 +370,8 @@ class Login(ScreenxView):
     @classmethod
     def logout(cls, req):
         logout(req)
+        if getattr(settings, "LOGOUT_REDIRECT", False):
+            return HttpResponseRedirect("/")
         return JsonResponse({
             "status": True,
         })
@@ -357,6 +383,15 @@ class ProfileUpdate(ScreenxView):
     title = "User profile"
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
+
+    _hooks = {"main": [], "tab": []}
+
+    @classmethod
+    def hook(cls, module, component, type="main", props=None):
+        cls._hooks["tab" if type == "tab" else "main"].append({
+            "module": module, "component": component, "type": type,
+            **(props or {})
+        })
 
     @property
     def notifications(self):
@@ -370,16 +405,13 @@ class ProfileUpdate(ScreenxView):
             ret["groupSettings"] = GROUP_SETTINGS
         return ret
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         user = self.request.user
         form = self.form_class(instance=user)
         form.fields["username"].disabled = True
         form.fields["username"].help_text = ""
         form.fields["username"].required = False
         form.fields["email"].disabled = True
-        # notificaitons = defaultdict(defaultdict)
-        # for n in self.notifications:
-        #     notificaitons[n.key][n.type] = n.enabled
 
         settings = user.settings or {}
         usettings = user_settings.get_settings(settings.get("settings") or {}, user)
@@ -393,9 +425,9 @@ class ProfileUpdate(ScreenxView):
             #     apps.is_installed("sxassay.device_booking")
             #     and user_view_permission(user, name="device-calendar")
             # ),
-            # "notifications": notificaitons,
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
+            "hooks": self._hooks,
         }
         return ret
 
@@ -480,12 +512,12 @@ class ProfileUpdate(ScreenxView):
             })
 
 
-class UserForm(UserCreationForm):
+# class UserForm(UserCreationForm):
 
-    class Meta(UserCreationForm.Meta):
-        model = User
+#     class Meta(UserCreationForm.Meta):
+#         model = User
 
-    email = dj_forms.EmailField(required=False)
+#     email = dj_forms.EmailField(required=False)
 
 
 class RegistrationView(BaseRegistrationView):
@@ -501,7 +533,7 @@ class RegistrationView(BaseRegistrationView):
 
 class ScreenxActivationView(ScreenxView):
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         # rv = RegistrationView(request=self.request)
         # print(rv.get_activation_key(User.objects.get(username="test")))
 
@@ -545,7 +577,7 @@ class ScreenxActivationView(ScreenxView):
                 user.username = form.cleaned_data["username"]
                 user.set_password(form.cleaned_data["password1"])
                 user.save()
-                backend, backend_path = _get_backends(True)[0]
+                _, backend_path = _get_backends(True)[0]
                 login(req, user, backend_path)
                 return JsonResponse({
                     "status": True,
@@ -563,23 +595,23 @@ class ScreenxActivationView(ScreenxView):
             })
 
 
-class UserInviteForm(dj_forms.ModelForm):
+# class UserInviteForm(dj_forms.ModelForm):
 
-    class Meta(UserForm.Meta):
-        model = User
-        fields = ("username", "email")
+#     class Meta(UserForm.Meta):
+#         model = User
+#         fields = ("username", "email")
 
-    usergroup = forms.ModelMultipleField(screenx_models.UserGroup.objects.all(), required=False)
-    group = forms.ModelMultipleField(Group.objects.all(), required=False)
+#     usergroup = forms.ModelMultipleField(screenx_models.UserGroup.objects.all(), required=False)
+#     group = forms.ModelMultipleField(Group.objects.all(), required=False)
 
-    def clean_email(self):
-        mail = self.cleaned_data["email"]
-        if not mail:
-            self.add_error(
-                "email",
-                self.fields["email"].error_messages["required"]
-            )
-        return mail
+#     def clean_email(self):
+#         mail = self.cleaned_data["email"]
+#         if not mail:
+#             self.add_error(
+#                 "email",
+#                 self.fields["email"].error_messages["required"]
+#             )
+#         return mail
 
 
 class ScreenxInviteView(ScreenxView):
@@ -589,61 +621,72 @@ class ScreenxInviteView(ScreenxView):
         mails = re.split(
             r"\s+", req.POST.get("email"), re.S
         )
-        forms = []
-        errors = []
-        mail_set = set()
-        for mail in mails:
-            if not mail or mail in mail_set:
-                continue
-            mail_set.add(mail)
-            form = UserInviteForm(MultiValueDict({
-                "email": [mail],
-                "username": [f"__TEMP_{mail}"[:160]],
-                "group": req.POST.getlist("group"),
-                "usergroup": req.POST.getlist("usergroup"),
-            }))
-            forms.append(form)
-            try:
-                User.objects.get(email=mail)
-                errors.append(f"User with e-mail {mail} already exists")
-            except User.DoesNotExist:
-                pass
-        if errors:
-            return JsonResponse({
-                "status": False,
-                "messages": errors
-            })
-        ferrors = defaultdict(set)
-        for form in forms:
-            if not form.is_valid():
-                for k, v in form.errors.items():
-                    ferrors[k].update(v)
-        if ferrors:
-            return JsonResponse({
-                "status": False,
-                "errors": {k: list(v) for k, v in ferrors.items()},
-            })
-        else:
-            for form in forms:
-                rv = RegistrationView(request=req)
-                new_user = rv.register(form)
-                ugs = form.cleaned_data.get("usergroup")
-                if ugs:
-                    new_user.user_groups.set(ugs)
-                grp = form.cleaned_data.get("group")
-                if grp:
-                    new_user.groups.set(grp)
+        try:
+            ms = invite_users(req, mails, req.POST.getlist("group"), req.POST.getlist("usergroup"))
             return JsonResponse({
                 "status": True,
-                "count": len(mail_set),
+                "count": len(ms),
             })
+        except InviteError as e:
+            return JsonResponse({
+                "status": False,
+                "errors": e.errors
+            })
+        # forms = []
+        # errors = []
+        # mail_set = set()
+        # for mail in mails:
+        #     if not mail or mail in mail_set:
+        #         continue
+        #     mail_set.add(mail)
+        #     form = UserInviteForm(MultiValueDict({
+        #         "email": [mail],
+        #         "username": [f"__TEMP_{mail}"[:160]],
+        #         "group": req.POST.getlist("group"),
+        #         "usergroup": req.POST.getlist("usergroup"),
+        #     }))
+        #     forms.append(form)
+        #     try:
+        #         User.objects.get(email=mail)
+        #         errors.append(f"User with e-mail {mail} already exists")
+        #     except User.DoesNotExist:
+        #         pass
+        # if errors:
+        #     return JsonResponse({
+        #         "status": False,
+        #         "messages": errors
+        #     })
+        # ferrors = defaultdict(set)
+        # for form in forms:
+        #     if not form.is_valid():
+        #         for k, v in form.errors.items():
+        #             ferrors[k].update(v)
+        # if ferrors:
+        #     return JsonResponse({
+        #         "status": False,
+        #         "errors": {k: list(v) for k, v in ferrors.items()},
+        #     })
+        # else:
+        #     for form in forms:
+        #         rv = RegistrationView(request=req)
+        #         new_user = rv.register(form)
+        #         ugs = form.cleaned_data.get("usergroup")
+        #         if ugs:
+        #             new_user.user_groups.set(ugs)
+        #         grp = form.cleaned_data.get("group")
+        #         if grp:
+        #             new_user.groups.set(grp)
+        #     return JsonResponse({
+        #         "status": True,
+        #         "count": len(mail_set),
+        #     })
 
 
 class ScreenxPasswordResetView(ScreenxView):
 
     app = "simpleForm"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["resetKey"] = self.key
         ret["component"] = "passwordReset"

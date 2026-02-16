@@ -102,7 +102,7 @@ export default function(
                             lockTimeout = null;
                             Dialog.create({
                                 title: "Record lock expired",
-                                message: "Lock ont this recod has expired. Do you wan to re-lock the record and continue editing?",
+                                message: "Lock on this recod has expired. Do you wan to re-lock the record and continue editing?",
                                 cancel: true,
                                 persistent: true,
                             }).onOk(function(){
@@ -111,7 +111,7 @@ export default function(
                                 emit("cancel");
                             });
                         },
-                        unlockAt - (new Date()).getTime(),
+                        unlockAt - Date.now(),
                     );
                 }
             }
@@ -122,6 +122,16 @@ export default function(
             // setLoc(loc);
         }
     });
+
+    function windowUnload(evt){
+        handleClose();
+        if(lock.value){
+            evt.preventDefault();
+            event.returnValue = true;
+        }
+    }
+
+    window.addEventListener("beforeunload", windowUnload);
 
     const lockInfo = ref({locked: false, toUnlock: ""});
 
@@ -384,6 +394,7 @@ export default function(
                 return res;
             }
             if(res.status){
+                window.removeEventListener("beforeunload", windowUnload);
                 emit(revision.value ? "revised" : "added", res.object, res.collection, res.project, res.edited);
                 lock.value = null;
             }
@@ -574,6 +585,7 @@ export default function(
                 type: "positive",
             });
             emit("update:concept", null, revision.value || false, res.collection || null);
+            window.removeEventListener("beforeunload", windowUnload);
             emit('cancel');
             lock.value = null;
         }
@@ -707,7 +719,6 @@ export default function(
         if(!saving.value || !savingConcept.value){
             let loc;
             if(lock.value){
-                console.log("set key");
                 loc = getLoc();
                 loc[locLockKey.value] = lock.value;
                 setLoc(loc);
@@ -716,8 +727,8 @@ export default function(
                 if(loc){
                     delete loc[locLockKey.value];
                     setLoc(loc);
-                    console.log("del key");
                 }
+                window.removeEventListener("beforeunload", windowUnload);
                 emit('cancel');
             }
         }

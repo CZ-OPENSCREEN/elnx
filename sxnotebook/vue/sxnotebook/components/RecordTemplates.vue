@@ -66,6 +66,7 @@
             <record-form
                 :form="form" template :revision="revision" :defaults="defaults" v-model:concept="concept"
                 @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)" @update:concept="updateConcept"
+                :record-lock-duration="recordLockDuration"
             >
                 <template #title>
                     <template v-if="revision">Edit</template><template v-else>Create</template> content template
@@ -93,7 +94,8 @@
             useButton: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            recordLockDuration: Number,
         },
         emits: ["useTemplate"],
         setup(props){

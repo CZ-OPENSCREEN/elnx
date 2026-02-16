@@ -22,6 +22,8 @@ BOOKING_TYPE_COLORS = {
 
 class BookingChoice(str):
     """Because of str being immutable, it must be subclassed like this"""
+    type: str | None
+    color: str | None
     def __new__(cls, value, type=None, color=None):
         """
         @type is by default None only because otherwise there some problem with serialization

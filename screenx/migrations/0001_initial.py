@@ -386,7 +386,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('object_id', models.PositiveIntegerField()),
-                ('file', models.FileField(upload_to=screenx.models.filefiled_split_by_object)),
+                ('file', models.FileField(upload_to=screenx.models.filefield_split_by_object)),
                 ('type', models.CharField(blank=True, help_text='A short description of the attachment type (e.g. LCMS, NMR, et.c)', max_length=40)),
                 ('objecttype', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='contenttypes.contenttype')),
                 ('tags', taggit.managers.TaggableManager(blank=True, help_text='A comma-separated list of tags.', through='taggit.TaggedItem', to='taggit.Tag', verbose_name='Tags')),

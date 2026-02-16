@@ -175,7 +175,7 @@
                 catch(e){
                     console.log(e);
                     Notify.create({
-                        message: "An unexpected error occured",
+                        message: "An unexpected error occurred",
                         type: "negative"
                     });
                 }

@@ -1,7 +1,7 @@
 *.pyc
 *.ipynb
 
-/media
+/media*
 /uwsgi
 
 /screenx/static/vue
