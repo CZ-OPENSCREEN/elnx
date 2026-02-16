@@ -130,18 +130,20 @@
                 if(Object.keys(modelValue.value || {}).length > 0) {
                     for (const tid of Object.keys(modelValue.value)) {
                         const mval = modelValue.value[tid];
-                        // TODO solve what if template is undefined (put it to general template)
                         if (templates.value.has(Number(tid))) {
                             const template = templates.value.get(Number(tid));
-                            const rv = {name: template.name, mandatory: template.mandatory, data: [template, mval], templateId: tid};
-                            metadataEdit.value[tid] = rv;
+                            metadataEdit.value[tid] = {
+                                name: template.name,
+                                mandatory: template.mandatory,
+                                data: [template, mval],
+                                templateId: tid
+                            };
                         } else {
                             metadataEdit.value[0].data[1] = [...metadataEdit.value[0].data[1], ...mval];
                         }
                     }
                 } else {
-                    // TODO solve possibilities for metadata without template from old elnx = null, [], {},? {data: []}
-                    const rv = {name: generalTemplate.name, data: [generalTemplate, modelValue.value[0]], templateId: 0};
+                    const rv = {name: generalTemplate.name, data: [generalTemplate, []], templateId: 0};
                     metadataEdit.value[0] = rv;
                 }
                 for (const me of Object.values(metadataEdit.value)) {

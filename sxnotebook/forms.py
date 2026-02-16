@@ -25,7 +25,7 @@ class NoChange(Exception):
 class RecordForm(forms.ModelForm):
     class Meta:
         model = RecordVersion
-        fields = ["label", "text", "tags", "user_groups", "public", "metadata_old", "metadata"]
+        fields = ["label", "text", "tags", "user_groups", "public", "metadata"]
 
         field_classes = {
             "user_groups": ModelMultipleField,

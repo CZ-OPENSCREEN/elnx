@@ -3,6 +3,14 @@
 from django.db import migrations, models
 
 
+def copy_json_field(apps, schema_editor):
+    RecordVersion = apps.get_model('sxnotebook', 'RecordVersion')
+    for obj in RecordVersion.objects.all():
+        # Copy from source_field to target_field
+        if obj.metadata_old:
+            obj.metadata = {0: obj.metadata_old}
+            obj.save(update_fields=['metadata'])
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -15,4 +23,5 @@ class Migration(migrations.Migration):
             name='metadata',
             field=models.JSONField(blank=True, default=dict),
         ),
+        migrations.RunPython(copy_json_field, migrations.RunPython.noop),
     ]
