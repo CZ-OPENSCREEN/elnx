@@ -31,9 +31,3 @@ webpack-stats.json
 VERSION
 
 celerybeat-schedule
-<<<<<<< HEAD
-
-sxpromiscuity/storage/*
-*.log
-=======
->>>>>>> master
