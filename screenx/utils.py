@@ -172,7 +172,7 @@ def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
     """
     new = {**source}
     for fr in kwargs.values():
-        del new[fr]
+        new.pop(fr, None)
     for to, fr in kwargs.items():
         new[to] = source[fr]
     return new
