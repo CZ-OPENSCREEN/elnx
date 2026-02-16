@@ -14,7 +14,7 @@
 </style>
 
 <script>
-import { EnhancedSet as ESet } from '@datastructures-js/set';
+// import { EnhancedSet as ESet } from '@datastructures-js/set';
 
 import ECharts from 'vue-echarts'
 import { use } from "echarts/core"
@@ -52,7 +52,7 @@ export default {
 
         const {stat, activeSet, cfg} = toRefs(props);
         const activeESet = computed(function(){
-            return new ESet([...activeSet.value]);
+            return new Set([...activeSet.value]);
         })
         const choices = ref([]);
 
@@ -62,7 +62,7 @@ export default {
             }
             const values = [];
             for (const choice of choices.value) {
-                const inter = new ESet(choice.ids).intersect(activeESet.value).size;
+                const inter = new Set(choice.ids).intersection(activeESet.value).size;
                 if (inter > 0) {
                     values.push({
                         value: inter,

@@ -1,6 +1,6 @@
 import axios from "axios";
 import qs from "qs";
-import { Cookies, copyToClipboard as QcopyToClipboard, scroll} from 'quasar';
+import { Cookies, copyToClipboard as QcopyToClipboard, scroll, colors} from 'quasar';
 import { escapeHtml } from "@vue/shared"
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
@@ -133,7 +133,7 @@ export function sum(values){
     return values.reduce((a, b) => a + b, 0);
 }
 
-export function roundNumber(num, dec) { // round number to specified number of decimal places
+export function roundNumber(num, dec=null) { // round number to specified number of decimal places
     if (num == null) return num
     return Math.round(num * 10**dec) / 10**dec;
 }
@@ -686,6 +686,66 @@ export function safeHtml(strings, ...args) {
     return result.join('')
 }
 
+
+
+const defaultVarPattern = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
+
+export function interpolateString(string, replaceMap, varPattern=null, htmlEscape=false){
+    /*
+        Interpolates string by replacing defined patterns with values form map or function
+
+        @param string {String} - input string
+        @param replaceMap {object} - object containing mapping of replacement or function
+        @param varPattern [{String, RegExp}] - string or RegExp instance to find replace instances, default is eg. `{{ NAME }}`
+        @param htmlEscape [{Boolean}] - wheter to HTML escape unmatched parts
+
+        examples interpolateString("Hello {{ VAR }}!", {VAR: 'World'}) -> "Hello World!"
+
+    */
+    if(varPattern === null){
+        varPattern = defaultVarPattern;
+    }
+    if(varPattern.constructor === String){
+        varPattern = new RegExp(varPattern);
+    }
+
+    const resultParts = []
+
+    let ix = 0
+    for(const match of string.matchAll(varPattern)){
+        let notMatchPart = string.substring(ix, match.index);
+        if(htmlEscape){
+            notMatchPart = escapeHtml(notMatchPart);
+        }
+        resultParts.push(notMatchPart);
+
+        let resVal;
+        let toReplace = match[0];
+        if(match.length > 1){ // if grouping was used, take only grouped value
+            for(let i=1; i<match.length; i++){
+                if(match[i]){
+                    toReplace = match[i];
+                    break;
+                }
+            }
+        }
+        if(replaceMap.constructor === Function){
+            resVal = replaceMap(toReplace);
+        }
+        else{
+            resVal = replaceMap[toReplace] || "";
+        }
+        resultParts.push(resVal);
+
+        ix = match.index + match[0].length;
+    }
+
+    resultParts.push(string.substring(ix))
+    return resultParts.join("")
+
+}
+
+
 /**
 Wraps 'terms' hits in 'label' in HTML tags
 @param label {string} - label to highlight
@@ -705,22 +765,23 @@ export function highlight(label, terms, wrap=(x)=> safeHtml`<span class='highlig
 
     if (terms_esc.length == 0) {
         return escapeHtml(label);
-    }
+    }       
 
-    const re = new RegExp(terms_esc.map(t => `(${t})`).join('|'), "gi");
-    const result_parts = []
+    const re = new RegExp(terms_esc.join('|'), "gi");
+    return interpolateString(label, wrap, re, true);
+    // const result_parts = []
 
-    let ix = 0
-    for (const match of label.matchAll(re)) {
-        result_parts.push(escapeHtml(label.substring(ix, match.index)))
+    // let ix = 0
+    // for (const match of label.matchAll(re)) {
+    //     result_parts.push(escapeHtml(label.substring(ix, match.index)))
 
-        result_parts.push(wrap(match[0]))
+    //     result_parts.push(wrap(match[0]))
 
-        ix = match.index + match[0].length
-    }
+    //     ix = match.index + match[0].length
+    // }
 
-    result_parts.push(label.substring(ix))
-    return result_parts.join("")
+    // result_parts.push(label.substring(ix))
+    // return result_parts.join("")
 }
 
 
@@ -987,6 +1048,14 @@ export function getSettings(){
         
     //     return require(default_settings).default
     // }
+}
+
+export function isDark(color){
+    if(!color){
+        return false;
+    }
+    const a = colors.textToRgb(color).a;
+    return a !== undefined && a <= 65 ? false : colors.luminosity(color) <= 0.4;
 }
 
 /** Splits array into array of chunks of size maxSize

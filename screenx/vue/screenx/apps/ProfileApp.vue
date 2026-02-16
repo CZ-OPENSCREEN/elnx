@@ -5,7 +5,9 @@
                 <q-tabs v-model="tab" inline-label align="left" indicator-color="transparent" active-color="accent">
                     <q-tab name="profile" icon="far fa-user" label="Edit user profile" />
                     <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="g.name" />
-                        
+                    <q-tab v-for="ht in hooks.tab" :key="`hook-${ht.name}`"
+                        :icon="ht.icon || null" :label="ht.label"
+                    />
                 </q-tabs>
                 <!-- <div class="sx-title fs-12 q-pb-xs">
                     <i class="far fa-user q-mr-sm"></i>
@@ -60,12 +62,27 @@
                                 </div>
                             </profile-form>
                         </q-card>
+
+                        <template :key="h.name" v-for="h in hooks.main">
+                            <div class="sx-title fs-12 q-pb-xs q-mt-lg">
+                                <q-icon :name="h.icon" v-if="h.icon" class="q-mr-sm" />
+                                {{h.label}}
+                            </div>
+                            <q-card>
+                                <q-card-section>
+                                    <component :is="hookComponents[h.component]" />
+                                </q-card-section>
+                            </q-card>
+                        </template>
                         <slot></slot>
                     </q-tab-panel>
                     <q-tab-panel v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`">
                         <q-card>
                             <group-settings :group="g"></group-settings>
                         </q-card>
+                    </q-tab-panel>
+                    <q-tab-panel :name="`hook-${h.name}`" :key="`hook-${h.name}`" v-for="h in hooks.tab">
+                        <component :is="hookComponents[h.component]" />
                     </q-tab-panel>
                 </q-tab-panels>
             </div>
@@ -86,7 +103,7 @@
 </style>
 
 <script>
-    import {ref, computed, toRefs, inject} from "vue";
+    import {ref, computed, toRefs, inject, defineAsyncComponent} from "vue";
 
     import initData from "@screenx/core/initData";
     import {urls, hasKey} from "@screenx/core/utils";
@@ -98,10 +115,10 @@
         components: {
           ProfileForm, GroupSettings, CustomSettings
         },
-        props: ["deviceBooking", "notifications", "settings"],
+        props: ["deviceBooking", "notifications", "settings", "hooks"],
         setup(props){
 
-            const {notifications: notif, settings} = toRefs(props);
+            const {notifications: notif, settings, hooks} = toRefs(props);
             const tab = ref("profile");
 
             const notifLabels = {
@@ -135,9 +152,20 @@
 
             const userSettings = ref({...settings.value});
 
+            const hookComponents = {};
+            // const hookComponents = {main: [], tabs: []};
+            for(const ht of Object.values(hooks.value)){
+                for(const h of ht){
+                    hookComponents[h.component] = defineAsyncComponent(
+                        ()=>import(`@screenx/${h.module}/hooks/${h.component}`)
+                    )
+                }
+            }
+
+
             return{
                 notifications, notifLabels, extraData, tab, /*groups,*/ userSettings,
-                settingsRef, user,
+                settingsRef, user, hookComponents
             }
         }
     }

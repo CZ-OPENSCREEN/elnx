@@ -14,7 +14,7 @@ from screenx.forms import ModelMultipleField
 # from sxassay.models import Device  # , DeviceGroup
 
 # from .models import DeviceBooking, BOOKING_TYPES
-from .models import BOOKING_TYPES
+from .models import BOOKING_TYPES, BookingTypesBase
 # from .utils import permissions
 
 User = get_user_model()
@@ -67,7 +67,7 @@ class BookingFormBase(forms.ModelForm):
     clash_approve = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
 
     def __init__(
-        self, *args, user=None, repeat="this", timezone=None, **kwargs
+        self, *args, user: User | None = None, repeat="this", timezone=None, **kwargs
     ):
         self.user = user
         self.repeat = repeat
@@ -174,7 +174,7 @@ class BookingFormBase(forms.ModelForm):
     @classmethod
     @abc.abstractmethod
     def get_permissions(cls, user):
-        pass
+        raise NotImplemented
 
     def check_resource_available(self, tfrom, tto, exclude=None, user=None, return_query=False):
         resource = self.cleaned_data.get("resource")
@@ -225,9 +225,9 @@ class BookingFormBase(forms.ModelForm):
         except Exception:
             pass
 
-        DBT = self._meta.model.BookingTypes
+        DBT: type[BookingTypesBase] = self._meta.model.BookingTypes
         type_field = self._meta.model._meta.get_field("type")
-        booking_type = type_field.default
+        booking_type: BookingTypesBase = type_field.default
         bt = d.get("type")
         if bt:
             bt = DBT(bt)

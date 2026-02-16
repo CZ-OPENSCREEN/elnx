@@ -245,7 +245,7 @@ class Import(ScreenxView):
     app = "import"
     title = "Import"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         user = self.request.user
         # i = ImportFiles(user)
         return {

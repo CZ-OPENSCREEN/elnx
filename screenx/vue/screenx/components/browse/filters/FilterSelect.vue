@@ -1,47 +1,50 @@
 <template>
-    <q-select
-        :label="filter.label"
-        use-input
-        :options="options"
-        @filter="filterFn"
-        @blur="blurFn"
-        v-model="value"
-        :loading="loading"
-        :input-debounce="optionsLocal && optionsLocal.length ? 0 : 300"
-        dense
-        :disable="isNull"
-        autofocus
-        use-chips
-        :multiple="true"
-        options-dense
-        options-selected-class="text-accent"
-        @new-value="enter"
-        ref="select"
-    >
-        <template v-if="filter.null" #before>
-            <q-btn
-                dense
-                @click="nullClick"
-                flat
-                icon="fa fa-empty-set"
-                :style="`opacity: ${isNull ? 1 : 0.3};`"
-            >
-                <q-tooltip>
-                    NULL
-                </q-tooltip>
-            </q-btn>
-        </template>
-        <template #no-option>
-            <q-item>
-                <q-item-section>
-                    {{nooptsMsg}}
-                </q-item-section>
-            </q-item>
-        </template>
-        <template #append v-if="overflow">
-            + {{totalCount - options.length}}
-        </template>
-    </q-select>
+    <div>
+        <slot></slot>
+        <q-select
+            :label="filter.label"
+            use-input
+            :options="options"
+            @filter="filterFn"
+            @blur="blurFn"
+            v-model="value"
+            :loading="loading"
+            :input-debounce="optionsLocal && optionsLocal.length ? 0 : 300"
+            dense
+            :disable="isNull"
+            autofocus
+            use-chips
+            :multiple="true"
+            options-dense
+            options-selected-class="text-accent"
+            @new-value="enter"
+            ref="select"
+        >
+            <template v-if="filter.null" #before>
+                <q-btn
+                    dense
+                    @click="nullClick"
+                    flat
+                    icon="fa fa-empty-set"
+                    :style="`opacity: ${isNull ? 1 : 0.3};`"
+                >
+                    <q-tooltip>
+                        NULL
+                    </q-tooltip>
+                </q-btn>
+            </template>
+            <template #no-option>
+                <q-item>
+                    <q-item-section>
+                        {{nooptsMsg}}
+                    </q-item-section>
+                </q-item>
+            </template>
+            <template #append v-if="overflow">
+                + {{totalCount - options.length}}
+            </template>
+        </q-select>
+    </div>
 </template>
 
 <script>
@@ -74,7 +77,9 @@
             } = modelAutocomplete(
                 ref(filter.value.model),
                 // ref(filter.value.modelAutocomplete),
-                choices
+                choices, null, null, false, null, null,
+                filter.value.natural_key || false
+
             );
             refreshLocalOptions();
             return {
@@ -190,19 +195,22 @@
                     this.value = res;
                 }
                 else{
+                    const params = {
+                        model: this.filter.model,
+                    };
+                    const nk = this.filter.natural_key
+                    params[nk ? "nk" : "pk"] = [...val]
+
                     const req = await axios.get(
                         (this.filter.modelAutocomplete) || (await urls("model-autocomplete")),
                         {
-                            params: {
-                                model: this.filter.model,
-                                pk: [...val],
-                            }
+                            params,
                         }
                     );
 
                     this.value = req.data.results.map(r=>{
                         return {
-                            value: r.pk,
+                            value: r[nk ? "_natural_key" : "pk"],
                             label: r._label,
                         }
                     });

@@ -119,7 +119,7 @@ class AttachmentMixin(serializers.Serializer):
     def get_attachments(self, obj):
         return AttachmentSerializer(
             models.Attachment.get_attachments(obj),
-            many=True, include=("url", "filename",), exclude=("file")
+            many=True, include=("url", "filename",), exclude=("file", "object_id", "objecttype")
         ).data
 
     def update(self, instance, validated_data):
@@ -353,7 +353,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
                 ):
                     return True
         ugc = getattr(self, "_user_groups", None)
-        if ugc:
+        if not user.is_anonymous and ugc:
             if not hasattr(user, "_user_groups"):
                 ugs = {}
                 for ug, head in models.UserToGroup.objects.filter(

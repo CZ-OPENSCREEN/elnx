@@ -22,7 +22,8 @@ export default class BrowseBase{
     }
     */
 
-
+    customFilterProps = {}
+    customFilterButtonColor = ""
     rowDefault = import("@screenx/core/components/browse/DefaultRow");
     detailDefault = import("@screenx/core/components/browse/DetailComponent");
     editDefault = import("@screenx/core/components/forms/EditObject");
@@ -33,9 +34,12 @@ export default class BrowseBase{
     afterFiltersDefault = null;
     objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
     statisticsDefault = import("@screenx/core/components/browse/StatisticComponent")
+    underFiltersDefault = null;
+    appendFiltersDefault = null;
 
     editDialogAttrs = {}
     components = {}
+    templateComponents = {}
     tableFields = {}
     static editFields = {}
 
@@ -79,6 +83,17 @@ export default class BrowseBase{
         else{
             return null;
         }
+    }
+
+    getTemplateComponents(){
+        const res = {};
+        for(const key of Object.keys(this.templateComponents)){
+            const val = this.templateComponents[key];
+            res[key] = defineAsyncComponent({
+                loader: ()=>val
+            })
+        }
+        return res;
     }
 
     constructor(cfg){
