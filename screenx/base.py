@@ -469,6 +469,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
     icon = None
     view_title = None
+    detail_title = None
 
     @classmethod
     def hook(cls, type, module, component, props=None):
@@ -747,10 +748,13 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
     def detail(self, pk):
         obj = self.get_object(pk).first()
-
+        self.object = obj
+        dt = self.detail_title
+        if dt is None:
+            dt = f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
-            "title": f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
+            "title": dt,
         })
 
     @classmethod
