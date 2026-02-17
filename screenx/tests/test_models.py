@@ -199,9 +199,9 @@ class ProjectModelTest(TestCase):
 
     def test_project_str(self):
         """Test the string representation of a project"""
-        self.assertEqual(str(self.project), 'TP')
+        self.assertEqual(str(self.project), f'{self.project.pk}: TP')
 
         # Test with no short_name
         self.project.short_name = None
         self.project.save()
-        self.assertEqual(str(self.project), 'Test Project')
+        self.assertEqual(str(self.project), f'{self.project.pk}: Test Project')
