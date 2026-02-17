@@ -74,5 +74,9 @@ build-job:
     when: always
     paths:
       - pytest-report.xml
+      - coverage-report.xml
     reports:
       junit: pytest-report.xml
+      coverage_report:
+        coverage_format: cobertura  # or jacoco
+        path: coverage-report.xml
