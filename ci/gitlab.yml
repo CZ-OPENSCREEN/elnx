@@ -1,0 +1,78 @@
+default:
+
+stages:
+  - build
+
+build-job:
+  stage: build
+  image: quay.io/podman/stable:latest
+  variables:
+    STORAGE_DRIVER: vfs
+    DOCKER_CACHE: ".docker-cache"
+    CACHE: ".cache"
+    PGPASSWORD: "***REMOVED***"
+    PGUSER: postgres
+    CONTAINER_PG: docker.io/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
+    CONTAINER_REDIS: docker.io/redis:8.4.0
+    # we should use GitLab dependency proxy for caching, but it's probably disabled on this instance:
+    # CONTAINER_PG: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
+    # CONTAINER_REDIS: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/redis:8.4.0
+    FF_TIMESTAMPS: true
+  tags:
+    - engineer
+  cache:
+    - key:
+        files:
+          - ci/Dockerfile  # Cache key based on Dockerfile content
+      paths:
+        - .docker-cache
+    - key: static-key-v1
+      paths:
+        - .cache
+  script:
+    - echo -e "\e[0Ksection_start:`date +%s`:section_env[collapsed=true]\r\e[0Kenv"
+    - df -h /
+    - ls -la $DOCKER_CACHE || echo
+    - ls -la $CACHE || echo
+    - env | sort
+    - echo -e "\e[0Ksection_end:`date +%s`:section_env\r\e[0K"
+    - nohup podman pull $CONTAINER_REDIS $CONTAINER_PG &> /dev/null &
+    - |
+      if [ -f "$DOCKER_CACHE/screenx_ci.tar.zst" ]; then
+        cat "$DOCKER_CACHE/screenx_ci.tar.zst" | zstd --decompress --long=31 | podman load
+        echo "docker load done"
+      else
+        mkdir -p $DOCKER_CACHE
+        #docker load -i ".docker-cache/screenx_ci.tar"
+        echo -e "\e[0Ksection_start:`date +%s`:section_base_docker_build[collapsed=true]\r\e[0KBuilding Debian base image"
+        podman build -t screenx_ci:latest -f ci/Dockerfile .
+        echo "docker build done"
+        podman save screenx_ci:latest | zstd --long=30 -8 > "$DOCKER_CACHE/screenx_ci.tar.zst"
+        ls -la $DOCKER_CACHE
+        echo -e "\e[0Ksection_end:`date +%s`:section_base_docker_build\r\e[0K"
+      fi
+    - POSTGRES_PASSWORD="$PGPASSWORD" podman run -e POSTGRES_PASSWORD --network=host -e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 --volume db_data:/var/lib/postgresql/data --name sx-postgres --detach $CONTAINER_PG
+    - podman run --name sx-redis --network=host --detach $CONTAINER_REDIS
+    - mkdir -p $CACHE/pip $CACHE/npm
+    - |
+      podman run --rm \
+        -v "$CI_PROJECT_DIR:/workspace/screenx" \
+        -v "$CACHE:/cache" \
+        -e PIP_CACHE_DIR="/cache/pip" \
+        -e NPM_CONFIG_CACHE="/cache/npm" \
+        -e VENV_PATH="/workspace/screenx/.venv" \
+        -e "CI_*" \
+        -e PGPASSWORD -e PGUSER -e PGPORT=5439 \
+        -w /workspace/screenx \
+        screenx_ci:latest \
+        /bin/bash -c "
+          set -e
+          bash ci/setup.sh
+          bash ci/run_python_unit_tests.sh
+        "
+  artifacts:
+    when: always
+    paths:
+      - pytest-report.xml
+    reports:
+      junit: pytest-report.xml
