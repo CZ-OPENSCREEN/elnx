@@ -53,7 +53,7 @@ class ImportPermissionsTest(TestCase):
         users = [self.super_user, self.no_perm_user]
 
         for user in users:
-            self.client.login(username=user.username, password='testpassword')
+            self.client.force_login(user)
             for import_type, perm_codename, perm_app_label in test_cases:
                 with self.subTest(import_type=import_type, user=user.username):
                     if user == self.super_user:
