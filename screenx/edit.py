@@ -24,7 +24,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
 
     form_fields = [
         "id", "name", "short_name", "description", "project_parent",
-        "type", "status", "financing_model", "funds", "user_groups", "access", "metadata"
+        "type", "status", "financing_model", "funds", "user_groups", "access"
     ]
 
     @property
