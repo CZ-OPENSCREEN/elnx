@@ -32,7 +32,7 @@ class Event(BookingBase):
     groups = models.ManyToManyField(UserGroup, related_name="+", blank=True)
     description = models.TextField(default="", blank=True)
     room = models.ForeignKey("screenx.Location", on_delete=models.CASCADE, blank=True, null=True)
-    url = models.URLField(blank=True)
+    url = models.URLField(blank=True, max_length=512)
 
     def save(self, *args, **kwargs):
         self.description = SANITIZER.clean(self.description)
