@@ -59,11 +59,11 @@
     import {ref, toRefs, computed} from "vue";
     import {QInput, QSelect, QToggle} from "quasar";
 
-    import DateTimeInput from "./DateTimeInput";
-    import ModelAutocomplete from "./ModelAutocomplete";
-    import BatchManyToManyManager from "./BatchManyToManyManager";
-    import BatchTagWidget from "./BatchTagWidget";
-    import QToggleExplicit from "./QToggleExplicit";
+    import DateTimeInput from "./DateTimeInput.vue";
+    import ModelAutocomplete from "./ModelAutocomplete.vue";
+    import BatchManyToManyManager from "./BatchManyToManyManager.vue";
+    import BatchTagWidget from "./BatchTagWidget.vue";
+    import QToggleExplicit from "./QToggleExplicit.vue";
 
     import {form} from "@maddogcz/djangoforms";
 

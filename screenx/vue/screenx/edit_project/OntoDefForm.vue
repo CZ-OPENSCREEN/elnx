@@ -72,9 +72,9 @@
 
 <script>
     import axios from "axios";
-    import {urls} from "@screenx/core/utils";
-    import {serviceOntologyHref} from "@screenx/ontology/components/composables";
-    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
+    import {urls} from "@screenx/core/utils.js";
+    import {serviceOntologyHref} from "@screenx/ontology/components/composables.js";
+    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete.vue";
     import {ref, toRefs, watch} from "vue";
 
     // const ontologyNames = ref(new Map());

@@ -35,9 +35,9 @@
     import axios from "axios";
     import {ref, toRefs, computed, watch} from "vue";
     import {Cookies, debounce, date, QInput, QSelect} from "quasar";
-    import {urls, downloadFile} from "@screenx/core/utils";
+    import {urls, downloadFile} from "@screenx/core/utils.js";
     import {form as djform} from "@maddogcz/djangoforms";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
     import Papa from 'papaparse';
 
     export default {

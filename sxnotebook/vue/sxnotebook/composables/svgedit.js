@@ -1,7 +1,7 @@
 import {ref, watch, nextTick} from "vue";
 import {Cookies} from "quasar";
 import axios from "axios";
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 import {Buffer} from 'buffer';
 
 export default function(recFiles, svgEditor, insertImage, saveConcept){

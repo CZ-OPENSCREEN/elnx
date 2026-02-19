@@ -118,7 +118,7 @@
 <script>
     import axios from "axios";
     import {ref, toRefs} from "vue";
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
     import { Notify } from 'quasar'
 
     export default {

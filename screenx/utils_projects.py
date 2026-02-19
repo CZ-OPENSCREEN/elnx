@@ -1,7 +1,8 @@
+from screenx.base import BrowseTableFieldDict
 from django.apps import apps
 from django.urls import reverse_lazy
 
-TABLE_FIELDS = {
+TABLE_FIELDS: dict[str, BrowseTableFieldDict] = {
     "name": {
         "label": "Project",
         "name": "name",

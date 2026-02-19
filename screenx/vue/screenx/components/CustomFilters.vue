@@ -34,8 +34,8 @@
     import {ref, toRefs, computed} from "vue";
     import {Cookies, Notify} from "quasar";
     import axios from "axios";
-    import {hasKey} from "@screenx/core/utils";
-    import SxAutocomplete from "./Autocomplete";
+    import {hasKey} from "@screenx/core/utils.js";
+    import SxAutocomplete from "./Autocomplete.vue";
 
     export default {
         props: ["filters", "customFilters", "cfg"],

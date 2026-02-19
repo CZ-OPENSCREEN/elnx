@@ -69,8 +69,8 @@
 <script>
     import { ref } from 'vue';
 
-    // import {urls} from "@screenx/core/utils";
-    // import ObjectActions from "@screenx/core/components/browse/ObjectActions";
+    // import {urls} from "@screenx/core/utils.js";
+    // import ObjectActions from "@screenx/core/components/browse/ObjectActions.vue";
 
     const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg")
 

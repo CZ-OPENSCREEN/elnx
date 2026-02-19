@@ -1,5 +1,5 @@
+from typing import AbstractSet, Callable, Any
 from collections import OrderedDict
-import typing
 
 from ModelTracker.Tracker import ModelTracker
 from ModelTracker.models import History
@@ -87,7 +87,7 @@ class ScreenXSerializer(
         exclude = []
 
     @classmethod
-    def hook(cls, name: str, fc: typing.Callable[[list[int]], dict[int, typing.Any]]):
+    def hook(cls, name: str, fc: Callable[[list[int]], dict[int, Any]]):
         cls._hooks[name] = fc
 
     pk = serializers.IntegerField(read_only=True)
@@ -322,7 +322,7 @@ class ScreenXSerializer(
         return ret
 
     @property
-    def instance_ids(self):
+    def instance_ids(self) -> AbstractSet[int]:
         if self.instance is None:
             return set()
         return {

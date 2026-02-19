@@ -6,7 +6,7 @@ import axios from "axios";
 // import {today} from '@quasar/quasar-ui-qcalendar/src/index.js';
 import {today} from '@quasar/quasar-ui-qcalendar'
 
-import {urls, hasKey} from "@screenx/core/utils";
+import {urls, hasKey} from "@screenx/core/utils.js";
 
 export const dfmt = "YYYY-MM-DD HH:mm";
 export const ddfmt = "YYYY-MM-DD";

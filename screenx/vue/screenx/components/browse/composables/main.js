@@ -1,14 +1,14 @@
 import {ref, nextTick, computed, watch, onMounted} from "vue";
 import {Loading, Notify, date, Screen} from "quasar";
 import axios from "axios";
-import initData from "@screenx/core/initData";
-import {hasKey} from "@screenx/core/utils";
+import initData from "@screenx/core/initData.js";
+import {hasKey} from "@screenx/core/utils.js";
 
-import {idFilterSortMap} from "../utils";
-import customFilters from "./customFilters";
-import {decodeHash, fp2idlist} from "./browse";
-import {getSortmap} from "./browseComponent";
-import settings from "/config/settings";
+import {idFilterSortMap} from "../utils.js";
+import customFilters from "./customFilters.js";
+import {decodeHash, fp2idlist} from "./browse.js";
+import {getSortmap} from "./browseComponent.js";
+import settings from "/config/settings.js";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,

@@ -1,32 +1,82 @@
+import logging
+from typing import override
 from rest_framework import pagination
+from rest_framework.exceptions import ParseError
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.utils.urls import remove_query_param
 
+class CursorOrOffsetPagination(pagination.CursorPagination):
+    ordering = "id"
+    max_page_size = 1000
+    page_size_query_param = "limit"
+    offset_query_param: str | None = 'offset'
+    allow_count = True
 
-class LimitOffsetPagination(pagination.LimitOffsetPagination):
+    @override
+    def get_schema_operation_parameters(self, view):
+        params = super().get_schema_operation_parameters(view)
+        if self.offset_query_param is not None:
+            params.append({
+                'name': self.offset_query_param,
+                'required': False,
+                'in': 'query',
+                'description': "Legacy offset for limit+offset based paging",
+                'schema': { 'type': 'integer' },
+            })
+        return params
 
+    @override
+    def decode_cursor(self, request: Request):
+        if self.offset_query_param is not None and\
+            self.offset_query_param in request.query_params and\
+            self.cursor_query_param not in request.query_params:
+            # support for offset-based paging
+            # cursors contain offsets internally, we just have to come up with a sentinel object
+            # which will always be before all other objects in the ordering
+            try:
+                offset = int(request.query_params[self.offset_query_param])
+            except ValueError:
+                raise ParseError("Invalid offset")
+            if offset < 0:
+                raise ParseError("Invalid offset")
+
+            if self.ordering == ("id",):
+                # Django is smart enough to not even generate query when we are out of range of the DB type
+                sentinel = -2 ** 64
+            elif self.ordering == ("-id",):
+                sentinel = 2 ** 64
+            else:
+                logging.warning("Offset-based paging is not supported due ordering = %s", self.ordering)
+                raise ParseError("offset-based paging is not supported on this view")
+
+            return pagination.Cursor(offset, False, position=sentinel)
+
+        return super().decode_cursor(request)
+
+    @override
     def paginate_queryset(self, queryset, request, view=None):
-        self.limit = self.get_limit(request)
+        if self.allow_count:
+            self.count = queryset.count()
 
-        if self.limit is None:
-            return None
+        return super().paginate_queryset(queryset, request, view)
 
-        self.count = self.get_count(queryset)
-        if self.limit == -1:
-            self.limit = self.count
+    @override
+    def encode_cursor(self, cursor: pagination.Cursor):
+        url = super().encode_cursor(cursor)
+        if self.offset_query_param and self.offset_query_param in url:
+            # if you used offset= in the URL, don't include it in the next page URL
+            return remove_query_param(url, self.offset_query_param)
+        return url
 
-        self.offset = self.get_offset(request)
-        self.request = request
-        if self.count > self.limit and self.template is not None:
-            self.display_page_controls = True
+    @override
+    def get_paginated_response(self, data):
+        base = super().get_paginated_response(data)
+        if self.allow_count:
+            assert isinstance(base.data, dict)
+            base.data = {
+                "count": self.count,
+                **base.data,
+            }
+        return base
 
-        if self.count == 0 or self.offset > self.count:
-            return queryset.model.objects.none()
-        return queryset[self.offset:self.offset + self.limit]
-
-    def get_limit(self, request):
-        if (
-            self.limit_query_param and self.limit_query_param in request.query_params
-            and int(request.query_params[self.limit_query_param]) <= 0
-        ):
-            return -1
-        else:
-            return super().get_limit(request)

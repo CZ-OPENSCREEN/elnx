@@ -1,3 +1,4 @@
+from screenx.base import BrowseTableFieldDict
 import io
 import json
 import os
@@ -18,7 +19,7 @@ from html_diff import diff as html_diff
 
 from django.http import (
     Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
-    HttpResponseForbidden,  # HttpResponseNotFound,
+    HttpResponseForbidden, HttpResponseNotFound
 )
 from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.core import signing
@@ -127,7 +128,7 @@ class ELNFormatExport(NotebookExport):
     extension = ".eln"
 
 
-notebook_dates = {
+notebook_dates: BrowseTableFieldDict = {
     "label": "ELN MODIFIED / SIGNED",
     "name": "notebook_dates",
     "component": "NotebookDatesField",
@@ -225,11 +226,11 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
-    def dispatch(self, req: HttpRequest, *args, **kwargs):
+    def dispatch(self, request: HttpRequest, *args, **kwargs):
         if getattr(settings, "URLS_SECURED", True):
-            if not req.user.has_perm("screenx.view_project"):
+            if not request.user.has_perm("screenx.view_project"):
                 raise PermissionDenied()
-        return super().dispatch(req, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         ret = super().get_context_data(**kwargs)
@@ -891,6 +892,8 @@ class NotebookView(ScreenxView):
             cls.get_file_obj(fid)
         except PermissionDenied:
             return HttpResponseForbidden('Not authorized to access this file.')
+        except models.RecordFile.DoesNotExist:
+            return HttpResponseNotFound()
 
         try:
             download = bool(int(req.GET.get("download", "0")))

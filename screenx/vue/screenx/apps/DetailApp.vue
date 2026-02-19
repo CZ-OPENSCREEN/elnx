@@ -29,11 +29,10 @@
 <script>
     import {ref, toRefs} from "vue";
 
-    import {getInstance as getBrowse} from "@screenx/core/config/browse";
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import BrowseExport from "@screenx/core/components/BrowseExport";
-    import TagEditDialog from "@screenx/core/components/TagEditDialog";
-    import initData from "@screenx/core/initData";
+    import {getInstance as getBrowse} from "../config/browse.js";
+    import BrowseExport from "../components/BrowseExport.vue";
+    import TagEditDialog from "../components/TagEditDialog.vue";
+    import initData from "../initData.js";
     
     export default {
         components: {

@@ -89,7 +89,7 @@
     import { ref, inject } from 'vue';
     import axios from "axios";
     
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
     import EditProjectForm from "@screenx/core/edit_project/EditProjectForm";
 
     export default {

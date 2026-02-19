@@ -1,8 +1,8 @@
 import {ref, watch, onMounted} from "vue";
 import BitSet from "bitset";
 import axios from "axios";
-import {browse, fp2idlist} from "./browse";
-import {browsePrefilters} from "./prefilters";
+import {browse, fp2idlist} from "./browse.js";
+import {browsePrefilters} from "./prefilters.js";
 
 
 export async function getSortmap(cfg, name, subtype=null){

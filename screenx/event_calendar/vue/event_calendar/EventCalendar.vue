@@ -111,13 +111,13 @@
     import {escapeHtml} from "@vue/shared"
     import {Cookies, Notify, date} from "quasar";
 
-    import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
-    import BookingForm from "@screenx/sxbooking/BookingForm";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls} from "@screenx/core/utils";
-    import TinyMce from "./TinyMce";
-    import {dfmt} from "@screenx/sxbooking/composables_booking";
+    import BookingCalendar from "@screenx/sxbooking/BookingCalendar.vue";
+    import BookingForm from "@screenx/sxbooking/BookingForm.vue";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls} from "@screenx/core/utils.js";
+    import TinyMce from "./TinyMce.vue";
+    import {dfmt} from "@screenx/sxbooking/composables_booking.js";
 
     export default {
         props: ["permissions"],

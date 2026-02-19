@@ -29,12 +29,11 @@ from django.shortcuts import render
 from django.apps import apps
 from django.http import (
     FileResponse, HttpRequest, HttpResponse, HttpResponseBase,
-    JsonResponse, QueryDict, StreamingHttpResponse
+    JsonResponse, QueryDict, StreamingHttpResponse, Http404
 )
 from django.db import models, transaction, connections
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
-from django.http import Http404
 from django.contrib.contenttypes import models as ct_models
 from django.utils.module_loading import import_string
 from django.utils.http import content_disposition_header
@@ -927,7 +926,7 @@ def maybe_safe_return_file(
 
     res["Content-Disposition"] = content_disposition_header(download, file_name)
     res["X-Content-Type-Options"] = "nosniff"
-    res["X-Frame-Options"] = "SAMEORIGIN" # PDF preview
+    res["X-Frame-Options"] = "SAMEORIGIN"  # PDF preview
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)
     #          * our images, no 3rd party request can be made
     #             - Together with upgrade-insecure-requests,

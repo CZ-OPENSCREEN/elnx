@@ -29,7 +29,7 @@
 
 <script>
     // import {BROWSE_FILTER_TYPES} from "../../config/filters";
-    import BrowseConfig from "@screenx/core/config/browse";
+    import BrowseConfig from "@screenx/core/config/browse.js";
     import {defineAsyncComponent} from "vue";
 
     export default {

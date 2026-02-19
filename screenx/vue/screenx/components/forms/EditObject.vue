@@ -26,16 +26,16 @@
     import {QCheckbox, QInput, QSelect} from "quasar";
     import {form} from "@maddogcz/djangoforms"
 
-    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput";
-    import {hasKey} from "@screenx/core/utils";
+    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput.vue";
+    import {hasKey} from "@screenx/core/utils.js";
 
-    import ConcInput from "@screenx/core/components/forms/ConcInput";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
-    import AttachmentManager from "@screenx/core/components/AttachmentManager";
-    import TagWidget from "@screenx/core/components/forms/TagWidget";
-    import {editFormSubmit} from "./composables";
-    import {getClass as getBrowse} from "../../config/browse";
-    // import StructureInput from "@screenx/core/components/forms/StructureInput";
+    import ConcInput from "@screenx/core/components/forms/ConcInput.vue";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
+    import AttachmentManager from "@screenx/core/components/AttachmentManager.vue";
+    import TagWidget from "@screenx/core/components/forms/TagWidget.vue";
+    import {editFormSubmit} from "./composables.js";
+    import {getClass as getBrowse} from "../../config/browse.js";
+    // import StructureInput from "@screenx/core/components/forms/StructureInput.vue";
 
 
     export default {

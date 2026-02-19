@@ -104,11 +104,11 @@
 </style>
 
 <script>
-    // import RecordMetadata from "./RecordMetadata";
+    // import RecordMetadata from "./RecordMetadata.vue";
     import {ref, toRefs, computed, defineAsyncComponent} from "vue";
-    import RecordFile from "./RecordFile";
-    import FileGallery from "./FileGallery";
-    import {extractUUIDs} from "./utils";
+    import RecordFile from "./RecordFile.vue";
+    import FileGallery from "./FileGallery.vue";
+    import {extractUUIDs} from "./utils.js";
 
     export default {
         props: {

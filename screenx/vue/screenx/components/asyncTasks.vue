@@ -59,11 +59,11 @@
 <script>
     import {ref, watch} from "vue";
     import {escapeHtml} from "@vue/shared";
-    import {asyncTasks} from "../utilsAsync";
-    import dialogHeader from "@screenx/core/components/DialogHeader";
+    import {asyncTasks} from "../utilsAsync.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
     export default {
-        components: {dialogHeader},
+        components: {DialogHeader},
         setup(){
             const {running, add, taskList, remove, dialog} = asyncTasks();
 

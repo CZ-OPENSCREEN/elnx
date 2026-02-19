@@ -75,10 +75,10 @@
     import Draggable from "vuedraggable";
     import {ref, toRefs, nextTick} from "vue";
 
-    import {getSortmap} from "./composables/browseComponent";
-    import FilterWrapper from "./FilterWrapper";
-    import {hasKey, keySort} from "@screenx/core/utils";
-    import {getClass as getBrowse} from "../../config/browse";
+    import {getSortmap} from "./composables/browseComponent.js";
+    import FilterWrapper from "./FilterWrapper.vue";
+    import {hasKey, keySort} from "@screenx/core/utils.js";
+    import {getClass as getBrowse} from "../../config/browse.js";
 
     let filterCounter = 0;
 
