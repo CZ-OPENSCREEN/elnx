@@ -89,7 +89,7 @@
                             <q-item-section>
                                 <span :class="scope.opt === ADD_OPTION_LABEL ? 'text-secondary' : ''">{{ scope.opt }}</span>
                             </q-item-section>
-                            <q-item-section side v-if="scope.opt !== ADD_OPTION_LABEL">
+                            <q-item-section side v-if="scope.opt !== ADD_OPTION_LABEL && editTemplate">
                                 <q-btn flat round icon="fa fa-minus" size="xs" @click.stop="deleteOption(scope.opt)"/>
                             </q-item-section>
                         </q-item>
@@ -215,10 +215,10 @@
 <script>
     import {ref, toRefs, watch, computed, nextTick, reactive} from "vue";
     import { date, QSelect, QInput, debounce } from 'quasar';
-    import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
+    import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
+    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete.vue";
     import LinkInput from "./LinkInput.vue";
-    import {metadataValueTypes, typeDescriptions} from "./utils";
+    import {metadataValueTypes, typeDescriptions} from "./utils.js";
     //import SXObjectInput from "./SXObjectInput.vue";
 
     export default  {
@@ -244,7 +244,7 @@
         setup(props, {emit}){
             // const {name, type, value, unit, errors, readonly, edit, notInTemplate} = toRefs(props);
 
-            const {readonly, edit, modelValue, errors} = toRefs(props);
+            const {readonly, edit, modelValue, errors, editTemplate} = toRefs(props);
             const numTypes = new Set(["Integer", "Float"]);
             const nameOnto = ref([...modelValue.value.name.ontologies || []]);
             const valOnto = ref([...modelValue.value.value.ontologies || []]);
@@ -285,7 +285,12 @@
 
             const selectOptions = computed(function(){
                 const userOptions = value.value.options.filter(v=>v.trim());
-                return [ADD_OPTION_LABEL, ...userOptions];
+                const ret = [];
+                if(editTemplate.value){
+                    ret.push(ADD_OPTION_LABEL);
+                }
+                ret.push(...userOptions);
+                return ret;
             });
 
             function filterOntoValue(val){

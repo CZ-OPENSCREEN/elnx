@@ -37,9 +37,9 @@
     import axios from "axios";
     import {ref, toRefs, computed} from "vue";
     import {Cookies} from "quasar";
-    import {asyncTasks} from "@screenx/core/utilsAsync";
-    import {urls} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {asyncTasks} from "@screenx/core/utilsAsync.js";
+    import {urls} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
     export default {
         props: ["project", "collection", "modelValue"],

@@ -1,5 +1,5 @@
-import simpleForms from "./simpleForms";
-import ScreenxTemplate from "../ScreenxTemplate"
+import simpleForms from "./simpleForms.js";
+import ScreenxTemplate from "../ScreenxTemplate.vue"
 
 export default {
     template: ScreenxTemplate,
@@ -19,4 +19,5 @@ export default {
     structure: null,
     imports: null,
     curves: true,
+    globalComponents: [],
 }

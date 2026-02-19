@@ -1,11 +1,17 @@
 import axios from "axios";
 import {ref} from "vue";
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 
 export function modelAutocomplete(
-    model, opts=null, prefilter=null, prefilterExclude=null, keepObject=ref(false), extraParams=null, optionsSort=null,
+// <<<<<<< HEAD
+//     model, opts=null, prefilter=null, prefilterExclude=null, orderBy=null,
+//     keepObject=false, extraParams=null, optionsSort=null, naturalKey=false,
+//     url=null
+// =======
+    model, opts=null, prefilter=null, prefilterExclude=null, keepObject=false,
+    extraParams=null, optionsSort=null, naturalKey=false, url=null
+// >>>>>>> master
 ){
-
     const optionsLocal = ref(opts);
     const options = ref([]);
     const overflow = ref(false);
@@ -19,7 +25,7 @@ export function modelAutocomplete(
                 return;
             }
             const resOpts = [];
-            const req = await axios.get(await urls("model-autocomplete"), {
+            const req = await axios.get(url || (await urls("model-autocomplete")), {
                 params: {
                     model: model.value,
                     q: "__GET__",
@@ -35,9 +41,9 @@ export function modelAutocomplete(
                 for(const obj of res){
                     const opt = {
                         label: obj._label,
-                        value: obj.pk,
+                        value: obj[naturalKey ? '_natural_key' : "pk"],
                     };
-                    if(keepObject.value){
+                    if(keepObject){
                         opt.object = obj;
                     }
                     resOpts.push(opt);
@@ -97,7 +103,7 @@ export function modelAutocomplete(
         else{
             params.q = val;
         }
-        return (await axios.get(await urls("model-autocomplete"), {params})).data;
+        return (await axios.get(url || (await urls("model-autocomplete")), {params})).data;
 
     }
 
@@ -107,9 +113,9 @@ export function modelAutocomplete(
         for(const fk of res.results){
             const opt = {
                 label: fk._label,
-                value: fk.pk,
+                value: fk[naturalKey ? "_natural_key" : "pk"],
             }
-            if(keepObject.value){
+            if(keepObject){
                 opt.object = fk;
             }
             opts.push(opt);

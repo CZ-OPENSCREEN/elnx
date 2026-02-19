@@ -20,8 +20,6 @@ from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
 from screenx.file_utils import join_path
 from sxmetadata.base import MetadataModel
 
-from .utils import html_text
-
 from .constants import (
     ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES
 )
@@ -207,6 +205,7 @@ class RecordVersion(ScreenxModel, MetadataModel):
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
     public = models.BooleanField(default=False, blank=False)
+    lock = models.CharField(max_length=512, default=None, null=True)
 
     def save(self, *args, disable_all_processing=False, **kwargs):
         # for extremely rare cases
@@ -217,6 +216,7 @@ class RecordVersion(ScreenxModel, MetadataModel):
         if self.concept:
             self.latest = False
         elif not self.pk:
+            from .utils import html_text
             self.plaintext = f"{self.label} {html_text(self.text)}"
         pv = None
         if self.latest:

@@ -66,6 +66,7 @@
             <record-form
                 :form="form" template :revision="revision" :defaults="defaults" v-model:concept="concept"
                 @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)" @update:concept="updateConcept"
+                :record-lock-duration="recordLockDuration"
             >
                 <template #title>
                     <template v-if="revision">Edit</template><template v-else>Create</template> content template
@@ -79,10 +80,10 @@
     import {ref, watch, defineAsyncComponent, inject, computed} from "vue";
     import {Dialog, Cookies, Notify, debounce} from "quasar";
     import axios from "axios";
-    import {urls, keySort} from "@screenx/core/utils"
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    // import RecordForm from "./RecordForm";
-    import RecordWrapper from "./RecordWrapper";
+    import {urls, keySort} from "@screenx/core/utils.js"
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    // import RecordForm from "./RecordForm.vue";
+    import RecordWrapper from "./RecordWrapper.vue";
 
     // side-steps circular import
     const RecordForm = defineAsyncComponent(()=>import("./RecordForm"));
@@ -93,7 +94,8 @@
             useButton: {
                 type: Boolean,
                 default: false,
-            }
+            },
+            recordLockDuration: Number,
         },
         emits: ["useTemplate"],
         setup(props){

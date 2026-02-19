@@ -8,7 +8,7 @@
 <script>
     import {toRefs} from "vue";
 
-    import ObjectActions from "@screenx/core/components/browse/ObjectActions";
+    import ObjectActions from "@screenx/core/components/browse/ObjectActions.vue";
 
     export default {
         components: {ObjectActions},

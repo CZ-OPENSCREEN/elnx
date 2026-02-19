@@ -17,6 +17,14 @@
                     <span class="q-ml-sm">{{conceptSaveTime}}</span>
                     <q-tooltip>Concept saved {{new Date(concept.modified).toLocaleString()}}</q-tooltip>
                 </q-badge>
+                <q-badge :color="lockInfo.locked ? 'sx-dark-green' : 'warning'" class="q-ml-sm">
+                    <q-icon v-if="lockInfo.locked" name="fa fa-lock"  />
+                    <q-icon name="fa fa-lock-open-alt" v-else />
+                    <span v-if="lockInfo.locked" class="q-ml-sm">{{lockInfo.toUnlock}}</span>
+                    <span v-else class="q-ml-sm">unlocked</span>
+                    <q-tooltip v-if="lockInfo.locked">Record locked for others (or you from another window or device) for modifications</q-tooltip>
+                    <q-tooltip>Record unlocked for modifications</q-tooltip>
+                </q-badge>
             </div>
             
             <!-- label="Use camera" -->
@@ -314,7 +322,7 @@
         @use-template="insertTemplate" /> -->
 
         <component :is="RecordTemplatesDialog" only-record v-model="templateDialog" use-button
-            @use-template="insertTemplate" />
+            @use-template="insertTemplate" :record-lock-duration="recordLockDuration"  />
     </form>
 </template>
 
@@ -402,26 +410,26 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, defineAsyncComponent, computed} from "vue";
+    import {ref, toRefs, watch, defineAsyncComponent, computed, onBeforeUnmount} from "vue";
     import {Notify, Cookies} from "quasar";
     import axios from "axios";
 
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import TagWidget from "@screenx/core/components/forms/TagWidget";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
-    import {urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import TagWidget from "@screenx/core/components/forms/TagWidget.vue";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
+    import {urls} from "@screenx/core/utils.js";
 
-    import RecordFile from "./RecordFile";
-    import recForm from "../composables/form";
-    import ExcelView from "./ExcelView";
-    import TexEdit from "./TexEdit";
-    import {formatting, fontSize} from "../composables/editor";
-    import editorUtils from "../composables/editor";
-    import miniPaint from "../composables/miniPaint";
-    import ketcher from "../composables/ketcher";
-    import TinyMce from "./TinyMce";
-    import RecordMetadata from "./RecordMetadata";
-    import {fileType2icon} from "./utils";
+    import RecordFile from "./RecordFile.vue";
+    import recForm from "../composables/form.js";
+    import ExcelView from "./ExcelView.vue";
+    import TexEdit from "./TexEdit.vue";
+    import {formatting, fontSize} from "../composables/editor.js";
+    import editorUtils from "../composables/editor.js";
+    import miniPaint from "../composables/miniPaint.js";
+    import ketcher from "../composables/ketcher.js";
+    import TinyMce from "./TinyMce.vue";
+    import RecordMetadata from "./RecordMetadata.vue";
+    import {fileType2icon} from "./utils.js";
     
     export default {
         props: {
@@ -443,7 +451,7 @@
                 type: Boolean,
                 default: false,
             },
-            metadataTemplates: Object,
+            recordLockDuration: Number
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
@@ -453,7 +461,7 @@
         inheritAttrs: false,
         setup(props, {emit}){
             const {
-                form, project, collection, revision,
+                form, project, collection, revision, recordLockDuration,
                 concept, defaults, template, conceptScrollTo
             } = toRefs(props);
 
@@ -483,7 +491,7 @@
 
             const rf = recForm(
                 emit, form, project, collection,
-                revision, concept, defaults, editor, template //, svgEditor
+                revision, concept, defaults, editor, template, recordLockDuration,//, svgEditor
             )
 
             const miniPaintRef = ref(null);
@@ -566,6 +574,10 @@
             }
 
             const disableClose = computed(()=> rf.savingConcept.value || rf.saving.value || rf.videoLoading.value);
+
+            // onBeforeUnmount(function(){
+            //     window.removeEventListener("beforeunload", windowUnload);
+            // })
 
             return {
                 ...rf,

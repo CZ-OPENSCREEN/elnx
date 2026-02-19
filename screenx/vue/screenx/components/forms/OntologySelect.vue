@@ -155,8 +155,8 @@
     import axios from "axios";
     import {ref, toRefs, computed} from "vue";
 
-    import OntologyTreeDialog from "./OntologyTreeDialog";
-    import {ontologySearch} from "./composables";
+    import OntologyTreeDialog from "./OntologyTreeDialog.vue";
+    import {ontologySearch} from "./composables.js";
 
     const valueKeys = new Set(["value", "label", "custom"]);
 
@@ -179,7 +179,7 @@
             defaultValues: Array,
             namePrefix: String,
             /*
-                suggest ontology terms when seasrch filed is empty
+                suggest ontology terms when search field is empty
                 function(name){
                     return [
                         {

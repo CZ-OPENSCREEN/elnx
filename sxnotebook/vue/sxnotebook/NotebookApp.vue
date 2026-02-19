@@ -14,9 +14,9 @@
 </style>
 
 <script>
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import LabNotebook from "./components/LabNotebook";
-    import NotebookProjects from "./components/NotebookProjects";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
+    import LabNotebook from "./components/LabNotebook.vue";
+    import NotebookProjects from "./components/NotebookProjects.vue";
     export default {
         components: {
             // ScreenxTemplate,

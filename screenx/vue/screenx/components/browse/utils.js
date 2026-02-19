@@ -1,5 +1,5 @@
 import {defineAsyncComponent, ref} from "vue";
-import {keySort, hasKey} from "@screenx/core/utils";
+import {keySort, hasKey} from "@screenx/core/utils.js";
 
 function applyFilter(obj, filter, fval) {
     if(filter.filter){

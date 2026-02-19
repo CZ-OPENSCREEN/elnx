@@ -10,7 +10,7 @@
 </template>
 
 <script>
-    import EditTemplate from "./EditTemplate";
+    import EditTemplate from "./EditTemplate.vue";
 
     export default {
         components: {

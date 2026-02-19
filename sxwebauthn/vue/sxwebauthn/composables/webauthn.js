@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {Cookies} from 'quasar';
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 
 export async function startRegistration() {
   return (await axios.get(await urls('sxwebauthn:register'))).data;

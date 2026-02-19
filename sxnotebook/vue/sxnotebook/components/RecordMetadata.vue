@@ -62,13 +62,13 @@
     import {Dialog, Notify} from "quasar";
     import axios from "axios";
 
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordTemplatesDialog from "./RecordTemplatesDialog";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import RecordTemplatesDialog from "./RecordTemplatesDialog.vue";
 
-    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
-    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock";
-    import {templateMetadataCombine, exportMetadata} from "@screenx/sxmetadata/components/utils";
-    import {urls} from "@screenx/core/utils";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
+    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
+    import {templateMetadataCombine, exportMetadata} from "@screenx/sxmetadata/components/utils.js";
+    import {urls} from "@screenx/core/utils.js";
 
 
     export default {

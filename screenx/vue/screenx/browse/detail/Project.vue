@@ -6,7 +6,7 @@
                 {{object.short_name || object.name}}
             </div>
             <div class="sx-buttons">
-                <event-subscribe :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
+                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -165,7 +165,7 @@
 
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 
-                    <q-card class="q-pb-sm">
+                    <q-card class="q-pb-sm" v-if="roles.length">
                         <div class="sx-table">
                             <div class="sx-row" v-for="(role, role_name) in roles" :key="role_name">
                                 <template v-if="role && role.length">
@@ -246,13 +246,14 @@ import {ref, computed, toRefs, inject} from 'vue';
 import axios from "axios";
 import {format} from 'quasar'
 const {capitalize} = format
-import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
-import AttachmentList from "@screenx/core/components/AttachmentList";
-import {hasKey} from "@screenx/core/utils";
-import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe";
-import {getHooksProps} from "@screenx/core/components/browse/utils";
-import DetailHook from "@screenx/core/browse/DetailHook";
-//import AddAttachment from "@screenx/core/components/add/AddAttachment";
+
+import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
+import AttachmentList from "@screenx/core/components/AttachmentList.vue";
+import {hasKey} from "@screenx/core/utils.js";
+import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe.vue";
+import {getHooksProps} from "@screenx/core/components/browse/utils.js";
+import DetailHook from "@screenx/core/browse/DetailHook.vue";
+//import AddAttachment from "@screenx/core/components/add/AddAttachment.vue";
 
 const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
 const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg");
@@ -341,7 +342,7 @@ export default {
         const hooks = getHooksProps(cfg.value, "detail");
 
         return {
-            roles,
+            roles, user,
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,

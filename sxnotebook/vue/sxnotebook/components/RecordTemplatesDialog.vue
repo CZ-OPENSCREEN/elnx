@@ -18,12 +18,6 @@
                     </q-tab-panel>
                     <q-tab-panel name="metadata" class="q-pa-none">
                         <metadata-templates v-bind="$attrs"></metadata-templates>
-                        <!-- <q-toggle label="Template" v-model="template"></q-toggle>
-                        <q-toggle label="Edit" v-model="edit"></q-toggle>
-                        <metadata-description ref="md" :edit="edit" :template="template"></metadata-description>
-                        <q-btn label="Save" color="accent" @click="save"></q-btn>
-                        <q-btn label="Load" color="accent" @click="load"></q-btn>
-                        <q-btn label="Validate" color="accent" @click="validate"></q-btn> -->
                     </q-tab-panel>
                 </q-tab-panels>
                 <slot name="after"></slot>
@@ -37,12 +31,12 @@
 </style>
 
 <script>
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordTemplates from "./RecordTemplates";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import RecordTemplates from "./RecordTemplates.vue";
     import {ref, toRefs} from "vue";
 
     // import MetadataDescription from "./MetadataDescription";
-    import MetadataTemplates from "@screenx/sxmetadata/components/MetadataTemplates"
+    import MetadataTemplates from "@screenx/sxmetadata/components/MetadataTemplates.vue"
 
     export default {
         components: {RecordTemplates, DialogHeader, MetadataTemplates},

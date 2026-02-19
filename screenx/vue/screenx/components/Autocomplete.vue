@@ -12,7 +12,7 @@
         </template>
         <q-menu no-focus no-parent-event v-model="autocompleteMenu" fit>
             <q-list v-bind="listProps">
-                <template v-for="r in resItems" clickable>
+                <template v-for="r in resItems">
                     <slot name="result" :item="r.item" :label="r.label" :props="r.props">
                         <q-item v-bind="r.props">
                             <q-item-section>
@@ -92,7 +92,7 @@
             }
 
             async function enter(){
-                if(focusedIdx.value != null){
+                if(focusedIdx.value !== null){
                     select(results.value[focusedIdx.value])
                 }
                 else{
@@ -121,19 +121,34 @@
                 return res;
             });
 
-
             function move(evt, d){
                 if(results.value.length){
                     evt.preventDefault();
+                    let ci;
+                    const tried = new Set();
                     if(focusedIdx.value === null){
-                        focusedIdx.value = d == 1 ? 0 : results.value.length - 1;
+                        ci = d == 1 ? 0 : results.value.length - 1;
                     }
                     else{
-                        let nv = focusedIdx.value + d;
-                        if(nv < 0 || nv >= results.value.length){
-                            nv = null
+                        ci = focusedIdx.value + d;
+                    }
+                    for(;;){
+                        if(ci < 0){
+                            ci = results.value.length - 1;
                         }
-                        focusedIdx.value = nv;
+                        else if(ci >= results.value.length){
+                            ci = 0;
+                        }
+                        if(resItems.value[ci].props.clickable){
+                            focusedIdx.value = ci;
+                            break;
+                        }
+                        else if(tried.has(ci)){
+                            focusedIdx.value = null;
+                            break
+                        }
+                        tried.add(ci);
+                        ci += d;
                     }
                 }
             }
@@ -159,7 +174,7 @@
                     },
                     active: focusedAll.value.has(res),
                     focused: focusedAll.value.has(res),
-                    clickable: true,
+                    clickable: res.clickable ?? true,
                     ...itemProps.value,
                 }
             }

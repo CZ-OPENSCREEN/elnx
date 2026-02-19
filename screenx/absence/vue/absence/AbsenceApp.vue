@@ -8,9 +8,9 @@
 </template>
 
 <script>
-    import BookingSwitch from "@screenx/sxbooking/BookingSwitch";
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import AbsenceCalendar from "./AbsenceCalendar";
+    import BookingSwitch from "@screenx/sxbooking/BookingSwitch.vue";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
+    import AbsenceCalendar from "./AbsenceCalendar.vue";
 
     export default {
         props: ["calendars"],

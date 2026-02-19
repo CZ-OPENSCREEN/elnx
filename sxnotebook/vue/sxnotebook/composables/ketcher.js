@@ -63,7 +63,7 @@ export default function(ketcherRef, upload, insert){
         catch(e){
             Notify.create({
                 type: "negative",
-                mesage: "Ketcher initiation failed",
+                message: "Ketcher initiation failed",
             })
         }
     }

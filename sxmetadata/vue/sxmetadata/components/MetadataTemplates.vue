@@ -92,12 +92,12 @@
     import {ref, inject, computed, toRefs} from "vue";
     import {Cookies, debounce} from "quasar";
     
-    import {urls, keySort} from "@screenx/core/utils";
-    import initData from "@screenx/core/initData";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {urls, keySort} from "@screenx/core/utils.js";
+    import initData from "@screenx/core/initData.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
-    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
-    import EditTemplate from "@screenx/sxmetadata/editTemplate/EditTemplate";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
+    import EditTemplate from "@screenx/sxmetadata/editTemplate/EditTemplate.vue";
     
     export default {
         components: {DialogHeader, MetadataBlock, EditTemplate},

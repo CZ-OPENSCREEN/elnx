@@ -1,4 +1,4 @@
-import Browse from "@screenx/core/config/browse";
+import Browse from "@screenx/core/config/browse.js";
 
 export default class NotebookBrowse extends Browse{
 
@@ -8,10 +8,10 @@ export default class NotebookBrowse extends Browse{
         this.components.notebooks = {
             ...this.components.projects,
             // actions: import("../browse/NotebookActions")
-            topLeft: import("../browse/TemplateBrowseButton"),
+            topLeft: import("../browse/TemplateBrowseButton.vue"),
             objectActions: import("../browse/NotebookObjectActions.vue"),
         }
-        this.tableFields.NotebookDatesField = import("../browse/fields/NotebookDatesField")
+        this.tableFields.NotebookDatesField = import("../browse/fields/NotebookDatesField.vue")
     }
 
     // components = {

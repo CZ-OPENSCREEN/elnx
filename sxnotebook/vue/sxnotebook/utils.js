@@ -1,7 +1,7 @@
 import {Cookies} from "quasar";
 import axios from "axios";
-import {asyncTasks} from "@screenx/core/utilsAsync";
-import {urls} from "@screenx/core/utils";
+import {asyncTasks} from "@screenx/core/utilsAsync.js";
+import {urls} from "@screenx/core/utils.js";
 
 export async function archiveNotebooks(ids, format){
     const {add} = asyncTasks();

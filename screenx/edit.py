@@ -65,7 +65,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
     template_component = True
     # bundle = "edit_project"
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         roles_initial = getattr(settings, "PROJECT_ROLES_DEFAULT", None)
         roles_initial_val = None
@@ -257,7 +257,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
                     msg = f"You have been removed from project {pl}"
                 elif r["user"] not in self.init_instance["roles"]:
                     rl = ProjectRole.Roles(r["role"]).label
-                    msg = f"You have been added to project {pl} wit role {rl}"
+                    msg = f"You have been added to project {pl} with role {rl}"
                 elif self.init_instance["roles"][r["user"]] != r["role"]:
                     pr = ProjectRole.Roles(self.init_instance["roles"][r["user"]]).label
                     nr = ProjectRole.Roles(r["role"]).label
@@ -350,7 +350,7 @@ class OntoDefinition(ScreenxView):
     # def get_formset(self):
     #     return self.formset(self.group)
 
-    def init_data(self):
+    def init_data(self, *args, **kwargs):
         ret = super().init_data()
         ret["group"] = {
             "id": self.group.pk,

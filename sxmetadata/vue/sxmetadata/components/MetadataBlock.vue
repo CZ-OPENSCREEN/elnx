@@ -1,6 +1,6 @@
 <script>
-import OntologyChip from "@screenx/sxmetadata/components/OntologyChip";
-import {urls} from "@screenx/core/utils";
+import OntologyChip from "./OntologyChip.vue";
+import {urls} from "@screenx/core/utils.js";
 import {ref, toRefs} from 'vue';
 
 export default {

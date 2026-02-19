@@ -170,9 +170,9 @@
 <script>
     import {ref, toRefs, computed, watch, onBeforeUnmount} from "vue";
     import {Notify} from "quasar";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls} from "@screenx/core/utils";
-    import ExcelView from "./ExcelView";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls} from "@screenx/core/utils.js";
+    import ExcelView from "./ExcelView.vue";
     import {fileType2icon} from "./utils";
 
     export default {
@@ -213,7 +213,7 @@
             // };
 
             // let icon = type2icon[type.value] || "fa-file";
-            const icon = fileType2icon(type.value, "fal");
+            const icon = fileType2icon(type.value, "fal", name.value);
             const ftype = ref("other");
             const mt = type.value.split("/")[0];
             if(type.value == "application/pdf"){
@@ -315,7 +315,7 @@
             ])
 
             const isExcel = computed(function(){
-                return _preview.has(type.value);
+                return _preview.has(type.value) || name.value.toLowerCase().endsWith(".csv");
             });
 
             const isOffice = computed(function(){

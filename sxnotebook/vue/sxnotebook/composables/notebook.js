@@ -1,7 +1,8 @@
 import axios from "axios";
 import {ref, nextTick, computed, reactive, watch} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
-import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
+import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
+import {locKey} from "./form.js";
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
@@ -82,7 +83,8 @@ export default function(
             collections.value.updateCollectionTree(coll);
         }
         if(revision){
-            revision.has_concept = value ? true : false;
+            recCache.get(revision.id).has_concept = value ? true : false;;
+            // revision.has_concept = value ? true : false;
         }
         concept.value = value
     }
@@ -122,18 +124,44 @@ export default function(
         }
     });
 
+
+    const _col = ref(null);
+    const _rec = ref(null);
+    const {getLock} = locKey(project, _col, _rec);
+
     async function checkConcept(rec=null, openRec=true, evt=null){
+        const lock = getLock();
         const params = {};
         if(rec){
-            params["record"] = rec.id;
+            params.record = rec.id;
+            _col.value = collections.value.collectionMap[rec.collection]
+            _rec.value = rec;
         }
         else{
             params.project = project.value.id;
             params.collection = collection.value?.id;
+            _col.value = collection.value;
+        }
+        if(lock){
+            params.lock = lock;
         }
 
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
-        
+        if(res.lock){
+            if(res.lock.edit){
+                Notify.create({
+                    message: `A revision concept was already created for this record by: ${res.lock.user}`,
+                    type: "warning",
+                });
+                return;
+            }
+            Notify.create({
+                message: `This record is currently locked by user: ${res.lock.user}`,
+                type: "warning",
+            });
+            return;
+        }
+
         if(openRec){
             if(evt){
                 const indexArray = [];
@@ -183,7 +211,7 @@ export default function(
             }
 
             concept.value = res.result;
-            addRecord.value = rec || true;
+            addRecord.value = rec ? res.record : true;
         }
         return res.result;
     }
@@ -674,7 +702,7 @@ export default function(
     return {
         checkConcept, recSign, updateConcept, getRecords, search, /*importChanged,*/
         /*importRef,*/ recordRefs, getRecIds, collection, moveRecords: _moveRecords,
-        records, addRecord, concept, conceptScrollTo, editorFullscreen,
+        records, addRecord, concept, conceptScrollTo,
         recRevised, recAdded, editorFullscreen, recFormHide, newRecConcept, recMove,
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,

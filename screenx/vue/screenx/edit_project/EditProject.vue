@@ -12,10 +12,10 @@
 
 <script>
     import {toRefs} from "vue";
-    import {urls} from "@screenx/core/utils";
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
+    import {urls} from "@screenx/core/utils.js";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
 
-    import EditProjectForm from "./EditProjectForm";
+    import EditProjectForm from "./EditProjectForm.vue";
     export default {
         components: {
             // ScreenxTemplate,

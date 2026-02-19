@@ -20,7 +20,7 @@
     import {ref, computed, toRefs, watch} from "vue";
     import axios from "axios";
 
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
     export default {
         props: ["record", "reply", "edit"],

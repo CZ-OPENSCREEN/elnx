@@ -51,7 +51,7 @@ def can_edit(event, user):
 def check_reminder(robj, evt, user, r=None):
     if not robj.user and not can_edit(evt, user):
         return
-    attrs = ["unit", "ammount", "ammount_time"]
+    attrs = ["unit", "amount", "amount_time"]
     changed = False
     if r:
         for attr in attrs:
@@ -62,15 +62,15 @@ def check_reminder(robj, evt, user, r=None):
     if evt.whole_day:
         ctz = timezone.get_current_timezone()
 
-        td = evt.dbooked_from - timedelta(days=robj.ammount)
+        td = evt.dbooked_from - timedelta(days=robj.amount)
         try:
-            h, m = robj.ammount_time.split(":")
+            h, m = robj.amount_time.split(":")
             t = time(hour=int(h), minute=int(m))
         except (ValueError, TypeError):
             t = time(hour=12)
         rtime = datetime.combine(td, t, ctz)
     else:
-        rtime = evt.booked_from - timedelta(**{robj.unit: robj.ammount})
+        rtime = evt.booked_from - timedelta(**{robj.unit: robj.amount})
     if rtime != robj.time:
         changed = True
 
@@ -181,9 +181,9 @@ class EventForm(BookingFormBase):
             reminders = defaultdict(list)
             for a, at, u, uid, eid in Reminder.objects.filter(
                 event__in=self.edit_repeat["delete"]
-            ).values_list("ammount", "ammount_time", "unit", "user_id", "event_id"):
+            ).values_list("amount", "amount_time", "unit", "user_id", "event_id"):
                 reminders[eid].append({
-                    "ammount": a, "ammount_time": at, "unit": u, "reminderFor": uid
+                    "amount": a, "amount_time": at, "unit": u, "reminderFor": uid
                 })
             # preserve reminders
             for (idx, td) in enumerate(self.edit_repeat["delete"]):
@@ -216,8 +216,8 @@ class EventForm(BookingFormBase):
                 if idx in saved_reminders:
                     srs = saved_reminders[idx]
                     if (
-                        (robj.whole_day and srs[0].get("ammount_time"))
-                        or (not robj.whole_day and not srs[0].get("ammount_time"))
+                        (robj.whole_day and srs[0].get("amount_time"))
+                        or (not robj.whole_day and not srs[0].get("amount_time"))
                     ):
                         manage_event_reminders(
                             self.user, robj, srs, not self.new, uc

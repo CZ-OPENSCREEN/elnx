@@ -1,5 +1,5 @@
 import axios from "axios";
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 import {extend, Cookies, Notify} from "quasar";
 
 const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;
@@ -17,6 +17,7 @@ const type2icon = new Map([
     ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "fa-file-word"],
     ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "fa-file-powerpoint"],
     ["text/csv", "fa-file-csv"],
+    ["application/vnd.ms-excel", "fa-file-csv"],
     ["application/pdf", "fa-file-pdf"],
     ["text/html", "fa-file-code"],
 ]);

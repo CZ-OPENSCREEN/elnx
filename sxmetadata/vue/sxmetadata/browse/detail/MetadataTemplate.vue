@@ -88,7 +88,7 @@
 
 <script>
 import {toRefs} from 'vue';
-import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
+import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
 
 export default {
     components: {MetadataBlock},

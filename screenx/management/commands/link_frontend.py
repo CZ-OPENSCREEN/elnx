@@ -102,7 +102,7 @@ class Command(BaseCommand):
 
             pkg_path = None
             # if django app is not a direct part od ScreenX, get corresponding vue
-            # part (from git or local direcotry) on the side and copy it to vue dir
+            # part (from git or local directory) on the side and copy it to vue dir
             if (
                 vue_frontend
                 and (

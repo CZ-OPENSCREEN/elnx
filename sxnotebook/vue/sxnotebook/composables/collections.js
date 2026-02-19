@@ -1,7 +1,7 @@
 import {ref, computed, reactive} from "vue";
 import {Cookies, Notify} from "quasar";
 import axios from "axios";
-import {urls, DefaultDict, hasKey, keySort, safeHtml} from "@screenx/core/utils";
+import {urls, DefaultDict, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
 
 
 export default function(project, collectionId, emit){

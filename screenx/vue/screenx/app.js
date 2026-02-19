@@ -1,17 +1,18 @@
 import { createApp, defineAsyncComponent } from 'vue';
 import { Quasar, QList} from 'quasar';
-import quasarUserOptions from './quasar-user-options';
-import initData from "@screenx/core/initData";
+import quasarUserOptions from './quasar-user-options.js';
+import initData from "./initData.js";
 // require("@screenx/core/assets/fontawesome/css/all.min.css");
 require("@screenx/core/assets/fontawesome/css/fontawesome.min.css");
 require("@screenx/core/assets/fontawesome/css/solid.min.css");
 require("@screenx/core/assets/fontawesome/css/regular.min.css");
 require("@screenx/core/assets/fontawesome/css/light.min.css");
 require("@screenx/core/assets/fontawesome/css/duotone.min.css");
+require("@screenx/core/assets/fontawesome/css/brands.min.css");
 // import apps from "/config/apps";
-import apps from "@screenx/core/config/apps"
-import fab from "./composables/fab";
-import {hasKey, getSettings} from "@screenx/core/utils";
+import apps from "./config/apps.js"
+import fab from "./composables/fab.js";
+import {hasKey, getSettings} from "./utils.js";
 
 initData().then(props=>{
     let rootComp;
@@ -45,5 +46,8 @@ initData().then(props=>{
     ) : settings.template;
     app.component("ScreenxTemplate", template);
     app.component("QList", QList);
+    for(const [name, comp] of settings.globalComponents){
+        app.component(name, comp);
+    }
     app.mount('#app');
 });

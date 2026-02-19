@@ -15,7 +15,7 @@
 </template>
 
 <script>
-    import ModelAutocomplete from "./ModelAutocomplete";
+    import ModelAutocomplete from "./ModelAutocomplete.vue";
 
     export default {
         components: {ModelAutocomplete},

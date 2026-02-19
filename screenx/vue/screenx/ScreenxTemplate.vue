@@ -190,7 +190,7 @@
       bordered
       class="bg-grey-2 relative-position"
       :width="ldWidth"
-      :overlay="$q.screen.lt.lg"
+      :overlay="letfDrawerOverlay"
       behavior="desktop"
       style="padding-bottom: 5rem;"
       side="left"
@@ -208,7 +208,7 @@
       bordered
       class="bg-grey-2 relative-position"
       :width="rdWidth"
-      :overlay="$q.screen.lt.lg"
+      :overlay="rightDrawerOverlay"
       behavior="desktop"
       style="padding-bottom: 5rem;"
       side="right"
@@ -259,6 +259,23 @@
                 Show filters
             </q-tooltip>
         </q-btn>
+
+       <!--  <q-btn
+            v-if="$slots.right"
+            class="rd-fab"
+            :class="{'opacity-05': rdOpen}"
+            direction="right"
+            :color="rdOpen ? 'sx-black' : 'sx-dark-green'"
+            :icon="'fa fa-sliders-h'"
+            @click="rdOpen = !rdOpen"
+        >
+            <q-tooltip v-if="ldOpen">
+                Hide filters
+            </q-tooltip>
+            <q-tooltip v-else>
+                Show filters
+            </q-tooltip>
+        </q-btn> -->
     </q-page-container>
   </q-layout>
 </template>
@@ -368,16 +385,16 @@
 <script>
 import axios from 'axios';
 import {ref, inject, computed, provide} from "vue";
-import {QBtn, QBtnDropdown} from "quasar";
+import {QBtn, QBtnDropdown, Screen} from "quasar";
 
-import {hoverDropdown} from "@screenx/core/composables/dropdown";
-import {urls} from "@screenx/core/utils";
+import {hoverDropdown} from "@screenx/core/composables/dropdown.js";
+import {urls} from "@screenx/core/utils.js";
 
-import LoginForm from '@screenx/core/components/LoginForm';
+import LoginForm from '@screenx/core/components/LoginForm.vue';
 import '@screenx/core/assets/css/screenx.css';
 
-import logoutNotify from "@screenx/core/composables/logoutNotify";
-import FabManager from "./components/FabManager";
+import logoutNotify from "@screenx/core/composables/logoutNotify.js";
+import FabManager from "./components/FabManager.vue";
 
 export default {
     name: 'LayoutDefault',
@@ -402,12 +419,22 @@ export default {
         },
         // navigation: Array,
         // user: Object,
+        letfDrawerOverlay: {
+            default(){
+                return Screen.lt.lg;
+            } 
+        },
+        rightDrawerOverlay: {
+            default(){
+                return Screen.lt.lg;
+            } 
+        },
     },
     components: {
         /*LoginForm,*/ FabManager,
         // QBtn, QBtnDropdown
     },
-    setup(){
+    setup(props, {slots}){
         const profileUrl = ref("");
         // const {navigation, user} = toRefs(props);
         urls("profile").then(url=>{
@@ -500,8 +527,15 @@ export default {
             return null;
         });
 
+        const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
+        const rdOpen = ref(true);
+
+        provide("leftDrawerOpen", ldOpen);
+        provide("rigthDrawerOpen", rdOpen);
+
         return {
             profileUrl, nav, navs, user: inject("user"), navImport, navBooking, navNotebook, supportUrl: inject("support_url"),
+            ldOpen, rdOpen,
         };
     },
     data(){
@@ -510,8 +544,6 @@ export default {
         //const loginOpened = window.location.search.startsWith("?next=") || (window.USER == null && window.location.pathname == "/");
         
         return {
-            ldOpen: Boolean(this.$slots.left && this.$q.screen.gt.sm),
-            rdOpen: true,
             ldWidth: this.ldStartWidth,
             rdWidth: this.rdStartWidth,
             //loginOpened,

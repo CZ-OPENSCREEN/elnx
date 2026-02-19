@@ -2,7 +2,7 @@
     <form ref="htmlForm" class="sx-form" @submit.prevent="formSubmit" novalidate>
         <div class="sx-container q-my-lg">
             <div
-                class="flex items-center justify-between q-pa-sm bg-sx-black text-sx-white grid-gap-05"
+                class="flex items-center justify-between q-pa-sm bg-primary text-sx-white grid-gap-05"
                 :style="{position: 'sticky', top: `${headerTop}px`, 'z-index': 10,}"
             >
                 <div class="q-ml-sm sx-title fs-1">
@@ -198,14 +198,14 @@
     import {Dialog} from "quasar";
     import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
     
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
-    import RemoveForm from "@screenx/core/components/forms/RemoveForm";
-    import AttachmentManager from "@screenx/core/components/AttachmentManager";
-    import {editFormSubmit} from "@screenx/core/components/forms/composables";
-    import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
+    import RemoveForm from "@screenx/core/components/forms/RemoveForm.vue";
+    import AttachmentManager from "@screenx/core/components/AttachmentManager.vue";
+    import {editFormSubmit} from "@screenx/core/components/forms/composables.js";
+    import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
     import unloadCheck from "@screenx/core/unload";
-    import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock";
+    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
+    import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
 
     export default {
         components: {

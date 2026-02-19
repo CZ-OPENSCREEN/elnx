@@ -14,7 +14,7 @@
 <script>
     import axios from "axios";
     import {ref, toRefs, watch} from "vue";
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
     export default {
         props: ["fileId"],

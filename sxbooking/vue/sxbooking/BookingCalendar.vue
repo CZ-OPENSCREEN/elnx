@@ -62,8 +62,8 @@
                 :weekdays="[1,2,3,4,5,6,0]" mode="month"
                 bordered ref="calendar" v-model="currentDay"
                 date-align="right" date-type="round"
-                @click-day="clickDay" animated :day-min-height="90"
-                :day-max-height="90" :day-class="getDayClass"
+                @click-day="clickDay" animated :day-min-height="90" :day-height="null"
+                :day-class="getDayClass"
                 :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
             >
                 <template #day="{scope: {timestamp}}">
@@ -312,21 +312,25 @@
     import {ref, toRefs, watch, inject} from "vue";
     import {debounce, colors, Cookies} from "quasar";
     import axios from "axios";
-    import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+    // import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
+    import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar'
 
-    import draggableDialog from "@screenx/core/composables/draggableDialog";
-    import {contrast} from "@screenx/core/utils_colors";
-    import {urls, getDefault} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
 
-    import ResourcePlanner from "./ResourcePlanner";
-    import {common, day, month, eventColor} from "./composables_booking";
-    import calendarUtils from "./composables_calendar";
-    import BookingExport from "./BookingExport";
+    import draggableDialog from "@screenx/core/composables/draggableDialog.js";
+    import {contrast} from "@screenx/core/utils_colors.js";
+    import {urls, getDefault} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
-    import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
-    import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
-    import '@quasar/quasar-ui-qcalendar/src/QCalendarMonth.sass'
+    import ResourcePlanner from "./ResourcePlanner.vue";
+    import {common, day, month, eventColor} from "./composables_booking.js";
+    import calendarUtils from "./composables_calendar.js";
+    import BookingExport from "./BookingExport.vue";
+
+    import '@quasar/quasar-ui-qcalendar/index.css'
+
+    // import '@quasar/quasar-ui-qcalendar/src/QCalendarVariables.sass'
+    // import '@quasar/quasar-ui-qcalendar/src/QCalendarTransitions.sass'
+    // import '@quasar/quasar-ui-qcalendar/src/QCalendarMonth.sass'
     export default {
         components: {
             QCalendarMonth, ResourcePlanner, DialogHeader, BookingExport // BookingForm

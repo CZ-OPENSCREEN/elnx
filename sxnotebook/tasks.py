@@ -235,9 +235,9 @@ def convert_videos(files):
                 bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])
                 ffmp_obj.run(quiet=True, cmd=bwrap_cmd)
             except Exception as e:
-                logging.warning("An error occured during video conversion of file %s", fn, exc_info=e)
+                logging.warning("An error occurred during video conversion of file %s", fn, exc_info=e)
 
-                errors.append(f"An error occured during video conversion of file {fn}")
+                errors.append(f"An error occurred during video conversion of file {fn}")
                 continue
 
             tfres.seek(0)

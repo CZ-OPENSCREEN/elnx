@@ -8,9 +8,9 @@
 </template>
 
 <script>
-    import BookingSwitch from "@screenx/sxbooking/BookingSwitch";
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import PeopleCalendar from "./PeopleCalendar";
+    import BookingSwitch from "@screenx/sxbooking/BookingSwitch.vue";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
+    import PeopleCalendar from "./PeopleCalendar.vue";
 
     export default {
         props: ["calendars", "user", "navigation"],

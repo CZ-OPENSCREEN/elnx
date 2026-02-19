@@ -26,7 +26,7 @@
 
 <script>
     import {computed, toRefs, ref} from "vue";
-    import RecordFile from "./RecordFile";
+    import RecordFile from "./RecordFile.vue";
 
     export default {
         components: {RecordFile},

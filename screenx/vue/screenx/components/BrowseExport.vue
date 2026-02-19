@@ -6,7 +6,7 @@
             <input type="hidden" name="ids" :value="exportIdsVal">
             <input type="hidden" name="downloadToken" :value="token">
             <q-btn-dropdown
-                color="primary" split
+                :color="color" :text-color="textColor" split
                 icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
                 :disable-main-btn="noIds" :disable-dropdown="noIds" :loading="loading"
             >
@@ -66,11 +66,22 @@
     import {Cookies} from "quasar";
     import {v4 as uuid} from "uuid";
     import axios from "axios";
-    import {asyncTasks} from "@screenx/core/utilsAsync";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {asyncTasks} from "@screenx/core/utilsAsync.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
     export default {
-        props: ["cfg", "ids"],
+        props: {
+            cfg: Object,
+            ids: [Array, Function],
+            color: {
+                type: String,
+                default: "primary"
+            },
+            textColor: {
+                type: String,
+                default: "white",
+            }
+        },
         components: {DialogHeader},
         setup(props){
             const {cfg, ids} = toRefs(props);

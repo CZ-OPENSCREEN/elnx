@@ -108,11 +108,11 @@
     import {ref, computed, toRefs} from "vue";
     import {Cookies, Notify} from "quasar";
 
-    import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import {urls} from "@screenx/core/utils";
+    import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
+    import {urls} from "@screenx/core/utils.js";
     import MetadataDescription from "../components/MetadataDescription.vue";
     import {form as frm} from "@maddogcz/djangoforms";
-    import {exportMetadata, templateMetadataCombine} from "../components/utils";
+    import {exportMetadata, templateMetadataCombine} from "../components/utils.js";
 
     export default {
         components: {

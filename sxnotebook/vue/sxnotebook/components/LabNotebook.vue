@@ -1,5 +1,5 @@
 <template>
-    <div>        
+    <div v-bind="$attrs">        
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
              <q-scroll-observer @scroll="scrollHandler" />
             
@@ -321,8 +321,9 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :form="form" :project="lproject" :collection="collection" :ffmpeg="ffmpeg" :metadata-templates="metadataTemplates"
-                        ></record-form>
+                            :project="lproject" :collection="collection" v-bind="$attrs"
+                        />
+                            <!-- :record-lock-duration="recordLockDuration" :ffmpeg="ffmpeg" :form="form" -->
                     </q-card>
                 </q-dialog>
             
@@ -604,20 +605,20 @@
     import {ref, computed, toRefs, watch, nextTick, provide, inject, onUpdated} from "vue";
     import {Notify, scroll} from "quasar";
     import {pagination} from "@maddogcz/pagination";
-    import {urls} from "@screenx/core/utils";
-    import RecordForm from "./RecordForm";
-    import RecordWrapper from "./RecordWrapper";
-    import NotebookSearch from "./NotebookSearch";
-    import NotebookCollections from "./NotebookCollections";
-    import ntb from "../composables/notebook";
-    import PreferenceSettings from "./PreferenceSettings";
-    import {getSettings} from "./utils";
-    import {archiveNotebooks} from "../utils";
-    import ImportNotebooks from "./ImportNotebooks";
+    import {urls} from "@screenx/core/utils.js";
+    import RecordForm from "./RecordForm.vue";
+    import RecordWrapper from "./RecordWrapper.vue";
+    import NotebookSearch from "./NotebookSearch.vue";
+    import NotebookCollections from "./NotebookCollections.vue";
+    import ntb from "../composables/notebook.js";
+    import PreferenceSettings from "./PreferenceSettings.vue";
+    import {getSettings} from "./utils.js";
+    import {archiveNotebooks} from "../utils.js";
+    import ImportNotebooks from "./ImportNotebooks.vue";
 
     import "@screenx/core/prism/prism.css";
     import ps from "@screenx/core/prism/prism.js";
-    // import AddRecordFab from "./AddRecordFab";
+    // import AddRecordFab from "./AddRecordFab.vue";
 
     export default {
         components: {
@@ -625,8 +626,8 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
-            "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport", "metadataTemplates",
-            "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
+            "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
+            "supervisor", "hasConcept", "record", "recordVersion", // "ffmpeg", "recordLockDuration", "form",
         ],
         inheritAttrs: false,
         setup(props){

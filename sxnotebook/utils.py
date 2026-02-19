@@ -35,6 +35,7 @@ from django.utils.functional import cached_property
 from screenx import bubblewrap_helper
 from screenx.bubblewrap_helper import bubblewrap
 from screenx.file_utils import join_path
+from sxnotebook.models import RecordFile
 
 COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node", "tags",
@@ -94,8 +95,8 @@ def create_thumbnails(file, json_data=None, save=True):
             # fmt = img.format
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
+                fpath = f"{f.path}_{n}"
                 if save:
-                    fpath = f"{f.path}_{n}"
                     if os.path.exists(fpath):
                         continue
                 if img.width > w:
@@ -167,7 +168,10 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
 
     max_col_number = 0
 
-    images = images_to_data(ws)
+    try:
+        images = images_to_data(ws)
+    except Exception:
+        images = {}
     for k, chrs in (charts or {}).items():
         images[k].extend(chrs)
 
@@ -250,7 +254,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
     return {"rows": data_list, "cols": col_list, "images": images}
 
 
-def preview_xlsx(file: BinaryIO, sheet: str = None) -> str:
+def preview_xlsx(file: RecordFile, sheet: str | None = None) -> str:
     wb = openpyxl.load_workbook(file.file, data_only=True)
     sheets = None
     if sheet is None:
@@ -396,7 +400,7 @@ class MHTMLParser:
         # if getattr(self, "_boundary_re", False):
         #     return self._boundary_re
         if not self.boundary:
-            raise ValueError("Boudary not set")
+            raise ValueError("Boundary not set")
         return re.compile(
             b"".join([b"^--", self.boundary, b"(--)?$"])
         )

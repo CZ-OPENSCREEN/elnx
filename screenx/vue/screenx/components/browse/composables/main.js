@@ -1,14 +1,14 @@
 import {ref, nextTick, computed, watch, onMounted} from "vue";
 import {Loading, Notify, date, Screen} from "quasar";
 import axios from "axios";
-import initData from "@screenx/core/initData";
-import {hasKey} from "@screenx/core/utils";
+import initData from "@screenx/core/initData.js";
+import {hasKey} from "@screenx/core/utils.js";
 
-import {idFilterSortMap} from "../utils";
-import customFilters from "./customFilters";
-import {decodeHash, fp2idlist} from "./browse";
-import {getSortmap} from "./browseComponent";
-
+import {idFilterSortMap} from "../utils.js";
+import customFilters from "./customFilters.js";
+import {decodeHash, fp2idlist} from "./browse.js";
+import {getSortmap} from "./browseComponent.js";
+import settings from "/config/settings.js";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
@@ -75,7 +75,7 @@ export default function(
     }
 
     async function getObjectsPage(){
-        Loading.show();
+        Loading.show(settings.loading || null);
 
         // we gotta be sure we still work with the same numbers (since the array is reactive and all)
         const ids = [...idsPage.value];
@@ -218,7 +218,7 @@ export default function(
     }
 
     async function filtersLoaded(filters, customFilters){
-        const dh = decodeHash();
+        const dh = decodeHash(showDetail);
         filterList.value = filters;
         customFilterList.value = customFilters;
         await idsPromise;

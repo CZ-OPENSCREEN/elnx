@@ -92,10 +92,10 @@
     import {ref, toRefs} from "vue";
     import axios from "axios";
     
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls} from "@screenx/core/utils.js";
 
-    import {ontologySearch} from "./composables";
+    import {ontologySearch} from "./composables.js";
 
     export default {
         props: {

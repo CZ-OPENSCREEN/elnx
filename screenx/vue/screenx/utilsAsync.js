@@ -2,7 +2,7 @@ import {ref, computed} from "vue";
 import {extend, Cookies} from 'quasar';
 import axios from "axios";
 
-import {urls, keySort} from "@screenx/core/utils";
+import {urls, keySort} from "@screenx/core/utils.js";
 
 export function watchTask(task_id, settings=null, signal=null){
     /*

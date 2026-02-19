@@ -23,7 +23,7 @@
 
 <script>
     import {computed, toRefs, ref} from "vue";
-    import {hasKey} from "@screenx/core/utils";
+    import {hasKey} from "@screenx/core/utils.js";
 
 export default {
     props: {
