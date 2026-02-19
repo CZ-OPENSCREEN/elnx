@@ -111,7 +111,7 @@ class Verification(LoginRequiredMixin, View):
             expected_challenge=challenge,
             expected_rp_id=settings.WEBAUTH_RP_ID,
             expected_origin=settings.WEBAUTH_ORIGIN,
-            credential_public_key=device.public_key,
+            credential_public_key=bytes(device.public_key),
             credential_current_sign_count=device.sign_count,
             require_user_verification=False,
         )
@@ -222,7 +222,7 @@ def webauthn_verify_authentication(request):
         expected_rp_id=settings.WEBAUTHN_RP_ID,
         expected_origin=settings.WEBAUTHN_ORIGIN,
         credential_current_sign_count=sign_count,
-        credential_public_key=credential_public_key.tobytes()
+        credential_public_key=bytes(credential_public_key)
     )
     # credential: Union[str, dict, AuthenticationCredential],
     # expected_challenge: bytes,

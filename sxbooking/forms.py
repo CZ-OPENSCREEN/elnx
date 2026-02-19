@@ -173,8 +173,8 @@ class BookingFormBase(forms.ModelForm):
 
     @classmethod
     @abc.abstractmethod
-    def get_permissions(cls, user):
-        raise NotImplemented
+    def get_permissions(cls, user) -> dict[str, bool]:
+        raise NotImplementedError
 
     def check_resource_available(self, tfrom, tto, exclude=None, user=None, return_query=False):
         resource = self.cleaned_data.get("resource")

@@ -1,3 +1,4 @@
+from typing import Mapping
 import abc
 import json
 import io
@@ -22,12 +23,19 @@ class ExportFormat(abc.ABC):
         self.exports = exports
         self.ids = ids
 
+    @property
     @abc.abstractmethod
-    def name(self):
+    def name(self) -> str:
         pass
 
+    @property
     @abc.abstractmethod
-    def extension(self):
+    def label(self) -> str:
+        pass
+
+    @property
+    @abc.abstractmethod
+    def extension(self) -> str:
         pass
 
     async_export = False
@@ -41,7 +49,7 @@ class ExportFormat(abc.ABC):
     include = None
     exclude = None
 
-    def get_async(self):
+    def get_async(self) -> Mapping[str, str | None]:
         return {"async": None, "name": None}
 
     @abc.abstractmethod
@@ -71,20 +79,24 @@ class ExportFormat(abc.ABC):
 
 class UIExport(abc.ABC):
 
+    @property
     @abc.abstractmethod
-    def name(self):
+    def name(self) -> str:
         pass
 
+    @property
     @abc.abstractmethod
-    def label(self):
+    def label(self) -> str:
         pass
 
+    @property
     @abc.abstractmethod
-    def module(self):
+    def module(self) -> str:
         pass
 
+    @property
     @abc.abstractmethod
-    def component(self):
+    def component(self) -> str:
         pass
 
     max = None
