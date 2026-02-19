@@ -308,9 +308,9 @@ class Login(ScreenxView):
                     # prevent getting more attempts through race conditions
                     if not settings.DEBUG:
                         # prevent DB meltdown if one process hangs
-                        cur.execute("SET idle_in_transaction_session_timeout = 1")
+                        cur.execute("SET idle_in_transaction_session_timeout = '1s'")
                         # request times out in 30s anyway
-                        cur.execute("SET lock_timeout = 15")
+                        cur.execute("SET lock_timeout = '15s'")
                 locked = is_user_2fa_locked(user)
                 if not locked and twofa_method is User.TwofaMethods.auth:
                     if pyotp.TOTP(user.twofa).verify(otp, valid_window=1):
@@ -321,9 +321,6 @@ class Login(ScreenxView):
                         "twofa_failed": True
                     })
                 else:
-                    print(screenx_models.LoginVerification.objects.filter(
-                        user=user
-                    ), user)
                     lv = screenx_models.LoginVerification.objects.filter(
                         user=user
                     ).order_by("-created").first()
