@@ -24,7 +24,7 @@
 
 
 <script>
-import TagEditDialog from "@screenx/core/components/TagEditDialog";
+import TagEditDialog from "@screenx/core/components/TagEditDialog.vue";
 
 export default {
     components: {TagEditDialog},

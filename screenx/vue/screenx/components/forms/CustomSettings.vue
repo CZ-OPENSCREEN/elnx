@@ -29,7 +29,7 @@
 
 <script>
     import {computed, toRefs, defineAsyncComponent} from "vue";
-    import {hasKey} from "@screenx/core/utils";
+    import {hasKey} from "@screenx/core/utils.js";
     export function getFlatValue(data){
         const res = {};
         for(const {items} of Object.values(data)){

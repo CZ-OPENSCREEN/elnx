@@ -67,7 +67,7 @@
 
 <script>
     import {toRefs} from "vue";
-    import {numericModeOptions} from "../composables/filters";
+    import {numericModeOptions} from "../composables/filters.js";
     // const date = new Date();
     // const strDate = `${
     //     date.getFullYear()

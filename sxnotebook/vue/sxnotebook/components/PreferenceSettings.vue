@@ -22,7 +22,7 @@
     // import {Cookies, Notify} from "quasar";
     // import axios from "axios";
 
-    // import {urls} from "@screenx/core/utils";
+    // import {urls} from "@screenx/core/utils.js";
 
     import {getSettings, saveSettings} from "./utils";
 

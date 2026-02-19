@@ -1,8 +1,8 @@
 import axios from "axios";
 import {ref, nextTick, computed, reactive, watch} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
-import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils";
-import {locKey} from "./form";
+import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
+import {locKey} from "./form.js";
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 

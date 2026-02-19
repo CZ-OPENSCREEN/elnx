@@ -96,10 +96,10 @@
     import {ref, inject, computed} from "vue";
     import {Cookies, Dialog, debounce} from "quasar";
     
-    import {urls} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {urls} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
-    import MetadataDescription from "./MetadataDescription";
+    import MetadataDescription from "./MetadataDescription.vue";
     export default {
         components: {DialogHeader, MetadataDescription},
         emits: ["useTemplate"],

@@ -56,8 +56,8 @@
 <script>
     import axios from "axios";
 
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {BigRequest, urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {BigRequest, urls} from "@screenx/core/utils.js";
 
     export default {
         components: {

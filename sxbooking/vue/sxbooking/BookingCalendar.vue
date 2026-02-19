@@ -316,15 +316,15 @@
     import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar'
 
 
-    import draggableDialog from "@screenx/core/composables/draggableDialog";
-    import {contrast} from "@screenx/core/utils_colors";
-    import {urls, getDefault} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import draggableDialog from "@screenx/core/composables/draggableDialog.js";
+    import {contrast} from "@screenx/core/utils_colors.js";
+    import {urls, getDefault} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
-    import ResourcePlanner from "./ResourcePlanner";
-    import {common, day, month, eventColor} from "./composables_booking";
-    import calendarUtils from "./composables_calendar";
-    import BookingExport from "./BookingExport";
+    import ResourcePlanner from "./ResourcePlanner.vue";
+    import {common, day, month, eventColor} from "./composables_booking.js";
+    import calendarUtils from "./composables_calendar.js";
+    import BookingExport from "./BookingExport.vue";
 
     import '@quasar/quasar-ui-qcalendar/index.css'
 

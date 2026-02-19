@@ -29,8 +29,8 @@
 </template>
 
 <script>
-    import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
-    import BookingForm from "@screenx/sxbooking/BookingForm";
+    import BookingCalendar from "@screenx/sxbooking/BookingCalendar.vue";
+    import BookingForm from "@screenx/sxbooking/BookingForm.vue";
 
     export default {
         props: ["bookingTypes"],

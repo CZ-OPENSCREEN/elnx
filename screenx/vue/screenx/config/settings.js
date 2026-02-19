@@ -1,6 +1,6 @@
-import settings from "./settingsDefault";
+import settings from "./settingsDefault.js";
 // import imports from "./import";
-import simpleForms from "./simpleForms";
+import simpleForms from "./simpleForms.js";
 
 export default {
     ...settings,

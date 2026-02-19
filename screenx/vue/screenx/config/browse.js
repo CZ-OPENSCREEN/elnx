@@ -1,4 +1,4 @@
-import BrowseBase from "@screenx/core/browseCfgBase";
+import BrowseBase from "../browseCfgBase.js";
 
 
 const style = "max-width: 250px; white-space: pre-wrap; word-break: break-word;"
@@ -6,40 +6,40 @@ const style = "max-width: 250px; white-space: pre-wrap; word-break: break-word;"
 export default class Browse extends BrowseBase{
 
     static filters = {
-        bool: import("../components/browse/filters/FilterBool"),
-        date: import("../components/browse/filters/FilterDate"),
-        id: import("../components/browse/filters/FilterId"),
-        num: import("../components/browse/filters/FilterNum"),
-        numplus: import("../components/browse/filters/FilterNumPlus"),
-        select: import("../components/browse/filters/FilterSelect"),
-        ontologyselect: import("../components/browse/filters/FilterOntologySelect"),
-        str: import("../components/browse/filters/FilterStr"),
-        // structure: import("@screenx/sxcm/browse/filters/FilterStructure"),
-        tags: import("../components/browse/filters/FilterTags"),
-        prop: import("../components/browse/filters/FilterProp"),
+        bool: import("../components/browse/filters/FilterBool.vue"),
+        date: import("../components/browse/filters/FilterDate.vue"),
+        id: import("../components/browse/filters/FilterId.vue"),
+        num: import("../components/browse/filters/FilterNum.vue"),
+        numplus: import("../components/browse/filters/FilterNumPlus.vue"),
+        select: import("../components/browse/filters/FilterSelect.vue"),
+        ontologyselect: import("../components/browse/filters/FilterOntologySelect.vue"),
+        str: import("../components/browse/filters/FilterStr.vue"),
+        // structure: import("@screenx/sxcm/browse/filters/FilterStructure.vue"),
+        tags: import("../components/browse/filters/FilterTags.vue"),
+        prop: import("../components/browse/filters/FilterProp.vue"),
     }
 
     tableFields = {
-        LinkField: import("@screenx/core/browse/fields/LinkField"),
-        // ProjectLinkField: import("@screenx/core/browse/fields/ProjectLinkField"),
-        ObjectField: import("@screenx/core/browse/fields/ObjectField"),
-        TagField: import("@screenx/core/browse/fields/TagField"),
-        FundField: import("@screenx/core/browse/fields/FundField"),
-        DescriptionField: import("@screenx/core/browse/fields/DescriptionField"),
-        BooleanField: import("@screenx/core/browse/fields/BooleanField"),
-        UserField: import("@screenx/core/browse/fields/UserField"),
-        // NotebookField: import("@screenx/core/browse/fields/NotebookField"),
-        // NotebookDatesField: import("@screenx/core/browse/fields/NotebookDatesField"),
-        ProjectNameField: import("@screenx/core/browse/fields/ProjectNameField"),
-        NameField: import("@screenx/core/browse/fields/NameField"),
+        LinkField: import("@screenx/core/browse/fields/LinkField.vue"),
+        // ProjectLinkField: import("@screenx/core/browse/fields/ProjectLinkField.vue"),
+        ObjectField: import("@screenx/core/browse/fields/ObjectField.vue"),
+        TagField: import("@screenx/core/browse/fields/TagField.vue"),
+        FundField: import("@screenx/core/browse/fields/FundField.vue"),
+        DescriptionField: import("@screenx/core/browse/fields/DescriptionField.vue"),
+        BooleanField: import("@screenx/core/browse/fields/BooleanField.vue"),
+        UserField: import("@screenx/core/browse/fields/UserField.vue"),
+        // NotebookField: import("@screenx/core/browse/fields/NotebookField.vue"),
+        // NotebookDatesField: import("@screenx/core/browse/fields/NotebookDatesField.vue"),
+        ProjectNameField: import("@screenx/core/browse/fields/ProjectNameField.vue"),
+        NameField: import("@screenx/core/browse/fields/NameField.vue"),
     }
 
     components = {
         projects: {
-            row: import("@screenx/core/browse/rows/Projects"),
-            detail: import("@screenx/core/browse/detail/Project"),
-            edit: import("@screenx/core/edit_project/EditProject"),
-            objectActions: import("@screenx/core/browse/rows/ProjectActions"),
+            row: import("@screenx/core/browse/rows/Projects.vue"),
+            detail: import("@screenx/core/browse/detail/Project.vue"),
+            edit: import("@screenx/core/edit_project/EditProject.vue"),
+            objectActions: import("@screenx/core/browse/rows/ProjectActions.vue"),
         },
     }
 
@@ -58,7 +58,7 @@ export default class Browse extends BrowseBase{
 
 export function getClass(cfg){
     try{
-        const b = require(`@screenx/${cfg.module}/config/browse`).default;
+        const b = require(`@screenx/${cfg.module}/config/browse.js`).default;
         return b;
     }
     catch(e){

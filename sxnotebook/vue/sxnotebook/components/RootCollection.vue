@@ -15,7 +15,7 @@
 </template>
 
 <script>
-    import CollectionCount from "./CollectionCount";
+    import CollectionCount from "./CollectionCount.vue";
 
     export default {
         props: ["node", "supervisor", "project"],
