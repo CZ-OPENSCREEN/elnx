@@ -91,7 +91,7 @@
     import qs from "qs";
     import BitSet from 'bitset';
     import {ref, toRefs, watch, computed, defineAsyncComponent} from "vue";
-    import {hasKey} from "@screenx/core/utils";
+    import {hasKey} from "@screenx/core/utils.js";
 
     // let BROWSE_FILTER_TYPES;
     // try{

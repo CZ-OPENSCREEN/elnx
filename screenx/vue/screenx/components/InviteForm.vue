@@ -24,8 +24,8 @@
     import {Cookies, Notify} from "quasar";
     import axios from "axios";
 
-    import {urls} from "@screenx/core/utils";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import {urls} from "@screenx/core/utils.js";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
 
     export default {
         components: {ModelAutocomplete},

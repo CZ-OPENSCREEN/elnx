@@ -26,9 +26,9 @@
 </template>
 
 <script>
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    // import EditObject from "@screenx/core/components/forms/EditObject";
-    import {getInstance as getBrowse} from "../config/browse";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
+    // import EditObject from "@screenx/core/components/forms/EditObject.vue";
+    import {getInstance as getBrowse} from "../config/browse.js";
 
     export default {
         // components: {

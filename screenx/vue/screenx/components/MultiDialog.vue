@@ -28,7 +28,7 @@
 <script>
 import {computed, toRefs, ref} from "vue";
 import {useDialogPluginComponent} from 'quasar'
-import DialogHeader from "./DialogHeader";
+import DialogHeader from "./DialogHeader.vue";
 
 export default {
     components: {DialogHeader},

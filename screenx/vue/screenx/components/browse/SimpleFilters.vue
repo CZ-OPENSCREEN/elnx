@@ -11,7 +11,7 @@
 </template>
 
 <script>
-    import SimpleFilterWrapper from "./SimpleFilterWrapper";
+    import SimpleFilterWrapper from "./SimpleFilterWrapper.vue";
     import {extend} from "quasar";
 
     export default {

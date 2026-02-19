@@ -55,9 +55,9 @@
     import {ref, toRefs} from "vue";
     import {extend} from "quasar";
     import VueDraggable from "vuedraggable";
-    import {DefaultDict} from "@screenx/core/utils";
+    import {DefaultDict} from "@screenx/core/utils.js";
 
-    import MetadataDescriptionRow from "./MetadataDescriptionRow";
+    import MetadataDescriptionRow from "./MetadataDescriptionRow.vue";
 
     export default {
         components: {VueDraggable, MetadataDescriptionRow},

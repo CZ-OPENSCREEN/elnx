@@ -28,7 +28,7 @@
 <script>
     import {ref, nextTick, toRefs} from "vue";
     import {debounce} from "quasar";
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
     export default {
         emits: ["insertTex"],

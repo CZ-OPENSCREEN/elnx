@@ -8,8 +8,8 @@
 </template>
 
 <script>
-    import BookingSwitch from "@screenx/sxbooking/BookingSwitch";
-    import EventCalendar from "./EventCalendar";
+    import BookingSwitch from "@screenx/sxbooking/BookingSwitch.vue";
+    import EventCalendar from "./EventCalendar.vue";
 
     export default {
         props: ["calendars"],

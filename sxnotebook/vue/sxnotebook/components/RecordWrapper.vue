@@ -299,10 +299,10 @@
     import { Notify, Dialog } from 'quasar'
     import axios from "axios";
 
-    import {urls, copyToClipboard, safeHtml} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordInner from "./RecordInner";
-    import RecordComments from "./RecordComments";
+    import {urls, copyToClipboard, safeHtml} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import RecordInner from "./RecordInner.vue";
+    import RecordComments from "./RecordComments.vue";
     import ZenodoExport from "./ZenodoExport.vue";
 
     export default {

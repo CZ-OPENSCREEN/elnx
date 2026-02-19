@@ -27,7 +27,7 @@
 </style>
 
 <script>
-	import {serviceTermHref} from "@screenx/ontology/components/composables";
+	import {serviceTermHref} from "@screenx/ontology/components/composables.js";
 
 	export default {
 		props: ["data"],

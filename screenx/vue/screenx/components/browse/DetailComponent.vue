@@ -40,7 +40,7 @@
 </style>
 
 <script type="text/javascript">
-import AttachmentList from "@screenx/core/components/AttachmentList";
+import AttachmentList from "@screenx/core/components/AttachmentList.vue";
 
 export default {
 

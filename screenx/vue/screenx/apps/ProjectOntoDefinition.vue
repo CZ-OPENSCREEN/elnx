@@ -109,12 +109,13 @@
 <script>
     import {ref, toRefs, computed} from "vue";
     import {Cookies, Notify} from "quasar";
-    import {urls} from "@screenx/core/utils";
     import axios from "axios";
-    import {formsetValues, DjangoFormSet as FormSet} from "@maddogcz/djangoforms";
-    import OntoDefForm from "../edit_project/OntoDefForm";
-    import OntoSelect from "../edit_project/UsergroupOntologySelect";
     import VueDraggable from "vuedraggable";
+    import {formsetValues, DjangoFormSet as FormSet} from "@maddogcz/djangoforms";
+    
+    import {urls} from "../utils.js";
+    import OntoDefForm from "../edit_project/OntoDefForm.vue";
+    import OntoSelect from "../edit_project/UsergroupOntologySelect.vue";
 
     export default {
         props: ["group", "form"],

@@ -8,8 +8,8 @@
 </template>
 
 <script>
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
-    import ImportComponent from "@screenx/core/components/Import";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
+    import ImportComponent from "../components/Import.vue";
     export default {
         components: {
             // ScreenxTemplate,

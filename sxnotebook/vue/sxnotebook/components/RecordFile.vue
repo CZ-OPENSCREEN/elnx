@@ -170,9 +170,9 @@
 <script>
     import {ref, toRefs, computed, watch, onBeforeUnmount} from "vue";
     import {Notify} from "quasar";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls} from "@screenx/core/utils";
-    import ExcelView from "./ExcelView";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls} from "@screenx/core/utils.js";
+    import ExcelView from "./ExcelView.vue";
     import {fileType2icon} from "./utils";
 
     export default {

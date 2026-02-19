@@ -22,7 +22,7 @@
 
 <script>
     import {toRefs, computed, ref} from "vue";
-    import RecordTemplates  from "../components/RecordTemplates";
+    import RecordTemplates from "../components/RecordTemplates.vue";
 
     export default {
         props: ["cfg", "batchEdit", "config", "actions", "events", "objectsPage"],

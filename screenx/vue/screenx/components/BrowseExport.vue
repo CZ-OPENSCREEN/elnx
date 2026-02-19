@@ -66,8 +66,8 @@
     import {Cookies} from "quasar";
     import {v4 as uuid} from "uuid";
     import axios from "axios";
-    import {asyncTasks} from "@screenx/core/utilsAsync";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {asyncTasks} from "@screenx/core/utilsAsync.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
     export default {
         props: {

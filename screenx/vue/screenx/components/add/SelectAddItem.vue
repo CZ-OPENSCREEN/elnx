@@ -36,7 +36,7 @@
 
 <script type="text/javascript">
 import { ref } from 'vue';
-import LazySelect from "@screenx/core/components/LazySelect";
+import LazySelect from "@screenx/core/components/LazySelect.vue";
 
 
 export default {

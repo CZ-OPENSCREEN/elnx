@@ -15,7 +15,7 @@
 
 <script>
     import {toRefs, ref} from "vue";
-    import ScreenxUploader from "@screenx/core/components/Uploader";
+    import ScreenxUploader from "@screenx/core/components/Uploader.vue";
     //import legend from "./activityLegend.yml";
 
     export default {

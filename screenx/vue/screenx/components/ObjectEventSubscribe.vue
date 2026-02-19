@@ -8,7 +8,7 @@
     import {ref, toRefs} from "vue";
     import {Cookies} from "quasar";
     import axios from "axios";
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
     export default {
         props: {

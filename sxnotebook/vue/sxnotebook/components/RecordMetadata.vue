@@ -100,11 +100,11 @@
     import {ref, toRefs, computed} from "vue";
     import {Dialog} from "quasar";
 
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordTemplatesDialog from "./RecordTemplatesDialog";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import RecordTemplatesDialog from "./RecordTemplatesDialog.vue";
 
-    import MetadataDescription from "./MetadataDescription";
-    import OntologyChip from "./OntologyChip";
+    import MetadataDescription from "./MetadataDescription.vue";
+    import OntologyChip from "./OntologyChip.vue";
 
     export default {
         props: {

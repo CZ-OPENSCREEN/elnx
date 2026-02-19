@@ -4,10 +4,10 @@ import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
 // import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls, safeHtml, hasKey /*, scrollToTarget*/} from "@screenx/core/utils";
-import MultiDialog from "@screenx/core/components/MultiDialog";
-import {watchTask, removeTask} from "@screenx/core/utilsAsync";
-import {extractUUIDs} from "../components/utils";
+import {urls, safeHtml, hasKey /*, scrollToTarget*/} from "@screenx/core/utils.js";
+import MultiDialog from "@screenx/core/components/MultiDialog.vue";
+import {watchTask, removeTask} from "@screenx/core/utilsAsync.js";
+import {extractUUIDs} from "../components/utils.js";
 
 const FILE_VALIDATION_ERRORS = {
     "max-files": "Upload maximum 5 files at a time",

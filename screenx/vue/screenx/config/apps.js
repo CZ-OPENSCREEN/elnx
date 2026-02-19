@@ -1,13 +1,13 @@
 export default {
-    browse: import("../apps/BrowseApp"),
-    detail: import("../apps/DetailApp"),
-    edit: import("../apps/EditObjectApp"),
-    home: import("../apps/HomeApp"),
-    import: import("../apps/Import"),
-    profile: import("../apps/ProfileApp"),
-    simpleForm: import("../apps/SimpleForm"),
-    // spreadsheetTest: import("../apps/SpreadSheet"),
-    projectOnto: import("../apps/ProjectOntoDefinition"),
+    browse: import("../apps/BrowseApp.vue"),
+    detail: import("../apps/DetailApp.vue"),
+    edit: import("../apps/EditObjectApp.vue"),
+    home: import("../apps/HomeApp.vue"),
+    import: import("../apps/Import.vue"),
+    profile: import("../apps/ProfileApp.vue"),
+    simpleForm: import("../apps/SimpleForm.vue"),
+    // spreadsheetTest: import("../apps/SpreadSheet.vue"),
+    projectOnto: import("../apps/ProjectOntoDefinition.vue"),
 
     // sxcm
     // echo: import("@screenx/sxcm/echo/App"),

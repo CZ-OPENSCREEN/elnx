@@ -237,12 +237,12 @@ import axios from "axios";
 import {format} from 'quasar'
 const {capitalize} = format
 
-import AttachmentList from "@screenx/core/components/AttachmentList";
-import {hasKey} from "@screenx/core/utils";
-import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe";
-import {getHooksProps} from "@screenx/core/components/browse/utils";
-import DetailHook from "@screenx/core/browse/DetailHook";
-//import AddAttachment from "@screenx/core/components/add/AddAttachment";
+import AttachmentList from "@screenx/core/components/AttachmentList.vue";
+import {hasKey} from "@screenx/core/utils.js";
+import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe.vue";
+import {getHooksProps} from "@screenx/core/components/browse/utils.js";
+import DetailHook from "@screenx/core/browse/DetailHook.vue";
+//import AddAttachment from "@screenx/core/components/add/AddAttachment.vue";
 
 const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg");
 const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg");

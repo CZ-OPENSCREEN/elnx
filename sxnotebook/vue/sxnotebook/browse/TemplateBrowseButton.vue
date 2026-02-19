@@ -11,8 +11,8 @@
 
 <script>
     import {ref, inject} from "vue";
-    import RecordTemplatesDialog  from "../components/RecordTemplatesDialog";
-    import ImportNotebooks from "../components/ImportNotebooks";
+    import RecordTemplatesDialog  from "../components/RecordTemplatesDialog.vue";
+    import ImportNotebooks from "../components/ImportNotebooks.vue";
 
     export default {
         inheritAttrs: false,

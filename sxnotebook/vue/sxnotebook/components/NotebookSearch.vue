@@ -157,9 +157,9 @@
     import {ref, toRefs, nextTick, computed} from "vue";
     import {Notify, debounce} from "quasar";
     import axios from "axios";
-    import SxAutocomplete from "@screenx/core/components/Autocomplete";
-    import {urls, highlight} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import SxAutocomplete from "@screenx/core/components/Autocomplete.vue";
+    import {urls, highlight} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
     export default {
         props: ["project", "collection"],
