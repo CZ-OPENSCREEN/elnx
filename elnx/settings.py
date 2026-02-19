@@ -135,20 +135,20 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-REST_FRAMEWORK = {
-    # Use Django's standard `django.contrib.auth` permissions,
-    # or allow read-only access for unauthenticated users.
-    'DEFAULT_RENDERER_CLASSES': [
-        'api.renderers.ScreenxJSONRenderer',
-        'rest_framework.renderers.BrowsableAPIRenderer'
-    ],
-    # 'DEFAULT_PERMISSION_CLASSES': [
-    #     'rest_framework.permissions.IsAuthenticated',
-    # ],
-    'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
-    'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
-    'PAGE_SIZE': 100,
-}
+# REST_FRAMEWORK = {
+#     # Use Django's standard `django.contrib.auth` permissions,
+#     # or allow read-only access for unauthenticated users.
+#     'DEFAULT_RENDERER_CLASSES': [
+#         'api.renderers.ScreenxJSONRenderer',
+#         'rest_framework.renderers.BrowsableAPIRenderer'
+#     ],
+#     # 'DEFAULT_PERMISSION_CLASSES': [
+#     #     'rest_framework.permissions.IsAuthenticated',
+#     # ],
+#     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
+#     'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
+#     'PAGE_SIZE': 100,
+# }
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 DATA_ROOT = os.path.join(BASE_DIR, "elnx/data")
