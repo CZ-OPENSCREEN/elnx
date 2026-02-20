@@ -15,9 +15,9 @@
 
 <script>
     import {toRefs, defineAsyncComponent} from "vue";
-    import {getSettings} from "@screenx/core/utils";
+    import {getSettings} from "../utils.js";
 
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
     // import sf from "@screenx/core/config/simpleForms";
 
     export default {

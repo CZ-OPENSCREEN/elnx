@@ -88,12 +88,12 @@
     import axios from "axios";
     import {Cookies, Notify} from "quasar";
 
-    import OntologySelect from "@screenx/core/edit_project/UsergroupOntologySelect";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls, hasKey, browseCfg} from "@screenx/core/utils";
-    import BrowseComponent from "../BrowseComponent";
-    import CustomSettings from "./CustomSettings";
-    import {getFlatValue} from "./CustomSettings";
+    import OntologySelect from "@screenx/core/edit_project/UsergroupOntologySelect.vue";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls, hasKey, browseCfg} from "@screenx/core/utils.js";
+    import BrowseComponent from "../BrowseComponent.vue";
+    import CustomSettings from "./CustomSettings.vue";
+    import {getFlatValue} from "./CustomSettings.vue";
 
     export default {
         components: {

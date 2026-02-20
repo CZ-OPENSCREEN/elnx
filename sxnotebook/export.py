@@ -444,7 +444,6 @@ class ELNFormatExport(NotebookExport):
     def get_custom_id(prefix, pk):
         return prefix + str(pk)
 
-@staticmethod
 def add_unique(entry, entries):
     if entry not in entries:
         entries.append(entry)

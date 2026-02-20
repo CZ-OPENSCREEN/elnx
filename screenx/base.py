@@ -1,3 +1,5 @@
+from typing import Sequence, Any, NotRequired, TypedDict
+from rest_framework.serializers import ModelSerializer
 import json
 import abc
 # import gzip
@@ -49,7 +51,7 @@ class ScreenxView(abc.ABC, TemplateView):
 
     @property
     @abc.abstractmethod
-    def app(self):
+    def app(self) -> str:
         pass
 
     title = "ScreenX"
@@ -154,8 +156,8 @@ class EditViewBase(ScreenxView):
 
     @property
     @abc.abstractmethod
-    def model(self):
-        return
+    def model(self) -> type[models.Model]:
+        raise NotImplementedError
 
     @property
     def title(self):
@@ -323,21 +325,33 @@ class BrowseMeta(type(ScreenxView), type):
         }
 
 
+BrowseTableFieldDict = TypedDict("BrowseTableFieldDict", {
+    "name": str,
+    "label": str,
+    "field": NotRequired[str],
+    "component": NotRequired[str],
+    "componentAttrs": NotRequired[dict[str, Any]],
+    "tooltip": NotRequired[str],
+    "sortable": NotRequired[bool],
+    "align": NotRequired[str],
+})
+
+
 class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseMeta):
 
     app = "browse"
 
     wide_edit = False  # take full width of page for edit form when using autocreated Edit
 
+    @property
     @abc.abstractmethod
-    def model(self):
+    def model(self) -> type[models.Model]:
         """What model to browse"""
-        pass
 
+    @property
     @abc.abstractmethod
-    def serializer(self):
+    def serializer(self) -> type[ModelSerializer]:
         """Model REST API serializer class"""
-        pass
 
     @classmethod
     def perm_name(cls, name):
@@ -350,7 +364,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     on_page_choices = [10, 15, 20, 50, 100]
 
     # attributes for table view browse
-    table_id_col = {
+    table_id_col: BrowseTableFieldDict = {
         "name": "id",
         "label": "ID",
         "field": "pk",
@@ -358,7 +372,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         "align": "left",
     }
 
-    tags_field = {
+    tags_field: BrowseTableFieldDict = {
         "name": "tags",
         "label": "Tags",
         "sortable": False,
@@ -366,7 +380,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     }
 
     @classmethod
-    def table_fields(cls):
+    @property
+    def table_fields(cls) -> Sequence[BrowseTableFieldDict | str]:
         """
             List of fields to be displayed in browse table:
             [
@@ -537,6 +552,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                 pass
 
         wide_edit = self.edit_class.wide_edit if self.edit_class else self.wide_edit
+
         ret = {
             "module": self.module or self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
@@ -581,7 +597,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                 "fields": [
                     field for field
                     in (
-                        self.table_fields() if callable(self.table_fields) else self.table_fields
+                        self.table_fields
                     )
                     if field
                 ],

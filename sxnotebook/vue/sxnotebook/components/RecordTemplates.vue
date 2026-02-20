@@ -80,10 +80,10 @@
     import {ref, watch, defineAsyncComponent, inject, computed} from "vue";
     import {Dialog, Cookies, Notify, debounce} from "quasar";
     import axios from "axios";
-    import {urls, keySort} from "@screenx/core/utils"
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    // import RecordForm from "./RecordForm";
-    import RecordWrapper from "./RecordWrapper";
+    import {urls, keySort} from "@screenx/core/utils.js"
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    // import RecordForm from "./RecordForm.vue";
+    import RecordWrapper from "./RecordWrapper.vue";
 
     // side-steps circular import
     const RecordForm = defineAsyncComponent(()=>import("./RecordForm"));

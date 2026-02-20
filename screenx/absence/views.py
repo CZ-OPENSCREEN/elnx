@@ -79,8 +79,8 @@ class AbsenceActions(BookingActionsBase):
     def approve_type(self, booking):
         return self.model.BookingTypes(booking.request_for)
 
-    def get_email_template(self, name, type, fmt=None):
-        return f"absence/email/{name}_{type}{f'_{fmt}' if fmt else ''}.txt"
+    def get_email_template(self, name, type, format=None):
+        return f"absence/email/{name}_{type}{f'_{format}' if format else ''}.txt"
 
     @property
     def approvers(self):

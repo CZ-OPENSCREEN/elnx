@@ -30,7 +30,7 @@ class AttachmentViewTest(TestCase):
             email='test@example.com',
             password='testpassword'
         )
-        self.client.login(username='testuser', password='testpassword')
+        self.client.force_login(self.user)
 
         # Create a temporary file for testing
         self.temp_dir = tempfile.mkdtemp()
@@ -207,7 +207,7 @@ class UserDataViewTest(TestCase):
             email='test@example.com',
             password='testpassword'
         )
-        self.client.login(username='testuser', password='testpassword')
+        self.client.force_login(self.user)
 
         with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
             # Create user data directory in old format
@@ -258,7 +258,7 @@ class UserDataViewTest(TestCase):
                 'data': json.dumps(new_data)
             }
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 200, f"{response}")
         data = json.loads(response.content)
         self.assertTrue(data['status'])
 
@@ -324,7 +324,7 @@ class BigRequestViewTest(TestCase):
             email='test@example.com',
             password='testpassword'
         )
-        self.client.login(username='testuser', password='testpassword')
+        self.client.force_login(self.user)
         self.user_data_dir = os.path.join(
             tempfile.gettempdir(), 'user_data', str(self.user.pk), 'test'
         )
@@ -451,7 +451,7 @@ class TagsViewTest(TestCase):
             email='test@example.com',
             password='testpassword'
         )
-        self.client.login(username='testuser', password='testpassword')
+        self.client.force_login(self.user)
 
         # Add tags to the user
         self.user.tags.add('tag1', 'tag2', 'tag3')
@@ -513,7 +513,7 @@ class SettingsViewTest(TestCase):
             email='test@example.com',
             password='testpassword'
         )
-        self.client.login(username='testuser', password='testpassword')
+        self.client.force_login(self.user)
 
         # Create a user setting
         self.user_setting = UserSetting.objects.create(

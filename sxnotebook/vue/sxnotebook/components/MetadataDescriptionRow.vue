@@ -152,8 +152,8 @@
 <script>
     import {ref, toRefs, watch, computed} from "vue";
     import { date, QSelect, QInput, QToggle } from 'quasar';
-    import OntologySelect from "@screenx/ontology/components/OntologySelect";
-    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete";
+    import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
+    import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete.vue";
 
     export default  {
         components: {OntologySelect, OntologyAutocomplete},

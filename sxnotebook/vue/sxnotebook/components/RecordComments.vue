@@ -79,9 +79,9 @@
     import {Cookies} from "quasar";
     import axios from "axios";
 
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
-    import RecordCommentInput from "./RecordCommentInput";
+    import RecordCommentInput from "./RecordCommentInput.vue";
 
     export default {
         props: ["record"],

@@ -70,10 +70,10 @@
 </style>
 
 <script>
-    import DialogHeader from "./DialogHeader";
+    import DialogHeader from "./DialogHeader.vue";
     import axios from "axios";
     import {ref} from "vue";
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
     export default {
         components: {

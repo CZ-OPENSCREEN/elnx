@@ -1,7 +1,7 @@
 import {ref, computed} from "vue";
 import {Dialog, Cookies, Notify} from "quasar";
 import axios from "axios";
-import {urls, keySort, safeHtml} from "@screenx/core/utils";
+import {urls, keySort, safeHtml} from "@screenx/core/utils.js";
 
 
 export default function(project, collection, emit){

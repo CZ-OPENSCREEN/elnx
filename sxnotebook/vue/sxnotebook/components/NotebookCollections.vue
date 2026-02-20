@@ -335,15 +335,15 @@
     import {Dialog, Cookies} from "quasar";
     import axios from "axios";
     import VDraggable from 'vuedraggable'
-    import TagEditDialog from "@screenx/core/components/TagEditDialog";
-    import TagWidget from "@screenx/core/components/forms/TagWidget";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls, safeHtml} from "@screenx/core/utils";
-    import CollectionCount from "./CollectionCount";
-    import RootCollection from "./RootCollection";
-    import collectionTree from "../composables/collections";
-    import RecSort from "./RecSort";
-    import ImportNotebooks from "./ImportNotebooks";
+    import TagEditDialog from "@screenx/core/components/TagEditDialog.vue";
+    import TagWidget from "@screenx/core/components/forms/TagWidget.vue";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls, safeHtml} from "@screenx/core/utils.js";
+    import CollectionCount from "./CollectionCount.vue";
+    import RootCollection from "./RootCollection.vue";
+    import collectionTree from "../composables/collections.js";
+    import RecSort from "./RecSort.vue";
+    import ImportNotebooks from "./ImportNotebooks.vue";
 
     export default {
         props: ["projectUrl", "project", "collectionId", "supervisor", "contributor"],

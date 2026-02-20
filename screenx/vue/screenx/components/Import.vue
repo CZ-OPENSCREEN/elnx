@@ -117,10 +117,10 @@
     import {ref, toRefs, computed, defineAsyncComponent, reactive, watch} from "vue";
     import {escapeHtml} from "@vue/shared";
     import {Cookies, Notify} from "quasar";
-    import {hasKey} from "@screenx/core/utils";
+    import {hasKey} from "@screenx/core/utils.js";
 
-    import {urls, keySort} from "@screenx/core/utils";
-    import {watchTask} from "@screenx/core/utilsAsync";
+    import {urls, keySort} from "@screenx/core/utils.js";
+    import {watchTask} from "@screenx/core/utilsAsync.js";
 
     export default {
         props: ["uploadFiles", "imports", "importAsync"],

@@ -1,7 +1,7 @@
 import datetime
 import json
 import abc
-from typing import Literal
+from typing import Literal, Sequence, Any
 import pytz
 from dateutil.relativedelta import relativedelta
 from dateutil.parser import isoparse
@@ -38,9 +38,9 @@ from screenx.utils import parse_request_data
 from screenx.utils_notification import Notify
 
 # from .models import DeviceBooking, BOOKING_TYPES
-from .models import BOOKING_TYPES
+from .models import BOOKING_TYPES, BookingBase
 from . import utils
-from .forms import get_booking_export_form
+from .forms import get_booking_export_form, BookingFormBase
 
 User = get_user_model()
 
@@ -51,8 +51,8 @@ class BookingViewBase(ScreenxView):
 
     @property
     @abc.abstractmethod
-    def url_name(self):
-        return
+    def url_name(self) -> str:
+        raise NotImplementedError
 
     # @property
     # @abc.abstractmethod
@@ -61,21 +61,21 @@ class BookingViewBase(ScreenxView):
 
     @property
     @abc.abstractmethod
-    def form(self):
-        return
+    def form(self) -> type[BookingFormBase]:
+        raise NotImplementedError
 
     @property
     @abc.abstractmethod
-    def actions(self):
-        return
+    def actions(self) -> type['BookingActionsBase']:
+        raise NotImplementedError
 
     @staticmethod
     @abc.abstractmethod
-    def get_resources():
-        return
+    def get_resources() -> Any:
+        raise NotImplementedError
 
-    app_name = None  # may override default app name, used for default view permission
-    url_namespace = None
+    app_name: str | None = None  # may override default app name, used for default view permission
+    url_namespace: str | None = None
 
     @classmethod
     def _get_resources(cls, req):
@@ -231,29 +231,29 @@ class BookingActionsBase(View):
 
     @property
     @abc.abstractmethod
-    def form(self):
+    def form(self) -> type[BookingFormBase]:
         pass
 
     @property
     @abc.abstractmethod
-    def model(self):
+    def model(self) -> type[BookingBase]:
         pass
 
     @property
     @abc.abstractmethod
-    def url_name(self):
+    def url_name(self) -> str:
         pass
 
-    url_namespace = None
+    url_namespace: str | None = None
 
     export_form = None
 
-    email_from = None
+    email_from: str | None = None
 
-    export_form_extra_fields = None
-    export_form_extra_exclude = None
+    export_form_extra_fields: Sequence[str] | None = None
+    export_form_extra_exclude: Sequence[str] | None = None
 
-    notification_key = None
+    notification_key: str | None = None
 
     @classmethod
     def get_export_form(cls):
@@ -266,7 +266,7 @@ class BookingActionsBase(View):
         )
 
     #  list of extra fields to pullfrom DB to bookings
-    booking_extra_fields = []
+    booking_extra_fields: Sequence[str] = []
 
     # may be function to process extra fields into booking item as follows:
 
@@ -278,8 +278,8 @@ class BookingActionsBase(View):
     #     item["value 2"] = values[1]
     booking_extra = None
 
-    resource_id_name = "resource_id"  # DB id columns name
-    resource_name = "resource"  # form field name
+    resource_id_name: str | None = "resource_id"  # DB id columns name
+    resource_name: str | None = "resource"  # form field name
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -705,7 +705,7 @@ class BookingActionsBase(View):
         }
 
     @abc.abstractmethod
-    def get_email_template(self, name, type, format=None):
+    def get_email_template(self, name: str, type: str, format=None) -> str:
         """
         Get path to email template
         @name: str - template name (parameter got from send_mail template_name argument)
@@ -713,7 +713,7 @@ class BookingActionsBase(View):
 
         return str - template path
         """
-        pass
+        raise NotImplementedError
 
     def send_mail(self, to, booking, template_name, extra_context=None, reply_to=None):
         if not self.notification_key:
@@ -783,14 +783,15 @@ class BookingActionsBase(View):
 
 class BookingSecurityBase(abc.ABC):
 
+    @property
     @abc.abstractmethod
-    def model(self):
-        pass
+    def model(self) -> type[BookingBase]:
+        raise NotImplementedError
 
     @classmethod
     @abc.abstractmethod
-    def get_permissions(cls, user, booking):
-        pass
+    def get_permissions(cls, user, booking) -> dict[str, bool | int]:
+        raise NotImplementedError
 
     def __init__(
         self, permissions=None, edit=False, delete=False,

@@ -36,7 +36,7 @@
 <script>
 
     import {toRefs} from "vue";
-    import {numericModeOptions} from "../composables/filters";
+    import {numericModeOptions} from "../composables/filters.js";
 
     export default {
         props: ["filter"],

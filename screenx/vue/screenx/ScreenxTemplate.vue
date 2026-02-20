@@ -387,14 +387,14 @@ import axios from 'axios';
 import {ref, inject, computed, provide} from "vue";
 import {QBtn, QBtnDropdown, Screen} from "quasar";
 
-import {hoverDropdown} from "@screenx/core/composables/dropdown";
-import {urls} from "@screenx/core/utils";
+import {hoverDropdown} from "@screenx/core/composables/dropdown.js";
+import {urls} from "@screenx/core/utils.js";
 
-import LoginForm from '@screenx/core/components/LoginForm';
+import LoginForm from '@screenx/core/components/LoginForm.vue';
 import '@screenx/core/assets/css/screenx.css';
 
-import logoutNotify from "@screenx/core/composables/logoutNotify";
-import FabManager from "./components/FabManager";
+import logoutNotify from "@screenx/core/composables/logoutNotify.js";
+import FabManager from "./components/FabManager.vue";
 
 export default {
     name: 'LayoutDefault',

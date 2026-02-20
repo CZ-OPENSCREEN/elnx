@@ -20,8 +20,8 @@
     import axios from "axios";
     import {ref, toRefs} from "vue";
     import {Cookies, Notify} from "quasar";
-    import {urls} from "@screenx/core/utils";
-    import OntologyList from "@screenx/ontology/components/OntologyList";
+    import {urls} from "@screenx/core/utils.js";
+    import OntologyList from "@screenx/ontology/components/OntologyList.vue";
 
     export default {
         props: {

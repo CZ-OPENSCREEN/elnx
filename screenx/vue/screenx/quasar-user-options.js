@@ -1,7 +1,7 @@
 import 'quasar/dist/quasar.css';
 import iconSet from 'quasar/icon-set/fontawesome-v5.js';
 import {Notify, Loading, Cookies, Dialog} from 'quasar';
-import {getSettings} from "@screenx/core/utils";
+import {getSettings} from "@screenx/core/utils.js";
 
 // To be used on app.use(Quasar, { ... })
 export default {
