@@ -324,6 +324,7 @@ class BrowseMeta(type(ScreenxView), type):
             "export": [],
         }
 
+
 BrowseTableFieldDict = TypedDict("BrowseTableFieldDict", {
     "name": str,
     "label": str,
@@ -334,6 +335,7 @@ BrowseTableFieldDict = TypedDict("BrowseTableFieldDict", {
     "sortable": NotRequired[bool],
     "align": NotRequired[str],
 })
+
 
 class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseMeta):
 
@@ -377,8 +379,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         "component": "TagField"
     }
 
-    @property
     @classmethod
+    @property
     def table_fields(cls) -> Sequence[BrowseTableFieldDict | str]:
         """
             List of fields to be displayed in browse table:
@@ -550,6 +552,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                 pass
 
         wide_edit = self.edit_class.wide_edit if self.edit_class else self.wide_edit
+
         ret = {
             "module": self.module or self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
@@ -594,7 +597,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
                 "fields": [
                     field for field
                     in (
-                        type(self).table_fields
+                        self.table_fields
                     )
                     if field
                 ],
