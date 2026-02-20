@@ -4,9 +4,9 @@
 </template>
 
 <script>
-    // import ScreenxTemplate from "/src/ScreenxTemplate";
+    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
 
-    import BrowseApp from "@screenx/core/components/Browse";
+    import BrowseApp from "../components/Browse.vue";
 
     export default {
         components: {

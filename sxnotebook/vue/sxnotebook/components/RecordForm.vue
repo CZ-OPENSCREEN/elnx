@@ -413,22 +413,22 @@
     import {Notify, Cookies} from "quasar";
     import axios from "axios";
 
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import TagWidget from "@screenx/core/components/forms/TagWidget";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
-    import {urls} from "@screenx/core/utils";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import TagWidget from "@screenx/core/components/forms/TagWidget.vue";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
+    import {urls} from "@screenx/core/utils.js";
 
-    import RecordFile from "./RecordFile";
-    import recForm from "../composables/form";
-    import ExcelView from "./ExcelView";
-    import TexEdit from "./TexEdit";
-    import {formatting, fontSize} from "../composables/editor";
-    import editorUtils from "../composables/editor";
-    import miniPaint from "../composables/miniPaint";
-    import ketcher from "../composables/ketcher";
-    import TinyMce from "./TinyMce";
-    import RecordMetadata from "./RecordMetadata";
-    import {fileType2icon} from "./utils";
+    import RecordFile from "./RecordFile.vue";
+    import recForm from "../composables/form.js";
+    import ExcelView from "./ExcelView.vue";
+    import TexEdit from "./TexEdit.vue";
+    import {formatting, fontSize} from "../composables/editor.js";
+    import editorUtils from "../composables/editor.js";
+    import miniPaint from "../composables/miniPaint.js";
+    import ketcher from "../composables/ketcher.js";
+    import TinyMce from "./TinyMce.vue";
+    import RecordMetadata from "./RecordMetadata.vue";
+    import {fileType2icon} from "./utils.js";
     
     export default {
         props: {
@@ -450,7 +450,6 @@
                 type: Boolean,
                 default: false,
             },
-            metadataTemplates: Object,
             recordLockDuration: Number
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],

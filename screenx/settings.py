@@ -185,7 +185,7 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.TokenAuthentication'
     ],
     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
-    'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
+    'DEFAULT_PAGINATION_CLASS': 'api.pagination.CursorOrOffsetPagination',
     'PAGE_SIZE': 100,
 }
 

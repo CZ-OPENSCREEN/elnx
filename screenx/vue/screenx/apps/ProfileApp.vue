@@ -105,12 +105,12 @@
 <script>
     import {ref, computed, toRefs, inject, defineAsyncComponent} from "vue";
 
-    import initData from "@screenx/core/initData";
-    import {urls, hasKey} from "@screenx/core/utils";
+    import initData from "../initData.js";
+    import {urls, hasKey} from "../utils.js";
 
-    import ProfileForm from "../components/forms/ProfileForm";
-    import GroupSettings from "../components/forms/GroupSettings";
-    import CustomSettings from "../components/forms/CustomSettings";
+    import ProfileForm from "../components/forms/ProfileForm.vue";
+    import GroupSettings from "../components/forms/GroupSettings.vue";
+    import CustomSettings from "../components/forms/CustomSettings.vue";
     export default {
         components: {
           ProfileForm, GroupSettings, CustomSettings

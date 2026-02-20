@@ -36,10 +36,10 @@
     import axios from "axios";
     import {Cookies} from "quasar";
 
-    import ProjectActions from "@screenx/core/browse/rows/ProjectActions";
-    import {asyncTasks} from "@screenx/core/utilsAsync";
+    import ProjectActions from "@screenx/core/browse/rows/ProjectActions.vue";
+    import {asyncTasks} from "@screenx/core/utilsAsync.js";
 
-    import {archiveNotebooks} from "../utils";
+    import {archiveNotebooks} from "../utils.js";
 
     export default {
         components: {ProjectActions},

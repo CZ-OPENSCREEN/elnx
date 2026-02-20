@@ -1,5 +1,5 @@
 import axios from "axios";
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 import {extend, Cookies, Notify} from "quasar";
 
 const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;

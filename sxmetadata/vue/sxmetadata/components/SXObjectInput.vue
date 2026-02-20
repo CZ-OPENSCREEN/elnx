@@ -1,7 +1,7 @@
 <script>
   import { ref, toRefs, onMounted, watch } from 'vue'
   import axios from 'axios'
-  import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+  import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
 
   export default {
   name: "SXObjectInput",

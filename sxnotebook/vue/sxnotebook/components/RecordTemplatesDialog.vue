@@ -31,12 +31,12 @@
 </style>
 
 <script>
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import RecordTemplates from "./RecordTemplates";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import RecordTemplates from "./RecordTemplates.vue";
     import {ref, toRefs} from "vue";
 
     // import MetadataDescription from "./MetadataDescription";
-    import MetadataTemplates from "@screenx/sxmetadata/components/MetadataTemplates"
+    import MetadataTemplates from "@screenx/sxmetadata/components/MetadataTemplates.vue"
 
     export default {
         components: {RecordTemplates, DialogHeader, MetadataTemplates},

@@ -57,10 +57,10 @@
 
 <script>
     import {toRefs, ref, watch} from "vue";
-    import {browseComponent} from "./browse/composables/browseComponent";
-    import FilterComponent from "./browse/Filters";
-    import TableData from "./browse/TableData";
-    import {removablePrefilters} from "./browse/composables/prefilters";
+    import {browseComponent} from "./browse/composables/browseComponent.js";
+    import FilterComponent from "./browse/Filters.vue";
+    import TableData from "./browse/TableData.vue";
+    import {removablePrefilters} from "./browse/composables/prefilters.js";
 
     export default {
         components: {

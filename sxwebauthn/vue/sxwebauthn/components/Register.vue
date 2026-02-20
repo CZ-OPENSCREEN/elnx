@@ -30,7 +30,7 @@ import {ref, toRefs, computed} from 'vue';
 import {Cookies, Notify, Dialog} from "quasar";
 import axios from "axios";
 import { startRegistration, completeRegistration } from '../composables/webauthn';
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 import qs from "qs";
 export default {
   // props: {

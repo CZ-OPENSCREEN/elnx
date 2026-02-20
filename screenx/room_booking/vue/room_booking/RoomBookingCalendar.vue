@@ -11,9 +11,9 @@
 </template>
 
 <script>
-    import BookingCalendar from "@screenx/sxbooking/BookingCalendar";
-    import BookingForm from "@screenx/sxbooking/BookingForm";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete";
+    import BookingCalendar from "@screenx/sxbooking/BookingCalendar.vue";
+    import BookingForm from "@screenx/sxbooking/BookingForm.vue";
+    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
 
     export default {
         components: {BookingCalendar, BookingForm, ModelAutocomplete},

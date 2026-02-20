@@ -42,7 +42,7 @@ use([
 
 import {ref, toRefs, computed} from "vue";
 import axios from "axios";
-import {urls} from "@screenx/core/utils";
+import {urls} from "@screenx/core/utils.js";
 
 export default {
     name: "StatPlot",

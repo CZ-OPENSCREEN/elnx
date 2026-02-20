@@ -30,7 +30,7 @@
     import axios from "axios";
     import {debounce} from "quasar";
 
-    import {hasKey, urls} from "@screenx/core/utils";
+    import {hasKey, urls} from "@screenx/core/utils.js";
 
     // import {propDetails} from "./utils";
 

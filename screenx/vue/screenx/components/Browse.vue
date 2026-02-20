@@ -389,19 +389,19 @@
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
-    import {getInstance as getBrowse} from "../config/browse";
-    import BatchEditForm from "./forms/BatchEditForm";
-    import {encodeHash, browse} from "./browse/composables/browse";
-    import FilterComponent from "./browse/Filters"
-    import DialogHeader from "./DialogHeader"
-    import TagEditDialog from "./TagEditDialog";
-    import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters";
-    import HoverDropdown from "./HoverDropdown";
-    import {hasKey, urls} from "../utils";
-    import StatisticComponent from "./browse/StatisticComponent";
-    import CustomFilters from "./CustomFilters";
-    import main from "./browse/composables/main";
-    import {getHookMap} from "@screenx/core/components/browse/utils";
+    import {getInstance as getBrowse} from "../config/browse.js";
+    import BatchEditForm from "./forms/BatchEditForm.vue";
+    import {encodeHash, browse} from "./browse/composables/browse.js";
+    import FilterComponent from "./browse/Filters.vue"
+    import DialogHeader from "./DialogHeader.vue"
+    import TagEditDialog from "./TagEditDialog.vue";
+    import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters.js";
+    import HoverDropdown from "./HoverDropdown.vue";
+    import {hasKey, urls} from "../utils.js";
+    import StatisticComponent from "./browse/StatisticComponent.vue";
+    import CustomFilters from "./CustomFilters.vue";
+    import main from "./browse/composables/main.js";
+    import {getHookMap} from "@screenx/core/components/browse/utils.js";
 
     export default {
         components: {

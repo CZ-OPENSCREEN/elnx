@@ -1,7 +1,7 @@
 import {ref, computed, nextTick} from "vue";
 import {Notify, Cookies} from "quasar";
 import axios from "axios";
-import {safeHtml} from "@screenx/core/utils";
+import {safeHtml} from "@screenx/core/utils.js";
 
 export const formatting = {
     label: "Formatting",

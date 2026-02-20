@@ -23,7 +23,7 @@
 </template>
 
 <script type="text/javascript">
-import LazySelect from "@screenx/core/components/LazySelect";
+import LazySelect from "@screenx/core/components/LazySelect.vue";
 
 export default {
 

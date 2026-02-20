@@ -605,20 +605,20 @@
     import {ref, computed, toRefs, watch, nextTick, provide, inject, onUpdated} from "vue";
     import {Notify, scroll} from "quasar";
     import {pagination} from "@maddogcz/pagination";
-    import {urls} from "@screenx/core/utils";
-    import RecordForm from "./RecordForm";
-    import RecordWrapper from "./RecordWrapper";
-    import NotebookSearch from "./NotebookSearch";
-    import NotebookCollections from "./NotebookCollections";
-    import ntb from "../composables/notebook";
-    import PreferenceSettings from "./PreferenceSettings";
-    import {getSettings} from "./utils";
-    import {archiveNotebooks} from "../utils";
-    import ImportNotebooks from "./ImportNotebooks";
+    import {urls} from "@screenx/core/utils.js";
+    import RecordForm from "./RecordForm.vue";
+    import RecordWrapper from "./RecordWrapper.vue";
+    import NotebookSearch from "./NotebookSearch.vue";
+    import NotebookCollections from "./NotebookCollections.vue";
+    import ntb from "../composables/notebook.js";
+    import PreferenceSettings from "./PreferenceSettings.vue";
+    import {getSettings} from "./utils.js";
+    import {archiveNotebooks} from "../utils.js";
+    import ImportNotebooks from "./ImportNotebooks.vue";
 
     import "@screenx/core/prism/prism.css";
     import ps from "@screenx/core/prism/prism.js";
-    // import AddRecordFab from "./AddRecordFab";
+    // import AddRecordFab from "./AddRecordFab.vue";
 
     export default {
         components: {
@@ -626,13 +626,8 @@
             RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
         },
         props: [
-// <<<<<<< HEAD
             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
             "supervisor", "hasConcept", "record", "recordVersion", // "ffmpeg", "recordLockDuration", "form",
-// =======
-//             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
-//             "form", "supervisor", "hasConcept", "record", "recordVersion", "ffmpeg",
-// >>>>>>> master
         ],
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);

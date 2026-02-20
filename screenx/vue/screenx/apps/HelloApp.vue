@@ -5,7 +5,7 @@
 
 <script>
     import axios from "axios";
-    // import OntoForm from "./OntoForm";
+    // import OntoForm from "./OntoForm.vue";
 
     export default {
         components: {

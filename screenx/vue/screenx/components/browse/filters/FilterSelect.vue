@@ -50,8 +50,8 @@
 <script>
     import axios from "axios";
     import {ref, toRefs, watch} from "vue";
-    import {modelAutocomplete} from "@screenx/core/composables/autocomplete";
-    import {urls} from "@screenx/core/utils";
+    import {modelAutocomplete} from "@screenx/core/composables/autocomplete.js";
+    import {urls} from "@screenx/core/utils.js";
 
     export default{
         props: {

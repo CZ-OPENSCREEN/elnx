@@ -14,7 +14,7 @@
 </template>
 
 <script>
-    import {idFilterSortMap} from "@screenx/core/components/browse/utils";
+    import {idFilterSortMap} from "@screenx/core/components/browse/utils.js";
     // import { EnhancedSet as ESet } from '@datastructures-js/set';
 
     export default {

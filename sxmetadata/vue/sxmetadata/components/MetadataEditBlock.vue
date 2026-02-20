@@ -1,5 +1,5 @@
 <script>
-import MetadataDescription from "@screenx/sxmetadata/components/MetadataDescription";
+import MetadataDescription from "./MetadataDescription.vue";
 import {ref, toRefs, computed} from "vue";
 
 export default {

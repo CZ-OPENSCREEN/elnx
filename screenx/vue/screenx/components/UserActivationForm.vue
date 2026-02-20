@@ -29,7 +29,7 @@
     import axios from "axios";
     import {form} from "@maddogcz/djangoforms";
 
-    import {urls} from "@screenx/core/utils";
+    import {urls} from "@screenx/core/utils.js";
 
     export default {
         props: ["status", "message", "form"],

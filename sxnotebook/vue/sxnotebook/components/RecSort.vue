@@ -89,10 +89,10 @@
 
 <script>
     import {toRefs} from "vue";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
     import VDraggable from 'vuedraggable'
 
-    import recSort from "../composables/recSort";
+    import recSort from "../composables/recSort.js";
 
     export default {
         components: {VDraggable, DialogHeader},

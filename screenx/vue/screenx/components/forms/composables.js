@@ -3,7 +3,7 @@ import {ref,computed} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
-import {highlight} from "@screenx/core/utils";
+import {highlight} from "@screenx/core/utils.js";
 import {escapeHtml} from "@vue/shared"
 
 

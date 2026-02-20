@@ -1,4 +1,4 @@
-import {QuasarFormConfig} from "@maddogcz/djangoforms/lib/composables/cfg";
+import {QuasarFormConfig} from "@maddogcz/djangoforms/lib/composables/cfg.js";
 import {date} from "quasar";
 // import DateFormat from "date-format";
 
