@@ -89,9 +89,9 @@
                     </div>
                 </div>
 
-                <div class="sx-form-section">
+                <!--div class="sx-form-section">
                     <metadata-edit-block v-for="(d, idx) in metadata" :template="d.template" :metadata="d.metadata" :edit="true" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
-                </div>
+                </div-->
             </div>
 
             <div class="q-mt-lg">
@@ -217,7 +217,7 @@
             OntologySelect,
             MetadataEditBlock,
         },
-        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", "metadata_templates"],
+        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", /*"metadata_templates"*/],
         emits: ["success", "cancel"],
         setup(props, {emit}) {
             const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit, metadata_templates} = toRefs(props);
@@ -229,7 +229,7 @@
             const fields = fieldsCfg();
 
             const metadataRefs = ref({});
-            const metadata = computed(() => {
+            /*const metadata = computed(() => {
                 const metadata = {};
                 const listed = [];
                 for (const template of metadata_templates.value) {
@@ -240,12 +240,12 @@
                         metadata[template.id] = {template: template, metadata: {data: []}};
                     }
                 }
-                /*for (const metadata of mainForm.value.data.metadata.filter()) {
-
-                }*/
+                //for (const metadata of mainForm.value.data.metadata.filter()) {
+                //
+                //}
 
                 return metadata;
-            });
+            });*/
 
             const mainGroup = computed(()=>data.value.main_group);
             watchEffect(function(){ // sync main group
@@ -410,7 +410,7 @@
                 siteTitle,
                 parentPrefilter: {project_parent__isnull: true},
                 ontoFields, usergroupOptionSort, ugSet,
-                metadata, metadataRefs
+                //metadata, metadataRefs
             }
         },
     }

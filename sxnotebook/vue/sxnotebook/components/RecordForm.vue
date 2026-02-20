@@ -203,11 +203,10 @@
                             You can drag-&-drop images into the record's body
                         </div>
                     </div>
-                    
-                    <record-metadata v-if="!template"
-                        :model-value="fields.metadata.modelValue"
-                        @update:model-value="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
-                    />
+                      <record-metadata v-if="!template"
+                          :model-value="fields.metadata.modelValue"
+                          @update:model-value="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
+                      />
                 </div>
             </div>
         </div>

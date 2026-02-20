@@ -629,7 +629,6 @@
             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
             "supervisor", "hasConcept", "record", "recordVersion", // "ffmpeg", "recordLockDuration", "form",
         ],
-        inheritAttrs: false,
         setup(props){
             const {project, collectionId, hasConcept, record, recordVersion, contributor, supervisor} = toRefs(props);
             const lrec = ref(record.value || null);
