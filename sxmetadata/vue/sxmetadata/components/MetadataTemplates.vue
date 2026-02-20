@@ -304,6 +304,7 @@
 
             function templateAdded(val){
                 getTemplates();
+                templateData.value = null;
             }
 
             return {
