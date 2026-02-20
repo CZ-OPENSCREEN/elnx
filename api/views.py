@@ -83,24 +83,31 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
                 if ids:
                     id_field = fld
                     break
-        if ids:
-            Model = self.get_model()
-            clauses = []
-            for idx, i in enumerate(ids):
-                if id_field:
-                    field_name = Model._meta.get_field(id_field).name
-                else:
-                    field_name = Model._meta.pk.name
-                clauses.append(
-                    f"WHEN {Model._meta.db_table}.{field_name}='{i}' THEN {idx}"
-                )
-            clauses.append(f"ELSE {len(ids)}")
-            queryset = queryset.extra(
-                select={"_ordering": f"CASE {' '.join(clauses)} END"},
-                order_by=("_ordering", )
-            )
+        # if ids:
+        #     Model = self.get_model()
+        #     clauses = []
+        #     for idx, i in enumerate(ids):
+        #         if id_field:
+        #             field_name = Model._meta.get_field(id_field).name
+        #         else:
+        #             field_name = Model._meta.pk.name
+        #         clauses.append(
+        #             f"WHEN {Model._meta.db_table}.{field_name}='{i}' THEN {idx}"
+        #         )
+        #     clauses.append(f"ELSE {len(ids)}")
+        #     queryset = queryset.extra(
+        #         select={"_ordering": f"CASE {' '.join(clauses)} END"},
+        #         order_by=("_ordering", )
+        #     )
 
         page = self.paginate_queryset(queryset)
+        if ids:
+            try:
+                ids = [int(i) for i in ids]
+            except (ValueError, TypeError):
+                pass
+            id2idx = {id: idx for idx, id in enumerate(ids)}
+            page = sorted(page, key=lambda x: id2idx.get(x.pk))
         if page is not None:
             serializer = self.get_serializer(page, many=True, **serializer_params)
             ret = self.get_paginated_response(serializer.data)
@@ -115,7 +122,6 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
                     labels_values[field.name] = field.verbose_name or field.name.capitalize()
                 ret.data["labels"] = labels_values
             return ret
-
         serializer = self.get_serializer(queryset, many=True, **serializer_params)
         return Response(serializer.data)
 
