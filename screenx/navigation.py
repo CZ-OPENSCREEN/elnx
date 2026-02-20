@@ -10,9 +10,11 @@ from screenx.imports import get_imports
 
 class NavItem(abc.ABC):
 
-    @abc.abstractproperty
-    def name(self):
+    @property
+    @abc.abstractmethod
+    def name(self) -> str:
         pass
+
     label = ""
     icon = ""
     omit = False
