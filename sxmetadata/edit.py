@@ -129,11 +129,11 @@ class TemplateForm(forms.ModelForm):
             otq = ContentType.objects.filter(
                 templateablecontenttype__user_groups__in=user.user_groups.all()
             )
-        self.fields['objecttype'] = forms.ModelChoiceField(queryset=otq)
+        self.fields['objecttype'].queryset = otq
         self.fields['objecttype'].empty_label = None
         self.fields['objecttype'].label_from_instance = lambda ct: (
             f"{ct.model.title()} ({apps.get_app_config(ct.app_label).verbose_name})"
-        )
+        )  # TODO this is not compatible with output of ObjectTypeSerializer
 
 
 class TemplateEdit(EditViewBase):

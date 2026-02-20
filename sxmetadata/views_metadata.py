@@ -22,8 +22,8 @@ class TemplateBrowse(Browse):
     app_namespace = "templates"
     view_title = "Metadata Templates"
 
-    detail_include = ["user", "user_groups", "tags"]
-    browse_include = ["tags"]
+    detail_include = ["user", "user_groups", "tags", "objecttype"]
+    browse_include = ["tags", "objecttype"]
 
     table = True
     table_fields = [

@@ -20,21 +20,19 @@ class MetadataSerializerBase(serializers.ModelSerializer):
 
 
 class MetadataTemplateSerializer(ScreenXSerializer):
+
+    class Meta(ScreenXSerializer.Meta):
+        model = models.MetadataTemplate
+
     user = serializers.SerializerMethodField()
+    detail_url = serializers.SerializerMethodField()
+    objecttype = ObjectTypeSerializer()
 
     # Helper method to avoid circular import
     # TODO: refactor base serializers to avoid this
     def get_user(self, obj):
         from screenx.api.serializers import UserSerializer
         return UserSerializer(obj.user).data
-
-    class Meta(ScreenXSerializer.Meta):
-        model = models.MetadataTemplate
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['detail_url'] = serializers.SerializerMethodField()
-        self.fields['objecttype'] = ObjectTypeSerializer()
 
     def get_detail_url(self, obj):
         return reverse("templates:detail", kwargs={"pk": obj.id})
