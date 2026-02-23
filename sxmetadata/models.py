@@ -127,7 +127,7 @@ class LinkableContentType(models.Model):
         on_delete=models.CASCADE,
     )
 
-    user_groups = models.ForeignKey(
+    user_group = models.ForeignKey(
         UserGroup,
         on_delete=models.CASCADE,
     )
@@ -140,7 +140,7 @@ class TemplateableContentType(models.Model):
         on_delete=models.CASCADE,
     )
 
-    user_groups = models.ForeignKey(
+    user_group = models.ForeignKey(
         UserGroup,
         on_delete=models.CASCADE,
     )

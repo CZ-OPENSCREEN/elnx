@@ -367,8 +367,6 @@
                         emit("success", res.url);
                         window.location = res.url;
                     }
-                    unregister();
-                    emit("success", res.url);
                 }
                 else{
                     if(res.roles_form && res.roles_form.errors){

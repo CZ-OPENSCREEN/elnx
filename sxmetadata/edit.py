@@ -112,7 +112,8 @@ class MetadataEditBase(abc.ABC):
 class TemplateForm(forms.ModelForm):
     class Meta:
         model = MetadataTemplate
-        exclude = ["created", "modified", "user"]
+        fields = ["name", "data", "user_groups", "public", "mandatory", "objecttype"]
+        # exclude = ["created", "modified", "user"]
 
     def __init__(self, *args, objecttype=None, **kwargs):
         super().__init__(*args, **kwargs)

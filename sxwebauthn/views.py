@@ -1,4 +1,3 @@
-from http import HTTPStatus
 import json
 from secrets import token_hex
 from django.contrib.auth import get_user_model
@@ -8,10 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth import login
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
-# from django.urls import reverse_lazy
 from django.views import View
-# from django.views.generic.edit import DeleteView
-# from django.views.generic.list import ListView
 
 import webauthn
 from webauthn.helpers import (

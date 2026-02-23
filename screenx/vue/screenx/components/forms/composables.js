@@ -150,7 +150,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
     async function submit(evt, url=null){
         evt.preventDefault();
         const fd = new FormData(formEl.value);
-        const metadata = {};
+        /*const metadata = {};
         for (const meta of Object.keys(metadataRefs.value)) {
             try {
                 if (metadataRefs.value[meta].validate()) {
@@ -165,7 +165,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
                 });
                 return;
             }
-        }
+        }*/
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
         fd.set("metadata", JSON.stringify(metadata));
         if(noSuccess && noSuccess.value){
