@@ -1337,7 +1337,8 @@ def publish_to_zenodo(req, upload_id):
     new_upload.save()
             
     try:
-        url = publish_to_zenodo_task(new_upload.pk)
+        sandbox = _get_sandbox(new_upload)
+        url = publish_to_zenodo_task(new_upload.pk, sandbox)
     except Exception as e:
         return JsonResponse({"status": False, "message": str(e)}, status=500)
 
@@ -1388,3 +1389,6 @@ def _validate_allowed_fields(upload: models.ZenodoUpload):
             doi = upload.extra_metadata["doi"]
             if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
                 raise ValidationError("Invalid DOI format")
+
+def _get_sandbox(upload):
+    return upload.extra_metadata.get("sandbox")
