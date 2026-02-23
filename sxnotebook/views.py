@@ -1,4 +1,3 @@
-from screenx.base import BrowseTableFieldDict
 import io
 import json
 import os
@@ -7,8 +6,6 @@ import shutil
 import tempfile
 import time
 import re
-from typing import Iterable
-import uuid
 import requests
 
 # import zipfile
@@ -19,7 +16,7 @@ from html_diff import diff as html_diff
 
 from django.http import (
     Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
-    HttpResponseForbidden, HttpResponseNotFound
+    HttpResponseForbidden,  # HttpResponseNotFound,
 )
 from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.core import signing
@@ -128,7 +125,7 @@ class ELNFormatExport(NotebookExport):
     extension = ".eln"
 
 
-notebook_dates: BrowseTableFieldDict = {
+notebook_dates = {
     "label": "ELN MODIFIED / SIGNED",
     "name": "notebook_dates",
     "component": "NotebookDatesField",
@@ -176,11 +173,6 @@ class NotebookBrowse(ProjectBrowse):
         }
     }
 
-    def browse_cfg(self):
-        ret = super().browse_cfg()
-        ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
-        return ret
-
     # actions_links = [
     #     (
     #         "Record templates",
@@ -226,11 +218,11 @@ class NotebookView(ScreenxView):
     title = "Notebook"
     app = "notebook"
 
-    def dispatch(self, request: HttpRequest, *args, **kwargs):
+    def dispatch(self, req, *args, **kwargs):
         if getattr(settings, "URLS_SECURED", True):
-            if not request.user.has_perm("screenx.view_project"):
+            if not req.user.has_perm("screenx.view_project"):
                 raise PermissionDenied()
-        return super().dispatch(request, *args, **kwargs)
+        return super().dispatch(req, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         ret = super().get_context_data(**kwargs)
@@ -243,7 +235,7 @@ class NotebookView(ScreenxView):
         ret["title"] = f"{pid}: {name} {ret['title']}"
         return ret
 
-    def init_data(self, *args, **kwargs):
+    def init_data(self):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
         # if "project" in rma:
@@ -299,7 +291,7 @@ class NotebookView(ScreenxView):
             "form": ScreenxSerializer(RecordForm()).get_result()
         })
 
-    def set_files(self, rv: models.RecordVersion, data, extra: Iterable[models.RecordFile]):
+    def set_files(self, rv, data, extra):
         files = data.getlist("file")
         for f in extra:
             files.append(f.pk)
@@ -349,9 +341,8 @@ class NotebookView(ScreenxView):
             # fallback method, should not happen, but just to be sure
             if record is None:
                 print("Multiple concepts detected, running fallback...")
-                recs = set[models.Record]()
-                versions = set[models.RecordVersion]()
-                rec2versions = defaultdict[models.Record, set[models.RecordVersion]](set)
+                recs, versions = set(), set()
+                rec2versions = defaultdict(set)
                 for v in q.filter(**lookup):
                     versions.add(v)
                     recs.add(v.record)
@@ -376,7 +367,7 @@ class NotebookView(ScreenxView):
         return None
 
     @classmethod
-    def get_lock(cls, request: HttpRequest):
+    def get_lock(cls, request):
         return signing.dumps({
             # "session_key": request.session.session_key,
             "user": request.user.fullname,
@@ -385,9 +376,7 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
-    def check_concept_lock(
-        cls, request: HttpRequest, concept: models.RecordVersion, key: str, delete=False
-    ):
+    def check_concept_lock(cls, request, concept, key, delete=False):
         if concept.user != request.user:
             return False, {"user": concept.user.fullname, "edit": True}
         if concept.lock:
@@ -397,8 +386,8 @@ class NotebookView(ScreenxView):
                     return False, lock
             except (signing.SignatureExpired, signing.BadSignature):
                 concept.lock = None
-        # if not delete:
-        #     concept.lock = cls.get_lock(request)
+        if not delete:
+            concept.lock = cls.get_lock(request)
         concept.save()
         return True, None if delete else time.time()
 
@@ -417,7 +406,7 @@ class NotebookView(ScreenxView):
         return concept if status else None, ts
 
     @transaction.atomic
-    def delete(self, req: HttpRequest, **kwargs):
+    def delete(self, req, **kwargs):
         data = json.loads(req.body or "{}")
         if kwargs.get("delete_record"):
             recid = kwargs.get("record")
@@ -486,7 +475,7 @@ class NotebookView(ScreenxView):
         return JsonResponse(ret)
 
     @transaction.atomic
-    def post(self, req: HttpRequest, **kwargs):
+    def post(self, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         # proj = Project.objects.get(pk=project)
         if proj:
@@ -573,8 +562,8 @@ class NotebookView(ScreenxView):
             return JsonResponse(ret)
 
     @transaction.atomic
-    def put(self, req: HttpRequest, record: int):
-        data, _ = parse_request_data(req)
+    def put(self, req, record):
+        data, files = parse_request_data(req)
         rec = models.Record.objects.get(pk=record)
         if rec.project:
             dbutils.perm_check(req.user, rec.project)
@@ -661,7 +650,7 @@ class NotebookView(ScreenxView):
 
     @classmethod
     @transaction.atomic
-    def upload_file(cls, req: HttpRequest):
+    def upload_file(cls, req):
         res = []
         if req.method not in ["POST", "PATCH"]:
             return HttpResponseNotAllowed(["POST", "PATCH"])
@@ -892,8 +881,6 @@ class NotebookView(ScreenxView):
             cls.get_file_obj(fid)
         except PermissionDenied:
             return HttpResponseForbidden('Not authorized to access this file.')
-        except models.RecordFile.DoesNotExist:
-            return HttpResponseNotFound()
 
         try:
             download = bool(int(req.GET.get("download", "0")))
@@ -999,19 +986,16 @@ class NotebookView(ScreenxView):
             raise PermissionDenied()
 
     @classmethod
-    def preview_xlsx(cls, req: HttpRequest, file: uuid.UUID, sheet=None):
+    def preview_xlsx(cls, req, file, sheet=None):
         fobj = models.RecordFile.objects.get(pk=file)
-        if (
-            fobj.type == "text/csv"
-            or os.path.splitext(fobj.name)[1].lower() == ".csv"
-        ):
+        if fobj.type == "text/csv":
             res = preview_csv(fobj)
         else:
             res = preview_xlsx(fobj, sheet)
         return JsonResponse(res)
 
     @classmethod
-    def preview_office(cls, req: HttpRequest, file: uuid.UUID, name=None):
+    def preview_office(cls, req, file, name=None):
         fobj = models.RecordFile.objects.get(pk=file)
         preview_name = f"{fobj.file.path}_preview"
 
@@ -1028,7 +1012,7 @@ class NotebookView(ScreenxView):
         )
 
     @classmethod
-    def search(cls, req: HttpRequest):
+    def search(cls, req):
         proj, _ = dbutils.get_project_collection(req.GET)
         contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
@@ -1064,7 +1048,7 @@ class NotebookView(ScreenxView):
     #         })
 
     @classmethod
-    def get_record_ids(cls, req: HttpRequest, **kwargs):
+    def get_record_ids(cls, req, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
         fltr = {
             "record__project": proj,
@@ -1116,7 +1100,7 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
-    def get_records(cls, req: HttpRequest, **kwargs):
+    def get_records(cls, req, **kwargs):
         data = req.GET if req.method == "GET" else req.POST
         proj, _ = dbutils.get_project_collection(kwargs)
         fltr = {
@@ -1161,7 +1145,7 @@ class NotebookView(ScreenxView):
 
     @classmethod
     @transaction.atomic
-    def move_records(cls, req: HttpRequest):
+    def move_records(cls, req):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
         proj, collection = dbutils.get_project_collection(req.POST)
@@ -1179,7 +1163,7 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
-    def tex(cls, req: HttpRequest, tex: str):
+    def tex(cls, req, tex):
         tex_val = base64.b64decode(tex).decode('utf-8')
         if req.method == "GET":
             ret = HttpResponse(tex2svg(tex_val))
@@ -1192,7 +1176,7 @@ class NotebookView(ScreenxView):
         return HttpResponseNotAllowed(["GET", "POST"])
 
     @classmethod
-    def sanitize_html(cls, req: HttpRequest):
+    def sanitize_html(cls, req):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
         res = dbutils.sanitize_html(req, req.POST.get("html"), bool(req.POST.get("stripStyle")))
@@ -1204,7 +1188,7 @@ class NotebookView(ScreenxView):
             "warnings": res["warnings"],
         })
 
-def get_zenodo_upload(req: HttpRequest, record_id):
+def get_zenodo_upload(req, record_id):
     uploads = models.ZenodoUpload.objects.filter(
         version__record_id=record_id,
         url__isnull=False
@@ -1230,7 +1214,7 @@ def get_zenodo_upload(req: HttpRequest, record_id):
 
     return JsonResponse(data, safe=False)
 
-def get_zenodo_choices(req: HttpRequest, field_name):
+def get_zenodo_choices(req, field_name):
     ZENODO_CHOICES = {
         "upload_type": ZENODO_UPLOAD_TYPES,
         "access_right": ZENODO_ACCESS_RIGHTS,
@@ -1277,7 +1261,7 @@ def start_zenodo_upload(req, version_id):
         "upload": upload.as_json(follow_fk=False, attachments=False),
     })
 
-def _create_creators(version: models.RecordVersion):
+def _create_creators(version):
     def creator_name(user):
         if user.first_name and user.last_name:
             return f"{user.last_name}, {user.first_name}"
@@ -1337,8 +1321,7 @@ def publish_to_zenodo(req, upload_id):
     new_upload.save()
             
     try:
-        sandbox = _get_sandbox(new_upload)
-        url = publish_to_zenodo_task(new_upload.pk, sandbox)
+        url = publish_to_zenodo_task(new_upload.pk)
     except Exception as e:
         return JsonResponse({"status": False, "message": str(e)}, status=500)
 
@@ -1347,14 +1330,14 @@ def publish_to_zenodo(req, upload_id):
         "url": url,
 })   
 
-def _set_allowed_fields(upload: models.ZenodoUpload, new_upload: models.ZenodoUpload, data, fields: list[str]):
+def _set_allowed_fields(upload, new_upload, data, fields):
     for field in fields:
         if field in data:
             setattr(new_upload, field, data[field])
         else:
             setattr(new_upload, field, getattr(upload, field))
 
-def _validate_allowed_fields(upload: models.ZenodoUpload):
+def _validate_allowed_fields(upload):
     if not upload.title:
         raise ValidationError("Title is required")
     if not upload.description:
@@ -1389,6 +1372,3 @@ def _validate_allowed_fields(upload: models.ZenodoUpload):
             doi = upload.extra_metadata["doi"]
             if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
                 raise ValidationError("Invalid DOI format")
-
-def _get_sandbox(upload):
-    return upload.extra_metadata.get("sandbox")
