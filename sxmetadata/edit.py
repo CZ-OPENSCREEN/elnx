@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from django import forms
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.messages import get_messages
+from django.http import HttpResponseBadRequest
 from django_utils.middleware import get_current_user
 from django.apps import apps
 
@@ -113,27 +114,25 @@ class TemplateForm(forms.ModelForm):
         model = MetadataTemplate
         exclude = ["created", "modified", "user"]
 
-    # objecttype_set = forms.CharField()
-
     def __init__(self, *args, objecttype=None, **kwargs):
         super().__init__(*args, **kwargs)
-        user = get_current_user()
-        otq = None
-        if objecttype:
-            try:
-                app, name = objecttype.split(".")
-                otq = ContentType.objects.filter(app_label=app, model=name)
-            except Exception as e:
-                pass
-        if not otq:
-            otq = ContentType.objects.filter(
-                templateablecontenttype__user_groups__in=user.user_groups.all()
-            )
+        # user = get_current_user()
+        otq = ContentType.objects.filter(app_label="sxnotebook", model="recordversion")
+        # if objecttype:
+        #     try:
+        #         app, name = objecttype.split(".")
+        #         otq = otq.filter(app_label=app, model=name)
+        #     except Exception as e:
+        #         return HttpResponseBadRequest(f"Unknown object type {objecttype}")
+        # if not otq:
+        #     otq = ContentType.objects.filter(
+        #         templateablecontenttype__user_groups__in=user.user_groups.all()
+        #     )
         self.fields['objecttype'].queryset = otq
         self.fields['objecttype'].empty_label = None
-        self.fields['objecttype'].label_from_instance = lambda ct: (
-            f"{ct.model.title()} ({apps.get_app_config(ct.app_label).verbose_name})"
-        )  # TODO this is not compatible with output of ObjectTypeSerializer
+        #self.fields['objecttype'].label_from_instance = lambda ct: (
+        #    f"{ct.model.title()} ({apps.get_app_config(ct.app_label).verbose_name})"
+        #)  # TODO this is not compatible with output of ObjectTypeSerializer
 
 
 class TemplateEdit(EditViewBase):

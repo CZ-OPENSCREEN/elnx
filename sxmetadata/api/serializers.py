@@ -1,19 +1,10 @@
 from rest_framework import serializers
 
 from django.urls import reverse
-from django.contrib.contenttypes import models as ctt_models
 
 from api.serializers import ScreenXSerializer
+from screenx.api.serializers import ContentTypeSerializer
 from sxmetadata import models
-
-
-class ObjectTypeSerializer(serializers.ModelSerializer):
-    _label = serializers.CharField(source='model')
-
-    class Meta:
-        model = ctt_models.ContentType
-        fields = ['id', '_label']
-
 
 class MetadataSerializerBase(serializers.ModelSerializer):
     metadata = serializers.JSONField()
@@ -26,7 +17,7 @@ class MetadataTemplateSerializer(ScreenXSerializer):
 
     user = serializers.SerializerMethodField()
     detail_url = serializers.SerializerMethodField()
-    objecttype = ObjectTypeSerializer()
+    objecttype = ContentTypeSerializer(include=("_label",))
 
     # Helper method to avoid circular import
     # TODO: refactor base serializers to avoid this

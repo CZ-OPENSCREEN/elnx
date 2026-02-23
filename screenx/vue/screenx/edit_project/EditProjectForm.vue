@@ -81,7 +81,7 @@
                 </div>
             </div>
 
-            <div class="q-mt-lg">
+            <!--div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">
                     <div class="sx-title">
                         <i class="icon far fa-clipboard-list"></i>
@@ -89,10 +89,10 @@
                     </div>
                 </div>
 
-                <!--div class="sx-form-section">
+                <div class="sx-form-section">
                     <metadata-edit-block v-for="(d, idx) in metadata" :template="d.template" :metadata="d.metadata" :edit="true" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
-                </div-->
-            </div>
+                </div>
+            </div-->
 
             <div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">

@@ -8,7 +8,6 @@ from django.utils import timezone
 from django_utils.middleware import get_current_user
 
 from ontology.forms import OntologyModelForm, OntologyField
-from sxmetadata.forms import MetadataField
 
 from .models import ProjectRole, Project, ProjectParameterTypes, ProjectParameter, ProjectToGroup
 from . import forms as sx_forms
@@ -78,7 +77,7 @@ def get_project_form(usergroup=None, fields=None):
                 "type": sx_forms.ModelField,
                 "status": sx_forms.ModelField,
                 "financing_model": sx_forms.ModelField,
-                "metadata": MetadataField,
+                # "metadata": MetadataField,
             },
         }
     )

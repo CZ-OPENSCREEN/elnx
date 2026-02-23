@@ -1,3 +1,4 @@
+from django.http import HttpResponseBadRequest
 from django_filters import CharFilter
 from api.filters import FilterSet
 from django.contrib.contenttypes.models import ContentType
@@ -15,5 +16,4 @@ class MetadataTemplateFilter(FilterSet):
             ct = ContentType.objects.get_by_natural_key(*value.lower().split("."))
             return queryset.filter(objecttype=ct)
         except (ContentType.DoesNotExist, TypeError) as e:
-            print(f"MetadataTemplateFilter error: {e}")
-            return queryset
+            return HttpResponseBadRequest("Unknown content type: {}".format(value))
