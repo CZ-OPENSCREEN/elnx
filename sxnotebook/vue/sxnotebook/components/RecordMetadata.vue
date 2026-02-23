@@ -198,7 +198,6 @@
             const metadataRefs = useTemplateRef("metadataRefs");
 
             async function submit() {
-                console.log(metadataRefs.value);
                 let allOk = true;
                 const res = {};
                 for(let idx = 0; idx<metadataEditArray.value.length; idx++){

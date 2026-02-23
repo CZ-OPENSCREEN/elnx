@@ -70,7 +70,7 @@
             </q-card>
         </q-dialog>
 
-        <q-dialog :model-value="templateData !== null" @hide="templateData=null" full-height full-width>
+        <q-dialog :model-value="templateData !== null" @hide="templateData=null" full-height full-width persistent>
             <q-card>
                 <dialog-header>Add metadata template</dialog-header>
                 <edit-template @submitted="templateAdded" no-success-message v-bind="templateData"></edit-template>

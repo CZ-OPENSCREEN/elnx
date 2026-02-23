@@ -108,20 +108,20 @@ export function exportMetadata(md){
     for(const m of md){
         const cp = structuredClone(m);
         delete cp._meta;
-        if(!m.name.ontology){
-            delete m.name.ontologies;
+        if(!cp.name.ontology){
+            delete cp.name.ontologies;
         }
-        if(m.type != "Ontology"){
-            delete m.value.ontologies;
-            delete m.value.single;
+        if(cp.type != "Ontology"){
+            delete cp.value.ontologies;
+            delete cp.value.single;
         }
-        if(!["Integer", "Float"].includes(m.type)){
-            delete m.value.min;
-            delete m.value.max;
-            delete m.unit;
+        if(!["Integer", "Float"].includes(cp.type)){
+            delete cp.value.min;
+            delete cp.value.max;
+            delete cp.unit;
         }
-        if(m.type != "Select"){
-            delete m.value.options;
+        if(cp.type != "Select"){
+            delete cp.value.options;
         }
 
         res.push(cp);

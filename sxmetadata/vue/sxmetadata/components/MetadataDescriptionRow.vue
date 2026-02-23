@@ -89,7 +89,7 @@
                             <q-item-section>
                                 <span :class="scope.opt === ADD_OPTION_LABEL ? 'text-secondary' : ''">{{ scope.opt }}</span>
                             </q-item-section>
-                            <q-item-section side v-if="scope.opt !== ADD_OPTION_LABEL && editTemplate">
+                            <q-item-section side v-if="scope.opt !== ADD_OPTION_LABEL && (editTemplate || !inTemplate)">
                                 <q-btn flat round icon="fa fa-minus" size="xs" @click.stop="deleteOption(scope.opt)"/>
                             </q-item-section>
                         </q-item>
@@ -280,13 +280,10 @@
                 return res;
             });
 
-            function updateUnitOnto(val){
-            }
-
             const selectOptions = computed(function(){
                 const userOptions = value.value.options.filter(v=>v.trim());
                 const ret = [];
-                if(editTemplate.value){
+                if(editTemplate.value || !inTemplate.value){
                     ret.push(ADD_OPTION_LABEL);
                 }
                 ret.push(...userOptions);
@@ -661,7 +658,7 @@
                 dateValue, timeValue, updateUnit, valMenu, valElm,
                 valType, updateNameOnto, selectOptions, nameType, updateOntologyAc, ontologyAcValue,
                 labelAdd, unitType, unitElm, unitMenu, unitProps,
-                updateUnitOnto, typeDescriptions, addNewOption, confirmNewOption, 
+                typeDescriptions, addNewOption, confirmNewOption, 
                 resetNewOptionInput, addNewOptionMode, newOptionInput, deleteOption, ADD_OPTION_LABEL,
                 showUnit, clearDateTime, resetUnit,
                 getModelValue, nameUseOnto, types: metadataValueTypes, typeDesc, type, value,
