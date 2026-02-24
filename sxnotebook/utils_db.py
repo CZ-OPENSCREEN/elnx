@@ -599,23 +599,6 @@ def record_tag_filter(project, data, deleted=False):
             print(e)
     return {}
 
-def record_person_filter(project, data, deleted=False):
-    person = data.get("person")
-    if person:
-        try:
-            person = json.loads(person)
-            q = models.RecordVersion.objects.filter(
-                record__project=project, latest=True,
-                **({"record__deleted__isnull": True} if not deleted else {})
-            )
-            q = q.filter(user__pk=person)
-            return {
-                "record__pk__in": set(q.values_list("record_id", flat=True))
-            }
-        except Exception as e:
-            print(e)
-    return {}
-
 
 # def file_access_check(proj, rec, fid):
 #     query_to_dicts(

@@ -334,8 +334,7 @@ SSRF_SAFE_PROXY: str | None = None
 SSRF_SAFE_LOCAL_IPS: list[tuple[str, Sequence[int]]] = []
 
 # ZENODO_API = None
-ZENODO_SAND_API = "https://sandbox.zenodo.org/api/"
-ZENODO_API = "https://zenodo.org/api/"
+ZENODO_API = "https://sandbox.zenodo.org/api/"
 
 ORCID_URL = "https://orcid.org/"
 

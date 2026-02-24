@@ -283,13 +283,18 @@ def notebook_videos(fs, upload_params):
 
     return {"files": res, "errors": errors}
 
-def publish_to_zenodo_task(upload_id, sandbox):
+def publish_to_zenodo_task(upload_id):
     upload = ZenodoUpload.objects.get(pk=upload_id)
     version = upload.version
     user = upload.user
 
-    zenodo_api, zenodo_access_token = _get_zenodo_api_and_token(sandbox, user)
+    user_settings = user.settings.get("settings", {})
+    zenodo_access_token = user_settings.get("zenodo_access_token")
+    zenodo_api = getattr(settings, "ZENODO_API", None)
 
+    if not zenodo_access_token:
+        raise Exception("Missing Zenodo access token")
+    
     headers = {
         "Authorization": f"Bearer {zenodo_access_token}"
     }
@@ -315,21 +320,6 @@ def publish_to_zenodo_task(upload_id, sandbox):
         return upload.url
     except Exception as e:
         raise Exception("Publishing failed: " + str(e))
-
-def _get_zenodo_api_and_token(sandbox, user):
-    user_settings = user.settings.get("settings", {})
-    if sandbox:
-        api = settings.ZENODO_SAND_API
-        access_token = user_settings.get("zenodo_sand_access_token")
-    else:
-        api = settings.ZENODO_API
-        access_token = user_settings.get("zenodo_access_token")
-
-    kind = "SANDBOX" if sandbox else "OFFICIAL"
-    if not access_token:
-        raise Exception(f"Missing {kind} Zenodo access token")
-
-    return api, access_token
 
 def _create_deposition(zenodo_api, headers):
     r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)

@@ -119,10 +119,6 @@ base_urlpatterns = [
         "get-template-ids", views.NotebookView.get_record_ids, name="get-template-ids",
         kwargs={"template": True},
     ),
-    re_path(
-        r"get-record-collection-ids/(?P<project>\d+)(?:/(?P<collection>\d+))?",
-        views.NotebookView.get_record_collection_ids, name="get-record-collection-ids"
-    ),
     path(
         "move-records", views.NotebookView.move_records, name="move-records",
     ),

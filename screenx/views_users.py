@@ -98,7 +98,6 @@ def slack_name(user):
 user_settings.add_dynamic_setting("slack", slack_name)
 
 user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Zenodo access token", type=str, default="")
-user_settings.add_setting(section="zenodo", name="zenodo_sand_access_token", label="Sandbox Zenodo access token", type=str, default="")
 
 # if settings.CRYOBASE_CONNECTION:
 #     user_settings.add_section("cryobase", "Cryobase connection")

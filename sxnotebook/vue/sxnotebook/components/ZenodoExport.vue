@@ -67,11 +67,9 @@
                             multiple use-chips
                             fill-input use-input
                             hint="Confirm by pressing ENTER"
-                            @new-value="(val, done) => {
+                            @new-value="val => {
                                 if (val && !zenodoMetadata.extra_metadata[field.value].includes(val)) {
-                                    done(val)
-                                } else {
-                                    done()
+                                    zenodoMetadata.extra_metadata[field.value].push(val)
                                 }
                             }"
                         >
@@ -149,38 +147,13 @@
             </q-card-section>
 
             <q-inner-loading :showing="isPublishing">
-                <q-spinner size="50px" color="primary" />
+            <q-spinner size="50px" color="primary" />
             </q-inner-loading>
 
-            <q-card-actions class="justify-between items-center q-mt-lg q-pt-md">
-                <div class="column items-center q-gutter-none">
-                    <div class="text-grey-6 text-caption q-mb-none">
-                        Environment:
-                    </div>
-                    <q-select
-                        v-model="zenodoMetadata.extra_metadata.sandbox"
-                        :options="[
-                            { label: 'Official', value: false },
-                            { label: 'Sandbox', value: true }
-                        ]"
-                        dense
-                        filled
-                        item-aligned
-                        emit-value
-                        map-options
-                        class="env-select"
-                    >
-                        <q-tooltip>
-                            Zenodo environment controls where the record will be published.
-                            SANDBOX for testing. OFFICIAL Zenodo for public, permanent records with a DOI.
-                        </q-tooltip>
-                    </q-select>
-                </div>
-                <div>
-                    <q-btn flat label="Cancel" color="primary" @click="$emit('close')" />
-                    <q-btn flat label="Draft" color="primary" @click="() => publishToZenodo(true)"/>
-                    <q-btn flat label="Publish" color="primary" :disable="!hasFiles" @click="confirmOrPublish"/>
-                </div>
+            <q-card-actions align="right">
+            <q-btn flat label="Cancel" color="primary" @click="$emit('close')" />
+            <q-btn flat label="Draft" color="primary" @click="() => publishToZenodo(true)"/>
+            <q-btn flat label="Publish" color="primary" :disable="!hasFiles" @click="showPublishConfirm=true"/>
             </q-card-actions>
         </q-card>
     </q-dialog>
@@ -204,12 +177,6 @@
     .required-field >>> .q-field__label::after {
         content: ' *';
         color: red;
-    }
-
-    .env-select {
-        font-size: 11px;
-        min-height: 18px;
-        padding: 0px;
     }
 </style>
 
@@ -280,9 +247,8 @@
 
                 Object.assign(zenodoMetadata, response.data.upload);
 
-                // initialize
-                zenodoMetadata.extra_metadata.keywords = [];
-                zenodoMetadata.extra_metadata.sandbox = true;
+                // initialize keywords
+                zenodoMetadata.extra_metadata.keywords = rec.value.latest.tags || [];
 
                 await fetchZenodoChoices('upload_type', uploadTypeOptions );
                 await fetchZenodoChoices('access_right', accessRightOptions );
@@ -376,14 +342,6 @@
 
             const showPublishConfirm = ref(false);
 
-            function confirmOrPublish() {
-                if (!zenodoMetadata.extra_metadata.sandbox) {
-                    showPublishConfirm.value = true;
-                } else {
-                    publishToZenodo(false);
-                }
-            }
-
             function confirmPublish() {
                 showPublishConfirm.value = false;
                 publishToZenodo(false);
@@ -463,7 +421,7 @@
                 fetchZenodoChoices, fetchZenodoLicenses, onLicenseSelect, fetchingLicenses, licenseSelectRef,
                 confirmPublish, showPublishConfirm, selectedCreatorIndex, toggleSlectedCreator, addCreator, removeCreator, 
                 onExtraMetadata, showAdvancedMetadata, extraMetadataFields, 
-                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite, confirmOrPublish
+                showConfirmOverwrite, previousUploads, checkZenodoUpload, confirmOverwrite
             }
 
         }

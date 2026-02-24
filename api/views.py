@@ -75,7 +75,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
         serializer_params = self.serializer_params(request)
 
         # if ID filter was used, orders result by IDs given
-        id_field = "pk"
+        id_field = None
         ids = self.get_list_param(request, "ids")
         if not ids and self.id_fields:
             for attr, fld in self.id_fields:
@@ -107,7 +107,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
             except (ValueError, TypeError):
                 pass
             id2idx = {id: idx for idx, id in enumerate(ids)}
-            page = sorted(page, key=lambda x: id2idx.get(getattr(x, id_field)))
+            page = sorted(page, key=lambda x: id2idx.get(x.pk))
         if page is not None:
             serializer = self.get_serializer(page, many=True, **serializer_params)
             ret = self.get_paginated_response(serializer.data)
