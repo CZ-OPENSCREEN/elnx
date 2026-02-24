@@ -1116,6 +1116,26 @@ class NotebookView(ScreenxView):
         })
 
     @classmethod
+    def get_record_collection_ids(cls, req, **kwargs):
+        """
+        Get collection IDs with record counts for a list of record IDs.
+        """
+        data = req.GET if req.method == "GET" else req.POST
+        proj, _ = dbutils.get_project_collection(kwargs)
+
+        ids = [int(i) for i in data.getlist("ids[]")]
+
+        collection_counts = models.Record.objects.filter(
+            pk__in=ids,
+            project=proj,
+            collection__isnull=False
+        ).values_list("collection_id").annotate(count=Count("id"))
+
+        return JsonResponse({
+            "collection_counts": dict(collection_counts),
+        })
+
+    @classmethod
     def get_records(cls, req: HttpRequest, **kwargs):
         data = req.GET if req.method == "GET" else req.POST
         proj, _ = dbutils.get_project_collection(kwargs)
