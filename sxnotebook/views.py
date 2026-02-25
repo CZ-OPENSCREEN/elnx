@@ -24,7 +24,7 @@ from django.http import (
 from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
 from django.core import signing
 from django.utils import timezone  # , decorators
-from django.db.models import Model, Q, Max
+from django.db.models import Model, Q, Max, Count
 from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
@@ -1095,7 +1095,15 @@ class NotebookView(ScreenxView):
                     col.pk, *col.get_descendants().values_list("pk", flat=True)
                 ]
 
-        fltr.update(dbutils.record_tag_filter(proj, req.GET, deleted))
+        tag_filter = dbutils.record_tag_filter(proj, req.GET, deleted)
+        person_filter = dbutils.record_person_filter(proj, req.GET, deleted)
+
+        if tag_filter and person_filter:
+            fltr["record__pk__in"] = tag_filter["record__pk__in"] & person_filter["record__pk__in"]
+        elif tag_filter:
+            fltr.update(tag_filter)
+        elif person_filter:
+            fltr.update(person_filter)
 
         ids = models.RecordVersion.objects.filter(*lfltr, **fltr).order_by(
             "-created" if sort_by == "modified" else "-record__created", "-record__pk"
@@ -1113,6 +1121,26 @@ class NotebookView(ScreenxView):
 
         return JsonResponse({
             "ids": list(ids),
+        })
+
+    @classmethod
+    def get_record_collection_ids(cls, req, **kwargs):
+        """
+        Get collection IDs with record counts for a list of record IDs.
+        """
+        data = req.GET if req.method == "GET" else req.POST
+        proj, _ = dbutils.get_project_collection(kwargs)
+
+        ids = [int(i) for i in data.getlist("ids[]")]
+
+        collection_counts = models.Record.objects.filter(
+            pk__in=ids,
+            project=proj,
+            collection__isnull=False
+        ).values_list("collection_id").annotate(count=Count("id"))
+
+        return JsonResponse({
+            "collection_counts": dict(collection_counts),
         })
 
     @classmethod
@@ -1337,7 +1365,8 @@ def publish_to_zenodo(req, upload_id):
     new_upload.save()
             
     try:
-        url = publish_to_zenodo_task(new_upload.pk)
+        sandbox = _get_sandbox(new_upload)
+        url = publish_to_zenodo_task(new_upload.pk, sandbox)
     except Exception as e:
         return JsonResponse({"status": False, "message": str(e)}, status=500)
 
@@ -1388,3 +1417,6 @@ def _validate_allowed_fields(upload: models.ZenodoUpload):
             doi = upload.extra_metadata["doi"]
             if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
                 raise ValidationError("Invalid DOI format")
+
+def _get_sandbox(upload):
+    return upload.extra_metadata.get("sandbox")

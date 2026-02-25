@@ -316,6 +316,7 @@ export default function(
     }
 
     const currentCollectionRecord = ref(false);
+    const highlightedCollections = ref({});
 
     async function getRecIds(set=false){
         const ret = (await axios.get(
@@ -325,14 +326,41 @@ export default function(
                     deleted: showDeleted.value ? 1 : 0,
                     tags: tagFilters.value.size ? JSON.stringify([...tagFilters.value]): null,
                     currentCollection: currentCollectionRecord.value ? "1" : "0",
+                    person: personFilter.value?.id || null,
                     sortBy: sortBy.value,
                 }
             }
         )).data.ids;
         if(set){
             recIds.value = ret;
+            await updateHighlightedCollections(ret);
         }
         return ret;
+    }
+
+    async function updateHighlightedCollections(recordIds){
+        if(!hasActiveFilters()){
+            highlightedCollections.value = {};
+            return;
+        }
+
+        const res = await axios.get(
+            await urls("notebook:get-record-collection-ids", [], grParams.value),
+            {
+                params: {
+                    'ids[]': recordIds
+                }
+            }
+        );
+        highlightedCollections.value = res.data.collection_counts || {};
+    }
+
+    function hasActiveFilters(){
+        const hasPersonFilter = personFilter.value !== null;
+        const hasTagFilter = tagFilters.value.size > 0;
+        if (hasPersonFilter || hasTagFilter)
+            return true;
+        return false;
     }
 
     watch(currentCollectionRecord, function(){
@@ -693,6 +721,18 @@ export default function(
         await getRecIds(true);
     }
 
+    const personFilter = ref(null);
+
+    async function filterPerson(person){
+        if(person === null){
+            personFilter.value = null;
+        }
+        else{
+            personFilter.value = personFilter.value?.id === person.id ? null : person;
+        }
+        await getRecIds(true);
+    }
+
     const sortBy = ref("default");
 
     watch(sortBy, function(){
@@ -707,6 +747,6 @@ export default function(
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
         tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy,
-        refreshRecord
+        refreshRecord, filterPerson, personFilter, highlightedCollections
     }
 }
