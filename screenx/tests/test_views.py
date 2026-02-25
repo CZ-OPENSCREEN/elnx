@@ -28,7 +28,6 @@ class AttachmentViewTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
         self.client.force_login(self.user)
 
@@ -205,7 +204,6 @@ class UserDataViewTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
         self.client.force_login(self.user)
 
@@ -322,7 +320,6 @@ class BigRequestViewTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
         self.client.force_login(self.user)
         self.user_data_dir = os.path.join(
@@ -466,7 +463,6 @@ class TagsViewTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
         self.client.force_login(self.user)
 
@@ -528,7 +524,6 @@ class SettingsViewTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
         self.client.force_login(self.user)
 
