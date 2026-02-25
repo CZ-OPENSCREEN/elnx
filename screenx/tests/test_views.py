@@ -442,6 +442,23 @@ class BigRequestViewTest(TestCase):
 
             self.assertFalse(os.path.exists(user_data.tmpdir(self.user, tmpdir)))
 
+    def test_duplicate_name_init(self):
+        with self.settings(MEDIA_ROOT=tempfile.gettempdir()):
+            tmpdir = self.init_big_request('test', 'test_data')
+            self.save_big_request_data(tmpdir, 'some_key', {'test': 'data'})
+            self.finish_big_request(tmpdir, 'test', 'test_data')
+
+            response = self.client.get(
+                reverse('bigrequest'),
+                {'type': 'test', 'name': 'test_data', 'init': 1, "rewrite": 0}
+            )
+            self.assertEqual(400, response.status_code, response.content)
+            # but without rewrite:0, it's OK, TODO: maybe it should delete the directory?
+            response = self.client.get(
+                reverse('bigrequest'),
+                {'type': 'test', 'name': 'test_data', 'init': 1, "rewrite": 1}
+            )
+            self.assertEqual(200, response.status_code, response.content)
 
 class TagsViewTest(TestCase):
     def setUp(self):
