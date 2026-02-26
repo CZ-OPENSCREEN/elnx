@@ -435,7 +435,7 @@ export class BigRequest{
                     catch(e){
                         attempt++;
                         if(attempt >= retries){
-                            reject()
+                            reject(e)
                         }
                         else{
                             setTimeout(run, retryDelay);
