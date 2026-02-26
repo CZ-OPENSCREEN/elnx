@@ -36,7 +36,7 @@ export default function(upload, miniPaintRef, insertImage){
                 }
                 c++
                 if(c >= 20){
-                    reject();
+                    reject("MiniPaint editor did not initialize in time");
                 }
             }, 200);
         });

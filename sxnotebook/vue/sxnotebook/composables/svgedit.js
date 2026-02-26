@@ -42,7 +42,8 @@ export default function(recFiles, svgEditor, insertImage, saveConcept){
                 }
                 c++
                 if(c >= 20){
-                    reject();
+                    clearInterval(i)
+                    reject("SVG edit did not initialize in time");
                 }
             }, 200);
         });
