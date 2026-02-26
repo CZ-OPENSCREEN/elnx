@@ -31,12 +31,12 @@ def targetpath(user, dtype: str, name: str):
     return join_path(user_dir(user, dtype), name_enc)
 
 
-def init_tmpdir(user, dtype: str, name: str | None, rewrite: bool) -> str:
+def init_tmpdir(user, dtype: str | None, name: str | None, rewrite: bool) -> str:
     """
     Checks for name conflicts and creates a temporary directory.
     Returns the directory ID, full path can be obtained from `tmpdir` function
     """
-    if name and not rewrite:
+    if name and dtype and not rewrite:
         upath = targetpath(user, dtype, name)
         if os.path.exists(upath) or os.path.exists(upath + ".json"):
             raise BadRequest(f"Name '{name}' already exists")

@@ -37,7 +37,7 @@ class BigRequest(View):  # TODO: test
         name = req.GET.get("name")
         rewrite = bool(int(req.GET.get("rewrite", "0")))
         init = bool(int(req.GET.get("init", "0")))
-        dtype = req.GET["type"]
+        dtype = req.GET.get("type")
         if init:
             dir = user_data.init_tmpdir(req.user, dtype, name, rewrite)
             return JsonResponse({
