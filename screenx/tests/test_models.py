@@ -110,7 +110,6 @@ class AttachmentModelTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
 
         # Create a temporary file for testing
@@ -157,7 +156,6 @@ class ProjectModelTest(TestCase):
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
-            password='testpassword'
         )
 
         self.project_status = ProjectStatus.objects.create(

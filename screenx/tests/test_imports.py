@@ -17,7 +17,6 @@ class ImportPermissionsTest(TestCase):
         self.super_user = User.objects.create_user(
             username='almost_super_user',
             email='ImportPermissionsTest@example.com',
-            password='testpassword'
         )
         # Give super user all permissions
         for app_config in apps.get_app_configs():
@@ -31,7 +30,6 @@ class ImportPermissionsTest(TestCase):
         self.no_perm_user = User.objects.create_user(
             username='no_perm_user',
             email='ImportPermissionsTest2@example.com',
-            password='testpassword'
         )
 
     def test_import_permissions(self):

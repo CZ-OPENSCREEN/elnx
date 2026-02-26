@@ -50,7 +50,7 @@ export default function(ketcherRef, upload, insert){
                 i++;
                 if(i > 10){
                     clearInterval(interval);
-                    reject();
+                    reject("Ketcher did not intialize in time");
                 }
             }, 200)
         });

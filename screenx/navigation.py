@@ -151,6 +151,7 @@ class Reformats(NavItem):
     label = "Reformats"
     icon = "fad fa-th"
 
+
 class Assayplates(NavItem):
     name = "assayplates:browse"
     label = "Assay Plates"
@@ -158,7 +159,8 @@ class Assayplates(NavItem):
 
     @property
     def perm(self):
-        return self.user.has_perm("sxassay.view_plate")
+        return self.user.has_perm("sxcm.view_plate")
+
 
 class Plates(NavItem):
     name = "plates:browse"
