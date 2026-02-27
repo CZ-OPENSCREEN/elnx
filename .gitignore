@@ -33,4 +33,5 @@ VERSION
 celerybeat-schedule
 
 sxpromiscuity/storage/tmp/*
+sxpromiscuity/logging/*
 docker-compose*
