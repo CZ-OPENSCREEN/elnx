@@ -116,7 +116,7 @@ class RecordForm(forms.ModelForm):
             change = False
             try:
                 last_version = RecordVersion.objects.values(
-                    "pk", "label", "text", "public", "metadata_old", "metadata"
+                    "pk", "label", "text", "public", "metadata"
                 ).get(
                     record=record, latest=True
                 )

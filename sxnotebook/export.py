@@ -96,7 +96,7 @@ class NotebookExport(object):
         latest = record.recordversion_set.get(latest=True)
         latest_dict = n_serializers.RecordVersionSerializer(
             latest,
-            allowed=["label", "text", "plaintext", "created", "files", "tags", "metadata_old", "metadata"],
+            allowed=["label", "text", "plaintext", "created", "files", "tags", "metadata"],
         ).data
 
         url_base = self.project_url.replace("9999", r"(\d+)")

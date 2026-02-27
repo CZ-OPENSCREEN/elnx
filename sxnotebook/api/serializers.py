@@ -50,11 +50,6 @@ class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
     user = UserSerializer(allowed=["id", "pk", "fullname"])
     signed_by = UserSerializer()
     user_groups = serializers.SerializerMethodField()
-    metadata_old = serializers.SerializerMethodField()
-
-    def get_metadata_old(self, obj):
-        # return json.dumps(obj.metadata) if obj.metadata else None
-        return obj.metadata_old or None
 
     def get_files(self, obj):
         return self._files[obj.pk]

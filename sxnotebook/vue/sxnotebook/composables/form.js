@@ -156,7 +156,7 @@ export default function(
         lock.value = linit;
     }
     // const settings = inject("settings");
-    for(const a of ["label", "text", "tags", "public", "user_groups", "metadata_old", "metadata"]){
+    for(const a of ["label", "text", "tags", "public", "user_groups", "metadata"]){
         for(const o of [initObj, defaults]){
             if(o.value && o.value[a]){
                 data.value[a] = o.value[a];

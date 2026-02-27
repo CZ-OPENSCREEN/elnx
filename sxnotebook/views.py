@@ -1167,14 +1167,13 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     record__id__in=ids, latest=True
                 ).values_list(
                     "record__id", "record__created", "created",
-                    "label", "metadata_old", "metadata"
+                    "label", "metadata"
                 ):
                     res.append({
                         "id": recid,
                         "record_created": recc,
                         "created": rvc,
                         "label": label,
-                        "metadata_old": meta,
                         "metadata": meta,
                     })
                 return JsonResponse({
