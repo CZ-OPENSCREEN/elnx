@@ -200,7 +200,6 @@ class RecordVersion(ScreenxModel, MetadataModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
-    metadata_old = models.JSONField(null=True, blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
