@@ -187,12 +187,10 @@ class TagUpdateTest(TestCase):
         self.user1 = User.objects.create_user(
             username='testuser1',
             email='test1@example.com',
-            password='testpassword'
         )
         self.user2 = User.objects.create_user(
             username='testuser2',
             email='test2@example.com',
-            password='testpassword'
         )
 
     def test_tag_update_add(self):

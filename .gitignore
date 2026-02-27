@@ -31,3 +31,5 @@ webpack-stats.json
 VERSION
 
 celerybeat-schedule
+
+docker-compose*

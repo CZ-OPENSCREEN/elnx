@@ -1,3 +1,4 @@
+from django.core.exceptions import BadRequest
 from collections import defaultdict
 import json
 import os
@@ -9,7 +10,6 @@ import requests
 
 from django.conf import settings
 # from django.core import exceptions
-from django.http import HttpResponseBadRequest
 from django.core.exceptions import ValidationError
 
 from screenx.file_utils import join_path
@@ -31,15 +31,15 @@ def targetpath(user, dtype: str, name: str):
     return join_path(user_dir(user, dtype), name_enc)
 
 
-def init_tmpdir(user, dtype: str, name: str | None, rewrite: bool):
+def init_tmpdir(user, dtype: str | None, name: str | None, rewrite: bool) -> str:
     """
     Checks for name conflicts and creates a temporary directory.
     Returns the directory ID, full path can be obtained from `tmpdir` function
     """
-    if name and not rewrite:
+    if name and dtype and not rewrite:
         upath = targetpath(user, dtype, name)
         if os.path.exists(upath) or os.path.exists(upath + ".json"):
-            return HttpResponseBadRequest(f"Name '{name}' already exists")
+            raise BadRequest(f"Name '{name}' already exists")
     dir_id = str(uuid.uuid4())
     dir = tmpdir(user, dir_id)
     os.makedirs(dir)
