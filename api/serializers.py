@@ -78,7 +78,6 @@ class ModelTrackerMixin(serializers.Serializer):
 class SSMEta(type(serializers.ModelSerializer)):
     def __init__(self, name, bases, attrs):
         self._hooks = {}
-        self._hooks_cache = {}
 
 
 class ScreenXSerializer(
@@ -196,6 +195,7 @@ class ScreenXSerializer(
             if fn not in all_fields:
                 del self.fields[fn]
 
+        self._hooks_cache = {}
         if hooks:
             for h in hooks:
                 if h in self._hooks:
