@@ -2,7 +2,6 @@
 
 # from https://github.com/beda-software/drf-writable-nested
 from collections import OrderedDict, defaultdict
-# from typing import List, Tuple
 
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
@@ -92,7 +91,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
         if hasattr(field, '_get_serializer_from_resource_type'):
             # get 'real' serializer based on resource type
             serializer = field._get_serializer_from_resource_type(
-                kwargs.get('data').get(field.resource_type_field_name)
+                kwargs['data'].get(field.resource_type_field_name)
             )
 
             return serializer.__class__(**kwargs)
@@ -185,6 +184,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                     instance=obj,
                     data=data,
                 )
+                assert serializer is not None
                 try:
                     serializer.is_valid(raise_exception=True)
                     related_instance = serializer.save(**save_kwargs)
@@ -220,6 +220,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                 instance=obj,
                 data=data,
             )
+            assert serializer is not None
 
             try:
                 serializer.is_valid(raise_exception=True)

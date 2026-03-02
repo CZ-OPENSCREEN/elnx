@@ -769,6 +769,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         dt = self.detail_title
         if dt is None:
             dt = f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
+        assert self.template_name is not None
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
             "title": dt,
