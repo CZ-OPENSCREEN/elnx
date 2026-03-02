@@ -42,9 +42,9 @@ from screenx.utils import get_next_id
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
 
-def object2json(obj, follow_fk=True, attachments=True, include_labels=True):
-    res = {}
-    labels = {}
+def object2json(obj, follow_fk=True, attachments=True, include_labels=True) -> dict[str, Any]:
+    res: dict[str, Any] = {}
+    labels: dict[str, str] = {}
     for field in obj._meta.fields:
         add = False
         if isinstance(field, models.ForeignKey):
@@ -198,7 +198,7 @@ class ScreenxModel(models.Model):
                 }
         return labels
 
-    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True) -> dict[str, Any]:
         return object2json(self, follow_fk, attachments, include_labels)
         # res = {}
         # labels = {}
