@@ -4,7 +4,7 @@
             <div class="bg-grey-3 q-px-md q-py-sm">
                 <div class="metadata-subtitle">Template Details</div>
                 <div class="d-grid grid-md-col-4 grid-gap-05" >
-                    <q-input dense class="grid-md-col-span-1" bg-color="white" v-bind="fields.name" outlined />
+                    <q-input dense class="grid-md-col-span-1" bg-color="white" :readonly="readonly" v-bind="fields.name" outlined />
                     <q-select
                         dense multiple use-chips outlined bg-color="white"
                         v-bind="fields.user_groups" :readonly="readonly"
@@ -29,12 +29,12 @@
 
                         <q-tooltip>Choose the type of object this template applies to</q-tooltip>
                     </q-select>
-                    <div class="row justify-end items-start">
+                    <!-- <div class="row justify-end items-start">
                         <q-btn class="q-pa-none" color="primary">
                             <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.public" :disable="readonly"></q-toggle>
                             <q-toggle class="fs-08 q-pr-md" color="sx-green" v-bind="fields.mandatory" :disable="readonly"></q-toggle>
                         </q-btn>
-                    </div>
+                    </div> -->
                 </div>
             </div>
             <div class="q-px-md q-pt-md">
@@ -44,10 +44,10 @@
                         Define at least 1 metadata field to make this template valid
                     </q-tooltip>
                 </span>
-                <metadata-description style="border-top: solid #d2d2d2 1px;" edit-template ref="mdRef" v-model="metadata"></metadata-description>
+                <metadata-description :readonly="readonly" style="border-top: solid #d2d2d2 1px;" edit-template ref="mdRef" v-model="metadata"></metadata-description>
             </div>
-            <div class="sx-buttons justify-end q-pa-md bg-grey-2">
-                <q-btn type="a" color="secondary" label="Back" :href="cancelUrl" :disable="loading"></q-btn>
+            <div class="sx-buttons justify-end q-pa-md bg-grey-2" v-if="!readonly">
+                <!-- <q-btn type="a" color="secondary" label="Back" @click="$emit('cancel')" :disable="loading"></q-btn> -->
                 <q-btn color="primary" type="submit" label="Save" :loading="loading"/>
             </div>
         </q-card-section>
@@ -105,7 +105,7 @@
 
 <script>
     import axios from "axios";
-    import {ref, computed, toRefs} from "vue";
+    import {ref, toRefs, useTemplateRef} from "vue";
     import {Cookies, Notify} from "quasar";
 
     import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
@@ -120,12 +120,9 @@
             MetadataDescription,
         },
         name: "EditTemplate",
-        emits: ["submitted"],
+        emits: ["submitted", "cancel", "success"],
         props: {
-            objectId: {
-                type: Number,
-                default: null,
-            },
+            objectId: Number,
             form: Object,
             noSuccessMessage: {
                 type: Boolean,
@@ -133,27 +130,31 @@
             },
             template: Object,
             objectType: String,  // force set object type for this form
+            readonly: {
+                default: false,
+                type: Boolean,
+            }
         },
-        setup(props, {emit, attrs}){
+        setup(props, {emit/*, attrs*/}){
             const {objectId, objectType} = toRefs(props);
             const metadataRefs = ref({});
 
             const htmlForm = ref(null);
-            const mdRef = ref(null);
+            const mdRef = useTemplateRef("mdRef");
             const loading = ref(false);
-            const cancelUrl = ref("");
-            const readonly = ref(false);
+            // const cancelUrl = ref("");
+            // const readonly = ref(false);
 
-            let cancelUrlName;
-            if (!attrs.templateComponent && objectId.value) {
-                cancelUrlName = ["templates:detail", [objectId.value]];
-            } else {
-                cancelUrlName = ["templates:browse"];
-            }
+            // let cancelUrlName;
+            // if (!attrs.templateComponent && objectId.value) {
+            //     cancelUrlName = ["templates:detail", [objectId.value]];
+            // } else {
+            //     cancelUrlName = ["templates:browse"];
+            // }
 
-            urls(...cancelUrlName).then(u => {
-                cancelUrl.value = u;
-            });
+            // urls(...cancelUrlName).then(u => {
+            //     cancelUrl.value = u;
+            // });
 
             const {
                 form
@@ -194,15 +195,16 @@
                     )).data;
                     if(response.status){
                         if(response.messages && response.messages.length){
-                            response.messages.forEach(msg => {
-                                Notify.create({
-                                    message: msg.text,
-                                    type: msg.level === "success" ? "positive" : undefined,
-                                });
-                            });
+                            // response.messages.forEach(msg => {
+                            //     Notify.create({
+                            //         message: msg.text,
+                            //         type: msg.level === "success" ? "positive" : undefined,
+                            //     });
+                            // });
                         }
                         response.errors = getErrors();
                         emit("submitted", response.data);
+                        emit("success", response.data);
                     }
                     else{
                         errors.value = getErrors(response.form.errors);
@@ -211,8 +213,8 @@
             }
 
             return {
-                loading, htmlForm, cancelUrl, readonly,
-                submit, mdRef, fields, data, metadataRefs, formEl, metadata,
+                loading, htmlForm, /*readonly,*/ // cancelUrl,
+                submit, fields, data, metadataRefs, formEl, metadata,
             }
         },
     }

@@ -6,6 +6,7 @@ from api.serializers import ScreenXSerializer
 from screenx.api.serializers import ContentTypeSerializer
 from sxmetadata import models
 
+
 class MetadataSerializerBase(serializers.ModelSerializer):
     metadata = serializers.JSONField()
 
@@ -16,6 +17,7 @@ class MetadataTemplateSerializer(ScreenXSerializer):
         model = models.MetadataTemplate
 
     user = serializers.SerializerMethodField()
+    user_id = serializers.IntegerField()
     detail_url = serializers.SerializerMethodField()
     objecttype = ContentTypeSerializer(include=("_label",))
 

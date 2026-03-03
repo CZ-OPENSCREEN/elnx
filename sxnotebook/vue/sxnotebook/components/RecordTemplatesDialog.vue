@@ -17,7 +17,7 @@
                         <record-templates v-bind="$attrs"></record-templates>
                     </q-tab-panel>
                     <q-tab-panel name="metadata" class="q-pa-none">
-                        <metadata-templates v-bind="$attrs"></metadata-templates>
+                        <metadata-templates show-button v-bind="$attrs"></metadata-templates>
                     </q-tab-panel>
                 </q-tab-panels>
                 <slot name="after"></slot>

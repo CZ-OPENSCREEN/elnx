@@ -123,7 +123,6 @@ export function exportMetadata(md){
         if(cp.type != "Select"){
             delete cp.value.options;
         }
-
         res.push(cp);
     }
     return res

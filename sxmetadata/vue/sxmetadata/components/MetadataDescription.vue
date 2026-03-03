@@ -41,7 +41,7 @@
                                 <q-btn v-if="editTemplate && !readonly" icon="far fa-clone" flat dense @click="clone(index)">
                                     <q-tooltip>Clone row</q-tooltip>
                                 </q-btn>
-                                <q-btn v-if="((editTemplate && !readonly) && modelValue.length > 1) || !element._meta.inTemplate" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
+                                <q-btn v-if="((editTemplate && !readonly) && modelValue.length > 1) || (!element._meta.inTemplate && !readonly)" icon="fa fa-minus" flat dense @click="removeMetadataField(index)">
                                     <q-tooltip>Remove row</q-tooltip>
                                 </q-btn>
                             </div>
@@ -58,7 +58,7 @@
         </vue-draggable>
         <div class="q-mt-xs q-pt-sm" style="border-top: dashed #d2d2d2 1px">
             <div class="row items-center justify-between q-gutter-sm">
-                <q-btn v-if="editTemplate || addField" icon="fa fa-plus" color="accent" @click="addMeta()" label="Metadata field" />
+                <q-btn v-if="(editTemplate || addField) && !readonly" icon="fa fa-plus" color="accent" @click="addMeta()" label="Metadata field" />
                 <div class="q-mx-xs" style="flex: 1;"></div>
                 <div class="row q-gutter-sm">
                     <q-btn flat dense color="primary" icon="fa fa-angle-double-down" @click="expandAll" :disable="modelValue.length === 0" />
@@ -137,11 +137,11 @@
                     return {contentType: null, pk: null, label: ""}
                 }
             }
-            let k = (modelValue.value.length > 1 ? Math.max(modelValue.value.map(v=>v._meta.key)) : -1) + 1;
-
+            let k = (modelValue.value.length > 0 ? Math.max(modelValue.value.map(v=>v._meta.key)) : -1) + 1;
             const errors = ref({});
 
-            function addMeta(collapsed = false){
+            const expanded = ref(new Set());
+            function addMeta(collapsed=false){
                 const res = [];
                 const m = {
                     _meta: {
@@ -150,9 +150,15 @@
                     },
                     ...structuredClone(metaBase)
                 };
-                expanded.value.add(m._meta.key);
+                if(!collapsed){
+                    expanded.value.add(m._meta.key);
+                }
 
                 emit("update:modelValue", [...modelValue.value, m]);
+            }
+
+            if(modelValue.value.length == 0){
+                addMeta();
             }
 
             function updateRow(row, index){
@@ -181,7 +187,6 @@
                 emit("update:modelValue", v);
             }
 
-            const expanded = ref(new Set());
 
             function expandAll(){
                 modelValue.value.map(v=>v._meta.key).forEach(id=>expanded.value.add(id));

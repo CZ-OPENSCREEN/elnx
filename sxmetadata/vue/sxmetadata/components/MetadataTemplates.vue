@@ -27,7 +27,7 @@
         >
             <template v-if="templates.length">
                 <q-item
-                    v-for="{pk, name, color, access, icon} in templates"
+                    v-for="{pk, name, color, access, icon, user_id} in templates"
                     class="bg-sx-light-gray" style="padding: 0.5rem 0.75rem"
                 >
                     <q-item-section class="flex grid-gap-025">
@@ -36,8 +36,15 @@
                     </q-item-section>
                     <q-item-section side>
                         <div class="flex grid-gap-025">
-                            <q-btn v-if="showButton" v-bind="buttonAttrs" icon="far fa-eye" color="sx-blue" @click="show(pk)">
+                            <q-btn v-if="showButton" v-bind="buttonAttrs" icon="far fa-eye" color="sx-blue" @click="openTemplateDialog(pk, true)">
                                 <q-tooltip>Show template</q-tooltip>
+                            </q-btn>
+                            <!-- TODO: template edit security : now can edit only creator. Add maybe suiperuser, group head? Also do same thing on backend -->
+                            <q-btn @click="openTemplateDialog(pk)" v-if="user_id == currentUser.pk" icon="far fa-edit" color="warning" dense>
+                                <q-tooltip>Edit template</q-tooltip>
+                            </q-btn>
+                            <q-btn @click="openTemplateDialog(pk, false, true)" icon="far fa-clone" color="warning" dense>
+                                <q-tooltip>Clone template</q-tooltip>
                             </q-btn>
                             <q-btn
                                 v-if="useButton" v-bind="buttonAttrs" color="sx-dark-green" icon="fa fa-check" class="q-ml-sm"
@@ -58,22 +65,15 @@
                 </q-item-section>
             </q-item>
         </q-list>
-        <q-dialog v-model="dialog" full-width full-height persistent>
-            <q-card>
-                <dialog-header class="dialog-header-dark">
-                    <span v-if="editId">Edit template {{initObj.name}}</span>
-                    <span v-else-if="readonly">View template</span>
-                </dialog-header>
-                <q-card-section class="sx-form q-pb-xs">
-                    <metadata-block :metadata="initObj" :template="initObj" ></metadata-block>
-                </q-card-section>
-            </q-card>
-        </q-dialog>
 
         <q-dialog :model-value="templateData !== null" @hide="templateData=null" full-height full-width persistent>
             <q-card>
-                <dialog-header>Add metadata template</dialog-header>
-                <edit-template @submitted="templateAdded" no-success-message v-bind="templateData"></edit-template>
+                <dialog-header>
+                    <span v-if="readonly">View template</span>
+                    <span v-else-if="templateData.objectId">Edit template</span>
+                    <span v-else>Add metadata template</span>
+                </dialog-header>
+                <edit-template :readonly="readonly" @submitted="templateAdded" no-success-message v-bind="templateData"></edit-template>
             </q-card>
         </q-dialog>
     </div>
@@ -96,8 +96,8 @@
     import initData from "@screenx/core/initData.js";
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
-    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
-    import EditTemplate from "@screenx/sxmetadata/editTemplate/EditTemplate.vue";
+    import MetadataBlock from "./MetadataBlock.vue";
+    import EditTemplate from "../editTemplate/EditTemplate.vue";
     
     export default {
         components: {DialogHeader, MetadataBlock, EditTemplate},
@@ -293,12 +293,23 @@
             }
 
             const templateData = ref(null);
-            async function openTemplateDialog(){
+            async function openTemplateDialog(id=null, ro=false, clone=false){
                 const attrs = {};
                 if(objectType.value){
                     attrs.objecttype_set = objectType.value;
                 }
-                templateData.value = await initData(await urls("templates:add"), attrs);
+                if(id){
+                    const res = await initData(await urls("templates:edit", [id]), attrs);
+                    if(clone){
+                        res.objectId = null;
+                        res.form.data.name = "";
+                    }
+                    templateData.value = res;
+                }
+                else{
+                    templateData.value = await initData(await urls("templates:add"), attrs);
+                }
+                readonly.value = ro
                 // templateDialog.value = true;
             }
 
