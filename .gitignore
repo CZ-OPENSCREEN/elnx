@@ -35,5 +35,4 @@ VERSION
 celerybeat-schedule
 
 docker-compose*
-docker-compose*
 settings*
