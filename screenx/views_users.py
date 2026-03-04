@@ -362,10 +362,10 @@ class Login(ScreenxView):
             "twofa_method": twofa_method.name,
         })
 
-    def get(self, req):
-        if req.user.is_authenticated:
+    def get(self, request):
+        if request.user.is_authenticated:
             return HttpResponseRedirect("/")
-        return super().get(req)
+        return super().get(request)
 
     @classmethod
     def logout(cls, req):

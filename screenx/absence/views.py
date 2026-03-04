@@ -185,11 +185,11 @@ class AbsenceActions(BookingActionsBase):
         #         "\n".join(msgs)
         #     )
 
-    def booking_changed(self, type, forms, objects):
-        self._booking_action(objects, "changed")
+    def booking_changed(self, type, forms, objs):
+        self._booking_action(objs, "changed")
 
-    def booking_deleted(self, type, obj):
-        self._booking_action([obj], "cancelled")
+    def booking_deleted(self, type, booking):
+        self._booking_action([booking], "cancelled")
 
     def request_resolved(self, booking, type, reason=None):
         self.send_mail(
