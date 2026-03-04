@@ -527,9 +527,6 @@ class NotebookView(ScreenxView):
                 obj.lock = self.get_lock(req) if concept and not unlock else None
                 lock = time.time()
                 obj.save()
-                if col and col.custom_sort:
-                    col.custom_sort.insert(0, obj.record.pk)
-                    col.save()
                 if not obj.record.concept and col:
                     col.prepend_custom_sort(obj.record.pk)
             except MissingFile:
