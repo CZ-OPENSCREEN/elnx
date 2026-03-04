@@ -1,5 +1,5 @@
 import datetime
-from dateutil.relativedelta import relativedelta, weekdays
+from dateutil.relativedelta import relativedelta, MO
 
 from django.utils.timezone import get_current_timezone
 from django.conf import settings
@@ -52,7 +52,7 @@ def booking_label(booking, tz=None):
 def this_week_bounds(weeks=1):
     today = datetime.date.today()
     # 'floor' to Monday, if it is Monday, it won't do anything
-    sd = today + relativedelta(weekday=weekdays[0](-1))
+    sd = today + relativedelta(weekday=MO(-1))
     ed = sd + datetime.timedelta(weeks=weeks)
     tz = get_current_timezone()
     edt = datetime.datetime.combine(ed, datetime.time(), tzinfo=tz)

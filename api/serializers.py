@@ -1,8 +1,10 @@
-from typing import AbstractSet, Callable, Any
+from rest_framework.serializers import SerializerMetaclass
+from typing import AbstractSet, Callable, Any, ClassVar, Iterable
 from collections import OrderedDict
 
 from ModelTracker.Tracker import ModelTracker
 from ModelTracker.models import History
+import django.db.models
 from django.db.models import ForeignKey, ManyToManyField, QuerySet
 
 from rest_framework import serializers
@@ -76,7 +78,6 @@ class ModelTrackerMixin(serializers.Serializer):
 class SSMEta(type(serializers.ModelSerializer)):
     def __init__(self, name, bases, attrs):
         self._hooks = {}
-        self._hooks_cache = {}
 
 
 class ScreenXSerializer(
@@ -87,12 +88,14 @@ class ScreenXSerializer(
         exclude = []
 
     @classmethod
-    def hook(cls, name: str, fc: Callable[[list[int]], dict[int, Any]]):
+    def hook(cls, name: str, fc: Callable[[Iterable[int]], dict[int, Any]]):
         cls._hooks[name] = fc
 
     pk = serializers.IntegerField(read_only=True)
     _label = serializers.CharField(source='__str__', read_only=True)
     _natural_key = serializers.SerializerMethodField()
+
+    _hooks: ClassVar[dict[str, Callable[[Iterable[int]], dict[int, Any]]]]
 
     def get__natural_key(self, obj):
         nk = getattr(obj, "natural_key", None)
@@ -104,11 +107,18 @@ class ScreenXSerializer(
         return ret
 
     def __init__(
-        self, instance=None, allowed=None, include=None, exclude=None,
-        foreign=False, include_params=None, hooks=None, **kwargs
+        self,
+        instance=None,
+        allowed: Iterable[str] | None = None,
+        include: Iterable[str] | None = None,
+        exclude: Iterable[str] | None = None,
+        foreign: bool = False,
+        include_params: Mapping[str, Any] | None = None,
+        hooks=None,
+        **kwargs
     ):
         super().__init__(instance, **kwargs)
-        Model = self.Meta.model
+        Model: type[django.db.models.Model] = self.Meta.model
         if (
             self.instance and "tags" in self.fields
             and getattr(Model, "tags", None)
@@ -121,9 +131,9 @@ class ScreenXSerializer(
             self._prepare_tracks()
         self.foreign = foreign
         self.nested = not foreign
-        all_fields = set(self.fields.keys())
-        model_fks = set()
-        model_m2m = set()
+        all_fields = set[str](self.fields.keys())
+        model_fks = set[str]()
+        model_m2m = set[str]()
         for field in Model._meta.get_fields():
             if isinstance(field, ForeignKey):
                 model_fks.add(field.name)
@@ -185,6 +195,7 @@ class ScreenXSerializer(
             if fn not in all_fields:
                 del self.fields[fn]
 
+        self._hooks_cache = {}
         if hooks:
             for h in hooks:
                 if h in self._hooks:
@@ -248,6 +259,7 @@ class ScreenXSerializer(
                 primitive_value = field.to_internal_value(field.get_value(data))
                 self.set_value(ret, [f"{field.field_name}_id"], primitive_value)
                 continue
+            assert field.field_name is not None
             validate_method = getattr(self, 'validate_' + field.field_name, None)
             primitive_value = field.get_value(data)
             try:

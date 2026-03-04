@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from .models import Notification
 
-DEV_MARK = getattr(settings, "NOTIFICATION_DEV_MARK", None)
+DEV_MARK: str | None = getattr(settings, "NOTIFICATION_DEV_MARK", None)
 
 
 class Notify(object):
@@ -97,7 +97,8 @@ class Notify(object):
 
     def slack_upload(self, client, f):
         if not hasattr(self, "files_uploaded_slack"):
-            self.files_uploaded_slack = defaultdict(lambda: defaultdict(lambda: None))
+            self.files_uploaded_slack =\
+                defaultdict(lambda: defaultdict[str, tuple[str, str] | None](lambda: None))
         if f not in self.files_uploaded_slack[client]:
             title = getattr(f, "title", None)
             sf = client.files_upload_v2(

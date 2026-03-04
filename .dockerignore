@@ -18,3 +18,4 @@ docker-entrypoint-dev.sh
 .dockerignore
 local-override.yml
 celerybeat-schedule
+settings*

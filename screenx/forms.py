@@ -363,7 +363,7 @@ class UserForm(forms.ModelForm):
     extraData = forms.JSONField(required=False, initial={})
 
     def twofa_vals(self, user):
-        res = {}
+        res: dict[str, str | bool] = {}
         if user:
             res["twofa_enabled"] = user.twofa is not None
 
@@ -387,8 +387,7 @@ class UserForm(forms.ModelForm):
                 try:
                     validate_password(p, self.instance)
                 except ValidationError as errors:
-                    for error in errors:
-                        self.add_error("passwd", error)
+                    self.add_error("passwd", errors)
 
         if (
             self.cleaned_data["twofa_enabled"]
@@ -417,8 +416,7 @@ class UserForm(forms.ModelForm):
             try:
                 validate_orcid(orcid)
             except ValidationError as errors:
-                for error in errors:
-                    self.add_error("orcid", error)
+                self.add_error("orcid", errors)
 
     def save(self, commit=True):
         user = super().save(commit=False)

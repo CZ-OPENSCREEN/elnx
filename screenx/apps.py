@@ -16,7 +16,7 @@ class ScreenxConfig(AppConfig):
 
         Group.autocomplete_config = AutocompleteConfig(
             ["pk", "name"],
-            perms=("auth.view_group", )
+            perms=["auth.view_group"]
         )
 
         autodiscover_modules("imports")

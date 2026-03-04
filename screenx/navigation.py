@@ -159,7 +159,7 @@ class Assayplates(NavItem):
 
     @property
     def perm(self):
-        return self.user.has_perm("sxassay.view_plate")
+        return self.user.has_perm("sxcm.view_plate")
 
 
 class Plates(NavItem):

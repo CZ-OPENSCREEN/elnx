@@ -10,6 +10,8 @@ __pycache__
 
 /sxcm/static/sxcm/structures
 
+/sxpromiscuity/storage/tmp/*
+/sxpromiscuity/logging/*
 
 .idea/*
 */management/commands/debug*.py
@@ -32,6 +34,6 @@ VERSION
 
 celerybeat-schedule
 
-sxpromiscuity/storage/tmp/*
-sxpromiscuity/logging/*
 docker-compose*
+docker-compose*
+settings*
