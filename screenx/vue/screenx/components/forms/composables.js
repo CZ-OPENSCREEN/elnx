@@ -134,7 +134,7 @@ export function ontologySearch(ontology, subset, tree, defaultValues, name, sugg
 }
 
 
-export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess=null, modFd=null){
+export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess=null, modFd=null, metadataRefs){
 
     const postUrl = computed(()=>{
         if(objectId.value){
@@ -150,7 +150,24 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
     async function submit(evt, url=null){
         evt.preventDefault();
         const fd = new FormData(formEl.value);
+        /*const metadata = {};
+        for (const meta of Object.keys(metadataRefs.value)) {
+            try {
+                if (metadataRefs.value[meta].validate()) {
+                    metadata[meta] = metadataRefs.value[meta].save();
+                } else {
+                    throw new Error;
+                }
+                } catch (err) {
+                Notify.create({
+                    message: "Please fix errors in metadata",
+                    type: "negative",
+                });
+                return;
+            }
+        }*/
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+        fd.set("metadata", JSON.stringify(metadata));
         if(noSuccess && noSuccess.value){
             fd.set("no_success_message", "1");
         }

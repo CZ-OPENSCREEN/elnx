@@ -43,6 +43,8 @@ from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
 
+from sxmetadata.edit import MetadataEditBase
+
 from screenx.utils_projects import TABLE_FIELDS as TF
 
 from .api.serializers import (
@@ -221,7 +223,7 @@ def project_summary(project_id):
 
 
 # @decorators.method_decorator(tranon_atomic_requests, name="get_file")
-class NotebookView(ScreenxView):
+class NotebookView(ScreenxView, MetadataEditBase):
 
     title = "Notebook"
     app = "notebook"
@@ -285,6 +287,7 @@ class NotebookView(ScreenxView):
             ret["ffmpeg"] = shutil.which("ffmpeg") is not None
             ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
             ret["zenodoExport"] = getattr(settings, "ZENODO_API", None) is not None
+            # ret["metadataTemplates"] = self.get_metadata_templates(model=models.RecordVersion)
 
         except Exception as e:
             if isinstance(e, Http404):
@@ -527,11 +530,10 @@ class NotebookView(ScreenxView):
                 obj.lock = self.get_lock(req) if concept and not unlock else None
                 lock = time.time()
                 obj.save()
-                if col and col.custom_sort:
-                    col.custom_sort.insert(0, obj.record.pk)
-                    col.save()
                 if not obj.record.concept and col:
                     col.prepend_custom_sort(obj.record.pk)
+                if not concept:
+                    self._process_metadata(obj, req.POST.get("metadata"))
             except MissingFile:
                 return JsonResponse({
                     "status": False,
@@ -611,6 +613,8 @@ class NotebookView(ScreenxView):
             files = set(data.getlist("file"))
             try:
                 obj = form.update(rec, files, req.user, c_rv)
+                if not concept:
+                    self._process_metadata(obj, data.getlist("metadata"))
                 obj.lock = self.get_lock(req)
             except MissingFile:
                 return JsonResponse({

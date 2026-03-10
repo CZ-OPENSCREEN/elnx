@@ -1,3 +1,4 @@
+from typing import Sequence
 import datetime
 import os
 import json
@@ -32,6 +33,7 @@ from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyPar
 
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import get_next_id
+from sxmetadata.base import MetadataModel
 
 # try:
 #     from ontology.utils import get_ontology
@@ -42,9 +44,9 @@ from screenx.utils import get_next_id
 REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
 
 
-def object2json(obj, follow_fk=True, attachments=True, include_labels=True):
-    res = {}
-    labels = {}
+def object2json(obj, follow_fk=True, attachments=True, include_labels=True) -> dict[str, Any]:
+    res: dict[str, Any] = {}
+    labels: dict[str, str] = {}
     for field in obj._meta.fields:
         add = False
         if isinstance(field, models.ForeignKey):
@@ -143,18 +145,18 @@ class AutocompleteConfig:
              (may be used to restrict permissions)
     """
     def __init__(self,
-                 fields: list[str],
+                 fields: Sequence[str],
                  serializer: str | type | Literal['auto', 'pk_label'] = 'pk_label',
                  serializer_params: dict[str, Any] | None = None,
-                 id_fields: list[str] = ["pk"],
+                 id_fields: Sequence[str] = ("pk",),
                  allowed_filters: Iterable[str] = tuple(),
                  order_by: None | str = None,
                  perms: None | list[str] | Literal["anyone"] = None,
                  filter: Callable[[QuerySet], QuerySet] = lambda q: q):
         self.serializer = serializer
         self.serializer_params = serializer_params or {}
-        self.fields = fields
-        self.id_fields = id_fields
+        self.fields = list(fields)
+        self.id_fields = list(id_fields)
         self.allowed_filters = set(allowed_filters)
         self.order_by = order_by
         self.perms = perms
@@ -198,7 +200,7 @@ class ScreenxModel(models.Model):
                 }
         return labels
 
-    def as_json(self, follow_fk=True, attachments=True, include_labels=True):
+    def as_json(self, follow_fk=True, attachments=True, include_labels=True) -> dict[str, Any]:
         return object2json(self, follow_fk, attachments, include_labels)
         # res = {}
         # labels = {}

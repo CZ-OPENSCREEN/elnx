@@ -77,6 +77,7 @@ def get_project_form(usergroup=None, fields=None):
                 "type": sx_forms.ModelField,
                 "status": sx_forms.ModelField,
                 "financing_model": sx_forms.ModelField,
+                # "metadata": MetadataField,
             },
         }
     )

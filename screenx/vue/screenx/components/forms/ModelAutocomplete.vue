@@ -63,7 +63,8 @@
                 type: Function
             }
         },
-        setup(props, {attrs}){
+        emits: ["selected"],
+        setup(props, {attrs, emit}){
             const {
 // <<<<<<< HEAD
 //                 model, disableLocalOptions, prefilter, prefilterExclude, orderBy, processOptions, optionsExtend, multiple,
@@ -197,6 +198,7 @@
                     val = await mapValue(val);
                 }
                 _updateModelValue.value(val);
+                emit("selected", val)
             }
 
 

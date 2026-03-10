@@ -448,7 +448,7 @@ export default function(project, collectionId, emit){
         collection, nodes, nodesExpanded, getChildren, selectedNode, collectionMap, addCollection,
         updateCollectionTree, getCollectionParents, addCollectionTree, fetchCollectionTree, moveColection,
         renameColection, deleteCollection, initCollections, projectSummary, rootCollection,
-        addNewCol, newColName, newColTags, newColConfirm, addCollection, collectionCount, sortColections,
+        addNewCol, newColName, newColTags, newColConfirm, collectionCount, sortColections,
         addCollectionTo,
     }
 

@@ -18,6 +18,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
 from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
 from screenx.file_utils import join_path
+from sxmetadata.base import MetadataModel
 
 from .constants import (
     ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES
@@ -164,7 +165,7 @@ class RecordFile(ScreenxModel):
             return reverse("notebook:get-json-data", args=[self.id])
 
 
-class RecordVersion(ScreenxModel):
+class RecordVersion(ScreenxModel, MetadataModel):
 
     class Meta(ScreenxModel.Meta):
         constraints = [
@@ -199,7 +200,6 @@ class RecordVersion(ScreenxModel):
         User, default=None, null=True,
         on_delete=models.PROTECT, related_name="signed_records"
     )
-    metadata = models.JSONField(null=True, blank=True)
 
     # just for templates
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
@@ -246,12 +246,12 @@ class Comment(ScreenxModel):
     parent = models.ForeignKey("self", on_delete=models.CASCADE, null=True)
 
 
-class MetadataTemplate(Timestamps):
-    name = models.CharField(max_length=128)
-    public = models.BooleanField(default=False)
-    data = models.JSONField(default=list)
-    user = models.ForeignKey(User, on_delete=models.PROTECT)
-    user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
+# class MetadataTemplate(Timestamps):
+#     name = models.CharField(max_length=128)
+#     public = models.BooleanField(default=False)
+#     data = models.JSONField(default=list)
+#     user = models.ForeignKey(User, on_delete=models.PROTECT)
+#     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
 
 
 class ZenodoUpload(ScreenxModel):

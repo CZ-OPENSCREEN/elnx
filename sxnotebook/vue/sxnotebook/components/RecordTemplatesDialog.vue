@@ -1,7 +1,7 @@
 <template>
     <q-dialog full-width full-height>
         <q-card style="width: clamp(350px, 600px, 90dvw)">
-            <dialog-header class="dialog-header-dark">Record templates</dialog-header>
+            <dialog-header class="dialog-header-dark">{{ onlyMetadata ? 'Select metadata template' : 'Record templates'}}</dialog-header>
             <q-card-section>
                 <q-tabs v-model="tab" align="justify"
                     spread
@@ -17,7 +17,7 @@
                         <record-templates v-bind="$attrs"></record-templates>
                     </q-tab-panel>
                     <q-tab-panel name="metadata" class="q-pa-none">
-                        <metadata-templates v-bind="$attrs"></metadata-templates>
+                        <metadata-templates show-button v-bind="$attrs"></metadata-templates>
                     </q-tab-panel>
                 </q-tab-panels>
                 <slot name="after"></slot>
@@ -35,8 +35,8 @@
     import RecordTemplates from "./RecordTemplates.vue";
     import {ref, toRefs} from "vue";
 
-    // import MetadataDescription from "./MetadataDescription.vue";
-    import MetadataTemplates from "./MetadataTemplates.vue";
+    // import MetadataDescription from "./MetadataDescription";
+    import MetadataTemplates from "@screenx/sxmetadata/components/MetadataTemplates.vue"
 
     export default {
         components: {RecordTemplates, DialogHeader, MetadataTemplates},

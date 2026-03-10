@@ -147,7 +147,7 @@ def validate_orcid(orcid: str):
     if not re.match(r"^\d{4}-\d{4}-\d{4}-\d{3}(\d|X)$", orcid):
         raise ValidationError("Invalid ORCID format")
 
-    url = getattr(settings, "ORCID_URL", None) + orcid
+    url = settings.ORCID_URL + orcid
     headers = {"Accept": "application/json"}
 
     try:

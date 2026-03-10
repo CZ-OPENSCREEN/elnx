@@ -196,7 +196,6 @@ class Import(NavItem):
                 return True
         return False
 
-
 class Booking(NavItem):
 
     @property
@@ -226,10 +225,15 @@ class Notebook(NavItem):
     icon = "fad fa-book"
     omit = True
 
+class MetadataTemplates(NavItem):
+    name = "templates:browse"
+    label = "Metadata Templates"
+    icon = "fad fa-clipboard-list"
+    omit = True
 
 NAVIGATION_DEFAULT = [
     Projects, Experiments, Plates, Samples, Structures, Booking,
-    Notebook, Import, Admin
+    Notebook, MetadataTemplates, Import, Admin
 ]
 
 
