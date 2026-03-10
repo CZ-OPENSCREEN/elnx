@@ -6,62 +6,50 @@
                 <span>Metadata</span>
             </div>
             <div v-if="!noEdit">
-                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="openDialog(true)">
+                <q-btn class="edit-btn fs-08" icon="far fa-edit" flat dense color="warning" @click="dialog=true;">
                     <q-tooltip>Edit metadata</q-tooltip>
                 </q-btn>
             </div>
         </div>
 
-        <div v-if="modelValue && modelValue.length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
-            <div class="sx-table bg-white q-pb-sm">
-                <div v-for="m in modelValue" class="sx-row">
-                    <div class="sx-label" v-if="m.name.ontology">
-                        <ontology-chip dense :data="m.name.value[0]"></ontology-chip>
-                    </div>
-                    <div class="sx-label" v-else>{{m.name.value}}</div>
-                    <div class="sx-value" v-if="m.type == 'Ontology'">
-                        <ontology-chip dense v-for="d in m.value.value" :data="d"></ontology-chip>
-                    </div>
-                    <div class="sx-value" v-else>{{m.value.value}}</div>
-                </div>
-            </div>
+        <div v-if="modelValue && Object.keys(modelValue).length > 0" class="full-width" style="overflow-x: auto; max-width: 100%">
+            <metadata-block v-for="(metadata, idx) in modelValue" :metadata="metadata" :show-title="false" :key="idx" />
         </div>
         <div class="q-px-md q-py-sm text-grey-7 text-italic" v-else>No metadata</div>
     </q-card>
 
     <input v-if="!noEdit" type="hidden" :value="metaValue" name="metadata">
-    <q-dialog :model-value="dialog" @update:model-value="openDialog" full-width full-height>
+    <q-dialog v-model="dialog" full-width full-height >
         <q-card>
-            <dialog-header>
-                Modify record metadata
-                <template #right>
-                    <div class="flex items-center grid-gap-05 q-mr-sm">
-                        <q-btn color="sx-dark-blue" dense class="q-pa-none">
-                            <q-toggle class="q-pl-md fs-08" left-label label="Edit fields" color="sx-blue" v-model="edit"></q-toggle>
-                        </q-btn>
-                        <q-btn label="Select template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-file-check" @click="metaDialog=true"></q-btn>
-                    </div>
-                </template>
+            <dialog-header class="dialog-header-dark">
+                Edit metadata
             </dialog-header>
 
-            <q-card-section class="q-ma-none q-px-sm">
-                <metadata-description ref="mdRef" :edit="edit" :init-data="modelValue || null"  class="q-pa-none"/>
+            <q-card-section>
+                <metadata-edit-block
+                    v-for="me in metadataEditArray"
+                    v-model="me.data"
+                    :name="me.name"
+                    :mandatory="me.mandatory"
+                    @update:removeBlock="removeBlock(me.templateId)"
+                    ref="metadataRefs"
+                />
+                    <!-- :ref="(el) => (metadataRefs[me.templateId] = el)" -->
             </q-card-section>
-            
-            <q-card-actions align="left" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+
+            <q-card-actions align="right" class="q-ma-none" style="border-top: solid #d2d2d2 1px">
+                <q-btn
+                    label="Add general metadata" color="primary" dense padding="sm" class="fs-08" size="sm"
+                    icon="far fa-plus-circle" @click="addGeneral" v-if="!metadataEdit.has(0)"
+                />
+                <q-btn label="Use template" color="primary" dense padding="sm" class="fs-08" size="sm" icon="far fa-chevron-left" @click="metaDialog=true" />
                 <q-btn dense class="fs-08" padding="sm" label="Save" color="sx-dark-green" icon="far fa-save" @click="submit" />
-                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="del" />
+                <q-btn dense class="fs-08" padding="sm" label="Delete" color="negative" icon="far fa-trash-alt" @click="clear" />
             </q-card-actions>
         </q-card>
     </q-dialog>
 
-    <record-templates-dialog @use-template="loadTemplate" only-metadata v-model="metaDialog" use-button>
-        <template #after>
-            <div class="q-mt-sm q-pt-sm q-mx-sm" style="border-top: dashed #d2d2d2 1px">
-                <q-btn label="Start from scratch" color="sx-dark-green fs-08" padding="sm" dense icon="far fa-file" @click="start"></q-btn>
-            </div>
-        </template>
-    </record-templates-dialog>
+    <record-templates-dialog @use-template="loadTemplate" only-metadata v-model="metaDialog" use-button object-type="sxnotebook.recordversion" />
 </template>
 
 <style>
@@ -71,21 +59,6 @@
 </style>
 
 <style scoped>
-
-    /*.rec-meta:hover .edit-btn{
-        opacity: 1;
-    }*/
-
-    /*.edit-btn{
-        float: right;
-        opacity: 0;
-        transition: opacity 0.3s;
-    }*/
-
-    /*.rec-meta .table{
-        font-size: 0.8rem;
-    }*/
-
     .sx-row .sx-label{
         color: var(--sx-black) !important;
         font-size: 0.6rem;
@@ -97,18 +70,22 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed} from "vue";
-    import {Dialog} from "quasar";
+    import {ref, toRefs, computed, nextTick, watch, useTemplateRef} from "vue";
+    import {Dialog, Notify, extend} from "quasar";
+    import axios from "axios";
 
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
     import RecordTemplatesDialog from "./RecordTemplatesDialog.vue";
 
-    import MetadataDescription from "./MetadataDescription.vue";
-    import OntologyChip from "./OntologyChip.vue";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
+    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
+    import {templateMetadataCombine, exportMetadata} from "@screenx/sxmetadata/components/utils.js";
+    import {urls, keySort} from "@screenx/core/utils.js";
+
 
     export default {
         props: {
-            modelValue: Array,
+            modelValue: Object,
             noHeader: {
                 type: Boolean,
                 default: false,
@@ -116,60 +93,179 @@
             noEdit: {
                 type: Boolean,
                 default: false,
-            }
+            },
         },
-        components: {MetadataDescription, DialogHeader, RecordTemplatesDialog, OntologyChip},
+        emits: ["update:modelValue"],
+        components: {MetadataBlock, MetadataEditBlock, DialogHeader, RecordTemplatesDialog},
         setup(props, {emit}){
             const {modelValue} = toRefs(props);
             const dialog = ref(false);
             const metaDialog = ref(false);
+            const metadataEdit = ref(new Map());
+            const metadataEditArray = computed(function(){
+                const res = [];
+                const ids = [...metadataEdit.value.keys()];
+                ids.sort(keySort(x=>x));
+                for(const id of ids){
+                    res.push(metadataEdit.value.get(id));
+                }
+                return res;
+                // return [...metadataEdit.value.values()];
+            });
 
-            function openDialog(val){
-                dialog.value = val;
-                if(val && (!modelValue.value || modelValue.value.length == 0)){
-                    metaDialog.value = true;
+            const templates = ref(new Map());
+
+            const generalTemplate = {
+                "id": 0,
+                "pk": 0,
+                "_label": "General metadata",
+                "name": "General metadata",
+                "public": false,
+                "mandatory": true,
+                "data": [],
+            };
+            templates.value.set(0, generalTemplate);
+            
+            function addGeneral(openDialog=true){
+                loadTemplate(templates.value.get(0), openDialog);
+            };
+
+            async function getTemplates(){
+                const ids = []
+                for(const id of Object.keys(modelValue.value)){
+                    if(!templates.value.has(id)){
+                        ids.push(id);
+                    }
+                }
+                if(ids.length){
+                    const resp = (await axios.get(await urls("api:MetadataTemplate-list"), {params: {ids}})).data;
+                    for(const res of resp.results){
+                        templates.value.set(res["id"], res);
+                    }
+                }
+
+                if(Object.keys(modelValue.value || {}).length > 0) {
+                    for (const tid of Object.keys(modelValue.value)) {
+                        const mval = modelValue.value[tid];
+                        if (templates.value.has(Number(tid))) {
+                            const template = templates.value.get(Number(tid));
+                            metadataEdit.value.set(
+                                tid, 
+                                {
+                                    name: template.name,
+                                    mandatory: template.mandatory,
+                                    data: [template, mval],
+                                    templateId: tid
+                                }
+                            );
+                            // [tid] = 
+                        }
+                        else{
+                            if(!metadataEdit.value.has(0)){
+                                addGeneral(false);
+                            }
+                            metadataEdit.value.get(0).data.push(...mval);
+                            // metadataEdit.value[0].data[1] = [...metadataEdit.value[0].data[1], ...mval];
+                        }
+                    }
+                } else {
+                    addGeneral(false);
+                    const rv = {name: generalTemplate.name, data: [generalTemplate, []], templateId: 0};
+                    metadataEdit.value.set(0, rv);
+                }
+                for(const me of metadataEdit.value.values()){
+                    me.data = templateMetadataCombine(...me.data)
                 }
             }
 
-            const mdRef = ref(null);
-            const edit = ref(false);
+            getTemplates();
 
-            function loadTemplate(data){
-                mdRef.value.load(data);
-                metaDialog.value = false;
-                edit.value = false;                
+            async function loadTemplate(data, opendDialog=true){
+                const newTemplate = {name: data.name, data: templateMetadataCombine(data), templateId: data.id};
+
+                // Check if template already exists to avoid duplicates
+                if(!metadataEdit.value.has(data.id)){
+                    metadataEdit.value.set(data.id, newTemplate);
+                }
+
+                if(opendDialog){
+                    dialog.value = true;
+                    metaDialog.value = false;
+                }
+                templates.value.set(data.pk, data);
             }
 
-            function start(){
-                edit.value = true;
-                metaDialog.value = false;
-            }
+            const metadataRefs = useTemplateRef("metadataRefs");
 
-            function submit(){
-                if(mdRef.value.validate()){
-                    emit("update:modelValue", mdRef.value.save());
+            async function submit() {
+                let allOk = true;
+                const res = {};
+                for(let idx = 0; idx<metadataEditArray.value.length; idx++){
+                    const md = metadataEditArray.value[idx];
+                    const data = md.data;
+                    const mref = metadataRefs.value[idx];
+                // for(const {templateId, data} of metadataEdit.value.values()){
+                    // const mref = metadataRefs.value[templateId];
+                    if(!mref.validate()){
+                        allOk = false;
+                    }
+                    else{
+                        const em = exportMetadata(data);
+                        if(em.length){
+                            res[md.templateId] = em;
+                        }
+                    }
+                }
+                if(allOk){
+                    emit("update:modelValue", res);
                     dialog.value = false;
                 }
+
             }
 
-            function del(){
+            function removeBlock(id) {
+                metadataEdit.value.delete(id);
+            }
+
+            function clear(){
                 Dialog.create({
                     title: "Metadata remove confirmation",
                     message: "Are you sure you want to remove metadata from this record?",
                     cancel: true,
                 }).onOk(function(){
-                    emit("update:modelValue", null);
-                    dialog.value = false;
+                    const id2remove = [];
+                    for(const [id, e] of metadataEdit.value.entries()){
+                        // const e = metadataEdit.value[id];
+                        if (!e.mandatory) {
+                            id2remove.push(id);
+                        } else {
+                            e.data = e.data.filter(d => d._meta.inTemplate);
+                        }
+                    }
+                    for (const id of id2remove) {
+                        removeBlock(id);
+                    }
+                    submit();
                 });
             }
 
             const metaValue = computed(function(){
                 return JSON.stringify(modelValue.value);
-            })
+            });
+
+            // function refFc(me){
+            //     console.log("nig");
+            //     return function(el){
+            //         metadataRefs.value[me.templateId] = el;
+            //         console.log(metadataRefs.value);
+            //     }
+            // }
+
 
             return {
-                dialog, metaDialog, openDialog, loadTemplate, mdRef, start, edit, submit, del,
-                metaValue
+                dialog, metaDialog, loadTemplate, submit, clear,
+                metaValue, metadataEdit, templates,
+                removeBlock, addGeneral, metadataEditArray //, refFc
             }
         }
     }

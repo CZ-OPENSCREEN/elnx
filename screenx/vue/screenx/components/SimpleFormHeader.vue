@@ -3,10 +3,13 @@
         <img height="24" :src="icon" />
         {{label}}
     </div>
+    <div v-if="subLabel">
+        {{subLabel}}
+    </div>
 </template>
 
 <script>
     export default {
-        props: ["icon", "label"]
+        props: ["icon", "label", "subLabel"]
     }
 </script>

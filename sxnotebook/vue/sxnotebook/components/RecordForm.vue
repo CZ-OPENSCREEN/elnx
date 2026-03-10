@@ -71,7 +71,7 @@
                     <span class="fs-08 gt-sm q-mx-sm">Close</span>
                 </q-btn>
                 <q-btn size="sm" class="q-px-sm" color="sx-dark-green"
-                    @click="saveEntry()" :disable="disableClose" :loading="savingConcept.value || saving.value"
+                    @click="saveEntry(false)" :disable="disableClose" :loading="savingConcept.value || saving.value"
                 >
                     <q-tooltip>Save record</q-tooltip>
                     <i class="fas fa-check-circle fs-15"></i>
@@ -203,11 +203,10 @@
                             You can drag-&-drop images into the record's body
                         </div>
                     </div>
-                    
-                    <record-metadata v-if="!template"
-                        :model-value="fields.metadata.modelValue || []"
-                        @update:modelValue="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
-                    />
+                      <record-metadata v-if="!template"
+                          :model-value="fields.metadata.modelValue"
+                          @update:model-value="fields.metadata['onUpdate:modelValue']($event); saveConceptNow();"
+                      />
                 </div>
             </div>
         </div>

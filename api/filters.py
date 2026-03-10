@@ -1,4 +1,4 @@
-import django_filters
+import django_filters, django_filters.rest_framework
 from django_filters.rest_framework import DjangoFilterBackend
 from collections import OrderedDict
 

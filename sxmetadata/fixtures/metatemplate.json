@@ -1,0 +1,247 @@
+[
+{
+  "model": "sxmetadata.metadatatemplate",
+  "pk": 1,
+  "fields": {
+    "created": "2025-07-17T13:22:00.827Z",
+    "modified": "2025-10-20T13:21:12.491Z",
+    "name": "Target context",
+    "public": false,
+    "data": [
+      {
+        "name": {
+          "value": "Pathway",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "reactome"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Cell line",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "cellosaurus"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Cellular component",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Organism",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "ncbitaxon"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Tissue",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bto"
+          ]
+        }
+      }
+    ],
+    "user": 150,
+    "objecttype": 16,
+    "user_groups": [
+      1
+    ]
+  }
+},
+{
+  "model": "sxmetadata.metadatatemplate",
+  "pk": 2,
+  "fields": {
+    "created": "2025-07-29T14:43:43.124Z",
+    "modified": "2025-10-16T15:41:15.013Z",
+    "name": "Assay",
+    "public": false,
+    "data": [
+      {
+        "name": {
+          "value": "Stage",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "BAO tags",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Design",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Format",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Organism",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Setting",
+          "ontology": false
+        },
+        "type": "Ontology",
+        "value": {
+          "value": [],
+          "single": true,
+          "required": false,
+          "ontologies": [
+            "bao"
+          ]
+        }
+      },
+      {
+        "name": {
+          "value": "Luciferase",
+          "ontology": false
+        },
+        "type": "Select",
+        "value": {
+          "value": "",
+          "options": [
+            "NanoLuc",
+            "Renilla",
+            "Ultra-Glo™ Recombinant Luciferase",
+            "Firefly luc",
+            "Firefly luc"
+          ],
+          "required": false
+        }
+      }
+    ],
+    "user": 150,
+    "objecttype": 16,
+    "user_groups": [
+      1
+    ]
+  }
+},
+{
+  "model": "sxmetadata.metadatatemplate",
+  "pk": 3,
+  "fields": {
+    "created": "2025-10-22T09:19:02.937Z",
+    "modified": "2025-10-22T11:53:40.104Z",
+    "name": "Project context",
+    "public": false,
+    "data": [
+      {
+        "name": {
+          "value": "Contract signed",
+          "ontology": false
+        },
+        "type": "Date",
+        "value": {
+          "value": null,
+          "required": false
+        }
+      }
+    ],
+    "user": 150,
+    "objecttype": 121,
+    "user_groups": [
+      1
+    ]
+  }
+}
+]

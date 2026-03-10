@@ -1,3 +1,5 @@
+from typing import Any
+from typing import Callable
 from typing import Mapping
 import abc
 import json
@@ -166,7 +168,7 @@ class ExportCSV(ExportFormat):
     default_headers = None
     content_type = "text/csv"
 
-    handle_header = {
+    handle_header: dict[str, Callable[[dict[str, Any]], Any]] = {
         "tags": lambda o: "; ".join(o["tags"])
     }
     exclude_headers = set()

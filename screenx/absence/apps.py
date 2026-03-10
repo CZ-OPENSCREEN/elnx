@@ -1,4 +1,3 @@
-# from django.apps import AppConfig
 from django.conf import settings
 # from django.urls import include
 from celery.schedules import crontab

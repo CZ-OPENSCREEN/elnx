@@ -66,3 +66,8 @@ class OntologiesViewSet(ViewSet):
 
 class ProjectViewSet(ReadOnlyModelViewSet):
     serializer_class = serializers.ProjectSerializer
+
+
+class ContentTypeViewSet(ReadOnlyModelViewSet):
+    serializer_class = serializers.ContentTypeSerializer
+    filterset_class = filters.ContentTypeFilter

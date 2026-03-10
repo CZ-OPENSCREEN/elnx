@@ -1,3 +1,4 @@
+import typing
 from typing import Sequence, Any, NotRequired, TypedDict
 from rest_framework.serializers import ModelSerializer
 import json
@@ -93,7 +94,7 @@ class ScreenxView(abc.ABC, TemplateView):
             "support_url": settings.SUPPORT_URL,
         }
 
-    def init_data(self, *args, **kwargs):
+    def init_data(self, *args, **kwargs) -> dict[str, Any]:
         module = self.module
         if not module:
             app = apps.get_containing_app_config(self.__module__)
@@ -105,10 +106,10 @@ class ScreenxView(abc.ABC, TemplateView):
         }
 
     @method_decorator(never_cache)
-    def get(self, req, *args, **kwargs):
-        if len(req.accepted_types) == 1 and req.accepts("application/json"):
+    def get(self, request, *args, **kwargs):
+        if len(request.accepted_types) == 1 and request.accepts("application/json"):
             return JsonResponse(self.init_data(*args, **kwargs), encoder=ScreenxJSONEncoder)
-        return super().get(req, *args, **kwargs)
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         res = super().get_context_data(**kwargs)
@@ -167,9 +168,10 @@ class EditViewBase(ScreenxView):
     def perm_name(cls, name):
         return f"{cls.model._meta.app_label}.{name}_{cls.model._meta.model_name}"
 
-    def get_form_instance(self):
+    def get_form_instance(self, data=None):
         self.form_instance = self.form(
-            instance=self.object, initial=self.form_initial, prefix=self.form_prefix
+            data, instance=self.object,
+            initial=self.form_initial, prefix=self.form_prefix
         )
 
     def init_data(self, *args, **kwargs):
@@ -263,12 +265,13 @@ class EditViewBase(ScreenxView):
 
     def commit(self, obj=None):
         self.object = obj
-        form = self.form(self.request.POST, instance=obj, prefix=self.form_prefix)
-        self.form_instance = form
-        if not self.validate_form(form):
+        self.get_form_instance(self.request.POST)
+        # form = self.form(self.request.POST, instance=obj, prefix=self.form_prefix)
+        # self.form_instance = form
+        if not self.validate_form(self.form_instance):
             return False
         else:
-            return self.form_valid(form)
+            return self.form_valid(self.form_instance)
 
     def get_result_object(self):
         return self.object.as_json(False, False)
@@ -418,7 +421,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
     # Class for object add / edit, a child of EditViewBase
     # will be auto-generated if not set
-    edit_class = None
+    edit_class: type[EditViewBase] | None = None
 
     app_namespace = None  # used for generating URL names
 
@@ -768,6 +771,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         dt = self.detail_title
         if dt is None:
             dt = f"""{f"{obj.pk}: " if self.id_detail_title else ""}{obj} detail"""
+        assert self.template_name is not None
         return TemplateResponse(self.request, self.template_name, {
             "bundle": "app",
             "title": dt,
@@ -917,7 +921,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         })
 
     @classmethod
-    def get_edit_class(cls):
+    def get_edit_class(cls) -> type[EditViewBase]:
         if not cls.edit_class:
             cls.edit_class = type(
                 f"Edit{cls.model._meta.model_name.capitalize()}",
@@ -935,7 +939,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     @classmethod
     def save_settings(cls, req):
         if req.method != "POST":
-            return HttpResponseNotAllowed()
+            return HttpResponseNotAllowed(["POST"])
         settings = json.loads(req.POST["settings"])
         req.session[f"browse.{cls.app_namespace}.settings"] = settings
         return JsonResponse({

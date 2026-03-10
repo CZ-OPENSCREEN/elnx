@@ -7,10 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth import login
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
-# from django.urls import reverse_lazy
 from django.views import View
-# from django.views.generic.edit import DeleteView
-# from django.views.generic.list import ListView
 
 import webauthn
 from webauthn.helpers import (
@@ -22,7 +19,6 @@ from webauthn.helpers.structs import AuthenticationCredential
 from .models import WebAuthDevice
 
 User = get_user_model()
-
 
 class Device(View):
 
@@ -123,7 +119,6 @@ class Verification(LoginRequiredMixin, View):
 
         return HttpResponse()
 
-
 def webauthn_register(request):
     challenge = generate_challenge()
     registration_options = json.loads(
@@ -138,7 +133,6 @@ def webauthn_register(request):
     )
     request.session["challenge"] = registration_options["challenge"]
     return JsonResponse(registration_options)
-
 
 def webauthn_verify_registration(request):
     response = json.loads(request.POST["attestationResponse"])

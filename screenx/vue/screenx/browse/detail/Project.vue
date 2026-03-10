@@ -216,8 +216,18 @@
         </div>
         <div class="q-gutter-y-md q-mt-md">
             <detail-hook :object="object" :cfg="cfg" v-bind="hooks.default"></detail-hook>
+
+            <div class="sx-object-section" v-if="object.metadata && Object.keys(object.metadata).length > 0">
+                <div class="sx-object-title q-mb-xs">
+                    <div class="left items-start">
+                        <q-icon name="far fa-clipboard-list" />
+                        <div>Metadata Templates</div>
+                    </div>
+                </div>
+                <metadata-block v-for="metadata in object.metadata" :metadata="metadata"></metadata-block>
+            </div>
         </div>
-	</div>
+    </div>
 </template>
 
 <style scoped>
@@ -237,6 +247,7 @@ import axios from "axios";
 import {format} from 'quasar'
 const {capitalize} = format
 
+import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
 import AttachmentList from "@screenx/core/components/AttachmentList.vue";
 import {hasKey} from "@screenx/core/utils.js";
 import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe.vue";
@@ -249,7 +260,7 @@ const expIcon = require("@screenx/core/assets/img/icons/experiment_icon_dark.svg
 const expIconLight = require("@screenx/core/assets/img/icons/experiment_icon.svg");
 
 export default {
-    components: {AttachmentList, EventSubscribe, DetailHook},
+    components: {AttachmentList, EventSubscribe, DetailHook, MetadataBlock},
 
     props: ["cfg", "object", "editUrl", "labels"],
 

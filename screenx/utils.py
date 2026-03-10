@@ -138,7 +138,7 @@ def group_by(records, field):
         records = list(records)
         field = field if isinstance(field, list) else [field]
 
-        if type(records[0] in [dict, list, tuple]):
+        if type(records[0]) in [dict, list, tuple]:
             for r in records:
                 key = "_".join([str(r[k]) for k in field]) if len(field) > 1 else r[field[0]]
                 field2records[key].append(r)

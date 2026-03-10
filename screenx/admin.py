@@ -9,6 +9,8 @@ from django.http import HttpRequest, HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.apps import apps
+
+from sxmetadata.models import LinkableContentType, TemplateableContentType
 # from django.urls import path
 # from django.urls import reverse
 
@@ -52,11 +54,24 @@ admin_site.register(models.ExternalID)
 admin_site.register(models.ProjectRole)
 # admin_site.register(models.UserGroup)
 admin_site.register(auth_models.Group, GroupAdmin)
+#admin_site.register(LinkableContentType)
+#admin_site.register(TemplateableContentType)
+
+
+class LinkableContentInline(admin.TabularInline):
+    model = LinkableContentType
+    extra = 1
+
+
+class TemplateableContentInline(admin.TabularInline):
+    model = TemplateableContentType
+    extra = 1
 
 
 @admin.register(models.UserGroup, site=admin_site)
 class UserGroupAdmin(admin.ModelAdmin):
     exclude = ["tags", "settings"]
+    inlines = (LinkableContentInline, TemplateableContentInline)
 
 
 class UserGroupInline(admin.TabularInline):

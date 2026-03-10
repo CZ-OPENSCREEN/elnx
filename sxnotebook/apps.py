@@ -1,3 +1,4 @@
+from typing import Iterable
 import os
 # import zipfile
 # import shutil
@@ -14,7 +15,7 @@ from screenx.file_utils import join_path
 from screenx.utils_static import get_static_project
 
 
-def project_notebooks(instance_ids):
+def project_notebooks(instance_ids: Iterable[int]):
     from screenx import utils
     from sxnotebook.models import RecordVersion
 
@@ -35,7 +36,7 @@ def project_notebooks(instance_ids):
             "modified": False,
             "signed": False,
         }
-        recs = proj2recs.get(iid, False)
+        recs = proj2recs.get(iid)
 
         if recs:
             signed = [x["signed_time"] for x in recs if x["signed_time"] is not None]

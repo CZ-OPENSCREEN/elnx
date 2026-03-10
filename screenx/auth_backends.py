@@ -21,6 +21,9 @@ class ScreenxModelBackend(ModelBackend):
             # (admin has its own login page, who know what's there)
             return None
 
+        if password is None:
+            return None
+
         user_model = User
 
         if username is None:

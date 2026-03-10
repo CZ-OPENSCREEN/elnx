@@ -8,13 +8,14 @@ from django.db.models import Q, Count, F
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
+from sxmetadata.api.serializers import MetadataSerializerBase
 # from screenx import utils
 
 from sxnotebook import models
 from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
-class RecordVersionSerializer(ScreenXSerializer):
+class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
@@ -49,11 +50,6 @@ class RecordVersionSerializer(ScreenXSerializer):
     user = UserSerializer(allowed=["id", "pk", "fullname"])
     signed_by = UserSerializer()
     user_groups = serializers.SerializerMethodField()
-    metadata = serializers.SerializerMethodField()
-
-    def get_metadata(self, obj):
-        # return json.dumps(obj.metadata) if obj.metadata else None
-        return obj.metadata or None
 
     def get_files(self, obj):
         return self._files[obj.pk]

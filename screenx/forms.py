@@ -363,7 +363,7 @@ class UserForm(forms.ModelForm):
     extraData = forms.JSONField(required=False, initial={})
 
     def twofa_vals(self, user):
-        res = {}
+        res: dict[str, str | bool] = {}
         if user:
             res["twofa_enabled"] = user.twofa is not None
 
@@ -379,6 +379,7 @@ class UserForm(forms.ModelForm):
 
     def clean(self):
         super().clean()
+        is_demo = self.instance.username in settings.DEMO_USERS
         p, pa = self.cleaned_data["passwd"], self.cleaned_data["passwd_again"]
         if p or pa:
             if p != pa:
@@ -386,9 +387,10 @@ class UserForm(forms.ModelForm):
             else:
                 try:
                     validate_password(p, self.instance)
+                    if is_demo:
+                        self.add_error("passwd", 'Password cannot be changed for demo users')
                 except ValidationError as errors:
-                    for error in errors:
-                        self.add_error("passwd", error)
+                    self.add_error("passwd", errors)
 
         if (
             self.cleaned_data["twofa_enabled"]
@@ -396,6 +398,9 @@ class UserForm(forms.ModelForm):
             and not self.instance.email
         ):
             self.add_error("twofa_method", "Cannost set 2FA via E-mail when E-mail is not set.")
+
+        elif self.cleaned_data["twofa_enabled"] and is_demo:
+            self.add_error("twofa_method", "2FA cannot be set for demo users.")
 
         ed = self.cleaned_data["extraData"]
         if "settings" in ed:
@@ -417,8 +422,7 @@ class UserForm(forms.ModelForm):
             try:
                 validate_orcid(orcid)
             except ValidationError as errors:
-                for error in errors:
-                    self.add_error("orcid", error)
+                self.add_error("orcid", errors)
 
     def save(self, commit=True):
         user = super().save(commit=False)

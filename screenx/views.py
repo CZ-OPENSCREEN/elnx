@@ -435,7 +435,7 @@ def get_urls(req):
         urls = json.loads(req.GET["urls"])
     except Exception:
         return HttpResponseBadRequest()
-    res = []
+    res: list[str | None] = []
     for u in urls:
         if isinstance(u, str):
             u = [u]
