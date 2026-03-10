@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     # "sxnotebook",
     "elnx.notebook_app.NotebookApp",
     'taggit',
+    'sxmetadata.apps.SxmetadataConfig',
     "elnx",
     'screenx.absence',
     'screenx.people_booking',

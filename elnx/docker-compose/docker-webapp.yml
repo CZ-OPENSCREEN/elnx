@@ -13,6 +13,8 @@ services:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
       - web_tmp:/opt/tmp
+    security_opt:
+      - seccomp:${REPO_ROOT:-.}/docker-compose/podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
       - INIT_DB=1
       - DJANGO_MIGRATE=1
@@ -40,6 +42,8 @@ services:
       - web_static:/opt/screenx/static
       - web_media:/opt/media
       - web_tmp:/opt/tmp
+    security_opt:
+      - seccomp:${REPO_ROOT:-.}/docker-compose/podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DATABASE_HOST=${DATABASE_HOST}
