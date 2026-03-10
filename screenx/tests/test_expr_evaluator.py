@@ -87,6 +87,10 @@ class TestExprEvaluator(unittest.TestCase):
         with self.assertRaises(ValueError):
             run("[[1,2],[3,4}]]")  # Mismatched brackets
 
+    def test_unsupported_if_expression(self):
+        with self.assertRaises(ValueError):
+            run("1 if x else 2", {"x": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

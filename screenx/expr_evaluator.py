@@ -184,7 +184,7 @@ def run(expr: str, variables: _VarDict | None = None, functions: _FunDict | None
         functions = default_functions
 
     tokens = tokenize(expr)
-    print("tokens", tokens)
+    # print("tokens", tokens)
     sc = Scanner(tokens)
     p = Parser(sc, variables, functions)
     res = p.run_top_level()

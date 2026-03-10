@@ -3,7 +3,7 @@
         <template #page>
             <div class="flex justify-center q-py-xl q-px-md">
                 <div style="width: clamp(300px, 100%, 450px)">
-                    <component v-bind="$attrs" :label="label" :icon="icon" :is="header" />
+                    <component v-bind="$attrs" :label="label" :sub-label="subLabel" :icon="icon" :is="header" />
                     <q-card class="sx-form q-pa-md">
                         <component v-bind="$attrs" :is="form" />
                     </q-card>
@@ -22,7 +22,7 @@
 
     export default {
         // components: {ScreenxTemplate},
-        props: ["label", "component"],
+        props: ["label", "subLabel", "component"],
         setup(props, {attrs}){
             const {component} = toRefs(props);
             const settings = getSettings();
