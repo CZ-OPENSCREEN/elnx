@@ -236,7 +236,7 @@
                 }
             },
             errorList(errs){
-                if(errs.length > 15){
+                if(errs?.length > 15){
                     const ret = errs.slice(0, 10);
                     ret.push(`...ERROR LIST TRUNCATED, TOTAL ${errs.length} ERRORS`);
                     return ret;

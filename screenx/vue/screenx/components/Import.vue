@@ -84,12 +84,11 @@
                                             'bg-negative': details.type == 'error',
                                             'bg-warning': details.type == 'warning',
                                             'bg-positive': details.type == 'positive',
-                                            'text-white': details.type == 'error',
+                                            'text-white': details.type == 'error' || details.type == 'positive',
                                             'text-black': details.type == 'warning',
-                                            'text-white': details.type == 'positive',
                                         }"
                                     >
-                                        <q-toolbar-title>{{details.type == 'errors' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
+                                        <q-toolbar-title>{{details.type == 'error' ? 'Errors' : 'details'}}: {{details.filename}}</q-toolbar-title>
                                         <q-btn flat dense icon="fa fa-times" @click="details=null;"></q-btn>
                                     </q-toolbar>
                                     <q-list class="q-pa-sm" bordered separator>
@@ -117,9 +116,8 @@
     import {ref, toRefs, computed, defineAsyncComponent, reactive, watch} from "vue";
     import {escapeHtml} from "@vue/shared";
     import {Cookies, Notify} from "quasar";
-    import {hasKey} from "@screenx/core/utils.js";
+    import {deepFreeze, hasKey, urls, keySort} from "@screenx/core/utils.js";
 
-    import {urls, keySort} from "@screenx/core/utils.js";
     import {watchTask} from "@screenx/core/utilsAsync.js";
 
     export default {
@@ -164,7 +162,7 @@
                     if(res.status){
                         fobj.__status = "uploaded";
                         fobj.__progressLabel = "100.00%";
-                        fobj.__meta.check = res["result"];
+                        fobj.__meta.check = deepFreeze(res["result"]);
                     }
                     else{
                         fobj.__status = "failed";
@@ -254,7 +252,7 @@
                     watchAsync(f, type);
                 }
                 else{
-                    f.__meta = {check: resp};
+                    f.__meta = {check: deepFreeze(resp)};
                 }
             }
 
