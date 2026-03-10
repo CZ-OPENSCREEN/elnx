@@ -63,7 +63,7 @@ FROM python:3.12.4-slim-bullseye AS elnx
 
 RUN apt update && apt install -y \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core ffmpeg \
-    imagemagick libmagic1 netcat && apt-get clean -y
+    imagemagick libmagic1 bubblewrap netcat && apt-get clean -y
 
 COPY --from=build /opt/screenx /opt/screenx
 COPY --from=build /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
