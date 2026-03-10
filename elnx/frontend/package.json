@@ -17,7 +17,7 @@
     "@screenx/core": "file:../../screenx/vue/screenx",
     "@screenx/elnx": "file:../vue/elnx",
     "@screenx/eventCalendar": "file:../../screenx/event_calendar/vue/event_calendar",
-    "@screenx/ontology": "file:../../../ontology/ontology/vue/ontology",
+    "@screenx/ontology": "file:../../vue/ontology",
     "@screenx/peopleBooking": "file:../../screenx/people_booking/vue/people_booking",
     "@screenx/roomBooking": "file:../../screenx/room_booking/vue/room_booking",
     "@screenx/sxbooking": "file:../../sxbooking/vue/sxbooking",
