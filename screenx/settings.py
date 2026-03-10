@@ -373,3 +373,6 @@ LOGGING = {
         'handlers': ['console'],
     },
 }
+
+# userers with some restricted rights like changing password
+DEMO_USERS = set()
