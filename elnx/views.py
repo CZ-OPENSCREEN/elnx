@@ -37,6 +37,9 @@ class ElnxLogin(Login):
     def init_data(self):
         ret = super().init_data()
         ret["label"] = settings.LOGIN_LABEL
+        lsl = getattr(settings, "LOGIN_SUBLABEL", None)
+        if lsl:
+            ret["subLabel"] = lsl
         ret["defaultRedirect"] = "/"
         ret["reset"] = settings.LOGIN_PASSWORD_RESET
         return ret

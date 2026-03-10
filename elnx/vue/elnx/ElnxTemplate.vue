@@ -67,6 +67,7 @@
         </div>
 
         <div class="flex no-wrap grid-gap-05">
+            <span v-if="instanceLabel" class="text-white instance-label q-pa-none">{{instanceLabel}}</span>
             <template v-if="user">
                 <q-btn
                     color="sx-blue"
@@ -206,15 +207,6 @@
         transition: opacity .5s;
     }
 
-    .version-footer{
-        font-size: .6em;
-        }
-
-    
-    .version-footer .version-row{
-        display: grid;
-        grid-template-columns: 80px auto;
-    }
 
     #at-fab{
         position: fixed;
@@ -227,6 +219,22 @@
 
     #at-fab:hover {
         opacity: 1;
+    }
+</style>
+
+<style scoped>
+    .instance-label{
+        font-size: 30px;
+        font-weight: bold;
+    }
+    .version-footer{
+        font-size: .6em;
+        }
+
+    
+    .version-footer .version-row{
+        display: grid;
+        grid-template-columns: 80px auto;
     }
 </style>
 
@@ -250,6 +258,7 @@
                 type: Boolean,
                 default: false,
             },
+            instanceLabel: String
         },
         setup(props, {slots}){
             const ldOpen = ref(Boolean(slots.left && Screen.gt.sm));
@@ -308,7 +317,8 @@
             });
 
             return {
-                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, currentYear, startYear, version
+                user, urls: _urls, ldOpen, ldWidth, resizeLd, navs, currentYear, startYear, version,
+                instanceLabel: window.INSTANCE_LABEL,
             }
         }
     }

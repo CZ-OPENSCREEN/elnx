@@ -271,6 +271,7 @@ STATIC_ROOT = os.path.join(BASE_DIR, "static")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
 
 LOGIN_LABEL = "ELNX login (use IMG credentials)"
+LOGIN_SUBLABEL = None
 LOGIN_PASSWORD_RESET = False
 
 _SV = locals().get("SCREENX_VERSION")
