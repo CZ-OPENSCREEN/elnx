@@ -1,5 +1,6 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
+from screenx import utils
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import (
     dictfetchall, setify, group_by, dumps,
@@ -332,4 +333,13 @@ class FileNameHandlingTest(TestCase):
         result = sanitize_filename(long_name)
         self.assertEqual(len(result), 100)
         self.assertTrue(result.endswith(".txt"))
+
+class RenameDictTest(TestCase):
+    def test_rename_dict_swap(self):
+        result = utils.rename_dict({"a": 1, "b": 2}, a="b", b="a")
+        self.assertEqual({"a": 2, "b": 1}, result)
+
+    def test_rename_dict_preserve_other(self):
+        result = utils.rename_dict({"a": 1, "other": 2}, a2="a", b="a")
+        self.assertEqual({"a2": 1, "b": 1, "other": 2}, result)
 

@@ -33,6 +33,7 @@ from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyPar
 
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import get_next_id
+from sxmetadata.base import MetadataModel
 
 # try:
 #     from ontology.utils import get_ontology

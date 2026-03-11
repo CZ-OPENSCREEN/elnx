@@ -27,17 +27,11 @@
             </div>
         </div>
         
-        <template v-for="ft in fileTypes" :key="ft.label" v-if="!metaCategory.show">   
+        <template v-for="ft in fileTypes" :key="ft.label">
             <file-gallery
                 v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg" style="border-top: solid #d2d2d2 1px"
             />
         </template>
-        
-        <div class="q-pa-md" v-if="metaCategory.show" style="border-top: solid #d2d2d2 1px">
-            <div style="max-width: 500px;">
-                <component :is="metaComponent" no-header no-edit :model-value="record.latest.metadata"></component>
-            </div>
-        </div>
 
         <record-file :img-files="noGallery ? null : imgFiles" fullscreen-only v-bind="imgFs" v-if="imgFs" @fullscreen="fsClose"></record-file>
     </div>
@@ -104,11 +98,11 @@
 </style>
 
 <script>
-    // import RecordMetadata from "./RecordMetadata.vue";
-    import {ref, toRefs, computed, defineAsyncComponent} from "vue";
-    import RecordFile from "./RecordFile.vue";
-    import FileGallery from "./FileGallery.vue";
-    import {extractUUIDs} from "./utils.js";
+    // import RecordMetadata from "./RecordMetadata";
+    import {ref, toRefs, computed} from "vue";
+    import RecordFile from "./RecordFile";
+    import FileGallery from "./FileGallery";
+    import {extractUUIDs} from "./utils";
 
     export default {
         props: {
@@ -121,9 +115,6 @@
         components: {RecordFile, FileGallery},
         emits: ['reviseRecord'],
         setup(props, { emit }){
-            const metaComponent = defineAsyncComponent(function(){
-                return import("./RecordMetadata")
-            });
             const {record, noGallery} = toRefs(props);
 
             const imgFiles = computed(function(){
@@ -167,11 +158,6 @@
                 },
             ]);
 
-            const metaCategory = ref({
-                label: "Metadata", icon: "fa-list", show: false,
-                labelBtn: "Metadata", labelTooltip: "Metadata",
-                galleryCfg: {thumbnails: null},
-            });
             for(const f of record.value.latest.files){
                 let stop = false;
                 for(const ft of _fileTypes.value){
@@ -190,9 +176,6 @@
                 const res = _fileTypes.value.filter(function(ft){
                     return ft.files.length > 0;
                 });
-                if(record.value.latest.metadata){
-                    res.push(metaCategory.value);
-                }
 
                 return res; 
             });
@@ -262,8 +245,7 @@
             }
 
             return {
-                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT, metaCategory,
-                metaComponent
+                imgFiles, imgView, me, ml, imgViewButton, enlargeImg, fsClose, imgFs, fileTypes, toggleFT,
             };
         }
     }

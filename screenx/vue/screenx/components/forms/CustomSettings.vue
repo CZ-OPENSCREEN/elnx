@@ -16,6 +16,11 @@
                         <component v-bind="i.props" :is="components[i.component]"></component>
                     </q-item-section>
                 </q-item>
+                <!--q-item v-else-if="i.component" tag="label">
+                    <q-item-section>
+                        <component v-bind="i" :is="i.is"></component>
+                    </q-item-section>
+                </q-item-->
                 <q-item v-else>
                     <q-item-section>
                         <q-select emit-value map-options v-bind="i.props" :label="i.label" v-if="i.choices" />

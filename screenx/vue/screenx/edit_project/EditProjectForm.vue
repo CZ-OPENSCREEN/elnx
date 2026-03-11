@@ -81,6 +81,19 @@
                 </div>
             </div>
 
+            <!--div class="q-mt-lg">
+                <div class="sx-top q-mt-sm">
+                    <div class="sx-title">
+                        <i class="icon far fa-clipboard-list"></i>
+                        Metadata Templates
+                    </div>
+                </div>
+
+                <div class="sx-form-section">
+                    <metadata-edit-block v-for="(d, idx) in metadata" :template="d.template" :metadata="d.metadata" :edit="true" :key="idx" :ref="(el) => (metadataRefs[idx] = el)" />
+                </div>
+            </div-->
+
             <div class="q-mt-lg">
                 <div class="sx-top q-mt-sm">
                     <div class="sx-title">
@@ -191,6 +204,7 @@
     import {editFormSubmit} from "@screenx/core/components/forms/composables.js";
     import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
     import unloadCheck from "@screenx/core/unload";
+    import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
     import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
 
     export default {
@@ -201,17 +215,37 @@
             ModelAutocomplete,
             AttachmentManager,
             OntologySelect,
+            MetadataEditBlock,
         },
-        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId"],
+        props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", /*"metadata_templates"*/],
         emits: ["success", "cancel"],
         setup(props, {emit}) {
-            const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit} = toRefs(props);
+            const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit, metadata_templates} = toRefs(props);
 
             const {fieldsCfg, errors, data, fieldType, cfg} = frm(form);
             if (!data.value.funds) {
                 data.value.funds = [];
             }
             const fields = fieldsCfg();
+
+            const metadataRefs = ref({});
+            /*const metadata = computed(() => {
+                const metadata = {};
+                const listed = [];
+                for (const template of metadata_templates.value) {
+                    if (template.id in form.value.data.metadata) {
+                        metadata[template.id] = {template: template, metadata: form.value.data.metadata[template.id]};
+                        listed.push(template.id);
+                    } else {
+                        metadata[template.id] = {template: template, metadata: {data: []}};
+                    }
+                }
+                //for (const metadata of mainForm.value.data.metadata.filter()) {
+                //
+                //}
+
+                return metadata;
+            });*/
 
             const mainGroup = computed(()=>data.value.main_group);
             watchEffect(function(){ // sync main group
@@ -308,7 +342,7 @@
             }
 
             const {submit, loading} = editFormSubmit(
-                objectId, htmlForm, urlCreate, urlEdit, null, errors, null, modFd
+                objectId, htmlForm, urlCreate, urlEdit, null, errors, null, modFd, metadataRefs
             );
 
             async function formSubmit(evt){
@@ -333,8 +367,6 @@
                         emit("success", res.url);
                         window.location = res.url;
                     }
-                    unregister();
-                    emit("success", res.url);
                 }
                 else{
                     if(res.roles_form && res.roles_form.errors){
@@ -375,7 +407,8 @@
                 headerTop,
                 siteTitle,
                 parentPrefilter: {project_parent__isnull: true},
-                ontoFields, usergroupOptionSort, ugSet
+                ontoFields, usergroupOptionSort, ugSet,
+                //metadata, metadataRefs
             }
         },
     }

@@ -125,7 +125,6 @@ user_settings.add_setting(section="zenodo", name="zenodo_sand_access_token", lab
 #                 }
 #             return res
 #         return function
-
 #     user_settings.add_dynamic_setting("cryobase", cryobase)
 
 
@@ -414,13 +413,13 @@ class ProfileUpdate(ScreenxView):
         form.fields["username"].required = False
         form.fields["email"].disabled = True
 
-        settings = user.settings or {}
-        usettings = user_settings.get_settings(settings.get("settings") or {}, user)
+        us = user.settings or {}
+        usettings = user_settings.get_settings(us.get("settings") or {}, user)
 
         ret = {
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
-            "twofa": not getattr(settings, "TWOFA_DISABLED", False),
+            "twofa": not getattr(us, "TWOFA_DISABLED", False),
             # "deviceBooking": (
             #     # getattr(settings, "DEVICE_BOOKING", False)
             #     apps.is_installed("sxassay.device_booking")

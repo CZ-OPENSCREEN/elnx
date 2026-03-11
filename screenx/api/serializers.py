@@ -9,7 +9,6 @@ from django_utils.middleware import get_current_user
 
 from .. import models
 from api.serializers import ScreenXSerializer
-from screenx import utils
 
 
 class UserSerializer(ScreenXSerializer):
@@ -444,3 +443,14 @@ class ProjectSerializer(ProjectSerializerBase):
     # samples = SampleToProjectSerializer(
     #     source="sampletoproject_set", many=True, include=("sample",)
     # )
+
+class ContentTypeSerializer(ScreenXSerializer):
+    # _label = serializers.SerializerMethodField()
+        #(serializers.CharField(source='model'))
+
+    class Meta:
+        model = ContentType
+        fields = ['id', 'pk', '_label', '_natural_key', 'app_label', 'model']
+
+    # def get__label(self, obj):
+    #     return f"{obj.model.title()} ({apps.get_app_config(obj.app_label).verbose_name})"

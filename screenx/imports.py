@@ -1,4 +1,5 @@
 import abc
+import logging
 import shutil
 import zipfile
 import tarfile
@@ -24,6 +25,7 @@ from .utils import ImportFiles
 from .file_utils import join_path
 from . import tasks
 
+logger = logging.getLogger("screenx.import")
 
 def walk_dir(d):
     res = []
@@ -301,6 +303,7 @@ class Import(ScreenxView):
                         {"import": {"errors": res or []}}
                     )
         except Exception as e:
+            logger.error("Error while importing %s:\nparams: %s\n%s", obj.name, params, e, exc_info=e)
             # raise
             errors = [f"Error: {str(e)}"]
             imported_res = []

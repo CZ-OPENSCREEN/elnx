@@ -109,6 +109,7 @@ class RecordForm(forms.ModelForm):
         # uuids_text = extract_uuids(obj.text)
         # if uuids_text - files:
         #     raise MissingFile()
+
         self.get_missing_files(obj, files)
 
         if not self.concept:  # check for actual changes

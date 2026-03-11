@@ -4,7 +4,6 @@ import os
 import re
 import json
 import shutil
-import tempfile
 import pathlib
 from collections import defaultdict
 import mimetypes
@@ -15,10 +14,12 @@ import io
 import math
 # import codecs
 import csv
-from typing import Any
+import tempfile
+from typing import Iterable, Any
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
+from django.utils.crypto import secrets
 from django.utils.datastructures import MultiValueDict
 import pandas
 # from wsgiref.util import FileWrapper
@@ -162,6 +163,21 @@ def bulk_store(objects, table=None, app=None):
     else:
         apps.get_model(app, table).objects.bulk_create(objects)
 
+
+def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
+    """
+    rename_dict({'a': 1, 'b': 2}, a="b", b="a", x="a")
+        -> {'a': 2, 'b': 1, 'x': 1}
+    """
+    new = {**source}
+    for fr in kwargs.values():
+        new.pop(fr, None)
+    for to, fr in kwargs.items():
+        new[to] = source[fr]
+    return new
+
+def rename_dicts[T](source: Iterable[dict[str, T]], **kwargs: str) -> Iterable[dict[str, T]]:
+    return (rename_dict(s, **kwargs) for s in source)
 
 def order_by_pks(ids, field="pk"):
     """
@@ -416,13 +432,28 @@ class ImportFiles:
                 ret = json.load(o)
         return ret
 
+    def _write_atomic(self, path, mode, write):
+        "Not exactly transactional, but at least it won't let the file in a corrupted state if JSON serializer crashes"
+
+        token = secrets.token_urlsafe(5)
+        tmp_path = f"{path}.{token}.tmp"
+        try:
+            with open(tmp_path, mode) as file:
+                write(file)
+            os.rename(tmp_path, path)
+        finally:
+            try:
+                os.remove(tmp_path)
+            except FileNotFoundError:
+                pass
+
     def write_meta(self, itype, filename=None, data=None):
         if filename:
             mp = self.meta_path(itype, filename)
         else:
             mp = self.dir_meta(itype)
-        with open(mp, "w") as o:
-            json.dump(data or {}, o)
+        self._write_atomic(mp, "w", lambda o: json.dump(data or {}, o))
+
 
     def update_meta(self, itype, filename=None, data=None):
         m = self.get_meta(itype, filename)
@@ -435,8 +466,7 @@ class ImportFiles:
 
         basename = os.path.basename(of.name)
         file_path = self.file_path(itype, basename)
-        with open(file_path, "wb") as w:
-            w.write(of.read())
+        self._write_atomic(file_path, "wb", lambda w: w.write(of.read()))
 
         meta = self.get_meta(itype, basename)
         if check:
