@@ -117,6 +117,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.init_instance = None
+        self.parent_project = None
 
     def get_object(self, pk, raise_err=True):
         super().get_object(pk, raise_err)
