@@ -167,7 +167,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
             }
         }*/
         fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-        fd.set("metadata", JSON.stringify(metadata));
+        // fd.set("metadata", JSON.stringify(metadata));
         if(noSuccess && noSuccess.value){
             fd.set("no_success_message", "1");
         }
