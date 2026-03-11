@@ -383,20 +383,23 @@ class NotebookView(ScreenxView, MetadataEditBase):
         return signing.dumps({
             # "session_key": request.session.session_key,
             "user": request.user.fullname,
+            "user_id": request.user.pk,
             "time": time.time(),
             "device": "test"
         })
 
     @classmethod
     def check_concept_lock(
-        cls, request: HttpRequest, concept: models.RecordVersion, key: str, delete=False
+        cls, request: HttpRequest, concept: models.RecordVersion, key: str|bool|None, delete=False
     ):
         if concept.user != request.user:
             return False, {"user": concept.user.fullname, "edit": True}
         if concept.lock:
             try:
                 lock = signing.loads(concept.lock, max_age=settings.NOTEBOOK_RECORD_LOCK_DURATION)
-                if concept.lock != key:
+                if key is True and lock["user_id"] == request.user.pk:
+                    concept.lock = None
+                elif concept.lock != key:
                     return False, lock
             except (signing.SignatureExpired, signing.BadSignature):
                 concept.lock = None
@@ -462,7 +465,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 if not rv and lock:
                     return JsonResponse({
                         "status": False,
-                        "lock": lock,    
+                        "lock": lock,
                     })
 
                 if proj:
@@ -838,6 +841,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         data = req.GET
         recid = data.get("record")
         lookup = {"user": req.user, "request": req}
+        fu = bool(data.get("force_unlock"))
         if recid:
             # lookup["record__id"] = recid
             lookup["record"] = recid
@@ -857,7 +861,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         concept = cls._get_concept_cls(**lookup)
         lock = None
         if concept:
-            status, lock = cls.check_concept_lock(req, concept, data.get("lock") or None)
+            status, lock = cls.check_concept_lock(req, concept, data.get("lock") or fu or None)
             if not status and lock is not True:
                 return JsonResponse({
                     "status": False,
@@ -1291,9 +1295,9 @@ def start_zenodo_upload(req, version_id):
         version = models.RecordVersion.objects.get(pk=version_id)
     except models.RecordVersion.DoesNotExist:
         raise Http404("Record version not found")
-    
+
     upload = models.ZenodoUpload.objects.filter(version_id=version_id, url__isnull=True).first()
-    
+
     if not upload:
         creators = _create_creators(version)
         upload = models.ZenodoUpload.objects.create(
@@ -1367,7 +1371,7 @@ def publish_to_zenodo(req, upload_id):
     except ValidationError as e:
         return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
     new_upload.save()
-            
+
     try:
         sandbox = _get_sandbox(new_upload)
         url = publish_to_zenodo_task(new_upload.pk, sandbox)
@@ -1377,7 +1381,7 @@ def publish_to_zenodo(req, upload_id):
     return JsonResponse({
         "status": True,
         "url": url,
-})   
+})
 
 def _set_allowed_fields(upload: models.ZenodoUpload, new_upload: models.ZenodoUpload, data, fields: list[str]):
     for field in fields:
@@ -1397,21 +1401,21 @@ def _validate_allowed_fields(upload: models.ZenodoUpload):
         raise ValidationError("Access right is required")
     if not upload.creators or not isinstance(upload.creators, list) or len(upload.creators) == 0:
         raise ValidationError("At least one creator is required")
-    
+
     for creator in upload.creators:
         if not creator.get("name"):
             raise ValidationError("Each creator must have a name")
         if creator.get("orcid") and creator.get("validated_orcid") == False:
             validate_orcid(creator["orcid"])
-    
+
     if upload.upload_type == "publication":
         if not upload.extra_metadata.get("publication_type"):
             raise ValidationError("Publication type is required for publication upload type")
-        
+
     if upload.upload_type == "image":
         if not upload.extra_metadata.get("image_type"):
             raise ValidationError("Image type is required for image upload type")
-        
+
     if upload.access_right == "embargoed":
         if not upload.extra_metadata.get("embargo_date"):
             raise ValidationError("Embargo date is required for embargoed access right")
