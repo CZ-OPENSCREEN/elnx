@@ -10,6 +10,8 @@ __pycache__
 
 /sxcm/static/sxcm/structures
 
+/sxpromiscuity/storage/tmp/*
+/sxpromiscuity/logging/*
 
 .idea/*
 */management/commands/debug*.py
