@@ -1,8 +1,8 @@
 <template>
-    <div v-bind="$attrs">        
+    <div v-bind="$attrs">
         <div id="notebook-content" class="q-pa-md d-grid grid-md-col-5 grid-gap-1" style="row-gap: 1rem">
              <q-scroll-observer @scroll="scrollHandler" />
-            
+
             <div id="left-wrapper">
                 <!-- :collectionCount="collectionCount" -->
                 <notebook-collections
@@ -14,14 +14,14 @@
                     @filterByPerson="handleFilterByPerson" :personFilter="personFilter"
                     :highlightedCollections="highlightedCollections"
                 />
-                
+
                 <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="tags.length">
                     <div class="flex justify-between q-pa-xs text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                         <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
                             <i class="far fa-tags"></i>
                             Tags
                         </div>
-                        
+
                         <q-btn size="sm" icon="far fa-trash-alt" class="q-px-sm" @click="filterTag(null)" :color="tagFilters.size ? 'sx-red' : 'primary'">
                             <q-tooltip>Clear</q-tooltip>
                         </q-btn>
@@ -30,7 +30,7 @@
                     <div class="q-pa-xs flex grid-gap-025">
                         <q-chip v-for="tag in tags" :key="tag" :color="tagFilters.has(tag.name) ? 'sx-dark-green' : 'primary'" text-color="sx-white" clickable class="q-ma-none q-pl-sm q-pa-xs fs-08" size="sm"
                             @click="filterTag(tag.name)" :active="tagFilters.has(tag.name)" active-class="text-accent">
-                            {{ tag.name }} 
+                            {{ tag.name }}
                             <div class="bg-sx-white text-primary flex items-center justify-center q-ml-xs fw-600"
                                 style="width: 1.2rem; height: 1.2rem; border-radius: 50%">{{ tag.count }}</div>
                         </q-chip>
@@ -38,23 +38,23 @@
                 </div>
 
             </div>
-            
+
             <div id="notebook-right" class="grid-md-col-span-4" :class="{'notebook-fullscreen': fullscreen}">
-                
+
                 <div id="notebook-breadcrumbs" class="text-sx-white bg-sx-black text-italic q-pb-xs q-pt-sm q-px-md flex items-center fw-400 fs-07 grid-gap-05">
                     <a :href="notebookUrl"><i class="text-sx-green far fa-book q-mr-sm"></i>ELN</a>
                     <span class="text-sx-gray fw-600">/</span>
-                    
+
                     <div style="max-width: 200px" class="ellipsis">
                         <a @click.prevent="setCollection(null)" :href="projectUrl">{{ lproject.name }}</a>
                     </div>
-                
+
                     <template v-if="collection">
                         <template v-for="parent in getCollectionParents()">
                             <span class="text-sx-gray fw-600">/</span>
                             <div>
                                 <a @click.prevent="setCollection(parent.id)" :href="parent.url">{{ parent.name }}</a>
-                            </div>    
+                            </div>
                         </template>
                         <span class="text-sx-gray fw-600">/</span>
                         <div>
@@ -63,7 +63,7 @@
                         </div>
                     </template>
                 </div>
-                
+
                 <q-header reveal :reveal-offset="$q.screen.gt.sm || fullscreen ? 250 : 1000" id="notebook-top" class="full-width q-pa-sm q-pl-md bg-sx-black text-sx-white grid-gap-05"
                     style="position: sticky; z-index: 10; border-top: solid white 1px;">
                     <div class="flex items-center justify-between grid-gap-05">
@@ -79,7 +79,7 @@
                                 <i class="q-ml-xs fs-07 fw-400 text-sx-gray">record detail</i>
                             </h4>
                         </div>
-                
+
                         <div class="flex items-center grid-gap-025" v-else>
                             <div class="column q-pl-sm">
                                 <div v-if="collection" class="flex no-wrap">
@@ -91,7 +91,7 @@
                                         </q-badge>
                                     </h4>
                                 </div>
-                                
+
                                 <h4 v-else class="q-my-none fs-1 fw-500">
                                     Project: {{lproject.name}}
                                     <q-badge class="bg-sx-dark-green q-ml-sm fs-1 q-py-xs fw-500">{{ recIds.length }}
@@ -101,18 +101,18 @@
                             </div>
                             <!-- <q-btn flat dense :icon="`fa fa-sort-numeric-down${order ? '' : '-alt'}`" @click="revSort"></q-btn> -->
                         </div>
-                        
+
                         <q-pagination
                             v-if="pages && pages > 1"
                             v-model="page" :max="pages" :max-pages="3" boundary-numbers color="grey-2" active-color="accent"
                         />
-                        
+
                         <div v-if="!recMove" class="flex grid-gap-025 items-center">
                             <template v-if="!lrec">
                                 <q-btn v-if="hideBody" icon="far fa-eye-slash" color="negative" @click="toggleContent(); showBody=[];">
                                     <q-tooltip>Turn off record body toggle</q-tooltip>
                                 </q-btn>
-                                
+
                                 <q-btn v-if="showDeleted" icon="fas fa-power-off" color="negative" @click="toggleDeleted">
                                     <q-tooltip>Turn off showing hidden records</q-tooltip>
                                 </q-btn>
@@ -128,13 +128,13 @@
                                 <q-btn-dropdown
                                     @click="checkConcept()" split
                                     color="sx-dark-green" class="fw-600" v-if="contributor"
-                                >  
+                                >
                                     <q-list class="fw-600 fs-08">
                                         <q-item class="flex items-center grid-gap-05" clickable @click="collections.addCollection()" v-close-popup>
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-copy"></q-icon>
                                             Add collection
                                         </q-item>
-                                        
+
                                         <template v-if="collection">
                                             <q-item class="flex items-center grid-gap-05" clickable @click="collections.rename(collection)" v-close-popup>
                                                 <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-edit"></q-icon>
@@ -150,8 +150,8 @@
                                             </q-item>
 
                                         </template>
-                                        
-                                        <q-item class="flex items-center grid-gap-05" clickable 
+
+                                        <q-item class="flex items-center grid-gap-05" clickable
                                             v-if="collection"
                                             @click="collections.collSort=collection;collections.collSortItems=[...collection.children];" v-close-popup :disable="!collection.children || collection.children.length < 2">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
@@ -161,7 +161,7 @@
                                         <!-- <q-item
                                             clickable @click="collections.collSort=rootCollection;collSortItems=[...nodes];" v-close-popup
                                         > -->
-                                        <q-item class="flex items-center grid-gap-05" clickable 
+                                        <q-item class="flex items-center grid-gap-05" clickable
                                             v-else
                                             @click="collections.collSort=rootCollection;collections.collSortItems=[...collections.nodes];" v-close-popup :disable="!collections.nodes || collections.nodes.length < 2">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-sort-alt"></q-icon>
@@ -173,10 +173,10 @@
                                         >
                                             <q-icon class="fs-12 q-mr-sm¨fa-rotate-180" color="sx-dark-green" name="far fa-download"></q-icon>
                                             <q-item-section>
-                                                
+
                                             Import records
                                             </q-item-section>
-                                            
+
                                         </q-item>
                                        <!--  <q-item class="flex items-center grid-gap-05 relative-position" clickable :disable="newRecConcept">
                                             <q-icon class="fs-12 q-mr-sm" color="sx-dark-green" name="far fa-file-import"></q-icon>
@@ -187,19 +187,19 @@
                                                 v-if="!newRecConcept"
                                             >
                                         </q-item> -->
-                    
+
                                     </q-list>
-                                    
+
                                     <template #label>
                                         <q-badge color="red" rounded floating v-if="newRecConcept"></q-badge>
                                         <i class="far fa-file-plus fs-15"></i>
                                         <!-- <span class="q-pl-sm fs-08">Record</span> -->
                                         <q-tooltip>Add record<template v-if="newRecConcept"> (has concept)</template></q-tooltip>
                                     </template>
-                                                    
-                                                    
+
+
                                 </q-btn-dropdown>
-                                
+
                                 <q-btn icon="fa fa-bars" color="sx-light-black">
                                     <q-tooltip>Records menu</q-tooltip>
                                     <q-menu id="records-menu" class="fw-500 fs-08">
@@ -222,15 +222,15 @@
                                                             padding="0.25rem 0.5rem"
                                                             dense
                                                             :options="[
-                                                                {   
+                                                                {
                                                                     label: 'Default',
                                                                     value: 'default',
                                                                 },
-                                                                {   
+                                                                {
                                                                     label: 'Created',
                                                                     value: 'created',
                                                                 },
-                                                                {   
+                                                                {
                                                                     label: 'Modified',
                                                                     value: 'modified',
                                                                 },
@@ -263,7 +263,7 @@
                                     </q-menu>
                                 </q-btn>
                             </template>
-                
+
                             <notebook-search
                                 :project="lproject" :collection="collection"
                                 @search-select="search"
@@ -277,43 +277,43 @@
                             {{ tag }}
                         </q-chip>
                     </div>
-                
+
                     <div v-if="recMove" class="flex justify-between q-mt-sm items-center grid-gap-025 q-pt-sm" style="border-top: solid var(--sx-dark-gray) 1px">
                         <div class="flex grid-gap-025">
                             <q-btn color="sx-dark-green" icon="far fa-check-square" @click="recSelected=[...recIds]">
                                 <q-tooltip>Select all</q-tooltip>
                             </q-btn>
-                            
+
                             <q-btn color="secondary" icon="far fa-square" @click="recSelected=[]">
                                 <q-tooltip>Select none</q-tooltip>
                             </q-btn>
-                
+
                             <q-btn @click="hideBody=true; " v-if="!hideBody" icon="far fa-eye-slash" color="sx-dark-gray">
                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
-                
+
                             <q-btn @click="hideBody=false; " v-else icon="far fa-eye-slash" color="sx-blue">
                                 <q-tooltip>Toggle full record X label only</q-tooltip>
                             </q-btn>
                         </div>
-                
+
                         <div class="flex grid-gap-025">
                             <q-btn color="sx-dark-gray" class="q-px-sm fs-08 fw-600" size="sm">
                                 <i class="far fa-list-alt fs-12"></i>
                                 <span class="q-pl-sm fs-12">{{ recSelected.length }}</span>
                                 <q-tooltip>Selected records</q-tooltip>
                             </q-btn>
-                
+
                             <q-btn color="warning" icon="fas fa-question">
                                 <q-tooltip>Select records and then click on the destination collection in the Collection tree or Drag & drop single records to collection</q-tooltip>
                             </q-btn>
-                            
+
                             <q-btn color="negative" icon="fa fa-times" @click="recMove=false;recSelected=[]">
                                 <q-tooltip>Cancel selection</q-tooltip>
                             </q-btn>
                         </div>
                     </div>
-                    
+
                 </q-header>
 
                 <q-dialog persistent :model-value="addRecord!==false" full-width full-height @hide="recFormHide" :seamless="editorFullscreen" allow-focus-outside>
@@ -328,7 +328,7 @@
                             <!-- :record-lock-duration="recordLockDuration" :ffmpeg="ffmpeg" :form="form" -->
                     </q-card>
                 </q-dialog>
-            
+
                 <div v-if="records.length" id="notebook-entries" class="d-grid q-pt-lg full-width" style="max-width: 100%" ref="entriesRef"
                     @error.native.capture="handleError">
                     <div class="d-grid grid-gap-05 notebook-entry"
@@ -338,13 +338,13 @@
                         <div
                             class="notebook-entry-left flex column no-wrap items-center justify-center grid-gap-025 full-width" style="margin-top: -0.5rem"
                         >
-                            <q-checkbox size="xl" 
+                            <q-checkbox size="xl"
                                 dense
                                 checked-icon="fas fa-check-square"
                                 unchecked-icon="far fa-square"
                                 color="sx-dark-green"
-                                v-if="recMove" 
-                                :model-value="recSelected.includes(rec.id)" 
+                                v-if="recMove"
+                                :model-value="recSelected.includes(rec.id)"
                                 @update:model-value="selectRecord(rec.id)">
                             </q-checkbox>
 
@@ -378,8 +378,8 @@
                     <div v-if="contributor" class="flex grid-gap-1 items-center">
                         You can add one here
                         <q-btn @click="checkConcept()"
-                            color="sx-dark-green" unelevated dense 
-                            size="sm" padding="sm" icon="far fa-file-plus" 
+                            color="sx-dark-green" unelevated dense
+                            size="sm" padding="sm" icon="far fa-file-plus"
                             label="Add new record" class="fs-08">
                         </q-btn>
                     </div>
@@ -398,7 +398,7 @@
                 </q-card-actions>
             </q-card>
         </q-dialog> -->
-        
+
 
         <!-- <q-page-scroller class="notebook-button" :scroll-offset="150" :offset="contributor ? [82, 18] : [18, 18]">
             <q-btn fab icon="fas fa-chevron-up" color="sx-blue" />
@@ -421,15 +421,15 @@
             </q-card-section>
             <q-card-section class="q-pt-none">
                 <div class="column gap-2">
-                    <q-btn 
-                        color="secondary" 
-                        label="ZIP" 
+                    <q-btn
+                        color="secondary"
+                        label="ZIP"
                         @click="confirmArchive('zip')"
                         class="q-mb-sm"
                     />
-                    <q-btn 
-                        color="secondary" 
-                        label="ELN" 
+                    <q-btn
+                        color="secondary"
+                        label="ELN"
                         @click="confirmArchive('eln')"
                     />
                 </div>
@@ -562,7 +562,7 @@
 
 
     .notebook-entry-border{
-        width: 1px; 
+        width: 1px;
         border-left: dashed #d2d2d2 1px;
     }
 
@@ -648,12 +648,12 @@
             const collections = ref(null);
             const fullscreen = ref(false);
             const settings = ref({});
-            
+
             // getSettings().then(res=>{
             //     settings.value = res;
             // });
             // provide("settings", settings);
-            
+
             urls([
                 ["notebook:project", [lproject.value.id]],
                 ["notebooks:browse"],
@@ -691,7 +691,7 @@
                 tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord,
                 filterPerson, personFilter, highlightedCollections
             } = ntb(
-                lproject, collections, recIds, lhasConcept, recDefaults,
+                lproject, collections, recIds, lhasConcept, recDefaults, conceptChecked,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
             )
 
@@ -729,7 +729,7 @@
                 tooltip: computed(function(){
                     return `Add record${newRecConcept.value ? ` (has concept)` : ''}`;
                 })
-                
+
             });
             addFab(
                 "notebook-addrec",
@@ -934,7 +934,8 @@
                 drop, order, revSort, print, deleteRecord, showDeleted, toggleDeleted, // dragStart, dragOver
                 tags, tagFilters, filterTag, currentCollectionRecord, projectSummary, rootCollection, fullscreen,
                 sortBy, getRecIds, refreshRecord, entriesRef, recordsMenuItems, toggleContent, gotoRecDetail, importRecDialog,
-                scrollHandler, showArchiveDialog, confirmArchive, handleFilterByPerson, personFilter, highlightedCollections
+                scrollHandler, showArchiveDialog, confirmArchive, handleFilterByPerson, personFilter, highlightedCollections,
+                conceptChecked,
                 // prefDialog, prefRef, savePref,
             }
         },

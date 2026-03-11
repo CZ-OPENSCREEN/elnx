@@ -9,7 +9,7 @@ import time
 import re
 from typing import Iterable
 import uuid
-import requests
+# import requests
 
 # import zipfile
 # from PIL import Image, ImageOps
@@ -28,6 +28,7 @@ from django.db.models import Model, Q, Max, Count
 from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
+from django.utils import timezone as timzone
 
 from django_utils.middleware import get_current_request
 
@@ -877,7 +878,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         ret_data = {
             "status": True,
             "result": ret,
-
+            "time": timzone.now(),
         }
         # if recid and ret is None:
         if recid:

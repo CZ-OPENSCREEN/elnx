@@ -77,6 +77,7 @@ export default function(
     const addRecord = ref(false);
     const concept = ref(null);
     const conceptScrollTo = ref(null);
+    const conceptChecked = ref(null);
 
     function updateConcept(value, revision, coll=null /*proj=null*/){
         if(coll){
@@ -130,7 +131,6 @@ export default function(
     const {getLock} = locKey(project, _col, _rec);
 
     async function checkConcept(rec=null, openRec=true, evt=null, forceUnlock=false){
-        console.log("yo");
         const lock = getLock();
         const params = {};
         if(rec){
@@ -151,6 +151,7 @@ export default function(
         }
 
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        conceptChecked.value = res.time;
         if(res.lock){
             if(res.lock.edit){
                 Notify.create({
@@ -766,6 +767,6 @@ export default function(
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
         tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy,
-        refreshRecord, filterPerson, personFilter, highlightedCollections
+        refreshRecord, filterPerson, personFilter, highlightedCollections, conceptChecked,
     }
 }
