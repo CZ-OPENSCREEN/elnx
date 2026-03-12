@@ -106,10 +106,11 @@ class RecordSerializer(ScreenXSerializer):
     def _prepare_has_concept(self):
         res = defaultdict(lambda: False)
         user = get_current_user()
-        for recid in models.RecordVersion.objects.filter(
-            concept=True, user=user, record_id__in=self.instance_ids
-        ).values_list("record_id", flat=True):
-            res[recid] = True
+        if not user.is_anonymous:
+            for recid in models.RecordVersion.objects.filter(
+                concept=True, user=user, record_id__in=self.instance_ids
+            ).values_list("record_id", flat=True):
+                res[recid] = True
         self._has_concept = res
 
     def get_has_concept(self, obj):

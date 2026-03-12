@@ -1,4 +1,3 @@
-from rest_framework.serializers import SerializerMetaclass
 from typing import AbstractSet, Callable, Any, ClassVar, Iterable
 from collections import OrderedDict
 
@@ -56,7 +55,7 @@ class ModelTrackerMixin(serializers.Serializer):
         else:
             return None
 
-    def get_all_records(self, obj):
+    def get_all_records(self, obj: ModelTracker):
         if hasattr(self, "object_tracks"):
             return self.object_tracks[str(obj.pk)]
         else:
