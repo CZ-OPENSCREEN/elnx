@@ -164,7 +164,7 @@ export default function(
                 let uc;
                 Dialog.create({
                     title: "Unlock Record",
-                    message: "Are you sure you want to unlock this record?",
+                    message: "This record was locked by you. Are you sure you want to unlock this record?",
                     ok: "Unlock",
                     cancel: true,
                 }).onOk(() => {

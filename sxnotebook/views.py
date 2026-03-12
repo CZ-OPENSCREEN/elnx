@@ -9,6 +9,7 @@ import time
 import re
 from typing import Iterable
 import uuid
+import datetime
 # import requests
 
 # import zipfile
@@ -223,6 +224,14 @@ def project_summary(project_id):
     }
 
 
+class OldConceptError(Exception):
+    pass
+
+
+class RecSavedError(Exception):
+    pass
+
+
 # @decorators.method_decorator(tranon_atomic_requests, name="get_file")
 class NotebookView(ScreenxView, MetadataEditBase):
 
@@ -391,7 +400,8 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     @classmethod
     def check_concept_lock(
-        cls, request: HttpRequest, concept: models.RecordVersion, key: str|bool|None, delete=False
+        cls, request: HttpRequest, concept: models.RecordVersion,
+        key: str | bool | None, delete=False
     ):
         if concept.user != request.user:
             return False, {"user": concept.user.fullname, "edit": True}
@@ -411,13 +421,27 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     def _get_concept(
             self, project=None, collection=None, record=None, user=None, select_related=None,
-            key=None, to_delete=False
+            key=None, to_delete=False, concept_checked=None
     ):
 
         concept = self._get_concept_cls(
             project, collection, record, user or self.request.user, select_related,
             request=self.request
         )
+        if key is None:
+            if concept:
+                if concept_checked and concept.modified > concept_checked:
+                    # user checked the concept pripor to its last save time
+                    raise OldConceptError()
+            else:
+                if concept_checked:
+                    if record:  # check is there newer record version than concept check
+                        lrv = models.RecordVersion.objects.get(
+                            latest=True, concept=False, record=record
+                        )
+                        if lrv.created > concept_checked:
+                            raise RecSavedError()
+
         if not concept:
             return None, True
         status, ts = self.check_concept_lock(self.request, concept, key, to_delete)
@@ -480,7 +504,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 if files:
                     dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
-            print("nig")
             pass
         ret = {
             "status": True,
@@ -491,6 +514,17 @@ class NotebookView(ScreenxView, MetadataEditBase):
         #     ret["project"] = project_summary(proj.pk)
 
         return JsonResponse(ret)
+
+    def concept_check_failed_reponse(self, err):
+        return JsonResponse({
+            "status": False,
+            "close": True,
+            "message": (
+                "A newer version of this concept already exists"
+                if isinstance(err, OldConceptError)
+                else "A new version of this record was alredy created"
+            )
+        })
 
     @transaction.atomic
     def post(self, req: HttpRequest, **kwargs):
@@ -503,8 +537,17 @@ class NotebookView(ScreenxView, MetadataEditBase):
         #     col = models.Collection.objects.get(pk=collection)
         # c_rv = c_rec = None
         c_rv, lock = None, None
+        concept_checked = req.POST.get("conceptChecked")
+        if concept_checked:
+            try:
+                concept_checked = datetime.datetime.fromisoformat(concept_checked)
+            except (ValueError, TypeError):
+                pass
+
         try:
-            c_rv, lock = self._get_concept(proj, col, key=req.POST.get("lock"))
+            c_rv, lock = self._get_concept(
+                proj, col, key=req.POST.get("lock"), concept_checked=concept_checked
+            )
             if not c_rv and lock is not True:
                 return JsonResponse({
                     "status": False,
@@ -513,6 +556,8 @@ class NotebookView(ScreenxView, MetadataEditBase):
             # c_rec = c_rv.record
         except models.RecordVersion.DoesNotExist:
             pass
+        except (OldConceptError, RecSavedError) as e:
+            return self.concept_check_failed_reponse(e)
         concept = bool(req.POST.get("concept"))
         unlock = bool(req.POST.get("unlock"))
         no_change = bool(req.POST.get("noChange"))
@@ -523,6 +568,9 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 "status": True,
                 "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
             })
+
+        if concept and no_change:
+            return JsonResponse({"status": True})
 
         form = RecordForm(req.POST, concept=concept, instance=c_rv if concept else None)
 
@@ -589,29 +637,42 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 raise PermissionDenied()
         concept = bool(data.get("concept"))
         unlock = bool(data.get("unlock"))
+        concept_checked = data.get("conceptChecked")
+        if concept_checked:
+            try:
+                concept_checked = datetime.datetime.fromisoformat(concept_checked)
+            except (ValueError, TypeError):
+                pass
 
         c_rv = None
+        no_change = bool(data.get("noChange"))
         try:
-            # c_rv = models.RecordVersion.objects.get(
-            #     record=rec, user=req.user, concept=True
-            # )
-            c_rv, lock = self._get_concept(record=rec, key=data.get("lock"))
+            c_rv, lock = self._get_concept(
+                record=rec, key=data.get("lock"), concept_checked=concept_checked
+            )
+
             if not c_rv and lock is not True:
                 return JsonResponse({
                     "status": False,
                     "lock": lock,
                 })
-
-            no_change = bool(req.POST.get("noChange"))
+            print(concept, no_change, unlock, c_rv)
             if concept and no_change and unlock and c_rv:
+                print("nigga")
                 c_rv.lock = None
                 c_rv.save()
                 return JsonResponse({
                     "status": True,
                     "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
                 })
+
+            if concept and no_change:
+                print("gigg nigga")
+                return JsonResponse({"status": True})
         except models.RecordVersion.DoesNotExist:
             pass
+        except (OldConceptError, RecSavedError) as e:
+            return self.concept_check_failed_reponse(e)
         form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
         if form.is_valid():
             files = set(data.getlist("file"))

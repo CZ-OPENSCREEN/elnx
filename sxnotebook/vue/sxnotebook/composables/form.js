@@ -57,8 +57,8 @@ export function locKey(project, collection, revision){
 
 
 export default function(
-    emit, frm, project, collection, revision,
-    concept, defaults, editor, template, lockDuration
+    emit, frm, project, collection, revision, concept, conceptChecked,
+    defaults, editor, template, lockDuration
 ){
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
@@ -304,7 +304,6 @@ export default function(
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value); // TODO: tady stačí nastavit nějaké img onerror na repro
-        
         let change = false;
         if(concept){
             for(const [k, v] of fd){
@@ -320,6 +319,11 @@ export default function(
                         change = true;
                     }
                 }
+                else if(k == "metadata"){
+                    if(JSON.stringify(initObj.value[k] || {}) != JSON.stringify(dataVal || {})){
+                        change = true;
+                    }
+                }
                 else if(
                     removeLbs(initObj.value[k] || '') != removeLbs(dataVal)){
                     if(k == "file"){
@@ -328,11 +332,12 @@ export default function(
                     change = true;
                 }
             }
+            console.log(change, unlock);
             if(!change){
-                if(!lock.value && !allowEmpty){
-                    emit("cancel");
-                    return;
-                }
+                // if(!lock.value && !allowEmpty){
+                //     emit("cancel");
+                //     return;
+                // }
                 const initFiles = new Set((initObj.value.files || []).map(f=>f.id));
                 const currentFiels = new Set(recFiles.value.map(f=>f.id));
                 if(initFiles.symmetricDifference(currentFiels).size == 0){
@@ -344,6 +349,7 @@ export default function(
                     }
                 }
             }
+            fd.set("conceptChecked", conceptChecked.value);
             fd.set("concept", true);
             if(unlock){
                 fd.set("unlock", 1);
@@ -369,9 +375,9 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
-                if(!handleLock(res)){
-                    return;
-                }
+                // if(!handleLock(res)){
+                //     return;
+                // }
             }
             else{
                 fd.set("csrfmiddlewaretoken", csrf);
@@ -381,11 +387,31 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
-                if(!handleLock(res)){
-                    return;
-                }
+                // if(!handleLock(res)){
+                //     return;
+                // }
                 
             }
+
+            if(!handleLock(res)){
+                return;
+            }
+
+            if(!res.status){
+                if(res.message){
+                    Dialog.create({
+                        title: "Attention",
+                        message: res.message,
+                        persistent: true,
+                    }).onOk(()=>{
+                        if(res.close){
+                            emit("cancel");
+                        }
+                    });
+                    return;
+                }
+            }
+
             // recFiles.value.push(...(res.extra_files || []));
             mergeFiles(res.extra_files || []);
             if(concept){
@@ -422,7 +448,9 @@ export default function(
             saving.value = false;
             return false;
         }
-        saving.value = false;
+        finally{
+            saving.value = false;
+        }
     }   
 
     const el = document.createElement('input');

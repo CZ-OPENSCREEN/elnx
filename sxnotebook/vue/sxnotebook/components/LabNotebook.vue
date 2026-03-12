@@ -323,7 +323,7 @@
                             @cancel="addRecord=false" :revision="addRecord === true ? null : addRecord"
                             @added="recAdded" @revised="recRevised" @editor-fullscreen="editorFullscreen=$event"
                             class="q-pa-md" :concept="concept" :conceptScrollTo="conceptScrollTo" @update:concept="updateConcept" :defaults="recDefaults"
-                            :project="lproject" :collection="collection" v-bind="$attrs"
+                            :project="lproject" :collection="collection" v-bind="$attrs" :concept-checked="conceptChecked"
                         />
                             <!-- :record-lock-duration="recordLockDuration" :ffmpeg="ffmpeg" :form="form" -->
                     </q-card>
@@ -689,9 +689,9 @@
                 recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
                 deleteRecord, showDeleted, toggleDeleted, setCollection,
                 tags, tagFilters, filterTag, currentCollectionRecord, sortBy, refreshRecord,
-                filterPerson, personFilter, highlightedCollections
+                filterPerson, personFilter, highlightedCollections, conceptChecked
             } = ntb(
-                lproject, collections, recIds, lhasConcept, recDefaults, conceptChecked,
+                lproject, collections, recIds, lhasConcept, recDefaults,
                 page, onPage, objectsPage, lrec, lrecVersion, projectSummary, rootCollection
             )
 
