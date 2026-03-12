@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'ModelTracker',
     # 'sxczos',
     # 'sxinventory'
+    "sxpromiscuity.apps.SxpromiscuityConfig",
 ]
 
 MIDDLEWARE = [
