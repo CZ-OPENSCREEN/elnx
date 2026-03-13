@@ -297,6 +297,8 @@ export default function(
         return str;
     }
 
+
+    let closingDialog = false;
     async function saveEntry(concept=false, unlock=false, allowEmpty=false){
         if(formEl.value === null){
             return;
@@ -332,7 +334,6 @@ export default function(
                     change = true;
                 }
             }
-            console.log(change, unlock);
             if(!change){
                 // if(!lock.value && !allowEmpty){
                 //     emit("cancel");
@@ -349,12 +350,12 @@ export default function(
                     }
                 }
             }
-            fd.set("conceptChecked", conceptChecked.value);
             fd.set("concept", true);
             if(unlock){
                 fd.set("unlock", 1);
             }
         }
+        fd.set("conceptChecked", conceptChecked.value);
         if(lock.value){
             fd.set("lock", lock.value);
         }
@@ -397,22 +398,19 @@ export default function(
                 return;
             }
 
-            if(!res.status){
-                if(res.message){
-                    Dialog.create({
-                        title: "Attention",
-                        message: res.message,
-                        persistent: true,
-                    }).onOk(()=>{
-                        if(res.close){
-                            emit("cancel");
-                        }
-                    });
-                    return;
-                }
+            if(res.close && !closingDialog){
+                closingDialog = true;
+                Dialog.create({
+                    title: "Attention",
+                    message: res.message,
+                    persistent: true,
+                }).onOk(()=>{
+                    closingDialog = false;
+                    emit("cancel");
+                });
+                return;
             }
 
-            // recFiles.value.push(...(res.extra_files || []));
             mergeFiles(res.extra_files || []);
             if(concept){
                 emit("update:concept", res.concept, revision.value || false, res.collection || null);
@@ -741,21 +739,21 @@ export default function(
 
     const viewFile = ref(null);
 
-    const {getLoc, setLoc, locLockKey} = locKey(project, collection, revision);
+    // const {getLoc, setLoc, locLockKey} = locKey(project, collection, revision);
 
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
-            let loc;
-            if(lock.value){
-                loc = getLoc();
-                loc[locLockKey.value] = lock.value;
-                setLoc(loc);
-            }
+            // let loc;
+            // if(lock.value){
+            //     loc = getLoc();
+            //     loc[locLockKey.value] = lock.value;
+            //     setLoc(loc);
+            // }
             if(await saveEntry(true, true)){
-                if(loc){
-                    delete loc[locLockKey.value];
-                    setLoc(loc);
-                }
+                // if(loc){
+                //     delete loc[locLockKey.value];
+                //     setLoc(loc);
+                // }
                 window.removeEventListener("beforeunload", windowUnload);
                 emit('cancel');
             }

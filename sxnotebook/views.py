@@ -656,9 +656,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     "status": False,
                     "lock": lock,
                 })
-            print(concept, no_change, unlock, c_rv)
             if concept and no_change and unlock and c_rv:
-                print("nigga")
                 c_rv.lock = None
                 c_rv.save()
                 return JsonResponse({
@@ -667,7 +665,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 })
 
             if concept and no_change:
-                print("gigg nigga")
                 return JsonResponse({"status": True})
         except models.RecordVersion.DoesNotExist:
             pass

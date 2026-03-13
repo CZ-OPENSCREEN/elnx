@@ -1,4 +1,4 @@
-import {ref, computed, reactive} from "vue";
+import {ref, computed, reactive, onBeforeUnmount, onUnmounted, onMounted} from "vue";
 import {Cookies, Notify} from "quasar";
 import axios from "axios";
 import {urls, DefaultDict, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
@@ -129,7 +129,35 @@ export default function(project, collectionId, emit){
         node.subcollectionRecordCount = count;
     }
 
-    initCollections(collectionId.value || 0);
+    initCollections(collectionId.value || 0).then(()=>{
+        const collapsed = new Set();
+        try{
+            const c = JSON.parse(localStorage.getItem(`sxnotebookCollections-${project.value.id}`));
+            for(const ci of c){
+                collapsed.add(ci);
+            }
+        }
+        catch(e){
+            
+        }
+        for(const col of Object.values(collectionMap)){
+            if(!col.is_leaf_node && !collapsed.has(col.id)){
+                nodesExpanded.value.push(col.id);
+            }
+        }
+        // console.log(collectionMap);
+    });
+
+    window.addEventListener("beforeunload", function(){
+        const res = [];
+        const eset = new Set(nodesExpanded.value);
+        for(const col of Object.values(collectionMap)){
+            if(!col.is_leaf_node && !eset.has(col.id)){
+                res.push(col.id)
+            }
+        }
+        localStorage.setItem(`sxnotebookCollections-${project.value.id}`, JSON.stringify(res));
+    });
 
     function addChildren(n){
         if(hasKey(coll2children, n.id)){
