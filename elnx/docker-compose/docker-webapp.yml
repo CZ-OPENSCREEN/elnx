@@ -3,9 +3,10 @@ services:
   web:
     image: elnx
     build:
+      # ssh:
+      #   - "default=$HOME/.ssh/id_rsa"
+
       context: ..
-      ssh:
-        - "default=$HOME/.ssh/id_rsa"
       args:
         SCREENX_TAG: ${SCREENX_TAG}
         SCREENX_BRANCH: ${SCREENX_BRANCH:-master}
@@ -16,8 +17,7 @@ services:
     security_opt:
       - seccomp:${REPO_ROOT:-.}/docker-compose/podman-seccomp-profile.json # stolen seccomp.json from Podman, makes bubblewrap work
     environment:
-      - INIT_DB=1
-      - DJANGO_MIGRATE=1
+      - INIT_DB=1 - DJANGO_MIGRATE=1
       - COLLECT_STATIC=1
       - DATABASE_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}

@@ -19,6 +19,14 @@ For full-conteinerized run only a **Docker** and **Docker compose** is needed. H
     3. Compose override: `cp docker-override.yml.sample docker-override.yml`
 4. (optional) create `settings_local.py` via `cp settings_local.py.sample settings_local.py` (or use the default settings for simple configurations)
 
+### SSL Certificates
+If SSL certificates need to be provided from host to containers, please specify following env vars with corresponding paths to cretificates using either secets of mounts to `web` and `celery` containers:
+ - LDAPTLS_CACERT
+ - REQUESTS_CA_BUNDLE
+ - SSL_CERT_FILE
+ - CURL_CA_BUNDLE
+
+
 ### Configuration
 
 Here are some settings option you might want to use in your local `setting_local.py` module. For a complete list of configuration options see `settings_local.py.sample`.
