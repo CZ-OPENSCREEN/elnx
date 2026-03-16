@@ -467,7 +467,12 @@ class ProfileUpdate(ScreenxView):
             new_user.save()
             sform = forms.ScreenxSerializer(form).get_result()
             sform["data"].update(tfaval)
-            sform["data"]["phone_numbers"] = sform["data"]["phone_numbers"].split(",")
+            pns = sform["data"]["phone_numbers"]
+            if pns:
+                pns = pns.split(",")
+            else:
+                pns = []
+            sform["data"]["phone_numbers"] = pns
             # ed = req.POST.get("extraData")
             ed = form.cleaned_data["extraData"]
             if ed:

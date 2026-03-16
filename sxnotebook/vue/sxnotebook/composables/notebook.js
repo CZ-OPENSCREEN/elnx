@@ -1,5 +1,5 @@
 import axios from "axios";
-import {ref, nextTick, computed, reactive, watch} from "vue";
+import {ref, nextTick, computed, reactive, watch, inject} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
 import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
 import {locKey} from "./form.js";
@@ -50,7 +50,7 @@ export default function(
     project, collections, recIds, hasConcept,
     recDefaults, page, onPage, idsPage, record, recordVersion, projectSummary, rootCollection
 ){
-
+    const user = inject("user");
     const recCache = reactive(new Map());
     const records = computed({
         get(){
@@ -77,6 +77,7 @@ export default function(
     const addRecord = ref(false);
     const concept = ref(null);
     const conceptScrollTo = ref(null);
+    const conceptChecked = ref(null);
 
     function updateConcept(value, revision, coll=null /*proj=null*/){
         if(coll){
@@ -129,7 +130,7 @@ export default function(
     const _rec = ref(null);
     const {getLock} = locKey(project, _col, _rec);
 
-    async function checkConcept(rec=null, openRec=true, evt=null){
+    async function checkConcept(rec=null, openRec=true, evt=null, forceUnlock=false){
         const lock = getLock();
         const params = {};
         if(rec){
@@ -145,14 +146,33 @@ export default function(
         if(lock){
             params.lock = lock;
         }
+        if(forceUnlock){
+            params.force_unlock = true;
+        }
 
         const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        conceptChecked.value = res.time;
         if(res.lock){
             if(res.lock.edit){
                 Notify.create({
                     message: `A revision concept was already created for this record by: ${res.lock.user}`,
                     type: "warning",
                 });
+                return;
+            }
+            if(user.pk == res.lock.user_id){
+                let uc;
+                Dialog.create({
+                    title: "Unlock Record",
+                    message: "This record was locked by you. Are you sure you want to unlock this record?",
+                    ok: "Unlock",
+                    cancel: true,
+                }).onOk(() => {
+                    uc = checkConcept(rec, openRec, evt, true);
+                });
+                if(uc){
+                    return uc;
+                }
                 return;
             }
             Notify.create({
@@ -241,7 +261,7 @@ export default function(
                 Notify.create({
                     message: "Nothing to sign",
                     type: "warning",
-                });   
+                });
             }
         }
         if(res.signed){
@@ -293,7 +313,7 @@ export default function(
 
     async function getRecords(ids, force=false){
         let rdids;
-        
+
         const iids = ids || idsPage.value;
         if(force){
             rdids = iids;
@@ -444,7 +464,7 @@ export default function(
             page.value = recPage(r.rec_id);
             const timeout = setTimeout(function(){ // backup
                 handle();
-                recWatch(); 
+                recWatch();
             }, 500);
             const recWatch = watch(recordRefs, async function(val){
                 recWatch();
@@ -552,7 +572,7 @@ export default function(
         // hasConcept.value = false;
 
         postSave(...args);
-        
+
         Notify.create({
             message: "New record added",
             type: "positive",
@@ -747,6 +767,6 @@ export default function(
         recSelected, selectRecord, handleSelectNode, hideBody, showBody, showBodyToggle,
         recPage, deleteRecord, showDeleted, toggleDeleted, setCollection,
         tags, getTags, filterTag, tagFilters, currentCollectionRecord, sortBy,
-        refreshRecord, filterPerson, personFilter, highlightedCollections
+        refreshRecord, filterPerson, personFilter, highlightedCollections, conceptChecked,
     }
 }

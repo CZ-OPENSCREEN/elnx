@@ -41,9 +41,74 @@
                 <q-btn v-if="isOffice" icon="fa fa-search" @click="previewOffice" color="primary" class="q-px-sm" size="sm"></q-btn>
             </div>
         </template>
-        <q-dialog v-model="fs" full-width full-height @show="$emit('fullscreen', true)" @hide="$emit('fullscreen', false); officePreviewLoaded=false">
-            <q-card>
-                <dialog-header>View file {{fileName}}</dialog-header>
+        <q-dialog
+            v-model="fs" v-bind="dialogSize" @show="$emit('fullscreen', true)" class="recod-file-view" :class='{"dialog-transparent": opacity}'
+            @hide="$emit('fullscreen', false); officePreviewLoaded=false" :position="dialogPos"
+        >
+            <q-card :style="dialogCardStyle">
+                <dialog-header>
+                    View file {{fileName}}
+                    <template #right>
+                        <q-btn icon="fa fa-eye" flat @mouseenter="opacity=true" @mouseleave='opacity=false'></q-btn>
+                        <q-btn icon="fa fa-bars" flat>
+                            <q-tooltip>Windos options</q-tooltip>
+                            <q-menu ref="windowMenu">
+                                <div style="min-width: 200px;">
+                                    <q-list>
+                                        <q-item-label header>
+                                            Window position
+                                        </q-item-label>
+                                        <q-item>
+                                            <q-item-section>
+                                                <table>
+                                                    <tbody>
+                                                        <tr>
+                                                            <td></td>
+                                                            <td>
+                                                                <q-btn @click="updateWindowPosition('top')" icon="fa fa-arrow-up" flat></q-btn>
+                                                            </td>
+                                                            <td></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <q-btn @click="updateWindowPosition('left')" icon="fa fa-arrow-left" flat></q-btn>
+                                                            </td>
+                                                            <td>
+                                                                <q-btn @click="updateWindowPosition('standard')" icon="far fa-square" flat></q-btn>
+                                                            </td>
+                                                            <td>
+                                                                <q-btn @click="updateWindowPosition('right')" icon="fa fa-arrow-right" flat></q-btn>
+                                                            </td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td></td>
+                                                            <td>
+                                                                <q-btn @click="updateWindowPosition('bottom')" icon="fa fa-arrow-down" flat></q-btn>
+                                                            </td>
+                                                            <td></td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </q-item-section>
+                                        </q-item>
+                                        <!-- <q-item v-for="pos in poss" clickable :active="pos==dialogPos" @click="updateWindowPosition(pos)">
+                                            <q-item-section>
+                                                {{pos}}
+                                            </q-item-section>
+                                        </q-item> -->
+                                    </q-list> 
+                                    <div class="q-py-sm q-px-md" v-if="dialogPos != 'standard'">
+                                        <q-field label="Window size" :stack-label="true">
+                                            <template #control>
+                                                <q-slider v-model="dsize" :min="25" :max="75"></q-slider>
+                                            </template>
+                                        </q-field>
+                                    </div>
+                                </div>
+                            </q-menu>
+                        </q-btn>
+                    </template>
+                </dialog-header>
                 <q-card-section v-if="isExcel">
                     <excel-view :fileId="id"></excel-view>
                 </q-card-section>
@@ -82,7 +147,6 @@
                         animated
                         swipeable
                         navigation
-                        padding
                         arrows
                         height="100%"
                         control-color="primary"
@@ -165,10 +229,19 @@
         cursor: zoom-out;
     }
 
+
+</style>
+
+<style>
+    .dialog-transparent.dialog-transparent{
+        opacity: .2 !important;
+        transition: opacity .5s;
+    }
+
 </style>
 
 <script>
-    import {ref, toRefs, computed, watch, onBeforeUnmount} from "vue";
+    import {ref, toRefs, computed, watch, onBeforeUnmount, useTemplateRef, nextTick} from "vue";
     import {Notify} from "quasar";
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
     import {urls} from "@screenx/core/utils.js";
@@ -213,6 +286,7 @@
             // };
 
             // let icon = type2icon[type.value] || "fa-file";
+            const windowMenu = useTemplateRef("windowMenu");
             const icon = fileType2icon(type.value, "fal", name.value);
             const ftype = ref("other");
             const mt = type.value.split("/")[0];
@@ -398,6 +472,46 @@
                 }
             }
 
+            const dsize = ref(50);
+            const poss = ref([
+                "standard", "top", "right", "bottom", "left"
+            ]);
+
+            const dialogFh = computed(function(){
+                return ["left", "right"].includes(dialogPos.value);
+            });
+
+            const dialogPos = ref("standard");
+            const dialogSize = computed(function(){
+                if(dialogPos.value == "standard"){
+                    return {fullHeight: true, fullWidth: true};
+                }
+                else if(dialogFh.value){
+                    return {fullHeight: true, seamless: true};
+                }
+                else{
+                    return {fullWidth: true, seamless: true};
+                }
+            });
+
+            const dialogCardStyle = computed(function(){
+                if(dialogPos.value != "standard"){
+                    if(dialogFh.value){
+
+                        return {
+                            "max-width": "80vw",
+                            "width": `${dsize.value}vw`,
+                        }
+                    }
+                    else{
+                        return {
+                            "max-height": "80vh",
+                            "height": `${dsize.value}vh`,
+                        }
+                    }
+                }
+            });
+
             watch(carousel, function(val){
                 if(val){
                     window.addEventListener("keydown", arrowSlide);
@@ -407,6 +521,13 @@
             onBeforeUnmount(function(){
                 window.removeEventListener("keydown", arrowSlide);
             });
+
+            async function updateWindowPosition(pos){
+                dialogPos.value = pos;
+                await nextTick();
+                windowMenu.value.updatePosition();
+
+            }
 
             // function officePreviewError(evt){
             //     previewError.value = "Error vole";
@@ -424,7 +545,8 @@
             return {
                 ftype, style, fs, imgw, tnUrl, cursorClass, isExcel, icon, // fullScreen,
                 wrapperRef, imgRef, imgClick, isVideo, videoError, imgId, fileName, carousel, wrapperStyle,
-                officePreviewUrl, isOffice, isHtml, previewOffice, officePreviewLoaded,
+                officePreviewUrl, isOffice, isHtml, previewOffice, officePreviewLoaded, dsize, poss, dialogPos, dialogSize,
+                updateWindowPosition, dialogCardStyle, opacity: ref(false),
                 // officePreviewError, previewError, test, previewEmbed,
             }
         }

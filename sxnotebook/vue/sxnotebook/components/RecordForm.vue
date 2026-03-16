@@ -450,7 +450,8 @@
                 type: Boolean,
                 default: false,
             },
-            recordLockDuration: Number
+            recordLockDuration: Number,
+            conceptChecked: String,
         },
         emits: ["cancel", "added", "revised", "update:concept", "editorFullscreen"],
         components: {
@@ -461,7 +462,7 @@
         setup(props, {emit}){
             const {
                 form, project, collection, revision, recordLockDuration,
-                concept, defaults, template, conceptScrollTo
+                concept, defaults, template, conceptScrollTo, conceptChecked
             } = toRefs(props);
 
             const imgFileValue = ref(null);
@@ -489,8 +490,8 @@
             ]);
 
             const rf = recForm(
-                emit, form, project, collection,
-                revision, concept, defaults, editor, template, recordLockDuration,//, svgEditor
+                emit, form, project, collection, revision, concept, conceptChecked,
+                defaults, editor, template, recordLockDuration
             )
 
             const miniPaintRef = ref(null);
