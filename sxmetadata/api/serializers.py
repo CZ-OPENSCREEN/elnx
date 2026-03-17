@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from django.urls import reverse
@@ -23,9 +24,10 @@ class MetadataTemplateSerializer(ScreenXSerializer):
 
     # Helper method to avoid circular import
     # TODO: refactor base serializers to avoid this
-    def get_user(self, obj):
+    # @extend_schema_field(UserSerializer)
+    def get_user(self, obj: models.MetadataTemplate):
         from screenx.api.serializers import UserSerializer
         return UserSerializer(obj.user).data
 
-    def get_detail_url(self, obj):
+    def get_detail_url(self, obj: models.MetadataTemplate) -> str:
         return reverse("templates:detail", kwargs={"pk": obj.id})

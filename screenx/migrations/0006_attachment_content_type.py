@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='attachment',
             name='content_type',
-            field=models.CharField(blank=True, max_length=256, null=True),
+            field=models.CharField(blank=True, max_length=256, null=True, help_text="MIME type of the file"),
         ),
     ]

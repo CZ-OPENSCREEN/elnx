@@ -96,7 +96,7 @@ class RecordSerializer(ScreenXSerializer):
             res[rid] = version_map[vid]
         self._latest = res
 
-    def get_latest(self, obj):
+    def get_latest(self, obj: models.Record):
         return self._latest[obj.pk]
         # return RecordVersionSerializer(
         #     obj.recordversion_set.get(latest=True),
@@ -113,7 +113,7 @@ class RecordSerializer(ScreenXSerializer):
                 res[recid] = True
         self._has_concept = res
 
-    def get_has_concept(self, obj):
+    def get_has_concept(self, obj: models.Record) -> bool:
         return self._has_concept[obj.pk]
 
     def _prepare_comments(self):
@@ -124,7 +124,7 @@ class RecordSerializer(ScreenXSerializer):
             res[pk] = count or 0
         self._comments = res
 
-    def get_comments(self, obj):
+    def get_comments(self, obj: models.Record) -> int:
         return self._comments[obj.pk]
 
 

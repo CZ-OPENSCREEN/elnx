@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field, extend_schema
 import os
 from collections import defaultdict
 
@@ -75,7 +76,7 @@ class EventSerializer(ScreenXSerializer):
 
 
 class EventMixin(serializers.Serializer):
-    events = serializers.SerializerMethodField()
+    events = serializers.SerializerMethodField(help_text="List of experiment events (i.e. when it was performed)")
 
     def _prepare_events(self):
         res = defaultdict(list)
@@ -86,6 +87,7 @@ class EventMixin(serializers.Serializer):
             res[evt.object_id].append(evt)
         self._events_cache = res
 
+    @extend_schema_field(EventSerializer)
     def get_events(self, obj):
         if hasattr(self, "_events_cache"):
             evts = self._events_cache[obj.pk]
@@ -101,24 +103,30 @@ class AttachmentSerializer(ScreenXSerializer):
         model = models.Attachment
         exclude = ["file"]
 
-    filename = serializers.SerializerMethodField()
+    filename = serializers.SerializerMethodField()  # TODO: remove?
 
-    def get_filename(self, obj: models.Attachment):
+    def get_filename(self, obj: models.Attachment) -> str:
         return obj.name
 
-    url = serializers.SerializerMethodField()
+    url = serializers.SerializerMethodField(help_text="URL where file can be downloaded")
 
-    def get_url(self, obj: models.Attachment):
+    def get_url(self, obj: models.Attachment) -> str:
         return reverse("get-attachment", args=(obj.pk, ))
 
 
-class AttachmentMixin(serializers.Serializer):
-    attachments = serializers.SerializerMethodField()
+class RelatedAttachmentSerializer(AttachmentSerializer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, include=("url", "filename",), exclude=("file", "object_id", "objecttype"))
 
+
+class AttachmentMixin(serializers.Serializer):
+    attachments = serializers.SerializerMethodField(help_text="List of files attached to this object")
+
+    @extend_schema_field(RelatedAttachmentSerializer)
     def get_attachments(self, obj):
-        return AttachmentSerializer(
+        return RelatedAttachmentSerializer(
             models.Attachment.get_attachments(obj),
-            many=True, include=("url", "filename",), exclude=("file", "object_id", "objecttype")
+            many=True
         ).data
 
     def update(self, instance, validated_data):
@@ -132,7 +140,7 @@ class AttachmentMixin(serializers.Serializer):
         return instance
 
 
-class RoleMixin(serializers.Serializer):
+class RoleMixin(serializers.Serializer):  # TODO: inline, probably impossible to document
     """!!! Important: class inheriting this mixin must specify attributes:
     @roles_model: Model class of Roles model
     @roles_field: str - name of the field in connector class that connects to your model
@@ -252,6 +260,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     parameters = ProjectParameterSerializer(many=True, exclude=["project"], include=[])
     parameter_types = serializers.SerializerMethodField()
 
+    @extend_schema_field(ProjectParameterTypeSerializer([], many=True))
     def get_parameter_types(self, obj):
         main_grps = models.ProjectToGroup.objects.filter(
             main=True, project=obj
@@ -336,7 +345,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
             res[p2g.project_id].append(p2g.usergroup)
         self._user_groups = res
 
-    def get_user_can_edit(self, obj):
+    def get_user_can_edit(self, obj) -> bool:
         user = get_current_user()
         if user.is_superuser:
             return True
@@ -365,11 +374,12 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
                     return True
         return False
 
+    @extend_schema_field(UserGroupSerializer([], many=True))
     def get_user_groups(self, obj):
         return UserGroupSerializer(self._user_groups[obj.pk], many=True).data
 
-    def get_collections(self, obj):
-        return self._project2collections.get(obj.pk) or []
+    # def get_collections(self, obj):
+    #     return self._project2collections.get(obj.pk) or []
 
     # def get_notebook(self, obj):
     #     if not apps.is_installed("sxnotebook"):
@@ -431,8 +441,9 @@ class ProjectSerializer(ProjectSerializerBase):
         self._children_cache = res
 
     # children = ProjectSerializerBase(many=True, source="project_set")
-    children = serializers.SerializerMethodField()
+    children = serializers.SerializerMethodField(help_text="Child projects")
 
+    @extend_schema_field(ProjectSerializerBase([], many=True))
     def get_children(self, obj):
         return ProjectSerializerBase(self._children_cache[obj.pk], many=True).data
 

@@ -25,9 +25,9 @@ from taggit import models as tg_models
 
 
 class TagsMixin(serializers.Serializer):
-    tags = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField(help_text="String tags attached to the object")
 
-    def get_tags(self, obj):
+    def get_tags(self, obj) -> list[str]:
         if hasattr(self, "object_tags"):
             return self.object_tags.get(obj.pk) or []
         else:
@@ -90,13 +90,13 @@ class ScreenXSerializer(
     def hook(cls, name: str, fc: Callable[[Iterable[int]], dict[int, Any]]):
         cls._hooks[name] = fc
 
-    pk = serializers.IntegerField(read_only=True)
-    _label = serializers.CharField(source='__str__', read_only=True)
-    _natural_key = serializers.SerializerMethodField()
+    pk = serializers.IntegerField(read_only=True, help_text="Primary key (object ID)")
+    _label = serializers.CharField(source='__str__', read_only=True, help_text="Textual representation of the object. Useful for user-visible text, but do not rely on the specific format.")
+    _natural_key = serializers.SerializerMethodField(help_text="If not null, another unique identifier")
 
     _hooks: ClassVar[dict[str, Callable[[Iterable[int]], dict[int, Any]]]]
 
-    def get__natural_key(self, obj):
+    def get__natural_key(self, obj) -> str | None:
         nk = getattr(obj, "natural_key", None)
         if nk is None:
             return None
@@ -107,7 +107,7 @@ class ScreenXSerializer(
 
     def __init__(
         self,
-        instance=None,
+        instance: Iterable[django.db.models.Model] | django.db.models.Model | None = None,
         allowed: Iterable[str] | None = None,
         include: Iterable[str] | None = None,
         exclude: Iterable[str] | None = None,

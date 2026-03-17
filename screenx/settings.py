@@ -201,7 +201,12 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
-    'COMPONENT_SPLIT_REQUEST': True
+    'COMPONENT_SPLIT_REQUEST': True,
+    'REDOC_UI_SETTINGS': {
+        # https://redocly.com/docs/redoc/config#functional-settings
+        "showExtensions": True,
+        "sortRequiredPropsFirst": True,
+    }
 }
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media/")
