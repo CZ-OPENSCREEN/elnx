@@ -97,8 +97,114 @@ class ScreenxAutoSchema(AutoSchema):
             default_includes_serializer = type(serializer)([], many=True, include=[], context=build_serializer_context(self.view))
             if isinstance(default_includes_serializer, ListSerializer):
                 default_includes_serializer = default_includes_serializer.child
+            assert isinstance(default_includes_serializer, ScreenXSerializer)
             required = schema.get('required', [])
+            old_required = {*required}
             required = [r for r in required if r in default_includes_serializer.fields]
             schema["required"] = required
+            for name, prop in schema["properties"].items():
+                if name not in default_includes_serializer.fields:
+                    # req = "" if name in old_required else "optional "
+                    note = f"<span style='font-size: 0.667rem'>(Only with <code>?include={html.escape(quote_plus(name))}</code>)</span>"
+                    if "description" in prop:
+                        prop["description"] += "<br>" + note
+                    else:
+                        prop["description"] = note
+            # schema["x-screenx-include-default"] = [*default_includes_serializer.fields.keys()]
 
         return super()._postprocess_serializer_schema(schema, serializer, direction)
+
+    def get_extensions(self):
+        if isinstance(self.view, ReadOnlyModelViewSet):
+            instance = self.create_sx_serializer([], unwrap_list=True)
+            return {"x-screenx-include-default": [*instance.fields.keys()]}
+
+        return {}
+
+    # def get_operation(self, path, path_regex, path_prefix, method, registry):
+    #     op = super().get_operation(path, path_regex, path_prefix, method, registry)
+    #
+    #     if op and isinstance(self.view, ReadOnlyModelViewSet):
+    #         # add include/exclude/allowed parameters
+    #         full = self.create_sx_serializer([], unwrap_list=True)
+    #         full_fields = {*full.fields.keys()}
+    #         default = self.create_sx_serializer([], unwrap_list=True)
+    #         default_fields = {*default.fields.keys()}
+    #
+    #         serializer_params = [
+    #             OpenApiParameter(
+    #                 "include", OpenApiTypes.STR,
+    #                 location='query',
+    #                 enum=[*sorted(full_fields - default_fields)],
+    #                 description="Include these optional serializer properties in the response. "
+    #                             "Note that properties are usually not included by default for performance reason, so consider lowering page size accordingly to avoid timeouts."
+    #             ),
+    #             OpenApiParameter(
+    #                 "exclude", OpenApiTypes.STR,
+    #                 location='query',
+    #                 enum=[*sorted(default_fields)],
+    #                 description="Exclude these fields from the response objects."
+    #                             "Note that OpenAPI *required* does not necessarily apply when this parameter is used"
+    #             ),
+    #             OpenApiParameter(
+    #                 "allowed", OpenApiTypes.STR,
+    #                 location='query',
+    #                 enum=[*sorted(full_fields)],
+    #                 description="Only include these fields in the response object. "
+    #                             "Note that OpenAPI *required* does not apply when this parameter is used"
+    #             ),
+    #         ]
+    #
+    #         op["parameters"] = [*op.get("parameters", []), *serializer_params]
+    #     return op
+    def get_override_parameters(self) -> list[OpenApiParameter | _SerializerType]:
+        if isinstance(self.view, ReadOnlyModelViewSet):
+            # add include/exclude/allowed parameters
+            full = self.create_sx_serializer(['all'], unwrap_list=True)
+            full_fields = {*full.fields.keys()}
+            default = self.create_sx_serializer([], unwrap_list=True)
+            default_fields = {*default.fields.keys()}
+            include_options = full_fields - default_fields
+
+            return [
+                *([OpenApiParameter(
+                    "include", OpenApiTypes.STR,
+                    location='query',
+                    enum=[*sorted(include_options)],
+                    description="Include these optional serializer properties in the response. " +
+                                ("Note that these properties are usually not included by default for performance reasons, so consider lowering page size accordingly to avoid timeouts."
+                                 if self.view.action == "list" else ""),
+                    many=len(include_options) > 1
+                )] if include_options else []),
+                OpenApiParameter(
+                    "exclude", OpenApiTypes.STR,
+                    location='query',
+                    enum=[*sorted(default_fields)],
+                    description="Exclude these fields from the response objects."
+                                "Note that the OpenAPI *required* flag does not apply to excluded properties",
+                    many=True
+                ),
+                OpenApiParameter(
+                    "allowed", OpenApiTypes.STR,
+                    location='query',
+                    enum=[*sorted(full_fields)],
+                    description="Only include these fields in the response object. "
+                                "Note that the OpenAPI *required* flag does not apply when this parameter is used",
+                    many=True
+                ),
+            ]
+
+        return super().get_override_parameters()
+
+
+def lazy_serializer_hack(f: Callable[[], BaseSerializer]) -> type[BaseSerializer]:
+    """
+    Example:
+        @extend_schema_field(lazy_serializer_hack(lambda: MySerializer([], many=True)))
+    """
+    # inherits BaseSerializer to make DRF spectacular blush
+    # the returns something else when actually called
+    class FakeSerializer(BaseSerializer):
+        def __new__(cls):
+            return f()
+    return FakeSerializer
