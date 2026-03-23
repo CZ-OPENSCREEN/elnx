@@ -57,8 +57,8 @@ export function locKey(project, collection, revision){
 
 
 export default function(
-    emit, frm, project, collection, revision,
-    concept, defaults, editor, template, lockDuration
+    emit, frm, project, collection, revision, concept, conceptChecked,
+    defaults, editor, template, lockDuration
 ){
     const {data, fieldsCfg, errors, getErrors} = form(frm);
     const recFiles = ref([]);
@@ -297,6 +297,8 @@ export default function(
         return str;
     }
 
+
+    let closingDialog = false;
     async function saveEntry(concept=false, unlock=false, allowEmpty=false){
         if(formEl.value === null){
             return;
@@ -304,7 +306,6 @@ export default function(
         editor.value.save();
         await nextTick(); // wait for everything to get into HTML form
         const fd = new FormData(formEl.value); // TODO: tady stačí nastavit nějaké img onerror na repro
-        
         let change = false;
         if(concept){
             for(const [k, v] of fd){
@@ -320,6 +321,11 @@ export default function(
                         change = true;
                     }
                 }
+                else if(k == "metadata"){
+                    if(JSON.stringify(initObj.value[k] || {}) != JSON.stringify(dataVal || {})){
+                        change = true;
+                    }
+                }
                 else if(
                     removeLbs(initObj.value[k] || '') != removeLbs(dataVal)){
                     if(k == "file"){
@@ -329,10 +335,10 @@ export default function(
                 }
             }
             if(!change){
-                if(!lock.value && !allowEmpty){
-                    emit("cancel");
-                    return;
-                }
+                // if(!lock.value && !allowEmpty){
+                //     emit("cancel");
+                //     return;
+                // }
                 const initFiles = new Set((initObj.value.files || []).map(f=>f.id));
                 const currentFiels = new Set(recFiles.value.map(f=>f.id));
                 if(initFiles.symmetricDifference(currentFiels).size == 0){
@@ -349,6 +355,7 @@ export default function(
                 fd.set("unlock", 1);
             }
         }
+        fd.set("conceptChecked", conceptChecked.value);
         if(lock.value){
             fd.set("lock", lock.value);
         }
@@ -369,9 +376,9 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
-                if(!handleLock(res)){
-                    return;
-                }
+                // if(!handleLock(res)){
+                //     return;
+                // }
             }
             else{
                 fd.set("csrfmiddlewaretoken", csrf);
@@ -381,12 +388,29 @@ export default function(
                         timeout: 5000,
                     }
                 )).data;
-                if(!handleLock(res)){
-                    return;
-                }
+                // if(!handleLock(res)){
+                //     return;
+                // }
                 
             }
-            // recFiles.value.push(...(res.extra_files || []));
+
+            if(!handleLock(res)){
+                return;
+            }
+
+            if(res.close && !closingDialog){
+                closingDialog = true;
+                Dialog.create({
+                    title: "Attention",
+                    message: res.message,
+                    persistent: true,
+                }).onOk(()=>{
+                    closingDialog = false;
+                    emit("cancel");
+                });
+                return;
+            }
+
             mergeFiles(res.extra_files || []);
             if(concept){
                 emit("update:concept", res.concept, revision.value || false, res.collection || null);
@@ -422,7 +446,9 @@ export default function(
             saving.value = false;
             return false;
         }
-        saving.value = false;
+        finally{
+            saving.value = false;
+        }
     }   
 
     const el = document.createElement('input');
@@ -713,21 +739,21 @@ export default function(
 
     const viewFile = ref(null);
 
-    const {getLoc, setLoc, locLockKey} = locKey(project, collection, revision);
+    // const {getLoc, setLoc, locLockKey} = locKey(project, collection, revision);
 
     async function handleClose(){
         if(!saving.value || !savingConcept.value){
-            let loc;
-            if(lock.value){
-                loc = getLoc();
-                loc[locLockKey.value] = lock.value;
-                setLoc(loc);
-            }
+            // let loc;
+            // if(lock.value){
+            //     loc = getLoc();
+            //     loc[locLockKey.value] = lock.value;
+            //     setLoc(loc);
+            // }
             if(await saveEntry(true, true)){
-                if(loc){
-                    delete loc[locLockKey.value];
-                    setLoc(loc);
-                }
+                // if(loc){
+                //     delete loc[locLockKey.value];
+                //     setLoc(loc);
+                // }
                 window.removeEventListener("beforeunload", windowUnload);
                 emit('cancel');
             }

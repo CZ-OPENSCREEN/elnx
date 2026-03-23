@@ -77,34 +77,39 @@ export default function(
     async function getObjectsPage(){
         Loading.show(settings.loading || null);
 
-        // we gotta be sure we still work with the same numbers (since the array is reactive and all)
-        const ids = [...idsPage.value];
-        const params = {
-            params: {
-                ids,
-                field_labels: 1,
+        try {
+            // we gotta be sure we still work with the same numbers (since the array is reactive and all)
+            const ids = [...idsPage.value];
+            const params = {
+                params: {
+                    ids,
+                    field_labels: 1,
+                }
+            };
+            const include = cfg.value.include;
+            if(include.length){
+                params.params.include = include;
             }
-        };
-        const include = cfg.value.include;
-        if(include.length){
-            params.params.include = include;
-        }
-        const exclude = cfg.value.exclude;
-        if(exclude.length){
-            params.params.exclude = exclude;
-        }
-        if(ids.length){
-            const req = (await axios.get(cfg.value.urls.getObjects, params)).data;
-            objectsPage.value = req.results;
-            if(req.labels){
-                labels.value = req.labels;
+            const exclude = cfg.value.exclude;
+            if(exclude.length){
+                params.params.exclude = exclude;
             }
-        } else {
-            objectsPage.value = [];
+            if(ids.length){
+                const req = (await axios.get(cfg.value.urls.getObjects, params)).data;
+                objectsPage.value = req.results;
+                if(req.labels){
+                    labels.value = req.labels;
+                }
+            } else {
+                objectsPage.value = [];
+            }
+        } catch (e) {
+            Notify.create({message: `Sorry, page load failed: ${e}`,
+                           type: "negative"})
+        } finally {
+            init.value = true;
+            Loading.hide();
         }
-        
-        Loading.hide();
-        init.value = true;
     }
 
     function sort(filter, order=false, refresh=true){

@@ -1,3 +1,4 @@
+from os import environb
 import socket
 import logging
 import re
@@ -107,7 +108,7 @@ def _prepare(url, force_tls=True):
     c = pycurl.Curl()
     if force_tls:
         # forcing TLS effectively disallows access to a large fraction of local services,
-        # which do support TLS or use self-signed certificates and the handshake will fail
+        # which do not support TLS or use self-signed certificates and the handshake will fail
         # it also makes things like this way less likely:
         #  https://infosecwriteups.com/exploiting-redis-through-ssrf-attack-be625682461b
         url = re.sub("^http:", "https:", url)
@@ -117,6 +118,10 @@ def _prepare(url, force_tls=True):
     c.setopt(pycurl.VERBOSE, True)
     c.setopt(pycurl.FAILONERROR, True)
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
+
+    if (ca_file := environb.get(b"SSL_CERT_FILE")):
+        c.setopt(pycurl.CAINFO, ca_file)
+
     if settings.SSRF_SAFE_PROXY:
         # we are not able to filter connections via proxy,
         # so it's solely the proxy responsibility to filter connections

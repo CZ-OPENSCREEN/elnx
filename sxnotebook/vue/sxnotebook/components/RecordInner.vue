@@ -1,6 +1,6 @@
 <template>
     <div class="timeline-record-content-wrapper">
-        <div v-if="record.latest.text.length" class="timeline-record-content q-ma-sm" v-html="record.latest.text" @mouseover="me" @mouseout="ml" @dblclick="$emit('reviseRecord', $event)">
+        <div v-if="record.latest.text.length" class="timeline-record-content q-ma-sm" ref="recView" v-html="record.latest.text" @mouseover="me" @mouseout="ml" @dblclick="$emit('reviseRecord', $event)">
         </div>
         <q-menu
             anchor="top right" self="top right" :offset="[-10, -10]" class="enlarge-img"
@@ -99,10 +99,11 @@
 
 <script>
     // import RecordMetadata from "./RecordMetadata";
-    import {ref, toRefs, computed} from "vue";
+    import {ref, toRefs, computed, useTemplateRef} from "vue";
     import RecordFile from "./RecordFile";
     import FileGallery from "./FileGallery";
     import {extractUUIDs} from "./utils";
+    import {keySort} from "@screenx/core/utils";
 
     export default {
         props: {
@@ -117,9 +118,29 @@
         setup(props, { emit }){
             const {record, noGallery} = toRefs(props);
 
+            const recView = useTemplateRef("recView");
+
             const imgFiles = computed(function(){
                 const res = [];
+                const uuid2idx = new Map();
+                let i = 1;
+                for(const uuid of extractUUIDs(record.value.latest.text)){
+                    if(!uuid2idx.has(uuid)){
+                        uuid2idx.set(uuid, i);
+                        i++;
+                    }
+                }
+                const origOrd = new Map();
+                i = 1;
                 for(const f of record.value.latest.files){
+                    origOrd.set(f.id, i);
+                    i++;
+                }
+                const fs = [...record.value.latest.files];
+                fs.sort(keySort(function(v){
+                    return [uuid2idx.get(v.id), origOrd.get(v.id)];
+                }));
+                for(const f of fs){
                     if(f.type.startsWith("image") && f.thumbnails){
                         res.push(f);
                     }
