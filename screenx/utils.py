@@ -718,7 +718,11 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
             else:
                 reader = csv.reader(sio, **params)
             for row in reader:
-                yield row
+                # excplicitely strip column 
+                sr = {}
+                for k, v in row.items():
+                    sr[k.strip()] = v.strip()
+                yield sr
         except UnicodeDecodeError as e:
             raise Exception("Error reading CSV file") from e
     elif type == excel_ct:
