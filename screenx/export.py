@@ -175,7 +175,7 @@ class ExportCSV(ExportFormat):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.headers = [*self.default_headers]
+        self.headers = [*(self.default_headers or [])]
         self.headers_extended = False
 
     def ensure_headers(self, objs):
