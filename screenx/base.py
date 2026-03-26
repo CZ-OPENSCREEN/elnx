@@ -1,3 +1,4 @@
+from django.utils.functional import classproperty
 import typing
 from typing import Sequence, Any, NotRequired, TypedDict
 from rest_framework.serializers import ModelSerializer
@@ -382,8 +383,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         "component": "TagField"
     }
 
-    @classmethod
-    @property
+    @classproperty
     def table_fields(cls) -> Sequence[BrowseTableFieldDict | str]:
         """
             List of fields to be displayed in browse table:
