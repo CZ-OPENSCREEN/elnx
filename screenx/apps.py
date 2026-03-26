@@ -14,6 +14,20 @@ class ScreenxConfig(AppConfig):
         from django.contrib.auth.models import Group
         from .models import AutocompleteConfig
 
+        if settings.DEBUG:
+            # only allow localhost, .local, .lan in ALLOWED_HOSTS
+            # by default Django includes localhost, 127.0.0.1, and [::1] which are all fine
+            for host in settings.ALLOWED_HOSTS:
+                host:str
+                if not (host.endswith(("localhost", ".local", ".lan"))
+                        or host in ("127.0.0.1", "[::1]")):
+                    raise Exception(f"Cannot start public-ish instance '{host}' in DEBUG mode. "
+                                     "Set DEBUG=False (or use .local host for local testing)")
+        else:
+            if len(settings.SECRET_KEY) < 24\
+                or "txil5j)n9-+$5nn6" in settings.SECRET_KEY:
+                raise Exception(f"SECRET_KEY is not secret ('{settings.SECRET_KEY[:10]}...')")
+
         Group.autocomplete_config = AutocompleteConfig(
             ["pk", "name"],
             perms=["auth.view_group"]
