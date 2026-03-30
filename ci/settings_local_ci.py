@@ -1,5 +1,6 @@
 import secrets
 import sys
+import os
 from screenx.settings import *
 from screenx.settings_ontology import *
 
@@ -8,12 +9,12 @@ from screenx.settings_ontology import *
 
 DATABASES = {
     'default': {
-        'NAME': 'screenx',
+        'NAME': 'screenx_ci',
         'ENGINE': 'screenx.db.backends.postgresql',
-        'USER': 'postgres',
+        'USER': os.environ.get("PGUSER", 'postgres'),
         'PASSWORD': os.environ["PGPASSWORD"],
-        'HOST': 'host.containers.internal',
-        'PORT': '5432',
+        'HOST': os.environ.get("PGHOST", 'host.containers.internal'),
+        'PORT': os.environ.get("PGPORT", '5432'),
         'CREATE_EXTENSIONS': [
             'rdkit',
             'unaccent',
@@ -33,6 +34,8 @@ INSTANCE_LABEL = "dev"
 SUPPORT_URL = "/helpdesk"
 
 SECRET_KEY = secrets.token_urlsafe(30)
+# IT blocks requests to api.haveibeenpwned.com ...
+PWNED_PASSWORDS_MOCK = True
 
 INSTALLED_APPS = [ *INSTALLED_APPS,
                    'sxhelpdesk',

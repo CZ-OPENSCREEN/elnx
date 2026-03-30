@@ -39,13 +39,3 @@ ln -s ../sx-helpdesk/sxhelpdesk sxhelpdesk
 
 ls -la
 ls -la ..
-
-pushd frontend
-    if ! npm ci; then
-        npm ci --verbose || true
-        npm install
-        git diff
-        exit 1
-    fi
-popd
-

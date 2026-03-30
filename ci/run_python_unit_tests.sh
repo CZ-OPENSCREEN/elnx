@@ -3,6 +3,9 @@
 set -e
 set -x
 
+EXIT_CODE=0
+test_results_url="$CI_PIPELINE_URL/test_report?job_name=$CI_JOB_NAME_SLUG"
+
 # TODO: wait for startup?
 psql -h host.containers.internal -p 5432 -U postgres -c "select 1"
 
@@ -11,5 +14,4 @@ export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
 uv run coverage run --branch --source=. -m pytest --junitxml=pytest-report.xml
 
 uv run coverage xml -o coverage-report.xml
-
 

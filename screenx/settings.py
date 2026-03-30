@@ -170,6 +170,8 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+PWNED_PASSWORDS_MOCK = False
+
 # we use scrypt as it works without additional dependencies
 PASSWORD_HASHERS = [
     "screenx.auth_backends.ScreenXScryptPasswordHasher",

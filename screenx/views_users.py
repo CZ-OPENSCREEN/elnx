@@ -299,7 +299,7 @@ class Login(ScreenxView):
                 raise Exception(
                     "haveibeenpwned range service is down and user does not have 2FA enabled"
                 )
-            if pwned_count:  # and not settings.DEBUG:
+            if pwned_count:
                 return JsonResponse({
                     "status": False,
                     "pwned": pwned_count,
