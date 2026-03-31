@@ -421,7 +421,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     def _get_concept(
             self, project=None, collection=None, record=None, user=None, select_related=None,
-            key=None, to_delete=False, concept_checked=None
+            key=None, to_delete=False, concept_checked: datetime.datetime | None = None
     ):
 
         concept = self._get_concept_cls(
@@ -538,11 +538,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         # c_rv = c_rec = None
         c_rv, lock = None, None
         concept_checked = req.POST.get("conceptChecked")
-        if concept_checked:
-            try:
-                concept_checked = datetime.datetime.fromisoformat(concept_checked)
-            except (ValueError, TypeError):
-                pass
+        concept_checked = datetime.datetime.fromisoformat(concept_checked) if concept_checked else None
 
         try:
             c_rv, lock = self._get_concept(
@@ -638,11 +634,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         concept = bool(data.get("concept"))
         unlock = bool(data.get("unlock"))
         concept_checked = data.get("conceptChecked")
-        if concept_checked:
-            try:
-                concept_checked = datetime.datetime.fromisoformat(concept_checked)
-            except (ValueError, TypeError):
-                pass
+        concept_checked = datetime.datetime.fromisoformat(concept_checked) if concept_checked else None
 
         c_rv = None
         no_change = bool(data.get("noChange"))
