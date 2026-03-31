@@ -56,7 +56,6 @@ INSTALLED_APPS = [
     'sxcurves.apps.SxcurvesConfig',
     'sxqc.apps.QCManagementConfig',
     'sxbooking.apps.SxbookingConfig',
-    'sxactivity',
     'screenx.absence',
     'sxassay.device_booking',
     'screenx.room_booking',
@@ -73,6 +72,7 @@ INSTALLED_APPS = [
     # 'sxczos',
     # 'sxinventory'
     "sxpromiscuity.apps.SxpromiscuityConfig",
+    'sxactivity',
 ]
 
 MIDDLEWARE = [
