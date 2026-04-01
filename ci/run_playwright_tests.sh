@@ -54,4 +54,4 @@ popd
 
 echo -e "\e[0Ksection_end:`date +%s`:section_uitest_py\r\e[0K"
 
-# exit $EXIT_CODE
+exit $EXIT_CODE

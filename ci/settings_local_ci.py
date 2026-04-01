@@ -27,8 +27,12 @@ DATABASES = {
     },
 }
 
+LOGIN_EMAIL = True # allow this so we can test it
+
 NOTIFICATIONS_FORCE_EMAIL = True
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+ABSENCE_NOTIFICATION_MOCK = True
+EVENTS_CALENDAR_REMINDER_MOCK = True
+EMAIL_BACKEND = 'ci.test_email_backend.EmailBackend'
 INSTANCE_LABEL = "dev"
 
 SUPPORT_URL = "/helpdesk"
@@ -44,4 +48,12 @@ INSTALLED_APPS = [ *INSTALLED_APPS,
                    'sxcellario',
                    # 'sxwebauthn'
                   ]
+
+ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+PASSWORD_HASHERS = [
+    "screenx.auth_backends.ScreenXTestOnlyPasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+]
 

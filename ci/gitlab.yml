@@ -95,13 +95,17 @@ build-job:
       - pytest-report.xml
       - coverage-report.xml
       - ruff-code-quality-report.json
+      - playwright-report.xml
+      - playwright_tests/test-results
+      - playwright_pytests/test-results
+      - playwright-js-junit-report.xml
     reports:
       codequality: ruff-code-quality-report.json
       junit:
         - pytest-report.xml
         - playwright-report.xml
         - playwright-js-report.xml
-        - playwright_tests/test-results/junit-results.xml
+        - playwright-js-junit-report.xml
       coverage_report:
         coverage_format: cobertura  # or jacoco
         path: coverage-report.xml
