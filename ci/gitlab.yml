@@ -3,22 +3,33 @@ default:
 stages:
   - build
 
-build-job:
+variables:
+  STORAGE_DRIVER: vfs
+  DOCKER_CACHE: ".docker-cache"
+  CACHE: ".cache"
+  PGPASSWORD: "***REMOVED***"
+  PGUSER: postgres
+  # CONTAINER_PG: docker.io/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
+  # CONTAINER_REDIS: docker.io/redis:8.4.0
+  # use GitLab dependency proxy for caching (uncomment the above if it breaks):
+  CONTAINER_PG: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
+  CONTAINER_REDIS: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/redis:8.4.0
+  FF_TIMESTAMPS: true
+  STORAGE_DRIVER: overlay
+
+before_script:
+  - echo -e "\e[0Ksection_start:`date +%s`:section_env[collapsed=true]\r\e[0Kenv"
+  - df -h /
+  - ls -la $DOCKER_CACHE || echo
+  - ls -la $CACHE || echo
+  - env | sort
+  - echo -e "\e[0Ksection_end:`date +%s`:section_env\r\e[0K"
+  - mkdir -p $CACHE/pip $CACHE/npm
+  - echo "$CI_DEPENDENCY_PROXY_PASSWORD" | podman login "$CI_DEPENDENCY_PROXY_SERVER" -u "$CI_DEPENDENCY_PROXY_USER" --password-stdin
+
+backend-test:
   stage: build
   image: quay.io/podman/stable:latest
-  variables:
-    STORAGE_DRIVER: vfs
-    DOCKER_CACHE: ".docker-cache"
-    CACHE: ".cache"
-    PGPASSWORD: "***REMOVED***"
-    PGUSER: postgres
-    # CONTAINER_PG: docker.io/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
-    # CONTAINER_REDIS: docker.io/redis:8.4.0
-    # use GitLab dependency proxy for caching (uncomment the above if it breaks):
-    CONTAINER_PG: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/czmaddog/postgresrdkit:pg-15.10_rdkit-2024_09_3
-    CONTAINER_REDIS: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/redis:8.4.0
-    FF_TIMESTAMPS: true
-    STORAGE_DRIVER: overlay
   tags:
     - engineer # run on runners tagged engineer (other don't have working internet access)
   cache:
@@ -30,35 +41,66 @@ build-job:
     - key: static-key-v1
       paths:
         - .cache
-  before_script:
-    - echo "$CI_DEPENDENCY_PROXY_PASSWORD" | podman login "$CI_DEPENDENCY_PROXY_SERVER" -u "$CI_DEPENDENCY_PROXY_USER" --password-stdin
   script:
-    - echo -e "\e[0Ksection_start:`date +%s`:section_env[collapsed=true]\r\e[0Kenv" # env section
-    - df -h /
-    - ls -la $DOCKER_CACHE || echo
-    - ls -la $CACHE || echo
-    - env | sort
-    - echo -e "\e[0Ksection_end:`date +%s`:section_env\r\e[0K"
-
-    - podman pull "$CONTAINER_REDIS" &> /dev/null &
-    - podman pull "$CONTAINER_PG" &> /dev/null &
-    - |
-      if [ -f "$DOCKER_CACHE/screenx_ci.tar.zst" ]; then
-        cat "$DOCKER_CACHE/screenx_ci.tar.zst" | zstd --decompress --long=31 | podman load
-        echo "docker load done"
-      else
-        mkdir -p $DOCKER_CACHE
-        #docker load -i ".docker-cache/screenx_ci.tar"
-        echo -e "\e[0Ksection_start:`date +%s`:section_base_docker_build[collapsed=true]\r\e[0KBuilding Debian base image" # debian build section
-        podman build -t screenx_ci:latest -f ci/Dockerfile .
-        echo "docker build done"
-        podman save screenx_ci:latest | zstd --long=30 -8 > "$DOCKER_CACHE/screenx_ci.tar.zst"
-        ls -la $DOCKER_CACHE
-        echo -e "\e[0Ksection_end:`date +%s`:section_base_docker_build\r\e[0K"
-      fi
-
+    - nohup podman pull $CONTAINER_PG &> /dev/null &
+    - ci/build_base_container.sh screenx_ci ci/Dockerfile "$DOCKER_CACHE/screenx_ci.tar.zst"
     - wait
+    - |
+      POSTGRES_PASSWORD="$PGPASSWORD" podman run \
+        -e POSTGRES_PASSWORD --network=host -e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 \
+        --volume db_data:/var/lib/postgresql/data --name sx-postgres --detach \
+        $CONTAINER_PG \
+        -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c checkpoint_timeout=1h -c max_wal_size=10GB
+    - |
+      podman run --rm \
+        -v "$CI_PROJECT_DIR:/workspace/screenx" \
+        -v "$CACHE:/cache" \
+        -e PIP_CACHE_DIR="/cache/pip" \
+        -e UV_CACHE_DIR="/cache/uv" \
+        -e NPM_CONFIG_CACHE="/cache/npm" \
+        -e CI -e "CI_*" \
+        -e CI_PROJECT_DIR=/workspace/screenx \
+        -e PGPASSWORD -e PGUSER -e PGPORT=5432 \
+        -w /workspace/screenx \
+        screenx_ci:latest \
+        /bin/bash -c "
+          set -e
+          bash ci/setup.sh
+          bash ci/run_python_unit_tests.sh
+        "
+  artifacts:
+    when: always
+    paths:
+      - pytest-report.xml
+      - ruff-code-quality-report.json
+      - coverage-report.xml
+    reports:
+      junit:
+        - pytest-report.xml
+      codequality: ruff-code-quality-report.json
+      coverage_report:
+        coverage_format: cobertura  # or jacoco
+        path: coverage-report.xml
 
+ui-test:
+  stage: build
+  when: delayed
+  start_in: 1 seconds # start after build
+  image: quay.io/podman/stable:latest
+  tags:
+    - engineer
+  cache:
+    - key:
+        files:
+          - ci/Dockerfile-uitest  # Cache key based on Dockerfile content
+      paths:
+        - .docker-cache
+    - key: static-key-v1
+      paths:
+        - .cache
+  script:
+    - nohup podman pull $CONTAINER_REDIS $CONTAINER_PG &> /dev/null &
+    - ci/build_base_container.sh screenx_ci ci/Dockerfile-uitest "$DOCKER_CACHE/screenx_ci.tar.zst"
     - |
       POSTGRES_PASSWORD="$PGPASSWORD" podman run \
         -e POSTGRES_PASSWORD --network=host -e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 \
@@ -74,17 +116,15 @@ build-job:
         -e PIP_CACHE_DIR="/cache/pip" \
         -e UV_CACHE_DIR="/cache/uv" \
         -e NPM_CONFIG_CACHE="/cache/npm" \
-        -e VENV_PATH="/workspace/screenx/.venv" \
         -e "CI_*" \
         -e CI_PROJECT_DIR=/workspace/screenx \
-        -e PGPASSWORD -e PGUSER -e PGPORT=5439 \
+        -e PGPASSWORD -e PGUSER -e PGPORT=5432 \
         -e UITEST_PLAYWRIGHT_BROWSERS=1 \
         -w /workspace/screenx \
         screenx_ci:latest \
         /bin/bash -c "
           set -e
           bash ci/setup.sh
-          bash ci/run_python_unit_tests.sh
           bash ci/run_python_lint.sh
           bash ci/check_no_heavy_imports.sh
           bash ci/run_playwright_tests.sh
@@ -92,20 +132,16 @@ build-job:
   artifacts:
     when: always
     paths:
-      - pytest-report.xml
       - coverage-report.xml
-      - ruff-code-quality-report.json
       - playwright-report.xml
       - playwright_tests/test-results
       - playwright_pytests/test-results
       - playwright-js-junit-report.xml
     reports:
-      codequality: ruff-code-quality-report.json
       junit:
-        - pytest-report.xml
         - playwright-report.xml
-        - playwright-js-report.xml
         - playwright-js-junit-report.xml
-      coverage_report:
-        coverage_format: cobertura  # or jacoco
-        path: coverage-report.xml
+      # coverage_report: # TODO:
+      #   coverage_format: cobertura  # or jacoco
+      #   path: coverage-report.xml
+

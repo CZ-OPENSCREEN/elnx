@@ -23,11 +23,11 @@ echo -e "\e[0Ksection_start:`date +%s`:section_uitest_db_init[collapsed=true]\r\
 psql -h host.containers.internal -p 5432 -U postgres -c "create database screenx_ci;"
 # psql -h host.containers.internal -p 5432 -U postgres -d screenx_ci -c "create extension rdkit; create extension unaccent;"
 
-uv python manage.py init_test_db
-uv python manage.py collectstatic --noinput
+uv run ./manage.py init_test_db
+uv run ./manage.py collectstatic --noinput
 
 # Start Django server for JS tests in background
-uv python manage.py runserver 0.0.0.0:8000 &
+uv run ./manage.py runserver 0.0.0.0:8000 --insecure &
 DJANGO_PID=$!
 sleep 5
 
@@ -39,6 +39,7 @@ EXIT_CODE=0
 echo -e "\e[0Ksection_start:`date +%s`:section_uitest_js[collapsed=false]\r\e[0KRun JavaScript UI tests"
 pushd playwright_tests
     npm ci
+    NODE_TLS_REJECT_UNAUTHORIZED=0 npm run install-browsers
     npm run test || EXIT_CODE=1
     npm run check || EXIT_CODE=2
 popd
