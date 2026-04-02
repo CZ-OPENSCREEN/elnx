@@ -20,31 +20,33 @@
             :readonly="readonly"
         >
             <template #prepend>
-                <q-btn-dropdown
-                    split color="primary" size="md" icon="fas fa-sitemap "
-                    v-bind="treeBtnCfg" ref="treeBtn"
-                >
-                    <template #label>
-                        <q-tooltip>Show ontology tree</q-tooltip>
-                    </template>
-                    <q-list>
-                        <q-item v-if="required" clickable :class="{'text-positive': na}" @click="na=!na" v-close-popup>
-                            <q-item-section>
-                                Not applicable
-                            </q-item-section>
-                        </q-item>
-                        <q-item
-                            clickable
-                            :disable="na || (maxValues > 0 && modelValue.length >= maxValues)"
-                            @click="customDialog=true"
-                            v-close-popup
-                        >
-                            <q-item-section>
-                                Custom value
-                            </q-item-section>
-                        </q-item>
-                    </q-list>
-                </q-btn-dropdown>
+                <div ref="treeBtn">
+                    <q-btn-dropdown
+                        split color="primary" size="md" icon="fas fa-sitemap "
+                        v-bind="treeBtnCfg"
+                    >
+                        <template #label>
+                            <q-tooltip>Show ontology tree</q-tooltip>
+                        </template>
+                        <q-list>
+                            <q-item v-if="required" clickable :class="{'text-positive': na}" @click="na=!na" v-close-popup>
+                                <q-item-section>
+                                    Not applicable
+                                </q-item-section>
+                            </q-item>
+                            <q-item
+                                clickable
+                                :disable="na || (maxValues > 0 && modelValue.length >= maxValues)"
+                                @click="customDialog=true"
+                                v-close-popup
+                            >
+                                <q-item-section>
+                                    Custom value
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                    </q-btn-dropdown>
+                </div>
             </template>
 
             <template #label v-if="$slots.label">
@@ -61,11 +63,6 @@
             </template>
 
             <template #selected-item="{opt, index, removeAtIndex}">
-                <!-- <q-chip
-                    @click.prevent.stop="chipClick($event, opt)" dense
-                    :clickable="!na && opt !== customEdit"
-                    :removable="!readonly" @remove="na ? na=!na : removeAtIndex(index)"
-                > -->
                 <q-chip
                     dense @remove="na ? na=!na : removeAtIndex(index)"
                     v-bind="chipCfg(opt)" :removable="!readonly"
@@ -164,7 +161,7 @@
             </template>
         </ontology-tree-dialog>
 
-        <q-menu no-parent-event :target="treeBtn" v-model="ontologySelectMenu" v-if="ontology.constructor === Array && ontology.length > 1">
+        <q-menu no-parent-event :target="$refs.treeBtn" v-model="ontologySelectMenu" v-if="ontology.constructor === Array && ontology.length > 1">
             <q-list v-if="service">
                 <q-item tag="a" target="_blank" v-for="o in ontology" :href="serviceOntologyHref(o, subset)">
                         <q-item-section>
@@ -277,7 +274,6 @@
 
             const na = ref(false);
             const treeLoading = ref(false);
-            const treeBtn = ref(false);
             const customEdit = ref(null);
             const customDialog = ref(false);
             const customValue = ref("");
@@ -410,10 +406,6 @@
                 return {};
             };
 
-            // function testvs(...args){
-            //     console.log(args);
-            // }
-
             return {
                 select: ref(null),
                 treeComponent: ref(null),
@@ -421,15 +413,12 @@
                 options, filterFn, getNode, treeDialog,
                 overflow, updateModelValue,
                 tree, ticked, selectedKey, treeHide,
-                treeBtnCfg, serviceTermHref, chipCfg, ontologySelectMenu, treeBtn,
+                treeBtnCfg, serviceTermHref, chipCfg, ontologySelectMenu,
                 serviceOntologyHref, customDialog, customValue, customEdit,
                 ontologyLabels, getTree, loadMore
             }
         },
         computed:{
-            // updateModelValue(){
-            //     return this["onUpdate:modelValue"];
-            // },
             value(){
                 if(this.na){
                     return JSON.stringify(false);
