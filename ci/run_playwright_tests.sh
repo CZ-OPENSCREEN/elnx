@@ -40,6 +40,7 @@ echo -e "\e[0Ksection_start:`date +%s`:section_uitest_js[collapsed=false]\r\e[0K
 pushd playwright_tests
     npm ci
     npm run test || EXIT_CODE=1
+    npm run check || EXIT_CODE=2
 popd
 echo -e "\e[0Ksection_end:`date +%s`:section_uitest_js\r\e[0K"
 
@@ -49,7 +50,7 @@ kill $DJANGO_PID || true
 echo -e "\e[0Ksection_start:`date +%s`:section_uitest_py[collapsed=false]\r\e[0KRun Django LiveServerTestCase UI tests"
 # Run Python playwright tests (uses Django LiveServerTestCase)
 pushd playwright_pytests
-    uv run pytest --junitxml=../playwright-report.xml || EXIT_CODE=2
+    uv run pytest --junitxml=../playwright-report.xml || EXIT_CODE=3
 popd
 
 echo -e "\e[0Ksection_end:`date +%s`:section_uitest_py\r\e[0K"
