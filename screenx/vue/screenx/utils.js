@@ -718,7 +718,7 @@ export class DefaultDict{
 
 /** Escapes all parameters in the string template
  *  Usage: safeHtml`<b>${something.name}</b>`
- *  @param strings {string[]}
+ *  @param strings {TemplateStringsArray}
  */
 export function safeHtml(strings, ...args) {
     const result = []

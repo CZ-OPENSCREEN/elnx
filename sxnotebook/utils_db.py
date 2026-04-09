@@ -14,13 +14,14 @@ import magic
 import bs4
 
 from django.http import Http404, HttpRequest
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 # from django.contrib.messages import success, warning
 from django.core.files import File
 from django.core.exceptions import PermissionDenied, BadRequest
 from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse, resolve
+from django.contrib.postgres.search import SearchQuery
 
 from django_utils.db import query_to_dicts
 # from mptt.utils import drilldown_tree_for_node
@@ -28,7 +29,9 @@ from django_utils.db import query_to_dicts
 from screenx import protected_http_client
 from screenx import html_sanitization
 from screenx.models import UserToGroup, Project, ProjectRole, User
+from screenx import utils_fulltext
 from screenx.file_utils import join_path
+from screenx.utils import ArrayToString
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
@@ -36,11 +39,9 @@ from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 logger = logging.getLogger(__name__)
 
 @overload
-def get_project_collection(kwargs: dict, *, allow_template: Literal[False]) -> tuple[Project, models.Collection]:
-    pass
+def get_project_collection(kwargs: dict, *, allow_template: Literal[False]) -> tuple[Project, models.Collection]: pass
 @overload
-def get_project_collection(kwargs: dict, *, allow_template: bool = True) -> tuple[Project, models.Collection] | tuple[None, None]:
-    pass
+def get_project_collection(kwargs: dict, *, allow_template: bool = True)    -> tuple[Project, models.Collection] | tuple[None, None]: pass
 def get_project_collection(kwargs: dict, *, allow_template: bool = True):
     try:
         if kwargs.get("template", False):
@@ -176,43 +177,71 @@ def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
     return res
 
 
-def search(project, query, contributor=False):  # , collection=None):
+def search(project: Project, query: str, contributor=False):  # , collection=None):
     res = {}
 
-    qobjs = []
-    qps = [q for q in re.split(r"\s+", query) if q]
-    for qp in qps:
-        qobjs.append(Q(plaintext__icontains=qp))
-
-    hidden = {}
+    qs = models.RecordVersion.objects.filter(concept=False, latest=True, record__project=project)
     if not contributor:
-        hidden["record__deleted__isnull"] = True
-    for (
-        pk, rec, text, latest, lbl, cr, rcr, col, col_name, dlt
-    ) in models.RecordVersion.objects.filter(
-        *qobjs, **hidden, concept=False, record__project=project
-    ).order_by("-created").values_list(
-        "pk", "record_id", "plaintext", "latest", "label", "created",
-        "record__created", "record__collection_id", "record__collection__name",
-        "record__deleted"
-    ):
-        if rec not in res:
-            res[rec] = {
-                "label": lbl,
-                "rec_id": rec,
-                "collection_id": col,
-                "collection_name": col_name,
-                "version_id": pk,
-                "matches": process_search_text(text, qps),
-                "latest": latest,
-                "created": cr.isoformat(),
-                "record_created": rcr.isoformat(),
-                "query": qps,
-                "deleted": dlt,
-            }
+        qs = qs.filter(record__deleted__isnull=True)
 
-    res_list = list(res.values())
-    res_list.sort(key=lambda x: x["record_created"], reverse=True)
+    return _search_records(qs, query, autocomplete=True)
+
+
+def search_all(query: str):
+    visible_projects = Project.objects.all().values_list("id", flat=True)
+    # TODO: maybe list(visible_projects) will be faster
+    qs = models.RecordVersion.objects.filter(concept=False,
+                                             latest=True,
+                                             record__project__in=visible_projects)
+    return _search_records(qs, query, autocomplete=True)
+
+
+def _search_records(qs: QuerySet[models.RecordVersion], query: str, limit: int = 50, autocomplete=False):
+    # TODO: do want to search non-latest?
+    # then add WHERE 1 = rank() OVER (PARTITION BY record_id ORDER BY created)
+    if autocomplete:
+        squery = utils_fulltext.create_autocomplete_query(query)
+    else:
+        squery = SearchQuery(query, search_type="websearch", config=utils_fulltext.LANGUAGE)
+
+    qs = (
+        qs.annotate(
+            ftsearch_rank=utils_fulltext.rank('tsvector', squery),
+            matches_exactly=Q(label__icontains=query) | Q(plaintext__icontains=query),
+            ftsearch_hl_plaintext=utils_fulltext.headline('plaintext', squery),
+            ftsearch_hl_label=utils_fulltext.headline('label', squery),
+            ftsearch_hl_tags=utils_fulltext.headline(ArrayToString('tag_names', '; '), squery),
+        ).filter(
+            tsvector=squery
+        ).order_by("-matches_exactly", "-ftsearch_rank")
+        [:limit]
+    ).values_list(
+        "pk", "record_id", "latest", "label", "created",
+        "record__created", "record__collection_id", "record__collection__name", "record__deleted",
+        "ftsearch_rank", "ftsearch_hl_plaintext", "ftsearch_hl_label", "ftsearch_hl_tags"
+    )
+    # print("DBG11 ", str(qs.query))
+    res_list, pk_set = [], set()
+    for pk, rec, latest, lbl, cr, rcr, col, col_name, dlt, rank, hl_pt, hl_lbl, hl_tags in qs:
+        if pk in pk_set:
+            continue
+        pk_set.add(pk)
+        res_list.append({
+            "label": lbl,
+            "rec_id": rec,
+            "collection_id": col,
+            "collecton_name": col_name,
+            "version_id": pk,
+            "ranking_score": rank,
+            "matches": [
+                fr.asdict()
+                for fr in utils_fulltext.merge_headlines(hl_pt, hl_lbl, hl_tags)
+            ],
+            "latest": latest,
+            "created": cr.isoformat(),
+            "record_created": rcr.isoformat(),
+            "deleted": dlt,
+        })
 
     return res_list
 
