@@ -16,7 +16,7 @@
                             <b v-if="item.collection_name">({{item.collection_name}})</b>
                             <b class="text-negative" v-if="item.deleted">HIDDEN</b>
                         </q-item-label>
-                        <q-item-label class="search-menu-item" v-html="hl(item.matches[0], item.query)" />
+                        <q-item-label class="search-menu-item" v-html="hl(item.matches.slice(0, 2))" />
                     </q-item-section>
                 </q-item>
             </template>
@@ -84,7 +84,7 @@
                                     </template>
                                 </div> 
                                 <div>
-                                    <p v-for="m in r.matches" v-html="hl(m, r.query)"></p>
+                                    <p v-for="m in r.matches" v-html="hl(m)"></p>
                                 </div>
                             </div>
 
@@ -158,7 +158,7 @@
     import {Notify, debounce} from "quasar";
     import axios from "axios";
     import SxAutocomplete from "@screenx/core/components/Autocomplete.vue";
-    import {urls, highlight} from "@screenx/core/utils.js";
+    import {urls, highlight, safeHtml} from "@screenx/core/utils.js";
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
     export default {
@@ -222,8 +222,13 @@
             //     }
             // }
 
-            function hl(m, query){
-                return highlight(m, query);
+            /** @param {{ highlighted: string[], other: string[] }[]} m */
+            function hl(m){
+
+                return m.map(fragment =>
+                    fragment.other.map((str, i) => safeHtml`${str}<span class='highlight'>${fragment.highlighted[i] ?? ''}</span>`)
+                                  .join("")
+                ).join(" … ")
             }
 
             // async function enter(){
