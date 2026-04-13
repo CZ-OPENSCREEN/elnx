@@ -36,7 +36,7 @@ from django_utils.middleware import get_current_request
 # from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
-from screenx.models import Project, User, Organization
+from screenx.models import Project, User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.file_utils import join_path, sanitize_filename
@@ -217,7 +217,7 @@ class NotebookBrowse(ProjectBrowse):
     #     return response
 
 
-def project_summary(project_id):
+def project_summary(project_id: int):
     return {
         "summary": collection_summary(project_id).get(None),
         "has_concept": has_concept(project_id)[None],
@@ -282,7 +282,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     #     latest=True, record_id=recid
                     # )
 
-            ret["collectionId"] = collection.pk if not collection.is_root_node() else None
+            ret["collectionId"] = collection.pk if collection and not collection.is_root_node() else None
 
             ret["project"] = ProjectSerializer(
                 proj, include=["roles", "children", "project_parent"]
@@ -430,6 +430,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         )
         if key is None:
             if concept:
+                assert concept.modified is not None, "modified not set for concept?"
                 if concept_checked and concept.modified > concept_checked:
                     # user checked the concept pripor to its last save time
                     raise OldConceptError()
@@ -484,7 +485,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     proj = rv.record.project
                     # rv.delete()
                 else:
-                    proj, col = dbutils.get_project_collection(kwargs)
+                    proj, col = dbutils.get_project_collection(kwargs, allow_template=False)
                     rv, lock = self._get_concept(proj, col, to_delete=True, key=data.get("lock"))
                     rec = rv.record if rv else None
                 if not rv and lock:
@@ -505,7 +506,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
             pass
-        ret = {
+        ret: dict = {
             "status": True,
         }
         if col:
@@ -592,7 +593,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 })
             self.set_files(obj, req.POST, form.extra_files)
 
-            ret = {
+            ret: dict = {
                 "status": True,
                 "lockTime": lock,
                 "extra_files": RecordFileSerializer(
@@ -613,7 +614,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 ret["project"] = project_summary(proj.pk)
             return JsonResponse(ret)
         else:
-            ret = {
+            ret: dict = {
                 "status": False,
                 "form": ScreenxSerializer(form).get_result(),
             }
@@ -687,7 +688,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
             self.set_files(obj, data, form.extra_files)
 
-            ret = {
+            ret: dict = {
                 "status": True,
                 "extra_files": RecordFileSerializer(
                     form.extra_files, many=True, include=["thumbnails"],
@@ -878,7 +879,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         })
 
     @classmethod
-    def get_version_ord(cls, req, version):
+    def get_version_ord(cls, req: HttpRequest, version):
         version = models.RecordVersion.objects.get(pk=version)
 
         return JsonResponse({
@@ -888,28 +889,19 @@ class NotebookView(ScreenxView, MetadataEditBase):
         })
 
     @classmethod
-    def get_concept(cls, req):
+    def get_concept(cls, req: HttpRequest):
         data = req.GET
-        recid = data.get("record")
-        lookup = {"user": req.user, "request": req}
+        record_id = data.get("record") or None
+        # lookup = {"user": req.user, "request": req}
         fu = bool(data.get("force_unlock"))
-        if recid:
-            # lookup["record__id"] = recid
-            lookup["record"] = recid
-        else:
-            if data.get("template"):
-                lookup["project"] = None
-            else:
-                lookup["project"] = data.get("project")
-                lookup["collection"] = data.get("collection")
-            # proj_id = data.get("project")
-            # coll_id = data.get("collection")
-            # lookup["record__project_id"] = proj_id
-            # lookup["record__collection_id"] = coll_id
-            # lookup["record__concept"] = True
+        project, collection = None, None
+        if not record_id:
+            if not data.get("template"):
+                project = data.get("project")
+                collection = data.get("collection")
 
         ret = None
-        concept = cls._get_concept_cls(**lookup)
+        concept = cls._get_concept_cls(project, collection, record_id, user=req.user, request=req)
         lock = None
         if concept:
             status, lock = cls.check_concept_lock(req, concept, data.get("lock") or fu or None)
@@ -931,9 +923,9 @@ class NotebookView(ScreenxView, MetadataEditBase):
             "time": timzone.now(),
         }
         # if recid and ret is None:
-        if recid:
+        if record_id:
             ret_data["record"] = RecordSerializer(
-                models.Record.objects.get(pk=recid),
+                models.Record.objects.get(pk=record_id),
                 include=RECORD_FIELDS
             ).data
 
@@ -1019,7 +1011,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             return HttpResponseNotAllowed(["POST", "GET"])
         user = req.user
         data = req.GET if req.method == "GET" else req.POST
-        proj, coll = dbutils.get_project_collection(data)
+        proj, coll = dbutils.get_project_collection(data, allow_template=False)
         try:
             current_coll = bool(int(data.get("currentCollection", "0")))
         except Exception:
@@ -1053,7 +1045,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         return HttpResponseBadRequest()
 
     @classmethod
-    def perm_check(cls, user, project, ptype="contributor"):
+    def perm_check(cls, user: User, project: Project, ptype="contributor"):
         if not dbutils.project_permissions(user, project)[1 if ptype == "supervisor" else 0]:
             raise PermissionDenied()
 
@@ -1088,7 +1080,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     @classmethod
     def search(cls, req: HttpRequest):
-        proj, _ = dbutils.get_project_collection(req.GET)
+        proj, _ = dbutils.get_project_collection(req.GET, allow_template=False)
         contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
             "result": dbutils.search(proj, req.GET.get("q"), contributor)
@@ -1125,46 +1117,45 @@ class NotebookView(ScreenxView, MetadataEditBase):
     @classmethod
     def get_record_ids(cls, req: HttpRequest, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
-        fltr = {
-            "record__project": proj,
-            "record__concept": False,
-            "latest": True,
-        }
-        lfltr = []
         deleted = bool(int(req.GET.get("deleted", "0")))
         currentCollection = bool(int(req.GET.get("currentCollection", "0")))
         sort_by = req.GET.get("sortBy") or "default"
+
+        qs = models.RecordVersion.objects.filter(record__project=proj,
+                                                 record__concept=False,
+                                                 latest=True)
+
         if not deleted:
-            fltr["record__deleted__isnull"] = True
+            qs = qs.filter(record__deleted__isnull=True)
         if kwargs.get("template", False):
-            lfltr.append(
+            qs = qs.filter(
                 Q(public=True)
                 | Q(user_groups__in=req.user.user_groups.all())
                 | Q(record__user=req.user)
             )
         elif currentCollection:
             if col:
-                fltr["record__collection"] = col
+                qs = qs.filter(record__collection=col)
             else:
-                fltr["record__collection__isnull"] = True
+                qs = qs.filter(record__collection__isnull=True)
 
         else:
             if col:
-                fltr["record__collection__in"] = [
+                qs = qs.filter(record__collection__in=[
                     col.pk, *col.get_descendants().values_list("pk", flat=True)
-                ]
+                ])
 
         tag_filter = dbutils.record_tag_filter(proj, req.GET, deleted)
         person_filter = dbutils.record_person_filter(proj, req.GET, deleted)
 
-        if tag_filter and person_filter:
-            fltr["record__pk__in"] = tag_filter["record__pk__in"] & person_filter["record__pk__in"]
-        elif tag_filter:
-            fltr.update(tag_filter)
-        elif person_filter:
-            fltr.update(person_filter)
+        if tag_filter is not None and person_filter is not None:
+            qs = qs.filter(record__pk__in= tag_filter & person_filter)
+        elif tag_filter is not None:
+            qs = qs.filter(record__pk__in=tag_filter)
+        elif person_filter is not None:
+            qs = qs.filter(record__pk__in=person_filter)
 
-        ids = models.RecordVersion.objects.filter(*lfltr, **fltr).order_by(
+        ids = qs.order_by(
             "-created" if sort_by == "modified" else "-record__created", "-record__pk"
         ).values_list("record__pk", flat=True)
         if col:
@@ -1183,7 +1174,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         })
 
     @classmethod
-    def get_record_collection_ids(cls, req, **kwargs):
+    def get_record_collection_ids(cls, req: HttpRequest, **kwargs):
         """
         Get collection IDs with record counts for a list of record IDs.
         """
@@ -1206,10 +1197,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
     def get_records(cls, req: HttpRequest, **kwargs):
         data = req.GET if req.method == "GET" else req.POST
         proj, _ = dbutils.get_project_collection(kwargs)
-        fltr = {
-            "project": proj,
-            "concept": False
-        }
 
         ids = [int(i) for i in data.getlist("ids[]")]
         try:
@@ -1234,11 +1221,10 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
         except Exception:
             pass
-        fltr["pk__in"] = ids
 
         id2idx = {rid: idx for idx, rid in enumerate(ids)}
 
-        records = list(models.Record.objects.filter(**fltr))
+        records = list(models.Record.objects.filter(project=proj, concept=False, pk__in=ids))
         records.sort(key=lambda r: id2idx[r.id])
         return JsonResponse({
             "results": RecordSerializer(
@@ -1251,7 +1237,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     def move_records(cls, req: HttpRequest):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
-        proj, collection = dbutils.get_project_collection(req.POST)
+        proj, collection = dbutils.get_project_collection(req.POST, allow_template=False)
         cls.perm_check(req.user, proj)
         ids = json.loads(req.POST.get("ids") or "[]")
         recs = models.Record.objects.filter(pk__in=ids)
@@ -1282,7 +1268,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     def sanitize_html(cls, req: HttpRequest):
         if not req.method == "POST":
             return HttpResponseNotAllowed(["POST"])
-        res = dbutils.sanitize_html(req, req.POST.get("html"), bool(req.POST.get("stripStyle")))
+        res = dbutils.sanitize_html(req, req.POST["html"], bool(req.POST.get("stripStyle")))
         return JsonResponse({
             "html": res["html"],
             "files": RecordFileSerializer(
@@ -1317,7 +1303,7 @@ def get_zenodo_upload(req: HttpRequest, record_id):
 
     return JsonResponse(data, safe=False)
 
-def get_zenodo_choices(req: HttpRequest, field_name):
+def get_zenodo_choices(req: HttpRequest, field_name: str):
     ZENODO_CHOICES = {
         "upload_type": ZENODO_UPLOAD_TYPES,
         "access_right": ZENODO_ACCESS_RIGHTS,
@@ -1325,7 +1311,10 @@ def get_zenodo_choices(req: HttpRequest, field_name):
         "image_type": ZENODO_IMAGE_TYPES,
     }
 
-    choices = ZENODO_CHOICES.get(field_name)
+    if field_name not in ZENODO_CHOICES:
+        return HttpResponseNotFound()
+
+    choices = ZENODO_CHOICES[field_name]
 
     return JsonResponse({
         field_name: [
@@ -1339,7 +1328,6 @@ def get_zenodo_extra_metadata(req):
         "fields": ZENODO_EXTRA_METADATA
     })
 
-@staticmethod
 @transaction.atomic
 def start_zenodo_upload(req, version_id):
     try:
@@ -1386,6 +1374,7 @@ def _create_creators(version: models.RecordVersion):
 
     record = version.record
     project = record.project
+    assert project is not None
     other_roles = project.projectrole_set.all()
 
     creators = [creator(version.user)]
@@ -1397,9 +1386,8 @@ def _create_creators(version: models.RecordVersion):
 
     return creators
 
-@staticmethod
 @transaction.atomic
-def publish_to_zenodo(req, upload_id):
+def publish_to_zenodo(req: HttpRequest, upload_id: int):
     try:
         upload = models.ZenodoUpload.objects.get(pk=upload_id)
     except models.ZenodoUpload.DoesNotExist:

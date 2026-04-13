@@ -1,3 +1,5 @@
+from typing import TypedDict
+from typing import Literal, overload, Iterable, BinaryIO
 import re
 import uuid
 import hashlib
@@ -5,19 +7,18 @@ import os
 from collections import defaultdict
 import io
 from urllib.parse import urlparse
-from urllib.error import URLError
 import base64
 import json
 import magic
-from bs4 import BeautifulSoup
-from bs4.element import Tag
+import bs4
 
-from django.http import Http404
+from django.http import Http404, HttpRequest
 from django.db.models import Q
 from django.utils import timezone
 # from django.contrib.messages import success, warning
 from django.core.files import File
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, BadRequest
+from django.core.files.uploadedfile import UploadedFile
 from django.urls import reverse, resolve
 
 from django_utils.db import query_to_dicts
@@ -25,15 +26,23 @@ from django_utils.db import query_to_dicts
 
 from screenx import protected_http_client
 from screenx import html_sanitization
-from screenx.models import UserToGroup, Project, ProjectRole
+from screenx.models import UserToGroup, Project, ProjectRole, User
 from screenx.file_utils import join_path
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 
-def get_project_collection(kwargs):
+@overload
+def get_project_collection(kwargs: dict, *, allow_template: Literal[False]) -> tuple[Project, models.Collection]:
+    pass
+@overload
+def get_project_collection(kwargs: dict, *, allow_template: bool = True) -> tuple[Project, models.Collection] | tuple[None, None]:
+    pass
+def get_project_collection(kwargs: dict, *, allow_template: bool = True):
     try:
         if kwargs.get("template", False):
+            if not allow_template:
+                raise BadRequest("'template' records not allowed in this endpoint")
             return None, None
         proj = Project.objects.get(pk=kwargs["project"])
         collection = None
@@ -57,11 +66,11 @@ def get_project_collection(kwargs):
         return proj, collection
     except (Project.DoesNotExist, models.Collection.DoesNotExist, ValueError) as exc:
         raise Http404 from exc
-    
-def get_root_collection_name(proj_pk):
+
+def get_root_collection_name(proj_pk: int):
     return f"ROOT PROJECT {proj_pk}"
 
-def project_permissions(user, project):
+def project_permissions(user: User, project: Project):
     contributor = False
     supervisor = UserToGroup.objects.filter(
         usergroup__in=project.user_groups.all(),
@@ -80,7 +89,7 @@ def project_permissions(user, project):
     return contributor or supervisor, supervisor
 
 
-def perm_check(user, project, ptype="contributor"):
+def perm_check(user: User, project: Project, ptype="contributor"):
     if not project_permissions(user, project)[1 if ptype == "supervisor" else 0]:
         raise PermissionDenied()
 
@@ -97,7 +106,7 @@ def perm_check(user, project, ptype="contributor"):
 #     ).count() > 0
 
 
-def clean_files(ids):
+def clean_files(ids: Iterable[int]):
     """Check files from list, if they have no reference, delete them"""
     to_del = set()
     rv2f = models.RecordVersion.files.through
@@ -205,29 +214,29 @@ def search(project, query, contributor=False):  # , collection=None):
     return res_list
 
 
-def get_unsigned(project, collection, current_coll=False):
-    fltr = {
-        "latest": True,
-        "concept": False,
-        "record__project": project,
-        "signed_time__isnull": True
-    }
+def get_unsigned(project: Project, collection: models.Collection, current_coll: bool = False):
+    qs = models.RecordVersion.objects.filter(
+        latest=True,
+        concept=False,
+        record__project=project,
+        signed_time__isnull=True
+    )
     if collection:
         if current_coll:
-            fltr["record__collection"] = collection
+            qs = qs.filter(record__collection=collection)
         else:
-            fltr["record__collection__in"] = [
-                collection.pk, *collection.get_descendants().values_list(
-                    "pk", flat=True
-                )
-            ]
+            qs = qs.filter(record__collection__in=[
+                collection.pk,
+                *collection.get_descendants().values_list("pk", flat=True)
+            ])
     else:
         if current_coll:
-            fltr["record__collection__isnull"] = True
-    return models.RecordVersion.objects.filter(**fltr)
+            qs = qs.filter(record__collection__isnull=True)
+    return qs
 
 
-def sign_records(project, collection, request, recid=None, current_coll=False):
+def sign_records(project: Project, collection: models.Collection, request: HttpRequest,
+                 recid: int, current_coll=False):
     if recid < 0:
         recs = get_unsigned(project, collection, current_coll)
         count = recs.count()
@@ -247,7 +256,8 @@ def sign_records(project, collection, request, recid=None, current_coll=False):
         return rec, 1
 
 
-def get_collections(project, collection=None, all_collections=None):
+def get_collections(project: Project):
+    assert isinstance(project, Project)
     res = []
     try:
         root_coll = models.Collection.objects.get(project=project, level=0)
@@ -283,21 +293,21 @@ def get_collections(project, collection=None, all_collections=None):
     return res
 
 
-def project_signed(project):
+def project_signed(project: Project | None):
     signed = models.RecordVersion.objects.filter(
         record__project=project, signed_time__isnull=False
     ).order_by("-signed_time").values_list("signed_time", flat=True)[:1]
     return signed[0] if len(signed) else None
 
 
-def project_last_rec(project):
+def project_last_rec(project: Project | None):
     latest_rec_date = models.RecordVersion.objects.filter(
         record__project=project, latest=True
     ).order_by("-created").values_list("created", flat=True)[:1]
     return latest_rec_date[0] if len(latest_rec_date) else None
 
 
-def save_file(f, name: str, record=None, concept=None):
+def save_file(f: BinaryIO | UploadedFile, name: str, record=None, concept=None) -> models.RecordFile:
     fid = str(uuid.uuid4())
     while models.RecordFile.objects.filter(id=fid).count() > 0:
         fid = str(uuid.uuid4())
@@ -332,7 +342,7 @@ def save_file(f, name: str, record=None, concept=None):
     return rf
 
 
-def set_files(rv, file_ids):
+def set_files(rv: models.RecordVersion, file_ids: Iterable[int]):
     # files = data.getlist("file")
     # for f in extra:
     #     files.append(f.pk)
@@ -352,7 +362,7 @@ class ImportMHTML:
 
     def __init__(self, of):
         parser = MHTMLParser(of)
-        self.soup = BeautifulSoup(
+        self.soup = bs4.BeautifulSoup(
             parser.parts[0]["body"].decode('utf-8'),
             features="lxml"
         )
@@ -421,7 +431,7 @@ class ImportMHTML:
         # return "".join(str(t) for t in soup.find("body").contents), list(files_list.values())
 
     def import_all(self):
-        # soup = BeautifulSoup(self.html, features="lxml")
+        # soup = bs4.BeautifulSoup(self.html, features="lxml")
         body = self.soup.find("body")
         res, files = self.sub_srcs(body)
         res = "".join(str(t) for t in self.soup.find("body").contents)
@@ -482,9 +492,14 @@ ELEMENT_WHITELIST = {
 }
 
 
-def sanitize_html(req, html, strip_styles=False, upload_images=True):
+class SanitizeHtmlResultDict(TypedDict):
+    html: str
+    files: list[models.RecordFile] | list[tuple[BinaryIO | None, bs4.Tag]]
+    warnings: list[str]
 
-    soup = BeautifulSoup(html, features="html.parser")
+def sanitize_html(req: HttpRequest, html: str, strip_styles=False, upload_images=True) -> SanitizeHtmlResultDict:
+
+    soup = bs4.BeautifulSoup(html, features="html.parser")
 
     if soup.body:
         htf = Html2Fragment(soup)
@@ -496,7 +511,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
 
     def _strip_attributes(elements):
         for e in elements:
-            if not isinstance(e, Tag):
+            if not isinstance(e, bs4.Tag):
                 continue
             if e.name not in ELEMENT_WHITELIST:
                 to_decompose.append(e)
@@ -517,7 +532,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     _strip_attributes(soup.children)
     for td in to_decompose:
         td.decompose()
-    img_upload = []
+    img_upload: list[tuple[BinaryIO | None, bs4.Tag]] = []
 
     # if not req:
     #     print(
@@ -526,16 +541,18 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     #     )
     warnings = []
     for img in soup.find_all("img"):
+        assert isinstance(img, bs4.Tag)
         # local_uri = req.build_absolue_uri("/")
         # if src.startswith(local_uri):
         src = img.attrs["src"]
+        assert isinstance(src, str)
         # name = img.attrs.get("src")
         if "srcset" in img.attrs:
             del img.attrs["srcset"]
         if src.startswith("data:"):  # data src: decode
-            match = re.match(r"^data:image/(.*?);(\w+?),(.*)", src)
-            _, encoding, data = match.groups()
-            if encoding == "base64":
+            match = re.match(r"^data:image/(.*?);base64,(.*)", src)
+            if match:
+                _, data = match.groups()
                 img_upload.append((io.BytesIO(base64.b64decode(data)), img))
             continue
         if src.startswith("file://"):
@@ -564,6 +581,7 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     if upload_images:
         res_files = []
         for idx, (iu, img) in enumerate(img_upload, 1):
+            assert iu is not None
             ct = magic.from_buffer(iu.read(), mime=True)
             iu.content_type = ct
             name = f"image_{idx}.{ct.split('/')[1]}"
@@ -581,40 +599,36 @@ def sanitize_html(req, html, strip_styles=False, upload_images=True):
     }
 
 
-def record_tag_filter(project, data, deleted=False):
+def record_tag_filter(project: Project | None, data, deleted=False) -> set[int] | None:
     tags = data.get("tags")
     if tags:
         try:
             tags = json.loads(tags)
-            q = models.RecordVersion.objects.filter(
-                record__project=project, latest=True,
-                **({"record__deleted__isnull": True} if not deleted else {})
-            )
+            assert isinstance(tags, list) and all(isinstance(tag, str) for tag in tags)
+            q = models.RecordVersion.objects.filter(record__project=project, latest=True)
+            if not deleted:
+                q = q.filter(record__deleted__isnull=True)
             for tag in tags:
                 q = q.filter(tags__name=tag)
-            return {
-                "record__pk__in": set(q.values_list("record_id", flat=True))
-            }
+            return set(q.values_list("record_id", flat=True))
         except Exception as e:
             print(e)
-    return {}
+    return None
 
-def record_person_filter(project, data, deleted=False):
+def record_person_filter(project: Project | None, data, deleted=False) -> set[int] | None:
     person = data.get("person")
     if person:
         try:
             person = json.loads(person)
-            q = models.RecordVersion.objects.filter(
-                record__project=project, latest=True,
-                **({"record__deleted__isnull": True} if not deleted else {})
-            )
+            assert isinstance(person, int)
+            q = models.RecordVersion.objects.filter(record__project=project, latest=True)
+            if not deleted:
+                q = q.filter(record__deleted__isnull=True)
             q = q.filter(user__pk=person)
-            return {
-                "record__pk__in": set(q.values_list("record_id", flat=True))
-            }
+            return set(q.values_list("record_id", flat=True))
         except Exception as e:
             print(e)
-    return {}
+    return None
 
 
 # def file_access_check(proj, rec, fid):
@@ -632,7 +646,7 @@ def record_person_filter(project, data, deleted=False):
 #     )
 
 
-def file_access_check(fid):
+def file_access_check(fid: int) -> bool:
     qd = query_to_dicts(
         """SELECT rec.project_id as project_id FROM {} AS rec
             LEFT JOIN {} AS rv ON rv.record_id  = rec.id
@@ -650,7 +664,7 @@ def file_access_check(fid):
 # def importMHTML(of):
 #     parser = MHTMLParser(of)
 #     html = parser.parts[0]["body"].decode('utf-8')
-#     soup = BeautifulSoup(html, features="lxml")
+#     soup = bs4.BeautifulSoup(html, features="lxml")
 #     body = soup.find("body")
 #     srcs = set()
 #     for img in body.find_all("img"):

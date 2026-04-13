@@ -297,6 +297,7 @@ class NotebookImport(ImportBase):
 
     def extra_params(self):
         req = self.request
+        assert req is not None
         return {
             "coll_url_template": req.build_absolute_uri(
                 reverse("notebook:collection", args=(8888, 9999))
@@ -336,6 +337,7 @@ class NotebookImport(ImportBase):
     def run(self, directory, base_url, coll_url_template, rec_url_template):
         filemoves = []
         res = []
+        # TODO: no tak to neeee 🤦
         Record._meta.get_field("created").auto_now_add = False
         RecordVersion._meta.get_field("created").auto_now_add = False
         for dp, dn, id_dir in self.get_files(directory):

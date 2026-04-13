@@ -6,9 +6,6 @@ import io
 import zipfile
 import datetime
 import hashlib
-import tempfile
-import subprocess
-from pathlib import Path
 from collections import defaultdict
 
 from django.utils.text import slugify
@@ -18,7 +15,6 @@ from screenx.models import Project
 from screenx.file_utils import join_path
 # from screenx import export
 from .api import serializers as n_serializers
-from types import MappingProxyType
 from .constants import ROCRATE as RC
 from .constants import ROCRATE_METADATA
 
@@ -41,29 +37,6 @@ def checkdir(z, path):
         return path
 
 
-def isfile(z, path):
-    return path in z.namelist()
-
-
-def checkpath(z, path):
-    if isfile(z, path):
-        m = re.match(r'(.*)(\d+)(\.[A-z0-9]{1-4})?$', path)
-        if m:
-            n = int(m.group(2)) + 1
-            return checkpath(z, f"{m.group(1)}{n}{m.group(3)}")
-        else:
-            return checkpath(z, f"{path}1{m.group(3)}")
-    elif isdir(z, path):
-        m = re.match(r'(.*)(\d+)$', path)
-        if m:
-            n = int(m.group(2)) + 1
-            return checkpath(z, f"{m.group(1)}{n}")
-        else:
-            return checkpath(z, f"{path}1")
-    else:
-        return path
-
-
 def get_dict_name(d, k):
     if d.get(k):
         return {"name": d.get(k)["name"]}
@@ -71,7 +44,7 @@ def get_dict_name(d, k):
         return {"name": None}
 
 
-class NotebookExport(object):
+class NotebookExport:
 
     def __init__(self, ids, project_url):
         self.ids = ids
