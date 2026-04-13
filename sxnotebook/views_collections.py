@@ -5,7 +5,7 @@ import zipfile
 from pathlib import Path
 
 from django.views import View
-from django.http import JsonResponse, HttpResponseBadRequest
+from django.http import JsonResponse, HttpResponseBadRequest, HttpRequest
 from taggit.utils import parse_tags
 from django.db import transaction
 
@@ -25,14 +25,14 @@ from .imports import NotebookImport
 class CollectionsView(View):
 
     @classmethod
-    def get_collection_tree(cls, req, **kwargs):
+    def get_collection_tree(cls, req: HttpRequest, **kwargs):
         # all_collections = None
         # try:
         #     all_collections = bool(int(req.GET.get("all")))
         # except (ValueError, TypeError):
         #     pass
-        proj, collection = dbutils.get_project_collection(kwargs)
-        colls = dbutils.get_collections(proj, collection, True)
+        proj, collection = dbutils.get_project_collection(kwargs, allow_template=False)
+        colls = dbutils.get_collections(proj)
         if len(colls):
             collections = CollectionSerializer(
                 colls, many=True,
@@ -52,7 +52,7 @@ class CollectionsView(View):
             })
 
     @classmethod
-    def get_child_collections(cls, req, collection):
+    def get_child_collections(cls, req: HttpRequest, collection: int):
         try:
             return JsonResponse({
                 "collections": CollectionSerializer(
@@ -64,8 +64,8 @@ class CollectionsView(View):
             return HttpResponseBadRequest()
 
     @transaction.atomic
-    def post(self, req):
-        proj, coll = dbutils.get_project_collection(req.POST)
+    def post(self, req: HttpRequest):
+        proj, coll = dbutils.get_project_collection(req.POST, allow_template=False)
         dbutils.perm_check(req.user, proj)
         name = req.POST.get("name")
         # if models.Collection.objects.filter(
@@ -90,9 +90,9 @@ class CollectionsView(View):
         })
 
     @transaction.atomic
-    def patch(self, req):
+    def patch(self, req: HttpRequest):
         data = json.loads(req.body)
-        proj, col = dbutils.get_project_collection(data)
+        proj, col = dbutils.get_project_collection(data, allow_template=False)
         dbutils.perm_check(req.user, proj)
 
         action = data.get("action", "move")
@@ -119,9 +119,9 @@ class CollectionsView(View):
         })
 
     @transaction.atomic
-    def put(self, req):
+    def put(self, req: HttpRequest):
         data = json.loads(req.body)
-        proj, col = dbutils.get_project_collection(data)
+        proj, col = dbutils.get_project_collection(data, allow_template=False)
         dbutils.perm_check(req.user, proj)
         try:
             name = data.get("name")
@@ -141,9 +141,9 @@ class CollectionsView(View):
             })
 
     @transaction.atomic
-    def delete(self, req):
+    def delete(self, req: HttpRequest):
         data = json.loads(req.body)
-        proj, col = dbutils.get_project_collection(data)
+        proj, col = dbutils.get_project_collection(data, allow_template=False)
         dbutils.perm_check(req.user, proj)
         cols = col.get_descendants()
         del_ids = [c.pk for c in [col, *cols]]
@@ -167,8 +167,8 @@ class CollectionsView(View):
 class RecSort(View):
 
     @transaction.atomic
-    def post(self, req, **kwargs):
-        proj, col = dbutils.get_project_collection(kwargs)
+    def post(self, req: HttpRequest, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs, allow_template=False)
         dbutils.perm_check(req.user, proj)
         ids = [int(i) for i in req.POST.getlist("ids[]")]
         col.custom_sort = ids
@@ -177,16 +177,18 @@ class RecSort(View):
         return JsonResponse({"status": True})
 
     @transaction.atomic
-    def delete(self, req, **kwargs):
-        proj, col = dbutils.get_project_collection(kwargs)
+    def delete(self, req: HttpRequest, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs, allow_template=False)
         dbutils.perm_check(req.user, proj)
         col.custom_sort = None
         col.save()
         return JsonResponse({"status": True})
 
 
-def import_records(req):
-    file = req.FILES["file"]
+def import_records(req: HttpRequest):
+    file = req.FILES.get("file")
+    if file is None or file.name is None:
+        return HttpResponseBadRequest()
     filename = sanitize_filename(file.name)
     extension = Path(filename).suffix.lower()
     td = tempfile.mkdtemp()

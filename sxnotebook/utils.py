@@ -1,5 +1,5 @@
+from typing import TypedDict, NotRequired
 from pathlib import Path
-from typing import BinaryIO
 # import cairosvg
 import re
 import io
@@ -32,7 +32,6 @@ from openpyxl.utils import rows_from_range, column_index_from_string
 
 from django.utils.functional import cached_property
 
-from screenx import bubblewrap_helper
 from screenx.bubblewrap_helper import bubblewrap
 from screenx.file_utils import join_path
 from sxnotebook.models import RecordFile
@@ -48,7 +47,7 @@ RECORD_FIELDS = ["latest", "has_concept", "comments"]
 unsupported_img = {"tiff"}
 
 
-def create_thumbnails(file, json_data=None, save=True):
+def create_thumbnails(file: RecordFile, json_data=None, save=True):
     from wand.image import Image as wima
     ftype, fsubtype = file.type.split("/")
     f = file.file
@@ -73,7 +72,7 @@ def create_thumbnails(file, json_data=None, save=True):
             f.seek(0)
             try:
                 img = Image.open(f)
-                img = ImageOps.exif_transpose(img)
+                ImageOps.exif_transpose(img, in_place=True)
                 img = img.convert("RGB")
             except OSError:
                 # in case of error during opening of transposing image, use wand to convert to PNG
@@ -85,20 +84,19 @@ def create_thumbnails(file, json_data=None, save=True):
                     wimg.format = "png"
                     wimg.save(bio)
                     img = Image.open(bio)
-                    img = ImageOps.exif_transpose(img)
+                    ImageOps.exif_transpose(img, in_place=True)
                     img = img.convert("RGB")
                     fallback_conversion = True
                 except Exception as e:
                     with open(f"{f.path}_tn_none", "w") as w:
                         w.write(str(e))
-                    return
+                    return None
             # fmt = img.format
 
             for w, n in [(600, "tn_large"), (120, "tn_small")]:
                 fpath = f"{f.path}_{n}"
-                if save:
-                    if os.path.exists(fpath):
-                        continue
+                if save and os.path.exists(fpath):
+                    continue
                 if img.width > w:
                     try:
                         tn_img = img.resize(
@@ -116,7 +114,6 @@ def create_thumbnails(file, json_data=None, save=True):
                             res[n] = rio
                     except Exception as e:
                         print(e)
-                        pass
             if fsubtype in unsupported_img or fallback_conversion:
                 if save:
                     fpath = f"{f.path}_tn_full"
@@ -246,7 +243,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
                 {
                     "index": col_dim.index,
                     "hidden": col_dim.hidden,
-                    "style": {"width": "{}px".format(col_width)},
+                    "style": {"width": f"{col_width}px"},
                 }
             )
             if max_col_number < 0:
@@ -254,7 +251,11 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
     return {"rows": data_list, "cols": col_list, "images": images}
 
 
-def preview_xlsx(file: RecordFile, sheet: str | None = None) -> str:
+class TableHtmlPreviewDict(TypedDict):
+    sheet: str  # html
+    sheets: NotRequired[list[str]]
+
+def preview_xlsx(file: RecordFile, sheet: str | None = None) -> TableHtmlPreviewDict:
     wb = openpyxl.load_workbook(file.file, data_only=True)
     sheets = None
     if sheet is None:
@@ -294,13 +295,13 @@ def preview_xlsx(file: RecordFile, sheet: str | None = None) -> str:
         ltr.parent.append(ltr_clone)
         html = str(soup)
 
-    ret = {"sheet": html}
+    ret: TableHtmlPreviewDict = {"sheet": html}
     if sheets:
         ret["sheets"] = sheets
     return ret
 
 
-def preview_csv(file: BinaryIO, limit: int = 500) -> dict:
+def preview_csv(file: RecordFile, limit: int = 500) -> TableHtmlPreviewDict:
     content = file.file.read().decode("utf-8")
     sio = io.StringIO(content)
     sniffer = csv.Sniffer()
@@ -544,6 +545,7 @@ class Html2Fragment:
             if isinstance(e, Tag):
                 estyles = e.get("style")
                 if estyles:
+                    assert isinstance(estyles, str)
                     if not estyles.endswith(";"):
                         estyles = f"{estyles};"
                     estyles = self.get_properties(estyles)
