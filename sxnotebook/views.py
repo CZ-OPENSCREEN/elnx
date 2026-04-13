@@ -1079,13 +1079,30 @@ class NotebookView(ScreenxView, MetadataEditBase):
             content_type="application/pdf"
         )
 
-    @classmethod
-    def search(cls, req: HttpRequest):
+    @staticmethod
+    def search_autocomplete(req: HttpRequest):
+        if "project" not in req.GET:
+            return JsonResponse(dbutils.search_all(req.GET["q"], limit=10, autocomplete=True))
+
         proj, _ = dbutils.get_project_collection(req.GET, allow_template=False)
         contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
-            "result": dbutils.search(proj, req.GET.get("q"), contributor)
+            "result": dbutils.search_project(proj, req.GET["q"], contributor)
         })
+
+    @staticmethod
+    def search(req: HttpRequest):
+        filter_project = [int(p) for p in req.GET.getlist("project")]
+        filter_collection = [int(c) for c in req.GET.getlist("collection")]
+        filter_tags = req.GET.getlist("tag")
+        return JsonResponse(dbutils.search_all(
+            req.GET["q"],
+            include_stats=True,
+            limit=int(req.GET.get("limit", 50)),
+            filter_collections=filter_collection,
+            filter_projects=filter_project,
+            filter_tags=filter_tags
+        ))
 
     # @classmethod
     # def import_file(cls, req):

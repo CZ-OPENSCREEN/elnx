@@ -14,7 +14,7 @@ import magic
 import bs4
 
 from django.http import Http404, HttpRequest
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, Count
 from django.utils import timezone
 # from django.contrib.messages import success, warning
 from django.core.files import File
@@ -129,57 +129,7 @@ def clean_files(ids: Iterable[int]):
                     os.remove(join_path(pth, f))
 
 
-def process_search_text(text, qs, chunk_range=20, chunk_join_limit=3):
-    text_lower = text.lower()
-    tl = len(text_lower)
-    from_start = to_end = False
-    chunks = []
-    for q in qs:
-        q = q.lower()
-        start = 0
-        while True:
-            try:
-                ms = text_lower.index(q, start)
-                chstart = max(ms - chunk_range, 0)
-                if chstart == 0:
-                    from_start = True
-
-                chend = min(ms + len(q) + chunk_range, tl)
-                if chend == tl:
-                    to_end = True
-                chunks.append((chstart, chend))
-                start = ms + len(q)
-            except ValueError:
-                break
-    chunks.sort(key=lambda ch: ch[0])
-    jchunks = []
-    while chunks:
-        start, end = chunks.pop(0)
-        while True:
-            if chunks:
-                nstart, _ = chunks[0]
-                if nstart - chunk_join_limit <= end:
-                    nch = chunks.pop(0)
-                    end = max(nch[1], end)
-                else:
-                    break
-            else:
-                break
-        jchunks.append((start, end))
-    res = []
-    for i, (start, end) in enumerate(jchunks):
-        se = ee = "..."
-        if i == 0 and from_start:
-            se = ""
-        if i == len(jchunks) - 1 and to_end:
-            ee = ""
-        res.append(f"{se}{text[start:end]}{ee}")
-    return res
-
-
-def search(project: Project, query: str, contributor=False):  # , collection=None):
-    res = {}
-
+def search_project(project: Project, query: str, contributor=False):  # , collection=None):
     qs = models.RecordVersion.objects.filter(concept=False, latest=True, record__project=project)
     if not contributor:
         qs = qs.filter(record__deleted__isnull=True)
@@ -187,16 +137,39 @@ def search(project: Project, query: str, contributor=False):  # , collection=Non
     return _search_records(qs, query, autocomplete=True)
 
 
-def search_all(query: str):
+def search_all(query: str,
+               limit: int = 50,
+               autocomplete: bool = False,
+               include_stats: bool = False,
+               filter_projects: Iterable[int] = (),
+               filter_tags: Iterable[str] = (),
+               filter_collections: Iterable[int] = (),
+):
+    if autocomplete and include_stats:
+        raise NotImplementedError
     visible_projects = Project.objects.all().values_list("id", flat=True)
+    if filter_projects:
+        visible_projects = set(visible_projects) & set(filter_projects)
+        if visible_projects != filter_projects:
+            raise PermissionDenied()
     # TODO: maybe list(visible_projects) will be faster
     qs = models.RecordVersion.objects.filter(concept=False,
                                              latest=True,
                                              record__project__in=visible_projects)
-    return _search_records(qs, query, autocomplete=True)
+    if filter_tags:
+        qs = qs.filter(tags__name__in=filter_tags)
+    if filter_collections:
+        qs = qs.filter(record__collection_id__in=filter_collections)
+    results = _search_records(qs, query, limit=limit, autocomplete=autocomplete)
+    stats = _search_stats(qs, query) if include_stats else None
+    return { "result": results,
+             "stats":   stats }
 
 
-def _search_records(qs: QuerySet[models.RecordVersion], query: str, limit: int = 50, autocomplete=False):
+def _search_records(qs: QuerySet[models.RecordVersion], query: str,
+                    limit: int = 50,
+                    autocomplete: bool = False,
+):
     # TODO: do want to search non-latest?
     # then add WHERE 1 = rank() OVER (PARTITION BY record_id ORDER BY created)
     if autocomplete:
@@ -245,6 +218,44 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str, limit: int =
 
     return res_list
 
+def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
+    squery = SearchQuery(query, search_type="websearch", config=utils_fulltext.LANGUAGE)
+    qs = qs.filter(tsvector=squery)
+
+    def dict_helper(names: tuple[str, ...], iter: Iterable):
+        return [
+            dict(zip(names, row, strict=True))
+            for row in iter
+        ]
+
+    projects = dict_helper(("id", "name", "parent_id", "parent_name", "count"),
+        qs.values_list("record__project_id", "record__project__name",
+                       "record__project__project_parent_id","record__project__project_parent__name")
+          .annotate(c=Count(1))
+    )
+
+    collections = dict_helper(("id", "name", "project_id"),
+        qs.values_list("record__collection_id", "record__collection__name", "record__project_id")
+          .filter(record__collection_id__isnull=False)
+          .annotate(c=Count(1))
+    )
+
+    tags = dict_helper(("id", "name", "count"),
+        qs.values_list("tags__id", "tags__name")
+          .filter(tags__id__isnull=False)
+          .annotate(c=Count(1))
+    )
+
+    # TODO: or usr = "record__recordversion__user"
+    users = dict_helper(("id", "username", "first_name", "last_name", "count"),
+        qs.values_list("user_id", "user__username", "user__first_name", "user__last_name")
+          .annotate(c=Count(1))
+    )
+
+    return { "projects":    projects,
+             "collections": collections,
+             "tags":        tags,
+             "users":       users }
 
 def get_unsigned(project: Project, collection: models.Collection, current_coll: bool = False):
     qs = models.RecordVersion.objects.filter(

@@ -84,7 +84,7 @@
                                     </template>
                                 </div> 
                                 <div>
-                                    <p v-for="m in r.matches" v-html="hl(m)"></p>
+                                    <p v-for="m in r.matches" v-html="hl([m])"></p>
                                 </div>
                             </div>
 
@@ -197,9 +197,10 @@
                 let res = null;
                 if(val && val.length > 1){
                     res = (await axios(
-                        await urls("notebook:search"), {
+                        await urls("notebook:search-autocomplete"), {
                             params: {
-                                project: project.value.pk,
+                                autocomplete: 1,
+                                project: project.value?.pk,
                                 collection: collection.value?.pk,
                                 q: val,
                             }
