@@ -5,6 +5,7 @@
             <input type="hidden" name="format" :value="format">
             <input type="hidden" name="ids" :value="exportIdsVal">
             <input type="hidden" name="downloadToken" :value="token">
+            <slot name="form"></slot>
             <q-btn-dropdown
                 :color="color" :text-color="textColor" split
                 icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
@@ -158,8 +159,9 @@
             },
             async exportRecords(format, streaming, expAsync=false){
                 if(expAsync){
-                    const fd = new FormData();
-                    fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+                    const fd = new FormData(this.exportForm);
+                    fd.delete("downloadToken");
+                    // fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                     fd.set("ids", this.exportIds.join(","));
                     fd.set("format", format)
                     const {async: taskId, name} = (await axios.post(this.cfg.urls.export, fd)).data;
