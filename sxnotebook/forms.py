@@ -90,6 +90,7 @@ class RecordForm(forms.ModelForm):
         # recycle record ID
         crid = None
         if not self.concept and concept_record:
+            assert concept_version is not None
             crid = concept_record.pk
             concept_version.delete()
             concept_record.delete()

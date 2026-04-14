@@ -57,7 +57,7 @@ def get_import_cls(type) -> type['ImportBase'] | None:
 
 class ImportBase(abc.ABC):
 
-    def __init__(self, request=None):
+    def __init__(self, request: HttpRequest | None = None):
         self.now = timezone.now()
         self.request = request
 
