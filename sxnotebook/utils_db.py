@@ -137,33 +137,40 @@ def search_project(project: Project, query: str, contributor=False):  # , collec
     return _search_records(qs, query, autocomplete=True)
 
 
-def search_all(query: str,
+def search_all(query: str, *,
                limit: int = 50,
                autocomplete: bool = False,
                include_stats: bool = False,
                filter_projects: Iterable[int] = (),
                filter_tags: Iterable[str] = (),
                filter_collections: Iterable[int] = (),
+               filter_users: Iterable[int] = (),
 ):
     if autocomplete and include_stats:
         raise NotImplementedError
     visible_projects = Project.objects.all().values_list("id", flat=True)
     if filter_projects:
-        visible_projects = set(visible_projects) & set(filter_projects)
-        if visible_projects != filter_projects:
+        filter_projects = set(filter_projects)
+        visible_projects = set(visible_projects)
+        if not visible_projects.issuperset(filter_projects):
             raise PermissionDenied()
+        # visible_projects = set(visible_projects) & filter_projects
     # TODO: maybe list(visible_projects) will be faster
     qs = models.RecordVersion.objects.filter(concept=False,
                                              latest=True,
                                              record__project__in=visible_projects)
+    stats = _search_stats(qs, query) if include_stats else None
+    if filter_projects:
+        qs = qs.filter(record__project_id__in=filter_projects)
     if filter_tags:
         qs = qs.filter(tags__name__in=filter_tags)
     if filter_collections:
         qs = qs.filter(record__collection_id__in=filter_collections)
+    if filter_users:
+        qs = qs.filter(user_id__in=filter_users)
     results = _search_records(qs, query, limit=limit, autocomplete=autocomplete)
-    stats = _search_stats(qs, query) if include_stats else None
     return { "result": results,
-             "stats":   stats }
+             "stats":  stats }
 
 
 def _search_records(qs: QuerySet[models.RecordVersion], query: str,
@@ -191,29 +198,47 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
     ).values_list(
         "pk", "record_id", "latest", "label", "created",
         "record__created", "record__collection_id", "record__collection__name", "record__deleted",
+        "record__project_id", "record__project__name",
+        "user_id", "record__user_id", "signed_time", "signed_by_id",
+        "tag_names",
         "ftsearch_rank", "ftsearch_hl_plaintext", "ftsearch_hl_label", "ftsearch_hl_tags"
     )
-    # print("DBG11 ", str(qs.query))
     res_list, pk_set = [], set()
-    for pk, rec, latest, lbl, cr, rcr, col, col_name, dlt, rank, hl_pt, hl_lbl, hl_tags in qs:
+    for row in qs:
+        (
+            pk, rec, latest, lbl, cr, rcr, col, col_name, dlt,
+            proj_id, proj_name, user_id, author_user_id, signed_time, signed_by,
+            tag_names, rank, hl_pt, _hl_lbl, hl_tags
+        ) = row
         if pk in pk_set:
             continue
         pk_set.add(pk)
+
+        def user_name(fn, ln, un):
+            return f"{fn} {ln}".strip() or un if un else None
+
         res_list.append({
             "label": lbl,
             "rec_id": rec,
             "collection_id": col,
-            "collecton_name": col_name,
+            "collection_name": col_name,
             "version_id": pk,
             "ranking_score": rank,
             "matches": [
                 fr.asdict()
-                for fr in utils_fulltext.merge_headlines(hl_pt, hl_lbl, hl_tags)
+                for fr in utils_fulltext.merge_headlines(hl_pt, hl_tags)
             ],
             "latest": latest,
             "created": cr.isoformat(),
             "record_created": rcr.isoformat(),
             "deleted": dlt,
+            "project_id": proj_id,
+            "project_name": proj_name,
+            "user_id": user_id,
+            "author_user_id": author_user_id,
+            "signed_time": signed_time.isoformat() if signed_time else None,
+            "signed_by": signed_by,
+            "tags": tag_names or [],
         })
 
     return res_list
@@ -234,7 +259,7 @@ def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
           .annotate(c=Count(1))
     )
 
-    collections = dict_helper(("id", "name", "project_id"),
+    collections = dict_helper(("id", "name", "project_id", "count"),
         qs.values_list("record__collection_id", "record__collection__name", "record__project_id")
           .filter(record__collection_id__isnull=False)
           .annotate(c=Count(1))
