@@ -122,26 +122,3 @@ def rank(expr, query: SearchQuery) -> SearchRank:
     # we choose 1: divides the rank by 1 + the logarithm of the document length
     #         + 4: divides the rank by the mean harmonic distance between extents
     return SearchRank(expr, query, normalization=5, cover_density=True)
-
-
-# def search[T: Model](qs: QuerySet[T], tsvector: _Expression, query: str | SearchQuery, *,
-#                      headline: Mapping[str, _Expression] = MappingProxyType({}),
-# ) -> QuerySet[T]:
-#     # parse as websearch to allow google like syntax (i.e. -avoid, "words should be together", …)
-#     query = query \
-#             if isinstance(query, SearchQuery) \
-#             else SearchQuery(query, search_type="websearch", config=LANGUAGE)
-#
-#     # normalization: https://www.postgresql.org/docs/current/textsearch-controls.html#TEXTSEARCH-RANKING
-#     # we choose 1: divides the rank by 1 + the logarithm of the document length
-#     #         + 4: divides the rank by the mean harmonic distance between extents
-#
-#     headline_query = {
-#         f"ftsearch_hl_{key}": headline('ftsearch_vector', )
-#         for key, expr in headline.items()
-#     }
-#
-#     return qs.annotate(
-#         ftsearch_vector = tsvector,
-#         ftsearch_rank = SearchRank('ftsearch_vector', query, normalization=5, cover_density=True),
-#     )
