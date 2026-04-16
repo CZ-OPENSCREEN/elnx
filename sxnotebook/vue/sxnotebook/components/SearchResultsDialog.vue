@@ -18,22 +18,37 @@
                     </div>
 
                     <div class="col q-px-md q-pb-md overflow-auto gt-xs" style="overflow: auto">
-                        <FilterSection v-if="stats.tags.size" icon="far fa-tags" title="Tags">
+                        <div v-if="stats.tags.size" class="q-mb-sm">
+                            <div class="text-subtitle2">
+                                <q-icon name="far fa-tags" class="q-mr-xs" />
+                                Tags
+                            </div>
+
                             <div v-for="t in sortByCount(stats.tags.values())" :key="t.id">
                                 <FilterItem v-model="filterTags"
                                             :val="t.name" :label="t.name" :count="t.count"
                                             @change="doSearch" />
                             </div>
-                        </FilterSection>
+                        </div>
 
-                        <FilterSection v-if="stats.users.size" icon="far fa-users" title="Authors">
+                        <div v-if="stats.users.size" class="q-mb-sm">
+                            <div class="text-subtitle2">
+                                <q-icon name="far fa-users" class="q-mr-xs" />
+                                Authors
+                            </div>
+
                             <FilterItem v-for="u in sortByCount(stats.users.values())" :key="u.id"
                                         v-model="filterUsers"
                                         :val="u.id" :label="userName(u)" :count="u.count"
                                         @change="doSearch" />
-                        </FilterSection>
+                        </div>
 
-                        <FilterSection v-if="groupedProjects.length" icon="project-icon" title="Projects & Collections">
+                        <div v-if="groupedProjects.length">
+                            <div class="text-subtitle2">
+                                <project-icon class="q-mr-xs" size="16px" />
+                                Projects & Collections
+                            </div>
+
                             <q-tree :nodes="groupedProjects" node-key="key"
                                     :default-expand-all="stats.projects.size <= 5 || stats.collections.size <= 20"
                                     v-model:ticked="projectFilterKeys"
@@ -48,21 +63,7 @@
                                     <q-badge color="grey-5" text-color="grey-8" class="q-ml-xs">{{ node.node.count }}</q-badge>
                                 </template>
                             </q-tree>
-                            <!-- <q-tree :nodes="groupedProjects" node-key="key" -->
-                            <!--         :default-expand-all="stats.projects.size <= 5 || stats.collections.size <= 20" -->
-                            <!--         dense> -->
-                            <!--     <template #default-header="{node}"> -->
-                            <!--         <FilterItem v-if="node.header == 'project'" -->
-                            <!--                     v-model="filterProjects" -->
-                            <!--                     :val="node.id" :label="`#${node.id}: ${node.name}`" :count="node.count" -->
-                            <!--                     @change="doSearch" /> -->
-                            <!--         <FilterItem v-else -->
-                            <!--                     v-model="filterCollections" -->
-                            <!--                     :val="node.id" :label="node.name" :count="node.count" -->
-                            <!--                     @change="doSearch" /> -->
-                            <!--     </template> -->
-                            <!-- </q-tree> -->
-                        </FilterSection>
+                        </div>
                     </div>
                 </aside>
 
@@ -111,7 +112,6 @@
 
                     <div v-else class="results-grid">
                         <q-card v-for="r in results" :key="r.rec_id" class="result-card" flat bordered clickable>
-                            <!-- <q-tooltip max-width="500px" :delay="500"> TODO: fetch full record? </q-tooltip> -->
                             <q-card-section class="q-pa-sm">
                                 <a :href="safeURI`/notebook/${r.project_id}/rec-${r.rec_id}/latest`" style="text-decoration: none" target="_blank">
                                 <div class="flex justify-between items-start q-mb-xs flex-wrap grid-gap-05">
@@ -125,7 +125,6 @@
                                     <q-chip v-for="tag in r.tags" :key="tag" size="sm" color="primary" text-color="white" class="q-ma-none">
                                         <i class="fas fa-tag"></i>{{ tag }}
                                     </q-chip>
-                                    <!-- <span v-if="r.tags.length > 3" class="text-caption text-grey">+{{ r.tags.length - 3 }}</span> -->
                                 </div>
                                 <div class="row text-caption text-grey-7 q-mb-xs">
                                     <div class="col-6 flex items-center" style="gap: 4px;">
@@ -214,7 +213,6 @@ import axios from 'axios'
 import DialogHeader from '@screenx/core/components/DialogHeader.vue'
 import NotebookSearch from './NotebookSearch.vue'
 import ProjectIcon from './ProjectIcon.vue'
-import FilterSection from './SearchFilterSection.vue'
 import FilterItem from './SearchFilterItem.vue'
 import { urls, safeHtml, keySort, safeURI } from '@screenx/core/utils.js'
 import { searchResultHighlight } from './utils'

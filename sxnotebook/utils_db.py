@@ -146,16 +146,18 @@ def search_all(query: str, *,
                filter_collections: Iterable[int] = (),
                filter_users: Iterable[int] = (),
 ):
+    # TODO: mitigate timing based side channel
+    #       i.e. adding rate limit + rounding time to 100 ms should be enough
     if autocomplete and include_stats:
         raise NotImplementedError
-    visible_projects = Project.objects.all().values_list("id", flat=True)
+
+    visible_projects = set(Project.objects.all().values_list("id", flat=True))
     if filter_projects:
         filter_projects = set(filter_projects)
         visible_projects = set(visible_projects)
         if not visible_projects.issuperset(filter_projects):
             raise PermissionDenied()
         # visible_projects = set(visible_projects) & filter_projects
-    # TODO: maybe list(visible_projects) will be faster
     qs = models.RecordVersion.objects.filter(concept=False,
                                              latest=True,
                                              record__project__in=visible_projects)
@@ -271,7 +273,6 @@ def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
           .annotate(c=Count(1))
     )
 
-    # TODO: or usr = "record__recordversion__user"
     users = dict_helper(("id", "username", "first_name", "last_name", "count"),
         qs.values_list("user_id", "user__username", "user__first_name", "user__last_name")
           .annotate(c=Count(1))
