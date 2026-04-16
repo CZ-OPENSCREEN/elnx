@@ -95,7 +95,7 @@
                 }
             }
 
-            const autocompleteDb = debounceFc(autocomplete);
+            const autocompleteDb = debounceFc(autocomplete, debounce.value);
 
             function inputUpdate(val){
                 emit("update:modelValue", val);
@@ -107,6 +107,7 @@
                     select(results.value[focusedIdx.value])
                 }
                 else{
+                    autocompleteDb.cancel()
                     abort?.abort()
                     autocompleteMenu.value = false;
                     emit("confirm", results.value);
@@ -168,6 +169,7 @@
 
             function select(r){
                 abort?.abort()
+                autocompleteDb.cancel()
                 autocompleteMenu.value = false;
                 emit("select", r);
             }
