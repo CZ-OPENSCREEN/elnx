@@ -1,7 +1,7 @@
 from django.http import JsonResponse
 
 
-class StatMixin(object):
+class StatMixin:
     stat_fields = []
     stat_enabled = False
 
