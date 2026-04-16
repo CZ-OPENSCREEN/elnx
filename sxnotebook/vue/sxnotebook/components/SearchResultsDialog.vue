@@ -209,7 +209,7 @@
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
-import { Notify, throttle } from 'quasar'
+import { Notify } from 'quasar'
 import axios from 'axios'
 import DialogHeader from '@screenx/core/components/DialogHeader.vue'
 import NotebookSearch from './NotebookSearch.vue'
@@ -218,7 +218,7 @@ import FilterSection from './SearchFilterSection.vue'
 import FilterItem from './SearchFilterItem.vue'
 import { urls, safeHtml, keySort, safeURI } from '@screenx/core/utils.js'
 import { searchResultHighlight } from './utils'
-import { sortBy } from 'lodash'
+import { sortBy, throttle } from 'lodash'
 
 const props = defineProps({
     initialQuery: String,
@@ -321,7 +321,10 @@ async function _doSearch() {
     }
 }
 
-const doSearch = throttle(_doSearch, 500)
+// not debounce as we want updates be immediate
+// DO NOT use the Quasar implementation of throttle as it triggers only on the leading egde
+// lodash triggers on both edges by default:
+const doSearch = throttle(_doSearch, 500, { leading: true, trailing: true })
 
 /** @param {Map} map
   * @param {Set} set */
