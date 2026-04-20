@@ -51,7 +51,7 @@
                     <template #right>
                         <q-btn icon="fa fa-eye" flat @mouseenter="opacity=true" @mouseleave='opacity=false'></q-btn>
                         <q-btn icon="fa fa-bars" flat>
-                            <q-tooltip>Windos options</q-tooltip>
+                            <q-tooltip>Window options</q-tooltip>
                             <q-menu ref="windowMenu">
                                 <div style="min-width: 200px;">
                                     <q-list>

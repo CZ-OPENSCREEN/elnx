@@ -26,6 +26,7 @@ urlpatterns = [
     path("get_urls", views.get_urls, name="get-urls"),
     ppath("object-notifications", vu.object_notifications, name="object-notifications"),
     path_fc("task-status/<uuid:task_id>", views.get_task_status, name="get-task-status"),
+    path_fc("tags", views.TagsView.as_view(), name="tags"),
     path_fc(
         "remove-async-task/<uuid:task_id>", views.remove_async_task,
         name="remove-async-task"

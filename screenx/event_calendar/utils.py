@@ -1,7 +1,7 @@
 import re
 
 
-class Text2HTML(object):
+class Text2HTML:
 
     link_re = re.compile(r"(https?://[a-zA-Z0-9\-\._~:/\?#\[\]@&'\(\)\*\+,;%=]+)", re.IGNORECASE)
     ul = re.compile(r"^(?P<remove>\*)")

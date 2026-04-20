@@ -169,7 +169,7 @@ def mask_exceptions_hack(f):
         try:
             return f(*args, **kwargs)
         except Exception as e:
-            logging.warn(
+            logging.warning(
                 "View failed, returning 400 to avoid sending sensitive data via e-mail",
                 exc_info=e
             )

@@ -261,7 +261,7 @@ def preview_xlsx(file: RecordFile, sheet: str | None = None) -> TableHtmlPreview
     if sheet is None:
         sheets = wb.sheetnames
         sheet = sheets[0]
-    ws = wb.get_sheet_by_name(sheet)
+    ws = wb[sheet]
     data = worksheet_to_data(
         ws, locale="en", default_cell_border="1px solid lightGray"  # , charts=charts  # , fs=fs
     )

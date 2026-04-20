@@ -28,7 +28,7 @@ def encode(obj):
     return None, False
 
 
-class ScreenxTypesMixin(object):
+class ScreenxTypesMixin:
 
     def default(self, obj):
         ret, encoded = encode(obj)

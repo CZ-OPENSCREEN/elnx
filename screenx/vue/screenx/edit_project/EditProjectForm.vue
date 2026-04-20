@@ -63,6 +63,7 @@
                         </template>
                     </model-autocomplete>
                     <input type="hidden" :name="fields.main_group.name" :value="data.main_group">
+                    <slot name="beforeDescription"></slot>
                     <q-input v-bind="fields.description" class="grid-md-col-span-2"></q-input>
                     <ontology-select v-for="of in ontoFields" v-bind="fields[of]"></ontology-select>
                     <slot name="mainSection"></slot>
@@ -218,10 +219,9 @@
             MetadataEditBlock,
         },
         props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", /*"metadata_templates"*/],
-        emits: ["success", "cancel"],
+        emits: ["success", "cancel", "formSubmit"],
         setup(props, {emit}) {
             const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit, metadata_templates} = toRefs(props);
-
             const {fieldsCfg, errors, data, fieldType, cfg} = frm(form);
             if (!data.value.funds) {
                 data.value.funds = [];
@@ -363,12 +363,14 @@
                         });
                     }
                     else{
+                        emit("formSubmit", res);
                         unregister();
                         emit("success", res.url);
                         window.location = res.url;
                     }
                 }
                 else{
+                    emit("formSubmit", res);
                     if(res.roles_form && res.roles_form.errors){
                         rErrors.value = res.roles_form.errors;
                     }
