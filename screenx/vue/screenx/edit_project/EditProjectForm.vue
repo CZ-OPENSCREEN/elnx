@@ -63,6 +63,7 @@
                         </template>
                     </model-autocomplete>
                     <input type="hidden" :name="fields.main_group.name" :value="data.main_group">
+                    <tag-widget v-bind="fields.tags"></tag-widget>
                     <slot name="beforeDescription"></slot>
                     <q-input v-bind="fields.description" class="grid-md-col-span-2"></q-input>
                     <ontology-select v-for="of in ontoFields" v-bind="fields[of]"></ontology-select>
@@ -208,6 +209,8 @@
     import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
     import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
 
+    import TagWidget from "../components/forms/TagWidget.vue";
+
     export default {
         components: {
             DjangoFormSet,
@@ -217,6 +220,7 @@
             AttachmentManager,
             OntologySelect,
             MetadataEditBlock,
+            TagWidget,
         },
         props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", /*"metadata_templates"*/],
         emits: ["success", "cancel", "formSubmit"],

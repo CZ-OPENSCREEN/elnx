@@ -23,7 +23,7 @@ from .utils_notification import Notify
 class ProjectEdit(EditViewBase, MetadataEditBase):
 
     form_fields = [
-        "id", "name", "short_name", "description", "project_parent",
+        "id", "name", "short_name", "description", "project_parent", "tags",
         "type", "status", "financing_model", "funds", "user_groups", "access"
     ]
 
