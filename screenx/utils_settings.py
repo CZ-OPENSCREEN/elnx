@@ -3,7 +3,7 @@ from collections import defaultdict
 from .models import Notification
 
 
-class CustomSettingsBase(object):
+class CustomSettingsBase:
 
     def __init__(self):
         self.sections = {}

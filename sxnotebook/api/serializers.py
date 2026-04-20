@@ -1,5 +1,5 @@
+from typing import Any
 from collections import defaultdict
-import json
 
 from rest_framework import serializers
 from django_utils.middleware import get_current_user
@@ -16,7 +16,7 @@ from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
 class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
-    class Meta(ScreenXSerializer.Meta):
+    class Meta(ScreenXSerializer.Meta):  # type: ignore[bad-override]
         model = models.RecordVersion
 
     def __init__(self, *args, **kwargs):
@@ -32,6 +32,7 @@ class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
         for c in v2fmodel.objects.filter(
             recordversion_id__in=self.instance_ids
         ).select_related("recordfile").order_by("recordfile__created"):
+            c: Any
             res[c.recordversion_id].append(
                 RecordFileSerializer(c.recordfile, include=["thumbnails"]).data
             )
@@ -126,7 +127,7 @@ class RecordSerializer(ScreenXSerializer):
         return self._comments[obj.pk]
 
 
-def collection_summary(project_id, instance_ids=None):
+def collection_summary(project_id: int, instance_ids=None):
     res = defaultdict(lambda: {"record_count": 0, "to_sign": 0, "edited": None})
     query_models = [models.RecordVersion, models.Record, models.Collection]
     coll_filter = None
@@ -214,12 +215,13 @@ class CollectionSerializer(ScreenXSerializer):
     to_sign = serializers.SerializerMethodField()
 
     @property
-    def single_instance(self):
+    def single_instance(self) -> models.Collection | None:
         if isinstance(self.instance, list):
             if len(self.instance):
                 return self.instance[0]
             return None
 
+        assert isinstance(self.instance, self.Meta.model)
         return self.instance
 
     def _prepare_summary(self):
@@ -229,7 +231,7 @@ class CollectionSerializer(ScreenXSerializer):
         res = {}
         if inst:
             res = collection_summary(
-                self.single_instance.project_id,
+                inst.project_id,
                 self.instance_ids
             )
         self._summary = res
@@ -255,7 +257,7 @@ class RecordFileSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordFile
 
-    pk = serializers.CharField()
+    pk = serializers.CharField()  # type: ignore[bad-override]
     url = serializers.CharField()
     thumbnails = serializers.SerializerMethodField()
     json_data = serializers.CharField()
@@ -271,6 +273,7 @@ class RecordFileSerializer(ScreenXSerializer):
                 "large": lg or sm,
                 "full": obj.url_thumbnail_full
             }
+        return None
 
 
 class CommentSerializer(ScreenXSerializer):

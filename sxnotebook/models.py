@@ -35,6 +35,7 @@ class Collection(ScreenxModel, MPTTModel):
     name = models.CharField(max_length=255)
     slug = models.SlugField()
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT)
+    project_id: int
     parent = TreeForeignKey('self', null=True, related_name='children', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True, null=True)
     custom_sort = ArrayField(models.IntegerField(), blank=True, null=True, default=None)
@@ -90,14 +91,19 @@ class Record(ScreenxModel):
 
     # null project and collection = template
     project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT, null=True, blank=True)
+    project_id: int | None
     collection = models.ForeignKey(Collection, on_delete=models.PROTECT, null=True, blank=True)
+    collection_id: int | None
     user = models.ForeignKey(User, on_delete=models.PROTECT)
+    user_id: int
     created = models.DateTimeField(auto_now_add=True)
     versions = models.IntegerField(default=1)
     concept = models.BooleanField(default=False)
     deleted = models.DateTimeField(null=True, blank=True)
     imported = models.DateTimeField(null=True, blank=True)
     locked = models.DateTimeField(null=True, blank=True)
+
+    recordversion_set: models.Manager['RecordVersion']
 
 
 def content_file_path(instance, filename):
@@ -110,7 +116,7 @@ def content_file_path(instance, filename):
 class RecordFile(ScreenxModel):
 
     # content = models.ForeignKey(Content, on_delete=models.PROTECT)
-    id = models.CharField(max_length=40, primary_key=True)
+    id = models.CharField(max_length=40, primary_key=True)  # type: ignore[bad-override]
     file = models.FileField(upload_to=content_file_path)
     name = models.CharField(max_length=255)
     type = models.CharField(max_length=128)
@@ -186,6 +192,7 @@ class RecordVersion(ScreenxModel, MetadataModel):
         ]
 
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
+    record_id: int
     label = models.CharField(max_length=255)
     text = models.TextField(default="", blank=True)
     plaintext = models.TextField(default="", blank=True)

@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.contrib.messages import error, success
 from django.contrib.auth.admin import UserAdmin
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import format_html_join
 from django.urls import path
 
 from screenx.views_users import RegistrationView
@@ -48,7 +48,7 @@ class ScreenxUserActions(UserAdmin):
     @property
     def _actions(self):
         actions = []
-        if become_user:
+        if self.become_user:
             actions.append(
                 (
                     (
@@ -62,16 +62,15 @@ class ScreenxUserActions(UserAdmin):
         return actions
 
     def user_actions(self, obj):
-        buttons = []
-        for (url, args, fc, name), label in self._actions:
-            buttons.append(f"""<a
-                    class='button'
-                    href='{reverse(f"admin:{name}", args=args(obj))}'
-                >
-                    {label}
-                </a>
-            """)
-        return format_html(" ".join(buttons))
+        return format_html_join(
+            " ",
+            """<a class='button' href='{}'>
+                   {}
+               </a>
+            """,
+            ((reverse(f"admin:{name}", args=args(obj)), label)
+             for (_url, args, _fc, name), label in self._actions)
+        )
     user_actions.short_description = "Actions"
 
     def get_urls(self):

@@ -335,8 +335,7 @@ class ExportMixin:
             yield export_obj.join.join(buffer)
             buffer = []
 
-    @classmethod
-    def export_ids(cls, post):
+    def export_ids(self, post):
         return post["ids"].split(",")
 
     def export(self):
