@@ -66,7 +66,11 @@
 
             const step = computed(function(){
                 if(Object.keys(details.value).length){
-                    if(Number.isInteger(details.value.min) && Number.isInteger(details.value.max)){
+                    if(
+                        Number.isInteger(details.value.min)
+                        && Number.isInteger(details.value.max)
+                        && ((details.value.max - details.value.min) > 1)
+                    ){
                         return 1
                     }
                     else{
