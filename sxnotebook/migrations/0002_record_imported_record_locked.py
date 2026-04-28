@@ -13,11 +13,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='record',
             name='imported',
-            field=models.DateTimeField(blank=True, null=True),
+            field=models.DateTimeField(blank=True, help_text='When was this record imported, or null if not imported.', null=True),
         ),
         migrations.AddField(
             model_name='record',
             name='locked',
-            field=models.DateTimeField(blank=True, null=True),
+            field=models.DateTimeField(blank=True, help_text='When was this record locked for editing, or null if not locked.', null=True),
         ),
     ]

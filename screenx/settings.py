@@ -206,6 +206,12 @@ SPECTACULAR_SETTINGS = {
         # https://redocly.com/docs/redoc/config#functional-settings
         "showExtensions": True,
         "sortRequiredPropsFirst": True,
+    },
+    # avoid naming conflicts
+    'ENUM_NAME_OVERRIDES': {
+        'PlateType': 'sxcm.models.Plate.Types',
+        'PlateProductType': 'sxcm.models.PlateProduct.Types',
+        'AccessType': 'sxcm.models.Source.Types'
     }
 }
 

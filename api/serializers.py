@@ -46,20 +46,20 @@ class TagsMixin(serializers.Serializer):
 
 
 class ModelTrackerMixin(serializers.Serializer):
-    last_record = serializers.SerializerMethodField()
-    all_records = serializers.SerializerMethodField()
-
-    def get_last_record(self, obj):
-        if hasattr(self, "object_tracks") and self.object_tracks[str(obj.pk)]:
-            return self.object_tracks[str(obj.pk)][0]
-        else:
-            return None
-
-    def get_all_records(self, obj: ModelTracker):
-        if hasattr(self, "object_tracks"):
-            return self.object_tracks[str(obj.pk)]
-        else:
-            return []
+    # last_record = serializers.SerializerMethodField()
+    # all_records = serializers.SerializerMethodField()
+    #
+    # def get_last_record(self, obj):
+    #     if hasattr(self, "object_tracks") and self.object_tracks[str(obj.pk)]:
+    #         return self.object_tracks[str(obj.pk)][0]
+    #     else:
+    #         return None
+    #
+    # def get_all_records(self, obj: ModelTracker):
+    #     if hasattr(self, "object_tracks"):
+    #         return self.object_tracks[str(obj.pk)]
+    #     else:
+    #         return []
 
     def _prepare_tracks(self):
         obj2tracks = defaultdict(list)

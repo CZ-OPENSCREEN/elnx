@@ -1,3 +1,4 @@
+from api.openapi import lazy_serializer_hack
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -23,8 +24,7 @@ class MetadataTemplateSerializer(ScreenXSerializer):
     objecttype = ContentTypeSerializer(include=("_label",))
 
     # Helper method to avoid circular import
-    # TODO: refactor base serializers to avoid this
-    # @extend_schema_field(UserSerializer)
+    @extend_schema_field(lazy_serializer_hack(lambda: __import__('screenx.api.serializers').api.serializers.UserSerializer([], many=True).child))
     def get_user(self, obj: models.MetadataTemplate):
         from screenx.api.serializers import UserSerializer
         return UserSerializer(obj.user).data

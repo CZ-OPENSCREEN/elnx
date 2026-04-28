@@ -12,6 +12,12 @@ from .. import models
 from api.serializers import ScreenXSerializer
 
 
+class UserGroupSerializer(ScreenXSerializer):
+    class Meta(ScreenXSerializer.Meta):
+        model = models.UserGroup
+        exclude = ["settings"]
+
+
 class UserSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.User
@@ -29,7 +35,8 @@ class UserSerializer(ScreenXSerializer):
 
     groups = serializers.SerializerMethodField()
 
-    def get_groups(self, obj):
+    @extend_schema_field(UserGroupSerializer([], many=True))  # TODO: add head: bool field?
+    def get_groups(self, obj: models.User):
         res = UserGroupSerializer(
             self._user2groups.get(obj.pk, []), many=True
         ).data
@@ -55,12 +62,6 @@ class UserSerializer(ScreenXSerializer):
             uid: [groups[gid] for gid in gids]
             for uid, gids in uid2gid.items()
         }
-
-
-class UserGroupSerializer(ScreenXSerializer):
-    class Meta(ScreenXSerializer.Meta):
-        model = models.UserGroup
-        exclude = ["settings"]
 
 
 class OrganizationSerializer(ScreenXSerializer):
@@ -261,7 +262,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     parameter_types = serializers.SerializerMethodField()
 
     @extend_schema_field(ProjectParameterTypeSerializer([], many=True))
-    def get_parameter_types(self, obj):
+    def get_parameter_types(self, obj: models.Project):
         main_grps = models.ProjectToGroup.objects.filter(
             main=True, project=obj
         ).values_list("usergroup_id")
@@ -345,7 +346,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
             res[p2g.project_id].append(p2g.usergroup)
         self._user_groups = res
 
-    def get_user_can_edit(self, obj) -> bool:
+    def get_user_can_edit(self, obj: models.Project) -> bool:
         user = get_current_user()
         if user.is_superuser:
             return True
@@ -375,7 +376,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
         return False
 
     @extend_schema_field(UserGroupSerializer([], many=True))
-    def get_user_groups(self, obj):
+    def get_user_groups(self, obj: models.Project):
         return UserGroupSerializer(self._user_groups[obj.pk], many=True).data
 
     # def get_collections(self, obj):
@@ -412,7 +413,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
 
     #     return res
 
-    def get_experiments(self, obj):
+    def get_experiments(self, obj: models.Project):  # TODO: type
         if apps.is_installed("sxassay"):
             from sxassay.api.serializers import ExperimentSerializerBase
             return ExperimentSerializerBase(
@@ -444,7 +445,7 @@ class ProjectSerializer(ProjectSerializerBase):
     children = serializers.SerializerMethodField(help_text="Child projects")
 
     @extend_schema_field(ProjectSerializerBase([], many=True))
-    def get_children(self, obj):
+    def get_children(self, obj: models.Project):
         return ProjectSerializerBase(self._children_cache[obj.pk], many=True).data
 
     project_parent = ProjectSerializerBase(

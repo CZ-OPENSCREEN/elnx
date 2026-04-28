@@ -5,6 +5,7 @@ from typing import Callable
 from urllib.parse import quote_plus
 
 import drf_spectacular.plumbing as spect_plumbing
+from django.db import models
 from drf_spectacular.drainage import set_override
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.plumbing import build_serializer_context
@@ -32,6 +33,14 @@ def resolve_annotated_type_hint(hint) -> dict:
     if origin is typing.Annotated:
         core = resolve_annotated_type_hint(args[0])
         doc = next((s for s in args if isinstance(s, str)), None)
+        field = next((field for s in args
+                            if (field := getattr(s, "field", s))
+                            if isinstance(field, models.Field)),
+                     None)
+        if field:
+            full_name = f"**{field.verbose_name}**" if field.verbose_name else ""
+            ht = full_name + ": " + field.help_text if field.help_text and full_name else field.help_text or full_name
+            doc = ht + "\n" + doc if doc and ht else doc or ht
         return {**core, "description": doc} if doc else core
 
     if origin in (typing.Required, typing.NotRequired, getattr(typing, "ReadOnly", sentinel)):
@@ -47,7 +56,7 @@ def resolve_annotated_type_hint(hint) -> dict:
 
 
 def _resolve_typeddict(hint: type):
-    """patches drf_spectacular.plumbing._resolve_typeddict to support Annotated[X, 'docs']"""
+    """Patches drf_spectacular.plumbing._resolve_typeddict to support Annotated[X, 'docs']."""
     required = None
 
     if hasattr(hint, '__required_keys__'):
@@ -180,7 +189,7 @@ class ScreenxAutoSchema(AutoSchema):
                     "exclude", OpenApiTypes.STR,
                     location='query',
                     enum=[*sorted(default_fields)],
-                    description="Exclude these fields from the response objects."
+                    description="Exclude these fields from the response objects. "
                                 "Note that the OpenAPI *required* flag does not apply to excluded properties",
                     many=True
                 ),
