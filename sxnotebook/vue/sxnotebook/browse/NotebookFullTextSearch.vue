@@ -1,5 +1,5 @@
 <template>
-    <div class="q-pa-sm">
+    <div class="q-px-sm">
         <notebook-search @search-select="navigateToRecord" />
     </div>
 </template>
