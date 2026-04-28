@@ -44,6 +44,12 @@ def create_autocomplete_query(query: str) -> SearchQuery:
     else:
         return SearchQuery(rest, config=LANGUAGE, search_type="websearch")
 
+def create_query(query: str, *, autocomplete: bool = False) -> SearchQuery:
+    if autocomplete:
+        return create_autocomplete_query(query)
+    else:
+        return SearchQuery(query, search_type="websearch", config=LANGUAGE)
+
 def headline(expression, query) -> SearchHeadline:
     return SearchHeadline(
         expression, query,
