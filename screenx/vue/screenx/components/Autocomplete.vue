@@ -98,6 +98,7 @@
             const autocompleteDb = debounceFc(autocomplete, debounce.value);
 
             function inputUpdate(val){
+                focusedIdx.value = null
                 emit("update:modelValue", val);
                 autocompleteDb(val);
             }
