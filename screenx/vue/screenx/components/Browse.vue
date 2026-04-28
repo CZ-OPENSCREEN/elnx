@@ -60,7 +60,7 @@
                         </q-popup-edit>
                     </div>
                 </div>
-                <div class="flex grid-gap-025">
+                <div class="flex items-center grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
                         <component
                             v-model:stats-on="statsOn" :is="TopRightComponent" v-if="TopRightComponent"
@@ -79,6 +79,7 @@
                         <q-tooltip v-else>Hide statistics</q-tooltip>
                     </q-btn>
                     <q-btn
+                        size="md"
                         :icon="table ? 'fa fa-th' : 'far fa-list-alt'"
                         color="primary" @click="table = !table; statsOn=false"
                         v-if="cfg.view_switch"
