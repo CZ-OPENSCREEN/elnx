@@ -12,6 +12,7 @@
         </template>
         <q-menu no-focus no-parent-event v-model="autocompleteMenu" fit>
             <q-list v-bind="listProps">
+                <slot name="result0" :search-query="searchedQuery" />
                 <template v-for="r in resItems">
                     <slot name="result" :item="r.item" :label="r.label" :props="r.props">
                         <q-item v-bind="r.props">
@@ -63,6 +64,7 @@
         setup(props, {emit}){
             const {modelValue, search, itemProps, itemLabel, debounce} = toRefs(props);
             const results = ref([]);
+            const searchedQuery = ref(null)
             const autocompleteMenu = ref(false);
             /** @type {Promise<any[]>} */
             let currentSearch;
@@ -80,6 +82,7 @@
                         return;
                     }
                     results.value = res ?? [];
+                    searchedQuery.value = val
                     if(results.value.length > 0){
                         autocompleteMenu.value = true;
                     }
@@ -220,7 +223,7 @@
 
             return {
                 results, enter, focus, autocompleteMenu, focusedMouse,
-                focusedAll, move, select, resItems, inputUpdate,
+                focusedAll, move, select, resItems, inputUpdate, searchedQuery
             }
         }
     }

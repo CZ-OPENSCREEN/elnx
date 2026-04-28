@@ -170,9 +170,17 @@ def search_all(query: str, *,
         qs = qs.filter(record__collection_id__in=filter_collections)
     if filter_users:
         qs = qs.filter(user_id__in=filter_users)
+
     results = _search_records(qs, query, limit=limit, autocomplete=autocomplete)
+
+    preview_results_count = (
+        qs.filter(tsvector=utils_fulltext.create_query(query)).count()
+        if autocomplete else None
+    )
+
     return { "result": results,
-             "stats":  stats }
+             "stats":  stats,
+             "expected_result_count": preview_results_count }
 
 
 def _search_records(qs: QuerySet[models.RecordVersion], query: str,
@@ -181,10 +189,7 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
 ):
     # TODO: do want to search non-latest?
     # then add WHERE 1 = rank() OVER (PARTITION BY record_id ORDER BY created)
-    if autocomplete:
-        squery = utils_fulltext.create_autocomplete_query(query)
-    else:
-        squery = SearchQuery(query, search_type="websearch", config=utils_fulltext.LANGUAGE)
+    squery = utils_fulltext.create_query(query, autocomplete=autocomplete)
 
     qs = (
         qs.annotate(

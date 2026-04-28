@@ -20,6 +20,15 @@
                     </q-item-section>
                 </q-item>
             </template>
+            <template #result0="{searchQuery}">
+                <q-item clickable @click="enterNew(searchQuery)">
+                    <q-item-section>
+                        <q-item-label>
+                            <i>Keyword search for "<b>{{searchQuery}}</b>" will return {{lastAutocompleteResult.expected_result_count}} results</i>
+                        </q-item-label>
+                    </q-item-section>
+                </q-item>
+            </template>
         </sx-autocomplete>
 
         <search-results-dialog v-if="onSearch == null && dialog"
@@ -65,6 +74,7 @@
             const loading = ref(false);
             const dialog = ref(false);
             const pendingQuery = ref("");
+            const lastAutocompleteResult = ref(null)
 
             watch(modelValue, v => { if (v !== undefined) model.value = v; }); // TODO: defineModel requires <script setup>?
             watch(model, v => emit("update:modelValue", v));
@@ -79,9 +89,8 @@
             async function searchNew(val, signal){
                 loading.value = true;
                 try {
-                    let res = null;
                     if(val && val.length > 1){
-                        res = (await axios(
+                        const { data } = await axios(
                             await urls("notebook:search-autocomplete"), {
                                 signal,
                                 params: {
@@ -91,9 +100,11 @@
                                     q: val,
                                 },
                             }
-                        )).data.result;
+                        )
+                        lastAutocompleteResult.value = data
+                        return data.result
                     }
-                    return res;
+                    return null
                 } finally {
                     loading.value = false
                 }
@@ -119,7 +130,8 @@
             return {
                 model, searchNew, enterNew, loading, dialog, confirmSearch,
                 pendingQuery, initialProjects, initialCollections, label, onSearch,
-                hl: searchResultHighlight
+                hl: searchResultHighlight,
+                lastAutocompleteResult,
             }
         }
     }
