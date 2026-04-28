@@ -105,7 +105,7 @@
                         emit("search", model.value);
                     } else {
                         pendingQuery.value = model.value;
-                        model.value = "";
+                        // model.value = "";
                         dialog.value = true;
                     }
                 }
@@ -113,7 +113,7 @@
 
             function confirmSearch(r){
                 emit("searchSelect", r);
-                model.value = "";
+                // model.value = "";
             }
 
             return {
