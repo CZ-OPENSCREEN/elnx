@@ -120,6 +120,9 @@ class ScreenxAutoSchema(AutoSchema):
 
 
     def _postprocess_serializer_schema(self, schema: dict, serializer, direction):
+        from django_utils.middleware import get_current_request
+        req = get_current_request()
+        allow_html = req and 'html' in req.GET
         # Root ScreenXSerializer are initialized with include=['all']
         if isinstance(serializer, ScreenXSerializer)\
                 and 'all' in serializer._kwargs.get('include', []):
@@ -134,9 +137,12 @@ class ScreenxAutoSchema(AutoSchema):
             for name, prop in schema["properties"].items():
                 if name not in default_includes_serializer.fields:
                     # req = "" if name in old_required else "optional "
-                    note = f"<span style='font-size: 0.667rem'>(Only with <code>?include={html.escape(quote_plus(name))}</code>)</span>"
+                    if allow_html:
+                        note = f"<span style='font-size: 0.667rem'>(Only with <code>?include={html.escape(quote_plus(name))}</code>)</span>"
+                    else:
+                        note = f"(Only with ?include={html.escape(quote_plus(name))})"
                     if "description" in prop:
-                        prop["description"] += "<br>" + note
+                        prop["description"] += ("<br>" if allow_html else " ") + note
                     else:
                         prop["description"] = note
             # schema["x-screenx-include-default"] = [*default_includes_serializer.fields.keys()]
