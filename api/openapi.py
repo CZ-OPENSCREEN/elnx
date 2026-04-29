@@ -37,11 +37,29 @@ def resolve_annotated_type_hint(hint) -> dict:
                             if (field := getattr(s, "field", s))
                             if isinstance(field, models.Field)),
                      None)
-        if field:
-            full_name = f"**{field.verbose_name}**" if field.verbose_name else ""
-            ht = full_name + ": " + field.help_text if field.help_text and full_name else field.help_text or full_name
-            doc = ht + "\n" + doc if doc and ht else doc or ht
-        return {**core, "description": doc} if doc else core
+        if not field:
+            return {**core, "description": doc} if doc else core
+
+        auto_schema = ScreenxAutoSchema()
+        field_mapped = auto_schema._map_model_field(field, 'response')
+        auto_schema._insert_field_validators(field, field_mapped)
+        assert isinstance(field_mapped, dict)
+        if field_mapped["type"] != core["type"]:
+            # different type, let's just use "nullable", "description", fields
+
+            result = core
+            for k in field_mapped.keys() & { "nullable", "description" }:
+                result[k] = field_mapped[k]
+        else:
+            result = field_mapped
+        # full_name = f"**{field.verbose_name}**" if field.verbose_name else ""
+        # ht = full_name + ": " + field.help_text if field.help_text and full_name else field.help_text or full_name
+        # doc = ht + "\n" + doc if doc and ht else doc or ht
+        if field.verbose_name:
+            result.setdefault("title", field.verbose_name)
+        if doc:
+            result["description"] = doc if "description" not in result else doc + "\n" + result["description"]
+        return result
 
     if origin in (typing.Required, typing.NotRequired, getattr(typing, "ReadOnly", sentinel)):
         return resolve_annotated_type_hint(args[0])
