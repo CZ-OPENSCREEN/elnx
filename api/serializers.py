@@ -161,7 +161,7 @@ class ScreenXSerializer(
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():
-                if k in all_fields and isinstance(v, serializers.SerializerMethodField):
+                if k in all_fields and isinstance(v, serializers.SerializerMethodField) and k != '_natural_key':
                     all_fields.remove(k)
 
             if exclude:
@@ -175,11 +175,10 @@ class ScreenXSerializer(
                 all_fields -= set(shallow_excludes)
                 if deep_excludes:
                     self.excludes = deep_excludes
-            if hasattr(Model, "natural_key"):
-                if not exclude or "_natural_key" not in exclude:
-                    include.add("_natural_key")
             if include:
                 all_fields |= set(include)
+        if not hasattr(Model, "natural_key"):
+            all_fields.discard("_natural_key")
 
         for fn in all_fields:
             if fn in self.fields:
