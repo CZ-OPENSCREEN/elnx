@@ -102,7 +102,9 @@ class ScreenxAutoSchema(AutoSchema):
 
 
     def _postprocess_serializer_schema(self, schema: dict, serializer, direction):
-        if isinstance(serializer, ScreenXSerializer):
+        # Root ScreenXSerializer are initialized with include=['all']
+        if isinstance(serializer, ScreenXSerializer)\
+                and 'all' in serializer._kwargs.get('include', []):
             default_includes_serializer = type(serializer)([], many=True, include=[], context=build_serializer_context(self.view))
             if isinstance(default_includes_serializer, ListSerializer):
                 default_includes_serializer = default_includes_serializer.child
