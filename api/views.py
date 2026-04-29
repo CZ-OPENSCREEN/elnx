@@ -52,6 +52,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
     def serializer_params(self, request):
         include, hooks = [], []
         for i in self.get_list_param(request, "include"):
+            # TODO: what about `allowed`?
             if i in self.serializer_class._hooks:
                 hooks.append(i)
             else:

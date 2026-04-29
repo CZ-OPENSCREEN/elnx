@@ -193,15 +193,16 @@ class ScreenxAutoSchema(AutoSchema):
             full_fields = {*full.fields.keys()}
             default = self.create_sx_serializer([], unwrap_list=True)
             default_fields = {*default.fields.keys()}
-            include_options = full_fields - default_fields
+            hooks = full._hooks.keys()  # noqa: SLF001
+            include_options = (full_fields - default_fields) | hooks
 
             return [
                 *([OpenApiParameter(
                     "include", OpenApiTypes.STR,
                     location='query',
                     enum=[*sorted(include_options)],
-                    description="Include these optional serializer properties in the response. " +
-                                ("Note that these properties are usually not included by default for performance reasons, so consider lowering page size accordingly to avoid timeouts."
+                    description="Include these optional serializer properties in the response." +
+                                (" Note that these properties are usually not included by default for performance reasons, so consider lowering page size accordingly to avoid timeouts."
                                  if self.view.action == "list" else ""),
                     many=len(include_options) > 1
                 )] if include_options else []),
