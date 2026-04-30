@@ -125,38 +125,6 @@
             
                 </div>
 
-                <div class="sx-object-section q-mt-lg" v-if="parameters.length">
-                    <div class="sx-object-title">
-                        <div class="left">
-                            <i class="far fa-sitemap q-mr-sm"></i>
-                            <div>Ontological description</div>
-                        </div>
-                        <div class="sx-count">{{parameters.length}}</div>
-                    </div>
-
-                    <q-card class="q-pb-sm">
-                        <div id="main-table" class="sx-table">
-                            <template v-for="param in parameters" :key="param.name">
-                                <div class="sx-row" v-if="!param.deleted || param.parameters?.length">
-                                    <div class="sx-label">{{param.label}}</div>
-                                    <div class="sx-value">
-                                        <template v-if="param.parameters">
-                                            <q-chip dense size="md" v-for="pval in param.parameters" :key="pval.id" class="q-px-sm fs-08">
-                                                <a :href="serviceHref(param, pval)" class="onto-href" target="_blank" v-if="param.service">
-                                                    <q-icon name="far fa-external-link q-mr-xs"></q-icon>
-                                                    {{pval.label}}
-                                                    <q-tooltip>Go to ontology</q-tooltip>
-                                                </a>
-                                                <span v-else>{{pval.label}}</span>
-                                            </q-chip>
-                                        </template>
-                                        <template v-else>-</template>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </q-card>
-                </div>
             </div>
                 
             <div>
@@ -249,7 +217,7 @@ const {capitalize} = format
 
 import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
 import AttachmentList from "@screenx/core/components/AttachmentList.vue";
-import {hasKey} from "@screenx/core/utils.js";
+
 import EventSubscribe from "@screenx/core/components/ObjectEventSubscribe.vue";
 import {getHooksProps} from "@screenx/core/components/browse/utils.js";
 import DetailHook from "@screenx/core/browse/DetailHook.vue";
@@ -293,37 +261,8 @@ export default {
 
         const hrefEdit = ref(cfg.value.urls.edit.replace("0000", object.value.id));
 
-        const parameters = computed(function(){
-            if(!object.value.parameters?.length){
-                return [];
-            }
-            const params = [...(object.value.parameter_types || [])];
-            params.sort((a, b)=>a.num - b.num);
-            const name2idx = new Map();
-            for(let i=0; i<params.length; i++){
-                name2idx.set(params[i].name, i);
-            }
-            for(const p of object.value.parameters){
-                if(!name2idx.has(p.name)){
-                    params.push({
-                        name: p.name, label: p.name.replace("_", " "),
-                        parameters: [],
-                    });
-                    name2idx.set(p.name, params.length - 1);
-                }
-                const idx = name2idx.get(p.name);
-                const param = params[idx];
-                if(!hasKey(param, "parameters")){
-                    param.parameters = [];
-                }
-                param.parameters.push(p);
-            }
-            return params;
-
-        });
-
-        function serviceHref(type, val){
-            if(type.service == "ols" && val.iri){
+        function serviceHref(val){
+            if(val.iri){
                 const iri = encodeURIComponent(encodeURIComponent(val.iri));
                 return `https://www.ebi.ac.uk/ols4/ontologies/${val.ontology}/classes/${iri}`;
             }
@@ -346,7 +285,7 @@ export default {
             hrefEdit,
             capitalize,
             icon, expIcon, expIconLight,
-            projectFields, parameters, serviceHref, projectHref,
+            projectFields, serviceHref, projectHref,
             subscribeDefault, hooks
         }
     },

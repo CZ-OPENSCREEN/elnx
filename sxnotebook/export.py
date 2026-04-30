@@ -189,10 +189,6 @@ class NotebookExport:
             {"role": role["role"], "user": {"username": role["user"]["username"]}}
             for role in p_data["roles"]
         ]
-        p_data["parameters"] = [
-            {"label": p.label, "ontology": p.ontology, "parameter_name": p.name, "iri": p.iri}
-            for p in project.parameters.all()
-        ]
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
         root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
         self.root_path = root_path

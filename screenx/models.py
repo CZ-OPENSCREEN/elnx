@@ -29,8 +29,6 @@ from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
 from django.apps import apps
 
-from ontology.models_base import ParameterTypeBase, ParameterBase as OntologyParameterBase
-
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import get_next_id
 from sxmetadata.base import MetadataModel
@@ -548,58 +546,6 @@ class Role(models.Model):
             else:
                 res[field.name] = getattr(self, field.name)
         return res
-
-
-# class ParameterBase(models.Model):
-#
-#     class Meta:
-#         abstract = True
-#
-#     name = models.CharField(
-#         max_length=128,
-#         default="",
-#     )
-#
-#     ontology = models.CharField(
-#         max_length=128,
-#         null=True,
-#         blank=True
-#     )
-#
-#     iri = models.CharField(
-#         max_length=255,
-#         null=True,
-#         blank=True
-#     )
-#
-#     label = models.CharField(
-#         max_length=255,
-#         default="",
-#     )
-#
-#     group = models.CharField(
-#         max_length=255,
-#         default="",
-#         blank=True
-#     )
-#
-#     def as_json(self):
-#         from ontology.utils import get_ontology
-#         res = {}
-#         for n in ["id", "name", "ontology", "iri", "label"]:
-#             res[n] = getattr(self, n)
-#         if self.ontology and self.iri:
-#             get_accession = get_ontology(self.ontology)["accession"]
-#             ontology = get_ontology(self.ontology)["ontology"]
-#             term = ontology[self.iri]
-#             accession = None
-#             try:
-#                 accession = term.id.first()
-#             except AttributeError:
-#                 accession = get_accession(self.iri)
-#             res["accession"] = accession
-#
-#         return res
 
 
 def filefield_split_by_object(instance, filename):
@@ -1303,20 +1249,6 @@ class CustomFilter(models.Model):
             "objecttype": f"{self.objecttype.app_label}.{self.objecttype.model}",
             "filters": self.filters
         }
-
-
-class ProjectParameterTypes(ParameterTypeBase):
-
-    usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
-
-    num = models.IntegerField(blank=True, default=1)
-
-    deleted = models.DateTimeField(blank=True, null=True, default=None)
-
-
-class ProjectParameter(OntologyParameterBase):
-
-    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="parameters")
 
 
 class Notification(models.Model):

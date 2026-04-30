@@ -1,15 +1,7 @@
-import json
-import re
-
 from django import forms
 # from django.utils.text import slugify
-from django.utils import timezone
 
-from django_utils.middleware import get_current_user
-
-from ontology.forms import OntologyModelForm, OntologyField
-
-from .models import ProjectRole, Project, ProjectParameterTypes, ProjectParameter, ProjectToGroup
+from .models import ProjectRole, Project, ProjectToGroup
 from . import forms as sx_forms
 
 
@@ -56,20 +48,13 @@ class ProjectRoleForm(forms.ModelForm):
 #             self.initial["user_groups"] = user.user_groups.all()
 
 
-def get_project_form(usergroup=None, fields=None):
-    param_fields = []
-    if usergroup:
-        param_fields = ProjectParameterTypes.objects.filter(
-            usergroup=usergroup, deleted__isnull=True
-        ).order_by("num")
-    prefix = OntologyModelForm.parameter_prefix
-
+def get_project_form(fields: list[str]):
     meta = type(
         "Meta",
         (),
         {
             "model": Project,
-            "fields": fields or [],
+            "fields": fields,
             "field_classes": {
                 "funds": sx_forms.ModelMultipleField,
                 "user_groups": sx_forms.ModelMultipleField,
@@ -123,111 +108,16 @@ def get_project_form(usergroup=None, fields=None):
 
     body = {
         "Meta": meta,
-        "parameter_model": ProjectParameter,
         "parameter_field": "project",
         "main_group": forms.IntegerField(),
         "confirm_access": forms.BooleanField(required=False, widget=forms.HiddenInput),
         "__init__": init,
         "_save_m2m": save_m2m,
     }
-    param_stats = ProjectParameterTypes.Statuses
-    for pt in param_fields:
-        body[f"{prefix}{pt.name}"] = OntologyField(
-            pt.ontology,
-            name=pt.name,
-            label=pt.label.capitalize() if pt.label else pt.name.capitalize(),
-            max_values=None if pt.many else 1,
-            required=param_stats(pt.status) is param_stats.REQUIRED,
-            subset=pt.subset,
-            group=pt.group,
-            service=pt.service,
-            children_of=pt.children_of,
-        )
 
     return type(
         "ProjectForm",
-        (OntologyModelForm, ),
+        (forms.ModelForm, ),
         body
     )
 
-
-class ArrayField(forms.CharField):
-
-    def __init__(self, *args, base_field, **kwargs):
-        super().__init__(*args, **kwargs)
-
-    # def prepare_value(self, value):
-    #     print(value, "pv")
-    #     return json.dumps(value or [])
-
-    def to_python(self, value):
-        return json.loads(value or "[]")
-
-    def serialize_value(self, value):
-        return json.dumps(value or [])
-
-    def has_changed(self, initial, data):
-        if self.disabled:
-            return False
-        initial = initial or []
-        data = self.to_python(data)
-        return initial != data
-
-
-class ProjectOntoForm(forms.ModelForm):
-    class Meta:
-        model = ProjectParameterTypes
-        fields = [
-            "id", "label", "status", "many", "ontology",
-            "children_of", "num", "service", "removed",
-        ]
-        field_classes = {
-            "ontology": ArrayField,
-            "children_of": ArrayField,
-        }
-
-    removed = forms.BooleanField(required=False)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.initial.setdefault("service", "ols")
-        self.initial.setdefault("removed", self.instance.deleted is not None)
-
-    def has_changed(self):
-        if not bool(self.changed_data):
-            return False
-        elif not self.instance.pk:
-            return set(self.changed_data) - {"num", "name"}
-        return True
-
-    def clean_removed(self):
-        val = self.cleaned_data.get("removed")
-        if val:
-            self.instance.deleted = timezone.now()
-        return val
-
-
-class ProjectOntologyFormSet(sx_forms.ObjectInlineFormSet):
-
-    def clean(self):
-        # vals = set()
-        mnum = 1
-        names = ProjectParameterTypes.objects.filter(
-            usergroup=self.instance
-        ).values_list("name", flat=True)
-        for name in names:
-            name_num = re.match(r".*?(\d+)$", name)
-            if name_num:
-                n = int(name_num.group(1))
-                if n >= mnum:
-                    mnum = n + 1
-        for form in self.forms:
-            if not form.instance.name:
-                form.instance.name = f"parameter_{mnum}"
-                mnum += 1
-            # if val in vals:
-            #     form.add_error("label", "Duplicated name")
-            # vals.add(val)
-
-    def get_queryset(self):
-        return super().get_queryset().filter(deleted__isnull=True).order_by("num")
