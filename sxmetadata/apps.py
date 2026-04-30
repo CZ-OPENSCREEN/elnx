@@ -1,7 +1,9 @@
-from django.apps import AppConfig
+# from django.apps import AppConfig
+
+from screenx.apps import ScreenxURLsAutohook
 
 
-class SxmetadataConfig(AppConfig):
+class SxmetadataConfig(ScreenxURLsAutohook):
     default_auto_field = 'django.db.models.AutoField'
     name = 'sxmetadata'
-
+    default = True
