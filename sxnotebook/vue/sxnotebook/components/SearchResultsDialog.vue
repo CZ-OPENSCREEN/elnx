@@ -10,21 +10,21 @@
             </dialog-header>
 
             <q-card-section class="main">
-                <aside class="flex column">
-                    <div class="q-pa-md">
+                <aside class="flex column no-wrap q-py-md q-px-sm grid-gap-1">
+                    <div>
                         <notebook-search v-model="query"
                                          @search-select="selectResult"
                                          @search="doSearch" />
                     </div>
 
-                    <div class="col q-px-md q-pb-md overflow-auto gt-xs" style="overflow: auto">
+                    <div class="column no-wrap grid-gap-1 overflow-auto q-px-xs" style="overflow: auto;">
                         <div v-if="stats.tags.size" class="q-mb-sm">
                             <div class="text-subtitle2">
                                 <q-icon name="far fa-tags" class="q-mr-xs" />
                                 Tags
                             </div>
 
-                            <div v-for="t in sortByCount(stats.tags.values())" :key="t.id">
+                            <div v-for="t in sortByCount(stats.tags.values())" :key="t.id" class="full-width">
                                 <FilterItem v-model="filterTags"
                                             :val="t.name" :label="t.name" :count="t.count"
                                             @change="doSearch" />
@@ -53,14 +53,23 @@
                                     :default-expand-all="stats.projects.size <= 5 || stats.collections.size <= 20"
                                     v-model:ticked="projectFilterKeys"
                                     tick-strategy="leaf"
-                                    dense no-transition>
+                                    dense no-transition
+                                    style="max-width: 100%;">
                                 <template #header-project="node">
-                                    <span class="text-sx-black">#{{node.node.id}}: {{node.node.name}}</span>
-                                    <q-badge color="grey-5" text-color="grey-8" class="q-ml-xs">{{ node.node.count }}</q-badge>
+                                    <div class="full-width flex items-center justify-between no-wrap grid-gap-05">
+                                        <span class="text-sx-black"><span class="fs-08 fw-600">{{node.node.id}}</span>: 
+                                            <text-ellipsis :unfoldable="false" :value="node.node.name" :maxLength="15"></text-ellipsis>
+                                        </span>
+                                        <q-badge color="primary" text-color="white" class="fw-600 q-ml-xs">{{ node.node.count }}</q-badge>
+                                    </div>
                                 </template>
                                 <template #header-collection="node">
-                                    <span class="text-sx-black">{{node.node.name}}</span>
-                                    <q-badge color="grey-5" text-color="grey-8" class="q-ml-xs">{{ node.node.count }}</q-badge>
+                                    <div class="full-width flex items-center justify-between no-wrap grid-gap-05">
+                                        <span class="text-sx-black fs-08">
+                                            <text-ellipsis :unfoldable="false" :value="node.node.name" :maxLength="15"></text-ellipsis>
+                                        </span>
+                                        <q-badge color="primary" text-color="white" class="fw-600 q-ml-xs">{{ node.node.count }}</q-badge>
+                                    </div>
                                 </template>
                             </q-tree>
                         </div>
@@ -111,23 +120,24 @@
                     </div>
 
                     <div v-else class="results-grid">
-                        <q-card v-for="r in results" :key="r.rec_id" class="result-card" flat bordered clickable>
-                            <q-card-section class="q-pa-sm">
-                                <a :href="safeURI`/notebook/${r.project_id}/rec-${r.rec_id}/latest`" style="text-decoration: none" target="_blank">
+                        <q-card v-for="r in results" :key="r.rec_id" class="result-card q-pa-sm sx-shadow" clickable>
+                            <q-card-section class="q-pa-xs">
+                                <a :href="safeURI`/notebook/${r.project_id}/rec-${r.rec_id}/latest`" style="text-decoration: none" target="_blank" 
+                                class="d-grid grid-gap-05">
                                 <div class="flex justify-between items-start q-mb-xs flex-wrap grid-gap-05">
                                     <span class="text-weight-bold" style="flex: 1 0">
                                         {{ r.label }}
                                     </span>
                                     <q-chip v-if="r.signed_time" size="sm" color="positive" text-color="white" class="q-ma-none">
-                                        <i class="fas fa-check-circle"></i>
+                                        <i class="fas fa-check-circle q-mr-xs"></i>
                                         Signed
                                     </q-chip>
                                     <q-chip v-for="tag in r.tags" :key="tag" size="sm" color="primary" text-color="white" class="q-ma-none">
-                                        <i class="fas fa-tag"></i>{{ tag }}
+                                        <i class="fas fa-tag q-mr-xs"></i>{{ tag }}
                                     </q-chip>
                                 </div>
-                                <div class="row text-caption text-grey-7 q-mb-xs">
-                                    <div class="col-6 flex items-center" style="gap: 4px;">
+                                <div class="row text-caption text-grey-7">
+                                    <div class="col-6 flex items-center no-wrap" style="gap: 4px;">
                                         <project-icon size="12px" class="q-mr-xs" style="vertical-align:middle"/>
                                         {{r.project_name}}
                                     </div>
@@ -192,7 +202,7 @@
     background-color: #f5f5f5;
 }
 .result-matches {
-    border-top: 1px solid #f5f5f5;
+    border-top: 1px solid var(--sx-gray);
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;
     font-size: 0.8rem;
@@ -217,6 +227,7 @@ import FilterItem from './SearchFilterItem.vue'
 import { urls, safeHtml, keySort, safeURI } from '@screenx/core/utils.js'
 import { searchResultHighlight } from './utils'
 import { sortBy, throttle } from 'lodash'
+import TextEllipsis from "@screenx/core/components/TextEllipsis.vue"
 
 const props = defineProps({
     initialQuery: String,

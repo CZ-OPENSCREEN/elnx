@@ -650,6 +650,7 @@ a:hover .sx-title{
 .sx-label, .sx-value{
     padding: 0.25rem 0.5rem;
     display: flex;
+    gap: 0.25rem;
     align-items: center;
     flex-wrap: wrap;
 }
@@ -756,8 +757,9 @@ a:hover .sx-title{
 }
 
 .sx-object-header{
-    padding: 0.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.5rem;
     display: flex;
+    align-items: center;
     justify-content: space-between;
     background-color: var(--sx-light-gray);
     border-bottom: solid var(--sx-gray) 1px;
