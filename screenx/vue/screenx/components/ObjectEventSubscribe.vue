@@ -1,7 +1,9 @@
 <template>
-    <q-toggle :model-value="val" @update:model-value="update" label="Subscribe" left-label>
-        <q-tooltip>Subscribe to project updates</q-tooltip>
-    </q-toggle>
+    <q-btn class="q-pa-none" stretch dense color="primary" style="border-radius: 3px !important">
+        <q-toggle :model-value="val" @update:model-value="update" color="sx-green" dense :label="label" :icon="icon" left-label class="q-pl-xs q-pr-sm" style="padding: 0.4rem 0.4rem 0.4rem 0.2rem">
+            <q-tooltip>{{ tooltip }}</q-tooltip>
+        </q-toggle>
+    </q-btn>
 </template>
 
 <script>
@@ -17,6 +19,18 @@
             defaultValue: {
                 type: Boolean,
                 default: true,
+            },
+            label: {
+                type: String,
+                default: null
+            },
+            icon: {
+                type: String,
+                default: "fas fa-bell-on"
+            },
+            tooltip: {
+                type: String,
+                default: null
             }
         },
         setup(props){

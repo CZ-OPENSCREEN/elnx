@@ -10,7 +10,8 @@
         <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
             <slot :name="slotName" v-bind="scope || {}"/>
         </template>
-        <q-menu no-focus no-parent-event v-model="autocompleteMenu" fit>
+
+        <q-menu fit no-focus no-parent-event v-model="autocompleteMenu">
             <q-list v-bind="listProps">
                 <slot name="result0" :search-query="searchedQuery" />
                 <template v-for="r in resItems">

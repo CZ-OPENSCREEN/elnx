@@ -24,8 +24,8 @@
         
         <template v-if="!links">
             <div class="flex items-baseline no-wrap" v-for="l in list" :key="l">
-                <i class="fas fa-circle q-mr-sm text-sx-light-black"></i>
-                <span class="q-mr-sm">{{ l }}</span>
+                <i v-if="list.length > 1" class="fas fa-circle q-mr-sm text-sx-dark-green"></i>
+                <text-ellipsis :value="l" :maxLength="30"></text-ellipsis>
             </div>
         </template>
         
@@ -42,7 +42,9 @@
 </template>
 
 <script>
+    import TextEllipsis from "@screenx/core/components/TextEllipsis.vue";
     export default {
+        components: {TextEllipsis},
         props: ["list", "inline", "links", "externalLinks", "separatorBefore"],
         methods: {}
     }

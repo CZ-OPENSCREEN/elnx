@@ -22,7 +22,7 @@
                     </q-item-section>
                 </q-item-->
                 <q-item v-else>
-                    <q-item-section>
+                    <q-item-section class="q-py-sm">
                         <q-select emit-value map-options v-bind="i.props" :label="i.label" v-if="i.choices" />
                         <q-input v-bind="i.props" :label="i.label" v-else />
                     </q-item-section>

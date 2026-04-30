@@ -16,7 +16,7 @@
             <input type="hidden" :name="fields.phone_numbers.name" :value="fields.phone_numbers.modelValue.join(',')">
             <div class="q-pa-none"></div>
             
-            <div v-if="twofa" class="">
+            <div v-if="twofa" class="d-grid grid-col-span-2 grid-md-col-2 grid-gap-1">
                 <q-btn class="q-pa-none" dense color="primary">
                     <q-toggle left-label v-bind="fields.twofa_enabled" color="sx-green" class="full-width justify-between q-pl-md fs-08"></q-toggle>
                 </q-btn>

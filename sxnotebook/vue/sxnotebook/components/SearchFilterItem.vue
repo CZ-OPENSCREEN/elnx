@@ -1,11 +1,20 @@
 <template>
-    <q-checkbox :model-value="modelValue.has(val)"
-                dense
-                @update:model-value="toggle">
-        <span class="ellipsis" style="max-width: 160px;">{{label}}</span>
-        <q-badge color="grey-5" text-color="grey-8" class="q-ml-xs">{{count}}</q-badge>
+    <q-checkbox class="search-result-checkbox full-width" :model-value="modelValue.has(val)"
+        dense
+        @update:model-value="toggle"
+    >
+        <div class="flex justify-between items-center grid-gap-05 full-width">
+            <span class="ellipsis" style="max-width: 160px;">{{label}}</span>
+            <q-badge color="primary" text-color="white" class="fw-600 q-ml-xs">{{count}}</q-badge>
+        </div>
     </q-checkbox>
 </template>
+
+<style>
+    .search-result-checkbox .q-checkbox__label{
+        width: 100%;
+    }
+</style>
 
 <script setup>
 const props = defineProps({

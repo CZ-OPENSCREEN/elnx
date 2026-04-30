@@ -4,17 +4,17 @@
         <q-card-section class="q-pa-sm">
             <div class="sx-filter-top row q-py-sm q-pl-sm q-pr-sm bg-primary text-sx-white position-relative">
                 <div class="sort-handle fw-500 flex grid-gap-05 items-center no-wrap" style="max-width: 100%" >
-                    <div class="text-white q-px-xs rounded-borders col-auto"
+                    <div class="text-white flex justify-center q-px-xs fs-08 rounded-borders col-auto" style="min-width: 1.25rem"
                         :class="[count > 0 ? 'bg-accent': count === 0 ? 'bg-negative' : 'bg-primary']">
                         <q-tooltip>Number of matched objects</q-tooltip>
                         {{ count }}
                     </div>
                     <div class="ellipsis col">{{ filter.label }}</div>
-                    <div class=" col-auto flex no-wrap">
+                    <div class="col-auto flex items-center no-wrap grid-gap-05">
                         <q-btn
                             dense
+                            size="sm"
                             :icon="sortIcon"
-                            class="q-mr-sm"
                             v-if="filter.sortable"
                             @click="sortClick"
                             :color="sortColor"
@@ -24,7 +24,8 @@
                         </q-btn>
                         <q-btn-toggle 
                             dense flat :options="bool"
-                            v-model="boolVal" toggle-text-color="accent"
+                            size="sm"
+                            v-model="boolVal" :toggle-text-color="bool2color[boolVal]"
                         >
                             <template #and>
                                 <q-tooltip>And</q-tooltip>
@@ -45,7 +46,7 @@
                             :options="bool"
                             v-model="boolVal"
                         ></q-btn-toggle> -->
-                        <q-btn class="q-pa-sm" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
+                        <q-btn class="q-pa-xs" dense color="sx-red" size="sm" href="#" @click.prevent="$emit('removeFilter', filter.id)">
                             <q-tooltip>Remove filter</q-tooltip>
                             <q-icon name="fa fa-times"></q-icon>
                         </q-btn>
@@ -54,6 +55,7 @@
                 
 
             </div>
+
             <component
                 class="sx-filter-bottom"
                 ref="filterRef"
@@ -156,6 +158,11 @@
                 {slot: "or", value: "or", icon: "fa fa-union"},
                 {slot: "not", value: "andNot", icon: "fa fa-minus"},
             ];
+            const bool2color = {
+                "and": "accent",
+                "or": "orange-7",
+                "andNot": "red-7"
+            }
             let filterType = this.filter.type;
             if(this.filter.choices){
                 filterType = "select";
@@ -176,6 +183,7 @@
                 bitsetObj: bfp,
                 loading: false,
                 count,
+                bool2color
             }
         },
         watch: {
