@@ -68,6 +68,21 @@
         "view_user",
         "screenx",
         "user"
+      ],
+      [
+        "view_metadatatemplate",
+        "sxmetadata",
+        "metadatatemplate"
+      ],
+      [
+        "add_metadatatemplate",
+        "sxmetadata",
+        "metadatatemplate"
+      ],
+      [
+        "change_metadatatemplate",
+        "sxmetadata",
+        "metadatatemplate"
       ]
     ]
   }
