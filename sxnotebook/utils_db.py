@@ -14,7 +14,7 @@ import magic
 import bs4
 
 from django.http import Http404, HttpRequest
-from django.db.models import Q, QuerySet, Count
+from django.db.models import Q, QuerySet, Count, F
 from django.utils import timezone
 # from django.contrib.messages import success, warning
 from django.core.files import File
@@ -193,7 +193,10 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
 
     qs = (
         qs.annotate(
-            ftsearch_rank=utils_fulltext.rank('tsvector', squery),
+            ftsearch_rank=utils_fulltext.rank(F('tsvector'), squery),
+            #                                 ^^^^^^^^^^^^^
+            # must be wrapped in F, otherwise Django converts it to text and back which subtly breaks the ranking
+
             matches_exactly=Q(label__icontains=query) | Q(plaintext__icontains=query),
             ftsearch_hl_plaintext=utils_fulltext.headline('plaintext', squery),
             ftsearch_hl_label=utils_fulltext.headline('label', squery),

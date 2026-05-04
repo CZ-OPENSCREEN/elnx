@@ -127,4 +127,4 @@ def rank(expr, query: SearchQuery) -> SearchRank:
     # normalization: https://www.postgresql.org/docs/current/textsearch-controls.html#TEXTSEARCH-RANKING
     # we choose 1: divides the rank by 1 + the logarithm of the document length
     #         + 4: divides the rank by the mean harmonic distance between extents
-    return SearchRank(expr, query, normalization=5, cover_density=True)
+    return SearchRank(expr, query, normalization=1, cover_density=True)
