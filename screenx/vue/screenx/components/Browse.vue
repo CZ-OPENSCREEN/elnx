@@ -62,7 +62,10 @@
                 </div>
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
-                        <component @update:stat-on="statsOn=$event" :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
+                        <component
+                            v-model:stats-on="statsOn" :is="TopRightComponent" v-if="TopRightComponent"
+                            :add-filter="addFilter" :cfg="cfg" :activeIds="queryIds"
+                        />
                     </slot>
                     <q-btn
                         :icon="'fas fa-chart-pie'"
@@ -102,6 +105,8 @@
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
+                        :stats="statsOn"
+                        :add-filter="addFilter"
                     />
                         <!-- :hooks="tilHooks" -->
                 </slot>

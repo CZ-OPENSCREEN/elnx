@@ -47,9 +47,7 @@ class ScreenxFormConfig extends QuasarFormConfig{
         else if(field.widget == "OntologySelect"){
             res.ontology = field.ontology;
             res.maxValues = field.maxValues;
-            if(!res.placeholder){
-                res.placeholder = field.placeholder || `Search for ${field.label}`;
-            }
+            res.placeholder = `Search for ${field.label}`;
             res.subset = field.subset;
             res.ontologyLabel = field.ontologyLabel;
             // res.defaultValues = field.defaultValues;
