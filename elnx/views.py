@@ -114,7 +114,7 @@ class ElnxProjectEdit(ProjectEdit):
 
     form_fields = (
         "id", "name", "short_name", "description",
-        "status", "access", "user_groups"
+        "status", "access", "user_groups", "tags"
     )
 
     def success_url(self, obj):
