@@ -116,3 +116,132 @@ class FullTextSearchTest(TestCase):
         self.assertEqual(res["result"], [])
         res = dbutils.search_all("prote today", autocomplete=True)
         self.assertEqual(res["result"], [])
+
+    def test_headlines_in_matches(self):
+        rv = self._make_version(
+            self.project_a, self.coll_a, "Protein assay", "We studied proteins today"
+        )
+        set_current_user(self.user_a)
+        res = dbutils.search_project(self.project_a, "protein")
+        matches = res[0]["matches"]
+        self.assertIn("Protein", " ".join(matches[0]["highlighted"]))
+        self.assertIn("proteins", " ".join(matches[0]["highlighted"]))
+        self.assertIn("assay", " ".join(matches[0]["other"]))
+
+    def test_ranking_label_before_body(self):
+        rv_body = self._make_version(
+            self.project_a, self.coll_a, "Random label", "Protein analysis here"
+        )
+        rv_label = self._make_version(
+            self.project_a, self.coll_a, "Protein structure", "Some other text"
+        )
+        set_current_user(self.user_a)
+        res = dbutils.search_all("protein")["result"]
+        rec_ids = [r["rec_id"] for r in res]
+        self.assertGreater(res[0]["ranking_score"], res[1]["ranking_score"])
+        self.assertEqual(rec_ids[0], rv_label.record_id)
+        self.assertIn(rv_body.record_id, rec_ids)
+
+    def test_ranking_closeness(self):
+        rv1 = self._make_version(
+            self.project_a, self.coll_a, "blabla", "proteins folding bla bla kecy kecy"
+        )
+        rv2 = self._make_version(
+            self.project_a, self.coll_a, "blabla", "proteins bla bla kecy kecy folding"
+        )
+        set_current_user(self.user_a)
+        res = dbutils.search_all("protein folding")["result"]
+        rec_ids = [r["rec_id"] for r in res]
+        self.assertGreater(res[0]["ranking_score"], res[1]["ranking_score"])
+        self.assertEqual(rec_ids[0], rv1.record_id)
+        self.assertIn(rv2.record_id, rec_ids)
+
+    def test_search_in_tags(self):
+        rv = self._make_version(
+            self.project_a, self.coll_a, "bla", "nothing interesting here"
+        )
+        rv.tag_names = ["protein-tag"]
+        rv.save()
+        set_current_user(self.user_a)
+        res = dbutils.search_project(self.project_a, "protein")
+        self.assertIn(rv.record_id, [r["rec_id"] for r in res])
+
+    def test_excludes_concept_and_non_latest(self):
+        rec = Record.objects.create(
+            user=self.user_a, project=self.project_a, collection=self.coll_a
+        )
+        RecordVersion.objects.create(
+            record=rec, label="Concept protein", user=self.user_a, text="x", concept=True
+        )
+        RecordVersion.objects.create(
+            record=rec, label="Old protein", user=self.user_a, text="x", latest=False
+        )
+        latest = RecordVersion.objects.create(
+            record=rec, label="Latest protein", user=self.user_a, text="x"
+        )
+        set_current_user(self.user_a)
+        rec_ids = [r["rec_id"] for r in dbutils.search_project(self.project_a, "protein")]
+        self.assertEqual(rec_ids, [latest.record_id])
+
+    def test_filter_projects_rejects_inaccessible(self):
+        self._make_version(
+            self.project_b, self.coll_b, "Protein secret", "Secret", user=self.user_b
+        )
+        set_current_user(self.user_a)
+        from django.core.exceptions import PermissionDenied
+        with self.assertRaises(PermissionDenied):
+            dbutils.search_all("protein", filter_projects=[self.project_b.id])
+
+    def test_filters_combined(self):
+        rv1 = self._make_version(
+            self.project_a, self.coll_a, "Alpha", "Common text", user=self.user_a
+        )
+        rv1.tag_names = ["special"]
+        rv1.save()
+        rv2 = self._make_version(
+            self.project_a, self.coll_a, "Beta", "Common text", user=self.user_b
+        )
+        rv2.tag_names = ["other"]
+        rv2.save()
+        rv3 = self._make_version(
+            self.project_pub, self.coll_pub, "Gamma", "Common text", user=self.user_a
+        )
+        set_current_user(self.user_a)
+
+        res = dbutils.search_all("common", filter_projects=[self.project_a.id])["result"]
+        self.assertEqual({r["rec_id"] for r in res}, {rv1.record_id, rv2.record_id})
+        res = dbutils.search_all("common", filter_projects=[self.project_pub.id])["result"]
+        self.assertEqual({r["rec_id"] for r in res}, {rv3.record_id})
+
+        res = dbutils.search_all("common", filter_collections=[self.coll_a.id])["result"]
+        self.assertEqual({r["rec_id"] for r in res}, {rv1.record_id, rv2.record_id})
+
+        res = dbutils.search_all("common", filter_tags=["special"])["result"]
+        self.assertEqual([r["rec_id"] for r in res], [rv1.record_id])
+
+        res = dbutils.search_all("common", filter_users=[self.user_b.id])["result"]
+        self.assertEqual([r["rec_id"] for r in res], [rv2.record_id])
+
+        # combination
+        res = dbutils.search_all(
+            "common",
+            filter_projects=[self.project_a.id],
+            filter_tags=["special"],
+            filter_users=[self.user_a.id],
+        )["result"]
+        self.assertEqual([r["rec_id"] for r in res], [rv1.record_id])
+
+    def test_stats_structure(self):
+        rv = self._make_version(
+            self.project_a, self.coll_a, "Stats test", "Stats content", user=self.user_a
+        )
+        rv.tag_names = ["stat-tag"]
+        rv.save()
+        set_current_user(self.user_a)
+        res = dbutils.search_all("stats", include_stats=True)
+        stats = res["stats"]
+        assert stats is not None
+        self.assertTrue(any(p["id"] == self.project_a.id for p in stats["projects"]))
+        self.assertTrue(any(c["id"] == self.coll_a.id for c in stats["collections"]))
+        self.assertTrue(any(t["name"] == "stat-tag" for t in stats["tags"]))
+        self.assertTrue(any(u["id"] == self.user_a.id for u in stats["users"]))

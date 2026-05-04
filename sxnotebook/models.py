@@ -228,7 +228,8 @@ class RecordVersion(ScreenxModel, MetadataModel):
                 ("label", 'A'),
                 (ArrayToString('tag_names', ' ', function='array_to_string_immutable'), 'B')),
         output_field=SearchVectorField(),
-        db_persist=True
+        db_persist=True,
+        null=False
     )
 
     def save(self, *args, disable_all_processing=False, **kwargs):
