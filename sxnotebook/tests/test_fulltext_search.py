@@ -1,4 +1,5 @@
 from django_utils.middleware import set_current_user
+from django.utils import timezone
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from screenx.models import Project, ProjectRole
@@ -245,3 +246,49 @@ class FullTextSearchTest(TestCase):
         self.assertTrue(any(c["id"] == self.coll_a.id for c in stats["collections"]))
         self.assertTrue(any(t["name"] == "stat-tag" for t in stats["tags"]))
         self.assertTrue(any(u["id"] == self.user_a.id for u in stats["users"]))
+
+    def test_global_search_excludes_deleted_records(self):
+        rec = Record.objects.create(
+            user=self.user_a, project=self.project_a, collection=self.coll_a
+        )
+        RecordVersion.objects.create(
+            record=rec, label="Deleted item", user=self.user_a, text="x"
+        )
+        rec.deleted = timezone.now()
+        rec.save()
+        set_current_user(self.user_a)
+        res = dbutils.search_all("deleted")["result"]
+        self.assertEqual([r["rec_id"] for r in res], [], "Global search should hide deleted records")
+
+    def test_project_search_respects_deleted_by_role(self):
+        """Contributors see deleted records; strangers don't."""
+        rec = Record.objects.create(
+            user=self.user_a, project=self.project_a, collection=self.coll_a
+        )
+        RecordVersion.objects.create(
+            record=rec, label="Hidden", user=self.user_a, text="x"
+        )
+        rec.deleted = timezone.now()
+        rec.save()
+        set_current_user(self.user_a)
+        self.assertEqual(
+            [r["rec_id"] for r in dbutils.search_project(self.project_a, "hidden", contributor=True)],
+            [rec.id],
+        )
+        set_current_user(self.user_b)
+        assert [] == dbutils.search_project(self.project_a, "hidden", contributor=False)
+
+    def test_autocomplete_hyphenated_word(self):
+        rv = self._make_version(self.project_a, self.coll_a, "Protein-assay", "Text here")
+        set_current_user(self.user_a)
+        res = dbutils.search_all("protein-assay", autocomplete=False)
+        assert [r["rec_id"] for r in res["result"]] == [rv.record_id]
+        res = dbutils.search_all("protein-assay", autocomplete=True)
+        assert [r["rec_id"] for r in res["result"]] == [rv.record_id]
+
+    def test_empty_query_returns_nothing(self):
+        self._make_version(self.project_a, self.coll_a, "Something", "Text here")
+        set_current_user(self.user_a)
+        assert [] == dbutils.search_all("")["result"]
+        assert [] == dbutils.search_all("", autocomplete=True)["result"]
+        assert [] == dbutils.search_project(self.project_a, "")

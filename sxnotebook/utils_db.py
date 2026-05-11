@@ -160,6 +160,7 @@ def search_all(query: str, *,
         # visible_projects = set(visible_projects) & filter_projects
     qs = models.RecordVersion.objects.filter(concept=False,
                                              latest=True,
+                                             record__deleted__isnull=True,
                                              record__project__in=visible_projects)
     stats = _search_stats(qs, query) if include_stats else None
     if filter_projects:
