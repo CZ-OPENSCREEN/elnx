@@ -42,7 +42,7 @@ def create_autocomplete_query(query: str) -> SearchQuery:
         else:
             return prefix
     else:
-        return SearchQuery(rest, config=LANGUAGE, search_type="websearch")
+        return SearchQuery(query, config=LANGUAGE, search_type="websearch")
 
 def create_query(query: str, *, autocomplete: bool = False) -> SearchQuery:
     if autocomplete:
