@@ -283,9 +283,7 @@ export function getFilterHash(filters, sortFilter=null, sortOrder=false, page=1,
             args.push(`sort='${sortOrder ? 'DESC' : 'ASC'}'`);
         }
 
-        if(args.length){
-            res.push(`${bool2symbol[f.bool || "and"]}${f.name}{${args.join(",")}}`);
-        }
+        res.push(`${bool2symbol[f.bool || "and"]}${f.name}{${args.join(",")}}`);
     }
     if(page > 1 || detailId){
         const vals = [page, onPage];

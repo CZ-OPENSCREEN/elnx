@@ -64,15 +64,20 @@
                         </q-card>
 
                         <template :key="h.name" v-for="h in hooks.main">
-                            <div class="sx-title fs-12 q-pb-xs q-mt-lg">
-                                <q-icon :name="h.icon" v-if="h.icon" class="q-mr-sm" />
-                                {{h.label}}
-                            </div>
-                            <q-card>
-                                <q-card-section>
-                                    <component :is="hookComponents[h.component]" />
-                                </q-card-section>
-                            </q-card>
+                            <template v-if="h.noWrapper">
+                                <component :is="hookComponents[h.component]" />
+                            </template>
+                            <template v-else>
+                                <div class="sx-title fs-12 q-pb-xs q-mt-lg">
+                                    <q-icon :name="h.icon" v-if="h.icon" class="q-mr-sm" />
+                                    {{h.label}}
+                                </div>
+                                <q-card>
+                                    <q-card-section>
+                                        <component :is="hookComponents[h.component]" />
+                                    </q-card-section>
+                                </q-card>
+                            </template>
                         </template>
                         <slot></slot>
                     </q-tab-panel>
