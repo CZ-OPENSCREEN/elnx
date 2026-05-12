@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django import forms
 from django.conf import settings
@@ -18,6 +19,8 @@ from .models import (
 from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
 from .forms import ScreenxSerializer, ObjectInlineFormSet
 from .utils_notification import Notify
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectEdit(EditViewBase, MetadataEditBase):
@@ -104,7 +107,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
                         else:
                             ret[k] = v
                     except KeyError as e:
-                        print(f"Project default error: {e}")
+                        logger.info("Project default error: %s", e)
         if self.parent_project:
             pp = self.parent_project
             ret.update({
@@ -408,6 +411,7 @@ class OntoDefinition(ScreenxView):
                     "status": True,
                 })
             except Exception as e:
+                logger.warning("Ontology group save failed", exc_info=True)
                 return JsonResponse({
                     "status": False,
                     "error": str(e),

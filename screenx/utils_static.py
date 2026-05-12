@@ -1,3 +1,4 @@
+import logging
 import os
 import requests
 import zipfile
@@ -9,6 +10,8 @@ import io
 from django.conf import settings
 
 from screenx.file_utils import join_path
+
+logger = logging.getLogger(__name__)
 
 
 def get_static_project(label, url, target_dir, copy_map):
@@ -35,7 +38,7 @@ def get_static_project(label, url, target_dir, copy_map):
                         print(f"Correct version of {label} found")
                         return
             except Exception as e:
-                print(f"Error in metafile: {e} of {label}")
+                logger.warning("Error in metafile: %s of %s", e, label, exc_info=True)
                 rm = True
         else:
             print(f"Metafile for {label} not present")

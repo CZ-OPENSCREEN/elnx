@@ -86,7 +86,7 @@ export function calcStats(arr, includeMad=true){
     return {
         mean,
         median,
-        std: Math.sqrt(varianceSum / count),
+        std: Math.sqrt(varianceSum / (count - 1)),
         mad,
         min: valuesArray[0],
         max: valuesArray[count - 1],
