@@ -5,7 +5,7 @@
                 <component
                     class="col-12 col-md-6 col-lg"
                     v-for="f in baseFields" :key="f"
-                    :is="fieldType(f)" v-bind="fieldCfg(f)"
+                    :is="fieldType(f)" v-bind="fieldsCfg[f]"
                 />
             </div>
             <div v-if="extra" class="q-mt-lg">
@@ -13,7 +13,7 @@
                     <component
                         class="col-12 col-md-6 col-lg"
                         v-for="f in extraFields" :key="f"
-                        :is="fieldType(f)" v-bind="fieldCfg(f)"
+                        :is="fieldType(f)" v-bind="fieldsCfg[f]"
                     />
                 </div>
             </div>
@@ -109,7 +109,7 @@
         },
         setup(props){
             const {searchForm, url} = toRefs(props);
-            const {data, errors, getErrors, fieldType, fieldCfg} = form(searchForm);
+            const {data, errors, getErrors, fieldType, fieldsCfg} = form(searchForm);
             let initData;
             if(form.initData){
                 initData = form.initData;
@@ -201,7 +201,8 @@
             }
 
             return {
-                data, fieldType, fieldCfg, form: searchForm, reset, extra,
+                data, fieldType, form: searchForm, reset, extra,
+                fieldsCfg: fieldsCfg(),
                 htmlForm, loader, el,
                 handleScroll: debounce(handleScroll), lastRequest,
                 results, loadingMore, submit, loading

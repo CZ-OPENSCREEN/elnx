@@ -28,6 +28,8 @@ from .models import Collection, ZenodoUpload, Record
 from .imports import NotebookImport, ELNNotebookImport
 from .api.serializers import RecordFileSerializer
 
+logger = logging.getLogger(__name__)
+
 User = get_user_model()
 
 user_settings = CustomSettings()
@@ -165,9 +167,11 @@ def import_eln_records(self, user_id, crate_path, project=None, collection=None)
         }
 
     except Exception as e:
+        logger.warning("ELN import error (user=%s, crate_path=%s, project=%s, collection=%s)",
+                       user_id, crate_path, project, collection, exc_info=True)
         return {
             "status": False,
-            "messages": [f"ELN import error: {str(e)}"]
+            "messages": [f"ELN import error: {e}"]
         }
     finally:
         shutil.rmtree(crate_path, ignore_errors=True)
@@ -235,7 +239,7 @@ def convert_videos(files):
                 bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])
                 ffmp_obj.run(quiet=True, cmd=bwrap_cmd)
             except Exception as e:
-                logging.warning("An error occurred during video conversion of file %s", fn, exc_info=e)
+                logger.warning("An error occurred during video conversion of file %s", fn, exc_info=e)
 
                 errors.append(f"An error occurred during video conversion of file {fn}")
                 continue
@@ -314,7 +318,7 @@ def publish_to_zenodo_task(upload_id, sandbox):
         upload.save()
         return upload.url
     except Exception as e:
-        raise Exception("Publishing failed: " + str(e))
+        raise Exception("Publishing failed: " + str(e)) from e
 
 def _get_zenodo_api_and_token(sandbox, user):
     user_settings = user.settings.get("settings", {})
@@ -377,6 +381,7 @@ def _publish_deposition(deposition_id, zenodo_api, params):
             errors = error_data.get("errors", [])
             message = "; ".join(f"{e.get('field', 'unknown')} {e.get('message', '')}" for e in errors)
         except Exception:
+            logger.warning("Failed to parse Zenodo API 400 response", exc_info=True)
             message = "Metadata submission failed with status 400"
         raise Exception(f"Metadata error: {message}")
     r.raise_for_status()

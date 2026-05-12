@@ -1062,19 +1062,19 @@ class ProjectManager(models.Manager):
 class ProjectToGroup(models.Model):
     class Meta:
         db_table = "screenx_project_user_groups"
-        constraints = [
-            models.UniqueConstraint(
-                name="single_main_project_group",
-                fields=("project", "main"),
-                condition=models.Q(main=True),
-                violation_error_message="Project can have only one main group",
-                # deferrable=models.deferrable.DEFERRED
-            )
-        ]
+        # constraints = [
+        #     models.UniqueConstraint(
+        #         name="single_main_project_group",
+        #         fields=("project", "main"),
+        #         condition=models.Q(main=True),
+        #         violation_error_message="Project can have only one main group",
+        #         # deferrable=models.deferrable.DEFERRED
+        #     )
+        # ]
 
     project = models.ForeignKey("screenx.Project", on_delete=models.CASCADE)
     usergroup = models.ForeignKey(UserGroup, on_delete=models.CASCADE)
-    main = models.BooleanField(default=False)
+    # main = models.BooleanField(default=False)
 
 
 class Project(Timestamps, ModelTracker):

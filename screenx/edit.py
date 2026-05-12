@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django import forms
 from django.conf import settings
@@ -18,6 +19,8 @@ from .models import (
 from .forms_edit import ProjectRoleForm, get_project_form
 from .forms import ScreenxSerializer, ObjectInlineFormSet
 from .utils_notification import Notify
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectEdit(EditViewBase, MetadataEditBase):
@@ -91,7 +94,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
                         else:
                             ret[k] = v
                     except KeyError as e:
-                        print(f"Project default error: {e}")
+                        logger.info("Project default error: %s", e)
         if self.parent_project:
             pp = self.parent_project
             ret.update({
@@ -322,3 +325,6 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
             return reverse(f"{self.app_namespace}:detail", args=(obj.pk, ))
         return reverse(f"{self.app_namespace}:edit", args=(obj.pk, ))
 
+    @property
+    def success_message_object_label(self):
+        return str(self.object)

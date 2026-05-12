@@ -114,7 +114,7 @@ class ReadOnlyModelViewSet(viewsets.GenericViewSet):
             labels = False
             try:
                 labels = bool(int(request.query_params.get("field_labels", "0")))
-            except Exception:
+            except ValueError:
                 pass
             if labels:
                 labels_values = {}

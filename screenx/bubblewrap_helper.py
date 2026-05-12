@@ -8,6 +8,8 @@ from typing import Iterable, Literal, Sequence, Union
 import logging
 from django.conf import settings
 
+logger = logging.getLogger(__name__)
+
 bwrap_binary = shutil.which("bwrap")
 allow_downgrade = getattr(settings, "DEBUG_ALLOW_WITHOUT_SANDBOX", False)
 
@@ -51,7 +53,7 @@ def can_use_pid_namespace() -> bool:
     if _can_use_pid_namespace is None:
         proc = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "echo", "1"])
         if proc.returncode != 0:
-            logging.info("Disabling bwrap PID namespace, because it seems to be broken (it's fine if it's running in a nested sandbox)")
+            logger.info("Disabling bwrap PID namespace, because it seems to be broken (it's fine if it's running in a nested sandbox)")
             _can_use_pid_namespace = False
         else:
             _can_use_pid_namespace = True
@@ -156,6 +158,8 @@ def bubblewrap(cmd_args: list[str], *,
     binary_path = shutil.which(binary)
     if binary_path is None:
         raise Exception(f"Binary {binary} not found")
+
+    logger.debug("Running '%s' bubblewrap: %s", binary_path, bw_args)
 
     return [bwrap_binary, *bw_args, binary_path, *args]
 

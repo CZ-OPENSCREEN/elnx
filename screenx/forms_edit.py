@@ -83,36 +83,36 @@ def get_project_form(fields: list[str]):
             #     ugs = self.fields["user_groups"]
             #     ugs.queryset = user.user_groups.all()
             # self.initial["user_groups"] = user.user_groups.all()
-        if self.instance.pk:
-            # mg = None
-            try:
+        # if self.instance.pk:
+        #     # mg = None
+        #     try:
 
-                mg = ProjectToGroup.objects.values_list(
-                    "usergroup_id", flat=True
-                ).get(project=self.instance, main=True)
-                # self.instance.user_groups.values_list("usergroup_id", flat=True).get(main=True)
-                self.initial["main_group"] = mg
-            except ProjectToGroup.DoesNotExist:
-                pass
+        #         mg = ProjectToGroup.objects.values_list(
+        #             "usergroup_id", flat=True
+        #         ).get(project=self.instance, main=True)
+        #         # self.instance.user_groups.values_list("usergroup_id", flat=True).get(main=True)
+        #         # self.initial["main_group"] = mg
+        #     except ProjectToGroup.DoesNotExist:
+        #         pass
 
-    def save_m2m(self):
-        super(self.__class__, self)._save_m2m()
-        mg = self.cleaned_data.get("main_group")
-        if mg:
-            pgs = ProjectToGroup.objects.filter(project=self.instance)
-            pgs.update(main=False)
-            for pg in pgs:
-                if mg == pg.usergroup_id:
-                    pg.main = True
-                    pg.save()
+    # def save_m2m(self):
+    #     super(self.__class__, self)._save_m2m()
+    #     mg = self.cleaned_data.get("main_group")
+    #     if mg:
+    #         pgs = ProjectToGroup.objects.filter(project=self.instance)
+    #         pgs.update(main=False)
+    #         for pg in pgs:
+    #             if mg == pg.usergroup_id:
+    #                 pg.main = True
+    #                 pg.save()
 
     body = {
         "Meta": meta,
         "parameter_field": "project",
-        "main_group": forms.IntegerField(),
+        # "main_group": forms.IntegerField(),
         "confirm_access": forms.BooleanField(required=False, widget=forms.HiddenInput),
         "__init__": init,
-        "_save_m2m": save_m2m,
+        # "_save_m2m": save_m2m,
     }
 
     return type(
@@ -120,4 +120,3 @@ def get_project_form(fields: list[str]):
         (forms.ModelForm, ),
         body
     )
-
