@@ -1,3 +1,5 @@
+from django.core.signing import BadSignature
+import logging
 import datetime
 import json
 import abc
@@ -42,6 +44,7 @@ from .models import BOOKING_TYPES, BookingBase
 from . import utils
 from .forms import get_booking_export_form, BookingFormBase
 
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
@@ -90,12 +93,9 @@ class BookingViewBase(ScreenxView):
         model = self.form._meta.model
         booking_types = {}
         settings_key = f"booking.{self.url_name}"
-        try:
-            booking_setings = UserSetting.objects.values_list("settings", flat=True).get(
-                key=settings_key, user=self.request.user,
-            )
-        except UserSetting.DoesNotExist:
-            booking_setings = {}
+        booking_setings = UserSetting.objects.values_list("settings", flat=True).filter(
+            key=settings_key, user=self.request.user,
+        ).first() or {}
         for ch in model.BookingTypes:
             booking_types[ch.value] = {
                 "name": ch.name,
@@ -167,7 +167,7 @@ class BookingViewBase(ScreenxView):
             try:
                 fr = datetime.datetime.fromisoformat(month)
             except Exception:
-                pass
+                logger.warning("Failed to parse '%s' as month", month, exc_info=True)
         if fr is None:
             fr = datetime.datetime.now()
         fr = fr.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -417,8 +417,11 @@ class BookingActionsBase(View):
                 if "timezone" in val:
                     self.set_tz(val.pop("timezone"))
                 return self.quick_request_resolve(req, **val)
+            except BadSignature as e:
+                return HttpResponseBadRequest(f"Invalid key value: {e}")
             except Exception as e:
-                return HttpResponseBadRequest(f"Invalid key value: {str(e)}")
+                logger.exception("Invalid key value: '%s'", key)
+                return HttpResponseBadRequest(f"Invalid key value: {e}")
 
         # day = req.GET.get("day")
         tz = req.GET.get("timezone")
@@ -448,6 +451,7 @@ class BookingActionsBase(View):
                 lambda b: self.custom_filter(b), margin
             )
         except Exception as e:
+            logger.warning("Booking calendar failed", exc_info=True)
             return HttpResponseBadRequest(str(e))
 
         return JsonResponse({

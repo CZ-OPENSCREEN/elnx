@@ -1,6 +1,5 @@
-
-import hashlib
 import logging
+import hashlib
 import os
 import tempfile
 import time
@@ -10,6 +9,8 @@ from django.forms import ValidationError
 from django.views.decorators.debug import sensitive_variables
 import requests
 from screenx.file_utils import join_path
+
+logger = logging.getLogger(__name__)
 
 
 @sensitive_variables()
@@ -38,7 +39,7 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
         os.rename(file_atomic, cache_file)
         return parse(body)
     except Exception as e:
-        logging.error("Could not fetch leaked passwords for %s", hash_start, exc_info=e)
+        logger.error("Could not fetch leaked passwords for %s", hash_start, exc_info=e)
 
         if os.path.exists(cache_file):
             with open(cache_file) as f:

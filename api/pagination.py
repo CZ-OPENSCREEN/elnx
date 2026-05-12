@@ -6,6 +6,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.utils.urls import remove_query_param
 
+logger = logging.getLogger(__name__)
+
 class CursorOrOffsetPagination(pagination.CursorPagination):
     ordering = "id"
     max_page_size = 1000
@@ -47,7 +49,7 @@ class CursorOrOffsetPagination(pagination.CursorPagination):
             elif self.ordering == ("-id",):
                 sentinel = 2 ** 64
             else:
-                logging.warning("Offset-based paging is not supported due ordering = %s", self.ordering)
+                logger.warning("Offset-based paging is not supported due ordering = %s", self.ordering)
                 raise ParseError("offset-based paging is not supported on this view")
 
             return pagination.Cursor(offset, False, position=sentinel)

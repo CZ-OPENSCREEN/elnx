@@ -1,5 +1,6 @@
 from collections import defaultdict
 import json
+import logging
 # import ics
 import io
 import icalendar
@@ -28,6 +29,8 @@ from .forms import EventForm, get_permissions, manage_event_reminders
 from .models import Event
 from .tasks import notify_groups
 from .utils import Text2HTML
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -395,10 +398,12 @@ class ICSView(View):
                             evt_res["repeat"] = True
 
                 except Exception:
+                    logger.info("Incompatible reoccurence", exc_info=True)
                     warnings.append("Incompatible reoccurence")
                 res.append(evt_res)
 
         except Exception as e:
+            logger.warning("Calendar view failed", exc_info=True)
             return JsonResponse({
                 "status": False,
                 "error": str(e),
