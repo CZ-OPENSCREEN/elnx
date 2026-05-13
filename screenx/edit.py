@@ -13,10 +13,10 @@ from sxmetadata.edit import MetadataEditBase
 
 from .base import EditViewBase, ScreenxView
 from .models import (
-    Project, ExternalID, ProjectRole, ProjectToGroup, ProjectParameterTypes,
-    Attachment, UserGroup, UserToGroup, Notification
+    Project, ExternalID, ProjectRole,
+    Attachment, UserToGroup, Notification
 )
-from .forms_edit import ProjectRoleForm, get_project_form, ProjectOntoForm, ProjectOntologyFormSet
+from .forms_edit import ProjectRoleForm, get_project_form
 from .forms import ScreenxSerializer, ObjectInlineFormSet
 from .utils_notification import Notify
 
@@ -32,20 +32,7 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
 
     @property
     def form(self):
-        grp = None
-        post_grp = self.request.POST.get("main_group")
-        if post_grp:
-            try:
-                grp = UserGroup.objects.get(pk=post_grp)
-            except UserGroup.DoesNotExist:
-                pass
-        elif self.object:
-            try:
-                grp = ProjectToGroup.objects.get(project=self.object, main=True).usergroup
-            except ProjectToGroup.DoesNotExist:
-                pass
-
-        return get_project_form(grp, self.form_fields)
+        return get_project_form(self.form_fields)
 
     model = Project
     # form = ProjectForm
@@ -338,85 +325,6 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
             return reverse(f"{self.app_namespace}:detail", args=(obj.pk, ))
         return reverse(f"{self.app_namespace}:edit", args=(obj.pk, ))
 
-
-class OntoDefinition(ScreenxView):
-
-    app = "projectOnto"
-
-    formset = forms.inlineformset_factory(
-        UserGroup,
-        ProjectParameterTypes,
-        formset=ProjectOntologyFormSet,
-        form=ProjectOntoForm,
-        extra=1,
-    )
-
-    # def get_formset(self):
-    #     return self.formset(self.group)
-
-    def init_data(self, *args, **kwargs):
-        ret = super().init_data()
-        ret["group"] = {
-            "id": self.group.pk,
-            "name": self.group.name,
-        }
-        ret["form"] = ScreenxSerializer(
-            self.formset(instance=self.group)
-        ).get_result()
-        return ret
-
-    def get_group(self, grp):
-        try:
-            self.group = UserGroup.objects.get(pk=grp)
-            try:
-                UserToGroup.objects.get(user=self.request.user, usergroup=self.group, head=True)
-            except UserToGroup.DoesNotExist:
-                raise PermissionDenied()
-
-        except UserGroup.DoesNotExist:
-            return Http404(f"Usergroup with ID {grp} does not exist")
-
-    def get(self, req, grp):
-        self.get_group(grp)
-        return super().get(req, grp)
-
-    @transaction.atomic
-    def post(self, req, grp):
-        self.get_group(grp)
-        form = self.formset(req.POST, instance=self.group)
-        if form.is_valid():
-            form.save()
-            # success(req, f"Ontology definition for group {self.group.name} updated")
-            return JsonResponse({
-                "status": True,
-                "message": f"Ontology definition for group {self.group.name} updated",
-            })
-        else:
-            return JsonResponse({
-                "status": False,
-                "form": ScreenxSerializer(form).get_result()
-            })
-
-    def group_onto(self, grp):
-        req = self.request
-        if req.method not in ["POST", "GET"]:
-            return HttpResponseNotAllowed(["POST", "GET"])
-        self.get_group(grp)
-        if req.method == "POST":
-            try:
-                ontologies = json.loads(req.POST.get("ontologies") or "[]")
-                self.group.settings["ontologies"] = ontologies
-                self.group.save()
-                return JsonResponse({
-                    "status": True,
-                })
-            except Exception as e:
-                logger.warning("Ontology group save failed", exc_info=True)
-                return JsonResponse({
-                    "status": False,
-                    "error": str(e),
-                })
-        else:
-            return JsonResponse({
-                "results": self.group.settings.get("ontologies") or [],
-            })
+    @property
+    def success_message_object_label(self):
+        return str(self.object)

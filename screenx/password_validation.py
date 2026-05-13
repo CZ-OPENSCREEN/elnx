@@ -18,7 +18,7 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
     assert len(hash_start) == 5
 
     def parse(lines):
-        return { hash.lower(): int(count) for hash, count in (line.split(':') for line in lines) }
+        return {hash.lower(): int(count) for hash, count in (line.split(':') for line in lines)}
     cache_dir = join_path(tempfile.gettempdir(), "haveibeenpwned_cache")
     cache_file = join_path(cache_dir, hash_start)
     max_age = 24 * 60 * 60
@@ -55,6 +55,7 @@ def password_leak_count(password: str):
     if pass_list is None:
         return None # could not download
     return pass_list.get(hash.lower()[5:], 0)
+
 
 class NotPwnedPasswordValidator:
     @sensitive_variables()

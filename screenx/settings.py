@@ -40,7 +40,6 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'screenx.apps.ScreenxConfig',
-    'sxmetadata.apps.SxmetadataConfig',
     'django.contrib.admin',
     # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
@@ -49,6 +48,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
+    'sxmetadata.apps.SxmetadataConfig',
     'webpack_loader',
     'taggit',
     'sxassay.apps.AssayConfig',
