@@ -700,7 +700,10 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 try:
                     dialect = csv.Sniffer().sniff(sio.getvalue(), delimiters=",;\t")
                 except Exception:
-                    logger.warning("CSV sniffer failed for %s, using basic dialect", getattr(of, "name", "?"), exc_info=True)
+                    logger.warning(
+                        "CSV sniffer failed for %s, using basic dialect", getattr(of, "name", "?"),
+                        exc_info=True
+                    )
                     csv.register_dialect(
                         "basic", delimiter=",", quotechar='"', lineterminator="\n"
                     )
@@ -730,7 +733,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
             for _, row in df.iterrows():
-                # excplicitely strip column 
+                # excplicitely strip column
                 sr = {}
                 for k, v in row.items():
                     sr[k.strip()] = v.strip() if isinstance(v, str) else v
