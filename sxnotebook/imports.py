@@ -6,7 +6,7 @@ import markdown
 
 from screenx.imports import ImportBase, register_import
 from screenx.models import (
-    Project, ProjectRole, ProjectType, ProjectStatus, ProjectParameter, FinancingModel, User
+    Project, ProjectRole, ProjectType, ProjectStatus, FinancingModel, User
 )
 # from django.utils.dateparse import parse_datetime
 from django.conf import settings
@@ -400,16 +400,6 @@ class NotebookImport(ImportBase):
                         user = User.objects.get(username=role["user"]["username"])
                         prs.append(ProjectRole(role=role["role"], user=user, project=m_project))
                     ProjectRole.objects.bulk_create(prs)
-                    pars = []
-                    for parameter in project_json["parameters"]:
-                        pars.append(ProjectParameter(
-                            project=m_project,
-                            name=parameter["parameter_name"],
-                            ontology=parameter["ontology"],
-                            iri=parameter["iri"],
-                            label=parameter["label"]
-                        ))
-                    ProjectParameter.objects.bulk_create(pars)
                     filemoves.extend(
                         self.create_collection(
                             proj_path,

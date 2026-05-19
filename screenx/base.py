@@ -206,12 +206,16 @@ class EditViewBase(ScreenxView):
     def success_url(self, obj):
         return reverse(f"{self.app_namespace}:edit", args=(getattr(obj, self.pk_field), ))
 
+    @property
+    def success_message_object_label(self):
+        return f"{self.object.pk}: {str(self.object)}"
+
     def on_success(self, pk_is_none):
         if self.request.POST.get("no_success_message"):
             return
         messages.success(
             self.request,
-            f"{self.object.pk}: {str(self.object)} {'created' if pk_is_none else 'modified'}"
+            f"{self.success_message_object_label} {'created' if pk_is_none else 'modified'}"
         )
 
     def get_object(self, pk, raise_err=True):

@@ -252,7 +252,6 @@ def _model_autocomplete(
             id_fields = config.id_fields or []
             fields = config.fields
 
-            pk_obj = None
             id_q = models.Q()
             for idf in id_fields:
                 if idf == "pk":
@@ -266,10 +265,7 @@ def _model_autocomplete(
                 except ValidationError:
                     pass
             if id_q:
-                try:
-                    pk_obj = dbquery.get(id_q)
-                except model.DoesNotExist:
-                    pass
+                pk_obj = dbquery.filter(id_q).first()
 
             for qp in re.split(r"\s+", query):
                 oq = models.Q()
@@ -683,7 +679,7 @@ def iter_queryset(qs, batch_size=1000):
         start = b * batch_size
         for obj in qs[start:start + batch_size]:
             if obj[0] in ids:
-                print("d'oh")
+                logger.warning("d'oh")
             ids.add(obj[0])
             yield obj
 
@@ -704,6 +700,10 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
                 try:
                     dialect = csv.Sniffer().sniff(sio.getvalue(), delimiters=",;\t")
                 except Exception:
+                    logger.warning(
+                        "CSV sniffer failed for %s, using basic dialect", getattr(of, "name", "?"),
+                        exc_info=True
+                    )
                     csv.register_dialect(
                         "basic", delimiter=",", quotechar='"', lineterminator="\n"
                     )
@@ -715,14 +715,17 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
             #     # reader = InsensitiveDictReader(of)
             if header:
                 reader = csv.DictReader(sio, **params)
+                for row in reader:
+                    # excplicitely strip column
+                    sr = {}
+                    for k, v in row.items():
+                        sr[k.strip()] = v.strip()
+                    yield sr
             else:
                 reader = csv.reader(sio, **params)
-            for row in reader:
-                # excplicitely strip column 
-                sr = {}
-                for k, v in row.items():
-                    sr[k.strip()] = v.strip()
-                yield sr
+                for row in reader:
+                    yield row
+
         except UnicodeDecodeError as e:
             raise Exception("Error reading CSV file") from e
     elif type == excel_ct:
@@ -730,7 +733,7 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])
             for _, row in df.iterrows():
-                # excplicitely strip column 
+                # excplicitely strip column
                 sr = {}
                 for k, v in row.items():
                     sr[k.strip()] = v.strip() if isinstance(v, str) else v

@@ -1,4 +1,5 @@
 import json
+import logging
 import pyotp
 
 from django import forms
@@ -24,6 +25,8 @@ User = get_user_model()
 #     class Meta:
 #         model = UserGroup
 #         fields = ("name", "short_name", "description")
+
+logger = logging.getLogger(__name__)
 
 
 class ScreenxSerializer(FormSerializer):
@@ -415,6 +418,7 @@ class UserForm(forms.ModelForm):
                 ns = user_settings.set_settings(ed["settings"], cs, user)
                 user.settings["settings"] = ns
             except Exception as e:
+                logger.info("User settings update failed: %s", e, exc_info=True)
                 self.add_error("extraData", str(e))
 
         orcid = self.cleaned_data["orcid"]

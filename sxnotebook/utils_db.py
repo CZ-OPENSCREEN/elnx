@@ -1,3 +1,4 @@
+import logging
 from typing import TypedDict
 from typing import Literal, overload, Iterable, BinaryIO
 import re
@@ -31,6 +32,8 @@ from screenx.file_utils import join_path
 
 from . import models
 from .utils import create_thumbnails, MHTMLParser, Html2Fragment
+
+logger = logging.getLogger(__name__)
 
 @overload
 def get_project_collection(kwargs: dict, *, allow_template: Literal[False]) -> tuple[Project, models.Collection]:
@@ -612,7 +615,7 @@ def record_tag_filter(project: Project | None, data, deleted=False) -> set[int] 
                 q = q.filter(tags__name=tag)
             return set(q.values_list("record_id", flat=True))
         except Exception as e:
-            print(e)
+            logger.warning("record_tag_filter failed: %s", e, exc_info=True)
     return None
 
 def record_person_filter(project: Project | None, data, deleted=False) -> set[int] | None:
@@ -627,7 +630,7 @@ def record_person_filter(project: Project | None, data, deleted=False) -> set[in
             q = q.filter(user__pk=person)
             return set(q.values_list("record_id", flat=True))
         except Exception as e:
-            print(e)
+            logger.warning("record_person_filter failed: %s", e, exc_info=True)
     return None
 
 

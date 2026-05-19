@@ -1,6 +1,5 @@
-
-import hashlib
 import logging
+import hashlib
 import os
 import tempfile
 import time
@@ -11,13 +10,15 @@ from django.views.decorators.debug import sensitive_variables
 import requests
 from screenx.file_utils import join_path
 
+logger = logging.getLogger(__name__)
+
 
 @sensitive_variables()
 def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
     assert len(hash_start) == 5
 
     def parse(lines):
-        return { hash.lower(): int(count) for hash, count in (line.split(':') for line in lines) }
+        return {hash.lower(): int(count) for hash, count in (line.split(':') for line in lines)}
     cache_dir = join_path(tempfile.gettempdir(), "haveibeenpwned_cache")
     cache_file = join_path(cache_dir, hash_start)
     max_age = 24 * 60 * 60
@@ -38,7 +39,7 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
         os.rename(file_atomic, cache_file)
         return parse(body)
     except Exception as e:
-        logging.error("Could not fetch leaked passwords for %s", hash_start, exc_info=e)
+        logger.error("Could not fetch leaked passwords for %s", hash_start, exc_info=e)
 
         if os.path.exists(cache_file):
             with open(cache_file) as f:
@@ -54,6 +55,7 @@ def password_leak_count(password: str):
     if pass_list is None:
         return None # could not download
     return pass_list.get(hash.lower()[5:], 0)
+
 
 class NotPwnedPasswordValidator:
     @sensitive_variables()

@@ -1,5 +1,7 @@
+from billiard import Value
 from typing import TypedDict, NotRequired
 from pathlib import Path
+import logging
 # import cairosvg
 import re
 import io
@@ -35,6 +37,8 @@ from django.utils.functional import cached_property
 from screenx.bubblewrap_helper import bubblewrap
 from screenx.file_utils import join_path
 from sxnotebook.models import RecordFile
+
+logger = logging.getLogger(__name__)
 
 COLLECTION_FILEDS = [
     "id", "url", "is_root_node", "is_leaf_node", "tags",
@@ -88,6 +92,7 @@ def create_thumbnails(file: RecordFile, json_data=None, save=True):
                     img = img.convert("RGB")
                     fallback_conversion = True
                 except Exception as e:
+                    logger.warning("Image conversion failed for %s: %s", f.path, e, exc_info=True)
                     with open(f"{f.path}_tn_none", "w") as w:
                         w.write(str(e))
                     return None
@@ -113,7 +118,7 @@ def create_thumbnails(file: RecordFile, json_data=None, save=True):
                             tn_img.save(rio, "JPEG", optimize=True)
                             res[n] = rio
                     except Exception as e:
-                        print(e)
+                        logger.warning("Thumbnail creation failed: %s", e, exc_info=True)
             if fsubtype in unsupported_img or fallback_conversion:
                 if save:
                     fpath = f"{f.path}_tn_full"
@@ -168,6 +173,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
     try:
         images = images_to_data(ws)
     except Exception:
+        logger.warning("images_to_data failed", exc_info=True)
         images = {}
     for k, chrs in (charts or {}).items():
         images[k].extend(chrs)
@@ -308,6 +314,7 @@ def preview_csv(file: RecordFile, limit: int = 500) -> TableHtmlPreviewDict:
     try:
         dialect = sniffer.sniff(sio.getvalue())
     except Exception:
+        logger.warning("CSV sniffer failed for %s, using excel dialect", file.name, exc_info=True)
         dialect = "excel"
 
     # file.seek(0)
@@ -493,16 +500,17 @@ class Html2Fragment:
             return False
         return True
 
-    def process_border(self, val):
+    def process_border(self, val: str):
         try:
-            size, style, color = val.split(" ")
-            if style == "hairline":
-                style = "dotted"
-            if color == "windowtext":
-                color = "black"
-            return f"{size} {style} {color}"
-        except Exception:
+            size, style, color = val.split(" ", maxsplit=2)
+        except ValueError:
             return val
+
+        if style == "hairline":
+            style = "dotted"
+        if color == "windowtext":
+            color = "black"
+        return f"{size} {style} {color}"
 
     PROCESS_PROP = {
         "border": "process_border",
