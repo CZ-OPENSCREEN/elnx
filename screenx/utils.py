@@ -1038,3 +1038,13 @@ def build_absolute_url(name, *args, **kwargs):
         f"{protocol}://{domain}{f':{port}' if port else ''}"
         f"{path}"
     )
+
+
+def replace_all_records(model, records, *, batch_size=None):
+    if batch_size is not None:
+        if not isinstance(batch_size, int) or batch_size <= 0:
+            raise ValueError("batch_size must be a positive integer or None")
+
+    with transaction.atomic():
+        model.objects.all().delete()
+        model.objects.bulk_create(records, batch_size=batch_size)
