@@ -362,7 +362,7 @@ body{
     color: var(--sx-light-black);
 }
 
-a, .sx-link, .sx-underline, .clickable{
+a:not(.no-decoration), .sx-link, .sx-underline, .clickable{
     color: #333;
     text-decoration: underline;
     text-decoration-color: var(--q-accent);
