@@ -18,13 +18,13 @@ echo -e "\e[0Ksection_start:`date +%s`:section_pip_install\r\e[0Kuv sync --locke
 echo -e "\e[0Ksection_end:`date +%s`:section_pip_install\r\e[0K"
 
 # make sure requirements.txt is up-to-date
-uv export --format requirements-txt --no-dev > requirements.txt
+uv export --format requirements-txt --no-hashes --no-dev > requirements.txt
 if ! git diff --exit-code requirements.txt; then
     cat <<END
         requirements.txt is out of sync with uv.lock (see the diff above)
         Run the following command to fix the issue:
 
-            uv export --format requirements-txt --no-dev > requirements.txt
+            uv export --format requirements-txt --no-hashes --no-dev > requirements.txt
 END
     exit 1
 fi
