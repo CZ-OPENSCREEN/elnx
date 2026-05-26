@@ -46,6 +46,51 @@ export async function moveRecords(ids, collection, project, callback=null){
 }
 
 
+export async function checkConceptCore(params, user, forceUnlock=false){
+
+    const res = (
+        await axios.get(
+            await urls("notebook:get-concept"),
+            {
+                params: {...params, force_unlock: forceUnlock ? "1" : undefined}
+            }
+        )
+    ).data;
+    if(res.lock){
+        if(forceUnlock === null){
+            return res;
+        }
+        if(res.lock.edit){
+            Notify.create({
+                message: `A revision concept was already created for this record by: ${res.lock.user}`,
+                type: "warning",
+            });
+            return;
+        }
+        if(user.pk == res.lock.user_id){
+            return new Promise(function(resolve){
+                Dialog.create({
+                    title: "Unlock Record",
+                    message: "This record was locked by you. Are you sure you want to unlock this record?",
+                    ok: "Unlock",
+                    cancel: true,
+                }).onOk(async () => {
+                    resolve(await checkConceptCore(params, user, true));
+                }).onCancel(()=>{
+                    resolve(null);
+                });
+            });
+        }
+        Notify.create({
+            message: `This record is currently locked by user: ${res.lock.user}`,
+            type: "warning",
+        });
+        return;
+    }
+    return res;
+}
+
+
 export default function(
     project, collections, recIds, hasConcept,
     recDefaults, page, onPage, idsPage, record, recordVersion, projectSummary, rootCollection
@@ -150,37 +195,43 @@ export default function(
             params.force_unlock = true;
         }
 
-        const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
-        conceptChecked.value = res.time;
-        if(res.lock){
-            if(res.lock.edit){
-                Notify.create({
-                    message: `A revision concept was already created for this record by: ${res.lock.user}`,
-                    type: "warning",
-                });
-                return;
-            }
-            if(user.pk == res.lock.user_id){
-                let uc;
-                Dialog.create({
-                    title: "Unlock Record",
-                    message: "This record was locked by you. Are you sure you want to unlock this record?",
-                    ok: "Unlock",
-                    cancel: true,
-                }).onOk(() => {
-                    uc = checkConcept(rec, openRec, evt, true);
-                });
-                if(uc){
-                    return uc;
-                }
-                return;
-            }
-            Notify.create({
-                message: `This record is currently locked by user: ${res.lock.user}`,
-                type: "warning",
-            });
+        // const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+        // conceptChecked.value = res.time;
+        // if(res.lock){
+        //     if(res.lock.edit){
+        //         Notify.create({
+        //             message: `A revision concept was already created for this record by: ${res.lock.user}`,
+        //             type: "warning",
+        //         });
+        //         return;
+        //     }
+        //     if(user.pk == res.lock.user_id){
+        //         let uc;
+        //         Dialog.create({
+        //             title: "Unlock Record",
+        //             message: "This record was locked by you. Are you sure you want to unlock this record?",
+        //             ok: "Unlock"
+        //             cancel: true,
+        //         }).onOk(() => {
+        //             uc = checkConcept(rec, openRec, evt, true);
+        //         });
+        //         if(uc){
+        //             return uc;
+        //         }
+        //         return;
+        //     }
+        //     Notify.create({
+        //         message: `This record is currently locked by user: ${res.lock.user}`,
+        //         type: "warning",
+        //     });
+        //     return;
+        // }
+
+        const res = await checkConceptCore(params, user);
+        if(!res){
             return;
         }
+        conceptChecked.value = res.time;
 
         if(openRec){
             if(evt){

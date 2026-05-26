@@ -66,7 +66,7 @@
             <record-form
                 :form="form" template :revision="revision" :defaults="defaults" v-model:concept="concept"
                 @cancel="closeForm(true)" @added="templateAdded" @revised="closeForm(true)" @update:concept="updateConcept"
-                :record-lock-duration="recordLockDuration"
+                :record-lock-duration="recordLockDuration" :concept-checked="conceptChecked"
             >
                 <template #title>
                     <template v-if="revision">Edit</template><template v-else>Create</template> content template
@@ -84,6 +84,7 @@
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
     // import RecordForm from "./RecordForm.vue";
     import RecordWrapper from "./RecordWrapper.vue";
+    import {checkConceptCore} from "../composables/notebook.js";
 
     // side-steps circular import
     const RecordForm = defineAsyncComponent(()=>import("./RecordForm"));
@@ -102,6 +103,7 @@
             const form = ref(null);
             const dialog = ref(false);
             const newConcept = ref(false);
+            const conceptChecked = ref(null);
 
             watch(dialog, async function(val){
                 if(val && !form.value){
@@ -190,21 +192,32 @@
                 newConcept.value = false;
             }
 
-            async function checkConcept(rec=null, open=true){
+            const user = inject("user");
+
+            async function checkConcept(rec=null, open=true, fu=false){
                 const params = {template: true};
                 if(rec){
                     params["record"] = rec.id;
                 }
-                const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
-                concept.value = res.result;
-                revision.value = rec;
-                if(open){
-                    dialog.value = true;
+                const res = await checkConceptCore(params, user, fu);
+                // const res = (await axios.get(await urls("notebook:get-concept"), {params})).data;
+                if(res){
+                    concept.value = res.result;
+                    revision.value = rec;
+                    conceptChecked.value = res.time;
+                    if(open){
+                        dialog.value = true;
+                    }
                 }
-                return res.result;
+                return res;
             }
-            checkConcept(null, false).then(function(c){
-                newConcept.value = Boolean(c);
+            checkConcept(null, false, null).then(function(c){
+                if(c && c.result){
+                    newConcept.value = true;    
+                }
+                else{
+                    newConcept.value = false;
+                }
             });
 
             function deleteTemplate(t){
@@ -291,8 +304,8 @@
 
             return {
                 form, dialog, templates, recView, getTemplates, closeForm, revision, defaults, copy, concept, checkConcept,
-                user: inject("user"), deleteTemplate, newConcept, updateConcept, templateAdded, filter, //, RecordForm,
-                sortBtn, updateFilter
+                user, deleteTemplate, newConcept, updateConcept, templateAdded, filter, //, RecordForm,
+                sortBtn, updateFilter, conceptChecked
             }
         }
     }
