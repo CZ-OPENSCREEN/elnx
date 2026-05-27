@@ -862,6 +862,20 @@ function encodeUrl(url){
     return res.join("__");
 }
 
+/** @overload
+  * @param {string} urlsArray
+  * @param {string[] | null} [args=null]
+  * @param {Record<string, string> | null} [kwargs=null]
+  * @returns {Promise<string>} */
+
+/** @overload
+  * @param {(string | [string, string[]] | [string, string[] | null, Record<string, string> | null])[]} urlsArray
+  * @returns {Promise<string[]>} */
+
+/** @param {string | (string | [string, string[]] | [string, string[] | null, Record<string, string> | null])[]} urlsArray
+  * @param {string[] | null} args
+  * @param {Record<string, string> | null} kwargs
+  * @returns {Promise<string | string[]>} */
 export async function urls(urlsArray, args=null, kwargs=null){
     /*
         Get URLs from server (like Django's reverse)
