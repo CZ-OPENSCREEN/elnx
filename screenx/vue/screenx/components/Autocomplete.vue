@@ -6,6 +6,7 @@
         @keydown.enter="enter"
         @keydown.up="move($event, -1)"
         @keydown.down="move($event, 1)"
+        dense
     >
         <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
             <slot :name="slotName" v-bind="scope || {}"/>
