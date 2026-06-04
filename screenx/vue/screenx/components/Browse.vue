@@ -44,7 +44,7 @@
 
                     <q-pagination class="pagination" id="browse-pagination"
                         :max-pages="2"
-                        active-color='secondary'
+                        active-color='primary'
                         :max="pages"
                         v-model="page"
                         size="0.8rem"
@@ -285,18 +285,20 @@
                     v-if="prefilterCustomOptions.length > 0 || user"
                     class="q-pa-sm prefilters"
                     multiple
+                    outlined
+                    dense
                     :options="prefilterCustomOptions"
                     :modelValue="prefiltersModel"
                     @update:modelValue="prefilterSelect"
                     use-chips
                     options-selected-class="text-accent"
-                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create own filter?' : 'Prefilters and custom filters'"
+                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create your own filter?' : 'Prefilters and custom filters'"
                     ref="prefRef" v-bind="browseCfg.customFilterProps || {}"
                 >
                     <template v-slot:no-option>
                         <q-item>
                             <q-item-section class="text-grey">
-                              First, select at least one filter, then save it as custom filter.
+                              First, select at least one filter, then save it as a custom filter.
                             </q-item-section>
                         </q-item>
                     </template>

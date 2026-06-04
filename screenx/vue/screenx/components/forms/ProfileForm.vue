@@ -15,10 +15,10 @@
             <q-select multiple use-chips v-bind="fields.phone_numbers" use-input @new-value="addPhone" name="" hint="Confirm by pressing ENTER"></q-select>
             <input type="hidden" :name="fields.phone_numbers.name" :value="fields.phone_numbers.modelValue.join(',')">
             <div class="q-pa-none"></div>
-            
+
             <div v-if="twofa" class="d-grid grid-col-span-2 grid-md-col-2 grid-gap-1">
                 <q-btn class="q-pa-none" dense color="primary">
-                    <q-toggle left-label v-bind="fields.twofa_enabled" color="sx-green" class="full-width justify-between q-pl-md fs-08"></q-toggle>
+                    <q-toggle left-label v-bind="fields.twofa_enabled" color="accent" class="full-width justify-between q-pl-md fs-08"></q-toggle>
                 </q-btn>
                 <div class="twofa-method">
                     <q-tooltip v-if="!data.twofa_enabled">
@@ -77,7 +77,7 @@
             <slot></slot>
         </div>
         <div class="flex justify-end q-pa-sm bg-sx-light-gray">
-            <q-btn class="fs-08" type="submit" icon="fas fa-check-circle" color="sx-dark-green" label="Update"></q-btn>
+            <q-btn class="fs-08" type="submit" icon="fas fa-check-circle" color="accent" label="Update"></q-btn>
         </div>
     </form>
 </template>
@@ -96,7 +96,7 @@
     import axios from "axios";
     import QRCode from "qrcode";
     import DialogHeader from "@screenx/core/components/DialogHeader.vue";
-    
+
     import {urls} from "@screenx/core/utils.js";
 
     const passwords = new Set(["passwd", "passwd_again"]);
@@ -150,7 +150,7 @@
                     errors.value = getErrors();
                     // if(
                     //     (!initData.twofa_enabled || initData.twofa_method != 'auth')
-                    //     && (rfd.twofa_enabled && rfd.twofa_method == 'auth') 
+                    //     && (rfd.twofa_enabled && rfd.twofa_method == 'auth')
                     // ){
                     //     // this.showQR = true;
                     //     authWarning.value = true;

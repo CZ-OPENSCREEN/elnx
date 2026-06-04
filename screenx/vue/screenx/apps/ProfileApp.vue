@@ -2,13 +2,13 @@
     <screenx-template :pageClasses="[]">
         <template #page>
             <div class="sx-container q-pt-lg q-pa-md">
-                <q-tabs v-model="tab" inline-label align="justify" 
-                    class="sx-tabs q-px-xs" 
+                <q-tabs v-model="tab" inline-label align="justify"
+                    class="sx-tabs q-px-xs br-3 profile-tabs"
                     indicator-color="transparent"
                     active-bg-color="primary"
                     content-class="bg-sx-light-gray"
                 >
-                    <q-tab name="profile" icon="far fa-user" label="Edit user profile" />
+                    <q-tab name="profile" icon="far fa-user" label="User profile" />
                     <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="g.name" />
                     <q-tab v-for="ht in hooks.tab" :key="`hook-${ht.name}`"
                         :icon="ht.icon || null" :label="ht.label"
@@ -37,12 +37,12 @@
                                                     </q-item-section>
                                                     <q-item-section side>
                                                         <div>
-                                                            
+
                                                             <q-toggle v-for="(v, k) in value" :label="notifLabels[k]" v-model="value[k]"></q-toggle>
                                                         </div>
                                                     </q-item-section>
                                                 </q-item>
-                                                
+
                                             </div>
                                                     <!-- <div>
                                                         <q-toggle v-for="(v, k) in value" v-model="v" label=></q-toggle>
@@ -101,6 +101,21 @@
     </screenx-template>
 </template>
 
+<style>
+    .q-tab-panels {
+        background-color: unset;
+    }
+
+    .q-tabs {
+        background-color: unset;
+    }
+
+    .profile-tabs .q-tab {
+        box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+        margin: 2px 0px;
+    }
+</style>
+
 <style scoped>
     .center{
         width: 800px;
@@ -131,7 +146,7 @@
                 slack: "Slack",
             }
             const notifications = ref({...notif.value});
-            
+
             const settingsRef = ref(null);
 
             const extraData = computed(function(){
