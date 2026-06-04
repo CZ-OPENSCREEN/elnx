@@ -33,7 +33,7 @@ export default {
         },
         screen: {
             bodyClasses: true,
-        }
+        },
     },
 
     plugins: {
