@@ -2,7 +2,7 @@
     <form @submit="presubmit" ref="batchForm">
         <div class="d-grid grid-gap-15">
             <div :key="f" v-for="f in frm.field_list">
-                
+
                 <div class="flex items-center q-gutter-md">
                     <q-btn
                         color="primary" @click="keepMap[f]=!keepMap[f]"
@@ -10,13 +10,18 @@
                     >
                         <q-tooltip>{{tooltip(f)}}</q-tooltip>
                     </q-btn>
+                    <BatchTagWidget
+                        v-if="fieldType(f) == 'BatchTagWidget'"
+                        class="col"
+                        v-bind="fieldsCfg[f]"
+                        :disable="keepMap[f]"
+                        :ids="pks" />
                     <component
+                        v-else
                         class="col"
                         :is="fieldType(f)"
                         v-bind="fieldsCfg[f]"
-                        :disable="keepMap[f]"
-                    >
-                    </component>
+                        :disable="keepMap[f]" />
                 </div>
             </div>
         </div>
@@ -78,7 +83,7 @@
             const {form: f, pks} = toRefs(props);
             const frm = ref(f);
             const keepMap = ref({});
-            const {fieldType: ft, fieldCfg: fcfg, errors, getErrors, data} = form(frm);
+            const {fieldType: ft, fieldsCfg, errors, getErrors, data} = form(frm);
             function fieldType(name){
                 const f = frm.value.fields[name];
                 if(f.widget == "ModelAutocomplete" && f.multiple){
@@ -94,20 +99,17 @@
                 return ft(name);
             }
 
-            const fieldsCfg = computed(function(){
-                const res = {};
-                for(const field of f.value.field_list){
-                    res[field] = fcfg(field);
-                    if(field == "product"){
-                        console.log(res[field].modelValue);
-                    }
-                    const ft = fieldType(field);
-                    if(ft == "BatchTagWidget"){
-                        res[field]["ids"] = pks.value;
-                    }
-                }
-                return res;
-            });
+            // const fieldsCfg = computed(function(){
+            //     const res = {};
+            //     for(const field of f.value.field_list){
+            //         res[field] = fcfg(field);
+            //         const ft = fieldType(field);
+            //         if(ft == "BatchTagWidget"){
+            //             res[field]["ids"] = pks.value;
+            //         }
+            //     }
+            //     return res;
+            // });
 
             for(const f of frm.value.field_list){
                 keepMap.value[f] = true;
@@ -121,7 +123,7 @@
                 errors,
                 getErrors,
                 data,
-                fieldsCfg,
+                fieldsCfg: fieldsCfg(),
             }
         },
         data(){

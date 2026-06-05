@@ -1,15 +1,18 @@
 import abc
+import logging
 
 from django.urls import reverse
 from django_utils.urls import user_view_permission
 from django.conf import settings
+from django.urls.base import NoReverseMatch
 from django.utils.module_loading import import_string
 
 from screenx.imports import get_imports
 
+logger = logging.getLogger(__name__)
+
 
 class NavItem(abc.ABC):
-
     @property
     @abc.abstractmethod
     def name(self) -> str:
@@ -196,6 +199,7 @@ class Import(NavItem):
                 return True
         return False
 
+
 class Booking(NavItem):
 
     @property
@@ -225,11 +229,13 @@ class Notebook(NavItem):
     icon = "fad fa-book"
     omit = True
 
+
 class MetadataTemplates(NavItem):
     name = "templates:browse"
     label = "Metadata Templates"
     icon = "fad fa-clipboard-list"
     omit = True
+
 
 NAVIGATION_DEFAULT = [
     Projects, Experiments, Plates, Samples, Structures, Booking,
@@ -247,13 +253,16 @@ def get_navigation(req, navigation=None):
     try:
         nav = import_string(settings.NAVIGATION)
     except ImportError:
-        print("Navigation import error")
+        logger.warning("Navigation import error", exc_info=True)
         nav = []
     # for Nav in NAVIGATION_DEFAULT if navigation is None else navigation:
     for Nav in navigation or nav:
         nav = Nav(req)
-        if nav.perm:
-            res.append(nav.get_json())
+        try:
+            if nav.perm:
+                res.append(nav.get_json())
+        except NoReverseMatch:
+            pass
     return res
     # return {
     #     'navigation_json': json.dumps(res),

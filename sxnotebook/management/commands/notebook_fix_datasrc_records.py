@@ -7,7 +7,7 @@ from sxnotebook.models import RecordVersion
 from sxnotebook.utils_db import sanitize_html, set_files
 
 
-class FakeReq(object):
+class FakeReq:
 
     def __init__(self, fake_host):
         self.host = fake_host

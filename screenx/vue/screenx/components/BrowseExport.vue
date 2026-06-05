@@ -161,7 +161,6 @@
                 if(expAsync){
                     const fd = new FormData(this.exportForm);
                     fd.delete("downloadToken");
-                    // fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
                     fd.set("ids", this.exportIds.join(","));
                     fd.set("format", format)
                     const {async: taskId, name} = (await axios.post(this.cfg.urls.export, fd)).data;

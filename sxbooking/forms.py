@@ -1,5 +1,6 @@
 import datetime
 import abc
+import logging
 from dateutil.relativedelta import relativedelta, weekdays
 
 from django import forms
@@ -15,7 +16,8 @@ from screenx.forms import ModelMultipleField
 
 # from .models import DeviceBooking, BOOKING_TYPES
 from .models import BOOKING_TYPES, BookingTypesBase
-# from .utils import permissions
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -223,7 +225,7 @@ class BookingFormBase(forms.ModelForm):
                 d["booked_to"] = booked_to
             self.duration_delta = booked_to - booked_from
         except Exception:
-            pass
+            logger.warning("Booking form date parsing failed", exc_info=True)
 
         DBT: type[BookingTypesBase] = self._meta.model.BookingTypes
         type_field = self._meta.model._meta.get_field("type")

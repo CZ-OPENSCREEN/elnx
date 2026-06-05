@@ -51,7 +51,7 @@ from .api.serializers import UserSerializer
 from .utils_settings import GROUP_SETTINGS
 from .utils_invite import UserForm, invite_users, InviteError
 
-logger = logging.getLogger("views_users")
+logger = logging.getLogger(__name__)
 User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
@@ -150,7 +150,7 @@ def is_user_2fa_locked(user):
             ) nested
         """, [user.pk, max_fail_count])
         fail_count = cur.fetchone()[0]
-    logging.info("User %s has %s out of %s failed OTP attempts", user, fail_count, max_fail_count)
+    logger.info("User %s has %s out of %s failed OTP attempts", user, fail_count, max_fail_count)
     return fail_count >= max_fail_count
 
 
@@ -169,7 +169,7 @@ def mask_exceptions_hack(f):
         try:
             return f(*args, **kwargs)
         except Exception as e:
-            logging.warn(
+            logger.warning(
                 "View failed, returning 400 to avoid sending sensitive data via e-mail",
                 exc_info=e
             )
@@ -558,6 +558,7 @@ class ScreenxActivationView(ScreenxView):
                 "status": True,
             }
         except Exception as err:
+            logger.warning("Request %s init_data failed", self.request.path, exc_info=True)
             return {
                 **super().init_data(),
                 "status": False,
@@ -588,6 +589,7 @@ class ScreenxActivationView(ScreenxView):
                     "status": True,
                 })
             except ActivationError as e:
+                logger.warning("Failed to activate user", exc_info=True)
                 return JsonResponse({
                     "status": False,
                     "message": str(e.args[0]),
@@ -633,6 +635,7 @@ class ScreenxInviteView(ScreenxView):
                 "count": len(ms),
             })
         except InviteError as e:
+            logger.warning("Failed to invite users", exc_info=True)
             return JsonResponse({
                 "status": False,
                 "errors": e.errors
@@ -779,7 +782,7 @@ def session_expiration(req):
 
 
 @require_http_methods(["GET", "POST"])
-def object_notifications(req):
+def object_notifications(req: HttpRequest):
     obj = None
     try:
         data = req.GET if req.method == "GET" else req.POST
@@ -801,8 +804,8 @@ def object_notifications(req):
         return JsonResponse({
             "status": obj.enabled if obj.pk else None,
         })
-    except Exception as e:
-        print(e)
+    except Exception:
+        logger.warning("Failed %s object_notifications", req.method)
         return HttpResponseBadRequest()
 
 

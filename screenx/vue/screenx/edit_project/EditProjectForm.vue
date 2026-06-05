@@ -42,7 +42,7 @@
                     <q-select v-if="fields.access" v-bind="fields.access"></q-select>
                     <model-autocomplete v-if="fields.status" v-bind="fields.status" class="col"></model-autocomplete>
                     <model-autocomplete v-if="fields.user_groups" v-bind="fields.user_groups" :options-sort="usergroupOptionSort">
-                        <template #selected-item="scope">
+                        <!--< template #selected-item="scope">
                             <q-chip @remove="scope.removeAtIndex(scope.index)" :tablindex="scope.tabindex" removable
                                 :color="scope.opt.value == data.main_group ? 'accent' : null" clickable
                                 @click.stop.prevent="data.main_group=scope.opt.value"
@@ -52,7 +52,7 @@
                                     {{data.main_group == scope.opt.value ? 'Main group' : 'Set as main group'}}
                                 </q-tooltip>
                             </q-chip>
-                        </template>
+                        </template> -->
                         <template #option="scope">
                             <q-item v-bind="scope.itemProps">
                                 <q-item-section>{{scope.opt.label}}</q-item-section>
@@ -62,9 +62,10 @@
                             </q-item>
                         </template>
                     </model-autocomplete>
-                    <input type="hidden" :name="fields.main_group.name" :value="data.main_group">
+                    <!-- <input type="hidden" :name="fields.main_group.name" :value="data.main_group"> -->
+                    <tag-widget v-bind="fields.tags"></tag-widget>
+                    <slot name="beforeDescription"></slot>
                     <q-input v-bind="fields.description" class="grid-md-col-span-2"></q-input>
-                    <ontology-select v-for="of in ontoFields" v-bind="fields[of]"></ontology-select>
                     <slot name="mainSection"></slot>
                 </div>
                 <div class="q-mt-md">
@@ -193,8 +194,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, onMounted, inject, watch, watchEffect, computed, nextTick} from "vue";
-    import axios from "axios";
+    import {ref, toRefs, onMounted, inject, watchEffect, computed} from "vue";
     import {Dialog} from "quasar";
     import {form as frm, formsetValues, DjangoFormSet} from "@maddogcz/djangoforms";
     
@@ -202,10 +202,11 @@
     import RemoveForm from "@screenx/core/components/forms/RemoveForm.vue";
     import AttachmentManager from "@screenx/core/components/AttachmentManager.vue";
     import {editFormSubmit} from "@screenx/core/components/forms/composables.js";
-    import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
+    import {urls, keySort, safeHtml} from "@screenx/core/utils.js";
     import unloadCheck from "@screenx/core/unload";
     import MetadataEditBlock from "@screenx/sxmetadata/components/MetadataEditBlock.vue";
-    import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
+
+    import TagWidget from "../components/forms/TagWidget.vue";
 
     export default {
         components: {
@@ -214,14 +215,13 @@
             // Draggable,
             ModelAutocomplete,
             AttachmentManager,
-            OntologySelect,
             MetadataEditBlock,
+            TagWidget,
         },
         props: ["form", "rolesForm", "eidForm", "urlCreate", "urlEdit", "objectId", /*"metadata_templates"*/],
-        emits: ["success", "cancel"],
+        emits: ["success", "cancel", "formSubmit"],
         setup(props, {emit}) {
             const {form, eidForm, rolesForm, objectId, urlCreate, urlEdit, metadata_templates} = toRefs(props);
-
             const {fieldsCfg, errors, data, fieldType, cfg} = frm(form);
             if (!data.value.funds) {
                 data.value.funds = [];
@@ -247,62 +247,24 @@
                 return metadata;
             });*/
 
-            const mainGroup = computed(()=>data.value.main_group);
-            watchEffect(function(){ // sync main group
-                if(data.value.user_groups.length == 0){
-                    data.value.main_group = null;
-                }
-                else if(data.value.user_groups.findIndex(ug=>{
-                    let val;
-                    if(ug.constructor === Object){
-                        val = ug.value;
-                    }
-                    else{
-                        val = ug;
-                    }
-                    return val == data.value.main_group;
-                }) < 0){
-                    data.value.main_group = data.value.user_groups[0].value;
-                }
-            });
-
-            watch(mainGroup, async function(val){
-                for(const f of Object.keys(fields)){
-                    if(f.startsWith("parameter_")){
-                        delete form.value.fields[f];
-                        delete fields[f];
-                    }
-                }
-                if(!val){
-                    return;
-                }
-                const resp = await axios.get(
-                    await urls("projects:onto-fields", [val])
-                );
-
-
-                const nfs = resp.data.fields;
-                for(const {name, field} of nfs){
-                    form.value.fields[name] = field;
-                    fields[name] = cfg.fieldCfg(name);
-                    if(!hasKey(data.value, name)){
-                        data.value[name] = [];
-                        errors.value[name] = [];
-                    }
-                }
-
-            });
-
-            const ontoFields = computed(function(){
-                const res = [];
-                for(const fn of Object.keys(fields)){
-                    const f = form.value.fields[fn];
-                    if(f.widget == "OntologySelect"){
-                        res.push(fn);
-                    }
-                }
-                return res;
-            });
+            // const mainGroup = computed(()=>data.value.main_group);
+            // watchEffect(function(){ // sync main group
+            //     if(data.value.user_groups.length == 0){
+            //         data.value.main_group = null;
+            //     }
+            //     else if(data.value.user_groups.findIndex(ug=>{
+            //         let val;
+            //         if(ug.constructor === Object){
+            //             val = ug.value;
+            //         }
+            //         else{
+            //             val = ug;
+            //         }
+            //         return val == data.value.main_group;
+            //     }) < 0){
+            //         data.value.main_group = data.value.user_groups[0].value;
+            //     }
+            // });
 
             const {
                 data: eData, errors: eErrors,
@@ -363,12 +325,14 @@
                         });
                     }
                     else{
+                        emit("formSubmit", res);
                         unregister();
                         emit("success", res.url);
                         window.location = res.url;
                     }
                 }
                 else{
+                    emit("formSubmit", res);
                     if(res.roles_form && res.roles_form.errors){
                         rErrors.value = res.roles_form.errors;
                     }
@@ -407,7 +371,7 @@
                 headerTop,
                 siteTitle,
                 parentPrefilter: {project_parent__isnull: true},
-                ontoFields, usergroupOptionSort, ugSet,
+                usergroupOptionSort, ugSet,
                 //metadata, metadataRefs
             }
         },

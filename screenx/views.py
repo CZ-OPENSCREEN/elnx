@@ -1,9 +1,9 @@
 # from collections import defaultdict
+import logging
 import json
 import os
 import tempfile
 import shutil
-import uuid
 import magic
 
 from django.http import (
@@ -28,6 +28,7 @@ from . import utils
 from . import views_users
 
 
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
@@ -67,6 +68,7 @@ class BigRequest(View):  # TODO: test
                                 "data": json.load(r)
                             })
                         except ValueError:
+                            logger.info("BugRequest JSON corrupted: %s: %s", key, exc_info=True)
                             return HttpResponseBadRequest(f"JSON data corrupted: {key}")
                 else:
                     return HttpResponseBadRequest(f"Data key doesn't exist: {key}")
@@ -126,12 +128,14 @@ def get_attachment(req: HttpRequest, aid):
 
 class Attachment(View):
 
-    def get_object(self, data):
+    def get_object(self, data: dict):
         try:
             Model = apps.get_model(data["model"])
             return Model.objects.get(pk=data["pk"])
         except Exception as e:
-            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+            logger.info("Attachment.get_object failed (%s, %s)",
+                        data.get("model"), data.get("pk"), exc_info=True)
+            raise exceptions.BadRequest(f"{type(e).__name__}: {e}") from e
 
     def get(self, req: HttpRequest):
         obj = self.get_object(req.GET)
@@ -143,8 +147,8 @@ class Attachment(View):
         })
 
     def post(self, req: HttpRequest):
+        obj = self.get_object(req.POST)
         try:
-            obj = self.get_object(req.POST)
             for f in req.FILES.getlist("file"):
                 screenx_models.Attachment.add_attachment(
                     obj, f,
@@ -154,7 +158,8 @@ class Attachment(View):
                 "created": obj.as_json(False, False, False),
             })
         except Exception as e:
-            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+            logger.info("Attachment.post failed", exc_info=True)
+            raise exceptions.BadRequest(f"{type(e).__name__}: {e}") from e
 
     def patch(self, req: HttpRequest):
         try:
@@ -170,7 +175,8 @@ class Attachment(View):
                 "modified": att.as_json(),
             })
         except Exception as e:
-            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+            logger.info("Attachment.patch failed", exc_info=True)
+            raise exceptions.BadRequest(f"{type(e).__name__}: {e}") from e
 
     def delete(self, req: HttpRequest):
         try:
@@ -184,7 +190,8 @@ class Attachment(View):
                 "deleted": atts
             })
         except Exception as e:
-            raise exceptions.BadRequest(f"{type(e).__name__}: {str(e)}")
+            logger.info("Attachment.delete failed", exc_info=True)
+            raise exceptions.BadRequest(f"{type(e).__name__}: {e}") from e
 
     def dispatch(self, request, *args, **kwargs):
         try:
@@ -273,8 +280,8 @@ class UserData(View):
             self.item(name, user=req.user, type=dtype)
             if not overwrite:
                 return HttpResponseBadRequest(f"Name '{name}' already exist")
-        except exceptions.BadRequest:
-            pass
+        except exceptions.BadRequest as e:
+            logger.info("UserData.save_data: init returned: %s", e)
         path = f"{user_data.targetpath(req.user, dtype, name)}.json"
         try:
             data = json.loads(data)
@@ -313,8 +320,8 @@ class UserData(View):
             try:
                 self.item(new_name, user=req.user, type=dtype)
                 return HttpResponseBadRequest(f"Name '{new_name}' already exists")
-            except exceptions.BadRequest:
-                pass
+            except exceptions.BadRequest as e:
+                logger.info("UserData.save_data: init returned: %s", e)
             new_path = user_data.targetpath(req.user, dtype, new_name)
             os.rename(path, f"{new_path}{'' if is_dir else '.json'}")
             return JsonResponse({
@@ -322,7 +329,8 @@ class UserData(View):
             })
 
         except Exception as e:
-            raise exceptions.BadRequest(e)
+            logger.warning("UserData.patch: returning exception as 400", exc_info=True)
+            raise exceptions.BadRequest(e) from e
 
     def dispatch(self, request, *args, **kwargs):
         try:
@@ -460,10 +468,7 @@ class SettingsView(View):
             key = req.POST["key"]
             val = json.loads(req.POST["settings"])
             if val is None:
-                try:
-                    screenx_models.UserSetting.objects.get(key=key, user=req.user).delete()
-                except screenx_models.UserSetting.DoesNotExist:
-                    pass
+                screenx_models.UserSetting.objects.filter(key=key, user=req.user).delete()
                 return JsonResponse({
                     "status": True,
                 })
@@ -478,6 +483,7 @@ class SettingsView(View):
                 "status": True,
             })
         except Exception as e:
+            logger.warning("SettingsView.post: returning exception as 400", exc_info=True)
             return JsonResponse({
                 "status": False,
                 "messages": str(e),
@@ -533,8 +539,8 @@ def get_task_status(req, task_id):
         res["date"] = ar.date_done.isoformat()
     try:
         return JsonResponse(res)
-    except Exception as e:
-        print(e)
+    except Exception:
+        logger.warning("get_task_status(%s) failed", task_id, exc_info=True)
         return JsonResponse({
             "status": False,
         })

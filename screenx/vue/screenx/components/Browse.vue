@@ -39,17 +39,17 @@
                 <div class="flex items-center grid-gap-05">
                     <q-select
                         dense class="on-page q-mr-sm" :options="onPageChoices" v-model="onPage" label="On page" :input-debounce="100"
-                        use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter" 
+                        use-input :style="{width: '30px'}" @new-value="onPageNV" @filter="onPageFilter"
                     ></q-select>
-                    
+
                     <q-pagination class="pagination" id="browse-pagination"
                         :max-pages="2"
                         active-color='secondary'
-                        :max="pages" 
+                        :max="pages"
                         v-model="page"
                         size="0.8rem"
                     />
-                    
+
                     <div>
                         <span class="fw-600 fs-08">{{recFirst + 1}} - {{recLast}}</span> / <span class="sx-badge fw-600 bg-accent">{{records}}</span>
                         <q-popup-edit v-model="page" v-slot="scope" auto-save :validate="val=>val>=1 && val<=pages">
@@ -62,7 +62,10 @@
                 </div>
                 <div class="flex grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
-                        <component @update:stat-on="statsOn=$event" :is="TopRightComponent" v-if="TopRightComponent" :add-filter="addFilter" :cfg="cfg" />
+                        <component
+                            v-model:stats-on="statsOn" :is="TopRightComponent" v-if="TopRightComponent"
+                            :add-filter="addFilter" :cfg="cfg" :activeIds="queryIds"
+                        />
                     </slot>
                     <q-btn
                         :icon="'fas fa-chart-pie'"
@@ -102,6 +105,8 @@
                         :cfg="cfg"
                         :ids="ids"
                         :filters="filterList"
+                        :stats="statsOn"
+                        :add-filter="addFilter"
                     />
                         <!-- :hooks="tilHooks" -->
                 </slot>
@@ -116,7 +121,7 @@
                     @update:pagination="sortBy=$event.sortBy; sortOrder=$event.descending" @request="onRequest"
                     hide-bottom
                 >
-                
+
                     <template v-slot:[`header-cell-${cp.name}`]="props" v-for="cp in tableCols" :key="cp.name">
                         <q-th :props="props">
                             {{cp.label}}
@@ -125,12 +130,12 @@
                             </q-tooltip>
                         </q-th>
                     </template>
-                
-                
+
+
                     <template v-slot:[`body-cell-${name}`]="props" v-for="(cp, name) in tableCells" :key="name">
                         <component :is="cp" :props="props" @add-filter="addFilter" v-bind="colComponentAttrs[name] || {}" />
                     </template>
-                
+
                     <template v-slot:[`body-cell-${cfg.table.idCol.name}`]="props">
                         <q-td :props="props" class="fw-600" style="width: 75px">
                             <a :href="`${cfg.urls.detail.replace('0000', props.row[cfg.table.idCol.field])}`">
@@ -144,9 +149,9 @@
                             </q-btn>
                         </q-td>
                     </template>
-                
+
                     <template #body-cell-actions="props">
-                
+
                         <q-td :props="props" style="width: 120px">
                             <component
                                 :is="ObjectActions" @tag-edit="tagEdit=props.row.pk" @edit="edit"
@@ -181,7 +186,7 @@
                 <div class="flex items-center grid-gap-05 fs-1">
                     <i class="fas fa-info-circle fs-2"></i>
                     <div>There are no <span class="fw-600">{{ cfg.viewTitle.toLowerCase() }}</span> here.</div>
-                    
+
                     <div v-if="cfg.addObject && cfg.permissions.add" class="flex grid-gap-1 items-center">
                         You can start by adding one here
                         <q-btn icon="fa fa-plus" size="md" stretch dense color="sx-dark-green" unelevated v-bind="addItemCfg()" class="q-px-sm fs-08">
@@ -226,7 +231,7 @@
                                         />
                                         <component :is="ExportComponent" :cfg="cfg" :ids="[detailCfg.object.pk]" :object="detailCfg.object" />
                                     </div>
-                                    
+
                                 </template>
                             </component>
                         </q-card-section>
@@ -348,7 +353,7 @@
 </template>
 
 <style>
-    
+
     #browse-pagination.pagination button{
         min-width: inherit !important;
         padding: 4px 16px !important;
@@ -374,7 +379,7 @@
         align-items: stretch;
         margin: 1rem;
     }
-    
+
     .object-row{
         margin-top: 10px;
     }

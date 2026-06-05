@@ -1,4 +1,5 @@
 import json
+import logging
 import tempfile
 import os
 import zipfile
@@ -18,6 +19,8 @@ from . import models
 from .utils import COLLECTION_FILEDS
 from .views import project_summary
 from .tasks import import_records as import_records_task
+
+logger = logging.getLogger(__name__)
 from .tasks import import_eln_records as import_eln_records_task
 from .imports import NotebookImport
 
@@ -61,6 +64,7 @@ class CollectionsView(View):
                 ).data
             })
         except Exception:
+            logger.warning("get_child_collections failed", exc_info=True)
             return HttpResponseBadRequest()
 
     @transaction.atomic
@@ -135,6 +139,7 @@ class CollectionsView(View):
             else:
                 raise Exception("Name not given")
         except Exception as e:
+            logger.warning("Collection put failed", exc_info=True)
             return JsonResponse({
                 "status": False,
                 "message": str(e),

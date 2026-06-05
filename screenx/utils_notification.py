@@ -15,7 +15,7 @@ from .models import Notification
 DEV_MARK: str | None = getattr(settings, "NOTIFICATION_DEV_MARK", None)
 
 
-class Notify(object):
+class Notify:
     def __init__(self, users, request=None, obj=None):
         self.messages = defaultdict(lambda: defaultdict(list))
         self.users = list(users)
