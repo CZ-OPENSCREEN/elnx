@@ -667,6 +667,11 @@ a:hover .sx-title{
     grid-template-columns: 100px auto;
 }
 
+
+.sx-table.label-150 .sx-row{
+    grid-template-columns: 150px auto;
+}
+
 .sx-table.label-200 .sx-row{
     grid-template-columns: 200px auto;
 }

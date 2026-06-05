@@ -221,7 +221,7 @@
                 }
 
                 if(this.sortFilter === filter){
-                    this.$emit("sort", null, false, false);
+                    this.$emit("sort", null, this.cfg.latestFirst, false);
                 }
 
                 this.$emit("filtersChanged", this.filters);

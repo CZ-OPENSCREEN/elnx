@@ -120,8 +120,8 @@ export default function(
         }
         else{
             sortBy.value = null;
-            sortMap.value = null;
-            sortOrder.value = true;
+            sortMap.value = {};
+            sortOrder.value = order;
         }
         if(refresh){
             refreshPage();
