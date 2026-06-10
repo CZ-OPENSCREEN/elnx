@@ -716,21 +716,35 @@ export class DefaultDict{
     }
 }
 
-/** Escapes all parameters in the string template
+/** HTML escapes all parameters in the string template
  *  Usage: safeHtml`<b>${something.name}</b>`
- *  @param strings {string[]}
+ *  @param strings {TemplateStringsArray}
  */
 export function safeHtml(strings, ...args) {
     const result = []
     for (let i = 0; i < strings.length; i++) {
         result.push(strings[i])
         if (i < args.length) {
-            result.push(escapeHtml(args[i]))
+            result.push(escapeHtml(String(args[i])))
         }
     }
     return result.join('')
 }
 
+/** URL-encodes all parameters in the string template
+ *  Usage: safeURI`/something/${param1}?query=${query}`
+ *  @param strings {TemplateStringsArray}
+ */
+export function safeURI(strings, ...args) {
+    const result = []
+    for (let i = 0; i < strings.length; i++) {
+        result.push(strings[i])
+        if (i < args.length) {
+            result.push(encodeURIComponent(String(args[i])))
+        }
+    }
+    return result.join('')
+}
 
 
 const defaultVarPattern = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;

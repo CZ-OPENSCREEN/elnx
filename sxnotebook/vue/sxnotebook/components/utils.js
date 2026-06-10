@@ -1,6 +1,7 @@
 import axios from "axios";
-import {urls} from "@screenx/core/utils.js";
+import {safeHtml, urls} from "@screenx/core/utils.js";
 import {extend, Cookies, Notify} from "quasar";
+import {escapeHtml} from "@vue/shared"
 
 const uuid_re = /[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}/g;
 
@@ -92,3 +93,15 @@ export async function saveSettings(settings){
 //         // onPasteStripFormattingIEPaste = false
 //     }
 // }
+
+
+/** @param {{highlighted: string[], other: string[]}[] | null} results
+  * @returns {string} */
+export function searchResultHighlight(results) {
+    return results?.map(f =>
+        f.other?.map((s, i) =>
+            f.highlighted[i] ? safeHtml`${s}<span class='highlight'>${f.highlighted[i]}</span>`
+                             : escapeHtml(s)
+        ).join('')
+    ).join(' … ') ?? ''
+}

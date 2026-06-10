@@ -380,3 +380,8 @@ LOGGING = {
 
 # userers with some restricted rights like changing password
 DEMO_USERS = set()
+
+STRUCTURE_IMG_FONT=os.path.join(
+    os.path.dirname(os.path.realpath(__file__)).split(os.sep)[-1],
+    "/vue/screenx/assets/fonts/Rubik/Rubik-Bold.ttf"
+)

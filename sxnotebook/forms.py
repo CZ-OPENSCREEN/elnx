@@ -102,8 +102,8 @@ class RecordForm(forms.ModelForm):
             record.id = crid
         record.save()
         obj.record = record
+        obj.tag_names = self.cleaned_data["tags"]
         obj.save()
-        obj.tags.set(self.cleaned_data["tags"])
         obj.user_groups.set(self.cleaned_data["user_groups"])
         return self.instance
 
@@ -164,8 +164,8 @@ class RecordForm(forms.ModelForm):
         if self.concept:
             obj.concept = True
             obj.modified = timezone.now()
+        obj.tag_names = self.cleaned_data["tags"]
         obj.save()
-        obj.tags.set(self.cleaned_data["tags"])
         obj.user_groups.set(self.cleaned_data["user_groups"])
         if not self.concept and concept_version:
             concept_version.delete()

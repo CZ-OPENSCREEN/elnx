@@ -42,7 +42,7 @@
             <draggable
                 v-model="filters"
                 item-key="id"
-                class="q-px-xs"
+                class="q-px-xs d-grid grid-gap-025"
                 @update="$emit('filtersChanged', filters)"
                 ghost-class="bg-grey-3"
                 handle=".sort-handle"

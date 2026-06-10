@@ -1,12 +1,13 @@
+from screenx.utils import ArrayToString
 import os
-
-from taggit.managers import TaggableManager
 
 from diff_match_patch import diff_match_patch
 
 from django.db import models
 # from django.db.models import Q
 from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.search import SearchVectorField
+from django.contrib.postgres.indexes import GinIndex
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
@@ -16,13 +17,12 @@ from django.utils.functional import cached_property
 # from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
-from screenx.models import ScreenxModel, Timestamps  # , Project, ProjectRole
+from screenx.models import ScreenxModel  # , Project, ProjectRole
 from screenx.file_utils import join_path
+from screenx import utils_fulltext
 from sxmetadata.base import MetadataModel
 
-from .constants import (
-    ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES
-)
+from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS
 
 
 User = get_user_model()
@@ -170,7 +170,6 @@ class RecordFile(ScreenxModel):
         if os.path.exists(f"{self.file.path}_json"):
             return reverse("notebook:get-json-data", args=[self.id])
 
-
 class RecordVersion(ScreenxModel, MetadataModel):
 
     class Meta(ScreenxModel.Meta):
@@ -190,6 +189,12 @@ class RecordVersion(ScreenxModel, MetadataModel):
                 # deferrable=models.deferrable.DEFERRED
             ),
         ]
+
+        indexes = (
+            GinIndex('tsvector',
+                     name="sxnotebook_rv_tsvector",
+                     condition=models.Q(concept=False, latest=True)),
+        )
 
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
     record_id: int
@@ -212,6 +217,20 @@ class RecordVersion(ScreenxModel, MetadataModel):
     user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
     public = models.BooleanField(default=False, blank=False)
     lock = models.CharField(max_length=512, default=None, null=True)
+
+    # denormalized tag names for fulltext search
+    # we can't index multiple tables at once
+    tag_names = ArrayField(models.TextField(), default=list)
+    tsvector = models.GeneratedField(
+        # TODO: metadata values
+        expression=utils_fulltext.create_vector(
+                ("plaintext", 'B'),
+                ("label", 'A'),
+                (ArrayToString('tag_names', ' ', function='array_to_string_immutable'), 'B')),
+        output_field=SearchVectorField(),
+        db_persist=True,
+        null=False
+    )
 
     def save(self, *args, disable_all_processing=False, **kwargs):
         # for extremely rare cases
@@ -240,6 +259,7 @@ class RecordVersion(ScreenxModel, MetadataModel):
         if not self.concept:
             self.record.versions = self.record.recordversion_set.filter(concept=False).count()
             self.record.save()
+        self.tags.set(self.tag_names)
 
 
 class Comment(ScreenxModel):
