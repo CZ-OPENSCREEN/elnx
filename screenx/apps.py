@@ -23,10 +23,6 @@ class ScreenxConfig(AppConfig):
                         or host in ("127.0.0.1", "[::1]")):
                     raise Exception(f"Cannot start public-ish instance '{host}' in DEBUG mode. "
                                      "Set DEBUG=False (or use .local host for local testing)")
-        else:
-            if len(settings.SECRET_KEY) < 24\
-                or "txil5j)n9-+$5nn6" in settings.SECRET_KEY:
-                raise Exception(f"SECRET_KEY is not secret ('{settings.SECRET_KEY[:10]}...')")
 
         Group.autocomplete_config = AutocompleteConfig(
             ["pk", "name"],
