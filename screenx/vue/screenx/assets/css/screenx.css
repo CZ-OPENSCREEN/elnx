@@ -870,7 +870,7 @@ a:hover .sx-title{
     align-items: center;
 }
 
-.sx-form .q-field__control{
+.sx-form .q-field:not(.q-field--borderless) .q-field__control{
     background-color: white;
     border: solid var(--sx-gray) 1px;
     border-bottom: none;
