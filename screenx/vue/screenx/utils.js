@@ -178,7 +178,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         }
         else if(Math.abs(num) >= abbr_ord * 1e3){
             num /= 1e3;
-            abbr = " K";
+            abbr = " k";
         }
     }
 
