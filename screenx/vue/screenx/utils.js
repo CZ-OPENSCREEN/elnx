@@ -86,7 +86,7 @@ export function calcStats(arr, includeMad=true){
     return {
         mean,
         median,
-        std: Math.sqrt(varianceSum / count),
+        std: Math.sqrt(varianceSum / (count - 1)),
         mad,
         min: valuesArray[0],
         max: valuesArray[count - 1],
@@ -178,7 +178,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         }
         else if(Math.abs(num) >= abbr_ord * 1e3){
             num /= 1e3;
-            abbr = " K";
+            abbr = " k";
         }
     }
 
@@ -368,6 +368,72 @@ export function position(settings){
     return pos.position();
 }
 
+class FakeToElement extends HTMLElement{
+    constructor(){
+        super();
+        this.rect = null;
+        this.wrapper = null;
+        this.dx = null;
+        this.dy = null;
+        this._width = null;
+        this._height = null;
+    }
+
+    get wrt(){
+        return this.wrapper?.offsetTop;
+    }
+
+    get wrl(){
+        return this.wrapper?.offsetLeft;
+    }
+
+    get offsetTop(){
+        return this.wrt + this.dy;
+    }
+
+    get offsetLeft(){
+        return this.wrl + this.dx;
+    }
+
+    get offsetWidth(){
+        return this._width;
+    }
+
+    get offsetHeight(){
+        return this._height;
+    }
+
+    get offsetParent(){
+        return this.wrapper.offsetParent;
+    }
+
+    closest(selectors){
+        return this.wrapper.closest(selectors);
+    }
+
+    contains(target){
+        return false
+    }
+
+    getBoundingClientRect(){
+        const rect = this.wrapper.getBoundingClientRect();
+        return {
+            x: rect.x + this.dx,
+            y: rect.y + this.dy,
+            left: rect.x + this.dx,
+            top: rect.y + this.dy,
+            width: this._width,
+            height: this._height,
+            bottom: rect.y + this.dy + this._height,
+            right: rect.x + this.dx + this._width,
+        };
+
+    }
+}
+
+window.customElements.define('fake-to-element', FakeToElement);
+
+
 export function fakeTo(wrapper, dx, dy, width, height){
     /*
     Creates 'fake element' for the need of positioning. Comes in handy when we need to position something
@@ -380,34 +446,13 @@ export function fakeTo(wrapper, dx, dy, width, height){
     @height: fake element height
     */
 
-    const ot = wrapper.offsetTop, ol = wrapper.offsetLeft;
-
-    return {
-        offsetTop: ot + dy,
-        offsetLeft: ol + dx,
-        offsetWidth: width,
-        offsetHeight: height,
-        offsetParent: wrapper.offsetParent,
-        closest(selectors){
-            return wrapper.closest(selectors);
-        },
-        contains(target){
-            return false
-        },
-        getBoundingClientRect(){
-            const rect = wrapper.getBoundingClientRect();
-            return {
-                x: rect.x + dx,
-                y: rect.y + dy,
-                left: rect.x + dx,
-                top: rect.y + dy,
-                width: width,
-                height: height,
-                bottom: rect.y + dy + height,
-                right: rect.x + dx + width,
-            }
-        }
-    };
+    const res = document.createElement("fake-to-element");
+    res.wrapper = wrapper;
+    res.dx = dx;
+    res.dy = dy;
+    res._width = width;
+    res._height = height;
+    return res;
 }
 
 export class BigRequest{
@@ -671,21 +716,35 @@ export class DefaultDict{
     }
 }
 
-/** Escapes all parameters in the string template
+/** HTML escapes all parameters in the string template
  *  Usage: safeHtml`<b>${something.name}</b>`
- *  @param strings {string[]}
+ *  @param strings {TemplateStringsArray}
  */
 export function safeHtml(strings, ...args) {
     const result = []
     for (let i = 0; i < strings.length; i++) {
         result.push(strings[i])
         if (i < args.length) {
-            result.push(escapeHtml(args[i]))
+            result.push(escapeHtml(String(args[i])))
         }
     }
     return result.join('')
 }
 
+/** URL-encodes all parameters in the string template
+ *  Usage: safeURI`/something/${param1}?query=${query}`
+ *  @param strings {TemplateStringsArray}
+ */
+export function safeURI(strings, ...args) {
+    const result = []
+    for (let i = 0; i < strings.length; i++) {
+        result.push(strings[i])
+        if (i < args.length) {
+            result.push(encodeURIComponent(String(args[i])))
+        }
+    }
+    return result.join('')
+}
 
 
 const defaultVarPattern = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
@@ -817,6 +876,20 @@ function encodeUrl(url){
     return res.join("__");
 }
 
+/** @overload
+  * @param {string} urlsArray
+  * @param {string[] | null} [args=null]
+  * @param {Record<string, string> | null} [kwargs=null]
+  * @returns {Promise<string>} */
+
+/** @overload
+  * @param {(string | [string, string[]] | [string, string[] | null, Record<string, string> | null])[]} urlsArray
+  * @returns {Promise<string[]>} */
+
+/** @param {string | (string | [string, string[]] | [string, string[] | null, Record<string, string> | null])[]} urlsArray
+  * @param {string[] | null} args
+  * @param {Record<string, string> | null} kwargs
+  * @returns {Promise<string | string[]>} */
 export async function urls(urlsArray, args=null, kwargs=null){
     /*
         Get URLs from server (like Django's reverse)

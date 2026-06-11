@@ -7,6 +7,7 @@
             <input type="hidden" name="downloadToken" :value="token">
             <slot name="form"></slot>
             <q-btn-dropdown
+                size="md"
                 :color="color" :text-color="textColor" split
                 icon="fa fa-download" @click="exportSubmit(cfg.exports[0])"
                 :disable-main-btn="noIds" :disable-dropdown="noIds" :loading="loading"

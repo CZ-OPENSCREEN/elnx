@@ -355,7 +355,9 @@ export default function(
                 fd.set("unlock", 1);
             }
         }
-        fd.set("conceptChecked", conceptChecked.value);
+        if(conceptChecked.value){
+            fd.set("conceptChecked", conceptChecked.value);
+        }
         if(lock.value){
             fd.set("lock", lock.value);
         }
@@ -581,7 +583,11 @@ export default function(
 
     async function deleteConcept(){
         let name, params;
-        if(revision.value){
+        if(template.value){
+            name = "delete-template";
+            params = [concept.value.record];
+        }
+        else if(revision.value){
             name = "revision";
             params = [revision.value.id];
         }
@@ -595,7 +601,6 @@ export default function(
             if(revision.value){
                 data.revision = true;
             }
-
             const res = (await axios.delete(
                 await urls(`notebook:${name}`, params),
                 {

@@ -381,7 +381,7 @@ class Import(ScreenxView):
                 })
             status, msg = obj.file_check(of, params)
         except Exception as e:
-            # raise
+            logger.warning("Import file_check failed", exc_info=True)
             status = False
             msg = [str(e)]
         if status:

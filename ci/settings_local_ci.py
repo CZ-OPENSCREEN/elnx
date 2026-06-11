@@ -1,3 +1,4 @@
+import secrets
 import sys
 from screenx.settings import *
 from screenx.settings_ontology import *
@@ -30,6 +31,8 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 INSTANCE_LABEL = "dev"
 
 SUPPORT_URL = "/helpdesk"
+
+SECRET_KEY = secrets.token_urlsafe(30)
 
 INSTALLED_APPS = [ *INSTALLED_APPS,
                    'sxhelpdesk',

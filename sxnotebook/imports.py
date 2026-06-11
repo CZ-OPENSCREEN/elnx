@@ -6,7 +6,7 @@ import markdown
 
 from screenx.imports import ImportBase, register_import
 from screenx.models import (
-    Project, ProjectRole, ProjectType, ProjectStatus, ProjectParameter, FinancingModel, User
+    Project, ProjectRole, ProjectType, ProjectStatus, FinancingModel, User
 )
 # from django.utils.dateparse import parse_datetime
 from django.conf import settings
@@ -199,11 +199,9 @@ class NotebookImport(ImportBase):
 
         for old_url, new_url in image_urls.items():
             version.text = version.text.replace(old_url, new_url)
+        version.tag_names = record_json["tags"]
         version.save()
         self.recc += 1
-
-        for tag in record_json["tags"]:
-            version.tags.add(tag)
 
         return filemoves
 
@@ -400,16 +398,6 @@ class NotebookImport(ImportBase):
                         user = User.objects.get(username=role["user"]["username"])
                         prs.append(ProjectRole(role=role["role"], user=user, project=m_project))
                     ProjectRole.objects.bulk_create(prs)
-                    pars = []
-                    for parameter in project_json["parameters"]:
-                        pars.append(ProjectParameter(
-                            project=m_project,
-                            name=parameter["parameter_name"],
-                            ontology=parameter["ontology"],
-                            iri=parameter["iri"],
-                            label=parameter["label"]
-                        ))
-                    ProjectParameter.objects.bulk_create(pars)
                     filemoves.extend(
                         self.create_collection(
                             proj_path,
@@ -652,12 +640,13 @@ class ELNNotebookImport(ImportBase):
             user=self.user,
             metadata=additional_props.get("metadata", {})
         )
-        version.save()
 
         for keyword in (dataset.get(RC["keywords"], "")).split(","):
             tag = keyword.strip()
             if tag:
-                version.tags.add(tag)
+                version.tag_names.append(tag)
+
+        version.save()
 
         for part in dataset.get(RC["has_part"], []):
             file_id = part.get(RC["id"]) if isinstance(part, dict) else part

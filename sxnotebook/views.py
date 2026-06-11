@@ -1,6 +1,7 @@
 from screenx.base import BrowseTableFieldDict
 import io
 import json
+import logging
 import os
 import base64
 import shutil
@@ -65,6 +66,8 @@ from .constants import (
     ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES,
     ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
 )
+
+logger = logging.getLogger(__name__)
 
 
 # class NotebookEdit(ProjectBrowse.edit_class):
@@ -156,8 +159,7 @@ class NotebookBrowse(ProjectBrowse):
     detail_include = [
         "type", "status", "experiments", "financing_model",
         "external_ids", "funds", "roles", "children", "attachments",
-        "notebook", "tags", "created_by", "user_can_edit", "parameters",
-        "parameter_types"
+        "notebook", "tags", "created_by", "user_can_edit",
     ]
     add_redirect = True
     table = True
@@ -265,10 +267,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             if "recid" in rma:
                 recid = int(rma["recid"])
                 ret["record"] = recid
-                try:
-                    collection = models.Collection.objects.get(record=recid)
-                except models.Collection.DoesNotExist:
-                    pass
+                collection = models.Collection.objects.filter(record=recid).first() or collection
                 if (rma.get("version") or "latest") != "latest":
                     version_ord = int(rma["version"][1:]) - 1
                     ret['recordVersion'] = models.RecordVersion.objects.filter(
@@ -302,6 +301,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         except Exception as e:
             if isinstance(e, Http404):
                 raise
+            logger.warning("init_data failed", exc_info=True)
             ret["error"] = str(e)
 
         return ret
@@ -361,7 +361,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         except models.RecordVersion.MultipleObjectsReturned:
             # fallback method, should not happen, but just to be sure
             if record is None:
-                print("Multiple concepts detected, running fallback...")
+                logger.warning("Multiple concepts detected, running fallback...")
                 recs = set[models.Record]()
                 versions = set[models.RecordVersion]()
                 rec2versions = defaultdict[models.Record, set[models.RecordVersion]](set)
@@ -505,7 +505,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 if files:
                     dbutils.clean_files(files)
         except models.RecordVersion.DoesNotExist:
-            pass
+            logger.debug("RecordVersion.DoesNotExist in delete")
         ret: dict = {
             "status": True,
         }
@@ -552,7 +552,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 })
             # c_rec = c_rv.record
         except models.RecordVersion.DoesNotExist:
-            pass
+            logger.debug("RecordVersion.DoesNotExist in post concept")
         except (OldConceptError, RecSavedError) as e:
             return self.concept_check_failed_reponse(e)
         concept = bool(req.POST.get("concept"))
@@ -660,7 +660,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             if concept and no_change:
                 return JsonResponse({"status": True})
         except models.RecordVersion.DoesNotExist:
-            pass
+            logger.debug("RecordVersion.DoesNotExist in record post")
         except (OldConceptError, RecSavedError) as e:
             return self.concept_check_failed_reponse(e)
         form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
@@ -848,7 +848,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                         prev_rv = False
 
             except ValueError:
-                print("ERROR in parsing diff")
+                logger.warning("ERROR in parsing diff", exc_info=True)
 
         elif diff == "prev":
             prev_rv = models.RecordVersion.objects.filter(
@@ -948,7 +948,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
         try:
             download = bool(int(req.GET.get("download", "0")))
-        except Exception:
+        except (ValueError, TypeError):
             download = False
 
         # else:
@@ -1014,7 +1014,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         proj, coll = dbutils.get_project_collection(data, allow_template=False)
         try:
             current_coll = bool(int(data.get("currentCollection", "0")))
-        except Exception:
+        except (ValueError, TypeError):
             current_coll = False
         cls.perm_check(user, proj, "supervisor")
         if req.method == "GET":
@@ -1041,6 +1041,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     # )
                 })
             except Exception:
+                logger.warning("sign failed", exc_info=True)
                 return HttpResponseBadRequest()
         return HttpResponseBadRequest()
 
@@ -1078,13 +1079,32 @@ class NotebookView(ScreenxView, MetadataEditBase):
             content_type="application/pdf"
         )
 
-    @classmethod
-    def search(cls, req: HttpRequest):
+    @staticmethod
+    def search_autocomplete(req: HttpRequest):
+        if "project" not in req.GET:
+            return JsonResponse(dbutils.search_all(req.GET["q"], limit=10, autocomplete=True))
+
         proj, _ = dbutils.get_project_collection(req.GET, allow_template=False)
         contributor, _ = dbutils.project_permissions(req.user, proj)
         return JsonResponse({
-            "result": dbutils.search(proj, req.GET.get("q"), contributor)
+            "result": dbutils.search_project(proj, req.GET["q"], contributor)
         })
+
+    @staticmethod
+    def search(req: HttpRequest):
+        filter_project = [int(p) for p in req.GET.getlist("project") if p]
+        filter_collection = [int(c) for c in req.GET.getlist("collection") if c]
+        filter_tags = [t for t in req.GET.getlist("tag") if t]
+        filter_users = [int(u) for u in req.GET.getlist("user") if u]
+        return JsonResponse(dbutils.search_all(
+            req.GET["q"],
+            include_stats=True,
+            limit=int(req.GET.get("limit", 50)),
+            filter_collections=filter_collection,
+            filter_projects=filter_project,
+            filter_tags=filter_tags,
+            filter_users=filter_users,
+        ))
 
     # @classmethod
     # def import_file(cls, req):
@@ -1220,7 +1240,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 })
 
         except Exception:
-            pass
+            logger.warning("search_records failed", exc_info=True)
 
         id2idx = {rid: idx for idx, rid in enumerate(ids)}
 
@@ -1415,12 +1435,13 @@ def publish_to_zenodo(req: HttpRequest, upload_id: int):
         sandbox = _get_sandbox(new_upload)
         url = publish_to_zenodo_task(new_upload.pk, sandbox)
     except Exception as e:
+        logger.exception("publish_to_zenodo failed (upload_id=%s, new_upload=%s)", upload_id, new_upload.pk)
         return JsonResponse({"status": False, "message": str(e)}, status=500)
 
     return JsonResponse({
         "status": True,
         "url": url,
-})
+    })
 
 def _set_allowed_fields(upload: models.ZenodoUpload, new_upload: models.ZenodoUpload, data, fields: list[str]):
     for field in fields:

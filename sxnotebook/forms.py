@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django import forms
 from django.utils import timezone
@@ -12,6 +13,8 @@ from screenx.models import UserGroup
 from .models import RecordVersion, Record, RecordFile
 from .utils import extract_uuids
 from .utils_db import sanitize_html
+
+logger = logging.getLogger(__name__)
 
 
 class MissingFile(Exception):
@@ -54,6 +57,7 @@ class RecordForm(forms.ModelForm):
                 self.add_error("text", "Not-uploaded files detected")
             return res["html"]
         except Exception:
+            logger.info("HTML sanitization failed", exc_info=True)
             self.add_error("text", "HTML sanitization failed")
         return None
 
@@ -98,8 +102,8 @@ class RecordForm(forms.ModelForm):
             record.id = crid
         record.save()
         obj.record = record
+        obj.tag_names = self.cleaned_data["tags"]
         obj.save()
-        obj.tags.set(self.cleaned_data["tags"])
         obj.user_groups.set(self.cleaned_data["user_groups"])
         return self.instance
 
@@ -160,8 +164,8 @@ class RecordForm(forms.ModelForm):
         if self.concept:
             obj.concept = True
             obj.modified = timezone.now()
+        obj.tag_names = self.cleaned_data["tags"]
         obj.save()
-        obj.tags.set(self.cleaned_data["tags"])
         obj.user_groups.set(self.cleaned_data["user_groups"])
         if not self.concept and concept_version:
             concept_version.delete()

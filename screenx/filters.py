@@ -1,3 +1,4 @@
+import logging
 import datetime
 import re
 import types
@@ -6,7 +7,7 @@ import json
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse, HttpResponseBadRequest
+from django.http import JsonResponse, HttpResponseBadRequest, HttpRequest
 from django.db import models
 from django.urls import reverse
 from django.contrib.contenttypes.models import ContentType
@@ -15,6 +16,8 @@ from api.renderers import ScreenxJSONEncoder
 
 from .models import CustomFilter
 from . import models as sx_models
+
+logger = logging.getLogger(__name__)
 
 STRINGS = (models.CharField, models.TextField)
 BOOLS = (models.BooleanField, )
@@ -140,7 +143,7 @@ class FilterMixin:
             return filters
 
     @classmethod
-    def get_prop_details(cls, req, name):
+    def get_prop_details(cls, req: HttpRequest, name: str) -> dict | None:
         try:
             field = cls.model._meta.get_field(name)
             if isinstance(field, (models.FloatField, models.IntegerField)):
@@ -153,7 +156,7 @@ class FilterMixin:
                     "max": ag["maxval"],
                 }
         except Exception:
-            pass
+            logger.warning("get_prop_details failed for '%s'", name, exc_info=True)
         return None
 
     @classmethod
@@ -206,6 +209,7 @@ class FilterMixin:
                         f["bool"] = jsf["bool"]
                     res.append(f)
                 except Exception:
+                    logger.warning("filter_apply failed for '%s'", jsf.get("name"), exc_info=True)
                     res.append({})
             return JsonResponse({
                 "filters": res,
@@ -334,8 +338,10 @@ class FilterMixin:
         pks = []
         try:
             pks.append(cls.model.objects.values_list("pk", flat=True).get(**{pk_field: value}))
+        except ValueError:
+            pass  # PK field type mismatch
         except Exception:
-            pass
+            logger.warning("fulltext_filter PK filter failed", exc_info=True)
         q = models.Q()
         fields = cls.fulltext_fields or []
         if not fields:
@@ -490,7 +496,7 @@ class FilterMixin:
             res = set(res)
             bfp = cls.get_bfp(res, ids)
         except Exception as e:
-            print(e)
+            logger.warning("filter failed: %s", e, exc_info=True)
         return f, bfp, data
 
     @classmethod

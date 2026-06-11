@@ -28,19 +28,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '***REMOVED***'
+SECRET_KEY = 'change-me'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# SECURITY WARNING: don't run with debug turned on when publicly accessible!
+DEBUG = False
 
 ALLOWED_HOSTS = []
+
+# allows superusers to access the debug exception page even when DEBUG = False
+ALLOW_ADMIN_DEBUG_ERRORS = False
 
 
 # Application definition
 
 INSTALLED_APPS = [
     'screenx.apps.ScreenxConfig',
-    'sxmetadata.apps.SxmetadataConfig',
     'django.contrib.admin',
     # 'screenx.apps.ScreenxAdminConfig',
     'django.contrib.auth',
@@ -51,6 +53,7 @@ INSTALLED_APPS = [
     'django.contrib.postgres',
     'drf_spectacular',
     'drf_spectacular_sidecar',
+    'sxmetadata.apps.SxmetadataConfig',
     'webpack_loader',
     'taggit',
     'sxassay.apps.AssayConfig',
@@ -402,3 +405,8 @@ LOGGING = {
 
 # userers with some restricted rights like changing password
 DEMO_USERS = set()
+
+STRUCTURE_IMG_FONT=os.path.join(
+    os.path.dirname(os.path.realpath(__file__)).split(os.sep)[-1],
+    "/vue/screenx/assets/fonts/Rubik/Rubik-Bold.ttf"
+)

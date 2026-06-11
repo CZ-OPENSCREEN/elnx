@@ -1,5 +1,5 @@
 <template>
-    <q-btn v-if="object.notebook" color="primary" padding="sm" type="link" class="full-width" square :href="object.notebook.url">
+    <q-btn v-if="object.notebook" color="primary" padding="sm" type="link" class="full-width" :href="object.notebook.url">
         <div class="flex justify-between full-width q-pl-sm">
             <div class="flex items-center grid-gap-05">
                 <i class="far fa-book fs-12 text-sx-green"></i>

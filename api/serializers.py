@@ -154,10 +154,7 @@ class ScreenXSerializer(
                     # by default remove all nested Foreign keys
                     if k in model_fks and "fks" in include:
                         continue
-                    try:
-                        all_fields.remove(k)
-                    except KeyError:
-                        pass
+                    all_fields.discard(k)
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():

@@ -64,13 +64,17 @@ export default function(recFiles, editor, rf){
         e.focus();
     }
 
-    function insertTex(src){
+    /** @param {string} tex
+      * @param {string} src */
+    function insertTex(tex, src){
+        const alt = "$" + tex + "$"
         if(imgMenu.value){
             imgMenu.value.src = src;
+            imgMenu.value.alt = alt
             editor.value.save();
         }
         else{
-            editor.value.runCmd("insertHTML", safeHtml`<img class="TeXFormula" src='${src}'>`);
+            editor.value.runCmd("insertHTML", safeHtml`<img class="TeXFormula" src='${src}' alt='${alt}'>`)
             // insertHtml(`<img class="TeXFormula" src='${src}'>`);
         }
         imgMenu.value = null;

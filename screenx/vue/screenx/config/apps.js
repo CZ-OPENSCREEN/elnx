@@ -7,7 +7,6 @@ export default {
     profile: import("../apps/ProfileApp.vue"),
     simpleForm: import("../apps/SimpleForm.vue"),
     // spreadsheetTest: import("../apps/SpreadSheet.vue"),
-    projectOnto: import("../apps/ProjectOntoDefinition.vue"),
 
     // sxcm
     // echo: import("@screenx/sxcm/echo/App"),

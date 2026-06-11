@@ -271,14 +271,8 @@ class ExportMixin:
     @classmethod
     def get_include_exclude(cls, export_obj):
         Model = cls.serializer.Meta.model
-        include = [*(
-            cls.export_include if export_obj.include is None
-            else export_obj.include
-        )]
-        exclude = [*(
-            cls.export_exclude if export_obj.exclude is None
-            else export_obj.exclude
-        )]
+        include = export_obj.include or cls.export_include
+        exclude = export_obj.exclude or cls.export_exclude
         for fld in Model._meta.fields:
             if isinstance(fld, models.ForeignKey):
                 if fld.name not in include and fld.name not in exclude:
@@ -361,7 +355,6 @@ class ExportMixin:
                 resp["X-Accel-Buffering"] = "no"
             else:
                 include, exclude = self.get_include_exclude(export_obj)
-
                 resp = HttpResponse(
                     export_obj.format(
                         self.serializer(
@@ -369,6 +362,7 @@ class ExportMixin:
                             many=True,
                             include=include,
                             exclude=exclude,
+                            hooks=getattr(self, "_hook_include", {}).get("export", []),
                         ).data,
                         batch_idx=None,
                         batches=None,

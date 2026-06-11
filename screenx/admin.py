@@ -18,6 +18,7 @@ from . import models
 from . import forms
 from .admin_utils import ScreenxUserActions, re_invite_action
 
+TokenAdmin = Token = None
 if apps.is_installed("rest_framework.authtoken"):
     from rest_framework.authtoken.admin import TokenAdmin
     from rest_framework.authtoken.models import Token
