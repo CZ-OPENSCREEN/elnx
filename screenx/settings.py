@@ -28,12 +28,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'change-me'
+SECRET_KEY = os.environ.get('SECRET_KEY', "change-me")
 
 # SECURITY WARNING: don't run with debug turned on when publicly accessible!
 DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', "").split(" ") if h]
 
 # allows superusers to access the debug exception page even when DEBUG = False
 ALLOW_ADMIN_DEBUG_ERRORS = False
@@ -79,6 +79,8 @@ INSTALLED_APPS = [
     "sxpromiscuity.apps.SxpromiscuityConfig",
     'sxactivity',
 ]
+
+INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if a])
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -341,8 +343,8 @@ if os.path.exists("VERSION"):
         SCREENX_VERSION = o.read().strip()
 
 CELERY_TASK_TRACK_STARTED = True
-CELERY_BROKER_URL = "redis://localhost:6379/0"
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_BROKER_URL = os.environ.get('BROKER_URL', "redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND', 'redis://localhost:6379/0')
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {}
 
