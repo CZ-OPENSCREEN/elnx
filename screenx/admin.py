@@ -119,7 +119,7 @@ class ScreenxUserAdmin(ScreenxUserActions):
         qs = super().get_queryset(request)
         return qs.prefetch_related('organizations')
 
-    def get_organizations(self, obj):
+    def get_organizations(self, obj: models.User):
         return ", ".join([str(o) for o in obj.organizations.all()])
 
     actions = [re_invite_action()]

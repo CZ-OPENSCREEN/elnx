@@ -90,18 +90,18 @@ class Record(ScreenxModel):
     # objects = RecordManager()
 
     # null project and collection = template
-    project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT, null=True, blank=True)
+    project = models.ForeignKey("screenx.Project", on_delete=models.PROTECT, null=True, blank=True, help_text="Project containing the record. Can only be null for concepts.")
     project_id: int | None
-    collection = models.ForeignKey(Collection, on_delete=models.PROTECT, null=True, blank=True)
+    collection = models.ForeignKey(Collection, on_delete=models.PROTECT, null=True, blank=True, help_text="Collection containing the record. Can only be null for concepts.")
     collection_id: int | None
-    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    user = models.ForeignKey(User, on_delete=models.PROTECT, help_text="Author of the record first version.")
     user_id: int
-    created = models.DateTimeField(auto_now_add=True)
-    versions = models.IntegerField(default=1)
-    concept = models.BooleanField(default=False)
-    deleted = models.DateTimeField(null=True, blank=True)
-    imported = models.DateTimeField(null=True, blank=True)
-    locked = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True, help_text="When was the record created.")
+    versions = models.IntegerField(default=1, help_text="Number of published RecordVersions referencing this record. Concepts are not counted.")
+    concept = models.BooleanField(default=False, help_text="Whether this record is a concept and visible only to the author.")
+    deleted = models.DateTimeField(null=True, blank=True, help_text="When was this record hidden, or null if still visible.")
+    imported = models.DateTimeField(null=True, blank=True, help_text="When was this record imported, or null if not imported.")
+    locked = models.DateTimeField(null=True, blank=True, help_text="When was this record locked for editing, or null if not locked.")
 
     recordversion_set: models.Manager['RecordVersion']
 
@@ -199,13 +199,13 @@ class RecordVersion(ScreenxModel, MetadataModel):
     record = models.ForeignKey(Record, on_delete=models.PROTECT)
     record_id: int
     label = models.CharField(max_length=255)
-    text = models.TextField(default="", blank=True)
-    plaintext = models.TextField(default="", blank=True)
-    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    text = models.TextField(default="", blank=True, help_text="HTML text of the record.")
+    plaintext = models.TextField(default="", blank=True, help_text="Plain text of the record with formatting removed.")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, help_text="Author of the record version.")
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(null=True)
-    latest = models.BooleanField(default=True)
-    files = models.ManyToManyField(RecordFile)
+    latest = models.BooleanField(default=True, help_text="True if this is the latest version of the record.")
+    files = models.ManyToManyField(RecordFile, help_text="List of attachments.")
     concept = models.BooleanField(default=False)
     signed_time = models.DateTimeField(default=None, null=True, blank=True)
     signed_by = models.ForeignKey(
@@ -214,8 +214,8 @@ class RecordVersion(ScreenxModel, MetadataModel):
     )
 
     # just for templates
-    user_groups = models.ManyToManyField("screenx.UserGroup", blank=True)
-    public = models.BooleanField(default=False, blank=False)
+    user_groups = models.ManyToManyField("screenx.UserGroup", blank=True, help_text="Which user groups have access to this record template. Has no meaning outside of record templates.")
+    public = models.BooleanField(default=False, blank=False, help_text="Whether the record template is public. Has no meaning outside of record templates.")
     lock = models.CharField(max_length=512, default=None, null=True)
 
     # denormalized tag names for fulltext search

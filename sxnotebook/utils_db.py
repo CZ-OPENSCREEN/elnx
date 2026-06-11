@@ -1,6 +1,5 @@
+from typing import Literal, overload, Iterable, BinaryIO, TypedDict
 import logging
-from typing import TypedDict
-from typing import Literal, overload, Iterable, BinaryIO
 import re
 import uuid
 import hashlib
