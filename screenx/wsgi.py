@@ -17,8 +17,8 @@ from django.conf import settings
 
 if not settings.DEBUG:
     if len(settings.SECRET_KEY) < 24:
-        raise Exception(f"SECRET_KEY is too short (must be at least 24 chars)")
+        raise Exception(f"SECRET_KEY is too short (must be at least 24 chars): {settings.SECRET_KEY[:15]}")
     if "txil5j)n9-+$5nn6" in settings.SECRET_KEY:
-        raise Exception("SECRET_KEY is not secret - it's the old default key")
+        raise Exception(f"SECRET_KEY is not secret - it's the old default key: {settings.SECRET_KEY[:15]}")
 
 application = get_wsgi_application()
