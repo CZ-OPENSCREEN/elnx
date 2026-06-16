@@ -403,8 +403,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
         cls, request: HttpRequest, concept: models.RecordVersion,
         key: str | bool | None, delete=False
     ):
-        if concept.user != request.user:
-            return False, {"user": concept.user.fullname, "edit": True}
         if concept.lock:
             try:
                 lock = signing.loads(concept.lock, max_age=settings.NOTEBOOK_RECORD_LOCK_DURATION)
