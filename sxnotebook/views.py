@@ -94,7 +94,7 @@ def filter_project_eln_mod(date=None, date2=None, mode="exact"):
     return None
 
 
-def sort_project_eln_mod():
+def sort_project_eln_mod(**_):
     return list(_filter_project_eln_mod({"eln_modified__isnull": False}))
 
 
