@@ -574,7 +574,7 @@ class Attachment(ScreenxModel):
         upload_to=filefield_split_by_object,
     )
     type = models.CharField(
-        help_text="A short description of the attachment type (e.g. LCMS, NMR, et.c)",
+        help_text="A short description of the attachment type (e.g. LCMS, NMR, etc.)",
         blank=True,
         max_length=40,
     )
@@ -582,8 +582,10 @@ class Attachment(ScreenxModel):
         help_text="The user-supplied file name",
         max_length=256
     )
-
-    content_type = models.CharField(max_length=256, blank=True, null=True)
+    content_type = models.CharField(
+        max_length=256, blank=True, null=True,
+        help_text="MIME type of the file"
+    )
 
     @classmethod
     def add_attachment(

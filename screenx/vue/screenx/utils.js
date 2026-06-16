@@ -178,7 +178,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         }
         else if(Math.abs(num) >= abbr_ord * 1e3){
             num /= 1e3;
-            abbr = " K";
+            abbr = " k";
         }
     }
 
@@ -716,21 +716,35 @@ export class DefaultDict{
     }
 }
 
-/** Escapes all parameters in the string template
+/** HTML escapes all parameters in the string template
  *  Usage: safeHtml`<b>${something.name}</b>`
- *  @param strings {string[]}
+ *  @param strings {TemplateStringsArray}
  */
 export function safeHtml(strings, ...args) {
     const result = []
     for (let i = 0; i < strings.length; i++) {
         result.push(strings[i])
         if (i < args.length) {
-            result.push(escapeHtml(args[i]))
+            result.push(escapeHtml(String(args[i])))
         }
     }
     return result.join('')
 }
 
+/** URL-encodes all parameters in the string template
+ *  Usage: safeURI`/something/${param1}?query=${query}`
+ *  @param strings {TemplateStringsArray}
+ */
+export function safeURI(strings, ...args) {
+    const result = []
+    for (let i = 0; i < strings.length; i++) {
+        result.push(strings[i])
+        if (i < args.length) {
+            result.push(encodeURIComponent(String(args[i])))
+        }
+    }
+    return result.join('')
+}
 
 
 const defaultVarPattern = /\{\{\s*([a-zA-Z_]+)\s*\}\}/g;
@@ -862,6 +876,20 @@ function encodeUrl(url){
     return res.join("__");
 }
 
+/** @overload
+  * @param {string} urlsArray
+  * @param {string[] | null} [args=null]
+  * @param {Record<string, string> | null} [kwargs=null]
+  * @returns {Promise<string>} */
+
+/** @overload
+  * @param {(string | [string, string[]] | [string, string[] | null, Record<string, string> | null])[]} urlsArray
+  * @returns {Promise<string[]>} */
+
+/** @param {string | (string | [string, string[]] | [string, string[] | null, Record<string, string> | null])[]} urlsArray
+  * @param {string[] | null} args
+  * @param {Record<string, string> | null} kwargs
+  * @returns {Promise<string | string[]>} */
 export async function urls(urlsArray, args=null, kwargs=null){
     /*
         Get URLs from server (like Django's reverse)

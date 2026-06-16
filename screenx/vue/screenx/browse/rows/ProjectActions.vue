@@ -20,7 +20,8 @@
                 extraActions.push({
                     name: "subproject",
                     label: "Add subproject",
-                    icon: "fa fa-plus-square",
+                    icon: "fa fa-plus",
+                    color: "positive",
                     cfg: {
                         type: "a",
                         href: `${cfg.value.urls.add}?parent_project=${object.value.pk}`

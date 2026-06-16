@@ -100,6 +100,10 @@ base_urlpatterns = [
         name="preview-xls-sheet"
     ),
     path(
+        "search-autocomplete", views.NotebookView.search_autocomplete,
+        name="search-autocomplete"
+    ),
+    path(
         "search", views.NotebookView.search,
         name="search"
     ),

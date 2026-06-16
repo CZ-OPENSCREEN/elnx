@@ -5,8 +5,8 @@
                 <img class="icon" :src="icon" alt="">
                 {{object.short_name || object.name}}
             </div>
-            <div class="sx-buttons">
-                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
+            <div class="sx-buttons flex items-center">
+                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk" tooltip="Project notifications"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -128,12 +128,12 @@
             </div>
                 
             <div>
-                
-                <div class="d-grid grid-gap-1">
+
+                <div class="d-grid grid-gap-05">
 
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 
-                    <q-card class="q-pb-sm" v-if="roles.length">
+                    <q-card class="q-pb-sm" v-if="roles">
                         <div class="sx-table">
                             <div class="sx-row" v-for="(role, role_name) in roles" :key="role_name">
                                 <template v-if="role && role.length">
@@ -248,15 +248,19 @@ export default {
         });
 
         const roles = computed(() => {
-            const roles = {"supervisor": [], "screener": [], "collaborator": []};
-            for (const role of object.value.roles) {
+            if (object.value.roles) {
+              const roles = {"supervisor": [], "screener": [], "collaborator": []};
+              for (const role of object.value.roles) {
                 if (roles[role.role]) {
-                    roles[role.role].push(role);
+                  roles[role.role].push(role);
                 } else {
-                    roles[role.role] = [role];
+                  roles[role.role] = [role];
                 }
+              }
+              return roles;
+            } else {
+              return null;
             }
-            return roles;
         });
 
         const hrefEdit = ref(cfg.value.urls.edit.replace("0000", object.value.id));

@@ -4,14 +4,13 @@
             v-model="filterVal"
             use-input
             options-dense
-            label="Select filter"
+            label="Search & filter"
             :options="filterOptions"
             @filter="filterFn"
             option-value="name"
             :option-label="x=>x.viewLabel||x.label"
             dense
             outlined
-            rounded
             bg-color="white"
             class="q-pa-sm"
             ref="select"
@@ -33,7 +32,7 @@
                         {{scope.label}}
                     </q-item-section>
                 </q-item>
-                
+
             </template>
         </q-select>
 
@@ -43,7 +42,7 @@
             <draggable
                 v-model="filters"
                 item-key="id"
-                class="q-px-xs"
+                class="q-px-xs d-grid grid-gap-025"
                 @update="$emit('filtersChanged', filters)"
                 ghost-class="bg-grey-3"
                 handle=".sort-handle"
@@ -161,7 +160,7 @@
             }
 
             return {
-                select, filterList, 
+                select, filterList,
                 filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList,
                 addFromComponent, addFilter, getFulltext,
             }

@@ -1,7 +1,14 @@
 <template>
     <div>
         <div>
-            <q-tabs v-model="tab" align="justify" inline-label active-color="accent">
+            <q-tabs v-model="tab" 
+                inline-label align="justify" 
+                class="sx-tabs q-pa-sm" 
+                indicator-color="transparent"
+                active-bg-color="primary"
+                content-class="bg-sx-light-gray"
+                dense
+            >
                 <q-tab v-if="group.head" name="general" label="General" icon="fa fa-sliders-h"></q-tab>
                 <q-tab name="users" label="Users" icon="fa fa-users"></q-tab>
                 <template v-if="group.head">

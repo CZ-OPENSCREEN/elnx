@@ -7,7 +7,7 @@ import json
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse, HttpResponseBadRequest
+from django.http import JsonResponse, HttpResponseBadRequest, HttpRequest
 from django.db import models
 from django.urls import reverse
 from django.contrib.contenttypes.models import ContentType
@@ -143,7 +143,7 @@ class FilterMixin:
             return filters
 
     @classmethod
-    def get_prop_details(cls, req, name):
+    def get_prop_details(cls, req: HttpRequest, name: str) -> dict | None:
         try:
             field = cls.model._meta.get_field(name)
             if isinstance(field, (models.FloatField, models.IntegerField)):

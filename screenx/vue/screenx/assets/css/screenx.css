@@ -19,12 +19,12 @@
 ::-webkit-scrollbar {
     width: 8px;
 }
- 
+
 ::-webkit-scrollbar-track {
     background-color: #D2D2D2;
     margin: 1px 0px;
 }
- 
+
 ::-webkit-scrollbar-thumb {
     border-radius: 4px;
     background-color: var(--sx-light-black);
@@ -530,7 +530,7 @@ a, .sx-link, .sx-underline, .clickable{
 }
 
 .sx-container{
-    width: 100%;    
+    width: 100%;
     max-width:  1200px;
     margin-left:  auto;
     margin-right:  auto;
@@ -650,6 +650,7 @@ a:hover .sx-title{
 .sx-label, .sx-value{
     padding: 0.25rem 0.5rem;
     display: flex;
+    gap: 0.25rem;
     align-items: center;
     flex-wrap: wrap;
 }
@@ -721,7 +722,7 @@ a:hover .sx-title{
 }
 
 .q-card-border > .sx-table{
-    border-top: none;    
+    border-top: none;
 }
 
 .sx-label{
@@ -756,11 +757,12 @@ a:hover .sx-title{
 }
 
 .sx-object-header{
-    padding: 0.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.5rem;
     display: flex;
+    align-items: center;
     justify-content: space-between;
     background-color: var(--sx-light-gray);
-    border-bottom: solid var(--sx-gray) 1px;    
+    border-bottom: solid var(--sx-gray) 1px;
 }
 
 .sx-object-title{
@@ -917,31 +919,31 @@ a:hover .sx-title{
     margin-left: 0.5rem;
 }
 
-.d-grid{
+.grid, .d-grid{
     display: grid !important;
 }
 
-.grid-gap-1{
+.gap-1, .grid-gap-1{
     gap: 1rem;
 }
 
-.grid-gapless{
+.gapless, .grid-gapless{
     gap: 0rem !important;
 }
 
-.grid-gap-05{
+.gap-05, .grid-gap-05{
     gap: 0.5rem !important;
 }
 
-.grid-gap-15{
+.gap-15, .grid-gap-15{
     gap: 1.5rem !important;
 }
 
-.grid-gap-01{
+.gap-01, .grid-gap-01{
     gap: 0.1rem !important;
 }
 
-.grid-gap-025{
+.gap-025, .grid-gap-025{
     gap: 0.25rem !important;
 }
 
@@ -1038,7 +1040,7 @@ a:hover .sx-title{
     .grid-md-row-span-2{
         grid-row: span 2;
     }
-    
+
     .grid-md-row-span-3{
         grid-row: span 3;
     }
