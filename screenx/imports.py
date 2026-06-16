@@ -416,7 +416,7 @@ class Import(ScreenxView):
 
         i = ImportFiles(req.user)
         if i.get_meta(itype).get("importing", False):
-            JsonResponse({
+            return JsonResponse({
                 "errors": ["Import is in progress"],
             })
         # for si in IMPORTS:
