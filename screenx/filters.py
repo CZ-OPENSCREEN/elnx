@@ -7,7 +7,7 @@ import json
 from bitarray import bitarray
 from bitarray.util import ba2hex
 
-from django.http import JsonResponse, HttpResponseBadRequest, HttpRequest
+from django.http import JsonResponse, HttpResponseBadRequest, HttpRequest, HttpResponseNotAllowed
 from django.db import models
 from django.urls import reverse
 from django.contrib.contenttypes.models import ContentType
@@ -216,7 +216,7 @@ class FilterMixin:
             }, encoder=ScreenxJSONEncoder)
 
     @staticmethod
-    def base_sort():
+    def base_sort(**_):
         return []
 
     SORT_MAP = {}
@@ -263,7 +263,7 @@ class FilterMixin:
             ftype = "id"
             fc = cls.filter_id
 
-            def sort():
+            def sort(**_):
                 return []
         elif isinstance(field, STRINGS):
             ftype = "str"
@@ -299,7 +299,6 @@ class FilterMixin:
             "sort": sort,
             "sortable": sort is not cls.base_sort,
             "filter": cls.fc_attr_factory(fc, field.name),
-            "subtypeAttr": None,  # value attribute that determines filter subtype
         }
         if field.choices:
             fr["choices"] = field.choices
@@ -329,7 +328,7 @@ class FilterMixin:
         return ret
 
     @classmethod
-    def sort_attr(cls, attr):
+    def sort_attr(cls, attr, **_):
         return list(cls.model.objects.all().order_by(attr).values_list("pk", flat=True))
 
     @classmethod
@@ -500,14 +499,16 @@ class FilterMixin:
         return f, bfp, data
 
     @classmethod
-    def filter(cls, req, name):
-        dic = req.GET if req.method == "GET" else req.POST
+    def filter(cls, req: HttpRequest, name: str):
+        if req.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        req_body = json.loads(req.body)
         all_ids = False
         try:
-            all_ids = bool(int(dic.get("all", "0")))
+            all_ids = bool(req_body.get("all", 0))
         except (ValueError, TypeError):
             pass
-        params = json.loads(dic.get("params", "{}"))
+        params = req_body.get("params", {})
         ids = cls.get_ids(all_ids)
         if all_ids:
             f = cls.get_filter(name)

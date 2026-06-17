@@ -3,46 +3,54 @@ import {ref, nextTick, computed, reactive, watch, inject} from "vue";
 import {Cookies, Notify, Dialog, Loading, scroll} from "quasar";
 import {urls, hasKey, keySort, safeHtml} from "@screenx/core/utils.js";
 import {locKey} from "./form.js";
+import RecordMoveConfirmDialog from "../components/RecordMoveConfirmDialog.vue";
 
 const { getScrollTarget, setVerticalScrollPosition } = scroll;
 
 
-export async function moveRecords(ids, collection, project, callback=null){
+export async function moveRecords(ids, collection, project){
+    const {promise, resolve, reject} = Promise.withResolvers()
     if(ids.length){
         Dialog.create({
-            message: safeHtml`Do you really wish to move ${ids.length} selected record(s)
-            to collection <b>${collection?.name || project.value.name}</b>`,
-            html: true,
-            cancel: true,
-        }).onOk(async function(){
-            const fd = new FormData();
-            fd.set("project", project.value.id);
-            if(collection){
-                fd.set("collection", collection.id);
-            }
-            fd.set("ids", JSON.stringify(ids));
-            fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
-
-            const res = (await axios.post(await urls("notebook:move-records"), fd)).data;
-            if(res.status){
-                if(callback){
-                    callback();
+            component: RecordMoveConfirmDialog,
+            componentProps: { ids, collection, project: project.value, }
+        }).onOk(async function(nextAction){
+            try {
+                const fd = new FormData();
+                fd.set("project", project.value.id);
+                if(collection){
+                    fd.set("collection", collection.id);
                 }
+                fd.set("ids", JSON.stringify(ids));
+                fd.set("csrfmiddlewaretoken", Cookies.get("csrftoken"));
+
+                const res = (await axios.post(await urls("notebook:move-records"), fd)).data;
+                if(res.status){
+                    resolve({ nextAction })
+                }
+                else{
+                    reject(res.message)
+                    Notify.create({
+                        message: res.message,
+                        status: "negative",
+                    });
+                }
+            } catch (e) {
+                reject(e)
             }
-            else{
-                Notify.create({
-                    message: res.message,
-                    status: "negative",
-                });
-            }
+        }).onCancel(() => {
+            reject('Dialog cancelled')
         });
+
     }
     else{
         Notify.create({
             message: "No records selected",
             type: "warning",
         });
+        reject("No record")
     }
+    return promise
 }
 
 
@@ -564,20 +572,19 @@ export default function(
     // }
 
     async function _moveRecords(ids, collection){
-        await moveRecords(
-            ids, collection, project,
-            async function(){
-                await collections.value.initCollections();
-                await getRecIds(true);
-                for(const id of ids){
-                    recCache.delete(id);
-                }
-                await nextTick();
-                const r = await getRecords();
-                records.value = r;
-            }
-        );
-
+        const result = await moveRecords(ids, collection, project)
+        if (result.nextAction == 'finish') {
+            recMove.value = false
+            recSelected.value = []
+        }
+        await collections.value.initCollections();
+        await getRecIds(true);
+        for(const id of ids){
+            recCache.delete(id);
+        }
+        await nextTick();
+        const r = await getRecords();
+        records.value = r;
     }
 
     function postSave(collection=null, proj=null, edited=null){
