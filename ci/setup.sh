@@ -7,12 +7,27 @@ python --version
 node --version
 npm --version
 
-sed -i 's/ssh:\/\/git@git[.]example/https:\/\/gitlab-ci-token:\${CI_JOB_TOKEN}@git.example/g' requirements.txt
-python -m venv "$VENV_PATH"
-py=$VENV_PATH/bin/python 
-echo -e "\e[0Ksection_start:`date +%s`:section_pip_install\r\e[0Kpip install"
-$py -m pip install -r requirements.txt
+echo -e "\e[0Ksection_start:`date +%s`:section_pip_install\r\e[0Kuv sync --locked"
+
+    # Configure Git to use HTTPS instead of SSH for GitLab repos
+    git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/".insteadOf \
+                            'git@git.example/'
+
+    uv sync --locked
+
 echo -e "\e[0Ksection_end:`date +%s`:section_pip_install\r\e[0K"
+
+# make sure requirements.txt is up-to-date
+uv export --format requirements-txt --no-hashes --no-dev > requirements.txt
+if ! git diff --exit-code requirements.txt; then
+    cat <<END
+        requirements.txt is out of sync with uv.lock (see the diff above)
+        Run the following command to fix the issue:
+
+            uv export --format requirements-txt --no-hashes --no-dev > requirements.txt
+END
+    exit 1
+fi
 
 # TODO: fix this madnes
 rm -rf ../ontology ../sx-helpdesk sxhelpdesk || true

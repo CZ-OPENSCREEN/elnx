@@ -42,7 +42,6 @@
                                                         </div>
                                                     </q-item-section>
                                                 </q-item>
-
                                             </div>
                                                     <!-- <div>
                                                         <q-toggle v-for="(v, k) in value" v-model="v" label=></q-toggle>

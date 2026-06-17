@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     postgresql-client \
     && apt clean -y \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g npm
+    && npm install -g npm \
+    && pip install uv
 
 

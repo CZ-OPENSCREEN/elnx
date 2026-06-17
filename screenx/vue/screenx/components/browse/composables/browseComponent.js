@@ -1,20 +1,22 @@
 import {ref, watch, onMounted} from "vue";
+import {Cookies} from "quasar";
 import BitSet from "bitset";
 import axios from "axios";
 import {browse, fp2idlist} from "./browse.js";
 import {browsePrefilters} from "./prefilters.js";
 
 
-export async function getSortmap(cfg, name, subtype=null){
+export async function getSortmap(cfg, name, filter = null){
+    const url = cfg.urls.sort.replace("0000", name)
+    const response =
+        filter == null ? await axios.get(url)
+                       : await axios.post(
+                             url,
+                             { filter },
+                             { headers: { "X-CSRFToken": Cookies.get("csrftoken") } }
+                         )
+    const ids = response.data.sorted
     const sm = {};
-    const ids = (await axios.get(
-        cfg.urls.sort.replace("0000", name),
-        {
-            params: {
-                subtype
-            }
-        }
-    )).data.sorted;
     for(let i=0; i<ids.length; i++){
         sm[ids[i]] = i;
     }

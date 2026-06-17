@@ -243,11 +243,7 @@
                     filter.sortMap = filter.sort();
                 }
                 if(!filter.sortMap){
-                    let subtype = null;
-                    if(filter.subtypeAttr && hasKey(filter.value, filter.subtypeAttr)){
-                        subtype = filter.value[filter.subtypeAttr];
-                    }
-                    filter.sortMap = await getSortmap(this.cfg, filter.name, subtype);
+                    filter.sortMap = await getSortmap(this.cfg, filter.name, filter.value);
                 }
 
                 if(filter === this.sortFilter){

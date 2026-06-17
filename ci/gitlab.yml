@@ -59,6 +59,7 @@ build-job:
         -v "$CI_PROJECT_DIR:/workspace/screenx" \
         -v "$CACHE:/cache" \
         -e PIP_CACHE_DIR="/cache/pip" \
+        -e UV_CACHE_DIR="/cache/uv" \
         -e NPM_CONFIG_CACHE="/cache/npm" \
         -e VENV_PATH="/workspace/screenx/.venv" \
         -e "CI_*" \

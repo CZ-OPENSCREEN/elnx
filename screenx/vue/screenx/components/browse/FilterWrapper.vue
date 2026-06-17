@@ -90,7 +90,7 @@
 
 <script>
     import axios from "axios";
-    import qs from "qs";
+    import {Cookies} from "quasar";
     import BitSet from 'bitset';
     import {ref, toRefs, watch, computed, defineAsyncComponent} from "vue";
     import {hasKey} from "@screenx/core/utils.js";
@@ -225,15 +225,17 @@
                     }
                     else{
                         const data = {
-                            "params": JSON.stringify(fval),
-                            "csrfmiddlewaretoken": this.$q.cookies.get("csrftoken"),
+                            params: fval
                         };
                         // ignore for now
                         if(this.idsAll){
                             data.all = "1";
                         }
-                        const params = qs.stringify(data);
-                        res = (await axios.post(this.cfg.urls.filter.replace("0000", this.filter.name), params)).data;
+                        res = (await axios.post(
+                                this.cfg.urls.filter.replace("0000", this.filter.name),
+                                data,
+                                { headers: { "X-CSRFToken": Cookies.get("csrftoken") } }
+                            )).data;
                         if(res.bfp){
                             bfp = new BitSet(res.bfp);
                         }

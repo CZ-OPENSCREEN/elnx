@@ -128,7 +128,6 @@
             </div>
                 
             <div>
-                
                 <div class="d-grid grid-gap-05">
 
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>

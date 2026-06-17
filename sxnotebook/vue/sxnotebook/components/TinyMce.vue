@@ -122,6 +122,57 @@
                     promotion: false,
                     entity_encoding: 'raw',
                     image_advtab: true,
+                    text_patterns: [
+                        // TinyMCE default
+                        { start: '*', end: '*', format: 'italic' },
+                        { start: '**', end: '**', format: 'bold' },
+                        { start: '# ', format: 'h1' },
+                        { start: '## ', format: 'h2' },
+                        { start: '### ', format: 'h3' },
+                        { start: '#### ', format: 'h4' },
+                        { start: '##### ', format: 'h5' },
+                        { start: '###### ', format: 'h6' },
+                        { start: '1. ', cmd: 'InsertOrderedList' },
+                        { start: '* ', cmd: 'InsertUnorderedList' },
+                        { start: '- ', cmd: 'InsertUnorderedList' },
+
+                        // custom markdown-ish rules
+                        { start: '~~', end: '~~', format: 'strikethrough' },
+                        { start: '`', end: '`', format: 'code' },
+                        { start: "<sup>", end: "</sup>", format: "superscript" },
+                        { start: "<sub>", end: "</sub>", format: "subscript" },
+                        // TODO: $$ math
+
+                        // commonly used symbols
+                        { start: '---', replacement: '—' },
+                        { start: '--', replacement: '–' },
+                        { start: '+-', replacement: '±' },
+                        { start: '~=', replacement: '≃'},
+                        { start: '!=', replacement: "≠"},
+                        { start: '/=', replacement: "≠"},
+                        { start: ":=", replacement: "≔" },
+                        { start: "::=", replacement: "⩴" },
+                        { start: "=:", replacement: "≕"},
+                        { start: "°=", replacement: "≗" },
+                        { start: "->", replacement: "→"},
+                        { start: "<-", replacement: "←"},
+                        { start: "<->", replacement: "↔"},
+                        { start: "=>", replacement: "⇒"},
+                        { start: "<=", replacement: "⇐"},
+                        { start: "<=>", replacement: "⇔"},
+                        { start: "...", replacement: "…" },
+                        { start: "\\mu", replacement: "μ" },
+                        { start: "\\delta", replacement: "δ" },
+                        { start: "\\cdot", replacement: "⋅" },
+
+                        // expand _1 or ^1 suffix to superscript/subscript
+                        ...[..."0123456789qwertyuiopasdfghjklzxcvbnmQWERTYUIOPLKJHGFDASAZXCVBNM+-=?(){}[]"].flatMap(str => [
+                          { start: `^${str}`, replacement: `<sup>${str}</sup>` },
+                          { start: `_${str}`, replacement: `<sub>${str}</sub>` },
+                        ]),
+                        { start: " uL", replacement: " μL" },
+                        { start: " uM", replacement: " μM" },
+                    ],
                     // video_template_callback: (data) => `<video controls="controls">
                     //     <source src="${data.source}"${data.sourcemime ? ` type="${data.sourcemime}"` : ''} />
                     // </video>`,
@@ -206,6 +257,32 @@
                                 runCmd(evt.shiftKey ? 'Outdent' : 'Indent');
                             }
                         });
+
+                        // HACK: setImmediate to register this later than the builtin
+                        //       text_patterns expansion
+                        setImmediate(() => editor.on("keydown", (e) => {
+                            const modifierPressed = e.shiftKey || e.ctrlKey || e.altKey || e.metaKey
+                            if (e.key == 'Enter' && !modifierPressed && editor.selection.isCollapsed()) {
+                                const node = editor.selection.getNode()
+                                if (node.tagName == "P" && node.firstElementChild == null) {
+                                    // plain line of text
+                                    const text = node.textContent
+                                    if (text == '```') {
+                                        editor.undoManager.add()
+                                        node.textContent = ""
+                                        editor.execCommand("CodeSample")
+                                        e.preventDefault()
+                                    }
+                                    else if (text == '---' || text == "***" || text == "~~~" || text == "—") {
+                                        editor.undoManager.add()
+                                        const hr = document.createElement("hr")
+                                        node.textContent = ""
+                                        node.parentNode.insertBefore(hr, node)
+                                        e.preventDefault()
+                                    }
+                                }
+                            }
+                        }, true))
 
                         editor.ui.registry.addMenuButton('alignment', {
                             // text: 'Alignment',

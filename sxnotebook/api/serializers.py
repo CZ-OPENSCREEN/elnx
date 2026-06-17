@@ -1,3 +1,6 @@
+from typing import TypedDict, Annotated, Iterable
+from api.openapi import lazy_serializer_hack
+from drf_spectacular.utils import extend_schema_field
 from typing import Any
 from collections import defaultdict
 
@@ -52,10 +55,11 @@ class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
     signed_by = UserSerializer()
     user_groups = serializers.SerializerMethodField()
 
-    def get_files(self, obj):
+    @extend_schema_field(lazy_serializer_hack(lambda: RecordFileSerializer([], many=True, include=["thumbnails"])))
+    def get_files(self, obj: models.RecordVersion):
         return self._files[obj.pk]
 
-    def get_user_groups(self, obj):
+    def get_user_groups(self, obj: models.RecordVersion) -> list[int]:
         return self._user_groups[obj.pk]
 
 
@@ -74,7 +78,7 @@ class RecordSerializer(ScreenXSerializer):
         if "comments" in self.fields:
             self._prepare_comments()
 
-    latest = serializers.SerializerMethodField()
+    latest = serializers.SerializerMethodField(help_text="Data of the latest RecordVersion")
     has_concept = serializers.SerializerMethodField()
     comments = serializers.SerializerMethodField()
 
@@ -96,24 +100,24 @@ class RecordSerializer(ScreenXSerializer):
             res[rid] = version_map[vid]
         self._latest = res
 
-    def get_latest(self, obj):
+    @extend_schema_field(RecordVersionSerializer([], many=True, include=RECORD_VERSION_FIELDS).child)
+    def get_latest(self, obj: models.Record):
+        # TODO: remove unnecessary fields from the response (public, record, concept, user_groups)
         return self._latest[obj.pk]
-        # return RecordVersionSerializer(
-        #     obj.recordversion_set.get(latest=True),
-        #     include=RECORD_VERSION_FIELDS
-        # ).data
 
     def _prepare_has_concept(self):
-        res = defaultdict(lambda: False)
+        res = {}
         user = get_current_user()
-        for recid in models.RecordVersion.objects.filter(
-            concept=True, user=user, record_id__in=self.instance_ids
-        ).values_list("record_id", flat=True):
-            res[recid] = True
+        if not user.is_anonymous:
+            for recid in models.RecordVersion.objects.filter(
+                concept=True, user=user, record_id__in=self.instance_ids
+            ).values_list("record_id", flat=True):
+                res[recid] = True
         self._has_concept = res
 
-    def get_has_concept(self, obj):
-        return self._has_concept[obj.pk]
+    def get_has_concept(self, obj: models.Record) -> bool:
+        "Contains true if the some user started editing the record and did not yet save the concept"
+        return self._has_concept.get(obj.pk, False)
 
     def _prepare_comments(self):
         res = defaultdict(int)
@@ -123,7 +127,8 @@ class RecordSerializer(ScreenXSerializer):
             res[pk] = count or 0
         self._comments = res
 
-    def get_comments(self, obj):
+    def get_comments(self, obj: models.Record) -> int:
+        "Number of comments on the record"
         return self._comments[obj.pk]
 
 
@@ -178,7 +183,9 @@ def collection_summary(project_id: int, instance_ids=None):
     return res
 
 
-def has_concept(project_id, instance_ids=None):
+def has_concept(project_id: int | None,
+                instance_ids: Iterable[int] | None = None
+) -> dict[int, tuple[bool, bool]]:
     # 0: new record concept, 1: revision concept
     res = defaultdict(lambda: [False, False])
     if project_id:
@@ -240,7 +247,7 @@ class CollectionSerializer(ScreenXSerializer):
         # for c, descs in c2descs.items():
         #     c2count[c] = sum([res[cid]["record_count"] for cid in descs])
 
-    def get_summary(self, obj):
+    def get_summary(self, obj: models.Collection):
         return self._summary.get(obj.pk) or None
 
     def _prepare_has_concept(self):
@@ -249,7 +256,8 @@ class CollectionSerializer(ScreenXSerializer):
             project_id = self.single_instance.project_id
         self._has_concept = has_concept(project_id, self.instance_ids)
 
-    def get_has_concept(self, obj):
+    def get_has_concept(self, obj: models.Collection) -> tuple[bool, bool]:
+        "TODO document which bool does what"
         return self._has_concept[obj.pk]
 
 
@@ -262,7 +270,13 @@ class RecordFileSerializer(ScreenXSerializer):
     thumbnails = serializers.SerializerMethodField()
     json_data = serializers.CharField()
 
-    def get_thumbnails(self, obj):
+    class ThumbnailDict(TypedDict):
+        small: Annotated[str | None, "URL of small thumbnail (120px)"]
+        large: Annotated[str | None, "URL of large thumbnail (600px)"]
+        full: Annotated[str | None, "URL to the full-sized image"]
+
+    def get_thumbnails(self, obj: models.RecordFile) -> ThumbnailDict | None:
+        "Preview thumbnails of image attachments. Field is null if the file isn't an image."
         if obj.url_thumbnail_none:
             return None
         sm = obj.url_thumbnail_small
@@ -296,5 +310,6 @@ class CommentSerializer(ScreenXSerializer):
             res[pk] = replies or 0
         self._replies = res
 
-    def get_replies(self, obj):
+    def get_replies(self, obj: models.Comment) -> int:
+        "Number of replies to this comment"
         return self._replies[obj.pk]

@@ -28,12 +28,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '***REMOVED***'
+SECRET_KEY = os.environ.get('SECRET_KEY', "change-me")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# SECURITY WARNING: don't run with debug turned on when publicly accessible!
+DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', "").split(" ") if h]
+
+# allows superusers to access the debug exception page even when DEBUG = False
+ALLOW_ADMIN_DEBUG_ERRORS = False
 
 
 # Application definition
@@ -48,6 +51,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.postgres',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
     'sxmetadata.apps.SxmetadataConfig',
     'webpack_loader',
     'taggit',
@@ -74,6 +79,8 @@ INSTALLED_APPS = [
     "sxpromiscuity.apps.SxpromiscuityConfig",
     'sxactivity',
 ]
+
+INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if a])
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -188,6 +195,29 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
     'DEFAULT_PAGINATION_CLASS': 'api.pagination.CursorOrOffsetPagination',
     'PAGE_SIZE': 100,
+    'DEFAULT_SCHEMA_CLASS': 'api.openapi.ScreenxAutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'ScreenX API',
+    # 'DESCRIPTION': '',
+    # 'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SWAGGER_UI_DIST': 'SIDECAR',
+    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
+    'REDOC_DIST': 'SIDECAR',
+    'COMPONENT_SPLIT_REQUEST': True,
+    'REDOC_UI_SETTINGS': {
+        # https://redocly.com/docs/redoc/config#functional-settings
+        "showExtensions": True,
+        "sortRequiredPropsFirst": True,
+    },
+    # avoid naming conflicts
+    'ENUM_NAME_OVERRIDES': {
+        'PlateType': 'sxcm.models.Plate.Types',
+        'PlateProductType': 'sxcm.models.PlateProduct.Types',
+        'AccessType': 'sxcm.models.Source.Types'
+    }
 }
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media/")
@@ -313,8 +343,8 @@ if os.path.exists("VERSION"):
         SCREENX_VERSION = o.read().strip()
 
 CELERY_TASK_TRACK_STARTED = True
-CELERY_BROKER_URL = "redis://localhost:6379/0"
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_BROKER_URL = os.environ.get('BROKER_URL', "redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND', 'redis://localhost:6379/0')
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {}
 

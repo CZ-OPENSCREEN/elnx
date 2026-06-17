@@ -1,6 +1,5 @@
+from typing import Literal, overload, Iterable, BinaryIO, TypedDict
 import logging
-from typing import TypedDict
-from typing import Literal, overload, Iterable, BinaryIO
 import re
 import uuid
 import hashlib
@@ -521,7 +520,7 @@ ELEMENT_WHITELIST = {
     "br": None,
     "p": None,
     "sub": None,
-    "img": {"attrs": {"src", "width", "height"}},
+    "img": {"attrs": {"src", "width", "height", "alt"}},
     "sup": None,
     "strong": None,
     "b": None,

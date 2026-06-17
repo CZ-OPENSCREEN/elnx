@@ -1,12 +1,6 @@
 <template>
-    <!-- <q-list>
-        <slot name="list-start"></slot>
-        <q-item :key="a.pk" v-for="a in attachments" clickable tag="a" :href="a.url" class="items-center">
-            <q-icon :name="fileIcon(a)" size="sm" color="sx-dark-blue" class="q-mr-sm"></q-icon>
-            <q-item-section>{{a.type || a.filename}}</q-item-section>
-        </q-item>
-    </q-list> -->
     <div class="flex items-center grid-gap-025">
+        <slot name="list-start"></slot>
         <q-btn size="sm"
             :key="a.pk"
             v-for="a in attachments"
