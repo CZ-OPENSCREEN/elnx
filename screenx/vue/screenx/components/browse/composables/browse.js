@@ -11,8 +11,7 @@ function _getQueryIds(ids, baseFp, filters=null, sortMap=null, sortOrder=false){
     if(filters === null){
         filters = [];
     }
-
-   for(const filter of filters){
+    for(const filter of filters){
         if(filter.bfp){
             let boolFc = filter.bool;
             if(!boolFcs){

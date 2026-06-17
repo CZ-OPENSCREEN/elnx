@@ -44,7 +44,7 @@
 
                     <q-pagination class="pagination" id="browse-pagination"
                         :max-pages="2"
-                        active-color='secondary'
+                        active-color='primary'
                         :max="pages"
                         v-model="page"
                         size="0.8rem"
@@ -60,7 +60,7 @@
                         </q-popup-edit>
                     </div>
                 </div>
-                <div class="flex grid-gap-025">
+                <div class="flex items-center grid-gap-025">
                     <slot name="top-right" :add-filter="addFilter">
                         <component
                             v-model:stats-on="statsOn" :is="TopRightComponent" v-if="TopRightComponent"
@@ -79,6 +79,7 @@
                         <q-tooltip v-else>Hide statistics</q-tooltip>
                     </q-btn>
                     <q-btn
+                        size="md"
                         :icon="table ? 'fa fa-th' : 'far fa-list-alt'"
                         color="primary" @click="table = !table; statsOn=false"
                         v-if="cfg.view_switch"
@@ -284,18 +285,20 @@
                     v-if="prefilterCustomOptions.length > 0 || user"
                     class="q-pa-sm prefilters"
                     multiple
+                    outlined
+                    dense
                     :options="prefilterCustomOptions"
                     :modelValue="prefiltersModel"
                     @update:modelValue="prefilterSelect"
                     use-chips
                     options-selected-class="text-accent"
-                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create own filter?' : 'Prefilters and custom filters'"
+                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create your own filter?' : 'Prefilters and custom filters'"
                     ref="prefRef" v-bind="browseCfg.customFilterProps || {}"
                 >
                     <template v-slot:no-option>
                         <q-item>
                             <q-item-section class="text-grey">
-                              First, select at least one filter, then save it as custom filter.
+                              First, select at least one filter, then save it as a custom filter.
                             </q-item-section>
                         </q-item>
                     </template>
@@ -434,7 +437,8 @@
         },
         setup(props){
             const {cfg, module: mdl, actionsLinks, noHash} = toRefs(props);
-            provide("browseCfg", cfg);
+          provide("browseCfg", cfg);
+            console.log(cfg.value)
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,

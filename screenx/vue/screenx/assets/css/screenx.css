@@ -650,6 +650,7 @@ a:hover .sx-title{
 .sx-label, .sx-value{
     padding: 0.25rem 0.5rem;
     display: flex;
+    gap: 0.25rem;
     align-items: center;
     flex-wrap: wrap;
 }
@@ -664,6 +665,11 @@ a:hover .sx-title{
     padding: 0px;
     display: grid;
     grid-template-columns: 100px auto;
+}
+
+
+.sx-table.label-150 .sx-row{
+    grid-template-columns: 150px auto;
 }
 
 .sx-table.label-200 .sx-row{
@@ -756,8 +762,9 @@ a:hover .sx-title{
 }
 
 .sx-object-header{
-    padding: 0.25rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.5rem;
     display: flex;
+    align-items: center;
     justify-content: space-between;
     background-color: var(--sx-light-gray);
     border-bottom: solid var(--sx-gray) 1px;
@@ -863,7 +870,7 @@ a:hover .sx-title{
     align-items: center;
 }
 
-.sx-form .q-field__control{
+.sx-form .q-field:not(.q-field--borderless) .q-field__control{
     background-color: white;
     border: solid var(--sx-gray) 1px;
     border-bottom: none;

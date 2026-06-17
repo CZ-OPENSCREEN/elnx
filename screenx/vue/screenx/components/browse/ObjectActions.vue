@@ -1,9 +1,9 @@
 <template>
-    <div class="flex no-wrap grid-gap-025">
-        <q-btn :key="idx" v-for="(btn, idx) in buttons" class="q-px-xs" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
+    <div class="flex items-center no-wrap grid-gap-025">
+        <q-btn :key="idx" v-for="(btn, idx) in buttons" dense stretch class="q-px-sm q-py-xs lh-1" style="border-radius: 3px !important" v-bind="{...btnCfg, ...btn.cfg}" :icon="btn.icon">
             <q-tooltip>{{btn.label}}</q-tooltip>
         </q-btn>
-        <q-btn v-if="menuItems.length" icon="fa fa-bars" dense size="sm" color="primary">
+        <q-btn v-if="menuItems.length" icon="fa fa-bars" dense color="primary" class="fs-07 q-pa-sm lh-1">
             <q-menu>
                 <q-list>
                     <q-item :key="idx" v-for="(mi, idx) in menuItems" clickable v-bind="mi.cfg">

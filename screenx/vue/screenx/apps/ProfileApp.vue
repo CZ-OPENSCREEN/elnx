@@ -2,8 +2,13 @@
     <screenx-template :pageClasses="[]">
         <template #page>
             <div class="sx-container q-pt-lg q-pa-md">
-                <q-tabs v-model="tab" inline-label align="left" indicator-color="transparent" active-color="accent">
-                    <q-tab name="profile" icon="far fa-user" label="Edit user profile" />
+                <q-tabs v-model="tab" inline-label align="justify"
+                    class="sx-tabs q-px-xs br-3 profile-tabs"
+                    indicator-color="transparent"
+                    active-bg-color="primary"
+                    content-class="bg-sx-light-gray"
+                >
+                    <q-tab name="profile" icon="far fa-user" label="User profile" />
                     <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="g.name" />
                     <q-tab v-for="ht in hooks.tab" :key="`hook-${ht.name}`"
                         :icon="ht.icon || null" :label="ht.label"
@@ -14,31 +19,31 @@
                     Edit user profile
                 </div> -->
                 <q-tab-panels v-model="tab" keep-alive>
-                    <q-tab-panel name="profile">
+                    <q-tab-panel name="profile" class="q-px-xs">
                         <q-card>
                             <profile-form v-bind="$attrs" :extra-data="extraData">
-                                <div>
+                                <div class="grid-col-span-2">
                                     <q-list dense bordered>
                                         <q-expansion-item
                                             expand-separator
                                             label="Notifications"
                                             icon="fa fa-comment-alt-lines"
                                         >
-                                            <template v-for="{label, items} in notifications">
-                                                <q-item-label class="bg-primary text-white" header>{{label}}</q-item-label>
+                                            <div v-for="{label, items} in notifications">
+                                                <q-item-label class="bg-primary text-white fw-600" header>{{label}}</q-item-label>
                                                 <q-item v-for="{label: nlabel, value} in items">
                                                     <q-item-section>
-                                                        <div class="notification-label">{{nlabel}}</div>
+                                                        <div class="fs-08 fw-500">{{nlabel}}</div>
                                                     </q-item-section>
                                                     <q-item-section side>
                                                         <div>
-                                                            
+
                                                             <q-toggle v-for="(v, k) in value" :label="notifLabels[k]" v-model="value[k]"></q-toggle>
                                                         </div>
                                                     </q-item-section>
                                                 </q-item>
-                                                
-                                            </template>
+
+                                            </div>
                                                     <!-- <div>
                                                         <q-toggle v-for="(v, k) in value" v-model="v" label=></q-toggle>
                                                     </div> -->
@@ -49,7 +54,7 @@
                                         </q-expansion-item>
                                     </q-list>
                                 </div>
-                                <div>
+                                <div class="grid-col-span-2">
                                     <q-list dense bordered>
                                         <q-expansion-item
                                             expand-separator
@@ -81,7 +86,7 @@
                         </template>
                         <slot></slot>
                     </q-tab-panel>
-                    <q-tab-panel v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`">
+                    <q-tab-panel v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" class="q-px-xs">
                         <q-card>
                             <group-settings :group="g"></group-settings>
                         </q-card>
@@ -96,14 +101,24 @@
     </screenx-template>
 </template>
 
+<style>
+    .q-tab-panels {
+        background-color: unset;
+    }
+
+    .q-tabs {
+        background-color: unset;
+    }
+
+    .profile-tabs .q-tab {
+        box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+        margin: 2px 0px;
+    }
+</style>
+
 <style scoped>
     .center{
         width: 800px;
-    }
-
-    .notification-label{
-        font-size: 1.2em;
-/*        font-weight: bold;*/
     }
 </style>
 
@@ -131,7 +146,7 @@
                 slack: "Slack",
             }
             const notifications = ref({...notif.value});
-            
+
             const settingsRef = ref(null);
 
             const extraData = computed(function(){
