@@ -8,7 +8,7 @@ import abc
 from collections import OrderedDict
 
 from django.http import (
-    JsonResponse, Http404
+    JsonResponse, Http404, HttpResponse, HttpRequest
 )
 from django.urls import reverse
 from django.db import models, transaction
@@ -910,14 +910,11 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             }, encoder=ScreenxJSONEncoder)
 
     @classmethod
-    def sort_records(cls, req, name):
-        args = []
-        subtype = req.GET.get("subtype")
-        if subtype:
-            args.append(subtype)
+    def sort_records(cls, req: HttpRequest, name: str) -> HttpResponse:
+        req_body = {} if req.method == "GET" else json.loads(req.body)
         f = res = cls.get_filter(name)
         if "sort" in f:
-            res = f["sort"](*args)
+            res = list(f["sort"](**req_body.get("filter", {})))
         else:
             res = None
         return JsonResponse({
