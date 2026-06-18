@@ -1043,11 +1043,7 @@ def build_absolute_url(name, *args, **kwargs):
     )
 
 
-def replace_all_records(model, records, *, batch_size=None):
-    if batch_size is not None:
-        if not isinstance(batch_size, int) or batch_size <= 0:
-            raise ValueError("batch_size must be a positive integer or None")
-
+def replace_all_records(model: type[models.Model], records: Iterable[models.Model], *, batch_size: int | None = None) -> None:
     with transaction.atomic():
         model.objects.all().delete()
         model.objects.bulk_create(records, batch_size=batch_size)
