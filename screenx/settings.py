@@ -412,3 +412,7 @@ STRUCTURE_IMG_FONT=os.path.join(
     os.path.dirname(os.path.realpath(__file__)).split(os.sep)[-1],
     "/vue/screenx/assets/fonts/Rubik/Rubik-Bold.ttf"
 )
+
+# Echo droplet sizes configurable per deployment
+ECHO_DROPLET_SIZES = [2.5]
+ECHO_DEFAULT_DROPLET_SIZE = 2.5
