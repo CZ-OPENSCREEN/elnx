@@ -17,10 +17,7 @@ User = get_user_model()
 
 class MetadataFileFormatTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            username = 'user',
-            password = 'pswd'
-        )
+        self.user = User.objects.create_user(username = 'user')
 
         self.project = Project.objects.create(
             name = 'Test Project',

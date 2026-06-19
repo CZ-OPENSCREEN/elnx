@@ -24,6 +24,8 @@ from api.views import ReadOnlyModelViewSet
 
 
 sentinel = object()
+
+
 def resolve_annotated_type_hint(hint) -> dict:
     """
     Resolves type hint with Annotated[T, "something"] added to description
@@ -33,10 +35,12 @@ def resolve_annotated_type_hint(hint) -> dict:
     if origin is typing.Annotated:
         core = resolve_annotated_type_hint(args[0])
         doc = next((s for s in args if isinstance(s, str)), None)
-        field = next((field for s in args
-                            if (field := getattr(s, "field", s))
-                            if isinstance(field, models.Field)),
-                     None)
+        field = next((
+            field for s in args
+            if (field := getattr(s, "field", s))
+            if isinstance(field, models.Field)
+        ), None
+        )
         if not field:
             return {**core, "description": doc} if doc else core
 
@@ -48,17 +52,21 @@ def resolve_annotated_type_hint(hint) -> dict:
             # different type, let's just use "nullable", "description", fields
 
             result = core
-            for k in field_mapped.keys() & { "nullable", "description" }:
+            for k in field_mapped.keys() & {"nullable", "description"}:
                 result[k] = field_mapped[k]
         else:
             result = field_mapped
         # full_name = f"**{field.verbose_name}**" if field.verbose_name else ""
-        # ht = full_name + ": " + field.help_text if field.help_text and full_name else field.help_text or full_name
+        # ht = full_name + ": " + field.help_text if field.help_text and full_name
+        # else field.help_text or full_name
         # doc = ht + "\n" + doc if doc and ht else doc or ht
         if field.verbose_name:
             result.setdefault("title", field.verbose_name)
         if doc:
-            result["description"] = doc if "description" not in result else doc + "\n" + result["description"]
+            result["description"] = (
+                doc if "description" not in result
+                else f"{doc}\n{result['description']}"
+            )
         return result
 
     if origin in (typing.Required, typing.NotRequired, getattr(typing, "ReadOnly", sentinel)):
@@ -89,6 +97,7 @@ def _resolve_typeddict(hint: type):
         description=spect_plumbing.get_doc(hint),
     )
 
+
 # TODO: upstream?
 spect_plumbing._resolve_typeddict = _resolve_typeddict
 
@@ -98,7 +107,9 @@ class ScreenxAutoSchema(AutoSchema):
     def create_sx_serializer(self, include: list[str], *, unwrap_list: bool):
         assert isinstance(self.view, ReadOnlyModelViewSet)
         serializer: type[ScreenXSerializer] = self.view.serializer_class  # type:ignore
-        instance = serializer([], many=True, include=include, context=build_serializer_context(self.view))
+        instance = serializer(
+            [], many=True, include=include, context=build_serializer_context(self.view)
+        )
         if isinstance(instance, ListSerializer) and unwrap_list:
             instance = instance.child
             assert isinstance(instance, ScreenXSerializer)
@@ -106,18 +117,20 @@ class ScreenxAutoSchema(AutoSchema):
 
     def get_response_serializers(self):
         if isinstance(self.view, ReadOnlyModelViewSet):
-            instance = self.create_sx_serializer(["all"], unwrap_list= self.view.action != "list")
+            instance = self.create_sx_serializer(["all"], unwrap_list=self.view.action != "list")
         else:
             instance = super().get_response_serializers()
 
-        # mark root serializers - they are different since we enable include=all, while nested serializers generally have pre-configured includes
+        # mark root serializers - they are different since we enable include=all,
+        # while nested serializers generally have pre-configured includes
         for s in instance.values() if isinstance(instance, dict) else [instance]:
             if s is not None:
                 if isinstance(s, ListSerializer):
                     s = s.child
-                set_override(s, "component_name", self._get_serializer_name(s, "response") + "Root")
+                set_override(
+                    s, "component_name", self._get_serializer_name(s, "response") + "Root"
+                )
         return instance
-
 
     def _postprocess_serializer_schema(self, schema: dict, serializer, direction):
         from django_utils.middleware import get_current_request
@@ -126,7 +139,9 @@ class ScreenxAutoSchema(AutoSchema):
         # Root ScreenXSerializer are initialized with include=['all']
         if isinstance(serializer, ScreenXSerializer)\
                 and 'all' in serializer._kwargs.get('include', []):
-            default_includes_serializer = type(serializer)([], many=True, include=[], context=build_serializer_context(self.view))
+            default_includes_serializer = type(serializer)(
+                [], many=True, include=[], context=build_serializer_context(self.view)
+            )
             if isinstance(default_includes_serializer, ListSerializer):
                 default_includes_serializer = default_includes_serializer.child
             assert isinstance(default_includes_serializer, ScreenXSerializer)
@@ -138,7 +153,10 @@ class ScreenxAutoSchema(AutoSchema):
                 if name not in default_includes_serializer.fields:
                     # req = "" if name in old_required else "optional "
                     if allow_html:
-                        note = f"<span style='font-size: 0.667rem'>(Only with <code>?include={html.escape(quote_plus(name))}</code>)</span>"
+                        note = (
+                            "<span style='font-size: 0.667rem'>(Only with <code>"
+                            f"?include={html.escape(quote_plus(name))}</code>)</span>"
+                        )
                     else:
                         note = f"(Only with ?include={html.escape(quote_plus(name))})"
                     if "description" in prop:
@@ -207,25 +225,38 @@ class ScreenxAutoSchema(AutoSchema):
                     "include", OpenApiTypes.STR,
                     location='query',
                     enum=[*sorted(include_options)],
-                    description="Include these optional serializer properties in the response." +
-                                (" Note that these properties are usually not included by default for performance reasons, so consider lowering page size accordingly to avoid timeouts."
-                                 if self.view.action == "list" else ""),
+                    description=(
+                        "Include these optional serializer properties in the response."
+                        f"""{
+                             (
+                                ' Note that these properties are usually not included by default '
+                                'for performance reasons, so consider lowering page '
+                                'size accordingly to avoid timeouts.'
+                             ) if self.view.action == "list" else ""
+                        }"""
+                    ),
                     many=len(include_options) > 1
                 )] if include_options else []),
                 OpenApiParameter(
                     "exclude", OpenApiTypes.STR,
                     location='query',
                     enum=[*sorted(default_fields)],
-                    description="Exclude these fields from the response objects. "
-                                "Note that the OpenAPI *required* flag does not apply to excluded properties",
+                    description=(
+                        "Exclude these fields from the response objects. "
+                        "Note that the OpenAPI *required* flag does not apply "
+                        "to excluded properties"
+                    ),
                     many=True
                 ),
                 OpenApiParameter(
                     "allowed", OpenApiTypes.STR,
                     location='query',
                     enum=[*sorted(full_fields)],
-                    description="Only include these fields in the response object. "
-                                "Note that the OpenAPI *required* flag does not apply when this parameter is used",
+                    description=(
+                        "Only include these fields in the response object. "
+                        "Note that the OpenAPI *required* flag does not apply "
+                        "when this parameter is used"
+                    ),
                     many=True
                 ),
             ]

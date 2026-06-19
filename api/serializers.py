@@ -85,14 +85,23 @@ class ScreenXSerializer(
 
     class Meta:
         exclude = []
+        include = []
 
     @classmethod
     def hook(cls, name: str, fc: Callable[[Iterable[int]], dict[int, Any]]):
         cls._hooks[name] = fc
 
     pk = serializers.IntegerField(read_only=True, help_text="Primary key (object ID)")
-    _label = serializers.CharField(source='__str__', read_only=True, help_text="Textual representation of the object. Useful for user-visible text, but do not rely on the specific format.")
-    _natural_key = serializers.SerializerMethodField(help_text="If not null, another unique identifier")
+    _label = serializers.CharField(
+        source='__str__', read_only=True,
+        help_text=(
+            "Textual representation of the object. "
+            "Useful for user-visible text, but do not rely on the specific format."
+        )
+    )
+    _natural_key = serializers.SerializerMethodField(
+        help_text="If not null, another unique identifier"
+    )
 
     _hooks: ClassVar[dict[str, Callable[[Iterable[int]], dict[int, Any]]]]
 
@@ -149,6 +158,7 @@ class ScreenXSerializer(
         else:
             all_fields -= model_m2m
             include = set(include) if include else set()
+            include.update(getattr(self.Meta, "include", None) or [])
             for k, v in self.fields.items():
                 if isinstance(v, serializers.BaseSerializer):
                     # by default remove all nested Foreign keys
@@ -158,7 +168,12 @@ class ScreenXSerializer(
 
             # also remove all SerializerMethodFields
             for k, v in self.fields.items():
-                if k in all_fields and isinstance(v, serializers.SerializerMethodField) and k != '_natural_key':
+                if (
+                    k in all_fields
+                    and isinstance(v, serializers.SerializerMethodField)
+                    and k != '_natural_key'
+                ):
+
                     all_fields.remove(k)
 
             if exclude:
@@ -344,7 +359,7 @@ class ScreenXSerializer(
         for field_name, field in self.fields.items():
             if field.read_only:
                 continue
-            elif(
+            elif (
                 isinstance(field, serializers.ListSerializer)
                 and isinstance(field.child, ScreenXSerializer)
             ):

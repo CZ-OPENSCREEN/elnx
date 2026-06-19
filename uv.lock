@@ -879,7 +879,7 @@ wheels = [
 [[package]]
 name = "django-ontology"
 version = "1.2.15"
-source = { git = "git@git.example/czos/ontology.git?rev=v1.2.15#1cc8cef802be01c6ceb81025e1c5a664429bd249" }
+source = { git = "git@git.example/czos/ontology.git?rev=v1.2.16#1557fbbe5341ad582e04065162bd55bc5226cd2f" }
 
 [[package]]
 name = "django-rdkit"
@@ -2773,7 +2773,7 @@ requires-dist = [
     { name = "django-filter", specifier = ">=25.2" },
     { name = "django-model-tracker", git = "git@git.example/czos/modeltracker.git" },
     { name = "django-mptt", specifier = ">=0.18.0" },
-    { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.2.15" },
+    { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.2.16" },
     { name = "django-rdkit", git = "https://github.com/rdkit/django-rdkit.git" },
     { name = "django-registration", specifier = "<=3.4" },
     { name = "django-taggit", specifier = "==5.0.1" },

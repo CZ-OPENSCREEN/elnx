@@ -667,6 +667,11 @@ a:hover .sx-title{
     grid-template-columns: 100px auto;
 }
 
+
+.sx-table.label-150 .sx-row{
+    grid-template-columns: 150px auto;
+}
+
 .sx-table.label-200 .sx-row{
     grid-template-columns: 200px auto;
 }
@@ -865,7 +870,7 @@ a:hover .sx-title{
     align-items: center;
 }
 
-.sx-form .q-field__control{
+.sx-form .q-field:not(.q-field--borderless) .q-field__control{
     background-color: white;
     border: solid var(--sx-gray) 1px;
     border-bottom: none;

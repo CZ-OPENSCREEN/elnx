@@ -8,6 +8,7 @@ from rest_framework.utils.urls import remove_query_param
 
 logger = logging.getLogger(__name__)
 
+
 class CursorOrOffsetPagination(pagination.CursorPagination):
     ordering = "id"
     max_page_size = 1000
@@ -24,15 +25,17 @@ class CursorOrOffsetPagination(pagination.CursorPagination):
                 'required': False,
                 'in': 'query',
                 'description': "Legacy offset for limit+offset based paging",
-                'schema': { 'type': 'integer' },
+                'schema': {'type': 'integer'},
             })
         return params
 
     @override
     def decode_cursor(self, request: Request):
-        if self.offset_query_param is not None and\
-            self.offset_query_param in request.query_params and\
-            self.cursor_query_param not in request.query_params:
+        if (
+            self.offset_query_param is not None
+            and self.offset_query_param in request.query_params
+            and self.cursor_query_param not in request.query_params
+        ):
             # support for offset-based paging
             # cursors contain offsets internally, we just have to come up with a sentinel object
             # which will always be before all other objects in the ordering
@@ -44,12 +47,16 @@ class CursorOrOffsetPagination(pagination.CursorPagination):
                 raise ParseError("Invalid offset")
 
             if self.ordering == ("id",):
-                # Django is smart enough to not even generate query when we are out of range of the DB type
+                # Django is smart enough to not even generate query
+                # when we are out of range of the DB type
                 sentinel = -2 ** 64
             elif self.ordering == ("-id",):
                 sentinel = 2 ** 64
             else:
-                logger.warning("Offset-based paging is not supported due ordering = %s", self.ordering)
+                logger.warning(
+                    "Offset-based paging is not supported due ordering = %s",
+                    self.ordering
+                )
                 raise ParseError("offset-based paging is not supported on this view")
 
             return pagination.Cursor(offset, False, position=sentinel)
@@ -81,4 +88,3 @@ class CursorOrOffsetPagination(pagination.CursorPagination):
                 **base.data,
             }
         return base
-
