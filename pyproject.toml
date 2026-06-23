@@ -68,6 +68,7 @@ dev = [
   "pytest >= 9.0.1",
   "pytest-django >= 4.11.1",
   "coverage >= 7.13.3",
+  "ruff >= 0.15.17",
 ]
 
 [tool.uv]
@@ -80,3 +81,103 @@ django-utils = { git = "git@git.example/czos/django_utils.git", rev = "v1.0.3" }
 django-ontology = { git = "git@git.example/czos/ontology.git", rev = "v1.2.16" }
 django-rdkit = { git = "https://github.com/rdkit/django-rdkit.git" }
 
+
+[tool.ruff]
+exclude = [ "*/migrations/*.py", "screenx_migrate/*.py", "sxcurves/management/commands/alal_clone_curves.py" ]
+line-length = 111
+preview = true  # I want ISC004
+
+[tool.ruff.lint]
+# https://docs.astral.sh/ruff/rules
+select = [
+	# "RUF", # Ruff misc rules
+	# "S", # flake8-bandit - security and reliability lints
+	# "BLE",
+	# "FBT", # disallows unnamed boolean arguments
+	"YTT", # legacy Py version checks
+	"ASYNC",
+	#"B", # flake8-bugbear: TODO: see tool.ruff.lint.flake8-builtins.ignorelist to allow specific names
+	# "COM818",  # TODO: this really does catch bugs
+	# "C4", # flake8-comprehensions
+	# "DTZ", # flake8-datetimez
+	"T10", # flake8-debugger
+	# "DJ", # flake8-django
+	"EXE", # flake8-executable
+	# "FIX003", # flake8-fixme XXX will fail CI
+	"INT", # flake8-gettext (internationalisation)
+	"ISC", # flake8-implicit-str-concat
+	# "LOG", # flake8-logging
+	# "G", # flake8-logging-format
+	# "PIE", # flake8-pie
+	# "T20", # flake8-print, use logging instead or disable rule in commands and scripts
+	"PT", # flake8-pytest
+	"PYI",
+	"Q003", "Q004",
+	# "Q", # flake8-quotes (probably not)
+	# "RET", # flake8-return:  maybe RET504
+	# "SLF",
+	# "SIM", # flake8-simplify
+	# "SLOT", # flake8-slots
+	"TID", # flake8-tidy-imports
+	# "ARG", # flake8-unused-arguments
+	"FLY",
+	# "NPY", # NumPy-specific rules
+	# "PD", # pandas-vet
+	# "N", # pep8-naming (maybe doesn't make sense?)
+	# "PERF", # Perflint (detects mainly manual list comprehensions)
+	# "E", # pycodestyle (errors only)
+	# "DOC102", "DOC202", # pydoclint (inconsistencies only)
+	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
+	# "F", # Pyflakes
+	"PLE",
+	# "PL", # Pylint
+	# "UP", # pyupgrade
+	# "FURB", # refurb
+]
+ignore = [
+	"RUF001", "RUF002", "RUF003", # weird characters in comments/strings/docstring don't matter
+	"RUF015", # this is stupid, I don't want random code accidentally throwing StopIteration
+	"RUF012", # TODO: requires Python 3.15 frozendict
+	"S101", # TODO: do we want to use assert or not? let's add check that it doesn't start with -O
+	"FBT001", "FBT002", # boolean parameter definition is OK, we want to ensure callers use name
+	"DJ001", # TODO: null=True is OK for string fields?
+	"DJ012", #TODO: order of model members?
+	"ISC003", # explicit string concat with +, why not
+	"RET505", # too annoying, no benefit "Unnecessary {branch} after return statement"
+	"SIM108", # ternary operators are not always more readable
+	"SIM105", # why would we do this: "Use `contextlib.suppress(ValueError)` instead of `try`-`except`-`pass`"
+	"SIM118", # explicit is better than explicit: "Use `key in dict` instead of `key in dict.keys()`"
+	"TID252", # TODO: not sure is has reason "Prefer absolute imports over relative imports from parent modules"
+	"PERF203", # it's not done without reason "try-except within a loop incurs performance overhead"
+	"F541", # f-string without placeholders doesn't cause any issues
+	"PLC0415", # top level imports are not always good
+	"PLC1802", # len used as condition: why not?
+	"PLC1901", # text == "", why not?
+	"PLR2004", # we are not going to have constants names TWO, THREE, ONE_AND_HALF
+	"PLR0904", "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0916", # unnecessary complexity checks
+	"UP032", # f-string instead of format is not always more readable TODO: mostly it is, so we should go through this
+	"UP035", # why: "Import from `collections.abc` instead: `Iterable`"
+	"UP015", # redundant open() mode argument
+	"UP007", # sometimes Union is more readable
+	"FURB122", # writelines is a crazy function
+	"FURB118", # operator.itemgetter(0) is not more readable than lambda
+	"FURB101", "FURB103", # open to read file is fine (maybe better than pathlib)
+	"PT009", "PT018", "PT027", "PT015", # unittest-style asserts work fine
+	"PYI051", # provides info about special values
+]
+
+# [tool.ruff.lint.flake8-boolean-trap]
+# extend-allowed-calls = ["pycurl.Curl.setopt"]
+
+# [tool.ruff.lint.pycodestyle]
+# ignore-overlong-task-comments = true
+
+# [tool.ruff.lint.flake8-implicit-str-concat]
+# allow-multiline = false
+
+# [tool.ruff.lint.flake8-tidy-imports.banned-api]
+# "pickle".msg = "no"
+# "typing_extensions".msg = "Use typing/types"
+# "multiprocessing".msg = "TODO use the celery thing instead"
+# "os.path.join".msg = "join_path please"
+# "xml.etree.ElementTree".msg = "Use defusedxml to avoid XML entity issues"  # or assert pyexpat.EXPAT_VERSION >= 'expat_2.7.2'
