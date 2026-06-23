@@ -29,7 +29,16 @@ uv run ./manage.py collectstatic --noinput
 # Start Django server for JS tests in background
 uv run ./manage.py runserver 0.0.0.0:8000 --insecure &
 DJANGO_PID=$!
-sleep 5
+
+connection_attempt=0
+while ! curl http://localhost:8000 &> /dev/null; do
+    sleep 0.1
+    connection_attempt=$(($connection_attempt+1))
+    if (( $connection_attempt > 600 )); then
+        echo "Could not connect to django server in time"
+        exit 6
+    fi
+done
 
 echo -e "\e[0Ksection_end:`date +%s`:section_uitest_db_init\r\e[0K"
 
