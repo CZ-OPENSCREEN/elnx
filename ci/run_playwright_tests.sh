@@ -27,7 +27,7 @@ uv run ./manage.py init_test_db
 uv run ./manage.py collectstatic --noinput
 
 # Start Django server for JS tests in background
-uv run ./manage.py runserver 0.0.0.0:8000 --insecure &
+uv run coverage run --branch --source=. ./manage.py runserver 0.0.0.0:8000 --insecure &
 DJANGO_PID=$!
 
 connection_attempt=0
@@ -60,9 +60,11 @@ kill $DJANGO_PID || true
 echo -e "\e[0Ksection_start:`date +%s`:section_uitest_py[collapsed=false]\r\e[0KRun Django LiveServerTestCase UI tests"
 # Run Python playwright tests (uses Django LiveServerTestCase)
 pushd playwright_pytests
-    uv run pytest --junitxml=../playwright-report.xml || EXIT_CODE=3
+    uv run coverage run --branch --source=. -m pytest --junitxml=../playwright-report.xml || EXIT_CODE=3
 popd
 
 echo -e "\e[0Ksection_end:`date +%s`:section_uitest_py\r\e[0K"
+
+uv run coverage xml -o coverage-report.xml
 
 exit $EXIT_CODE

@@ -67,6 +67,8 @@ backend-test:
           set -e
           bash ci/setup.sh
           bash ci/run_python_unit_tests.sh
+          bash ci/run_python_lint.sh
+          bash ci/check_no_heavy_imports.sh
         "
   artifacts:
     when: always
@@ -79,7 +81,7 @@ backend-test:
         - pytest-report.xml
       codequality: ruff-code-quality-report.json
       coverage_report:
-        coverage_format: cobertura  # or jacoco
+        coverage_format: cobertura
         path: coverage-report.xml
 
 ui-test:
@@ -125,8 +127,6 @@ ui-test:
         /bin/bash -c "
           set -e
           bash ci/setup.sh
-          bash ci/run_python_lint.sh
-          bash ci/check_no_heavy_imports.sh
           bash ci/run_playwright_tests.sh
         "
   artifacts:
@@ -141,7 +141,7 @@ ui-test:
       junit:
         - playwright-report.xml
         - playwright-js-junit-report.xml
-      # coverage_report: # TODO:
-      #   coverage_format: cobertura  # or jacoco
-      #   path: coverage-report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage-report.xml
 
