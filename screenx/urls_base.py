@@ -3,6 +3,9 @@ from django.conf import settings
 
 from django_utils.urls import path as ppath
 
+from api.openapi_views import CustomizedSpectacularRedocView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
 from . import views
 from . import views_users as vu
 from . import utils
@@ -23,6 +26,15 @@ urlpatterns = [
     ppath("userdata", views.UserData.as_view(), name="userdata"),
     ppath("usersettings", views.SettingsView.as_view(), name="settings"),
     path('api/', include('api.urls')),
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path(
+        'api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'),
+        name='swagger-ui'
+    ),
+    path(
+        'api/schema/redoc/', CustomizedSpectacularRedocView.as_view(url_name='schema'),
+        name='redoc'
+    ),
     path("get_urls", views.get_urls, name="get-urls"),
     ppath("object-notifications", vu.object_notifications, name="object-notifications"),
     path_fc("task-status/<uuid:task_id>", views.get_task_status, name="get-task-status"),

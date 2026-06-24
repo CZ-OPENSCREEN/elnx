@@ -265,7 +265,7 @@
                             </template>
 
                             <notebook-search
-                                :project="lproject" :collection="collection"
+                                :project="lproject.pk" :collection="collection?.id"
                                 @search-select="search"
                             ></notebook-search>
                         </div>

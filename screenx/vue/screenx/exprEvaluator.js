@@ -174,7 +174,6 @@ export const defaultFunctions = Object.freeze({
 
 export function run(expr, variables = {}, functions = defaultFunctions) {
     const tokens = tokenize(expr)
-    console.log("tokens", tokens)
     const sc = makeScanner(tokens)
     const res = runTopLevel(sc, variables, functions)
     if (!sc.isEnd()) {

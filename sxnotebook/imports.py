@@ -199,11 +199,9 @@ class NotebookImport(ImportBase):
 
         for old_url, new_url in image_urls.items():
             version.text = version.text.replace(old_url, new_url)
+        version.tag_names = record_json["tags"]
         version.save()
         self.recc += 1
-
-        for tag in record_json["tags"]:
-            version.tags.add(tag)
 
         return filemoves
 
@@ -642,12 +640,13 @@ class ELNNotebookImport(ImportBase):
             user=self.user,
             metadata=additional_props.get("metadata", {})
         )
-        version.save()
 
         for keyword in (dataset.get(RC["keywords"], "")).split(","):
             tag = keyword.strip()
             if tag:
-                version.tags.add(tag)
+                version.tag_names.append(tag)
+
+        version.save()
 
         for part in dataset.get(RC["has_part"], []):
             file_id = part.get(RC["id"]) if isinstance(part, dict) else part

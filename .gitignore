@@ -29,6 +29,8 @@ __pycache__
 webpack-stats.json
 
 .env
+.venv
+.uvenv
 
 VERSION
 

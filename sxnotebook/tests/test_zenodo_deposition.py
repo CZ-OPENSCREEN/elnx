@@ -16,10 +16,7 @@ User = get_user_model()
 
 class ZenodoDepositionTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            username = 'srutkova',
-            password = 'pswd'
-        )
+        self.user = User.objects.create_user(username = 'srutkova')
 
         #self_user_settings = CustomSettings()
 

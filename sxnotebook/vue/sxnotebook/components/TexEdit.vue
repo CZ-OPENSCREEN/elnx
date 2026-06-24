@@ -43,9 +43,9 @@
             const input = ref(value.value);
             const texSrc = ref(null);
 
-            async function input2src(){
-                if(input.value){
-                    return (await urls("notebook:render-tex", ["0000"])).replace("0000", btoa(input.value))
+            async function input2src(tex){
+                if(tex){
+                    return (await urls("notebook:render-tex", ["0000"])).replace("0000", btoa(tex))
                 }
                 return null;
             }
@@ -57,7 +57,8 @@
             }
 
             async function insert(){
-                emit('insertTex', await input2src());
+                const tex = input.value
+                emit('insertTex', tex, await input2src(tex));
 
             }
 

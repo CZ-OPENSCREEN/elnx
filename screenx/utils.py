@@ -74,6 +74,13 @@ def sql(sql_val, db="default") -> list[dict[str, Any]]:
     return dictfetchall(cursor)
 
 
+class ArrayToString(models.Func):
+    template = "%(function)s(%(expressions)s, '%(delimiter)s')"
+
+    def __init__(self, expression, delimiter, *, function='array_to_string'):
+        self.function = function
+        super().__init__(expression, delimiter=delimiter, output_field=models.TextField())
+
 def json_dir2data(datadir):
     res = {}
     lists = defaultdict(list)

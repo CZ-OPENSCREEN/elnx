@@ -5,8 +5,8 @@
                 <img class="icon" :src="icon" alt="">
                 {{object.short_name || object.name}}
             </div>
-            <div class="sx-buttons">
-                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk"></event-subscribe>
+            <div class="sx-buttons flex items-center">
+                <event-subscribe v-if="user" :default-value="subscribeDefault" model="Project" :pk="object.pk" tooltip="Project notifications"></event-subscribe>
                 <slot name="actions"></slot>
             </div>
         </div>
@@ -128,8 +128,7 @@
             </div>
                 
             <div>
-
-                <div class="d-grid grid-gap-1">
+                <div class="d-grid grid-gap-05">
 
                     <detail-hook :object="object" :cfg="cfg" v-bind="hooks['right-top']"></detail-hook>
 

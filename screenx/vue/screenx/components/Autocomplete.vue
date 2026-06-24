@@ -11,8 +11,10 @@
         <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
             <slot :name="slotName" v-bind="scope || {}"/>
         </template>
-        <q-menu no-focus no-parent-event v-model="autocompleteMenu" fit>
+
+        <q-menu fit no-focus no-parent-event v-model="autocompleteMenu">
             <q-list v-bind="listProps">
+                <slot name="result0" :search-query="searchedQuery" />
                 <template v-for="r in resItems">
                     <slot name="result" :item="r.item" :label="r.label" :props="r.props">
                         <q-item v-bind="r.props">
@@ -29,7 +31,7 @@
 
 <script>
     import {ref, toRefs, nextTick, computed} from "vue";
-    import {debounce as debounceFc} from "quasar";
+    import {debounce as debounceFc, Notify} from "quasar";
 
     export default {
         props: {
@@ -64,30 +66,43 @@
         setup(props, {emit}){
             const {modelValue, search, itemProps, itemLabel, debounce} = toRefs(props);
             const results = ref([]);
+            const searchedQuery = ref(null)
             const autocompleteMenu = ref(false);
+            /** @type {Promise<any[]>} */
             let currentSearch;
+            /** @type {AbortController | null} */
+            let abort = null
 
             async function autocomplete(val){
-                if(currentSearch){
-                    currentSearch.cancelled = true;
+                abort?.abort()
+                abort = new AbortController()
+                const signal = abort.signal
+                try {
+                    currentSearch = search.value(val, signal);
+                    const res = await currentSearch;
+                    if(signal.aborted){
+                        return;
+                    }
+                    results.value = res ?? [];
+                    searchedQuery.value = val
+                    if(results.value.length > 0){
+                        autocompleteMenu.value = true;
+                    }
+                    currentSearch = null;
+                    focusedMouse.value.clear();
+                } catch (e) {
+                    if (signal.aborted) {
+                        console.log("search aborted: ", e)
+                    } else {
+                        Notify.create({message: "Autocomplete failed: " + e, type: "warning"})
+                    }
                 }
-                currentSearch = search.value(val);
-                const prom = currentSearch;
-                const res = await prom;
-                if(prom.cancelled){
-                    return;
-                }
-                results.value = res || [];
-                if(results.value.length > 0){
-                    autocompleteMenu.value = true;
-                }
-                currentSearch = null;
-                focusedMouse.value.clear();
             }
 
-            const autocompleteDb = debounceFc(autocomplete);
+            const autocompleteDb = debounceFc(autocomplete, debounce.value);
 
             function inputUpdate(val){
+                focusedIdx.value = null
                 emit("update:modelValue", val);
                 autocompleteDb(val);
             }
@@ -97,6 +112,9 @@
                     select(results.value[focusedIdx.value])
                 }
                 else{
+                    autocompleteDb.cancel()
+                    abort?.abort()
+                    autocompleteMenu.value = false;
                     emit("confirm", results.value);
                 }
             }
@@ -108,7 +126,7 @@
                     clickSelect = false
                 }
                 else{
-                    autocomplete(modelValue.value);
+                    autocompleteDb(modelValue.value);
                 }
             }
 
@@ -155,8 +173,10 @@
             }
 
             function select(r){
-                emit("select", r);
+                abort?.abort()
+                autocompleteDb.cancel()
                 autocompleteMenu.value = false;
+                emit("select", r);
             }
 
             function getItemProps(res){
@@ -164,7 +184,6 @@
                     manualFocus: true,
                     onClick(evt){
                         clickSelect = true;
-                        autocompleteMenu.value = false;
                         select(res);
                     },
                     onMouseenter(){
@@ -206,7 +225,7 @@
 
             return {
                 results, enter, focus, autocompleteMenu, focusedMouse,
-                focusedAll, move, select, resItems, inputUpdate,
+                focusedAll, move, select, resItems, inputUpdate, searchedQuery
             }
         }
     }

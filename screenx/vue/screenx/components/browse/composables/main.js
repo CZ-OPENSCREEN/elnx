@@ -120,8 +120,8 @@ export default function(
         }
         else{
             sortBy.value = null;
-            sortMap.value = null;
-            sortOrder.value = true;
+            sortMap.value = {};
+            sortOrder.value = order;
         }
         if(refresh){
             refreshPage();
@@ -375,7 +375,7 @@ export default function(
         const res = [];
         if(cfg.value.permissions.change && cfg.value.batchEdit){
             res.push({
-                icon: "fa fa-edit",
+                icon: "fa fa-pen",
                 label: "Batch edit",
                 itemCfg: {
                     onClick: ()=>{

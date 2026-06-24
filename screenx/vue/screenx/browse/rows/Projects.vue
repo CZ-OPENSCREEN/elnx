@@ -22,7 +22,7 @@
                 <div class="sx-label">Description</div>
                 <div class="sx-value">{{object.description}}</div>
             </div>
-            
+
             <div class="sx-row">
                 <div class="sx-label">Supervisors</div>
                 <div class="sx-value">
@@ -32,7 +32,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <div class="sx-row">
                 <div class="sx-label">Users</div>
                 <div class="sx-value">
@@ -51,7 +51,7 @@
                 <div class="sx-label">Modified</div>
                 <div class="sx-value">{{object.modified}}</div>
             </div>
-             
+
         </div>
     </q-card>
 </template>
