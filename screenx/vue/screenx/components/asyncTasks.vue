@@ -38,7 +38,7 @@
                                                 />
                                                 <q-tooltip v-if="task.messages" v-html="task.messages.map(escapeHtml).join('<br>')" />
                                             </span>
-                                            <q-btn flat type="a" icon="fa fa-download" color="accent" :href="task.url" v-if="task.url">
+                                            <q-btn flat type="a" icon="fa fa-download" color="accent" :href="task.url" download v-if="task.url">
                                                 <q-tooltip>Download file</q-tooltip>
                                             </q-btn>
                                             <q-btn flat @click="remove(task.taskId)" icon="fa fa-trash">
