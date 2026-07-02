@@ -88,13 +88,16 @@ def _resolve_typeddict(hint: type):
     if hasattr(hint, '__required_keys__'):
         required = [h for h in hint.__required_keys__]
 
+    name = hint.__name__.removesuffix("Dict")
+
     return spect_plumbing.build_object_type(
         properties={
             k: resolve_annotated_type_hint(v)
             for k, v in typing.get_type_hints(hint, include_extras=True).items()
         },
         required=required,
-        description=spect_plumbing.get_doc(hint),
+        description=spect_plumbing.get_doc(hint) or name,
+        title=name
     )
 
 
