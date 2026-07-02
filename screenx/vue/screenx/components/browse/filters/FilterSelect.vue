@@ -43,6 +43,9 @@
             <template #append v-if="overflow">
                 + {{totalCount - options.length}}
             </template>
+            <!-- <template v-slot:selected-item="items">
+                {{ items }}
+            </template> -->
         </q-select>
     </div>
 </template>
