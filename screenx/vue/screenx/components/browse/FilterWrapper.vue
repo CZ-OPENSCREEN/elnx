@@ -86,6 +86,8 @@
 
     .sx-filter{
         border-top: none;
+        max-width: 100%;
+        overflow: hidden;
     }
 </style>
 
