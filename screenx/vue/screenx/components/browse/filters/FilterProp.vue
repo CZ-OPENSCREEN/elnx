@@ -108,9 +108,8 @@
                     )
                 ).data;
                 emit("update:details", res);
-                const mv = {...model.value};
-                model.value = {min: Math.floor(res.min), max: Math.ceil(res.max), ...mv};
-                value.value = {...mv};
+                model.value = {min: Math.floor(res.min), max: Math.ceil(res.max), ...model.value};
+                value.value = {...model.value};
                 details.value = res;
                 propLoaded.value = true;
             })()
