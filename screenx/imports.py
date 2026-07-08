@@ -303,7 +303,7 @@ class Import(ScreenxView):
                         {"import": {"errors": res or []}}
                     )
         except Exception as e:
-            logger.error("Error while importing %s:\nparams: %s\n%s", obj.name, params, e, exc_info=e)
+            logger.exception("Error while importing %s:\nparams: %s\n%s", obj.name, params, e)
             # raise
             errors = [f"Error: {str(e)}"]
             imported_res = []

@@ -15,7 +15,7 @@ def handler500(request: HttpRequest) -> HttpResponse:
             request.accepts = lambda media_type: True # return HTML page
             return technical_500_response(request, *sys.exc_info())
         except Exception:
-            logger.error("Error page failed...")
+            logger.exception("Error page failed...")
             return HttpResponse("There was exception, but error page also failed. See logs", status=500)
 
 

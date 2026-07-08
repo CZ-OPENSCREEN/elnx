@@ -106,8 +106,9 @@ select = [
 	# "FIX003", # flake8-fixme XXX will fail CI
 	"INT", # flake8-gettext (internationalisation)
 	"ISC", # flake8-implicit-str-concat
-	# "LOG", # flake8-logging
-	# "G", # flake8-logging-format
+	"LOG", # flake8-logging
+	"PLE1205", "PLE1206", "TRY400", # logging related
+	"G", # flake8-logging-format
 	# "PIE", # flake8-pie
 	# "T20", # flake8-print, use logging instead or disable rule in commands and scripts
 	"PT", # flake8-pytest
@@ -164,6 +165,7 @@ ignore = [
 	"FURB101", "FURB103", # open to read file is fine (maybe better than pathlib)
 	"PT009", "PT018", "PT027", "PT015", # unittest-style asserts work fine
 	"PYI051", # provides info about special values
+	"G004",  # f-string in logging: TODO: migrate to t-string
 ]
 
 # [tool.ruff.lint.flake8-boolean-trap]
