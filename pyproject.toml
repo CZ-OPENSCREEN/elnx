@@ -121,7 +121,7 @@ select = [
 	"TID", # flake8-tidy-imports
 	# "ARG", # flake8-unused-arguments
 	"FLY",
-	# "NPY", # NumPy-specific rules
+	"NPY", # NumPy-specific rules
 	# "PD", # pandas-vet
 	# "N", # pep8-naming (maybe doesn't make sense?)
 	# "PERF", # Perflint (detects mainly manual list comprehensions)
