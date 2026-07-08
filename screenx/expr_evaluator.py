@@ -86,9 +86,9 @@ class Parser:
             op = self.sc.consume()
             res2 = self.run_binary_mul()
             if op == '+':
-                res = res + res2
+                res = res + res2  # noqa: PLR6104 because numpy broadcasting
             elif op == '-':
-                res = res - res2
+                res = res - res2  # noqa: PLR6104 because numpy broadcasting
             else:
                 raise RuntimeError(f"?? {op}")
         return res
@@ -100,9 +100,9 @@ class Parser:
             op = self.sc.consume()
             res2 = self.run_unary()
             if op == '*':
-                res = res * res2
+                res = res * res2  # noqa: PLR6104 because numpy broadcasting
             elif op == '/':
-                res = res / res2
+                res = res / res2  # noqa: PLR6104 because numpy broadcasting
             else:
                 raise RuntimeError(f"?? {op}")
         return res

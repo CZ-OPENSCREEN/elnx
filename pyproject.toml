@@ -131,10 +131,7 @@ select = [
 	# "DOC102", "DOC202", # pydoclint (inconsistencies only)
 	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
 	# "F", # Pyflakes
-	"PLE",
-	"PLC",
-	"PLW",
-	# "PL", # Pylint
+	"PL", # Pylint
 	# "UP", # pyupgrade
 	# "FURB", # refurb
 ]
@@ -158,7 +155,11 @@ ignore = [
 	"PLC1802", # len used as condition: why not?
 	"PLC1901", # text == "", why not?
 	"PLR2004", # we are not going to have constants names TWO, THREE, ONE_AND_HALF
-	"PLR0904", "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0916", # unnecessary complexity checks
+	"PLR6301", # Django CBV have lot of method with don't need self
+	"PLR6201", # in {a, b, c} in only better than in (a, b, c) if all are literals
+	"PLR5501", # hard to review diff, TODO: do in separate commit
+	# we have too many of everything... TODO: some might be good to enable, adjust limits
+	"PLR0904", "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0916", "PLR0917", "PLR1702",
 	"PLW0108", # unnecessary lambda doesn't cause issues
 	"PLW0717", # yes, we have too many statements
 	"PLW1514", # encoding is always utf-8 in our env

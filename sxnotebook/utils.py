@@ -200,8 +200,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
             if cell.coordinate in excluded_cells or row_dim.hidden:
                 continue
 
-            if col_i > max_col_number:
-                max_col_number = col_i
+            max_col_number = max(max_col_number, col_i)
 
             height = 19
 

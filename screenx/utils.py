@@ -145,7 +145,7 @@ def group_by(records, field):
         records = list(records)
         field = field if isinstance(field, list) else [field]
 
-        if type(records[0]) in [dict, list, tuple]:
+        if type(records[0]) in (dict, list, tuple):
             for r in records:
                 key = "_".join([str(r[k]) for k in field]) if len(field) > 1 else r[field[0]]
                 field2records[key].append(r)
@@ -883,18 +883,15 @@ def maybe_safe_return_file(
 
     # disable cross-origin sharing (navigate is OK, that's a link click)
     if (
-        sec_fetch_site is not None
-        and sec_fetch_site != "same-origin"
-        and sec_fetch_site != "none"
-        and sec_fetch_mode != "navigate"
+        sec_fetch_site not in {None, "same-origin", "none"} and sec_fetch_mode != "navigate"
     ):
         return HttpResponse(b"Cross-origin requests not allowed", status=400)
 
     # any kind of script -> no, thanks
-    if sec_fetch_dest in [
+    if sec_fetch_dest in {
         "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
         "sharedworker", "style", "webidentity", "worker", "xslt"
-    ]:
+    }:
         return HttpResponse(b"This is attachment, not a script", status=400)
 
     csp = [
