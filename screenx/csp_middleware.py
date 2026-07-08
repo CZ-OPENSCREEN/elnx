@@ -71,16 +71,16 @@ def build_policy(config, nonce=None):
             if isinstance(values, set):
                 # Sort values for consistency, preventing cache invalidation
                 # between requests and ensuring reliable browser caching.
-                values = sorted(values)
+                values = sorted(values)  # noqa: PLW2901
             elif not isinstance(values, list | tuple):
-                values = [values]
+                values = [values]  # noqa: PLW2901
 
             # Replace the nonce sentinel with the actual nonce values, if the
             # sentinel is found and a nonce is provided. Otherwise, remove it.
             if (has_sentinel := CSP.NONCE in values) and nonce:
-                values = [f"'nonce-{nonce}'" if v == CSP.NONCE else v for v in values]
+                values = [f"'nonce-{nonce}'" if v == CSP.NONCE else v for v in values]  # noqa: PLW2901
             elif has_sentinel:
-                values = [v for v in values if v != CSP.NONCE]
+                values = [v for v in values if v != CSP.NONCE]  # noqa: PLW2901
 
             if not values:
                 continue

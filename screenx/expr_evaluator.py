@@ -11,8 +11,7 @@ import logging
 logger = logging.getLogger('expr_evaluator')
 
 def tokenize(expr: str) -> list[str]:
-    """
-    Tokenize an expression:
+    """Tokenize an expression:
     * multi-whitespace
     * enumerated multi-char operators (**)
     * single-char tokens
@@ -155,9 +154,10 @@ class Parser:
         self.sc.assert_match(lambda _: False, "Expected atomic expression (number, variable, ...)")
         assert False
 
-def _round_number(n: np.ndarray, digits = 0):
+def _round_number(n: np.ndarray, digits=0):
     return np.round(n * 10 ** digits) * 0.1 ** digits
 
+# ruff: ignore[PLW0108]  - parameter count is important
 default_functions: _FunDict = {
     'dbg': lambda *args: (print("DEBUG eval-expr:", *args), args[0] if args else np.array(np.nan))[1],
     'abs': lambda a: np.abs(a),
@@ -192,5 +192,4 @@ def run(expr: str, variables: _VarDict | None = None, functions: _FunDict | None
         sc.assert_match(lambda _: False, "expected end of expression")
     return res
 
-__all__ = ['run', 'default_functions']
-
+__all__ = ['default_functions', 'run']

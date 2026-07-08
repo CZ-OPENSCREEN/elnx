@@ -238,7 +238,7 @@ class FilterMixin:
                 "label": "Fulltext filter",
                 "type": "str",
                 "sortable": False,
-                "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
+                "filter": cls.fulltext_filter,
                 "filterProps": {"noMode": True},
             }
         elif name == "tags":

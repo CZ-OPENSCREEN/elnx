@@ -601,7 +601,7 @@ def libre_convert(f, convert_to="pdf"):
             mount_tmp=[str(Path.home() / ".config")], # LO will crash if .config isn't writable
             replace_paths_ro=[f.path],
         )
-        subprocess.run(args)
+        subprocess.run(args, check=True)
         _, fname = os.path.split(f.name)
         fn, _ = os.path.splitext(fname)
         with open(join_path(rd, f"{fn}.{convert_to}"), "rb") as o:

@@ -115,6 +115,7 @@ select = [
 	"PYI",
 	"Q003", "Q004",
 	# "Q", # flake8-quotes (probably not)
+	# "RSE", flake8-raise (probably not)
 	# "RET", # flake8-return:  maybe RET504
 	# "SLF",
 	# "SIM", # flake8-simplify
@@ -131,6 +132,8 @@ select = [
 	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
 	# "F", # Pyflakes
 	"PLE",
+	"PLC",
+	"PLW",
 	# "PL", # Pylint
 	# "UP", # pyupgrade
 	# "FURB", # refurb
@@ -156,6 +159,10 @@ ignore = [
 	"PLC1901", # text == "", why not?
 	"PLR2004", # we are not going to have constants names TWO, THREE, ONE_AND_HALF
 	"PLR0904", "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0916", # unnecessary complexity checks
+	"PLW0108", # unnecessary lambda doesn't cause issues
+	"PLW0717", # yes, we have too many statements
+	"PLW1514", # encoding is always utf-8 in our env
+	"PLW2901", # TODO: very good rule, catches lot of garbage code but it's hard to clean up sometimes
 	"UP032", # f-string instead of format is not always more readable TODO: mostly it is, so we should go through this
 	"UP035", # why: "Import from `collections.abc` instead: `Iterable`"
 	"UP015", # redundant open() mode argument
