@@ -722,7 +722,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     @transaction.atomic
     def upload_file(cls, req: HttpRequest):
         res = []
-        if req.method not in ["POST", "PATCH"]:
+        if req.method not in {"POST", "PATCH"}:
             return HttpResponseNotAllowed(["POST", "PATCH"])
 
         if req.method == "PATCH":

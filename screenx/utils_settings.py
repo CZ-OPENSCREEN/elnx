@@ -89,10 +89,9 @@ class CustomSettings(CustomSettingsBase):
             if not item:
                 continue
             try:
-                v = item["type"](v)
+                settings[k] = item["type"](v)
             except (ValueError, TypeError):
                 errors[item["name"]] = "Invalid value"
-            settings[k] = v
         if errors:
             raise Exception(errors)
         # gs["settings"] = settings

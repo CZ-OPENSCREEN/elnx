@@ -20,7 +20,7 @@ class ScreenxConfig(AppConfig):
             for host in settings.ALLOWED_HOSTS:
                 host:str
                 if not (host.endswith(("localhost", ".local", ".lan"))
-                        or host in ("127.0.0.1", "[::1]")):
+                        or host in {"127.0.0.1", "[::1]"}):
                     raise Exception(f"Cannot start public-ish instance '{host}' in DEBUG mode. "
                                      "Set DEBUG=False (or use .local host for local testing)")
 

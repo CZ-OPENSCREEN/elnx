@@ -442,7 +442,7 @@ class UniqueFieldsMixin(serializers.ModelSerializer):
     (`UniqueFieldsMixin` and `NestedCreateMixin` or `NestedUpdateMixin`)
     you should put `UniqueFieldsMixin` ahead.
     """
-    _unique_fields = []  # type: List[Tuple[str,UniqueValidator]]
+    _unique_fields: list[tuple[str, UniqueValidator]] = []
 
     def get_fields(self):
         self._unique_fields = []

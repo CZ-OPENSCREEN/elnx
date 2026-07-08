@@ -128,11 +128,10 @@ class ScreenxAutoSchema(AutoSchema):
         # while nested serializers generally have pre-configured includes
         for s in instance.values() if isinstance(instance, dict) else [instance]:
             if s is not None:
-                if isinstance(s, ListSerializer):
-                    s = s.child
-                set_override(
-                    s, "component_name", self._get_serializer_name(s, "response") + "Root"
-                )
+                unwrapped = s.child if isinstance(s, ListSerializer) else s
+                set_override(unwrapped,
+                             "component_name",
+                             self._get_serializer_name(unwrapped, "response") + "Root")
         return instance
 
     def _postprocess_serializer_schema(self, schema: dict, serializer, direction):

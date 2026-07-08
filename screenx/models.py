@@ -162,7 +162,7 @@ class AutocompleteConfig:
 
     def validate_filter(self, filter: dict[str, Any]) -> dict[str, Any]:
         for k in filter:
-            if k != "pk__in" and k != "pk" and k not in self.allowed_filters:
+            if k not in {"pk__in", "pk"} and k not in self.allowed_filters:
                 raise Exception(
                     f"Filter {k} is not supported."
                     " It must be added to the autocomplete_config.allowed_prefilters list."
