@@ -117,7 +117,7 @@ select = [
 	# "RET", # flake8-return:  maybe RET504
 	# "SLF",
 	# "SIM", # flake8-simplify
-	# "SLOT", # flake8-slots
+	"SLOT", # flake8-slots
 	"TID", # flake8-tidy-imports
 	# "ARG", # flake8-unused-arguments
 	"FLY",
