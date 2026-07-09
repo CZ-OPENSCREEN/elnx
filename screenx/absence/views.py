@@ -2,6 +2,7 @@
 #     import slack_sdk as slack
 # except ImportError:
 #     slack = None
+import logging
 import datetime
 
 from django.contrib.auth.models import Permission
@@ -21,6 +22,8 @@ from .utils import format_notification, this_week_bounds, slack_clients
 
 
 User = get_user_model()
+
+logger = logging.getLogger(__name__)
 
 
 class AbsenceSecurity(BookingSecurityBase):
@@ -58,7 +61,7 @@ class AbsenceActions(BookingActionsBase):
 
     def post_slack(self, msg, groups=None):
         if settings.ABSENCE_NOTIFICATION_MOCK:
-            print(f"SLACK absence notification{groups or ''}:\n{msg}")
+            logger.info("SLACK absence notification %s:\n%s", groups or '', msg)
             return
         self.slack_message = msg
         if self.slack_clients:

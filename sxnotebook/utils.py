@@ -454,7 +454,7 @@ class MHTMLParser:
             return base64.b64decode(body)
         elif encoding == b"quoted-printable":
             return quopri.decodestring(body)
-        print(f"Unsupported encoding '{encoding}'")
+        logger.warning("Unsupported encoding '%s'", encoding)
         return body
 
 

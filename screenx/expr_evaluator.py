@@ -159,7 +159,7 @@ def _round_number(n: np.ndarray, digits=0):
 
 # ruff: ignore[PLW0108]  - parameter count is important
 default_functions: _FunDict = {
-    'dbg': lambda *args: (print("DEBUG eval-expr:", *args), args[0] if args else np.array(np.nan))[1],
+    'dbg': lambda *args: (logger.info("DEBUG eval-expr:", *args), args[0] if args else np.array(np.nan))[1],
     'abs': lambda a: np.abs(a),
     'roundNumber': _round_number,
     'round': lambda a: np.round(a),

@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 import html
 try:
@@ -11,6 +12,8 @@ from django.conf import settings
 from django.urls import reverse
 
 from .models import Notification
+
+logger = logging.getLogger(__name__)
 
 DEV_MARK: str | None = getattr(settings, "NOTIFICATION_DEV_MARK", None)
 
@@ -93,7 +96,7 @@ class Notify:
                 fs = [f.filename for f in files]
                 f = f"Files: {['; '.join(fs)]}"
 
-            print(f"{DEV_MARK or ''}Message for {user.fullname} via {type}: {m.get('message')}{f}")
+            logger.info(f"{DEV_MARK or ''}Message for {user.fullname} via {type}: {m.get('message')}{f}")
 
     def slack_upload(self, client, f):
         if not hasattr(self, "files_uploaded_slack"):

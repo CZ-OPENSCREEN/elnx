@@ -281,53 +281,16 @@
         </template>
         <template #left>
             <div class="browse-left-col">
-                <q-select
-                    v-if="prefilterCustomOptions.length > 0 || user"
-                    class="q-pa-sm prefilters"
-                    multiple
-                    outlined
-                    dense
-                    :options="prefilterCustomOptions"
-                    :modelValue="prefiltersModel"
-                    @update:modelValue="prefilterSelect"
-                    use-chips
-                    options-selected-class="text-accent"
-                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create your own filter?' : 'Prefilters and custom filters'"
-                    ref="prefRef" v-bind="browseCfg.customFilterProps || {}"
-                >
-                    <template v-slot:no-option>
-                        <q-item>
-                            <q-item-section class="text-grey">
-                              First, select at least one filter, then save it as a custom filter.
-                            </q-item-section>
-                        </q-item>
-                    </template>
-                    <template v-slot:option="scope">
-                        <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-primary text-white">
-                            <q-item-section>
-                                {{scope.opt.group}}
-                            </q-item-section>
-                        </q-item>
-                        <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">
-                            <q-item-section>
-                                {{scope.opt.label}}
-                            </q-item-section>
-                        </q-item>
-                        <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
-                            <q-item-section>
-                              <q-item-label v-html="scope.opt.name" />
-                            </q-item-section>
-                            <q-item-section side>
-                                <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
-                            </q-item-section>
-                        </q-item>
-                    </template>
-
-                    <template #after v-if="hasFilters">
-                        <custom-filters :color="browseCfg.customFilterButtonColor" :cfg="cfg" :filters="filters" v-model:custom-filters="customFilterList"></custom-filters>
-                    </template>
-                </q-select>
-
+                <prefilter-select
+                    :cfg="cfg"
+                    v-model="prefiltersModel"
+                    :prefilters-options="prefiltersOptions"
+                    v-model:custom-filters="customFilterList"
+                    :filters="filters"
+                    :filters-comp="filtersComp"
+                    :filters-changed="filtersChanged"
+                    :browse-cfg="browseCfg"
+                />
 
                 <filter-component
                     ref="filtersComp"
@@ -393,7 +356,7 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs, provide, inject, computed} from "vue";
+    import {ref, watch, toRefs, provide, computed} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
@@ -405,9 +368,9 @@
     import TagEditDialog from "./TagEditDialog.vue";
     import {browsePrefilters, removablePrefilters} from "./browse/composables/prefilters.js";
     import HoverDropdown from "./HoverDropdown.vue";
-    import {hasKey, urls} from "../utils.js";
+    import {urls} from "../utils.js";
     import StatisticComponent from "./browse/StatisticComponent.vue";
-    import CustomFilters from "./CustomFilters.vue";
+    import PrefilterSelect from "./browse/PrefilterSelect.vue";
     import main from "./browse/composables/main.js";
     import {getHookMap} from "@screenx/core/components/browse/utils.js";
 
@@ -418,7 +381,7 @@
             DialogHeader,
             HoverDropdown,
             TagEditDialog,
-            CustomFilters
+            PrefilterSelect
         },
         props: {
             cfg: Object,
@@ -522,38 +485,6 @@
 
             const filtersComp = ref(null);
 
-            const prefRef = ref(null);
-            async function useCustomFilter(customFilter){
-                const res = await axios.get(cfg.value.urls.getFilters, {
-                    params: {
-                        action: "filter",
-                        filters: JSON.stringify(customFilter.filters),
-                    }
-                });
-                for(const f of res.data.filters){
-
-                    filtersComp.value.addFilter(f);
-                }
-                filtersChanged(filtersComp.value.filters);
-            }
-
-            const hasFilters = computed(function(){
-                return filters.value.filter(f=>hasKey(f,'id')).length > 0;
-            });
-
-            function prefilterSelect(array) {
-                const prefSel = [];
-                for (const value of array) {
-                    if (hasKey(value, "value") && hasKey(value.value, "active")) {
-                        prefSel.push(value);
-                    } else {
-                        useCustomFilter(value);
-                    }
-                }
-                prefiltersModel.value = prefSel;
-                prefRef.value.hidePopup();
-            }
-
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
                 sortBy, sortMap, sortOrder, eh, filtersChanged, evalPrefilters,
@@ -636,13 +567,11 @@
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent, UnderFilters,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids,
-                useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
-                filtersComp, prefilterSelect, hasFilters,
+                filtersComp,
                 ...browseMain, tableColsHooks, //, tileHooks
                 templateComponents: bcfg.getTemplateComponents(), customFilterProps: bcfg.customFilterProps,
                 AppendFilters,
-                user: inject("user"),
             }
         },
     }

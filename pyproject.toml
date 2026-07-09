@@ -110,7 +110,7 @@ select = [
 	"PLE1205", "PLE1206", "TRY400", # logging related
 	"G", # flake8-logging-format
 	# "PIE", # flake8-pie
-	# "T20", # flake8-print, use logging instead or disable rule in commands and scripts
+	"T20", # flake8-print, use logging instead or disable rule in commands and scripts
 	"PT", # flake8-pytest
 	"PYI",
 	"Q003", "Q004",
@@ -182,6 +182,10 @@ ignore = [
 	# "SIM103",
 	# "SIM210",
 ]
+[tool.ruff.lint.per-file-ignores]
+"*/tests/test_*.py" = ["T20"]
+"*/management/commands/*.py" = ["T20"]
+"docker_init_db.py" = ["T20"]
 
 # [tool.ruff.lint.flake8-boolean-trap]
 # extend-allowed-calls = ["pycurl.Curl.setopt"]
