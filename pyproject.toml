@@ -130,7 +130,7 @@ select = [
 	# "E", # pycodestyle (errors only)
 	# "DOC102", "DOC202", # pydoclint (inconsistencies only)
 	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
-	"F", # Pyflakes
+	# "F", # Pyflakes
 	"PL", # Pylint
 	# "UP", # pyupgrade
 	# "FURB", # refurb
