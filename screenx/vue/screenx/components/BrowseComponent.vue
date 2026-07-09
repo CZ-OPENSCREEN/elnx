@@ -3,15 +3,10 @@
         <div :class="filtersClasses" style="min-width: 320px">
             <slot name="preFilters" :selection="selection"></slot>
             
-            <prefilter-select
-                :cfg="cfg"
-                v-model="prefiltersModel"
-                :prefilters-options="prefiltersOptions"
-                v-model:custom-filters="customFilterList"
-                :filters="filters"
-                :filters-comp="fltr"
-                :filters-changed="filtersChanged"
-            />
+            <q-select
+                label="Prefilters" use-chips options-selected-class="text-accent"
+                dense multiple :options="prefiltersOptions" v-if="prefiltersOptions.length" v-model="prefiltersModel"
+                ></q-select>
             
             <q-pagination v-if="objectsPage.length" v-model="page" input :max="pages" class="q-py-xs flex justify-center" style="border-bottom: dashed #d2d2d2 1px"></q-pagination>
 
@@ -23,7 +18,7 @@
                 :ids2fp="ids2fp"
                 @filters-changed="filtersChanged"
                 @sort="filterSort"
-                @loaded:filters="onFiltersLoaded"
+                @loaded:filters="filtersLoaded"
                 ref="fltr"
                 :ids-all="idsAll"
             ></filter-component>
@@ -64,14 +59,12 @@
     import {toRefs, ref, watch} from "vue";
     import {browseComponent} from "./browse/composables/browseComponent.js";
     import FilterComponent from "./browse/Filters.vue";
-    import PrefilterSelect from "./browse/PrefilterSelect.vue";
     import TableData from "./browse/TableData.vue";
     import {removablePrefilters} from "./browse/composables/prefilters.js";
 
     export default {
         components: {
             FilterComponent,
-            PrefilterSelect,
             TableData,
         },
         props: {
@@ -133,14 +126,6 @@
 
             const res = browseComponent(cfg, activePrefilters, true, idsAll.value);
             const isInit = ref(false);
-            const fltr = ref(null);
-            const customFilterList = ref([]);
-
-            function onFiltersLoaded(filters, cfs) {
-                res.filtersLoaded(filters, cfs);
-                customFilterList.value = cfs;
-            }
-
             watch(res.objectsPage, function(){
                 isInit.value = true;
             });
@@ -149,8 +134,7 @@
                 init.value(res.init);
             }
             return {
-                ...res, prefiltersOptions, prefiltersModel, isInit,
-                fltr, customFilterList, onFiltersLoaded
+                ...res, prefiltersOptions, prefiltersModel, isInit
             };
         },
         methods: {
