@@ -805,7 +805,7 @@ def object_notifications(req: HttpRequest):
             "status": obj.enabled if obj.pk else None,
         })
     except Exception:
-        logger.warning("Failed %s object_notifications", req.method)
+        logger.warning("Failed %s object_notifications", req.method, exc_info=True)
         return HttpResponseBadRequest()
 
 

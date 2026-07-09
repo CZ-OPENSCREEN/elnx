@@ -300,8 +300,8 @@ class BatchModelMultipleField(ModelField):
                     obj = Model.objects.get(pk=val["value"])
                     res["remove" if val.get("remove", False) else "add"].append(obj)
 
-        except Exception:
-            raise ValidationError("Invalid value", code="invalid_choice")
+        except Exception as e:
+            raise ValidationError("Invalid value", code="invalid_choice") from e
         # raise ValidationError("Random error", code="invalid_choice")
         return res
 

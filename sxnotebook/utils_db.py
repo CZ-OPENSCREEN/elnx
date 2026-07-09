@@ -649,6 +649,7 @@ def sanitize_html(req: HttpRequest, html: str, strip_styles=False, upload_images
                     d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
             except Exception as e:
+                logger.warning("Error opening URL from sanitized HTML: '%s'", src, exc_info=True)
                 message = f"Error opening URL: {src} ({e})"
                 warnings.append(message)
                 img.attrs["src"] = ""

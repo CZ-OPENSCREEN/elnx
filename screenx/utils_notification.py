@@ -84,6 +84,7 @@ class Notify:
                     try:
                         getattr(self, hn)(user, messages)
                     except Exception as e:
+                        logger.warning("Failed to send notification", exc_info=True)
                         errors.append(str(e))
             if email or errors:
                 self.handler_email(user, messages, errors)

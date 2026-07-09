@@ -53,6 +53,7 @@ class AbsenceActions(BookingActionsBase):
         try:
             return slack_clients(self.request.user.user_groups.all())
         except Exception as e:
+            logger.exception("Slack client init failed")
             msg = [str(e)]
             sm = getattr(self, "slack_message", None)
             if sm:

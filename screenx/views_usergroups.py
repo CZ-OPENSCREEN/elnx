@@ -1,3 +1,4 @@
+import logging
 import json
 
 from django.views import View
@@ -5,6 +6,8 @@ from django.http import JsonResponse, HttpResponseForbidden
 
 from .models import UserGroup, UserToGroup
 from .utils_settings import CustomSettings
+
+logger = logging.getLogger(__name__)
 
 group_settings = CustomSettings()
 group_settings.add_section("slack", "Slack notifications")
@@ -50,7 +53,7 @@ class UserGroups(View):
 
             return JsonResponse({"status": True})
         except Exception as e:
-
+            logger.warning("Failed to set group settings", exc_info=True)
             return JsonResponse({
                 "status": False,
                 "errors": e.args[0]

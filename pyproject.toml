@@ -92,7 +92,7 @@ preview = true  # I want ISC004
 select = [
 	# "RUF", # Ruff misc rules
 	# "S", # flake8-bandit - security and reliability lints
-	# "BLE",
+	"BLE",  # logging or raise X from e will suppress this
 	# "FBT", # disallows unnamed boolean arguments
 	"YTT", # legacy Py version checks
 	"ASYNC",
@@ -176,7 +176,6 @@ ignore = [
 	"G004",  # f-string in logging: TODO: migrate to t-string
 	"C417",
 	"RUF010",
-	# "BLE001",
 	"TRY002",
 	# "RET501",
 	# "SIM103",
