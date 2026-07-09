@@ -183,7 +183,7 @@ class NotebookExport:
         p_data["created_by"] = {
             key: value for key, value
             in p_data["created_by"].items()
-            if key in ("username",)
+            if key == "username"
         } if p_data["created_by"] else {"username": None}
         p_data["roles"] = [
             {"role": role["role"], "user": {"username": role["user"]["username"]}}

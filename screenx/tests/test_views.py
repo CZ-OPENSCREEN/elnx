@@ -127,7 +127,7 @@ class AttachmentViewTest(TestCase):
         ]
 
         for filename, expected_name in test_cases:
-            expected_name = expected_name or filename
+            expected_name = expected_name or filename  # noqa: PLW2901
             with self.subTest(filename=filename):
                 upload_file_path = join_path(self.temp_dir, 'tmp_file.txt')
                 with open(upload_file_path, 'w') as f:

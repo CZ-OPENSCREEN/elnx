@@ -36,7 +36,7 @@ def filter_attr_string(model, attr, value, mode="contains", all_ids=False, **kwa
         value = value.strip()
     q = models.Q()
     if isinstance(value, list):
-        q = q & models.Q(**{f"{attr}__in": [v.strip() for v in value]})
+        q &= models.Q(**{f"{attr}__in": [v.strip() for v in value]})
     else:
         if mode == "contains":
             values = re.split(r"\s+", value)
@@ -238,7 +238,7 @@ class FilterMixin:
                 "label": "Fulltext filter",
                 "type": "str",
                 "sortable": False,
-                "filter": lambda *args, **kwargs: cls.fulltext_filter(*args, **kwargs),
+                "filter": cls.fulltext_filter,
                 "filterProps": {"noMode": True},
             }
         elif name == "tags":

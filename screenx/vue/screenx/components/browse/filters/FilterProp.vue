@@ -1,25 +1,30 @@
 <template>
     <div>
         <slot>
-            {{details.label || name}}
+            <span class="fs-08 text-primary fw-500">{{details.label || name}}</span>
         </slot>
         <q-skeleton style="height: 130px;" v-if="detailsEmpty"></q-skeleton>
         <template v-else>
             <q-range
                 v-if="Object.keys(details).length" :min="Math.floor(details.min)" :max="Math.ceil(details.max)"
-                v-model="model" @change="val=>{value=val}" :step="step"
+                v-model="model" @change="val=>{value=val}" :step="step" stack-label
+                :bottom-slots="false"
             />
             <div class="row justify-between items-center">
                 <q-input
-                    type="number" dense label="Min" :model-value="model.min" style="width: 80px"
-                    @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null"
+                    outlined
+                    type="number" dense label="Min" :model-value="model.min" style="width: 80px" class="fs-08"
+                    @update:model-value="updateMin" :error-message="minErr" :error="minErr !== null" stack-label
                 />
-                <div>[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]</div>
+                <div class="text-italic fs-07 fw-500 text-primary">[{{Math.floor(details.min)}} - {{Math.ceil(details.max)}}]
+                    <q-tooltip>Value range</q-tooltip>
+                </div>
                 <q-input
-                    type="number" dense label="Max" :model-value="model.max" style="width: 80px"
-                    @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null"
+                    outlined
+                    type="number" dense label="Max" :model-value="model.max" style="width: 80px" class="fs-08"
+                    @update:model-value="updateMax" :error-message="maxErr" :error="maxErr !== null" stack-label
+                    :bottom-slots="false"
                 />
-                    <!-- :onUpdate:model-value="updateValue('max')" -->
             </div>
         </template>
     </div>

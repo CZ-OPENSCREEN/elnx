@@ -33,6 +33,14 @@
                     </q-tooltip>
                 </q-btn>
             </template>
+            <template #selected-item="{opt, index, removeAtIndex}">
+                <q-chip dense removable @remove="removeAtIndex(index)" style="max-width: 100%; min-width: 0">
+                    <div class="ellipsis" style="min-width: 0">
+                        {{ opt.label }}
+                        <q-tooltip v-if="opt.label && opt.label.length > 20">{{ opt.label }}</q-tooltip>
+                    </div>
+                </q-chip>
+            </template>
             <template #no-option>
                 <q-item>
                     <q-item-section>
@@ -43,6 +51,9 @@
             <template #append v-if="overflow">
                 + {{totalCount - options.length}}
             </template>
+            <!-- <template v-slot:selected-item="items">
+                {{ items }}
+            </template> -->
         </q-select>
     </div>
 </template>

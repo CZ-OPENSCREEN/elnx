@@ -13,6 +13,7 @@
                     <div class="col-auto flex items-center no-wrap grid-gap-05">
                         <q-btn
                             dense
+                            class="q-px-xs"
                             size="sm"
                             :icon="sortIcon"
                             v-if="filter.sortable"
@@ -22,7 +23,7 @@
                             :loading="sortLoading"
                         >
                         </q-btn>
-                        <q-btn-toggle 
+                        <q-btn-toggle
                             dense flat :options="bool"
                             size="sm"
                             v-model="boolVal" :toggle-text-color="bool2color[boolVal]"
@@ -52,7 +53,7 @@
                         </q-btn>
                     </div>
                 </div>
-                
+
 
             </div>
 
@@ -85,6 +86,8 @@
 
     .sx-filter{
         border-top: none;
+        max-width: 100%;
+        overflow: hidden;
     }
 </style>
 
@@ -292,10 +295,10 @@
             },
             sortIcon(){
                 if(this.sortOrder && this.sortFilter === this.filter){
-                    return "far fa-sort-alpha-up";   
+                    return "far fa-sort-amount-down";
                 }
                 else{
-                    return "far fa-sort-alpha-down";
+                    return "far fa-sort-amount-down-alt";
                 }
             },
             progressCfg(){
@@ -312,8 +315,8 @@
             }
         },
         // async mounted(){
-            
+
         // }
     }
-    
+
 </script>
