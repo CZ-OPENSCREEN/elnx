@@ -1,9 +1,10 @@
-import {ref, watch, onMounted} from "vue";
+import {ref, watch, computed, onMounted} from "vue";
 import {Cookies} from "quasar";
 import BitSet from "bitset";
 import axios from "axios";
 import {browse, fp2idlist} from "./browse.js";
 import {browsePrefilters} from "./prefilters.js";
+import {isEqual} from "lodash"
 
 
 export async function getSortmap(cfg, name, filter = null){
@@ -23,7 +24,7 @@ export async function getSortmap(cfg, name, filter = null){
     return sm;
 }
 
-export function browseComponent(cfg, prefilters, autoInit=true, allIds=false){
+export function browseComponent(cfg, prefilters, autoInit, allIds, filterList){
     const {
         idsPage,
         filters,
@@ -42,9 +43,18 @@ export function browseComponent(cfg, prefilters, autoInit=true, allIds=false){
     const objectsPage = ref([]);
     // const prefiltersVal = ref([]);
     const sortBy = ref(null);
-    const filterMap = ref(null);
+    const filterMap = computed(() => {
+        const fm = {}
+        for(const f of (filterList.value ?? [])){
+            fm[f.name] = f
+        }
+        return fm
+    })
 
-    watch(idsPage, async idsPage=>{
+    watch(idsPage, async (idsPage, old) => {
+        if (isEqual(idsPage, old)) {
+            return // workaround for the handler being succeptible to loading race conditions
+        }
         const ids = [...idsPage];
         if(ids.length){
             const req = (await axios.get(cfg.value.urls.getObjects, {
@@ -114,14 +124,6 @@ export function browseComponent(cfg, prefilters, autoInit=true, allIds=false){
         }
     }
 
-    function filtersLoaded(filters, customFilters){
-        const fm = {};
-        for(const f of filters){
-            fm[f.name] = f;
-        }
-        filterMap.value = fm;
-    }
-
     async function init(){
         const res = (
             await axios.get(
@@ -171,7 +173,6 @@ export function browseComponent(cfg, prefilters, autoInit=true, allIds=false){
         filtersChanged,
         colSort,
         filterSort,
-        filtersLoaded,
         idsPage,
         filters,
         getQueryIds,
