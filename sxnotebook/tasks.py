@@ -337,7 +337,7 @@ def _get_zenodo_api_and_token(sandbox, user):
 
 def _create_deposition(zenodo_api, headers):
     r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
-    if (r.status_code == 401 or r.status_code == 403):
+    if r.status_code in {401, 403}:
         raise Exception("Zenodo access token is invalid or unauthorized")
     return r.json()
 

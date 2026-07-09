@@ -227,7 +227,7 @@ class ScreenXSerializer(
             self.run_validators(value)
             value = self.validate(value)
             if not self.foreign:
-                value.update({key: val for key, val in data.items() if key in ("pk", "id")})
+                value.update({key: val for key, val in data.items() if key in {"pk", "id"}})
                 # pass
             assert value is not None, '.validate() should return the validated data'
         except (ValidationError, DjangoValidationError) as exc:

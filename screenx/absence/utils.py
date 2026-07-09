@@ -94,7 +94,7 @@ def slack_clients(groups):
             tch[groups[0]] = (token, channel)
         for ug, (token, channel) in tch.items():
             if not channel.startswith("#"):
-                channel = f"#{channel}"
+                channel = f"#{channel}"  # noqa: PLW2901
             # self.slack_channel = channel
             res[ug] = (slack.WebClient(token=token), channel)
     return res

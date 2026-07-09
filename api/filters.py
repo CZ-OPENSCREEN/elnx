@@ -34,7 +34,7 @@ class ListFilter(django_filters.Filter):
         self.type = type
 
     def filter(self, qs, value):
-        if value not in (None, ''):
+        if value not in {None, ''}:
             bits = [self.type(v) for v in value.split(',')]
             return qs.filter(**{f'{self.field_name}__{self.lookup_expr}': bits})
         return qs

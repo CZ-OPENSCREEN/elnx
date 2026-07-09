@@ -23,7 +23,7 @@ from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
 from django.core.exceptions import ValidationError, PermissionDenied
-from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends
+from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends  # noqa: PLC2701
 from django.contrib.auth.password_validation import validate_password
 # from django.contrib.auth.forms import UserCreationForm
 from django.contrib.messages import success, info

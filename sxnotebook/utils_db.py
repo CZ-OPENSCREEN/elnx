@@ -640,7 +640,7 @@ def sanitize_html(req: HttpRequest, html: str, strip_styles=False, upload_images
             rslr = resolve(psrc.path)
 
             # already uploaded image or thumbnail, let it be
-            if rslr.view_name in ("notebook:get-thumbnail", "notebook:get-file"):
+            if rslr.view_name in {"notebook:get-thumbnail", "notebook:get-file"}:
                 continue
         else:  # href: download
             try:

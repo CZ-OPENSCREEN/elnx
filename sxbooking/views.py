@@ -391,10 +391,10 @@ class BookingActionsBase(View):
                 qp = {}
                 for k, v in data.items():
                     if isinstance(v, QuerySet):
-                        v = list(v)
+                        v = list(v)  # noqa: PLW2901
                     if not v:
                         continue
-                    k = field_map.get(k) or k
+                    k = field_map.get(k) or k  # noqa: PLW2901
                     qp[f"{k}{'__in' if isinstance(v, list) else ''}"] = v
                 if rejected is not None:
                     qp["rejected"] = rejected

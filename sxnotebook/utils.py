@@ -200,8 +200,7 @@ def worksheet_to_data(ws, locale=None, fs=None, default_cell_border="none", char
             if cell.coordinate in excluded_cells or row_dim.hidden:
                 continue
 
-            if col_i > max_col_number:
-                max_col_number = col_i
+            max_col_number = max(max_col_number, col_i)
 
             height = 19
 
@@ -601,7 +600,7 @@ def libre_convert(f, convert_to="pdf"):
             mount_tmp=[str(Path.home() / ".config")], # LO will crash if .config isn't writable
             replace_paths_ro=[f.path],
         )
-        subprocess.run(args)
+        subprocess.run(args, check=True)
         _, fname = os.path.split(f.name)
         fn, _ = os.path.splitext(fname)
         with open(join_path(rd, f"{fn}.{convert_to}"), "rb") as o:

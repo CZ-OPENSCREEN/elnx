@@ -88,13 +88,16 @@ def _resolve_typeddict(hint: type):
     if hasattr(hint, '__required_keys__'):
         required = [h for h in hint.__required_keys__]
 
+    name = hint.__name__.removesuffix("Dict")
+
     return spect_plumbing.build_object_type(
         properties={
             k: resolve_annotated_type_hint(v)
             for k, v in typing.get_type_hints(hint, include_extras=True).items()
         },
         required=required,
-        description=spect_plumbing.get_doc(hint),
+        description=spect_plumbing.get_doc(hint) or name,
+        title=name
     )
 
 
@@ -125,11 +128,10 @@ class ScreenxAutoSchema(AutoSchema):
         # while nested serializers generally have pre-configured includes
         for s in instance.values() if isinstance(instance, dict) else [instance]:
             if s is not None:
-                if isinstance(s, ListSerializer):
-                    s = s.child
-                set_override(
-                    s, "component_name", self._get_serializer_name(s, "response") + "Root"
-                )
+                unwrapped = s.child if isinstance(s, ListSerializer) else s
+                set_override(unwrapped,
+                             "component_name",
+                             self._get_serializer_name(unwrapped, "response") + "Root")
         return instance
 
     def _postprocess_serializer_schema(self, schema: dict, serializer, direction):

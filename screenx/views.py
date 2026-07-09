@@ -446,7 +446,7 @@ def get_urls(req):
     res: list[str | None] = []
     for u in urls:
         if isinstance(u, str):
-            u = [u]
+            u = [u]  # noqa: PLW2901
         name, args, kwargs = u[0], None, None
         if len(u) > 1:
             args = (*(u[1] or []), )

@@ -34,14 +34,14 @@ class PeopleBookingSecurity(BookingSecurityBase):
         bt = self.model.BookingTypes(booking.type)
         user = req.user
         if bt.type == "request":
-            return booking.resource == user or booking.user == user
+            return user in (booking.resource, booking.user)
         else:
             return booking.resource == booking.user == user
 
     def check_delete(self, req, booking, data):
         user = req.user
         if data.get("soft"):
-            return booking.resource == user or booking.user == user
+            return user in (booking.resource, booking.user)
         return False
 
 

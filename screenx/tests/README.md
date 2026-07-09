@@ -10,19 +10,10 @@ This directory contains tests for the screenx application. The tests are organiz
 
 ## Running Tests
 
-You can run the tests using the Django test runner:
+You can run the tests using Pytest:
 
 ```bash
-python manage.py test screenx.tests
-```
-
-> **Note:** If you encounter an error like "unrecognized arguments: screenx.tests", it might be because there's a custom management command named `test.py` in the `screenx/management/commands/` directory that's overriding Django's built-in test command. The solution is to rename that file to something else, like `refresh_tokens.py`.
-
-Or you can use the provided run_tests.py script:
-
-```bash
-cd screenx/tests
-./run_tests.py
+python -m pytest
 ```
 
 ## Writing Tests
@@ -36,7 +27,7 @@ When writing tests for the screenx application, follow these guidelines:
 5. Include docstrings for each test method to describe what it's testing
 6. Use setUp and tearDown methods to set up and clean up test data
 7. Use Django's test client for testing views
-8. Use Django's assertXXX methods for assertions
+8. Use Django's assertXXX methods for assertions or Python built-in assert as you wish
 
 ## PostgreSQL Extensions in Test Database
 
@@ -68,7 +59,7 @@ To check test coverage, you can use the coverage.py tool:
 
 ```bash
 pip install coverage
-coverage run --source='screenx' manage.py test screenx.tests
+coverage run --source='.' pytest
 coverage report
 ```
 

@@ -76,6 +76,7 @@ build-job:
         -e NPM_CONFIG_CACHE="/cache/npm" \
         -e VENV_PATH="/workspace/screenx/.venv" \
         -e "CI_*" \
+        -e CI_PROJECT_DIR=/workspace/screenx \
         -e PGPASSWORD -e PGUSER -e PGPORT=5439 \
         -w /workspace/screenx \
         screenx_ci:latest \
@@ -83,14 +84,17 @@ build-job:
           set -e
           bash ci/setup.sh
           bash ci/run_python_unit_tests.sh
+          bash ci/run_python_lint.sh
         "
   artifacts:
     when: always
     paths:
       - pytest-report.xml
       - coverage-report.xml
+      - ruff-code-quality-report.json
     reports:
       junit: pytest-report.xml
+      codequality: ruff-code-quality-report.json
       coverage_report:
         coverage_format: cobertura  # or jacoco
         path: coverage-report.xml
