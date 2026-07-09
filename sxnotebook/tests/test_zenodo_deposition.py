@@ -42,8 +42,8 @@ class ZenodoDepositionTest(TestCase):
             label = "Test Record",
             user = self.user,
         )
-        self.record_version.files.set([self.record_file]) 
+        self.record_version.files.set([self.record_file])
 
     # def test_zenodo_deposition(self):
-    #     TODO: 
+    #     TODO:
     #     publish_to_zenodo(self, self.user.id, self.record_version.id)

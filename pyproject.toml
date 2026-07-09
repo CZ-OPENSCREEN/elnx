@@ -130,7 +130,8 @@ select = [
 	# "E", # pycodestyle (errors only)
 	"E101", "E111", "E112", "E113", "E114", "E115", "E116", "E117", "E502", "E703", "E711", "E713", "E714", "E721", "E722", "E741", "E742", "E743", "E902",
 	"W191", "W292", "W605",
-	# "DOC102", "DOC202", # pydoclint (inconsistencies only)
+	"W291", "W293", # trailing WS might seem pedantic, it's prohibited because some editors/tools strip it, it clutters diffs and I'm then manually reveting it
+	"DOC102", "DOC202", "DOC403", # pydoclint (inconsistencies only)
 	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
 	# "F", # Pyflakes
 	"PL", # Pylint

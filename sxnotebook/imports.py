@@ -457,7 +457,7 @@ class ELNNotebookImport(ImportBase):
     permissions = ('sxnotebook.import_notebook',)
 
     def __init__(
-        self, request=None, fragment=False, project=None, 
+        self, request=None, fragment=False, project=None,
         collection=None, user=None, *args, **kwargs
     ):
         super().__init__(request)
@@ -472,7 +472,7 @@ class ELNNotebookImport(ImportBase):
         else:
             if user and not self.user.has_perm("screenx.add_project"):
                 raise PermissionDenied
-  
+
     def check_eln(self, crate_path):
         errors = []
 
@@ -527,7 +527,7 @@ class ELNNotebookImport(ImportBase):
             logger.warning("Error checking folder structure in %s", crate_path, exc_info=True)
             errors.append(f"Error checking folder structure: {e}")
         return errors
-     
+
     def import_eln_crate(self, crate_path):
         metadata_path = join_path(crate_path, "ro-crate-metadata.json")
 
@@ -544,7 +544,7 @@ class ELNNotebookImport(ImportBase):
 
         if not datasets:
             raise Exception("No datasets found in crate")
-        
+
         if not root_dataset:
             raise Exception("Missing root dataset")
 
@@ -556,7 +556,7 @@ class ELNNotebookImport(ImportBase):
 
         for dataset in datasets:
             self.create_record(graph, dataset, files, crate_path)
-    
+
     def create_project(self, root_dataset, is_elnx):
         project_data = {
             "name": root_dataset.get(RC["name"], ""),
@@ -616,7 +616,7 @@ class ELNNotebookImport(ImportBase):
                 user=user,
                 project=self.project
             )
-    
+
     def create_record(self, graph, dataset, files, crate_path):
         created = dataset.get(RC["date_created"]) or now()
         text = self.get_record_text(graph, dataset)
@@ -706,12 +706,12 @@ class ELNNotebookImport(ImportBase):
 
         softwares = [entry for entry in graph if entry.get(RC["type"]) == RC["software"]]
         return any(software.get(RC["name"]) == elnx_name for software in softwares)
-    
+
     @staticmethod
     def get_elnx_project_data(root_dataset, project_data):
         additional_properties = root_dataset.get(RC["additional_prop"], [])
         props_dict = {p.get(RC["name"]): p.get(RC["val"]) for p in additional_properties}
-        
+
         project_data["short_name"] = props_dict.get("short_name")
         project_data["description"] = props_dict.get("description")
         project_data["access"] = props_dict.get("access")
@@ -737,7 +737,7 @@ class ELNNotebookImport(ImportBase):
             except FinancingModel.DoesNotExist:
                 pass
 
-    @staticmethod    
+    @staticmethod
     def get_user_from_person(person):
         username = person.get(RC["user_name"])
         first_name = person.get(RC["given_name"])
@@ -753,9 +753,9 @@ class ELNNotebookImport(ImportBase):
         except User.DoesNotExist:
             return None
 
-    # There are multiple ways the record text can be stored    
+    # There are multiple ways the record text can be stored
     @staticmethod
-    def get_record_text(graph, dataset):        
+    def get_record_text(graph, dataset):
         def resolve_text(field):
             if isinstance(field, str):
                 return field

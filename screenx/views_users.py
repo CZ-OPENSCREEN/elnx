@@ -56,7 +56,7 @@ User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
-user_settings.add_section("slack", "Slack notifications") 
+user_settings.add_section("slack", "Slack notifications")
 user_settings.add_section("zenodo", "Zenodo Integration")
 
 user_notifications = NotificationSettings()

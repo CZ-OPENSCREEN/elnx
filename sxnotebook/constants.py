@@ -161,9 +161,9 @@ ROCRATE_METADATA = {
         {
             ROCRATE["id"]: "https://www.openscreen.cz/",
             ROCRATE["type"]: "Organization",
-            ROCRATE["name"]: "CZ-OPENSCREEN",   
-            ROCRATE["description"]: "CZ-OPENSCREEN is a state-of-the-art infrastructure for chemical biology and genetics offering open access to potential users. Our mission is to identify new molecular probes and to develop new tools for the research of chemical compounds – candidates for the development of new potential therapeutics.", 
-            ROCRATE["url"]: "https://www.openscreen.cz/"            
+            ROCRATE["name"]: "CZ-OPENSCREEN",
+            ROCRATE["description"]: "CZ-OPENSCREEN is a state-of-the-art infrastructure for chemical biology and genetics offering open access to potential users. Our mission is to identify new molecular probes and to develop new tools for the research of chemical compounds – candidates for the development of new potential therapeutics.",
+            ROCRATE["url"]: "https://www.openscreen.cz/"
         },
         {
             ROCRATE["id"]: "https://elnx.org/",
