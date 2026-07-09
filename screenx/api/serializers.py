@@ -1,5 +1,4 @@
-from drf_spectacular.utils import extend_schema_field, extend_schema
-import os
+from drf_spectacular.utils import extend_schema_field
 from collections import defaultdict
 
 from django.urls import reverse

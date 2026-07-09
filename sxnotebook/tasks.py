@@ -23,7 +23,7 @@ from screenx.utils_settings import CustomSettings
 
 from .utils_db import save_file, get_root_collection_name
 from .export import NotebookExport, ELNFormatExport
-from .models import Collection, ZenodoUpload, Record
+from .models import Collection, ZenodoUpload
 from .imports import NotebookImport, ELNNotebookImport
 from .api.serializers import RecordFileSerializer
 

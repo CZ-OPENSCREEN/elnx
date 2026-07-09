@@ -38,7 +38,7 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
                 f.write(line + "\n")
         os.rename(file_atomic, cache_file)
         return parse(body)
-    except Exception as e:
+    except Exception:
         logger.exception("Could not fetch leaked passwords for %s", hash_start)
 
         if os.path.exists(cache_file):

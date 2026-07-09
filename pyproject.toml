@@ -133,7 +133,7 @@ select = [
 	"W291", "W293", # trailing WS might seem pedantic, it's prohibited because some editors/tools strip it, it clutters diffs and I'm then manually reveting it
 	"DOC102", "DOC202", "DOC403", # pydoclint (inconsistencies only)
 	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
-	# "F", # Pyflakes
+	"F", # Pyflakes
 	"PL", # Pylint
 	# "UP", # pyupgrade
 	# "FURB", # refurb
@@ -188,6 +188,9 @@ ignore = [
 "*/tests/test_*.py" = ["T20"]
 "*/management/commands/*.py" = ["T20"]
 "docker_init_db.py" = ["T20"]
+
+[tool.ruff.lint.pyflakes]
+allowed-unused-imports = ["typing"]  # just generates merge conflicts
 
 # [tool.ruff.lint.flake8-boolean-trap]
 # extend-allowed-calls = ["pycurl.Curl.setopt"]

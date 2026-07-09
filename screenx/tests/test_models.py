@@ -1,12 +1,11 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from screenx.models import (
-    UserGroup, Organization, Attachment, Event, Project,
-    ProjectStatus, ProjectType, FinancingModel, Fund, ExternalID
+    UserGroup, Organization, Attachment, Project,
+    ProjectStatus, ProjectType, FinancingModel
 )
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
-import os
 import tempfile
 import shutil
 

@@ -4,14 +4,11 @@ import json
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from screenx.models import (
-    Project, User
-)
+from screenx.models import Project
 from sxnotebook.models import (
     Collection, Record, RecordVersion, RecordFile
 )
 from sxnotebook.export import ELNFormatExport
-from sxnotebook import utils_db as dbutils
 
 User = get_user_model()
 
@@ -86,7 +83,7 @@ class MetadataFileFormatTest(TestCase):
 
             content = zip_file.read(metadata_file).decode('utf-8')
             try:
-                metadata = json.loads(content)
+                _metadata = json.loads(content)
             except json.JSONDecodeError:
                 self.fail("ro-crate-metadata.json is not valid JSON")
 

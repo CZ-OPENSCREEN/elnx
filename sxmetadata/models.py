@@ -1,11 +1,6 @@
-from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
-from django.contrib.auth import models as auth_models
 from django.contrib.contenttypes import models as ctt_models
-from django.contrib.contenttypes import fields as ctt_fields
 
-from ontology.utils import get_ontology
-from ontology.models_base import ParameterTypeBase, ParameterBase
 from taggit.managers import TaggableManager
 
 from screenx.models import Timestamps, User, UserGroup

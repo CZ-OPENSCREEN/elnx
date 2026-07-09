@@ -1,8 +1,7 @@
 import os
 
 from celery import Celery
-from celery.signals import task_received, before_task_publish, after_task_publish
-import celery.states
+from celery.signals import task_received, before_task_publish
 import logging
 
 logger = logging.getLogger("screenx.celery")

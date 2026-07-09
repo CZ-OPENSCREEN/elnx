@@ -5,10 +5,9 @@ from collections import defaultdict
 # from django.urls import reverse
 # from django_utils.urls import user_view_permission
 from django.contrib.messages import (
-    get_messages, success as msgs, warning as msgw, error as msge, SUCCESS, ERROR, WARNING
+    get_messages
 )
 from django.conf import settings
-from .navigation import get_navigation
 # from screenx.imports import get_imports
 
 

@@ -40,7 +40,7 @@ from django_utils.urls import path  # , user_view_permission
 from django_utils.middleware import get_current_user  # , get_current_request
 
 from screenx.password_validation import password_leak_count
-from screenx.utils import get_cursor, sql
+from screenx.utils import get_cursor
 
 # from screenx.api.serializers import ScreenXSerializer
 
