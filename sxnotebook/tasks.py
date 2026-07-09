@@ -1,4 +1,3 @@
-import json
 import logging
 import os
 import shutil
@@ -52,7 +51,7 @@ def archive_notebooks(self, ids, notebook_project_url, format):
     res.seek(0)
     rd = join_path(tempfile.gettempdir(), "task-download", self.request.id)
     os.makedirs(rd, exist_ok=True)
-    name = export_name(ids, extension=f".{format}") 
+    name = export_name(ids, extension=f".{format}")
     fp = join_path(rd, name)
     with open(fp, "wb") as w:
         w.write(res.read())
@@ -353,27 +352,27 @@ def _upload_files(bucket_url, files, headers):
 def _add_metadata(upload, deposition_id, zenodo_api, params):
     metadata = _create_metadata(upload)
     r = requests.put(
-		f"{zenodo_api}/deposit/depositions/{deposition_id}",
-		params=params,
-		json={"metadata": metadata}
-	)
+        f"{zenodo_api}/deposit/depositions/{deposition_id}",
+        params=params,
+        json={"metadata": metadata},
+    )
     r.raise_for_status()
 
 def _create_metadata(upload):
     metadata = {
-		"title": upload.title,
+        "title": upload.title,
         "upload_type": upload.upload_type,
         "description": upload.description,
         "access_right": upload.access_right,
         "creators": upload.creators,
-	}
+    }
     return {**metadata, **upload.extra_metadata}
 
 def _publish_deposition(deposition_id, zenodo_api, params):
     r = requests.post(
         f"{zenodo_api}/deposit/depositions/{deposition_id}/actions/publish",
         params=params,
-	)
+    )
     # mainly to catch wrong DOIs
     if r.status_code == 400:
         try:
@@ -391,5 +390,3 @@ def _create_upload_url(draft, deposition_id, zenodo_api):
     base_url = zenodo_api.replace('/api/', '')
     path = 'uploads' if draft else 'records'
     return f"{base_url}/{path}/{deposition_id}"
-
-

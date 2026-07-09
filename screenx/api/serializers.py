@@ -448,7 +448,7 @@ class ProjectSerializer(ProjectSerializerBase):
 
 class ContentTypeSerializer(ScreenXSerializer):
     # _label = serializers.SerializerMethodField()
-        #(serializers.CharField(source='model'))
+    # (serializers.CharField(source='model'))
 
     class Meta:
         model = ContentType

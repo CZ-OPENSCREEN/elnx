@@ -128,6 +128,8 @@ select = [
 	# "N", # pep8-naming (maybe doesn't make sense?)
 	# "PERF", # Perflint (detects mainly manual list comprehensions)
 	# "E", # pycodestyle (errors only)
+	"E101", "E111", "E112", "E113", "E114", "E115", "E116", "E117", "E502", "E703", "E711", "E713", "E714", "E721", "E722", "E741", "E742", "E743", "E902",
+	"W191", "W292", "W605",
 	# "DOC102", "DOC202", # pydoclint (inconsistencies only)
 	# "D207", "D208", "D214", "D215", "D301", "D419", # pydocstyle (only improper formatting of docstrings)
 	# "F", # Pyflakes
