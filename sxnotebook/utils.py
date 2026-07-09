@@ -18,7 +18,6 @@ import html2text
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 # import matplotlib.pyplot as plt
-from matplotlib.figure import Figure
 # import io
 
 from xlsx2html.core import (
@@ -468,6 +467,7 @@ def tex2svg(formula, fontsize=14, dpi=300):
         str: SVG render.
     """
     output = io.BytesIO()
+    from matplotlib.figure import Figure
     try:
         fig = Figure(figsize=(0.01, 0.01))
         fig.text(0, 0, r'${}$'.format(formula), fontsize=fontsize)

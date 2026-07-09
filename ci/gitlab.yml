@@ -85,6 +85,7 @@ build-job:
           bash ci/setup.sh
           bash ci/run_python_unit_tests.sh
           bash ci/run_python_lint.sh
+          bash ci/check_no_heavy_imports.sh
         "
   artifacts:
     when: always
