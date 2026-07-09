@@ -119,7 +119,7 @@ class FullTextSearchTest(TestCase):
         self.assertEqual(res["result"], [])
 
     def test_headlines_in_matches(self):
-        rv = self._make_version(
+        self._make_version(
             self.project_a, self.coll_a, "Protein assay", "We studied proteins today"
         )
         set_current_user(self.user_a)

@@ -2,8 +2,6 @@ import django_filters
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django_utils.middleware import get_current_user
-from functools import reduce
-import operator
 
 
 from api.filters import FilterSet

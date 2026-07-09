@@ -1,7 +1,5 @@
 from screenx.models import User
 from django.test import TestCase, Client
-from django.urls import reverse
-from django.conf import settings
 
 
 class AdminViewTests(TestCase):

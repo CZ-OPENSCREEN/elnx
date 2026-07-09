@@ -2,10 +2,9 @@ from django.db.models import CharField, TextField
 from django.urls import reverse_lazy
 
 from screenx.api.serializers import ProjectSerializer
-from screenx.forms import ScreenxSerializer
 
 from .base import Browse
-from .models import Project, UserToGroup
+from .models import Project
 from .utils_projects import TABLE_FIELDS as TF  # , PROJECT_ACTION_LINKS
 from .edit import ProjectEdit
 

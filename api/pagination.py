@@ -3,7 +3,6 @@ from typing import override
 from rest_framework import pagination
 from rest_framework.exceptions import ParseError
 from rest_framework.request import Request
-from rest_framework.response import Response
 from rest_framework.utils.urls import remove_query_param
 
 logger = logging.getLogger(__name__)

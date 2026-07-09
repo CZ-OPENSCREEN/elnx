@@ -1,13 +1,8 @@
 import abc
-import json
-from collections.abc import Iterable
 
 from django import forms
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.messages import get_messages
-from django.http import HttpResponseBadRequest
-from django_utils.middleware import get_current_user
-from django.apps import apps
 
 from screenx.base import EditViewBase
 

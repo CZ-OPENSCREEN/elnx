@@ -4,14 +4,11 @@ import json
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from screenx.models import (
-    Project, User
-)
+from screenx.models import Project
 from sxnotebook.models import (
     Collection, Record, RecordVersion, RecordFile
 )
 from sxnotebook.export import ELNFormatExport
-from sxnotebook import utils_db as dbutils
 
 User = get_user_model()
 
@@ -26,13 +23,13 @@ class MetadataFileFormatTest(TestCase):
         self.collection = Collection.objects.create(
             name = "Test Collection",
             slug = "test-collection",
-            project = self.project,          
-        ) 
+            project = self.project,
+        )
 
         self.record = Record.objects.create(
             user = self.user,
             project = self.project,
-            collection = self.collection,            
+            collection = self.collection,
         )
 
         self.record_file = RecordFile.objects.create(
@@ -49,7 +46,7 @@ class MetadataFileFormatTest(TestCase):
             user = self.user,
             text = "This is my test record"
         )
-        self.record_version.files.set([self.record_file]) 
+        self.record_version.files.set([self.record_file])
 
         self.exporter = ELNFormatExport(
             ids = [self.project.id],
@@ -65,13 +62,13 @@ class MetadataFileFormatTest(TestCase):
         zip_bytes_io = self._run_export()
         with zipfile.ZipFile(zip_bytes_io, 'r') as zip_file:
             files = zip_file.namelist()
-            
+
             metadata_file = None
             for f in files:
                 if f.endswith('ro-crate-metadata.json'):
                     metadata_file = f
                     break
-            
+
             if metadata_file:
                 content = zip_file.read(metadata_file).decode('utf-8')
                 print(content)
@@ -86,7 +83,7 @@ class MetadataFileFormatTest(TestCase):
 
             content = zip_file.read(metadata_file).decode('utf-8')
             try:
-                metadata = json.loads(content)
+                _metadata = json.loads(content)
             except json.JSONDecodeError:
                 self.fail("ro-crate-metadata.json is not valid JSON")
 
@@ -99,7 +96,7 @@ class MetadataFileFormatTest(TestCase):
             metadata = json.loads(zip_file.read(metadata_file).decode('utf-8'))
             graph = metadata.get('@graph', [])
             ids = [item.get('@id') for item in graph]
-            
+
             self.assertIn('ro-crate-metadata.json', ids, "'ro-crate-metadata.json' not listed in @graph")
             self.assertTrue(any(item.get('@type') == 'Dataset' for item in graph), "No Dataset node found in metadata")
 

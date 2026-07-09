@@ -1,7 +1,7 @@
 from django import forms
 # from django.utils.text import slugify
 
-from .models import ProjectRole, Project, ProjectToGroup
+from .models import ProjectRole, Project
 from . import forms as sx_forms
 
 
