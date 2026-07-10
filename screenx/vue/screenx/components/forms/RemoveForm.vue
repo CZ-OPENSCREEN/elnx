@@ -9,7 +9,7 @@
     </q-toggle> -->
     <template v-if="deletable">
         <q-btn @click="$emit('update:modelValue', !modelValue)" icon="fa fa-times" :color="modelValue ? 'negative' : 'secondary'" v-bind="$attrs">
-            <q-tooltip>Delete</q-tooltip>
+            <q-tooltip>{{modelValue ? "Will be deleted. Click to undo deletion." : "Mark for deletion"}}</q-tooltip>
         </q-btn>
         <input type="checkbox" class="hidden" :name="`${prefix}-DELETE`" :checked="modelValue" >
     </template>

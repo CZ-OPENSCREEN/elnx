@@ -1,5 +1,4 @@
 import html
-import types
 import typing
 from typing import Callable
 from urllib.parse import quote_plus
@@ -148,7 +147,7 @@ class ScreenxAutoSchema(AutoSchema):
                 default_includes_serializer = default_includes_serializer.child
             assert isinstance(default_includes_serializer, ScreenXSerializer)
             required = schema.get('required', [])
-            old_required = {*required}
+            # old_required = {*required}
             required = [r for r in required if r in default_includes_serializer.fields]
             schema["required"] = required
             for name, prop in schema["properties"].items():

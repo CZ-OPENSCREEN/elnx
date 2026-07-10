@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 import datetime
 from prettytable import PrettyTable
@@ -10,6 +11,8 @@ from screenx.celery import app
 from screenx.models import UserToGroup, UserGroup
 
 from . import models, utils
+
+logger = logging.getLogger(__name__)
 
 
 def format_duration(booking, tz, week_start):
@@ -81,7 +84,7 @@ class PostAbsence:
         if len(self.buffer):
             self.buffer.append("```")
             if settings.ABSENCE_NOTIFICATION_MOCK:
-                print("\n".join(self.buffer))
+                logger.info("\n".join(self.buffer))
             else:
                 self.client.chat_postMessage(
                     channel=self.channel,

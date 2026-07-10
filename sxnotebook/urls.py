@@ -5,7 +5,6 @@ from django_utils.urls import path, re_path
 from . import views
 from . import views_collections
 from . import views_comments
-from . import views_metadata
 
 app_name = "notebook"
 base_urlpatterns = [

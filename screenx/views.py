@@ -441,7 +441,7 @@ class HomeView(ScreenxView):
 def get_urls(req):
     try:
         urls = json.loads(req.GET["urls"])
-    except Exception:
+    except json.JSONDecodeError:
         return HttpResponseBadRequest()
     res: list[str | None] = []
     for u in urls:

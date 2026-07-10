@@ -1,7 +1,6 @@
 from django import forms
-from django.conf import settings
 
-from sxbooking.forms import BookingFormBase, BOOKING_TYPES, get_booking_export_form
+from sxbooking.forms import BookingFormBase, BOOKING_TYPES
 from screenx.forms import ModelField
 from .models import Absence
 from screenx.models import UserToGroup

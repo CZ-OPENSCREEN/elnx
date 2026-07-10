@@ -736,7 +736,6 @@ def iter_csv_or_excel(of, type="text/csv", csv_detect_dialect=False, header=True
         except UnicodeDecodeError as e:
             raise Exception("Error reading CSV file") from e
     elif type == excel_ct:
-        print(of)
         xl_file = pandas.ExcelFile(of, engine="openpyxl")
         if header:
             df = xl_file.parse(xl_file.sheet_names[0])

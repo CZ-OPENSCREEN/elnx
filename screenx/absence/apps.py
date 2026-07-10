@@ -41,10 +41,10 @@ class AbsenceConfig(ScreenxURLsAutohook):
             ]
         )
         group_settings.add_section("absence", "Absence")
-        choices = [(v, l) for v, l in AbsenceChoices.choices if v != "request"]
+        choices = [(v, lbl) for v, lbl in AbsenceChoices.choices if v != "request"]
         group_settings.add_setting(
             "absence", "absence_types", "Absence types", list,
-            default=[v for v, l in choices],
+            default=[v for v, _ in choices],
             choices=choices,
         )
         group_settings.add_setting(

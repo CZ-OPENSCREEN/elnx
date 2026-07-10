@@ -88,10 +88,10 @@ class AttachmentViewTest(TestCase):
         upload_file_path = join_path(self.temp_dir, 'upload_test.txt')
         with open(upload_file_path, 'w') as f:
             f.write('Upload test content')
-        
+
         with open(upload_file_path, 'rb') as f:
             upload_file = SimpleUploadedFile('upload_test.txt', f.read(), content_type='text/plain')
-            
+
             response = self.client.post(
                 reverse('attachments'),
                 {
@@ -101,15 +101,15 @@ class AttachmentViewTest(TestCase):
                     'type': 'upload_test'
                 }
             )
-        
+
         self.assertEqual(response.status_code, 200)
         data = json.loads(response.content)
         self.assertTrue('created' in data)
-        
+
         # Verify the attachment was created
         attachments = Attachment.get_attachments(self.user)
         self.assertEqual(attachments.count(), 2)  # Original + uploaded
-        
+
         # Check the uploaded attachment
         uploaded_attachment = attachments.filter(type='upload_test').first()
         self.assertIsNotNone(uploaded_attachment)
