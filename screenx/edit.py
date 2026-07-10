@@ -260,8 +260,8 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
                 True,
                 "Project.status",
                 (
-                    f"Stage of project {pl} changed {obj.status.name} "
-                    f"-> {self.init_instance['status'].name}"
+                    f"Stage of project {pl} changed {self.init_instance['status'].name} "
+                    f"-> {obj.status.name}"
                 )
             )
 
