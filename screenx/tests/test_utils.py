@@ -1,3 +1,4 @@
+import pytest
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from screenx import utils
@@ -15,7 +16,6 @@ import json
 import os
 import tempfile
 import shutil
-import math
 
 User = get_user_model()
 
@@ -270,8 +270,11 @@ class FileNameHandlingTest(TestCase):
 
     def test_path_join_fail(self):
         examples = [
-            "/test/x", "abc/../lala/../../other", "hmm"
+            "/test/x", "abc/../lala/../../other", "../hmm"
         ]
+        for path in examples:
+            with pytest.raises(ValueError, match="moves outside the current directory|must be a relative path"):
+                join_path("/test/test/test", path)
 
     def test_sanitize_filename(self):
         test_cases = [

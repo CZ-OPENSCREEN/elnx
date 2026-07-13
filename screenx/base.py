@@ -1,3 +1,4 @@
+import logging
 from django.utils.functional import classproperty
 import typing
 from typing import Sequence, Any, NotRequired, TypedDict
@@ -42,6 +43,7 @@ from .filters import FilterMixin
 from .stats import StatMixin
 from .utils import tag_update, _model_autocomplete
 
+logger = logging.getLogger(__name__)
 
 class ScreenxView(abc.ABC, TemplateView):
 
@@ -311,6 +313,7 @@ class EditViewBase(ScreenxView):
 
             return JsonResponse(self.post_success_return())
         except Exception as e:
+            logger.warning("Unhandled error in EditViewBase", exc_info=True)
             return JsonResponse({
                 "errors": [str(e)],
                 "status": False,

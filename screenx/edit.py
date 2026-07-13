@@ -1,17 +1,15 @@
-import json
 import logging
 
 from django import forms
 from django.conf import settings
-from django.db import models, transaction
-from django.http import Http404, JsonResponse, HttpResponseNotAllowed
+from django.db import models
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
 from sxmetadata.edit import MetadataEditBase
 # from django.contrib.messages import success
 
-from .base import EditViewBase, ScreenxView
+from .base import EditViewBase
 from .models import (
     Project, ExternalID, ProjectRole,
     Attachment, UserToGroup, Notification
@@ -262,8 +260,8 @@ class ProjectEdit(EditViewBase, MetadataEditBase):
                 True,
                 "Project.status",
                 (
-                    f"Stage of project {pl} changed {obj.status.name} "
-                    f"-> {self.init_instance['status'].name}"
+                    f"Stage of project {pl} changed {self.init_instance['status'].name} "
+                    f"-> {obj.status.name}"
                 )
             )
 

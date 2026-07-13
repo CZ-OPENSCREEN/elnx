@@ -4,7 +4,6 @@ try:
 except ImportError:
     slack = None
 
-from django.core.checks import messages
 from django.utils.timezone import now
 # from django.core.mail import send_mail
 from django.conf import settings

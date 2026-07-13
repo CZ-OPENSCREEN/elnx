@@ -1,12 +1,12 @@
-import json
-
-from django.views import View
-from django.http import JsonResponse, Http404
-from django.db.models import Q
-from django.db import transaction
-from django.core.exceptions import PermissionDenied
-
-from screenx.models import UserGroup
+# import json
+#
+# from django.views import View
+# from django.http import JsonResponse, Http404
+# from django.db.models import Q
+# from django.db import transaction
+# from django.core.exceptions import PermissionDenied
+#
+# from screenx.models import UserGroup
 
 # class MetadataTemplateView(View):
 #

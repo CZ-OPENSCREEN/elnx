@@ -40,7 +40,7 @@ from django_utils.urls import path  # , user_view_permission
 from django_utils.middleware import get_current_user  # , get_current_request
 
 from screenx.password_validation import password_leak_count
-from screenx.utils import get_cursor, sql
+from screenx.utils import get_cursor
 
 # from screenx.api.serializers import ScreenXSerializer
 
@@ -56,7 +56,7 @@ User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
-user_settings.add_section("slack", "Slack notifications") 
+user_settings.add_section("slack", "Slack notifications")
 user_settings.add_section("zenodo", "Zenodo Integration")
 
 user_notifications = NotificationSettings()
@@ -805,7 +805,7 @@ def object_notifications(req: HttpRequest):
             "status": obj.enabled if obj.pk else None,
         })
     except Exception:
-        logger.warning("Failed %s object_notifications", req.method)
+        logger.warning("Failed %s object_notifications", req.method, exc_info=True)
         return HttpResponseBadRequest()
 
 

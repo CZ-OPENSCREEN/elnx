@@ -2,15 +2,10 @@ import uuid
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from screenx.models import (
-    Project, User
-)
+from screenx.models import Project
 from sxnotebook.models import (
     Record, RecordVersion, RecordFile
 )
-from sxnotebook.tasks import publish_to_zenodo_task
-from sxnotebook.views import publish_to_zenodo
-from screenx.utils_settings import CustomSettings
 
 User = get_user_model()
 
@@ -42,8 +37,8 @@ class ZenodoDepositionTest(TestCase):
             label = "Test Record",
             user = self.user,
         )
-        self.record_version.files.set([self.record_file]) 
+        self.record_version.files.set([self.record_file])
 
     # def test_zenodo_deposition(self):
-    #     TODO: 
+    #     TODO:
     #     publish_to_zenodo(self, self.user.id, self.record_version.id)

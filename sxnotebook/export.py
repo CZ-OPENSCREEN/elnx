@@ -202,7 +202,7 @@ class NotebookExport:
 #   - Creates a ZIP folder with at most 1 level of hierarchy.
 #   - Most metadata is stored in the ro-crate-metadata file itself, rather than in individual record files.
 #   - Uses keywords to represent collections.
-# ELN format specification: 
+# ELN format specification:
 #   https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
 class ELNFormatExport(NotebookExport):
     PERSON_PREFIX = "#person-"
@@ -220,7 +220,7 @@ class ELNFormatExport(NotebookExport):
             person_node = self.build_person_node(role.user, person_id)
             add_unique(person_node, person_entries)
         return role_entries
-    
+
     def process_and_write_files(self, zf, record, record_path, file_entries):
         has_parts = []
         for file in record.files.all():
@@ -250,7 +250,7 @@ class ELNFormatExport(NotebookExport):
         person_node = self.build_person_node(record.user, person_id)
         add_unique(person_node, person_entries)
 
-    def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_names, root=False):     
+    def process_collection(self, zf, collection, dataset_entries, file_entries, person_entries, collection_names, root=False):
         if not root:
             collection_names.append(collection.name)
 
@@ -258,7 +258,7 @@ class ELNFormatExport(NotebookExport):
             self.process_record(zf, record, dataset_entries, file_entries, person_entries, collection_names)
         for col in collection.children.all():
             self.process_collection(zf, col, dataset_entries, file_entries, person_entries, collection_names)
-        
+
     def write2zip(self, zf, project):
         s_modified = project.modified.strftime("%Y-%m-%d_%H-%M-%S")
         self.root_path = f"{slugify(s_modified)}_{slugify(project.name)}"
@@ -277,13 +277,13 @@ class ELNFormatExport(NotebookExport):
 
         ro_crate_metadata = self.build_ro_create_metadata(root_node, dataset_entries, file_entries, person_entries, role_entries)
         zf.writestr(f"{self.root_path}/ro-crate-metadata.json", json.dumps(ro_crate_metadata, indent=INDENT))
-    
+
     def build_dataset_node(self, record, path, person_id, has_parts, collection_names):
         node = {
             RC["id"]: path,
             RC["type"]: RC["dataset"],
             RC["name"]: path.strip('/').split('/')[-1],
-            RC["has_part"]: has_parts, 
+            RC["has_part"]: has_parts,
             RC["author"]: {RC["id"]: person_id},
             RC["encoding"]: "text/html",
             RC["text"]: record.text,
@@ -295,23 +295,23 @@ class ELNFormatExport(NotebookExport):
                 self.build_property_node("orig_id", record.pk)
             ]
         }
-        
+
         keywords = self.get_all_keywords(record, collection_names)
         if keywords:
             node[RC["keywords"]] = keywords
 
         if record.metadata:
             node[RC["additional_prop"]].append(self.build_property_node("metadata", record.metadata))
-        
+
         return node
-    
+
     def build_property_node(self, name, value):
         return {
             RC["type"]: RC["prop_val"],
             RC["name"]: name,
             RC["val"]: value,
         }
-    
+
     def build_file_node(self, path, sha256_hash):
         return {
             RC["id"]: path,
@@ -320,7 +320,7 @@ class ELNFormatExport(NotebookExport):
             RC["encoding"]: self.get_encoding_format(path),
             RC["sha256"]: sha256_hash,
         }
-    
+
     def build_role_node(self, role, person_id):
         return {
             RC["id"]: self.get_custom_id(self.ROLE_PREFIX, role.pk),
@@ -340,9 +340,9 @@ class ELNFormatExport(NotebookExport):
             node[RC["given_name"]] = user.first_name
             node[RC["family_name"]] = user.last_name
         else:
-            node[RC["user_name"]] = user.username        
+            node[RC["user_name"]] = user.username
         return node
-      
+
     def build_root_dataset_node(self, project, has_parts, contributors):
         node = {
             RC["id"]: "./",
@@ -365,9 +365,9 @@ class ELNFormatExport(NotebookExport):
             ]
         }
         if contributors:
-            node[RC["contributor"]] = contributors    
+            node[RC["contributor"]] = contributors
         return node
-    
+
     def build_ro_create_metadata(self, root_node, *entry_lists):
         metadata = copy.deepcopy(ROCRATE_METADATA)
         graph = metadata.setdefault(RC["graph"], [])
@@ -376,7 +376,7 @@ class ELNFormatExport(NotebookExport):
             if entries:
                 graph.extend(entries)
         return metadata
-    
+
     # There are softwares (e.g. PASTA) which dont support keywords as a list
     @staticmethod
     def get_all_keywords(record, collection_names):
@@ -390,7 +390,7 @@ class ELNFormatExport(NotebookExport):
         for entry in entries:
             ids.append({ RC["id"]: entry.get(RC["id"]) })
         return ids
-    
+
     @staticmethod
     def get_encoding_format(file_path):
         extension = file_path.split('.')[-1].lower() if '.' in file_path else ''
@@ -408,7 +408,7 @@ class ELNFormatExport(NotebookExport):
             'xls': 'application/vnd.ms-excel',
         }
         return format_map.get(extension, 'text/html')
-    
+
     @staticmethod
     def get_custom_id(prefix, pk):
         return prefix + str(pk)

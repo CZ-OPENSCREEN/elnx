@@ -14,6 +14,7 @@ from screenx.file_utils import join_path
 logger = logging.getLogger(__name__)
 
 
+# ruff: noqa: T201
 def get_static_project(label, url, target_dir, copy_map):
     """
     Download and extract static project a copy it to static directory

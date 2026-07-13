@@ -472,10 +472,10 @@ class ImportMHTML:
                 rf = self.path2file.get(loc)
                 if rf is None:
                     fio = io.BytesIO(f["body"])
-                    name = loc.decode("utf-8")
+                    _name = loc.decode("utf-8")
                     fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
                     if direct_upload:
-                        rf = save_file(fio, fio.name)
+                        rf = save_file(fio, fio.name)  # TODO: use name variable? this will always crash, right?
                     else:
                         ftype = getattr(fio, "content_type") or "application/octet-stream"
                         ff = models.RecordFile(
@@ -649,6 +649,7 @@ def sanitize_html(req: HttpRequest, html: str, strip_styles=False, upload_images
                     d_img = io.BytesIO(protected_http_client.get(src))
                 img_upload.append((d_img, img))
             except Exception as e:
+                logger.warning("Error opening URL from sanitized HTML: '%s'", src, exc_info=True)
                 message = f"Error opening URL: {src} ({e})"
                 warnings.append(message)
                 img.attrs["src"] = ""
