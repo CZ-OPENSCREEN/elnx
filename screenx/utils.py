@@ -81,6 +81,7 @@ class ArrayToString(models.Func):
         self.function = function
         super().__init__(expression, delimiter=delimiter, output_field=models.TextField())
 
+
 def json_dir2data(datadir):
     res = {}
     lists = defaultdict(list)
@@ -145,7 +146,7 @@ def group_by(records, field):
         records = list(records)
         field = field if isinstance(field, list) else [field]
 
-        if type(records[0]) in [dict, list, tuple]:
+        if type(records[0]) in (dict, list, tuple):
             for r in records:
                 key = "_".join([str(r[k]) for k in field]) if len(field) > 1 else r[field[0]]
                 field2records[key].append(r)
@@ -183,8 +184,10 @@ def rename_dict[T](source: dict[str, T], **kwargs: str) -> dict[str, T]:
         new[to] = source[fr]
     return new
 
+
 def rename_dicts[T](source: Iterable[dict[str, T]], **kwargs: str) -> Iterable[dict[str, T]]:
     return (rename_dict(s, **kwargs) for s in source)
+
 
 def order_by_pks(ids, field="pk"):
     """
@@ -436,7 +439,10 @@ class ImportFiles:
         return ret
 
     def _write_atomic(self, path, mode, write):
-        "Not exactly transactional, but at least it won't let the file in a corrupted state if JSON serializer crashes"
+        """
+        Not exactly transactional, but at least it won't let the file
+        in a corrupted state if JSON serializer crashes
+        """
 
         token = secrets.token_urlsafe(5)
         tmp_path = f"{path}.{token}.tmp"
@@ -456,7 +462,6 @@ class ImportFiles:
         else:
             mp = self.dir_meta(itype)
         self._write_atomic(mp, "w", lambda o: json.dump(data or {}, o))
-
 
     def update_meta(self, itype, filename=None, data=None):
         m = self.get_meta(itype, filename)
@@ -882,18 +887,15 @@ def maybe_safe_return_file(
 
     # disable cross-origin sharing (navigate is OK, that's a link click)
     if (
-        sec_fetch_site is not None
-        and sec_fetch_site != "same-origin"
-        and sec_fetch_site != "none"
-        and sec_fetch_mode != "navigate"
+        sec_fetch_site not in {None, "same-origin", "none"} and sec_fetch_mode != "navigate"
     ):
         return HttpResponse(b"Cross-origin requests not allowed", status=400)
 
     # any kind of script -> no, thanks
-    if sec_fetch_dest in [
+    if sec_fetch_dest in {
         "audioworklet", "font", "manifest", "paintworklet", "script", "serviceworker",
         "sharedworker", "style", "webidentity", "worker", "xslt"
-    ]:
+    }:
         return HttpResponse(b"This is attachment, not a script", status=400)
 
     csp = [
@@ -919,13 +921,15 @@ def maybe_safe_return_file(
                 else 'application/octet-stream'
             )
     elif sec_fetch_dest == "iframe" and content_type == "text/html":
-        # most sketchy part: we allow HTML in a same-site iframe, but apply CSP sandboxing restrictions
+        # most sketchy part: we allow HTML in a same-site iframe, but apply
+        # CSP sandboxing restrictions
         # the iframe itself is sandboxed, so we can allow inlined scripts
         # * all third-party requests are still disabled to avoid data exfiltration
-        # * it is not possible to craft a link to the RecordFile component, making it less useful for phishing
+        # * it is not possible to craft a link to the RecordFile component, making it
+        # less useful for phishing
         # * browsers will not pre-fill passwords in sandboxed iframes
-        # * while we could allow requests to 3rd party CDNs, it's better to force users to self-contain
-        #   all assets for archival purposes (like we do in notebook content)
+        # * while we could allow requests to 3rd party CDNs, it's better to force users
+        #   to self-contain all assets for archival purposes (like we do in notebook content)
         res = stream_returned_file(file_path, abs_path, request, content_type)
         csp.append("script-src 'unsafe-inline' 'unsafe-eval'")
         csp.remove("sandbox")
@@ -1050,7 +1054,9 @@ def build_absolute_url(name, *args, **kwargs):
     )
 
 
-def replace_all_records(model: type[models.Model], records: Iterable[models.Model], *, batch_size: int | None = None) -> None:
+def replace_all_records(
+    model: type[models.Model], records: Iterable[models.Model], *, batch_size: int | None = None
+) -> None:
     with transaction.atomic():
         model.objects.all().delete()
         model.objects.bulk_create(records, batch_size=batch_size)

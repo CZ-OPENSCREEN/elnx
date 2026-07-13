@@ -31,7 +31,6 @@ from django.apps import apps
 
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import get_next_id
-from sxmetadata.base import MetadataModel
 
 # try:
 #     from ontology.utils import get_ontology
@@ -162,7 +161,7 @@ class AutocompleteConfig:
 
     def validate_filter(self, filter: dict[str, Any]) -> dict[str, Any]:
         for k in filter:
-            if k != "pk__in" and k != "pk" and k not in self.allowed_filters:
+            if k not in {"pk__in", "pk"} and k not in self.allowed_filters:
                 raise Exception(
                     f"Filter {k} is not supported."
                     " It must be added to the autocomplete_config.allowed_prefilters list."
@@ -482,7 +481,8 @@ class LoginVerification(models.Model):
     is_unlock = models.BooleanField(default=False)
 
     def set_code(self, code: str):
-        # store the HMAC to protect against online DB leaks (we have a history with filter(**req.GET))
+        # store the HMAC to protect against online DB leaks
+        # (we have a history with filter(**req.GET))
         self.code_hmac_salt = secrets.token_bytes(16)
         self.code_hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
 
@@ -596,7 +596,10 @@ class Attachment(ScreenxModel):
 
         if not ignore_existing:
             fne, ext = os.path.splitext(fn)
-            existing_names = Attachment.get_attachments(obj, {"name__startswith":fne}).values_list('name', 'file')
+            existing_names = Attachment.get_attachments(
+                obj,
+                {"name__startswith": fne}
+            ).values_list('name', 'file')
             existing_names = {name or os.path.basename(path) for (name, path) in existing_names}
             if fn in existing_names:
                 if rename:

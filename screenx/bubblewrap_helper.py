@@ -49,9 +49,9 @@ def can_use_pid_namespace() -> bool:
     """
     Detects if `bwrap --unshare-pid --proc /proc  ...` works on this machine.
     """
-    global _can_use_pid_namespace
+    global _can_use_pid_namespace  # noqa: PLW0603
     if _can_use_pid_namespace is None:
-        proc = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "echo", "1"])
+        proc = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "echo", "1"], check=False)
         if proc.returncode != 0:
             logger.info("Disabling bwrap PID namespace, because it seems to be broken (it's fine if it's running in a nested sandbox)")
             _can_use_pid_namespace = False
