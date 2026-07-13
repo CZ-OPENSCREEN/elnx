@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 
 set -e
-set -x
 
-python --version
-node --version
-npm --version
-
-echo -e "\e[0Ksection_start:`date +%s`:section_pip_install\r\e[0Kuv sync --locked"
+echo -e "\e[0Ksection_start:`date +%s`:section_pip_install[collapsed=true]\r\e[0Kuv sync --locked"
 
     # Configure Git to use HTTPS instead of SSH for GitLab repos
     git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/".insteadOf \
@@ -29,6 +24,8 @@ END
     exit 1
 fi
 
+echo -e "\e[0Ksection_start:`date +%s`:section_git_install[collapsed=true]\r\e[0Kclone git dependencies"
+
 # TODO: fix this madnes
 rm -rf ../ontology ../sx-helpdesk sxhelpdesk || true
 pushd ..
@@ -39,3 +36,5 @@ ln -s ../sx-helpdesk/sxhelpdesk sxhelpdesk
 
 ls -la
 ls -la ..
+
+echo -e "\e[0Ksection_end:`date +%s`:section_git_install\r\e[0K"

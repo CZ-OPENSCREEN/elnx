@@ -22,6 +22,7 @@ before_script:
   - df -h /
   - ls -la $DOCKER_CACHE || echo
   - ls -la $CACHE || echo
+  - python --version && uv --version && node --version && npm --version
   - env | sort
   - echo -e "\e[0Ksection_end:`date +%s`:section_env\r\e[0K"
   - mkdir -p $CACHE/pip $CACHE/npm

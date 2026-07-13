@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 
 set -e
-set -x
 
 
 pushd frontend
+    echo -e "\e[0Ksection_start:`date +%s`:section_npm_install[collapsed=true]\r\e[0KNPM install"
     if ! npm ci; then
         npm ci --verbose || true
         npm install
         git diff
         exit 1
     fi
+    echo -e "\e[0Ksection_end:`date +%s`:section_npm_install\r\e[0K"
+
+    echo -e "\e[0Ksection_start:`date +%s`:section_npm_build[collapsed=true]\r\e[0KNPM build"
     npm run build
+    echo -e "\e[0Ksection_end:`date +%s`:section_npm_build\r\e[0K"
 popd
 
 
@@ -45,14 +49,17 @@ echo -e "\e[0Ksection_end:`date +%s`:section_uitest_db_init\r\e[0K"
 EXIT_CODE=0
 
 # Run JS playwright tests
-echo -e "\e[0Ksection_start:`date +%s`:section_uitest_js[collapsed=false]\r\e[0KRun JavaScript UI tests"
 pushd playwright_tests
+    echo -e "\e[0Ksection_start:`date +%s`:section_uitest_js_install[collapsed=true]\r\e[0KJavaScript UI tests: install deps"
     npm ci
     NODE_TLS_REJECT_UNAUTHORIZED=0 npm run install-browsers
+    echo -e "\e[0Ksection_end:`date +%s`:section_uitest_js_install\r\e[0K"
+
+    echo -e "\e[0Ksection_start:`date +%s`:section_uitest_js[collapsed=false]\r\e[0KJavaScript UI tests: run"
     npm run test || EXIT_CODE=1
     npm run check || EXIT_CODE=2
+    echo -e "\e[0Ksection_end:`date +%s`:section_uitest_js\r\e[0K"
 popd
-echo -e "\e[0Ksection_end:`date +%s`:section_uitest_js\r\e[0K"
 
 # Stop Django server
 kill $DJANGO_PID || true
