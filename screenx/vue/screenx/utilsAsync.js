@@ -1,8 +1,8 @@
-import {ref, computed} from "vue";
+import {ref, computed, watch} from "vue";
 import {extend, Cookies} from 'quasar';
 import axios from "axios";
 
-import {urls, keySort} from "@screenx/core/utils.js";
+import {urls, keySort, downloadUrl} from "@screenx/core/utils.js";
 
 export function watchTask(task_id, settings=null, signal=null){
     /*
@@ -90,6 +90,8 @@ export async function removeTask(taskId){
 const asyncTaks = ref({});
 let init = false;
 const dialog = ref(false);
+const autoDownload = ref(window.localStorage.getItem("screenxAutoDownload") != "false")
+watch(autoDownload, val => window.localStorage.setItem("screenxAutoDownload", "" + val))
 
 export function asyncTasks(){
     function save(){
@@ -137,6 +139,11 @@ export function asyncTasks(){
                             asyncTaks.value[taskId].status = status !== undefined ? status : null;
                             asyncTaks.value[taskId].messages = messages || null;
                             asyncTaks.value[taskId].date = date ? new Date(date) : null;
+                            if(url && asyncTaks.value[taskId].new && autoDownload.value){
+                                downloadUrl(url, asyncTaks.value[taskId])
+                                asyncTaks.value[taskId].new = false
+                            }
+                            save();
                             dialog.value = true;
 
                         },
@@ -183,7 +190,7 @@ export function asyncTasks(){
 
     function add(taskId, name, forceOpen=true){
         asyncTaks.value[taskId] = {
-            name, date: new Date(),
+            name, date: new Date(), new: true
         }
         processAd(taskId, forceOpen);
         save();
@@ -196,7 +203,7 @@ export function asyncTasks(){
                 taskId, ...asyncTaks.value[taskId]
             });
         }
-        res.sort(keySort(t=>t.date));
+        res.sort(keySort(t=>t.date, true));
         return res;
     });
 
@@ -212,8 +219,12 @@ export function asyncTasks(){
         save();
     }
 
+    function markDownloaded(taskId) {
+        asyncTaks.value[taskId].new = false
+    }
+
     return {
-        running, add, taskList, remove, dialog
+        running, add, taskList, remove, dialog, autoDownload, markDownloaded
     }
 
 }

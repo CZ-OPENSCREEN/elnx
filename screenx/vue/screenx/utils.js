@@ -994,21 +994,27 @@ export function deepCopy(obj) {
 }
 
 
-// https://stackoverflow.com/questions/41938718/how-to-download-files-using-axios
+/** @param {Blob | MediaSource} blob
+  * @param {string} fileName */
 export function downloadFile(blob, fileName){
     // create file link in browser's memory
     const href = URL.createObjectURL(blob);
 
-    // create "a" HTML element with href to file & click
+    downloadUrl(href, fileName)
+    // clean up ObjectURL
+    URL.revokeObjectURL(href);
+}
+
+
+export function downloadUrl(href, fileName = "") {
+// https://stackoverflow.com/questions/41938718/how-to-download-files-using-axios
     const link = document.createElement('a');
     link.href = href;
-    link.setAttribute('download', fileName); //or any other extension
+    link.setAttribute('download', fileName)
     document.body.appendChild(link);
     link.click();
-
-    // clean up "a" element & remove ObjectURL
+    // clean up "a" element
     document.body.removeChild(link);
-    URL.revokeObjectURL(href);
 }
 
 
