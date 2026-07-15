@@ -24,10 +24,11 @@ class OntologyField(forms.Field):
         self.ontology_label = None
         self.service = service
         if not service:
-            try:
+            if (
+                hasattr(settings, "ONTOLOGIES")
+                and ontology in settings.ONTOLOGIES
+            ):
                 self.ontology_label = settings.ONTOLOGIES[ontology]["label"]
-            except Exception:
-                pass
         self.subset = subset
         self.max_values = max_values
         self.group = group
@@ -64,7 +65,7 @@ class OntologyField(forms.Field):
         if self.children_of:
             cho = [ch.split("|")[0] for ch in self.children_of]
         return {
-            "ontology": self.ontology,
+            "ontology": self.ontology.split(","),
             "ontologyLabel": self.ontology_label,
             "subset": self.subset or cho,
             "maxValues": self.max_values,
