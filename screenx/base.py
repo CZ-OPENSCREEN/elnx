@@ -352,6 +352,10 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
     app = "browse"
 
+    # alternative urls for getting objects
+    # default is api:[model-name]-list
+    objectListUrl = None
+
     wide_edit = False  # take full width of page for edit form when using autocreated Edit
 
     @property
@@ -563,6 +567,9 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
 
         wide_edit = self.edit_class.wide_edit if self.edit_class else self.wide_edit
 
+        olu = self.objectListUrl
+        if olu is None:
+            olu = f"api:{self.viewset_name or self.model.__name__}-list"
         ret = {
             "module": self.module or self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
@@ -573,7 +580,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             "appNamespace": self.app_namespace,
             "urls": {
                 "idlist": reverse(f"{self.app_namespace}:idlist"),
-                "getObjects": reverse(f"api:{self.viewset_name or self.model.__name__}-list"),
+                "getObjects": reverse(olu),
                 "detail": reverse(f"{self.app_namespace}:detail", args=("0000", )),
                 "getFilters": reverse(f"{self.app_namespace}:get-filters"),
                 "getStats": reverse(f"{self.app_namespace}:get-stats"),
