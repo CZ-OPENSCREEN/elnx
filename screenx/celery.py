@@ -28,9 +28,11 @@ def set_task_publishing(headers, **kwargs):
     # a potential race when worker gets the task before we set the state
     app.backend.store_result(headers["id"], result=None, state='QUEUED')
 
+
 @before_task_publish.connect
 def set_task_published(headers, **kwargs):
     logger.info("Task %s was published", headers["id"])
+
 
 @task_received.connect
 def set_task_received(request, **kwargs):

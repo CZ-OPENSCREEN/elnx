@@ -82,6 +82,8 @@ class ScreenxSerializer(FormSerializer):
 
     def data_postprocess(self, name, field, value, index):
         if name == "tags" and value:
+            if isinstance(value, str):
+                value = value.split(",")
             return [t if isinstance(t, str) else t.name for t in value]
         return super().data_postprocess(name, field, value, index)
 

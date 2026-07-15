@@ -4,6 +4,8 @@ import json
 import os
 import tempfile
 import shutil
+
+from typing import TypedDict
 import magic
 
 from django.http import (
@@ -339,6 +341,49 @@ class UserData(View):
             return HttpResponseBadRequest(str(e))
 
 
+class TagAutocompleteRes(TypedDict):
+    name: str
+    sount: int
+
+
+def autocomplete_tags(
+    model: screenx_models.models.Model, query: str, *,
+    tag_filter: dict[str, str] | None = None, ids: list[int] | None = None
+) -> list[TagAutocompleteRes]:
+    ct = ContentType.objects.get_for_model(model)
+    if ids:
+        ids = json.loads(ids)
+    params = {
+        "taggit_taggeditem_items__content_type": ct,
+        "name__icontains": query,
+    }
+
+    if tag_filter:
+        tag_filter = json.loads(tag_filter)
+        fids = model.objects.filter(**tag_filter).values_list("pk")
+        if ids:
+            ids = list(set(ids) & set(fids))
+        else:
+            ids = fids
+
+    if ids is not None:
+        params["taggit_taggeditem_items__object_id__in"] = ids
+    res = tg_models.Tag.objects.filter(
+        **params
+    ).annotate(count=Count("taggit_taggeditem_items")).values_list("name", "count").order_by(
+        "name"
+    )
+    tags = []
+    for name, count in res:
+        tags.append(
+            TagAutocompleteRes(
+                name=name,
+                count=count,
+            )
+        )
+    return tags
+
+
 class TagsView(View):
 
     def get_model(self, data):
@@ -353,43 +398,17 @@ class TagsView(View):
         self.object = Model.objects.get(pk=pk)
 
     def autocomplete(self, data):
-        # data = self.request.GET
         term = data.get("term", "")
         model = self.get_model(data)
         acf = data.get("filter")
-        ct = ContentType.objects.get_for_model(model)
-        # tg_models.TaggedItem.objects.filter(content_type=ct, )
         ids = data.get("ids")
         if ids:
             ids = json.loads(ids)
-        params = {
-            "taggit_taggeditem_items__content_type": ct,
-            "name__icontains": term,
-        }
-
         if acf:
             acf = json.loads(acf)
-            fids = model.objects.filter(**acf).values_list("pk")
-            if ids:
-                ids = list(set(ids) & set(fids))
-            else:
-                ids = fids
 
-        if ids is not None:
-            params["taggit_taggeditem_items__object_id__in"] = ids
-        res = tg_models.Tag.objects.filter(
-            **params
-        ).annotate(count=Count("taggit_taggeditem_items")).values_list("name", "count").order_by(
-            "name"
-        )
-        tags = []
-        for name, count in res:
-            tags.append({
-                "name": name,
-                "count": count,
-            })
         return JsonResponse({
-            "tags": tags,
+            "tags": autocomplete_tags(model, term, tag_filter=acf, ids=ids),
         })
 
     def get(self, req):

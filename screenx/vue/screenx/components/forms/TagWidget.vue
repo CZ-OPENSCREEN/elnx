@@ -6,7 +6,7 @@
                 class="tag-input"
                 v-bind="$attrs"
                 multiple :options="options" use-input :input-debounce="0"
-                @filter="filterFn" use-chips label="Tags"
+                @filter="filterFn" use-chips :label="$attrs.label ||'Tags'"
                 @new-value="newVal" option-label="name" option-value="name"
                 options-selected-class="text-accent" :model-value="modelValue"
                 @update:model-value="updateModelValue"
@@ -19,21 +19,21 @@
                         <q-item-section side>{{scope.opt.count}} x</q-item-section>
                     </q-item>
                 </template>
-            
+
                 <template v-for="slotName in Object.keys($slots)" v-slot:[slotName]="scope">
                     <slot :name="slotName" v-bind="scope || {}"/>
                 </template>
-        
-                
+
+
             </q-select>
-        
+
             <template v-if="reset && initValues.length">
                 <q-btn size="sm" color="primary" icon="fa fa-undo" @click="resetValues" style="width: 50px">
                     <q-tooltip>Restore original tags</q-tooltip>
                 </q-btn>
             </template>
         </div>
-        
+
         <div class="fs-08 bg-sx-gray text-sx-dark-black q-px-sm q-py-xs fw-400 full-width">
             <i class="fas fa-info-circle"></i>
             Confirm tags by pressing enter
@@ -84,13 +84,15 @@ export default {
         reset: {
             type: Boolean,
             default: false,
-        }
+        },
+        autocompleteUrl: String,
     },
     setup(props, {attrs}){
         const url = ref("");
         const {
             pk, model, autosave, autocompleteFilter,
             newValue, modelValue, "onUpdate:modelValue": _updateModelValue,
+            autocompleteUrl,
         } = toRefs(props);
 
         function updateModelValue(val){
@@ -133,12 +135,15 @@ export default {
         //     });
         // }
 
-        urls("tags").then(u=>{
-            url.value = u;
-        })
+        if(!autocompleteUrl.value){
+            urls("tags").then(u=>{
+                url.value = u;
+            })
+        }
 
         const _filterTags = debounce(async function(val, done){
-            const res = await axios.get(url.value, {
+            console.log(autocompleteUrl.value);
+            const res = await axios.get(autocompleteUrl.value || url.value, {
                 params: {
                     model: model.value,
                     term: val,
@@ -149,7 +154,7 @@ export default {
             options.value = res.data.tags;
             done();
         });
-        
+
 
         async function filterFn(val, done){
             options.value = [];
@@ -159,6 +164,7 @@ export default {
 
 
         async function newVal(val, done){
+            val = val.replace(",", "");
             if(newValue.value){
                 if(autosave.value){
                     await axios.patch(url.value, {
@@ -170,7 +176,7 @@ export default {
                 done({name: val}, "add-unique");
             }
             else{
-                done();
+                done(val);
             }
         }
 
