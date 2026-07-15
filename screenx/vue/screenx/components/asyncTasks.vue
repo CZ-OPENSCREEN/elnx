@@ -9,6 +9,10 @@
             <q-card>
                 <dialog-header>
                     Exported files
+                    <template v-if="taskList.some(s => s.status && !s.url)">
+                        <!-- ELN import also uses this. It's marginal -->
+                        / Asynchronous tasks
+                    </template>
                     <template #right>
                         <q-btn flat icon="fa fa-trash" v-if="!running && taskList.length > 1" @click="removeAll">
                             <q-tooltip>Remove all</q-tooltip>
