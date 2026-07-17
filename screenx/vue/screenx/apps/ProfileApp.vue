@@ -10,9 +10,12 @@
                 >
                     <q-tab name="profile" icon="far fa-user" label="User profile" />
                     <q-tab v-for="g in user.groups" :key="g.id" :name="`group-${g.id}`" icon="far fa-users" :label="g.name" />
-                    <q-tab v-for="ht in hooks.tab" :key="`hook-${ht.name}`"
-                        :icon="ht.icon || null" :label="ht.label"
-                    />
+                    <template v-for="ht in hooks.tab" :key="`hook-${ht.name}`">
+                        <q-tab :name="`hook-${ht.name}`"
+                            v-if="!ht.hide_if_empty || ((hookInit[ht.component] || []).length)"
+                            :icon="ht.icon || null" :label="ht.label"
+                        />
+                    </template>
                 </q-tabs>
                 <!-- <div class="sx-title fs-12 q-pb-xs">
                     <i class="far fa-user q-mr-sm"></i>
@@ -53,7 +56,7 @@
                                         </q-expansion-item>
                                     </q-list>
                                 </div>
-                                <div class="grid-col-span-2">
+                                <div class="grid-col-span-2" v-if="Object.keys(userSettings).length">
                                     <q-list dense bordered>
                                         <q-expansion-item
                                             expand-separator
@@ -90,8 +93,8 @@
                             <group-settings :group="g"></group-settings>
                         </q-card>
                     </q-tab-panel>
-                    <q-tab-panel :name="`hook-${h.name}`" :key="`hook-${h.name}`" v-for="h in hooks.tab">
-                        <component :is="hookComponents[h.component]" />
+                    <q-tab-panel :name="`hook-${h.name}`" :key="`hook-${h.name}`" v-for="h in hooks.tab" class="q-px-xs">
+                        <component :is="hookComponents[h.component]" :data="hookInit[h.component]" />
                     </q-tab-panel>
                 </q-tab-panels>
             </div>
@@ -122,7 +125,7 @@
 </style>
 
 <script>
-    import {ref, computed, toRefs, inject, defineAsyncComponent} from "vue";
+    import {ref, computed, toRefs, inject, defineAsyncComponent, reactive} from "vue";
 
     import initData from "../initData.js";
     import {urls, hasKey} from "../utils.js";
@@ -173,18 +176,28 @@
 
             const hookComponents = {};
             // const hookComponents = {main: [], tabs: []};
+            const hookInit = reactive({});
             for(const ht of Object.values(hooks.value)){
                 for(const h of ht){
+                    const ip = import(`@screenx/${h.module}/hooks/${h.component}`);
+                    if(h.init_data){
+                        hookInit[h.component] = [];
+                        (async function(promise, hook){
+                            const r = await promise;
+                            if(r.getData){
+                                hookInit[hook.component] = await r.getData();
+                            }
+                        })(ip, h)
+                    }
                     hookComponents[h.component] = defineAsyncComponent(
-                        ()=>import(`@screenx/${h.module}/hooks/${h.component}`)
+                        ()=>ip
                     )
                 }
             }
 
-
             return{
                 notifications, notifLabels, extraData, tab, /*groups,*/ userSettings,
-                settingsRef, user, hookComponents
+                settingsRef, user, hookComponents, hookInit
             }
         }
     }

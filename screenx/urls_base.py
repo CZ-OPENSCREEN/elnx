@@ -1,5 +1,6 @@
 from django.urls import include, path
 from django.conf import settings
+from django.utils.module_loading import import_string
 
 from django_utils.urls import path as ppath
 
@@ -17,6 +18,8 @@ if getattr(settings, "URLS_BASE_SECURED", True):
 else:
     path_fc = path
 
+
+UserBrowse = import_string(getattr(settings, "USER_BROWSE", "screenx.views_users.UserBrowse"))
 
 urlpatterns = [
     path_fc('get_attachment/<int:aid>', views.get_attachment, name="get-attachment"),
@@ -49,7 +52,7 @@ urlpatterns = [
     ),
     ppath("usergroup-settings/<int:pk>", UserGroups.as_view(), name="usergroup-settings"),
     ppath("users/", include(
-        (vu.UserBrowse.urls(), vu.UserBrowse.app_namespace)
+        (UserBrowse.urls(), UserBrowse.app_namespace)
     )),
 ]
 

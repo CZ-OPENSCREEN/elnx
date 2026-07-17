@@ -348,8 +348,6 @@ CELERY_RESULT_BACKEND = os.environ.get('RESULT_BACKEND', 'redis://localhost:6379
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {}
 
-ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
-
 IMPORT_ASYNC = True
 
 SUPPORT_URL = None
@@ -412,3 +410,9 @@ STRUCTURE_IMG_FONT=os.path.join(
     os.path.dirname(os.path.realpath(__file__)).split(os.sep)[-1],
     "/vue/screenx/assets/fonts/Rubik/Rubik-Bold.ttf"
 )
+
+ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
+
+# Echo droplet sizes configurable per deployment
+ECHO_DROPLET_SIZES = [2.5]
+ECHO_DEFAULT_DROPLET_SIZE = 2.5

@@ -1,55 +1,66 @@
-import logging
-import secrets
 import base64
-from django.utils.decorators import method_decorator
-from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
-# from numpy import record
-import pyotp
+import logging
 import re
-# import json
+import secrets
+
 from collections import defaultdict
+from typing import TypedDict, Annotated
 
-from django.utils import timezone
-from django.views.decorators.http import require_http_methods
-# from django.views.generic import View
-from django.http import (
-    HttpRequest, JsonResponse, HttpResponseRedirect,
-    HttpResponseBadRequest, HttpResponseNotAllowed
-)
+from typing_extensions import Literal
 
-from django.urls import reverse, reverse_lazy
-# from django import forms as dj_forms
-from django.conf import settings
-from django.core import signing
-from django.core.mail import send_mail
-from django.core.exceptions import ValidationError, PermissionDenied
-from django.contrib.auth import authenticate, logout, login, get_user_model, _get_backends  # noqa: PLC2701
-from django.contrib.auth.password_validation import validate_password
-# from django.contrib.auth.forms import UserCreationForm
-from django.contrib.messages import success, info
+import pyotp
 from django.apps import apps
+
+from django.conf import settings
+from django.contrib.auth import (
+    _get_backends,  # noqa: PLC2701
+    authenticate,
+    get_user_model,
+    login,
+    logout,
+)
+from django.contrib.auth.password_validation import validate_password
+
+# from django.contrib.auth.forms import UserCreationForm
+from django.contrib.messages import info, success
+from django.core import signing
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.mail import send_mail
+
 # from django.contrib.auth.models import Group
 from django.db import transaction
-# from django.utils.datastructures import MultiValueDict
 
-from django_registration.exceptions import ActivationError
-from django_registration.backends.activation.views import (
-    ActivationView, RegistrationView as BaseRegistrationView
+# from django.views.generic import View
+from django.http import (
+    HttpRequest,
+    HttpResponseBadRequest,
+    HttpResponseNotAllowed,
+    HttpResponseRedirect,
+    JsonResponse,
 )
-from django_utils.urls import path  # , user_view_permission
-from django_utils.middleware import get_current_user  # , get_current_request
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
+from django.views.decorators.http import require_http_methods
+from django_registration.backends.activation.views import ActivationView
+from django_registration.backends.activation.views import RegistrationView as BaseRegistrationView
 
+# from django.utils.datastructures import MultiValueDict
+from django_registration.exceptions import ActivationError
+
+from django_utils.middleware import get_current_user  # , get_current_request
+from django_utils.urls import path  # , user_view_permission
 from screenx.password_validation import password_leak_count
 from screenx.utils import get_cursor
 
 # from screenx.api.serializers import ScreenXSerializer
-
-from . import forms, models as screenx_models  # , views_cryo
-from .base import ScreenxView, Browse
-from .utils_settings import CustomSettings, NotificationSettings
+from . import forms  # , views_cryo
+from . import models as screenx_models
 from .api.serializers import UserSerializer
-from .utils_settings import GROUP_SETTINGS
-from .utils_invite import UserForm, invite_users, InviteError
+from .base import Browse, ScreenxView
+from .utils_invite import InviteError, UserForm, invite_users
+from .utils_settings import GROUP_SETTINGS, CustomSettings, NotificationSettings
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -377,6 +388,26 @@ class Login(ScreenxView):
         })
 
 
+class HookProps(TypedDict):
+    module: Annotated[str, "Module name (this module)"]
+    componenent: Annotated[str, "Component name located in [your_module_vue_dir]/hooks"]
+    type: Literal["main", "tab"]
+
+
+class AdditionalHookProps(TypedDict):
+    label: str
+    icon: str
+    name: Annotated[str, "Unique for identification"]
+    init_data: Annotated[
+        bool,
+        (
+            "Profile app wil take care of initial data fetch. "
+            "Component must export 'getData' function."
+        )
+    ]
+    hide_if_empty: Annotated[bool, "Hide component if initial data fetch results in no data"]
+
+
 class ProfileUpdate(ScreenxView):
 
     app = "profile"
@@ -387,11 +418,14 @@ class ProfileUpdate(ScreenxView):
     _hooks = {"main": [], "tab": []}
 
     @classmethod
-    def hook(cls, module, component, type="main", props=None):
-        cls._hooks["tab" if type == "tab" else "main"].append({
-            "module": module, "component": component, "type": type,
-            **(props or {})
-        })
+    def hook(
+        cls, module: str, component: str, type="main", props: AdditionalHookProps = None
+    ):
+        _props = HookProps(
+            module=module, component=component, type=type,
+        )
+        _props.update(**(props or {}))
+        cls._hooks["tab" if type == "tab" else "main"].append(_props)
 
     @property
     def notifications(self):
