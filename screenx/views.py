@@ -359,7 +359,7 @@ def autocomplete_tags(
     }
 
     if tag_filter:
-        tag_filter = json.loads(tag_filter)
+        # tag_filter = json.loads(tag_filter)
         fids = model.objects.filter(**tag_filter).values_list("pk")
         if ids:
             ids = list(set(ids) & set(fids))

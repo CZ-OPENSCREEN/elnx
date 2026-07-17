@@ -110,7 +110,7 @@ class RecordSerializer(ScreenXSerializer):
         user = get_current_user()
         if not user.is_anonymous:
             for recid in models.RecordVersion.objects.filter(
-                concept=True, user=user, record_id__in=self.instance_ids
+                concept=True, record_id__in=self.instance_ids
             ).values_list("record_id", flat=True):
                 res[recid] = True
         self._has_concept = res

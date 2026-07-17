@@ -3,6 +3,7 @@ from django.urls import include
 from django_utils.urls import path, re_path
 
 from . import views
+from . import zenodo
 from . import views_collections
 from . import views_comments
 
@@ -50,7 +51,7 @@ base_urlpatterns = [
         "get-version-ord/<int:version>", views.NotebookView.get_version_ord, name="get-version-ord"
     ),
     path(
-        "get-concept", views.NotebookView.get_concept, name="get-concept",
+        "get-concept", views.NotebookView.method_view("get_concept"), name="get-concept",
     ),
     path(
         "get-file/<uuid:fid>", views.NotebookView.get_file, name="get-file",
@@ -159,19 +160,19 @@ base_urlpatterns = [
     #     name="metadata-template"
     # ),
     path(
-        "start-zenodo-upload/<int:version_id>", views.start_zenodo_upload, name="start-zenodo-upload"
+        "start-zenodo-upload/<int:version_id>", zenodo.start_zenodo_upload, name="start-zenodo-upload"
     ),
     path(
-        "publish-to-zenodo/<int:upload_id>", views.publish_to_zenodo, name="publish-to-zenodo"
+        "publish-to-zenodo/<int:upload_id>", zenodo.publish_to_zenodo, name="publish-to-zenodo"
     ),
     path(
-        "zenodo-choices/<str:field_name>", views.get_zenodo_choices, name="zenodo-choices"
+        "zenodo-choices/<str:field_name>", zenodo.get_zenodo_choices, name="zenodo-choices"
     ),
     path(
-        "zenodo-extra-metadata", views.get_zenodo_extra_metadata, name="zenodo-extra-metadata"
+        "zenodo-extra-metadata", zenodo.get_zenodo_extra_metadata, name="zenodo-extra-metadata"
     ),
     path(
-        "get-zenodo-upload/<int:record_id>", views.get_zenodo_upload, name="get-zenodo-upload"
+        "get-zenodo-upload/<int:record_id>", zenodo.get_zenodo_upload, name="get-zenodo-upload"
     ),
 
 ]

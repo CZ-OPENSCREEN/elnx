@@ -54,13 +54,16 @@ export async function moveRecords(ids, collection, project){
 }
 
 
-export async function checkConceptCore(params, user, forceUnlock=false){
-
+export async function checkConceptCore(params, user, forceUnlock=false, takeOver=false){
     const res = (
         await axios.get(
             await urls("notebook:get-concept"),
             {
-                params: {...params, force_unlock: forceUnlock ? "1" : undefined}
+                params: {
+                    ...params,
+                    force_unlock: forceUnlock ? "1" : undefined,
+                    take_over: takeOver ? "1" : undefined,
+                }
             }
         )
     ).data;
@@ -68,13 +71,13 @@ export async function checkConceptCore(params, user, forceUnlock=false){
         if(forceUnlock === null){
             return res;
         }
-        if(res.lock.edit){
-            Notify.create({
-                message: `A revision concept was already created for this record by: ${res.lock.user}`,
-                type: "warning",
-            });
-            return;
-        }
+        // if(res.lock.edit){
+        //     Notify.create({
+        //         message: `A revision concept was already created for this record by: ${res.lock.user}`,
+        //         type: "warning",
+        //     });
+        //     return;
+        // }
         if(user.pk == res.lock.user_id){
             return new Promise(function(resolve){
                 Dialog.create({
@@ -94,6 +97,25 @@ export async function checkConceptCore(params, user, forceUnlock=false){
             type: "warning",
         });
         return;
+    }
+    else if(res.result && res.result.user.pk != user.pk && !forceUnlock){
+        return new Promise(function(resolve){
+            Dialog.create({
+                title: "Edit someone else's concept",
+                message: `This record already has a revision concept created by ${res.result.user.fullname}. Do you want to save the changes and create new concept?`,
+                ok: "Edit",
+                cancel: true,
+            }).onOk(async () => {
+                const res = await checkConceptCore(params, user, false, true)
+                if(res.status){
+                    res.refresh = true;
+                    // refreshRecord({id: params.record});
+                }
+                resolve(res);
+            }).onCancel(()=>{
+                resolve(null);
+            });
+        });
     }
     return res;
 }
@@ -238,6 +260,18 @@ export default function(
         const res = await checkConceptCore(params, user);
         if(!res){
             return;
+        }
+        if(res.status === false){
+            if(res.message){
+                Notify.create({
+                    message: res.message,
+                    type: "negative",
+                });
+            }
+            return;
+        }
+        if(res.refresh){
+            refreshRecord(rec);
         }
         conceptChecked.value = res.time;
 

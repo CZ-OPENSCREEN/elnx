@@ -45,6 +45,7 @@ from .utils import tag_update, _model_autocomplete
 
 logger = logging.getLogger(__name__)
 
+
 class ScreenxView(abc.ABC, TemplateView):
 
     template_name = "base.html"
@@ -121,7 +122,7 @@ class ScreenxView(abc.ABC, TemplateView):
         return res
 
     @classmethod
-    def method_view(cls, method, data_method=None):
+    def method_view(cls, method: str, data_method: str = None):
         @never_cache
         def view(request, **kwargs):
             self = cls()

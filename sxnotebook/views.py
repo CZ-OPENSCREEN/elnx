@@ -7,14 +7,10 @@ import base64
 import shutil
 import tempfile
 import time
-import re
-from typing import Iterable
+from typing import Iterable, NamedTuple
 import uuid
 import datetime
-# import requests
 
-# import zipfile
-# from PIL import Image, ImageOps
 from diff_match_patch import diff_match_patch
 from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
@@ -23,25 +19,22 @@ from django.http import (
     Http404, HttpRequest, HttpResponseBadRequest, JsonResponse, HttpResponseNotAllowed, HttpResponse,
     HttpResponseForbidden, HttpResponseNotFound
 )
-from django.core.exceptions import PermissionDenied, ValidationError  # , MulltipleObjectsReturned
+from django.core.exceptions import PermissionDenied
 from django.core import signing
-from django.utils import timezone  # , decorators
+from django.utils import timezone, datastructures
 from django.db.models import Model, Q, Max, Count
 from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
-from django.utils import timezone as timzone
 
 from django_utils.middleware import get_current_request
 
-# from screenx import export
 from screenx.base import ScreenxView, Browse
 from screenx.views_projects import ProjectBrowse
 from screenx.models import Project, User
 from screenx.api.serializers import ProjectSerializer
 from screenx.utils import maybe_safe_return_file, parse_request_data
 from screenx.file_utils import join_path, sanitize_filename
-from screenx.utils_user_data import validate_orcid
 from screenx.forms import ScreenxSerializer
 from screenx import export
 from screenx.html_sanitization import SANITIZER
@@ -54,25 +47,17 @@ from .api.serializers import (
     RecordSerializer, CollectionSerializer, RecordVersionSerializer, RecordFileSerializer,
     collection_summary, has_concept,
 )
-from . import models  # , export as n_export
+from . import models
 from .utils import (
     preview_xlsx, preview_csv, COLLECTION_FILEDS, RECORD_VERSION_FIELDS, RECORD_FIELDS,
-    tex2svg, libre_convert  # , convert_videos
+    tex2svg, libre_convert
 )
 from . import utils_db as dbutils
 from .forms import RecordForm, MissingFile, NoChange
-from .tasks import archive_notebooks, export_name, notebook_videos, publish_to_zenodo_task
-from .constants import (
-    ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS, ZENODO_PUBLICATION_TYPES,
-    ZENODO_IMAGE_TYPES, ZENODO_EXTRA_METADATA
-)
+from .tasks import archive_notebooks, export_name, notebook_videos
+
 
 logger = logging.getLogger(__name__)
-
-
-# class NotebookEdit(ProjectBrowse.edit_class):
-#     def success_url(self, obj):
-#         return reverse("notebook:project", args=(obj.pk,))
 
 
 def _filter_project_eln_mod(filters):
@@ -111,7 +96,6 @@ class NotebookExport(export.ExportFormat):
 
         ar = archive_notebooks.delay(
             ids,
-            # req.build_absolute_uri(r"/task-download/__task_id__/__name__"),
             req.build_absolute_uri(reverse("notebook:project", args=(9999,))),
             self.name,
         )
@@ -143,7 +127,7 @@ notebook_dates: BrowseTableFieldDict = {
 
 
 class NotebookBrowse(ProjectBrowse):
-    exports = OrderedDict()  # ProjectBrowse.exports.copy()
+    exports = OrderedDict()
     exports["zip"] = NotebookExport
     exports["eln"] = ELNFormatExport
     view_title = "Project notebooks"
@@ -187,37 +171,6 @@ class NotebookBrowse(ProjectBrowse):
         ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
         return ret
 
-    # actions_links = [
-    #     (
-    #         "Record templates",
-    #         {
-    #             "name": "templates",
-    #             # "permission": lambda user: UserToGroup.objects.filter(
-    #             #     admin=True, user=user
-    #             # ).count() > 1
-    #         },
-    #         "fa fa-copy",
-    #     )
-    # ]
-
-    # def export(self):
-    #     req = self.request
-    #     data = req.POST or req.GET
-    #     frm = data.get("format", "zip")
-    #     if frm != "zip":
-    #         return super().export(req)
-    #     ids = self.export_ids(data)
-    #     export_cls = self.exports.get(frm)()
-
-    #     zip_io = io.BytesIO()
-    #     with zipfile.ZipFile(zip_io, mode='w', compression=zipfile.ZIP_DEFLATED) as backup_zip:
-    #         for project in Project.objects.filter(id__in=ids):
-    #             export_cls.write2zip(backup_zip, project)
-    #     response = HttpResponse(zip_io.getvalue(), content_type='application/x-zip-compressed')
-    #     response['Content-Disposition'] = 'attachment; filename=%s' % 'notebook_export' + ".zip"
-    #     response['Content-Length'] = zip_io.tell()
-    #     return response
-
 
 def project_summary(project_id: int):
     return {
@@ -234,7 +187,6 @@ class RecSavedError(Exception):
     pass
 
 
-# @decorators.method_decorator(tranon_atomic_requests, name="get_file")
 class NotebookView(ScreenxView, MetadataEditBase):
 
     title = "Notebook"
@@ -260,7 +212,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
     def init_data(self, *args, **kwargs):
         ret = super().init_data()
         rma = self.request.resolver_match.kwargs
-        # if "project" in rma:
         try:
             proj, collection = dbutils.get_project_collection(rma)
 
@@ -275,11 +226,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     ).values_list("pk", flat=True).order_by('created')[version_ord]
                 else:
                     ret['recordVersion'] = True
-                    # ret['recordVersion'] = models.RecordVersion.objects.values_list(
-                    #     "pk", flat=True
-                    # ).get(
-                    #     latest=True, record_id=recid
-                    # )
 
             ret["collectionId"] = collection.pk if collection and not collection.is_root_node() else None
 
@@ -296,7 +242,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
             ret["ffmpeg"] = shutil.which("ffmpeg") is not None
             ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
             ret["zenodoExport"] = getattr(settings, "ZENODO_API", None) is not None
-            # ret["metadataTemplates"] = self.get_metadata_templates(model=models.RecordVersion)
 
         except Exception as e:
             if isinstance(e, Http404):
@@ -391,7 +336,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
     @classmethod
     def get_lock(cls, request: HttpRequest):
         return signing.dumps({
-            # "session_key": request.session.session_key,
             "user": request.user.fullname,
             "user_id": request.user.pk,
             "time": time.time(),
@@ -412,8 +356,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     return False, lock
             except (signing.SignatureExpired, signing.BadSignature):
                 concept.lock = None
-        # if not delete:
-        #     concept.lock = cls.get_lock(request)
         concept.save()
         return True, None if delete else time.time()
 
@@ -430,7 +372,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             if concept:
                 assert concept.modified is not None, "modified not set for concept?"
                 if concept_checked and concept.modified > concept_checked:
-                    # user checked the concept pripor to its last save time
+                    # user checked the concept prior to its last save time
                     raise OldConceptError()
             else:
                 if concept_checked:
@@ -481,7 +423,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                         raise models.RecordVersion.DoesNotExist()
                     col = rv.record.collection
                     proj = rv.record.project
-                    # rv.delete()
                 else:
                     proj, col = dbutils.get_project_collection(kwargs, allow_template=False)
                     rv, lock = self._get_concept(proj, col, to_delete=True, key=data.get("lock"))
@@ -509,8 +450,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
         }
         if col:
             ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
-        # elif proj:
-        #     ret["project"] = project_summary(proj.pk)
 
         return JsonResponse(ret)
 
@@ -525,71 +464,43 @@ class NotebookView(ScreenxView, MetadataEditBase):
             )
         })
 
-    @transaction.atomic
-    def post(self, req: HttpRequest, **kwargs):
-        proj, col = dbutils.get_project_collection(kwargs)
-        # proj = Project.objects.get(pk=project)
-        if proj:
-            dbutils.perm_check(req.user, proj)
-        # col = None
-        # if collection:
-        #     col = models.Collection.objects.get(pk=collection)
-        # c_rv = c_rec = None
-        c_rv, lock = None, None
-        concept_checked = req.POST.get("conceptChecked")
-        concept_checked = datetime.datetime.fromisoformat(concept_checked) if concept_checked else None
-
-        try:
-            c_rv, lock = self._get_concept(
-                proj, col, key=req.POST.get("lock"), concept_checked=concept_checked
-            )
-            if not c_rv and lock is not True:
-                return JsonResponse({
-                    "status": False,
-                    "lock": lock,
-                })
-            # c_rec = c_rv.record
-        except models.RecordVersion.DoesNotExist:
-            logger.debug("RecordVersion.DoesNotExist in post concept")
-        except (OldConceptError, RecSavedError) as e:
-            return self.concept_check_failed_reponse(e)
-        concept = bool(req.POST.get("concept"))
-        unlock = bool(req.POST.get("unlock"))
-        no_change = bool(req.POST.get("noChange"))
-        if concept and no_change and unlock and c_rv:
-            c_rv.lock = None
-            c_rv.save()
-            return JsonResponse({
-                "status": True,
-                "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
-            })
-
-        if concept and no_change:
-            return JsonResponse({"status": True})
-
-        form = RecordForm(req.POST, concept=concept, instance=c_rv if concept else None)
-
+    def save_record(
+        self, req, data, *, project=None, collection=None, record=None, concept=False,
+        record_version=None, unlock=False, user=None
+    ):
+        form = RecordForm(data, concept=concept, instance=record_version if concept else None)
+        new = record is None
         if form.is_valid():
 
-            files = set(req.POST.getlist("file"))
+            files = set(data.getlist("file"))
             try:
-                obj = form.save(proj, col, files, req.user, c_rv)
+                if new:
+                    obj = form.save(project, collection, files, user or req.user, record_version)
+                else:
+                    obj = form.update(record, files, user or req.user, record_version)
                 obj.lock = self.get_lock(req) if concept and not unlock else None
                 lock = time.time()
                 obj.save()
-                if not obj.record.concept and col:
-                    col.prepend_custom_sort(obj.record.pk)
+                if new and not obj.record.concept and collection:
+                    collection.prepend_custom_sort(obj.record.pk)
                 if not concept:
-                    self._process_metadata(obj, req.POST.get("metadata"))
+                    self._process_metadata(obj, data.get("metadata"))
             except MissingFile:
-                return JsonResponse({
+                return {
                     "status": False,
                     "message": (
                         "It appears that there is some image in text that "
                         "is not in attachments, that should not happen!"
-                    ),
-                })
-            self.set_files(obj, req.POST, form.extra_files)
+                    )
+                }
+            except NoChange:
+                return {
+                    "status": False,
+                    "message": "No change detected",
+                    "type": "info",
+                    "no_change": True,
+                }
+            self.set_files(obj, data, form.extra_files)
 
             ret: dict = {
                 "status": True,
@@ -604,22 +515,84 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 ret["object"] = RecordSerializer(
                     obj.record, include=RECORD_FIELDS
                 ).data
-                ret["edited"] = dbutils.project_last_rec(proj)
+                ret["edited"] = dbutils.project_last_rec(project)
 
-            if col:
-                ret["collection"] = CollectionSerializer(col, allowed=COLLECTION_FILEDS).data
-            elif proj:
-                ret["project"] = project_summary(proj.pk)
-            return JsonResponse(ret)
+            if collection:
+                ret["collection"] = CollectionSerializer(collection, allowed=COLLECTION_FILEDS).data
+            elif project:
+                ret["project"] = project_summary(project.pk)
+            return ret
         else:
             ret: dict = {
                 "status": False,
                 "form": ScreenxSerializer(form).get_result(),
             }
-            if c_rv:
-                ret["concept"] = {"lock": c_rv.lock}
+            if record_version:
+                ret["concept"] = {"lock": record_version.lock}
                 ret["lockTime"] = lock
-            return JsonResponse(ret)
+            return ret
+
+    class RecQueryParams(NamedTuple):
+        concept_checked: datetime.datetime
+        concept: bool
+        unlock: bool
+        no_change: bool
+        lock: str
+
+    def _get_prams(self, data) -> RecQueryParams:
+        """Common params grab from request for POST and PUT methods"""
+        concept_checked = data.get("conceptChecked")
+        concept_checked = datetime.datetime.fromisoformat(concept_checked) if concept_checked else None
+        concept = bool(data.get("concept"))
+        unlock = bool(data.get("unlock"))
+        no_change = bool(data.get("noChange"))
+        lock = data.get("lock")
+        return self.RecQueryParams(
+            concept_checked,
+            concept,
+            unlock,
+            no_change,
+            lock,
+        )
+
+    @transaction.atomic
+    def post(self, req: HttpRequest, **kwargs):
+        proj, col = dbutils.get_project_collection(kwargs)
+        if proj:
+            dbutils.perm_check(req.user, proj)
+        c_rv, lock = None, None
+        params = self._get_prams(req.POST)
+
+        try:
+            c_rv, lock = self._get_concept(
+                proj, col, key=params.lock, concept_checked=params.concept_checked
+            )
+            if not c_rv and lock is not True:
+                return JsonResponse({
+                    "status": False,
+                    "lock": lock,
+                })
+        except models.RecordVersion.DoesNotExist:
+            logger.debug("RecordVersion.DoesNotExist in post concept")
+        except (OldConceptError, RecSavedError) as e:
+            return self.concept_check_failed_reponse(e)
+        if params.concept and params.no_change and params.unlock and c_rv:
+            c_rv.lock = None
+            c_rv.save()
+            return JsonResponse({
+                "status": True,
+                "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
+            })
+
+        if params.concept and params.no_change:
+            return JsonResponse({"status": True})
+
+        return JsonResponse(
+            self.save_record(
+                req, req.POST, project=proj, collection=col, concept=params.concept,
+                record_version=c_rv, unlock=params.unlock
+            )
+        )
 
     @transaction.atomic
     def put(self, req: HttpRequest, record: int):
@@ -630,16 +603,12 @@ class NotebookView(ScreenxView, MetadataEditBase):
         else:
             if rec.user != req.user:
                 raise PermissionDenied()
-        concept = bool(data.get("concept"))
-        unlock = bool(data.get("unlock"))
-        concept_checked = data.get("conceptChecked")
-        concept_checked = datetime.datetime.fromisoformat(concept_checked) if concept_checked else None
+        params = self._get_prams(data)
 
         c_rv = None
-        no_change = bool(data.get("noChange"))
         try:
             c_rv, lock = self._get_concept(
-                record=rec, key=data.get("lock"), concept_checked=concept_checked
+                record=rec, key=data.get("lock"), concept_checked=params.concept_checked
             )
 
             if not c_rv and lock is not True:
@@ -647,7 +616,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     "status": False,
                     "lock": lock,
                 })
-            if concept and no_change and unlock and c_rv:
+            if params.concept and params.no_change and params.unlock and c_rv:
                 c_rv.lock = None
                 c_rv.save()
                 return JsonResponse({
@@ -655,66 +624,19 @@ class NotebookView(ScreenxView, MetadataEditBase):
                     "concept": RecordVersionSerializer(c_rv, include=RECORD_VERSION_FIELDS).data,
                 })
 
-            if concept and no_change:
+            if params.concept and params.no_change:
                 return JsonResponse({"status": True})
         except models.RecordVersion.DoesNotExist:
             logger.debug("RecordVersion.DoesNotExist in record post")
         except (OldConceptError, RecSavedError) as e:
             return self.concept_check_failed_reponse(e)
-        form = RecordForm(data, concept=concept, instance=c_rv if concept else None)
-        if form.is_valid():
-            files = set(data.getlist("file"))
-            try:
-                obj = form.update(rec, files, req.user, c_rv)
-                if not concept:
-                    self._process_metadata(obj, data.getlist("metadata"))
-                obj.lock = self.get_lock(req)
-            except MissingFile:
-                return JsonResponse({
-                    "status": False,
-                    "message": (
-                        "It appears that there is some image in text that "
-                        "is not in attachments, that should not happen!"
-                    ),
-                })
-            except NoChange:
-                return JsonResponse({
-                    "status": False,
-                    "message": "No change detected",
-                    "type": "info",
-                })
 
-            self.set_files(obj, data, form.extra_files)
-
-            ret: dict = {
-                "status": True,
-                "extra_files": RecordFileSerializer(
-                    form.extra_files, many=True, include=["thumbnails"],
-                ).data
-            }
-            if concept:
-                obj.lock = None if unlock else self.get_lock(req)
-                obj.save()
-                ret["concept"] = RecordVersionSerializer(obj, include=RECORD_VERSION_FIELDS).data
-                ret["lockTime"] = time.time()
-            else:
-                obj.lock = None
-                obj.save()
-                ret["object"] = RecordSerializer(rec, include=RECORD_FIELDS).data
-                ret["edited"] = dbutils.project_last_rec(rec.project)
-            if rec.collection:
-                ret["collection"] = CollectionSerializer(
-                    rec.collection, allowed=COLLECTION_FILEDS
-                ).data
-            elif rec.project_id:
-                ret["project"] = project_summary(rec.project_id)
-
-            return JsonResponse(ret)
-        else:
-            return JsonResponse({
-                "status": False,
-                "form": ScreenxSerializer(form).get_result()
-            })
+        return JsonResponse(
+            self.save_record(
+                req, data, record=rec, concept=params.concept,
+                record_version=c_rv, unlock=params.unlock
+            )
+        )
 
     @classmethod
     @transaction.atomic
@@ -752,9 +674,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
             if "json" in req.POST:
                 f.json_data = req.POST["json"]
             files.append(f)
-            # bio.content_type = "image/png"
 
-        # if req.FILES and "files" in req.FILES:
         upload_params = {}
         for a in ["record", "concept"]:
             try:
@@ -778,7 +698,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 "async": ares.id,
             })
 
-            # files, errors = convert_videos(files)
         for f in files:
             rf = dbutils.save_file(f, f.name, **upload_params)
             res.append(
@@ -791,7 +710,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
             "files": res,
             "errors": errors,
         })
-        # return HttpResponseBadRequest()
 
     @classmethod
     def record_versions(cls, req, record):
@@ -886,12 +804,12 @@ class NotebookView(ScreenxView, MetadataEditBase):
             ).count() + 1
         })
 
-    @classmethod
-    def get_concept(cls, req: HttpRequest):
+    def get_concept(self):
+        req = self.request
         data = req.GET
         record_id = data.get("record") or None
-        # lookup = {"user": req.user, "request": req}
         fu = bool(data.get("force_unlock"))
+        take_over = bool(data.get("take_over"))
         project, collection = None, None
         if not record_id:
             if not data.get("template"):
@@ -899,34 +817,62 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 collection = data.get("collection")
 
         ret = None
-        concept = cls._get_concept_cls(project, collection, record_id, user=req.user, request=req)
+        concept = self._get_concept_cls(project, collection, record_id, user=req.user, request=req)
         lock = None
         if concept:
-            status, lock = cls.check_concept_lock(req, concept, data.get("lock") or fu or None)
+            status, lock = self.check_concept_lock(req, concept, data.get("lock") or fu or None)
             if not status and lock is not True:
                 return JsonResponse({
                     "status": False,
                     "lock":  lock,
                 })
             ret = RecordVersionSerializer(concept, include=RECORD_VERSION_FIELDS).data
-            # ret = RecordVersionSerializer(
-            #     models.RecordVersion.objects.get(
-            #         concept=True, **lookup
-            #     ), include=RECORD_VERSION_FIELDS
-            # ).data
             ret["lockTime"] = lock
         ret_data = {
             "status": True,
             "result": ret,
-            "time": timzone.now(),
         }
-        # if recid and ret is None:
+
+        record = None
         if record_id:
+            record = models.Record.objects.get(pk=record_id)
+        if concept and take_over:
+            data = datastructures.MultiValueDict()
+            data["label"] = concept.label
+            data["text"] = concept.text
+            data["metadata"] = json.dumps(concept.metadata or {})
+            data["tags"] = ",".join(concept.tags.all().values_list("name", flat=True))
+            data.setlist("file", [*concept.files.all().values_list("id", flat=True)])
+            res = self.save_record(req, data, record=record, record_version=concept, user=concept.user)
+            no_change = res.get("no_change")
+            if res["status"] or no_change:
+                ret_data["result"] = None
+                record = models.Record.objects.get(pk=record_id)
+                if no_change:
+                    concept.delete()
+            else:
+                ret_data["status"] = False
+            if ret_data["status"] is False:
+                message = ["Record could not be saved"]
+                if res["message"]:
+                    message.extend((": ", res["message"]))
+                elif res["form"]:
+                    message.append("due to error(s) in form: ")
+                    errs = []
+                    for k, v in res["form"]["errors"].items():
+                        errs.append(f"{k}: {v}")
+                    message.append(", ".join(errs))
+                return JsonResponse({
+                    "status": False,
+                    "message": "".join(message)
+                })
+
+        if record:
             ret_data["record"] = RecordSerializer(
-                models.Record.objects.get(pk=record_id),
+                record,
                 include=RECORD_FIELDS
             ).data
-
+        ret_data["time"] = timezone.now()
         return JsonResponse(ret_data)
 
     @classmethod
@@ -949,8 +895,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
         except (ValueError, TypeError):
             download = False
 
-        # else:
-        #     del resp["Content-Type"]
         fp, ft, fn = models.RecordFile.objects.values_list("file", "type", "name").get(id=fid)
         if type == "json":
             ft = "application/json"
@@ -960,46 +904,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
             ft = "image/jpeg"
 
         return maybe_safe_return_file(fp, ft, req, download, fn)
-
-    # @staticmethod
-    # def get_file(req, fid, name=None, type=None):
-    #     if not dbutils.file_access_check_alt(fid):
-    #         return HttpResponseForbidden('Not authorized to access this file.')
-    #     try:
-    #         obj = models.RecordFile.objects.get(id=fid)
-
-    #         content_type = obj.type
-    #         try:
-    #             download = bool(int(req.GET.get("download", "0")))
-    #         except Exception:
-    #             download = False
-    #         if type:
-    #             if type == "object":
-    #                 return obj
-    #             elif type == "json":
-    #                 content_type = "application/json"
-    #                 f = open(f"{obj.file.path}_json", "r")
-    #             else:
-    #                 f = open(f"{obj.file.path}_tn_{type}", "rb")
-    #                 # http://www.libpng.org/pub/png/spec/1.2/PNG-Structure.html
-    #                 PNG_singnature = [137, 80, 78, 71, 13, 10, 26, 10]
-    #                 fs = [b for b in f.read(8)]
-    #                 content_type = (
-    #                     "image/png" if fs == PNG_singnature else "image/jpeg"
-    #                 )
-    #                 f.seek(0)
-    #             # if obj.type == "image/svg+xml":
-    #         else:
-    #             f = obj.file
-    #         if obj.type.split("/")[0] == "video" and not download:
-    #             return stream_video(obj.file.path, req, obj.type)
-    #         resp = HttpResponse(f.read())
-    #         resp["Content-Type"] = "application/octet-stream" if download else content_type
-    #         resp["Content-Disposition"] = f'inline; filename="{obj.name}"'
-
-    #         return resp
-    #     except (FileNotFoundError, models.RecordFile.DoesNotExist):
-    #         return HttpResponseNotFound()
 
     @classmethod
     @transaction.atomic
@@ -1027,16 +931,11 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 obj, count = dbutils.sign_records(proj, coll, req, recid, current_coll)
                 return JsonResponse({
                     "status": True,
-                    # "reload": res is True,
                     "signed": dbutils.project_signed(proj),
                     "count": count,
                     "object": RecordVersionSerializer(
                         obj, include=RECORD_VERSION_FIELDS
                     ).data if obj else None
-                    # **(
-                    #     {} if res is True else {
-                    #     }
-                    # )
                 })
             except Exception:
                 logger.warning("sign failed", exc_info=True)
@@ -1104,34 +1003,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
             filter_users=filter_users,
         ))
 
-    # @classmethod
-    # def import_file(cls, req):
-    #     if req.method != "POST":
-    #         return HttpResponseNotAllowed(["POST"])
-    #     try:
-    #         if "file" not in req.FILES:
-    #             return JsonResponse({
-    #                 "status": False,
-    #                 "message": f"File not given",
-    #             })
-    #         f = req.FILES["file"]
-    #         im = dbutils.ImportMHTML(f)
-    #         content, files = im.import_all()
-    #         # content, files = dbutils.importMHTML(f)
-
-    #         return JsonResponse({
-    #             "status": True,
-    #             "values": {
-    #                 "text": content,
-    #                 "files": RecordFileSerializer(files, many=True, include=["thumbnails"]).data,
-    #             }
-    #         })
-    #     except Exception as e:
-    #         return JsonResponse({
-    #             "status": False,
-    #             "message": f"Error in parsing file {f.name}: {str(e)}",
-    #         })
-
     @classmethod
     def get_record_ids(cls, req: HttpRequest, **kwargs):
         proj, col = dbutils.get_project_collection(kwargs)
@@ -1167,7 +1038,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
         person_filter = dbutils.record_person_filter(proj, req.GET, deleted)
 
         if tag_filter is not None and person_filter is not None:
-            qs = qs.filter(record__pk__in= tag_filter & person_filter)
+            qs = qs.filter(record__pk__in=tag_filter & person_filter)
         elif tag_filter is not None:
             qs = qs.filter(record__pk__in=tag_filter)
         elif person_filter is not None:
@@ -1294,195 +1165,3 @@ class NotebookView(ScreenxView, MetadataEditBase):
             ).data if res["files"] else [],
             "warnings": res["warnings"],
         })
-
-def get_zenodo_upload(req: HttpRequest, record_id):
-    uploads = models.ZenodoUpload.objects.filter(
-        version__record_id=record_id,
-        url__isnull=False
-    ).order_by('-id')
-
-    data = []
-
-    for u in uploads:
-        user = u.user
-        if user.first_name and user.last_name:
-            user_name = f"{user.first_name} {user.last_name}".strip()
-        else:
-            user_name = user.username
-
-        data.append({
-            "id": u.id,
-            "url": u.url,
-            "title": u.title,
-            "user": user_name,
-            "created": u.created.isoformat(),
-            "draft": u.draft,
-        })
-
-    return JsonResponse(data, safe=False)
-
-def get_zenodo_choices(req: HttpRequest, field_name: str):
-    ZENODO_CHOICES = {
-        "upload_type": ZENODO_UPLOAD_TYPES,
-        "access_right": ZENODO_ACCESS_RIGHTS,
-        "publication_type": ZENODO_PUBLICATION_TYPES,
-        "image_type": ZENODO_IMAGE_TYPES,
-    }
-
-    if field_name not in ZENODO_CHOICES:
-        return HttpResponseNotFound()
-
-    choices = ZENODO_CHOICES[field_name]
-
-    return JsonResponse({
-        field_name: [
-            {"value": value, "label": label}
-            for value, label in choices
-        ]
-    })
-
-def get_zenodo_extra_metadata(req):
-    return JsonResponse({
-        "fields": ZENODO_EXTRA_METADATA
-    })
-
-@transaction.atomic
-def start_zenodo_upload(req, version_id):
-    try:
-        version = models.RecordVersion.objects.get(pk=version_id)
-    except models.RecordVersion.DoesNotExist:
-        raise Http404("Record version not found")
-
-    upload = models.ZenodoUpload.objects.filter(version_id=version_id, url__isnull=True).first()
-
-    if not upload:
-        creators = _create_creators(version)
-        upload = models.ZenodoUpload.objects.create(
-            version=version,
-            user=version.user,
-            creators=creators,
-            title=version.label,
-            description=version.text,
-        )
-
-    return JsonResponse({
-        "status": True,
-        "upload": upload.as_json(follow_fk=False, attachments=False),
-    })
-
-def _create_creators(version: models.RecordVersion):
-    def creator_name(user):
-        if user.first_name and user.last_name:
-            return f"{user.last_name}, {user.first_name}"
-        return user.username
-
-    def creator_organizations(user):
-        organizations = user.organizations.all()
-        return [org.name for org in organizations if org.name != "None"]
-
-    def creator(user):
-        organizations = creator_organizations(user)
-        return {
-            "name": creator_name(user),
-            "organizations": organizations,
-            "affiliation": organizations[0] if organizations else None,
-            "orcid": user.orcid,
-            "validated_orcid": True if user.orcid else False,
-        }
-
-    record = version.record
-    project = record.project
-    assert project is not None
-    other_roles = project.projectrole_set.all()
-
-    creators = [creator(version.user)]
-
-    for role in other_roles:
-        user = role.user
-        if user != version.user:
-            creators.append(creator(user))
-
-    return creators
-
-@transaction.atomic
-def publish_to_zenodo(req: HttpRequest, upload_id: int):
-    try:
-        upload = models.ZenodoUpload.objects.get(pk=upload_id)
-    except models.ZenodoUpload.DoesNotExist:
-        raise Http404("Zenodo upload not found")
-
-    try:
-        data = json.loads(req.body.decode('utf-8'))
-    except json.JSONDecodeError:
-        return JsonResponse({"status": False, "message": "Invalid JSON"}, status=400)
-
-    fields = ["title", "description", "upload_type", "access_right", "creators", "extra_metadata", "draft"]
-
-    new_upload = models.ZenodoUpload(
-        version = upload.version,
-        user = upload.user,
-    )
-    _set_allowed_fields(upload, new_upload, data, fields)
-    try:
-        _validate_allowed_fields(new_upload)
-    except ValidationError as e:
-        return JsonResponse({"status": False, "message":e.messages[0] if hasattr(e, 'messages') else str(e),}, status=400)
-    new_upload.save()
-
-    try:
-        sandbox = _get_sandbox(new_upload)
-        url = publish_to_zenodo_task(new_upload.pk, sandbox)
-    except Exception as e:
-        logger.exception("publish_to_zenodo failed (upload_id=%s, new_upload=%s)", upload_id, new_upload.pk)
-        return JsonResponse({"status": False, "message": str(e)}, status=500)
-
-    return JsonResponse({
-        "status": True,
-        "url": url,
-    })
-
-def _set_allowed_fields(upload: models.ZenodoUpload, new_upload: models.ZenodoUpload, data, fields: list[str]):
-    for field in fields:
-        if field in data:
-            setattr(new_upload, field, data[field])
-        else:
-            setattr(new_upload, field, getattr(upload, field))
-
-def _validate_allowed_fields(upload: models.ZenodoUpload):
-    if not upload.title:
-        raise ValidationError("Title is required")
-    if not upload.description:
-        raise ValidationError("Description is required")
-    if not upload.upload_type:
-        raise ValidationError("Upload type is required")
-    if not upload.access_right:
-        raise ValidationError("Access right is required")
-    if not upload.creators or not isinstance(upload.creators, list) or len(upload.creators) == 0:
-        raise ValidationError("At least one creator is required")
-
-    for creator in upload.creators:
-        if not creator.get("name"):
-            raise ValidationError("Each creator must have a name")
-        if creator.get("orcid") and creator.get("validated_orcid") == False:
-            validate_orcid(creator["orcid"])
-
-    if upload.upload_type == "publication":
-        if not upload.extra_metadata.get("publication_type"):
-            raise ValidationError("Publication type is required for publication upload type")
-
-    if upload.upload_type == "image":
-        if not upload.extra_metadata.get("image_type"):
-            raise ValidationError("Image type is required for image upload type")
-
-    if upload.access_right == "embargoed":
-        if not upload.extra_metadata.get("embargo_date"):
-            raise ValidationError("Embargo date is required for embargoed access right")
-
-    if upload.extra_metadata:
-        if upload.extra_metadata.get("doi"):
-            doi = upload.extra_metadata["doi"]
-            if not re.match(r"^10.\d{4,9}/[-._;()/:A-Z0-9]+$", doi, re.IGNORECASE):
-                raise ValidationError("Invalid DOI format")
-
-def _get_sandbox(upload):
-    return upload.extra_metadata.get("sandbox")
