@@ -26,7 +26,7 @@
                     <q-tooltip>Record unlocked for modifications</q-tooltip>
                 </q-badge>
             </div>
-            
+
             <!-- label="Use camera" -->
             <div class="flex grid-gap-05 q-py-xs">
                 <q-btn
@@ -82,12 +82,12 @@
     </dialog-header>
 
     <form ref="formEl" class="q-pa-md" style="height: calc(100% - 50px)">
-        <q-input 
+        <q-input
             outlined dense
             v-bind="fields.label"
-            :onUpdate:modelValue="saveConcept"
+            :onUpdate:modelValue="saveConcept()"
             class="bg-sx-white q-mt-sm q-mb-md"/>
-        
+
         <div id="record-form-body" class="sx-form d-grid grid-md-col-4 grid-gap-1" style="height: calc(100% - 64px);">
             <tiny-mce
                 class="grid-md-col-span-3 full-width full-height" ref="editor"
@@ -111,7 +111,7 @@
                 <div class="d-grid grid-gap-05">
                     <template v-if="!template">
                         <tag-widget
-                            v-bind="fields.tags" :onUpdate:modelValue="saveConcept" reset
+                            v-bind="fields.tags" :onUpdate:modelValue="saveConcept()" reset
                             :autocomplete-filter="{record__project: project.id, latest: true, record__deleted__isnull: true}"
                         />
 
@@ -169,12 +169,12 @@
                                     <q-btn v-if="viewable(rf)" icon="fa fa-search" size="sm" flat dense class="view-file-button" @click="viewFile = rf">
                                         <q-tooltip>View file</q-tooltip>
                                     </q-btn>
-                            
+
                                     <q-btn icon="fa fa-times-circle" size="sm" flat dense class="rm-file-button" @click="removeFile(idx)">
                                         <q-tooltip>Remove file</q-tooltip>
                                     </q-btn>
                                 </div>
-                                
+
                                 <img
                                     v-if="rf.thumbnails?.small" style="width: 90%"
                                     :onDragstart="thumbnailDragStart(rf)"
@@ -342,10 +342,6 @@
 /*        height: 100%;*/
     }
 
-    .ketcher {
-/*        min-height: 100%;*/
-    }
-
     .q-editor__toolbar-group {
         display: flex;
         flex-wrap: wrap;
@@ -429,7 +425,7 @@
     import TinyMce from "./TinyMce.vue";
     import RecordMetadata from "./RecordMetadata.vue";
     import {fileType2icon} from "./utils.js";
-    
+
     export default {
         props: {
             form: Object,
@@ -497,7 +493,7 @@
             const miniPaintRef = ref(null);
 
             const {draw: nuDraw, editImage: editImageMP, saveImage, saveImageLoading} = miniPaint(rf.uploadImageMeta, miniPaintRef, rf.insertImage)
-            
+
             function miniPaintFullscreen(){
                 miniPaintRef.value.contentDocument.documentElement.requestFullscreen()
             }
@@ -587,8 +583,8 @@
                 nuDraw, miniPaintRef, editImage, saveImage, saveImageLoading, RecordTemplatesDialog,
                 fileType2icon, tileProps, renameFile, drawDialog, ketcherRef, insertMol, ketcherLoading, disableClose
             }
-            
+
         },
     }
-    
+
 </script>

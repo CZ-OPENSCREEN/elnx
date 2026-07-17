@@ -37,10 +37,18 @@ from .utils import create_thumbnails, MHTMLParser, Html2Fragment
 
 logger = logging.getLogger(__name__)
 
+
 @overload
-def get_project_collection(kwargs: dict, *, allow_template: Literal[False]) -> tuple[Project, models.Collection]: pass
+def get_project_collection(
+    kwargs: dict, *, allow_template: Literal[False]
+) -> tuple[Project, models.Collection]: pass
+
 @overload
-def get_project_collection(kwargs: dict, *, allow_template: bool = True)    -> tuple[Project, models.Collection] | tuple[None, None]: pass
+def get_project_collection(
+    kwargs: dict, *, allow_template: bool = True
+) -> tuple[Project, models.Collection] | tuple[None, None]: pass
+
+
 def get_project_collection(kwargs: dict, *, allow_template: bool = True):
     try:
         if kwargs.get("template", False):
@@ -70,8 +78,10 @@ def get_project_collection(kwargs: dict, *, allow_template: bool = True):
     except (Project.DoesNotExist, models.Collection.DoesNotExist, ValueError) as exc:
         raise Http404 from exc
 
+
 def get_root_collection_name(proj_pk: int):
     return f"ROOT PROJECT {proj_pk}"
+
 
 def project_permissions(user: User, project: Project):
     contributor = False
@@ -178,9 +188,11 @@ def search_all(query: str, *,
         if autocomplete else None
     )
 
-    return { "result": results,
-             "stats":  stats,
-             "expected_result_count": preview_results_count }
+    return {
+        "result": results,
+        "stats":  stats,
+        "expected_result_count": preview_results_count
+    }
 
 
 def _search_records(qs: QuerySet[models.RecordVersion], query: str,
@@ -195,7 +207,8 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
         qs.annotate(
             ftsearch_rank=utils_fulltext.rank(F('tsvector'), squery),
             #                                 ^^^^^^^^^^^^^
-            # must be wrapped in F, otherwise Django converts it to text and back which subtly breaks the ranking
+            # must be wrapped in F, otherwise Django converts it to text and back
+            # which subtly breaks the ranking
 
             matches_exactly=Q(label__icontains=query) | Q(plaintext__icontains=query),
             ftsearch_hl_plaintext=utils_fulltext.headline('plaintext', squery),
@@ -253,6 +266,7 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
 
     return res_list
 
+
 def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
     squery = SearchQuery(query, search_type="websearch", config=utils_fulltext.LANGUAGE)
     qs = qs.filter(tsvector=squery)
@@ -264,8 +278,10 @@ def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
         ]
 
     projects = dict_helper(("id", "name", "parent_id", "parent_name", "count"),
-        qs.values_list("record__project_id", "record__project__name",
-                       "record__project__project_parent_id","record__project__project_parent__name")
+        qs.values_list(
+            "record__project_id", "record__project__name",
+            "record__project__project_parent_id", "record__project__project_parent__name"
+        )
           .annotate(c=Count(1))
     )
 
@@ -286,10 +302,13 @@ def _search_stats(qs: QuerySet[models.RecordVersion], query: str):
           .annotate(c=Count(1))
     )
 
-    return { "projects":    projects,
-             "collections": collections,
-             "tags":        tags,
-             "users":       users }
+    return {
+        "projects": projects,
+        "collections": collections,
+        "tags": tags,
+        "users": users
+    }
+
 
 def get_unsigned(project: Project, collection: models.Collection, current_coll: bool = False):
     qs = models.RecordVersion.objects.filter(
@@ -475,7 +494,8 @@ class ImportMHTML:
                     _name = loc.decode("utf-8")
                     fio.content_type = f["headers"][b"Content-Type"].decode("utf-8")
                     if direct_upload:
-                        rf = save_file(fio, fio.name)  # TODO: use name variable? this will always crash, right?
+                        # TODO: use name variable? this will always crash, right?
+                        rf = save_file(fio, fio.name)
                     else:
                         ftype = getattr(fio, "content_type") or "application/octet-stream"
                         ff = models.RecordFile(
@@ -574,7 +594,10 @@ class SanitizeHtmlResultDict(TypedDict):
     files: list[models.RecordFile] | list[tuple[BinaryIO | None, bs4.Tag]]
     warnings: list[str]
 
-def sanitize_html(req: HttpRequest, html: str, strip_styles=False, upload_images=True) -> SanitizeHtmlResultDict:
+
+def sanitize_html(
+    req: HttpRequest, html: str, strip_styles=False, upload_images=True
+) -> SanitizeHtmlResultDict:
 
     soup = bs4.BeautifulSoup(html, features="html.parser")
 
@@ -692,6 +715,7 @@ def record_tag_filter(project: Project | None, data, deleted=False) -> set[int] 
         except Exception as e:
             logger.warning("record_tag_filter failed: %s", e, exc_info=True)
     return None
+
 
 def record_person_filter(project: Project | None, data, deleted=False) -> set[int] | None:
     person = data.get("person")

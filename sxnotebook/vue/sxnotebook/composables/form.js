@@ -70,7 +70,7 @@ export default function(
     const _lock = ref(null);
     let lockTimeout = null;
     let unlockAt = null;
-    
+
     const lock = computed({
         get(){
             if(_lock.value){
@@ -284,7 +284,7 @@ export default function(
                 params.push(collection.value.slug);
             }
             else{
-                params.push(collection.value.id);   
+                params.push(collection.value.id);
             }
         }
         return [name, params];
@@ -331,9 +331,11 @@ export default function(
                     if(k == "file"){
                         continue;
                     }
+                    console.log(initObj.value[k], dataVal);
                     change = true;
                 }
             }
+            console.log(change, allowEmpty);
             if(!change){
                 // if(!lock.value && !allowEmpty){
                 //     emit("cancel");
@@ -393,7 +395,7 @@ export default function(
                 // if(!handleLock(res)){
                 //     return;
                 // }
-                
+
             }
 
             if(!handleLock(res)){
@@ -451,7 +453,7 @@ export default function(
         finally{
             saving.value = false;
         }
-    }   
+    }
 
     const el = document.createElement('input');
     const cameraCheck = el.capture != undefined;
@@ -482,7 +484,7 @@ export default function(
             Notify.create({
                 message: FILE_VALIDATION_ERRORS["max-files"],
                 type: "negative",
-            }); 
+            });
             evt.target.value = "";
             return;
         }
@@ -490,7 +492,7 @@ export default function(
             Notify.create({
                 message: "Maximum file size for conversion is 200 MB",
                 type: "negative",
-            }); 
+            });
             evt.target.value = "";
             return;
         }
@@ -563,6 +565,7 @@ export default function(
     const conceptStatus = ref(null);
 
     async function saveConceptNow(allowEmpty=false){
+        console.trace();
         if(formEl.value === null || saving.value){
             return;
         }
@@ -572,7 +575,7 @@ export default function(
     }
 
     const saveConcept = debounce(saveConceptNow, 3000);
-    
+
 
     function updateConcept(update){
         return function(evt){
@@ -648,7 +651,7 @@ export default function(
                 val = `${mval} minute(s) ago`
             }else{
                 val = `${date.getDateDiff(now, stime, "days")} day(s) ago`
-            }   
+            }
             conceptSaveTime.value = val;
 
         }
@@ -656,7 +659,7 @@ export default function(
             conceptSaveTime.value = "";
         }
     }
-    
+
     watch(concept, function(){
         conceptTime();
     }, {immediate: true});
@@ -695,7 +698,7 @@ export default function(
             }
             else if(tags.length == scrollTarget.targetCount){
                 pxGuess = tags[scrollTarget.targetIndex].getBoundingClientRect().top;
-             
+
                 /*scrollTo.scrollIntoView({
                     behavior: "smooth",
                     "block": "start",
@@ -703,9 +706,9 @@ export default function(
                 });*/
 
             }
-            
+
             scrollable.scroll({
-                top: pxGuess - 60, 
+                top: pxGuess - 60,
                 behavior: "smooth"
             });
 
@@ -905,7 +908,7 @@ export default function(
 
     function dragEndCapture(evt){
         _localDrag = false;
-    }    
+    }
 
     async function handleFilesInput(dt, evt){
         if(dt.files.length > 5){
