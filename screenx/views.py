@@ -348,18 +348,18 @@ class TagAutocompleteRes(TypedDict):
 
 def autocomplete_tags(
     model: screenx_models.models.Model, query: str, *,
-    tag_filter: dict[str, str] | None = None, ids: list[int] | None = None
+    tag_filter: dict[str, str | int | float | bool] | None = None, ids: list[int] | None = None
 ) -> list[TagAutocompleteRes]:
     ct = ContentType.objects.get_for_model(model)
-    if ids:
-        ids = json.loads(ids)
+    # if ids:
+    #     ids = json.loads(ids)
     params = {
         "taggit_taggeditem_items__content_type": ct,
         "name__icontains": query,
     }
 
     if tag_filter:
-        tag_filter = json.loads(tag_filter)
+        # tag_filter = json.loads(tag_filter)
         fids = model.objects.filter(**tag_filter).values_list("pk")
         if ids:
             ids = list(set(ids) & set(fids))
