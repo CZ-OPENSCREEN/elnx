@@ -294,7 +294,7 @@
                 <filter-component
                     ref="filtersComp"
                     :cfg="cfg"
-                    :filters="filters"
+                    :filters="stdFilters"
                     :filter-list="filterList"
                     :sortFilter="sortBy"
                     :sortOrder="sortOrder"
@@ -432,13 +432,13 @@
             }, {deep: true});
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
-            const {filtersChanged: _filtersChanged, evalPrefilters} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
+            const {filtersChanged: _filtersChanged, evalPrefilters, stdFilters} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
             watch(activePrefilters, function(){
                 const active = activePrefilters.value.map(x=>x.label);
                 browseSettings.value.prefilters = active;
             });
 
-            const sortBy = ref(null); // filter that is used for sorting, must contain 'sortMap' key
+            const sortBy = ref(null); // ;that is used for sorting, must contain 'sortMap' key
 
             const bcfg = getBrowse(cfg.value);
             const RowComponent = bcfg.getComponent('row');
@@ -586,7 +586,7 @@
                 filtersComp, filters, filterList, customFilterList, hasFilters,
                 ...browseMain, tableColsHooks, //, tileHooks
                 templateComponents: bcfg.getTemplateComponents(), customFilterProps: bcfg.customFilterProps,
-                AppendFilters,
+                AppendFilters, stdFilters,
                 user: inject("user"),
             }
         },

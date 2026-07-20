@@ -38,7 +38,7 @@ export function browseComponent(cfg, prefilters, autoInit, allIds, filterList){
         ids,
     } = browse();
 
-    const {filtersChanged} = browsePrefilters(prefilters, filters, cfg, getQueryIds, allIds);
+    const {filtersChanged, stdFilters} = browsePrefilters(prefilters, filters, cfg, getQueryIds, allIds);
 
     const objectsPage = ref([]);
     // const prefiltersVal = ref([]);
@@ -175,6 +175,7 @@ export function browseComponent(cfg, prefilters, autoInit, allIds, filterList){
         filterSort,
         idsPage,
         filters,
+        stdFilters,
         getQueryIds,
         sortOrder,
         sortMap,

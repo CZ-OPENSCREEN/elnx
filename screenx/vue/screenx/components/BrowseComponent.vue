@@ -2,7 +2,7 @@
     <q-card-section :horizontal="horizontal" class="items-start grid-gap-05">
         <div :class="filtersClasses" style="min-width: 320px">
             <slot name="preFilters" :selection="selection"></slot>
-            
+
             <prefilter-select
                 :cfg="cfg"
                 v-model="prefiltersModel"
@@ -11,12 +11,12 @@
                 :filters="filters"
                 :filters-changed="filtersChanged"
             />
-            
+
             <q-pagination v-if="objectsPage.length" v-model="page" input :max="pages" class="q-py-xs flex justify-center" style="border-bottom: dashed #d2d2d2 1px"></q-pagination>
 
             <filter-component
                 :cfg="cfg"
-                :filters="filters"
+                :filters="stdFilters"
                 :filter-list="filterList"
                 :sort-filter="sortBy"
                 :sort-order="sortOrder"
