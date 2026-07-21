@@ -33,6 +33,7 @@ webpack-stats.json
 .env
 .venv
 .uvenv
+.zed
 
 VERSION
 
