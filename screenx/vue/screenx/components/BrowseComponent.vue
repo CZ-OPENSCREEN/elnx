@@ -8,8 +8,8 @@
                 v-model="prefiltersModel"
                 :prefilters-options="prefiltersOptions"
                 v-model:custom-filters="customFilterList"
-                :filters="filters"
-                :filters-changed="filtersChanged"
+                :filters="stdFilters"
+                @filters-changed="filtersChanged"
             />
 
             <q-pagination v-if="objectsPage.length" v-model="page" input :max="pages" class="q-py-xs flex justify-center" style="border-bottom: dashed #d2d2d2 1px"></q-pagination>

@@ -286,8 +286,8 @@
                     v-model="prefiltersModel"
                     :prefilters-options="prefiltersOptions"
                     v-model:custom-filters="customFilterList"
-                    :filters="filters"
-                    :filters-changed="filtersChanged"
+                    :filters="stdFilters"
+                    @filters-changed="filtersChanged"
                     :browse-cfg="browseCfg"
                 />
 

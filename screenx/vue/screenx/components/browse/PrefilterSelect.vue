@@ -72,17 +72,13 @@
             type: Array,
             default: () => [],
         },
-        filtersChanged: {
-            type: Function,
-            default: () => {},
-        },
         browseCfg: {
             type: Object,
             default: () => ({}),
         },
     });
 
-    const emit = defineEmits(["update:modelValue", "update:customFilters"]);
+    const emit = defineEmits(["update:modelValue", "update:customFilters", "filtersChanged"]);
 
     const {cfg, prefiltersOptions, filters} = toRefs(props);
     const user = inject("user");
@@ -112,10 +108,7 @@
                 filters: JSON.stringify(customFilter.filters),
             }
         });
-        for(const f of res.data.filters){
-            addFilterHelper(filters, f);
-        }
-        props.filtersChanged(filters.value);
+        emit("filtersChanged", [...filters.value, ...res.data.filters]);
     }
 
     function prefilterSelect(array) {
