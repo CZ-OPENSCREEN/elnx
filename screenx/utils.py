@@ -241,7 +241,10 @@ def _model_autocomplete(
     if nks:
         pks = []
         for nk in nks:
-            pks.append(str(model.objects.get_by_natural_key(nk).pk))
+            try:
+                pks.append(str(model.objects.get_by_natural_key(nk).pk))
+            except model.DoesNotExist:
+                pass
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
         objs = dbquery.filter(pk__in=pks).select_related()

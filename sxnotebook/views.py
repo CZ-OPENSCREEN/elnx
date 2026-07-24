@@ -470,6 +470,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     ):
         form = RecordForm(data, concept=concept, instance=record_version if concept else None)
         new = record is None
+        lock = time.time()
         if form.is_valid():
 
             files = set(data.getlist("file"))
@@ -479,7 +480,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 else:
                     obj = form.update(record, files, user or req.user, record_version)
                 obj.lock = self.get_lock(req) if concept and not unlock else None
-                lock = time.time()
                 obj.save()
                 if new and not obj.record.concept and collection:
                     collection.prepend_custom_sort(obj.record.pk)
