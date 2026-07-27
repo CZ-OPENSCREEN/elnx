@@ -144,8 +144,9 @@ export function asyncTasks(){
                                 asyncTaks.value[taskId].new = false
                             }
                             save();
-                            dialog.value = true;
-
+                            if (!autoDownload.value) {
+                                dialog.value = true;
+                            }
                         },
                         function(res){
                             asyncTaks.value[taskId].running = false;
