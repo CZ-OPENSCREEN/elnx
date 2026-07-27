@@ -32,13 +32,12 @@ export function useRelativeTime() {
         }
         timerRef.value
         const s = (Date.now() - date) / 1000
-        if (s < 2) {
-            lowerInterval(0.1)
-            return "just now"
-        }
         if (s < 60) {
-            lowerInterval(0.1)
-            return `${s.toFixed(0)} seconds ago`
+            lowerInterval(1)
+            return s <  5 ? "<5 seconds ago" :
+                   s < 10 ? "<10 seconds ago" :
+                   s < 30 ? "<30 seconds ago" :
+                            "<1 minute ago"
         }
         const m = s / 60
         if(m < 60) {
