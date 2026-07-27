@@ -438,7 +438,7 @@
                 browseSettings.value.prefilters = active;
             });
 
-            const sortBy = ref(null); // ;that is used for sorting, must contain 'sortMap' key
+            const sortBy = ref(null); // filter that is used for sorting, must contain 'sortMap' key
 
             const bcfg = getBrowse(cfg.value);
             const RowComponent = bcfg.getComponent('row');
