@@ -7,7 +7,7 @@ import base64
 import shutil
 import tempfile
 import time
-from typing import Iterable, NamedTuple
+from typing import Iterable, NamedTuple, Any
 import uuid
 import datetime
 
@@ -828,7 +828,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 })
             ret = RecordVersionSerializer(concept, include=RECORD_VERSION_FIELDS).data
             ret["lockTime"] = lock
-        ret_data = {
+        ret_data: dict[str, Any] = {
             "status": True,
             "result": ret,
         }

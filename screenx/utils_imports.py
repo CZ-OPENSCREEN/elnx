@@ -7,4 +7,6 @@ class InsensitiveDictReader(csv.DictReader):
 
     @property
     def fieldnames(self):
-        return [field.strip().lower() for field in super().fieldnames]
+        fieldnames = super().fieldnames
+        assert fieldnames is not None
+        return [field.strip().lower() for field in fieldnames]

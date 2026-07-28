@@ -343,7 +343,7 @@ class UserData(View):
 
 class TagAutocompleteRes(TypedDict):
     name: str
-    sount: int
+    count: int
 
 
 def autocomplete_tags(

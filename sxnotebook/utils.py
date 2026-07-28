@@ -319,30 +319,22 @@ def preview_csv(file: RecordFile, limit: int = 500) -> TableHtmlPreviewDict:
     sio.seek(0)
     rows = []
     thead = ""
+    reader = csv.reader(sio, dialect=dialect)
     if header:
-        tds = []
-        reader = csv.DictReader(sio, dialect=dialect)
-        for h in reader.fieldnames:
-            tds.append(f"<td style='font-weight: bold;'>{html.escape(h)}</td>")
-        thead = f"<thead><tr>{''.join(tds)}</tr></thead>"
-
-    else:
-        reader = csv.reader(sio, dialect=dialect)
-
-    def vals(row):
-        if header:
-            for f in reader.fieldnames:
-                yield row[f]
-        else:
-            for r in row:
-                yield r
+        head_row = next(reader, None)
+        if head_row is not None:
+            tds = [
+                f"<td style='font-weight: bold;'>{html.escape(h)}</td>"
+                for h in head_row
+            ]
+            thead = f"<thead><tr>{''.join(tds)}</tr></thead>"
 
     for idx, r in enumerate(reader):
         tds = []
-        for v in vals(r):
+        for v in r:
             tds.append(f"""<td
                 style="border: 1px solid lightGray;border-collapse: collapse;"
-            >{html.escape(str(v))}</td>""")
+            >{html.escape(v)}</td>""")
 
         rows.append(f"<tr>{''.join(tds)}</tr>")
         if limit and idx >= limit:
@@ -362,14 +354,14 @@ def preview_csv(file: RecordFile, limit: int = 500) -> TableHtmlPreviewDict:
 uuid_re = re.compile(r"[a-z0-9]{8}(?:-[a-z0-9]{4}){3}-[a-z0-9]{12}")
 
 
-def extract_uuids(text):
+def extract_uuids(text: str) -> set[str]:
     res = set()
     for uuid in uuid_re.findall(text):
         res.add(uuid)
     return res
 
 
-def html_text(html):
+def html_text(html: str) -> str:
     h2t = html2text.HTML2Text()
     ignore = [
         "links", "mailto_links", "anchors", "images", "emphasis", "tables"

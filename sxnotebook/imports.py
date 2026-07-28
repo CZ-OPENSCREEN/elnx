@@ -356,10 +356,11 @@ class NotebookImport(ImportBase):
                 self.colc = 0
                 proj_path = join_path(directory, dn, proj)
                 pjs_path = join_path(proj_path, "project.json")
-                project_json = None
                 if os.path.exists(pjs_path):
                     with open(pjs_path) as o:
                         project_json = json.load(o)
+                else:
+                    raise Exception("project.json not found")
                 orig_id = None
                 if "orig_id" in project_json:
                     orig_id = project_json.pop("orig_id")

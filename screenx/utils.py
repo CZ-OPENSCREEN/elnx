@@ -15,7 +15,7 @@ import math
 # import codecs
 import csv
 import tempfile
-from typing import Iterable, Any
+from typing import Iterable, Any, Callable, cast
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
@@ -161,6 +161,16 @@ def group_by(records, field):
     return dict(field2records)
 
 
+def group_by_fn[T, U](records: Iterable[T] | None, key: Callable[[T], U], default_keys: Iterable[U] = ()) -> dict[U, list[T]]:
+    groups: dict[U, list[T]] = {k: [] for k in default_keys}
+    for x in records or ():
+        k = key(x)
+        if not (group := groups.get(k)):
+            groups[k] = (group := [])
+        group.append(x)
+    return groups
+
+
 @transaction.atomic
 def bulk_store(objects, table=None, app=None):
     logger.debug("STORE %d OBJECTS", len(objects))
@@ -209,7 +219,7 @@ def _model_autocomplete(
     user,
     model: type[models.Model], query: None | str = None, pks=None, prefilter=None,
     exclude_fields=None, max_length=50, prefilter_exclude=None, nks=None
-):
+) -> tuple[list[dict[str, Any]] | None, int]:
     from screenx.models import AutocompleteConfig
 
     config = getattr(model, "autocomplete_config", None)
@@ -257,8 +267,8 @@ def _model_autocomplete(
         get_all = False
         if query == "__GET__":
             get_all = True
-            if max_length and dbquery.count() > max_length:
-                return None, None
+            if max_length and (count := dbquery.count()) > max_length:
+                return None, count
         q = models.Q()
         pk_obj = None
         if not get_all:
@@ -335,7 +345,7 @@ def _model_autocomplete(
         raise Exception(f"{serializer} is not a serializer")
     if serializer.Meta.model != model:
         raise Exception(f"{serializer} does not serialize {model}")
-    serialized = serializer(res, many=True, **config.serializer_params).data
+    serialized = cast('list[dict[str, Any]]', serializer(res, many=True, **config.serializer_params).data)
 
     return serialized, count
 

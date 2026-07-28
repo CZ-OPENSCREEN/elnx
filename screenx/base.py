@@ -122,7 +122,7 @@ class ScreenxView(abc.ABC, TemplateView):
         return res
 
     @classmethod
-    def method_view(cls, method: str, data_method: str = None):
+    def method_view(cls, method: str, data_method: str | None = None):
         @never_cache
         def view(request, **kwargs):
             self = cls()
@@ -973,7 +973,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         res = []
         if isinstance(field, models.ForeignKey):
             rel_model = field.related_model
-            opts, count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
+            opts, _count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
+            assert opts is not None
             # all_ids = cls.get_ids()
             for opt in opts:
                 ids = cls.filter_fk(name, opt["pk"])

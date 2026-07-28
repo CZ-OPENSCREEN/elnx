@@ -4,9 +4,7 @@ import re
 import secrets
 
 from collections import defaultdict
-from typing import TypedDict, Annotated
-
-from typing_extensions import Literal
+from typing import TypedDict, Annotated, NotRequired, Literal
 
 import pyotp
 from django.apps import apps
@@ -388,25 +386,25 @@ class Login(ScreenxView):
         })
 
 
-class HookProps(TypedDict):
-    module: Annotated[str, "Module name (this module)"]
-    componenent: Annotated[str, "Component name located in [your_module_vue_dir]/hooks"]
-    type: Literal["main", "tab"]
+type ProfileHookType = Literal['main', 'tab']
 
-
-class AdditionalHookProps(TypedDict):
-    label: str
-    icon: str
-    name: Annotated[str, "Unique for identification"]
-    init_data: Annotated[
+class ProfileHookProps(TypedDict):
+    label: NotRequired[str]
+    icon: NotRequired[str]
+    name: NotRequired[Annotated[str, "Unique for identification"]]
+    init_data: NotRequired[Annotated[
         bool,
         (
             "Profile app wil take care of initial data fetch. "
             "Component must export 'getData' function."
         )
-    ]
-    hide_if_empty: Annotated[bool, "Hide component if initial data fetch results in no data"]
+    ]]
+    hide_if_empty: NotRequired[Annotated[bool, "Hide component if initial data fetch results in no data"]]
 
+class ProfileHookDefinition(TypedDict, ProfileHookProps):
+    module: Annotated[str, "Module name (this module)"]
+    component: Annotated[str, "Component name located in [your_module_vue_dir]/hooks"]
+    type: Literal["main", "tab"]
 
 class ProfileUpdate(ScreenxView):
 
@@ -415,17 +413,17 @@ class ProfileUpdate(ScreenxView):
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
 
-    _hooks = {"main": [], "tab": []}
+    _hooks: dict[ProfileHookType, list[ProfileHookDefinition]] = {"main": [], "tab": []}
 
     @classmethod
     def hook(
-        cls, module: str, component: str, type="main", props: AdditionalHookProps = None
+        cls, module: str, component: str, type: Literal["main", "tab"] = "main", props: ProfileHookProps | None = None
     ):
-        _props = HookProps(
+        hook = ProfileHookDefinition(
             module=module, component=component, type=type,
+            **(props or {})
         )
-        _props.update(**(props or {}))
-        cls._hooks["tab" if type == "tab" else "main"].append(_props)
+        cls._hooks[type].append(hook)
 
     @property
     def notifications(self):
