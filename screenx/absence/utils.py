@@ -5,10 +5,6 @@ from django.utils.timezone import get_current_timezone
 from django.conf import settings
 # from django.core.mail import mail_admins
 
-try:
-    import slack_sdk as slack
-except ImportError:
-    slack = None
 
 
 def format_time(time):
@@ -81,7 +77,12 @@ def format_notification(booking, action=None, handle_periodic=True, tz=None):
 
 def slack_clients(groups):
     res = {}
-    if slack:
+
+    try:
+        import slack_sdk as slack
+    except ImportError:
+        pass
+    else:
         token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
         channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
         tch = {}

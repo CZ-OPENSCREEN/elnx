@@ -1,7 +1,3 @@
-# try:
-#     import slack_sdk as slack
-# except ImportError:
-#     slack = None
 import logging
 import datetime
 

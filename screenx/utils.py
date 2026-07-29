@@ -955,7 +955,7 @@ def maybe_safe_return_file(
         res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
         download = True
 
-    res["Content-Disposition"] = content_disposition_header(download, file_name)
+    res["Content-Disposition"] = content_disposition_header(download, file_name) or ""
     res["X-Content-Type-Options"] = "nosniff"
     res["X-Frame-Options"] = "SAMEORIGIN"  # PDF preview
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)

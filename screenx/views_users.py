@@ -478,9 +478,9 @@ class ProfileUpdate(ScreenxView):
             )
             # print(orig_tfa, current_tfa, tfaval)
             if orig_tfa is not auth and current_tfa is auth:
-                auth_confirm = form.cleaned_data.get("twofa_auth_confirm").replace(" ", "")
+                auth_confirm = form.cleaned_data["twofa_auth_confirm"].replace(" ", "")
                 if auth_confirm:
-                    ck = form.cleaned_data.get("twofa_auth_confirm_key")
+                    ck = form.cleaned_data["twofa_auth_confirm_key"]
                     otp = pyotp.TOTP(ck).now()
                     if otp != auth_confirm:
                         return JsonResponse({

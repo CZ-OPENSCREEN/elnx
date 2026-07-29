@@ -188,7 +188,9 @@ class EventActions(BookingActionsBase):
         ]
         # reps = Event.objects.filter(parent=obj, rejected__isnull=True).exclude(pk=obj.pk).count()
         bf = obj.booked_from or obj.dbooked_from
+        assert bf is not None
         if reps:
+            assert obj.period is not None
             wd = rrule.weekday(bf.weekday())
             wd_ord = (bf.day - 1) // 7 + 1
 

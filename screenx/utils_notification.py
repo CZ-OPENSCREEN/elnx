@@ -1,10 +1,6 @@
 import logging
 from collections import defaultdict
 import html
-try:
-    import slack_sdk as slack
-except ImportError:
-    slack = None
 
 # from django.core.mail import send_mail
 from django.core.mail import EmailMultiAlternatives
@@ -119,8 +115,10 @@ class Notify:
         return self.files_uploaded_slack[client][f]
 
     def handler_slack(self, user, messages):
-        if slack is None:
-            raise Exception("Slack notification is not installed")
+        try:
+            import slack_sdk as slack
+        except ImportError as e:
+            raise Exception("Slack notification is not installed") from e
         posted = False
         missing_name = False
         for ug in user.user_groups.all():
