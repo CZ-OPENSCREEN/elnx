@@ -140,7 +140,7 @@ export function asyncTasks(){
                             asyncTaks.value[taskId].messages = messages || null;
                             asyncTaks.value[taskId].date = date ? new Date(date) : null;
                             if(url && asyncTaks.value[taskId].new && autoDownload.value){
-                                downloadUrl(url, asyncTaks.value[taskId])
+                                downloadUrl(url)
                                 asyncTaks.value[taskId].new = false
                             }
                             save();
