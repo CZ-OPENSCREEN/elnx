@@ -74,7 +74,7 @@
     import {ref, toRefs} from "vue";
 
     import {getSortmap} from "./composables/browseComponent.js";
-    import {addFilter as addFilterHelper, getFulltext} from "./composables/filterList.js";
+    import {prepareFilter, getFulltext} from "./composables/filterList.js";
     import FilterWrapper from "./FilterWrapper.vue";
     import {getClass as getBrowse} from "../../config/browse.js";
 
@@ -119,7 +119,7 @@
             const select = ref(null)
 
             function addFilter(opt) {
-                return addFilterHelper(filters, opt)
+                return filters.value.push(prepareFilter(opt))
             }
 
             function addFromComponent(name, value){

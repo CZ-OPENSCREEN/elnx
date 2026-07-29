@@ -37,11 +37,8 @@ export function useFilterList(cfg, localFilters = null) {
 
 let filterIdCounter = 0
 
-/**
- * @param {import('vue').Ref<Array>} filters
- * @param {Object} opt
- */
-export function addFilter(filters, opt) {
+/** @param {Object} opt */
+export function prepareFilter(opt) {
     if (opt.type == 'filter') {
         opt = getFulltext(opt.value.value)
     }
@@ -53,7 +50,6 @@ export function addFilter(filters, opt) {
     for(const key of Object.keys(opt)){
         filter[key] = opt[key]
     }
-    filters.value.push(filter)
     return filter
 }
 
