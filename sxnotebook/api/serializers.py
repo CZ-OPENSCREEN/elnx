@@ -100,7 +100,7 @@ class RecordSerializer(ScreenXSerializer):
             res[rid] = version_map[vid]
         self._latest = res
 
-    @extend_schema_field(RecordVersionSerializer([], many=True, include=RECORD_VERSION_FIELDS).child)
+    @extend_schema_field(RecordVersionSerializer(None, include=RECORD_VERSION_FIELDS))
     def get_latest(self, obj: models.Record):
         # TODO: remove unnecessary fields from the response (public, record, concept, user_groups)
         return self._latest[obj.pk]
