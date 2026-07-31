@@ -254,8 +254,7 @@ class ScreenXSerializer(
             if "pk" not in data:
                 if "id" not in data:
                     raise ValidationError("Missing pk or id field")
-                else:
-                    return data["id"]
+                return data["id"]
             else:
                 return data["pk"]
 
@@ -359,7 +358,7 @@ class ScreenXSerializer(
         for field_name, field in self.fields.items():
             if field.read_only:
                 continue
-            elif (
+            if (
                 isinstance(field, serializers.ListSerializer)
                 and isinstance(field.child, ScreenXSerializer)
             ):
@@ -369,8 +368,8 @@ class ScreenXSerializer(
             elif isinstance(field, ScreenXSerializer):
                 if field.foreign:
                     continue
-                else:
-                    related_data[field.source] = validated_data.pop(field.source)
+
+                related_data[field.source] = validated_data.pop(field.source)
         return related_data
 
     def process_m2m(self, data, model, current_set, model_attrs, data_attrs):

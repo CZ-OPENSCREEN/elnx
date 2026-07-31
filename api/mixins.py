@@ -197,8 +197,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
             if any(errors):
                 if related_field.one_to_one:
                     raise ValidationError({field_name: errors[0]})
-                else:
-                    raise ValidationError({field_name: errors})
+                raise ValidationError({field_name: errors})
 
             if related_field.many_to_many:
                 # Add m2m instances to through model via add

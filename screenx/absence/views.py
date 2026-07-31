@@ -73,8 +73,7 @@ class AbsenceActions(BookingActionsBase):
                 except Exception as e:
                     if settings.DEBUG:
                         raise
-                    else:
-                        mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
+                    mail_admins("Slack send message failed", "\n".join([msg, str(e)]))
 
     def approve_type(self, booking):
         return self.model.BookingTypes(booking.request_for)

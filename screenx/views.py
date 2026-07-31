@@ -224,10 +224,7 @@ class UserData(View):
             if f"{name}.json" in udir_list:
                 return utils.join_path(udir, f"{name}.json"), False
             raise exceptions.BadRequest(f"Item {name} does not exist. {udir}: {udir_list}")
-        else:
-            raise exceptions.BadRequest(f"User data directory {udir} does not exist")
-
-        raise exceptions.BadRequest(f"Item {name} does not exist")
+        raise exceptions.BadRequest(f"User data directory {udir} does not exist")
 
     def param(self, d, param, required):
         val = d.get(param)

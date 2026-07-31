@@ -215,6 +215,8 @@ class FilterMixin:
             return JsonResponse({
                 "filters": res,
             }, encoder=ScreenxJSONEncoder)
+        else:
+            raise AssertionError(f"Invalid action={action!r}")
 
     @staticmethod
     def base_sort(**_):

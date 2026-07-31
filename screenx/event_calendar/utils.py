@@ -42,12 +42,11 @@ class Text2HTML:
             if isinstance(b["test"], bool):
                 block = b
                 break
-            else:
-                m = b["test"].match(line)
-                if m:
-                    match = m
-                    block = b
-                    break
+            m = b["test"].match(line)
+            if m:
+                match = m
+                block = b
+                break
         self.start_block(block)
         if match:
             gd = match.groupdict()

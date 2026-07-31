@@ -165,6 +165,8 @@ class RecordFile(ScreenxModel):
                 return reverse("notebook:get-thumbnail", args=[self.id, "small"])
             else:
                 return self.url
+        else:
+            return None
 
     @cached_property
     def url_thumbnail_large(self):
@@ -173,6 +175,8 @@ class RecordFile(ScreenxModel):
                 return reverse("notebook:get-thumbnail", args=[self.id, "large"])
             else:
                 return self.url_thumbnail_full
+        else:
+            return None
 
     @cached_property
     def url_thumbnail_full(self):
@@ -181,11 +185,15 @@ class RecordFile(ScreenxModel):
                 return reverse("notebook:get-thumbnail", args=[self.id, "full"])
             else:
                 return self.url
+        else:
+            return None
 
     @cached_property
     def json_data(self):
         if os.path.exists(f"{self.file.path}_json"):
             return reverse("notebook:get-json-data", args=[self.id])
+        else:
+            return None
 
 
 class RecordVersion(ScreenxModel, MetadataModel):

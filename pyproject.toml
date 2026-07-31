@@ -116,7 +116,7 @@ select = [
 	"Q003", "Q004",
 	# "Q", # flake8-quotes (probably not)
 	# "RSE", flake8-raise (probably not)
-	# "RET", # flake8-return:  maybe RET504
+	"RET", # flake8-return
 	# "SLF",
 	# "SIM", # flake8-simplify
 	"SLOT", # flake8-slots
@@ -180,7 +180,7 @@ ignore = [
 	"C417",
 	"RUF010",
 	"TRY002",
-	# "RET501",
+	"RET504", "RET501", # unnecessary-assign, unnecessary-return-none
 	# "SIM103",
 	# "SIM210",
 ]
