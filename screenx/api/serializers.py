@@ -87,7 +87,7 @@ class EventMixin(serializers.Serializer):
             res[evt.object_id].append(evt)
         self._events_cache = res
 
-    @extend_schema_field(EventSerializer)
+    @extend_schema_field(EventSerializer(many=True))
     def get_events(self, obj):
         if hasattr(self, "_events_cache"):
             evts = self._events_cache[obj.pk]
@@ -122,7 +122,7 @@ class RelatedAttachmentSerializer(AttachmentSerializer):
 class AttachmentMixin(serializers.Serializer):
     attachments = serializers.SerializerMethodField(help_text="List of files attached to this object")
 
-    @extend_schema_field(RelatedAttachmentSerializer)
+    @extend_schema_field(RelatedAttachmentSerializer(many=True))
     def get_attachments(self, obj):
         return RelatedAttachmentSerializer(
             models.Attachment.get_attachments(obj),
@@ -284,7 +284,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     # )
     detail_url = serializers.CharField(read_only=True)
     api_url = serializers.CharField(read_only=True)
-    project_parent_id = serializers.CharField()
+    project_parent_id = serializers.IntegerField(allow_null=True)
 
     # def _prepare_collections(self):
     #     if apps.is_installed("sxnotebook"):
