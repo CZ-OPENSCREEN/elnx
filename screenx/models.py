@@ -21,11 +21,9 @@ from django.contrib.contenttypes import models as ctt_models
 from django.contrib.contenttypes import fields as ctt_fields
 from django.conf import settings
 from django.core.files import File
-from django.urls import reverse
 from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
-from django.apps import apps
 
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import get_next_id
@@ -1124,7 +1122,6 @@ class Project(Timestamps, ModelTracker):
         # res["attachments"] = [
         #     a.as_json() for a in Attachment.get_attachments(self)
         # ] if attachments else []
-        # res["detail_url"] = self.detail_url
 
         if self.id:
             if follow_fk:
