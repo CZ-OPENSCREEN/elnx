@@ -15,10 +15,10 @@
     import {computed, toRefs} from "vue";
 
     export default {
-        props: ["props"],
+        props: ["props", "url"],
         emits: ["addFilter"],
         setup(props){
-            const {props: pps} = toRefs(props);
+            const {props: pps, url} = toRefs(props);
             const filter = computed(function(){
                 return pps.value.value.constructor === Object;
             });
@@ -34,7 +34,7 @@
 
 
             const href = computed(function(){
-                return pps.value.value.detail_url || pps.value.row.detail_url
+                return url.value.replace("0000", pps.value.value?.pk ?? pps.value.row.pk)
             });
 
             return {label, href, filter};

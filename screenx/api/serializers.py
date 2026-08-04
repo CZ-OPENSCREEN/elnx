@@ -232,25 +232,12 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
 
     type = ProjectTypeSerializer(foreign=True, allow_null=True)
     status = ProjectStatusSerializer(foreign=True, allow_null=True)
-    # experiments = ExperimentSerializerBase(
-    #     many=True, source="experiment_set", read_only=True,
-    #     include=(
-    #         # "summary",    #         "roles", "attachments",
-
-    #         "stage", "parameters", "type", "detail_url"
-    #     )
-    # )
     experiments = serializers.SerializerMethodField()
     # collections = serializers.SerializerMethodField()
     # notebook = serializers.SerializerMethodField()
     user_groups = serializers.SerializerMethodField()
     created_by = UserSerializer()
     user_can_edit = serializers.SerializerMethodField()
-
-    detail_url = serializers.SerializerMethodField()
-
-    def get_detail_url(self, object):
-        return reverse("projects:detail", args=(object.pk, ))
 
     # experiments_summary = serializers.SerializerMethodField()
 
@@ -413,7 +400,7 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
             return ExperimentSerializerBase(
                 self._experiments[obj.pk], many=True,
                 include=(
-                    "roles", "attachments", "stage", "parameters", "type", "detail_url", "status"
+                    "roles", "attachments", "stage", "parameters", "type", "status"
                 )
             ).data
         else:
