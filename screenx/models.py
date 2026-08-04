@@ -1114,18 +1114,6 @@ class Project(Timestamps, ModelTracker):
     def __str__(self):
         return f"{self.pk}: {self.short_name or self.name}"
 
-    # @property
-    # def detail_url(self):
-    #     return reverse(
-    #         "projects:detail", kwargs={"pk": self.id}
-    #     ) if self.id is not None else reverse("projects:add")
-
-    @property
-    def api_url(self):
-        return reverse(
-            "api:Experiment-detail", kwargs={"pk": self.id}
-        ) if apps.is_installed('sxassay') and self.id is not None else None
-
     def as_json(self, follow_fk=True, attachments=True, include_labels=True):
         res = super().as_json(follow_fk, attachments, include_labels)
         res["experiments"] = []
