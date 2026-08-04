@@ -101,10 +101,10 @@ class NotebookImport(ImportBase):
         if "user" in record_json:
             try:
                 user = User.objects.get(username=record_json["user"]["username"])
-            except User.DoesNotExist:
+            except User.DoesNotExist as e:
                 raise Exception(
                     f"User '{record_json['user']['username']}: record {record_json['label']}'"
-                )
+                ) from e
         elif self.request:
             user = self.request.user
         elif self.user:

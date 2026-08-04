@@ -231,7 +231,7 @@ class ScreenXSerializer(
                 # pass
             assert value is not None, '.validate() should return the validated data'
         except (ValidationError, DjangoValidationError) as exc:
-            raise ValidationError(detail=serializers.as_serializer_error(exc))
+            raise ValidationError(detail=serializers.as_serializer_error(exc)) from exc
 
         return value
 

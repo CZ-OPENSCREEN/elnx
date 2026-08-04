@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import re
 import shutil
-from typing import Iterable, Literal, Sequence, Union
+from typing import Iterable, Literal, Sequence, Union, AbstractSet
 import logging
 from django.conf import settings
 
@@ -87,7 +87,7 @@ def replace_arg_files(files: Iterable[str], args: Iterable[str]) -> tuple[dict[s
 
 def bubblewrap(cmd_args: list[str], *,
                allow_network=False,
-               allowed_env={"PWD", "HOME", "USER", "PATH"},
+               allowed_env: AbstractSet[str] = frozenset({"PWD", "HOME", "USER", "PATH"}),
                mount: Sequence[FsMountOption] = DEFAULT_MOUNT,
                mount_writable: Sequence[str] = (),
                mount_ro: Sequence[str] = (),

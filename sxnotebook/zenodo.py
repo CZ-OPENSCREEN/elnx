@@ -82,8 +82,8 @@ def get_zenodo_extra_metadata(req):
 def start_zenodo_upload(req, version_id):
     try:
         version = models.RecordVersion.objects.get(pk=version_id)
-    except models.RecordVersion.DoesNotExist:
-        raise Http404("Record version not found")
+    except models.RecordVersion.DoesNotExist as e:
+        raise Http404("Record version not found") from e
 
     upload = models.ZenodoUpload.objects.filter(version_id=version_id, url__isnull=True).first()
 
@@ -142,8 +142,8 @@ def _create_creators(version: models.RecordVersion):
 def publish_to_zenodo(req: HttpRequest, upload_id: int):
     try:
         upload = models.ZenodoUpload.objects.get(pk=upload_id)
-    except models.ZenodoUpload.DoesNotExist:
-        raise Http404("Zenodo upload not found")
+    except models.ZenodoUpload.DoesNotExist as e:
+        raise Http404("Zenodo upload not found") from e
 
     try:
         data = json.loads(req.body.decode('utf-8'))

@@ -227,7 +227,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                     **self._get_save_kwargs(field_name)
                 )
             except ValidationError as exc:
-                raise ValidationError({field_name: exc.detail})
+                raise ValidationError({field_name: exc.detail}) from exc
 
     def perform_nested_delete(
         self, pks_to_delete, model_class, instance, related_field, field_source
@@ -469,7 +469,7 @@ class UniqueFieldsMixin(serializers.ModelSerializer):
                 unique_validator(validated_data[field_name],
                                  self.fields[field_name])
             except ValidationError as exc:
-                raise ValidationError({field_name: exc.detail})
+                raise ValidationError({field_name: exc.detail}) from exc
 
     def create(self, validated_data):
         self._validate_unique_fields(validated_data)

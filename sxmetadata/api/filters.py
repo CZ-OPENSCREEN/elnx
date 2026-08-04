@@ -17,5 +17,5 @@ class MetadataTemplateFilter(FilterSet):
         try:
             ct = ContentType.objects.get_by_natural_key(*value.lower().split("."))
             return queryset.filter(objecttype=ct)
-        except (ContentType.DoesNotExist, TypeError):
-            raise BadRequest("Unknown content type: {}".format(value))
+        except (ContentType.DoesNotExist, TypeError) as e:
+            raise BadRequest("Unknown content type: {}".format(value)) from e

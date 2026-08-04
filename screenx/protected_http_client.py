@@ -145,7 +145,7 @@ def _perform(c):
         c.perform()
     except pycurl.error as e:
         if c.exception:
-            raise c.exception
+            raise c.exception from e
         raise e
 
 

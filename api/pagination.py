@@ -40,8 +40,8 @@ class CursorOrOffsetPagination(pagination.CursorPagination):
             # which will always be before all other objects in the ordering
             try:
                 offset = int(request.query_params[self.offset_query_param])
-            except ValueError:
-                raise ParseError("Invalid offset")
+            except ValueError as e:
+                raise ParseError("Invalid offset") from e
             if offset < 0:
                 raise ParseError("Invalid offset")
 
