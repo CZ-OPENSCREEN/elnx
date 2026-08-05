@@ -51,7 +51,7 @@
     import {ref, computed, toRefs, inject} from "vue";
     import axios from "axios";
     import {hasKey} from "@screenx/core/utils.js";
-    import {addFilter as addFilterHelper} from "./composables/filterList.js";
+    import {prepareFilter} from "./composables/filterList.js";
     import customFilters from "./composables/customFilters.js";
     import CustomFilters from "../CustomFilters.vue";
 
@@ -108,7 +108,8 @@
                 filters: JSON.stringify(customFilter.filters),
             }
         });
-        emit("filtersChanged", [...filters.value, ...res.data.filters]);
+
+        emit("filtersChanged", [...filters.value, ...res.data.filters.map(f => prepareFilter(f))]);
     }
 
     function prefilterSelect(array) {
