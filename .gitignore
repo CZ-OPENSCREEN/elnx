@@ -41,3 +41,4 @@ celerybeat-schedule
 
 docker-compose*
 settings*
+/.mail

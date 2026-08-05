@@ -7,6 +7,7 @@ import uuid
 
 from django.forms import ValidationError
 from django.views.decorators.debug import sensitive_variables
+from django.conf import settings
 import requests
 from screenx.file_utils import join_path
 
@@ -49,6 +50,8 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
 
 @sensitive_variables()
 def password_leak_count(password: str):
+    if settings.PWNED_PASSWORDS_MOCK:
+        return 111 if password == "test" else 0  # noqa: S105
     hash = hashlib.sha1(password.encode()).hexdigest()
     file_key = hash[0:5]
     pass_list = get_leaked_password_list(file_key)

@@ -144,12 +144,13 @@
             </q-btn>
 
 
-            <q-btn flat :icon="`${user ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1">
+            <q-btn flat :icon="`${user ? 'fad' : 'far'} fa-user`" style="--fa-secondary-color: var(--q-accent); --fa-secondary-opacity: 1"
+                   aria-label="Account info" data-testid="account-info">
                 <q-popup-proxy>
                     <!-- v-model:model-value="loginOpened"
                     :persistent="loginPersistent" -->
                     <q-list v-if="user" class="bg-white">
-                        <q-item-label header class="text-no-wrap">
+                        <q-item-label header class="text-no-wrap" title="Your username">
                             {{userName}}
                         </q-item-label>
                         <q-item @click="logout()" clickable>

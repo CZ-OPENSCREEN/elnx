@@ -240,13 +240,12 @@ class Login(ScreenxView):
                 secrets.token_bytes(token_len)
             )[:token_len].decode().lower()
             lv = screenx_models.LoginVerification.create(user, otp_code, is_unlock=True)
+            site = settings.SITE_TITLE
+            chunked_string = chunk_string(otp_code, 4)
             send_mail(
-                f"{settings.SITE_TITLE} 2FA unlock",
-                "You have exceeded the maximum number of unsuccessful logins "
-                f"to {settings.SITE_TITLE}."
-                "Please enter the following code "
-                f"to unlock your account: {chunk_string(otp_code, 4)}"
-                "\n\n"
+                f"{site} 2FA unlock",
+                f"You have exceeded the maximum number of unsuccessful logins to {site}.\n"
+                f"Please enter the following code to unlock your account: {chunked_string}\n\n"
                 "If this wasn't you who entered the invalid code multiple times, "
                 "please also reset your password.",
                 settings.DEFAULT_FROM_EMAIL, [user.email]
@@ -299,7 +298,7 @@ class Login(ScreenxView):
                 raise Exception(
                     "haveibeenpwned range service is down and user does not have 2FA enabled"
                 )
-            if pwned_count:  # and not settings.DEBUG:
+            if pwned_count:
                 return JsonResponse({
                     "status": False,
                     "pwned": pwned_count,

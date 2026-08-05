@@ -280,7 +280,7 @@
                         }
                         else{
                             if(method == "email_unlock"){
-                                Notify.create({message: "You have entered an invalid one-time password too many time." +
+                                Notify.create({message: "You have entered an invalid one-time password too many times." +
                                                           " We have sent you a longer verification password to your email.",
                                                type: "warning"})
                             }
