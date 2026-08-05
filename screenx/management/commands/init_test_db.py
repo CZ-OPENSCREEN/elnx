@@ -1,6 +1,5 @@
 from screenx.utils import get_cursor
 from screenx.file_utils import join_path
-from screenx.models import User
 import os
 from django.core.management.base import BaseCommand
 from django.core.management import call_command
@@ -19,12 +18,8 @@ class Command(BaseCommand):
             "--no-migrate", action="store_true", default=False,
             help="Skip migrations"
         )
-        parser.add_argument(
-            "--password", default="sx-uitest",
-            help="Test user password"
-        )
 
-    def handle(self, *args, clear, no_migrate, password, **options):
+    def handle(self, *args, clear, no_migrate, **options):
         with get_cursor() as c:
             if clear:
                 c.execute("drop schema public cascade")
@@ -39,9 +34,6 @@ class Command(BaseCommand):
         self._load_init_fixtures()
 
         self.stdout.write("Creating test user...")
-        # self._create_test_user(
-        #     password=password,
-        # )
 
         self.stdout.write(self.style.SUCCESS("Test database initialized."))
 
@@ -64,16 +56,3 @@ class Command(BaseCommand):
             if os.path.isdir(init_fixtures_dir):
                 self._load_fixtures(init_fixtures_dir)
         self._load_fixtures("playwright_tests/fixtures")
-
-    def _create_test_user(self, password):
-        user, _ = User.objects.get_or_create(
-            username="uitest",
-            defaults={"email": "uitest@example.com"}
-        )
-        if not user.password or not user.check_password(password):
-            user.set_password(password)
-        user.is_active = True
-        user.is_staff = True
-        user.is_superuser = True
-        user.save()
-        self.stdout.write(f"Created user uitest with password {password}")

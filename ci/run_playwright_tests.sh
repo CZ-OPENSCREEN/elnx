@@ -66,9 +66,9 @@ kill $DJANGO_PID || true
 
 echo -e "\e[0Ksection_start:`date +%s`:section_uitest_py[collapsed=false]\r\e[0KRun Django LiveServerTestCase UI tests"
 # Run Python playwright tests (uses Django LiveServerTestCase)
-pushd playwright_pytests
-    uv run coverage run --branch --source=. -m pytest --junitxml=../playwright-report.xml || EXIT_CODE=3
-popd
+uv --directory playwright_pytests run \
+    coverage run --branch --source=. \
+    -m pytest --junitxml=../playwright-report.xml || EXIT_CODE=3
 
 echo -e "\e[0Ksection_end:`date +%s`:section_uitest_py\r\e[0K"
 
