@@ -238,7 +238,7 @@ def convert_videos(files: Iterable[str]) -> list[VideoConvertResult]:
                     ffmp_obj = ffmp_obj.filter("pad", "ceil(iw/2)*2", "ceil(ih/2)*2")
                 ffmp_obj = ffmp_obj.output(
                     tfres.name,
-                    **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
+                    bufsize="1M", maxrate=int((1024**2 * 30 * 8) / duration),
                 ).global_args("-y")
 
                 bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])

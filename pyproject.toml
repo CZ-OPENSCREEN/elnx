@@ -110,7 +110,7 @@ select = [
 	"LOG", # flake8-logging
 	"PLE1205", "PLE1206", "TRY400", # logging related
 	"G", # flake8-logging-format
-	# "PIE", # flake8-pie
+	"PIE", # flake8-pie
 	"T20", # flake8-print, use logging instead or disable rule in commands and scripts
 	"PT", # flake8-pytest
 	"PYI",
@@ -156,6 +156,7 @@ ignore = [
 	"TID252", # TODO: not sure is has reason "Prefer absolute imports over relative imports from parent modules"
 	"PERF203", # it's not done without reason "try-except within a loop incurs performance overhead"
 	"F541", # f-string without placeholders doesn't cause any issues
+	"PIE807", "PIE808", # matter of taste
 	"PLC0415", # top level imports are not always good
 	"PLC1802", # len used as condition: why not?
 	"PLC1901", # text == "", why not?

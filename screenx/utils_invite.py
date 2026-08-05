@@ -100,7 +100,6 @@ def invite_users(req, emails, group=None, usergroup=None, send_email=True, exist
             mail_res[usr.email.lower()] = usr
         except User.DoesNotExist:
             mail_set.add(mail)
-            pass
     if errors:
         raise InviteError(errors)
     ferrors = defaultdict(set)

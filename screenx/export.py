@@ -62,7 +62,6 @@ class ExportFormat(abc.ABC):
         """
         Aux method that is called for each batch e.g. to fetch additional data
         """
-        pass
 
     max = None
     min = None
