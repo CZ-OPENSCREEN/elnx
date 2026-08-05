@@ -120,7 +120,7 @@ def _create_creators(version: models.RecordVersion):
             "organizations": organizations,
             "affiliation": organizations[0] if organizations else None,
             "orcid": user.orcid,
-            "validated_orcid": True if user.orcid else False,
+            "validated_orcid": bool(user.orcid)
         }
 
     record = version.record

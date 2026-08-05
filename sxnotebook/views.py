@@ -1124,7 +1124,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     @classmethod
     @transaction.atomic
     def move_records(cls, req: HttpRequest):
-        if not req.method == "POST":
+        if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         proj, collection = dbutils.get_project_collection(req.POST, allow_template=False)
         cls.perm_check(req.user, proj)
@@ -1155,7 +1155,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     @classmethod
     def sanitize_html(cls, req: HttpRequest):
-        if not req.method == "POST":
+        if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         res = dbutils.sanitize_html(req, req.POST["html"], bool(req.POST.get("stripStyle")))
         return JsonResponse({

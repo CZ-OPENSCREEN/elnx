@@ -151,12 +151,9 @@ class RecordFile(ScreenxModel):
         return self.type.split("/")[0] == "image"
 
     @cached_property
-    def url_thumbnail_none(self):
-        if self.is_image:
-            if os.path.exists(f"{self.file.path}_tn_none"):
-                return True
-            return False
-        return True
+    def url_thumbnail_none(self) -> bool:
+        return not self.is_image or \
+               os.path.exists(f"{self.file.path}_tn_none")
 
     @cached_property
     def url_thumbnail_small(self):

@@ -827,7 +827,8 @@ def stream_returned_file(path, abs_path, request, content_type):
 
     else:
         response = FileResponse(
-            open(abs_path, "rb"), content_type=content_type
+            open(abs_path, "rb"),  # noqa: SIM115 (closed by streaming response)
+            content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response

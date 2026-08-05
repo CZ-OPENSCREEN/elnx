@@ -486,9 +486,7 @@ class Html2Fragment:
         self.css = None
 
     def prop_filter(self, prop, val):
-        if prop.startswith("mso-"):
-            return False
-        return True
+        return not prop.startswith("mso-")
 
     def process_border(self, val: str):
         try:

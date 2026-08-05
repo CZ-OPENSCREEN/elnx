@@ -633,7 +633,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             # "tableIdCol": self.table_id_col,
             "onPage": self.on_page,
             "onPageChoices": self.on_page_choices,
-            "tags": True if getattr(self.model, "tags", None) and self.tags_enabled else False,
+            "tags": bool(getattr(self.model, "tags", None) and self.tags_enabled),
             "exports": [
                 # {
                 #     "name": e.name,
@@ -846,9 +846,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         def clean_checkbox(name):
             def ret(self):
                 value = self.data.get(name)
-                if not value or str(value).lower() in false_values:
-                    return False
-                return True
+                return bool(value) and str(value).lower() not in false_values
             return ret
 
         body = {

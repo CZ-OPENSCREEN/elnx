@@ -931,7 +931,7 @@ class UserBrowse(Browse):
 
     @classmethod
     def deactivate_users(cls, req):
-        if not req.method == "POST":
+        if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         user = req.user
         groups = set(cls.get_groups_head(user))

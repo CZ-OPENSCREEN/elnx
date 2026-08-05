@@ -119,7 +119,7 @@ select = [
 	# "RSE", flake8-raise (probably not)
 	"RET", # flake8-return
 	# "SLF",
-	# "SIM", # flake8-simplify
+	"SIM", # flake8-simplify
 	"SLOT", # flake8-slots
 	"TID", # flake8-tidy-imports
 	# "ARG", # flake8-unused-arguments
@@ -152,6 +152,7 @@ ignore = [
 	"SIM108", # ternary operators are not always more readable
 	"SIM105", # why would we do this: "Use `contextlib.suppress(ValueError)` instead of `try`-`except`-`pass`"
 	"SIM118", # explicit is better than explicit: "Use `key in dict` instead of `key in dict.keys()`"
+	"SIM102", "SIM114", "SIM300", "SIM117", # unlikely to catch bugs and pretty annoying
 	"TID252", # TODO: not sure is has reason "Prefer absolute imports over relative imports from parent modules"
 	"PERF203", # it's not done without reason "try-except within a loop incurs performance overhead"
 	"F541", # f-string without placeholders doesn't cause any issues
