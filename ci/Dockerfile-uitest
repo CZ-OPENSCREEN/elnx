@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && npm install -g npm@11.18.0 \
     && pip install uv
 
-RUN pip install playwright && \
+RUN pip install playwright==1.61.0 && \
     playwright install-deps && \
     NODE_TLS_REJECT_UNAUTHORIZED=0 playwright install chromium firefox webkit
 
