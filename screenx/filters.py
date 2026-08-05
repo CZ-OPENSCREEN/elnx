@@ -498,7 +498,7 @@ class FilterMixin:
             res = set(res)
             bfp = cls.get_bfp(res, ids)
         except Exception as e:
-            logger.warning("filter failed: %s", e, exc_info=True)
+            logger.exception("filter %s %s(%r) failed: %s", cls.model, name, params, e)
         return f, bfp, data
 
     @classmethod
