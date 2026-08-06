@@ -94,6 +94,7 @@ MIDDLEWARE = [
     'django_utils.middleware.ThreadLocalMiddleware',
     'ModelTracker.middleware.ModelTrackerMiddleware',
     'screenx.middleware.DynamicSessionExpiration',
+    'screenx.middleware.ProcessExceptionMiddleware'
 ]
 
 SECURE_CSP = {
