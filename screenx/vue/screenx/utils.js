@@ -455,6 +455,14 @@ export function fakeTo(wrapper, dx, dy, width, height){
     return res;
 }
 
+function shouldRetryHttp(e) {
+    if (e.isAxiosError) {
+        const status = e.status
+        return status == null || status == 408 || status == 409 || status == 425 || status == 499 || status == 429 || status >= 500
+    }
+    return true
+}
+
 export class BigRequest{
     constructor(){
         this.arrayLimit = 50;
@@ -470,7 +478,7 @@ export class BigRequest{
         let dir, cfg = userdata || {};
         const csrfmiddlewaretoken = Cookies.get("csrftoken");
 
-        function promiseRetry(fc){
+        function promiseRetry(fc, shouldRetry = shouldRetryHttp){
             let attempt = 0;
             return new Promise(function(resolve, reject){
                 async function run(){
@@ -479,10 +487,11 @@ export class BigRequest{
                     }
                     catch(e){
                         attempt++;
-                        if(attempt >= retries){
+                        if(attempt >= retries || !shouldRetry(e)){
                             reject(e)
                         }
                         else{
+                            console.log("Retrying", e)
                             setTimeout(run, retryDelay);
                         }
                     }
