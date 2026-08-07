@@ -9,7 +9,7 @@ from screenx.settings_ontology import *
 
 DATABASES = {
     'default': {
-        'NAME': 'screenx_ci',
+        'NAME': os.environ.get("PGDATABASE", 'screenx_ci'),
         'ENGINE': 'screenx.db.backends.postgresql',
         'USER': os.environ.get("PGUSER", 'postgres'),
         'PASSWORD': os.environ["PGPASSWORD"],
