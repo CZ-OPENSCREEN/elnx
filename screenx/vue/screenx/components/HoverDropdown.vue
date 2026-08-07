@@ -1,6 +1,12 @@
 <template>
     <q-btn-dropdown v-model="dd" v-bind="evts" @click="click">
-        <slot name="menu" :events="evts"></slot>
+        <!-- HACK: wrapper div is a workaround for https://github.com/quasarframework/quasar/issues/16167,
+                   fixed in https://github.com/quasarframework/quasar/pull/18468,
+                   but we can't upgrade easily as it requires using Vite or something
+            TODO: remove it when on Quasar 2.23.5+ -->
+        <div style="min-width: 1px">
+            <slot name="menu" :events="evts"></slot>
+        </div>
     </q-btn-dropdown>
 </template>
 
