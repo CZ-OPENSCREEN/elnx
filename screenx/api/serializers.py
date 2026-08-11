@@ -87,7 +87,7 @@ class EventMixin(serializers.Serializer):
             res[evt.object_id].append(evt)
         self._events_cache = res
 
-    @extend_schema_field(EventSerializer)
+    @extend_schema_field(EventSerializer(many=True))
     def get_events(self, obj):
         if hasattr(self, "_events_cache"):
             evts = self._events_cache[obj.pk]
@@ -122,7 +122,7 @@ class RelatedAttachmentSerializer(AttachmentSerializer):
 class AttachmentMixin(serializers.Serializer):
     attachments = serializers.SerializerMethodField(help_text="List of files attached to this object")
 
-    @extend_schema_field(RelatedAttachmentSerializer)
+    @extend_schema_field(RelatedAttachmentSerializer(many=True))
     def get_attachments(self, obj):
         return RelatedAttachmentSerializer(
             models.Attachment.get_attachments(obj),
@@ -228,8 +228,8 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
         if "user_groups" in self.fields:
             self._prepare_user_groups()
 
-    type = ProjectTypeSerializer(foreign=True)
-    status = ProjectStatusSerializer(foreign=True)
+    type = ProjectTypeSerializer(foreign=True, allow_null=True)
+    status = ProjectStatusSerializer(foreign=True, allow_null=True)
     # experiments = ExperimentSerializerBase(
     #     many=True, source="experiment_set", read_only=True,
     #     include=(
@@ -275,16 +275,14 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     #         ).data
     #         return ret
     #     return []
-    financing_model = FinancingModelSerializer(foreign=True)
+    financing_model = FinancingModelSerializer(foreign=True, allow_null=True)
     external_ids = ExternalIDSerializer(many=True, source="externalid_set")
     funds = FundSerializer(many=True)
     # roles = ProjectRoleSerializer(
     #     many=True, source="projectrole_set", exclude=["project"],
     #     include=["user", "organization"]
     # )
-    detail_url = serializers.CharField(read_only=True)
-    api_url = serializers.CharField(read_only=True)
-    project_parent_id = serializers.CharField()
+    project_parent_id = serializers.IntegerField(allow_null=True)
 
     # def _prepare_collections(self):
     #     if apps.is_installed("sxnotebook"):
@@ -438,7 +436,7 @@ class ProjectSerializer(ProjectSerializerBase):
         return ProjectSerializerBase(self._children_cache[obj.pk], many=True).data
 
     project_parent = ProjectSerializerBase(
-        allowed=("pk", "id", "name", "detail_url", "api_url", "_label"),
+        allowed=("pk", "id", "name", "_label"),
         allow_null=True, foreign=True
     )
     # samples = SampleToProjectSerializer(

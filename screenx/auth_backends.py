@@ -1,3 +1,4 @@
+from django.core.exceptions import BadRequest
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.hashers import ScryptPasswordHasher
 from django.contrib import auth
@@ -50,6 +51,7 @@ class ScreenxModelBackend(ModelBackend):
             # difference between an existing and a non-existing user (see
             # https://code.djangoproject.com/ticket/20760)
             user_model().set_password(password)
+        return None
 
 
 class PasswordlessAuthBackend(ModelBackend):
@@ -78,3 +80,20 @@ class ScreenXScryptPasswordHasher(ScryptPasswordHasher):
     parallelism = 1 # it does not work anyway and runs serially
     work_factor = 2 ** 18 # better use the time to increase the memory consumption
     maxmem = 300_000_000 # to 256M, so good luck running 1000 threads on your GPU
+
+class ScreenXTestOnlyPasswordHasher(ScryptPasswordHasher):
+    # faster, only for tests
+    parallelism = 1
+    work_factor = 2 ** 1
+
+    def encode(self, password, salt, n=None, r=None, p=None):
+        if "test" not in password.lower() and password != "password":  # noqa: S105
+            # prevent accidental real usage
+            raise BadRequest(f"Password {password} must contain 'test'")
+        return super().encode(password, salt, n, r, p)
+
+
+    def verify(self, password, encoded):
+        if "test" not in password.lower():
+            return False
+        return super().verify(password, encoded)

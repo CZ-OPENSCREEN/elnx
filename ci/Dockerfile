@@ -5,9 +5,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     imagemagick libmagic1 \
     npm nodejs \
     postgresql-client \
+    jq \
     && apt clean -y \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g npm \
+    && npm install -g npm@11.18.0 \
     && pip install uv
 
 

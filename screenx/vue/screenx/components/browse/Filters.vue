@@ -40,7 +40,7 @@
 
         <div>
             <draggable
-                v-model="filters"
+                :list="filters"
                 item-key="id"
                 class="q-px-xs d-grid grid-gap-025"
                 @update="$emit('filtersChanged', filters)"
@@ -70,16 +70,13 @@
 </template>
 
 <script>
-    import axios from 'axios';
     import Draggable from "vuedraggable";
-    import {ref, toRefs, nextTick} from "vue";
+    import {ref, toRefs} from "vue";
 
     import {getSortmap} from "./composables/browseComponent.js";
+    import {prepareFilter, getFulltext} from "./composables/filterList.js";
     import FilterWrapper from "./FilterWrapper.vue";
-    import {hasKey, keySort} from "@screenx/core/utils.js";
     import {getClass as getBrowse} from "../../config/browse.js";
-
-    let filterCounter = 0;
 
     export default {
         components: {
@@ -90,6 +87,12 @@
             cfg: Object,
             sortFilter: {},
             sortOrder: Boolean,
+            filters: {
+                type: Array, // selected and active filters
+            },
+            filterList: {
+                type: Array, // list of all available filters
+            },
             localFilters: {
                 type: Array,
                 default(){
@@ -103,50 +106,20 @@
                 default: false,
             }
         },
-        emits: ["filtersChanged", "sort", "loaded:filters"],
+        emits: ["filtersChanged", "sort"],
         setup(props){
-            const {cfg} = toRefs(props);
-            const filterList = ref([]);
+            const {cfg, filters, filterList} = toRefs(props);
 
-            const customFilterList = ref([]);
             const browse = getBrowse(cfg.value);
             const filterTypes = browse.filters;
 
             const filterOptions = ref([]);
             const filterVal = ref("");
-            const filters =  ref([]);
             const fwraps = ref([]);
             const select = ref(null)
 
-            function getFulltext(val){
-                return {
-                    name: "filter",
-                    label: "Fulltext filter",
-                    type: "str",
-                    sortable: false,
-                    value: {
-                        value: val,
-                    },
-                    filterProps: {
-                        noMode: true,
-                    }
-                }
-            }
-
-            function addFilter(opt){
-                if(opt.type == 'filter'){
-                    opt = getFulltext(opt.value.value);
-                }
-                const filter = {
-                    bfp: null,
-                    bool: "and",
-                    id: `filter-${filterCounter++}`,
-                };
-                for(const key of Object.keys(opt)){
-                    filter[key] = opt[key];
-                }
-                filters.value.push(filter);
-                return filter;
+            function addFilter(opt) {
+                return filters.value.push(prepareFilter(opt))
             }
 
             function addFromComponent(name, value){
@@ -160,8 +133,8 @@
             }
 
             return {
-                select, filterList,
-                filterTypes, filterOptions, filterVal, filters, fwraps, customFilterList,
+                select, filterList, filters,
+                filterTypes, filterOptions, filterVal, fwraps,
                 addFromComponent, addFilter, getFulltext,
             }
         },
@@ -174,22 +147,6 @@
                 await this.$nextTick();
                 this.select.hidePopup();
             },
-            async getFilters(){
-                // const res = [];
-                const custom = [];
-                const allFilters = (await axios.get(this.cfg.urls.getFilters)).data;
-                const res = allFilters.filters;
-
-                for(const f of allFilters.custom_filters){
-                    f.filters = f.filters;
-                    custom.push(f);
-                }
-
-                res.push(...this.localFilters);
-                res.sort(keySort(f=>f.label));
-                return [res, custom];
-            },
-
             filterDefault(val){
                 const res = [];
                 val = val.toLowerCase();
@@ -291,10 +248,6 @@
         },
         beforeUpdate() {
             this.fwraps = [];
-        },
-        async mounted(){
-            [this.filterList, this.customFilterList] = await this.getFilters();
-            this.$emit("loaded:filters", [...this.filterList], [...this.customFilterList]);
         },
     }
 </script>

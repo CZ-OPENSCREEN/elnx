@@ -33,6 +33,7 @@ webpack-stats.json
 .env
 .venv
 .uvenv
+.zed
 
 VERSION
 
@@ -40,3 +41,4 @@ celerybeat-schedule
 
 docker-compose*
 settings*
+/.mail

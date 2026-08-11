@@ -122,7 +122,7 @@ class ScreenxView(abc.ABC, TemplateView):
         return res
 
     @classmethod
-    def method_view(cls, method: str, data_method: str = None):
+    def method_view(cls, method: str, data_method: str | None = None):
         @never_cache
         def view(request, **kwargs):
             self = cls()
@@ -633,7 +633,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             # "tableIdCol": self.table_id_col,
             "onPage": self.on_page,
             "onPageChoices": self.on_page_choices,
-            "tags": True if getattr(self.model, "tags", None) and self.tags_enabled else False,
+            "tags": bool(getattr(self.model, "tags", None) and self.tags_enabled),
             "exports": [
                 # {
                 #     "name": e.name,
@@ -846,9 +846,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         def clean_checkbox(name):
             def ret(self):
                 value = self.data.get(name)
-                if not value or str(value).lower() in false_values:
-                    return False
-                return True
+                return bool(value) and str(value).lower() not in false_values
             return ret
 
         body = {
@@ -973,7 +971,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         res = []
         if isinstance(field, models.ForeignKey):
             rel_model = field.related_model
-            opts, count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
+            opts, _count = _model_autocomplete(req.user, rel_model, query="__GET__", max_length=False)
+            assert opts is not None
             # all_ids = cls.get_ids()
             for opt in opts:
                 ids = cls.filter_fk(name, opt["pk"])

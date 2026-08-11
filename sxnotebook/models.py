@@ -151,12 +151,9 @@ class RecordFile(ScreenxModel):
         return self.type.split("/")[0] == "image"
 
     @cached_property
-    def url_thumbnail_none(self):
-        if self.is_image:
-            if os.path.exists(f"{self.file.path}_tn_none"):
-                return True
-            return False
-        return True
+    def url_thumbnail_none(self) -> bool:
+        return not self.is_image or \
+               os.path.exists(f"{self.file.path}_tn_none")
 
     @cached_property
     def url_thumbnail_small(self):
@@ -165,6 +162,8 @@ class RecordFile(ScreenxModel):
                 return reverse("notebook:get-thumbnail", args=[self.id, "small"])
             else:
                 return self.url
+        else:
+            return None
 
     @cached_property
     def url_thumbnail_large(self):
@@ -173,6 +172,8 @@ class RecordFile(ScreenxModel):
                 return reverse("notebook:get-thumbnail", args=[self.id, "large"])
             else:
                 return self.url_thumbnail_full
+        else:
+            return None
 
     @cached_property
     def url_thumbnail_full(self):
@@ -181,11 +182,15 @@ class RecordFile(ScreenxModel):
                 return reverse("notebook:get-thumbnail", args=[self.id, "full"])
             else:
                 return self.url
+        else:
+            return None
 
     @cached_property
     def json_data(self):
         if os.path.exists(f"{self.file.path}_json"):
             return reverse("notebook:get-json-data", args=[self.id])
+        else:
+            return None
 
 
 class RecordVersion(ScreenxModel, MetadataModel):

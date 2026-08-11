@@ -4,9 +4,7 @@ import re
 import secrets
 
 from collections import defaultdict
-from typing import TypedDict, Annotated
-
-from typing_extensions import Literal
+from typing import TypedDict, Annotated, NotRequired, Literal
 
 import pyotp
 from django.apps import apps
@@ -242,13 +240,12 @@ class Login(ScreenxView):
                 secrets.token_bytes(token_len)
             )[:token_len].decode().lower()
             lv = screenx_models.LoginVerification.create(user, otp_code, is_unlock=True)
+            site = settings.SITE_TITLE
+            chunked_string = chunk_string(otp_code, 4)
             send_mail(
-                f"{settings.SITE_TITLE} 2FA unlock",
-                "You have exceeded the maximum number of unsuccessful logins "
-                f"to {settings.SITE_TITLE}."
-                "Please enter the following code "
-                f"to unlock your account: {chunk_string(otp_code, 4)}"
-                "\n\n"
+                f"{site} 2FA unlock",
+                f"You have exceeded the maximum number of unsuccessful logins to {site}.\n"
+                f"Please enter the following code to unlock your account: {chunked_string}\n\n"
                 "If this wasn't you who entered the invalid code multiple times, "
                 "please also reset your password.",
                 settings.DEFAULT_FROM_EMAIL, [user.email]
@@ -301,7 +298,7 @@ class Login(ScreenxView):
                 raise Exception(
                     "haveibeenpwned range service is down and user does not have 2FA enabled"
                 )
-            if pwned_count:  # and not settings.DEBUG:
+            if pwned_count:
                 return JsonResponse({
                     "status": False,
                     "pwned": pwned_count,
@@ -388,25 +385,25 @@ class Login(ScreenxView):
         })
 
 
-class HookProps(TypedDict):
-    module: Annotated[str, "Module name (this module)"]
-    componenent: Annotated[str, "Component name located in [your_module_vue_dir]/hooks"]
-    type: Literal["main", "tab"]
+type ProfileHookType = Literal['main', 'tab']
 
-
-class AdditionalHookProps(TypedDict):
-    label: str
-    icon: str
-    name: Annotated[str, "Unique for identification"]
-    init_data: Annotated[
+class ProfileHookProps(TypedDict):
+    label: NotRequired[str]
+    icon: NotRequired[str]
+    name: NotRequired[Annotated[str, "Unique for identification"]]
+    init_data: NotRequired[Annotated[
         bool,
         (
             "Profile app wil take care of initial data fetch. "
             "Component must export 'getData' function."
         )
-    ]
-    hide_if_empty: Annotated[bool, "Hide component if initial data fetch results in no data"]
+    ]]
+    hide_if_empty: NotRequired[Annotated[bool, "Hide component if initial data fetch results in no data"]]
 
+class ProfileHookDefinition(TypedDict, ProfileHookProps):
+    module: Annotated[str, "Module name (this module)"]
+    component: Annotated[str, "Component name located in [your_module_vue_dir]/hooks"]
+    type: Literal["main", "tab"]
 
 class ProfileUpdate(ScreenxView):
 
@@ -415,17 +412,17 @@ class ProfileUpdate(ScreenxView):
     form_class = forms.UserForm
     success_url = reverse_lazy("profile")
 
-    _hooks = {"main": [], "tab": []}
+    _hooks: dict[ProfileHookType, list[ProfileHookDefinition]] = {"main": [], "tab": []}
 
     @classmethod
     def hook(
-        cls, module: str, component: str, type="main", props: AdditionalHookProps = None
+        cls, module: str, component: str, type: Literal["main", "tab"] = "main", props: ProfileHookProps | None = None
     ):
-        _props = HookProps(
+        hook = ProfileHookDefinition(
             module=module, component=component, type=type,
+            **(props or {})
         )
-        _props.update(**(props or {}))
-        cls._hooks["tab" if type == "tab" else "main"].append(_props)
+        cls._hooks[type].append(hook)
 
     @property
     def notifications(self):
@@ -480,9 +477,9 @@ class ProfileUpdate(ScreenxView):
             )
             # print(orig_tfa, current_tfa, tfaval)
             if orig_tfa is not auth and current_tfa is auth:
-                auth_confirm = form.cleaned_data.get("twofa_auth_confirm").replace(" ", "")
+                auth_confirm = form.cleaned_data["twofa_auth_confirm"].replace(" ", "")
                 if auth_confirm:
-                    ck = form.cleaned_data.get("twofa_auth_confirm_key")
+                    ck = form.cleaned_data["twofa_auth_confirm_key"]
                     otp = pyotp.TOTP(ck).now()
                     if otp != auth_confirm:
                         return JsonResponse({
@@ -934,7 +931,7 @@ class UserBrowse(Browse):
 
     @classmethod
     def deactivate_users(cls, req):
-        if not req.method == "POST":
+        if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         user = req.user
         groups = set(cls.get_groups_head(user))

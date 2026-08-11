@@ -7,7 +7,7 @@ import base64
 import shutil
 import tempfile
 import time
-from typing import Iterable, NamedTuple
+from typing import Iterable, NamedTuple, Any
 import uuid
 import datetime
 
@@ -470,6 +470,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     ):
         form = RecordForm(data, concept=concept, instance=record_version if concept else None)
         new = record is None
+        lock = time.time()
         if form.is_valid():
 
             files = set(data.getlist("file"))
@@ -479,7 +480,6 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 else:
                     obj = form.update(record, files, user or req.user, record_version)
                 obj.lock = self.get_lock(req) if concept and not unlock else None
-                lock = time.time()
                 obj.save()
                 if new and not obj.record.concept and collection:
                     collection.prepend_custom_sort(obj.record.pk)
@@ -828,7 +828,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 })
             ret = RecordVersionSerializer(concept, include=RECORD_VERSION_FIELDS).data
             ret["lockTime"] = lock
-        ret_data = {
+        ret_data: dict[str, Any] = {
             "status": True,
             "result": ret,
         }
@@ -1124,7 +1124,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
     @classmethod
     @transaction.atomic
     def move_records(cls, req: HttpRequest):
-        if not req.method == "POST":
+        if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         proj, collection = dbutils.get_project_collection(req.POST, allow_template=False)
         cls.perm_check(req.user, proj)
@@ -1155,7 +1155,7 @@ class NotebookView(ScreenxView, MetadataEditBase):
 
     @classmethod
     def sanitize_html(cls, req: HttpRequest):
-        if not req.method == "POST":
+        if req.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         res = dbutils.sanitize_html(req, req.POST["html"], bool(req.POST.get("stripStyle")))
         return JsonResponse({

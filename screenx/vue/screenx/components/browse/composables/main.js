@@ -9,12 +9,14 @@ import customFilters from "./customFilters.js";
 import {decodeHash, fp2idlist} from "./browse.js";
 import {getSortmap} from "./browseComponent.js";
 import settings from "/config/settings.js";
+import { isEqual } from "lodash";
 
 export default function(
     cfg, idsPage, queryIds, setIds, getQueryIds,
     sortBy, sortMap, sortOrder, eh,
     filtersChanged, evalPrefilters, filtersComp, actionsLinks,
-    prefiltersOptions, browseCfg, page, onPage
+    prefiltersOptions, browseCfg, page, onPage,
+    filterList, customFilterList
 ){
     const labels = ref({});
     const init = ref(false);
@@ -27,8 +29,6 @@ export default function(
     const filter2sortable = ref({});
     const tagEdit = ref(null);
     const configCopy = ref(null);
-    const filterList = ref([]);
-    const customFilterList = ref([]);
     let idsPromise;
 
     const filterMap = computed(() => {
@@ -45,7 +45,7 @@ export default function(
             value: value,
             bool: bool
         });
-    };
+    }
 
     function addItemCfg(){
         if(cfg.value.addRedirect){
@@ -208,7 +208,7 @@ export default function(
         if(filtersComp.value.sortFilter){
             sfIdx = filtersComp.value.filters.indexOf(filtersComp.value.sortFilter);
         }
-        filtersComp.value.filters = [];
+        filtersComp.value.filters.splice(0);
         for(const filter of res.data.filters){
             filtersComp.value.addFilter(filter);
         }
@@ -222,10 +222,8 @@ export default function(
 
     }
 
-    async function filtersLoaded(filters, customFilters){
+    async function filtersLoaded(){
         const dh = decodeHash(showDetail);
-        filterList.value = filters;
-        customFilterList.value = customFilters;
         await idsPromise;
         if(dh.filters.length || dh.page){
             const res = await axios.get(cfg.value.urls.getFilters, {
@@ -402,19 +400,7 @@ export default function(
     });
 
     watch(idsPage, function(nu, old){
-        let change = false;
-        if(nu.length != old.length){
-            change = true;
-        }
-        else{
-            for(let i=0; i<nu.length; i++){
-                if(nu[i] != old[i]){
-                    change = true;
-                    break;
-                }
-            }
-        }
-        if(change){
+        if(!isEqual(nu, old)){ // workaround for loading race conditions
             getObjectsPage();
         }
     });
@@ -434,7 +420,6 @@ export default function(
     });
 
     onMounted(function(){
-        idsPromise = loadIds();
         window.addEventListener("beforeunload", (evt)=>{
             if(batchEditForm.value || editCfg.value){
                 evt.preventDefault();
@@ -444,13 +429,11 @@ export default function(
 
     });
 
-    const {deleteCustomFilter, prefilterCustomOptions} = customFilters(cfg, customFilterList, prefiltersOptions);
-
     return {
         labels, init, objectsPage, detailCfg, detailDialog, batchEditForm, editCfg, config, filter2sortable, tagEdit, configCopy,
         addItemCfg, loadIds, getObjectsPage, sort, editSuccess, edit, showDetail, exportIds, refreshPage, openBatchEdit,
-        filterList, customFilterList, onRequest, filtersLoaded, recomputeFilters, objectsUpdated,
-        colComponentAttrs, tableCols, actions, filterMap, addFilter, deleteCustomFilter, prefilterCustomOptions,
+        onRequest, filtersLoaded, recomputeFilters, objectsUpdated,
+        colComponentAttrs, tableCols, actions, filterMap, addFilter,
         editDialogWidth
     }
 }

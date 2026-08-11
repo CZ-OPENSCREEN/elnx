@@ -1,5 +1,6 @@
-from typing import AbstractSet, Callable, Any, ClassVar, Iterable
+from typing import AbstractSet, Callable, Any, ClassVar, Iterable, TypedDict
 from collections import OrderedDict
+from datetime import datetime
 
 from ModelTracker.Tracker import ModelTracker
 from ModelTracker.models import History
@@ -46,29 +47,33 @@ class TagsMixin(serializers.Serializer):
 
 
 class ModelTrackerMixin(serializers.Serializer):
-    # last_record = serializers.SerializerMethodField()
-    # all_records = serializers.SerializerMethodField()
-    #
-    # def get_last_record(self, obj):
-    #     if hasattr(self, "object_tracks") and self.object_tracks[str(obj.pk)]:
-    #         return self.object_tracks[str(obj.pk)][0]
-    #     else:
-    #         return None
-    #
-    # def get_all_records(self, obj: ModelTracker):
-    #     if hasattr(self, "object_tracks"):
-    #         return self.object_tracks[str(obj.pk)]
-    #     else:
-    #         return []
+    last_record = serializers.SerializerMethodField()
+    all_records = serializers.SerializerMethodField()
+
+    class RecordDict(TypedDict):
+        done_by: str
+        done_on: datetime
+
+    def get_last_record(self, obj) -> RecordDict | None:
+        if hasattr(self, "object_tracks") and self.object_tracks[str(obj.pk)]:
+            return self.object_tracks[str(obj.pk)][0]
+        else:
+            return None
+
+    def get_all_records(self, obj: ModelTracker) -> list[RecordDict]:
+        if hasattr(self, "object_tracks"):
+            return self.object_tracks[str(obj.pk)]
+        else:
+            return []
 
     def _prepare_tracks(self):
-        obj2tracks = defaultdict(list)
+        obj2tracks = defaultdict(list[self.RecordDict])
         table_name = self.Meta.model.objects.model._meta.db_table
 
         for track in History.objects.filter(
             primary_key__in=self.instance_ids, table=table_name
         ).order_by("-done_on").values(
-            "name", "primary_key", "old_state", "new_state", 'done_by', 'done_on'
+            "primary_key", 'done_by', 'done_on'
         ):
             obj2tracks[track["primary_key"]].append(track)
         self.object_tracks = obj2tracks
@@ -80,7 +85,7 @@ class SSMEta(type(serializers.ModelSerializer)):
 
 
 class ScreenXSerializer(
-    serializers.ModelSerializer, TagsMixin, ModelTrackerMixin, metaclass=SSMEta
+    serializers.ModelSerializer, TagsMixin, metaclass=SSMEta
 ):
 
     class Meta:
@@ -231,7 +236,7 @@ class ScreenXSerializer(
                 # pass
             assert value is not None, '.validate() should return the validated data'
         except (ValidationError, DjangoValidationError) as exc:
-            raise ValidationError(detail=serializers.as_serializer_error(exc))
+            raise ValidationError(detail=serializers.as_serializer_error(exc)) from exc
 
         return value
 
@@ -254,8 +259,7 @@ class ScreenXSerializer(
             if "pk" not in data:
                 if "id" not in data:
                     raise ValidationError("Missing pk or id field")
-                else:
-                    return data["id"]
+                return data["id"]
             else:
                 return data["pk"]
 
@@ -359,7 +363,7 @@ class ScreenXSerializer(
         for field_name, field in self.fields.items():
             if field.read_only:
                 continue
-            elif (
+            if (
                 isinstance(field, serializers.ListSerializer)
                 and isinstance(field.child, ScreenXSerializer)
             ):
@@ -369,8 +373,8 @@ class ScreenXSerializer(
             elif isinstance(field, ScreenXSerializer):
                 if field.foreign:
                     continue
-                else:
-                    related_data[field.source] = validated_data.pop(field.source)
+
+                related_data[field.source] = validated_data.pop(field.source)
         return related_data
 
     def process_m2m(self, data, model, current_set, model_attrs, data_attrs):

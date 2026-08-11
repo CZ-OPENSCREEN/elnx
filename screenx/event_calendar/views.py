@@ -6,6 +6,7 @@ import io
 import icalendar
 import html2text
 from dateutil import rrule
+from datetime import timedelta
 # from bs4 import BeautifulSoup as BS
 
 
@@ -116,7 +117,7 @@ class EventActions(BookingActionsBase):
                 return "the whole day"
             else:
                 days = obj.dbooked_to - obj.dbooked_from
-                days += 1 # inclusive range
+                days += timedelta(days=1)
                 return f"{days} days"
         else:
             minutes = (obj.booked_to - obj.booked_from).total_seconds() / 60
@@ -187,7 +188,9 @@ class EventActions(BookingActionsBase):
         ]
         # reps = Event.objects.filter(parent=obj, rejected__isnull=True).exclude(pk=obj.pk).count()
         bf = obj.booked_from or obj.dbooked_from
+        assert bf is not None
         if reps:
+            assert obj.period is not None
             wd = rrule.weekday(bf.weekday())
             wd_ord = (bf.day - 1) // 7 + 1
 

@@ -1,3 +1,4 @@
+from typing import Iterable, NamedTuple, Mapping
 import logging
 import os
 import shutil
@@ -8,7 +9,7 @@ import io
 import requests
 import json
 
-import ffmpeg
+import ffmpeg, ffmpeg._utils
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -178,7 +179,7 @@ def import_eln_records(self, user_id, crate_path, project=None, collection=None)
 
 # stolen from ffmpeg-python, but uses bubblewrap
 # the library seems unmaintained, so PR would take too long and at least they won't break their private API
-def ffprobe(filename, cmd=['ffprobe'], **kwargs):
+def ffprobe(filename: str, cmd: Iterable[str] = ('ffprobe',), **kwargs):
     """Run ffprobe on the specified file and return a JSON representation of the output.
 
     Raises:
@@ -200,8 +201,13 @@ def ffprobe(filename, cmd=['ffprobe'], **kwargs):
     return json.loads(out.decode('utf-8'))
 
 
-def convert_videos(files):
-    res = []
+class VideoConvertResult(NamedTuple):
+    file_path: str
+    data: io.BytesIO
+    errors: list[str]
+
+def convert_videos(files: Iterable[str]) -> list[VideoConvertResult]:
+    res: list[VideoConvertResult] = []
     for fp in files:
         errors = []
         _, fn = os.path.split(fp)
@@ -232,7 +238,7 @@ def convert_videos(files):
                     ffmp_obj = ffmp_obj.filter("pad", "ceil(iw/2)*2", "ceil(ih/2)*2")
                 ffmp_obj = ffmp_obj.output(
                     tfres.name,
-                    **{"bufsize": "1M", "maxrate": int((1024**2 * 30 * 8) / duration)},
+                    bufsize="1M", maxrate=int((1024**2 * 30 * 8) / duration),
                 ).global_args("-y")
 
                 bwrap_cmd = bubblewrap(['ffmpeg'], mount_writable=[tfres.name], mount_ro=[fp])
@@ -254,7 +260,7 @@ def convert_videos(files):
             iores = io.BytesIO(tfres.read())
             iores.name = f"{name}.mp4"
             iores.content_type = "video/mp4"
-            res.append((fp, iores, errors))
+            res.append(VideoConvertResult(fp, iores, errors))
     return res
 
 
@@ -263,7 +269,7 @@ def notebook_videos(fs, upload_params):
 
     fpaths = []
     tpaths = []
-    fnames = dict()
+    fnames: dict[str, str] = {}
     for tpath, fn, name, ft in fs:
         tpaths.append(tpath)
         fpath = join_path(tpath, fn)
@@ -279,14 +285,14 @@ def notebook_videos(fs, upload_params):
     errors = []
     for orig_path, f, err in files:
         if err:
-            errors.append(err)
+            errors.append(err)  # TODO: errors should be list[list[str]]??
         else:
             rf = save_file(f, name=fnames[orig_path], **upload_params)
             res.append(RecordFileSerializer(rf, include=["thumbnails"]).data)
 
     return {"files": res, "errors": errors}
 
-def publish_to_zenodo_task(upload_id, sandbox):
+def publish_to_zenodo_task(upload_id: int, sandbox: bool) -> str:
     upload = ZenodoUpload.objects.get(pk=upload_id)
     version = upload.version
     user = upload.user
@@ -319,7 +325,7 @@ def publish_to_zenodo_task(upload_id, sandbox):
     except Exception as e:
         raise Exception("Publishing failed: " + str(e)) from e
 
-def _get_zenodo_api_and_token(sandbox, user):
+def _get_zenodo_api_and_token(sandbox: bool, user: User) -> tuple[str, str]:
     user_settings = user.settings.get("settings", {})
     if sandbox:
         api = settings.ZENODO_SAND_API
@@ -334,7 +340,7 @@ def _get_zenodo_api_and_token(sandbox, user):
 
     return api, access_token
 
-def _create_deposition(zenodo_api, headers):
+def _create_deposition(zenodo_api: str, headers: Mapping[str, str]):
     r = requests.post(f"{zenodo_api}/deposit/depositions", params={}, json={}, headers=headers)
     if r.status_code in {401, 403}:
         raise Exception("Zenodo access token is invalid or unauthorized")
@@ -349,7 +355,7 @@ def _upload_files(bucket_url, files, headers):
             r = requests.put(f'{bucket_url}/{file_name}', data=fp, headers={**headers, "Content-Type": "application/octet-stream"})
             r.raise_for_status()
 
-def _add_metadata(upload, deposition_id, zenodo_api, params):
+def _add_metadata(upload: ZenodoUpload, deposition_id, zenodo_api: str, params):
     metadata = _create_metadata(upload)
     r = requests.put(
         f"{zenodo_api}/deposit/depositions/{deposition_id}",
@@ -358,7 +364,7 @@ def _add_metadata(upload, deposition_id, zenodo_api, params):
     )
     r.raise_for_status()
 
-def _create_metadata(upload):
+def _create_metadata(upload: ZenodoUpload):
     metadata = {
         "title": upload.title,
         "upload_type": upload.upload_type,
@@ -386,7 +392,7 @@ def _publish_deposition(deposition_id, zenodo_api, params):
     r.raise_for_status()
     return r.json()
 
-def _create_upload_url(draft, deposition_id, zenodo_api):
+def _create_upload_url(draft: bool, deposition_id, zenodo_api: str):
     base_url = zenodo_api.replace('/api/', '')
     path = 'uploads' if draft else 'records'
     return f"{base_url}/{path}/{deposition_id}"

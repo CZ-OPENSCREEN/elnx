@@ -1,9 +1,4 @@
 from datetime import timedelta
-try:
-    import slack_sdk as slack
-except ImportError:
-    slack = None
-
 from django.utils.timezone import now
 # from django.core.mail import send_mail
 from django.conf import settings
@@ -32,6 +27,7 @@ def notify_group(group, message, files=None, notif=None, subject="Notification",
     if nfilter is None:
         nfilter = set()
     if token and channel and not settings.EVENTS_CALENDAR_REMINDER_MOCK:
+        import slack_sdk as slack
         nkey = (token, channel)
         if nkey in nfilter:
             return set()

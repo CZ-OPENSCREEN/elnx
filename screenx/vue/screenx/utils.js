@@ -455,6 +455,14 @@ export function fakeTo(wrapper, dx, dy, width, height){
     return res;
 }
 
+function shouldRetryHttp(e) {
+    if (e.isAxiosError) {
+        const status = e.status
+        return status == null || status == 408 || status == 409 || status == 425 || status == 499 || status == 429 || status >= 500
+    }
+    return true
+}
+
 export class BigRequest{
     constructor(){
         this.arrayLimit = 50;
@@ -470,7 +478,7 @@ export class BigRequest{
         let dir, cfg = userdata || {};
         const csrfmiddlewaretoken = Cookies.get("csrftoken");
 
-        function promiseRetry(fc){
+        function promiseRetry(fc, shouldRetry = shouldRetryHttp){
             let attempt = 0;
             return new Promise(function(resolve, reject){
                 async function run(){
@@ -479,10 +487,11 @@ export class BigRequest{
                     }
                     catch(e){
                         attempt++;
-                        if(attempt >= retries){
+                        if(attempt >= retries || !shouldRetry(e)){
                             reject(e)
                         }
                         else{
+                            console.log("Retrying", e)
                             setTimeout(run, retryDelay);
                         }
                     }
@@ -994,21 +1003,27 @@ export function deepCopy(obj) {
 }
 
 
-// https://stackoverflow.com/questions/41938718/how-to-download-files-using-axios
+/** @param {Blob | MediaSource} blob
+  * @param {string} fileName */
 export function downloadFile(blob, fileName){
     // create file link in browser's memory
     const href = URL.createObjectURL(blob);
 
-    // create "a" HTML element with href to file & click
+    downloadUrl(href, fileName)
+    // clean up ObjectURL
+    URL.revokeObjectURL(href);
+}
+
+
+export function downloadUrl(href, fileName = "") {
+// https://stackoverflow.com/questions/41938718/how-to-download-files-using-axios
     const link = document.createElement('a');
     link.href = href;
-    link.setAttribute('download', fileName); //or any other extension
+    link.setAttribute('download', fileName)
     document.body.appendChild(link);
     link.click();
-
-    // clean up "a" element & remove ObjectURL
+    // clean up "a" element
     document.body.removeChild(link);
-    URL.revokeObjectURL(href);
 }
 
 

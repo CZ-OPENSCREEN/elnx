@@ -40,7 +40,7 @@ class RegistrationView(BaseRegistrationView):
 
     def send_activation_email(self, user):
         if not self.send_email:
-            return
+            return None
         return super().send_activation_email(user)
 
 
@@ -100,7 +100,6 @@ def invite_users(req, emails, group=None, usergroup=None, send_email=True, exist
             mail_res[usr.email.lower()] = usr
         except User.DoesNotExist:
             mail_set.add(mail)
-            pass
     if errors:
         raise InviteError(errors)
     ferrors = defaultdict(set)
@@ -110,16 +109,15 @@ def invite_users(req, emails, group=None, usergroup=None, send_email=True, exist
                 ferrors[k].update(v)
     if ferrors:
         raise InviteError({k: list(v) for k, v in ferrors.items()})
-    else:
-        for form in forms:
-            rv = RegistrationView(request=req)
-            new_user = rv.register(form, send_email)
-            new_user._created = True
-            mail_res[new_user.email.lower()] = new_user
-            ugs = form.cleaned_data.get("usergroup")
-            if ugs:
-                new_user.user_groups.set(ugs)
-            grp = form.cleaned_data.get("group")
-            if grp:
-                new_user.groups.set(grp)
-        return mail_res
+    for form in forms:
+        rv = RegistrationView(request=req)
+        new_user = rv.register(form, send_email)
+        new_user._created = True
+        mail_res[new_user.email.lower()] = new_user
+        ugs = form.cleaned_data.get("usergroup")
+        if ugs:
+            new_user.user_groups.set(ugs)
+        grp = form.cleaned_data.get("group")
+        if grp:
+            new_user.groups.set(grp)
+    return mail_res

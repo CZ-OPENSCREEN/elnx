@@ -169,7 +169,7 @@ class NotebookExport:
         s = s_serializers.ProjectSerializer(
             project,
             exclude=[
-                "id", "pk", "_label", "api_url", "project_parent_id",
+                "id", "pk", "_label", "project_parent_id",
                 "funding", "financing", "public"
             ],
             include=["access", "type", "status", "created_by", "financing_model", "roles", "tags"]

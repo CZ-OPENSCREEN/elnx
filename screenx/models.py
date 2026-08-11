@@ -14,20 +14,16 @@ from django_utils.db import QuerySet
 from taggit.managers import TaggableManager
 
 from django_utils.middleware import get_current_user
-from django_utils.middleware import get_current_request
 
 from django.db import models
 from django.contrib.auth import models as auth_models
 from django.contrib.contenttypes import models as ctt_models
 from django.contrib.contenttypes import fields as ctt_fields
 from django.conf import settings
-from django.core import signing
 from django.core.files import File
-from django.urls import reverse
 from django.core.validators import RegexValidator
 from django.contrib.postgres.fields import ArrayField
 from django.utils.functional import cached_property
-from django.apps import apps
 
 from screenx.file_utils import join_path, sanitize_filename
 from screenx.utils import get_next_id
@@ -37,9 +33,6 @@ from screenx.utils import get_next_id
 # except ImportError:
 #     def get_ontology(*args, **kwargs):
 #         raise Exception("Ontology is not installed")
-
-REGISTRATION_SALT = getattr(settings, 'REGISTRATION_SALT', 'registration')
-
 
 def object2json(obj, follow_fk=True, attachments=True, include_labels=True) -> dict[str, Any]:
     res: dict[str, Any] = {}
@@ -89,39 +82,6 @@ def object2json(obj, follow_fk=True, attachments=True, include_labels=True) -> d
     if attachments:
         res["attachments"] = [a.as_json() for a in Attachment.get_attachments(obj)]
     return res
-
-
-def field_to_component(field):
-    cls = type(field)
-    if issubclass(cls, models.ForeignKey):
-        if issubclass(field.related_model, ScreenxModel):
-            return field.related_model.component
-        else:
-            return "ForeignKey"
-    elif issubclass(cls, models.CharField):
-        return "String"
-    elif issubclass(cls, models.TextField):
-        return "Text"
-    elif issubclass(cls, models.IntegerField):
-        return "Integer"
-    elif issubclass(cls, models.FloatField):
-        return "Float"
-    elif issubclass(cls, models.DateField):
-        return "Date"
-    elif issubclass(cls, models.DateTimeField):
-        return "DateTime"
-    else:
-        return "WhoKnows"
-
-
-def fields(cls):
-    return {
-        f.name: {
-            "label": f.related_name if isinstance(f, (models.ManyToOneRel,)) else f.verbose_name,
-            "fk": isinstance(f, models.ForeignKey),
-            "component": field_to_component(f)
-        } for f in cls._meta.get_fields()
-    }
 
 
 class AutocompleteConfig:
@@ -189,9 +149,7 @@ class ScreenxModel(models.Model):
             if f.name in include and f.name not in exclude:
                 labels[f.name] = {
                     "label": (
-                        f.related_name if isinstance(
-                            f, (models.ManyToOneRel, models.ManyToManyRel)
-                        ) else f.verbose_name
+                        f.related_name if isinstance(f, models.ForeignObjectRel) else f.verbose_name
                     ),
                     "fk": isinstance(f, (models.ForeignKey, models.ManyToManyField)),
                 }
@@ -431,20 +389,6 @@ class User(ScreenxModel, auth_models.AbstractUser):
             self.email = None
         super().save(*args, **kwargs)
 
-    def get_activation_key(self):
-        """
-        Generate the activation key which will be emailed to the user.
-        """
-        return signing.dumps(
-            obj=self.get_username(),
-            salt=REGISTRATION_SALT
-        )
-
-    def get_activation_url(self):
-        return f"""{get_current_request().build_absolute_uri('/')[:-1].strip("/")}{reverse(
-            'users:activate', kwargs={'activation_key': self.get_activation_key()}
-        )}"""
-
     def natural_key(self):
         return (self.username, )
     # natural_key.dependencies = ['users.organization']
@@ -487,7 +431,7 @@ class LoginVerification(models.Model):
         self.code_hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
 
     def verify_code(self, code: str):
-        hmac = crypto.salted_hmac(self.code_hmac_salt, code, algorithm="sha256").digest()
+        hmac = crypto.salted_hmac(bytes(self.code_hmac_salt), code, algorithm="sha256").digest()
         return hmac == bytes(self.code_hmac)
 
     def expires(self) -> datetime.datetime:
@@ -1168,18 +1112,6 @@ class Project(Timestamps, ModelTracker):
     def __str__(self):
         return f"{self.pk}: {self.short_name or self.name}"
 
-    # @property
-    # def detail_url(self):
-    #     return reverse(
-    #         "projects:detail", kwargs={"pk": self.id}
-    #     ) if self.id is not None else reverse("projects:add")
-
-    @property
-    def api_url(self):
-        return reverse(
-            "api:Experiment-detail", kwargs={"pk": self.id}
-        ) if apps.is_installed('sxassay') and self.id is not None else None
-
     def as_json(self, follow_fk=True, attachments=True, include_labels=True):
         res = super().as_json(follow_fk, attachments, include_labels)
         res["experiments"] = []
@@ -1190,7 +1122,6 @@ class Project(Timestamps, ModelTracker):
         # res["attachments"] = [
         #     a.as_json() for a in Attachment.get_attachments(self)
         # ] if attachments else []
-        # res["detail_url"] = self.detail_url
 
         if self.id:
             if follow_fk:

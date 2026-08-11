@@ -197,8 +197,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
             if any(errors):
                 if related_field.one_to_one:
                     raise ValidationError({field_name: errors[0]})
-                else:
-                    raise ValidationError({field_name: errors})
+                raise ValidationError({field_name: errors})
 
             if related_field.many_to_many:
                 # Add m2m instances to through model via add
@@ -228,7 +227,7 @@ class BaseNestedModelSerializer(serializers.ModelSerializer):
                     **self._get_save_kwargs(field_name)
                 )
             except ValidationError as exc:
-                raise ValidationError({field_name: exc.detail})
+                raise ValidationError({field_name: exc.detail}) from exc
 
     def perform_nested_delete(
         self, pks_to_delete, model_class, instance, related_field, field_source
@@ -467,15 +466,10 @@ class UniqueFieldsMixin(serializers.ModelSerializer):
             if self.partial and field_name not in validated_data:
                 continue
             try:
-                # `set_context` removed on DRF >= 3.11, pass in via __call__ instead
-                if hasattr(unique_validator, 'set_context'):
-                    unique_validator.set_context(self.fields[field_name])
-                    unique_validator(validated_data[field_name])
-                else:
-                    unique_validator(validated_data[field_name],
-                                     self.fields[field_name])
+                unique_validator(validated_data[field_name],
+                                 self.fields[field_name])
             except ValidationError as exc:
-                raise ValidationError({field_name: exc.detail})
+                raise ValidationError({field_name: exc.detail}) from exc
 
     def create(self, validated_data):
         self._validate_unique_fields(validated_data)

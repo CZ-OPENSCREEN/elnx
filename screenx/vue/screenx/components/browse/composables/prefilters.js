@@ -36,7 +36,7 @@ export function browsePrefilters(prefilters, filters, cfg, getQueryIds, allIds=f
         prefiltersVal.value = pf;
     }
 
-    let lastFilters = [];
+    const stdFilters = ref([]);
 
     async function filtersChanged(fs){
         // i.e. init
@@ -44,18 +44,18 @@ export function browsePrefilters(prefilters, filters, cfg, getQueryIds, allIds=f
             await evalPrefilters();
         }
 
-        lastFilters = fs;
+        stdFilters.value = fs;
         filters.value = [...fs, ...prefiltersVal.value];
         await getQueryIds();
     }
 
     watch(prefilters, async function(){
         await evalPrefilters();
-        filtersChanged(lastFilters);
+        filtersChanged(stdFilters.value);
     });
 
     return {
-        filtersChanged, evalPrefilters
+        filtersChanged, evalPrefilters, stdFilters
     }
 }
 

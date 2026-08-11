@@ -281,62 +281,25 @@
         </template>
         <template #left>
             <div class="browse-left-col">
-                <q-select
-                    v-if="prefilterCustomOptions.length > 0 || user"
-                    class="q-pa-sm prefilters"
-                    multiple
-                    outlined
-                    dense
-                    :options="prefilterCustomOptions"
-                    :modelValue="prefiltersModel"
-                    @update:modelValue="prefilterSelect"
-                    use-chips
-                    options-selected-class="text-accent"
-                    :label="prefilterCustomOptions.length == 0 ? 'Do you want to create your own filter?' : 'Prefilters and custom filters'"
-                    ref="prefRef" v-bind="browseCfg.customFilterProps || {}"
-                >
-                    <template v-slot:no-option>
-                        <q-item>
-                            <q-item-section class="text-grey">
-                              First, select at least one filter, then save it as a custom filter.
-                            </q-item-section>
-                        </q-item>
-                    </template>
-                    <template v-slot:option="scope">
-                        <q-item v-bind="scope.itemProps" v-if="scope.opt.group" :clickable="false" class="bg-primary text-white">
-                            <q-item-section>
-                                {{scope.opt.group}}
-                            </q-item-section>
-                        </q-item>
-                        <q-item v-bind="scope.itemProps" v-else-if="scope.opt.label">
-                            <q-item-section>
-                                {{scope.opt.label}}
-                            </q-item-section>
-                        </q-item>
-                        <q-item v-bind="scope.itemProps" v-else-if="scope.opt.name">
-                            <q-item-section>
-                              <q-item-label v-html="scope.opt.name" />
-                            </q-item-section>
-                            <q-item-section side>
-                                <q-btn icon="fa fa-trash" flat size="sm" v-on:click.stop="deleteCustomFilter(scope.opt);" />
-                            </q-item-section>
-                        </q-item>
-                    </template>
-
-                    <template #after v-if="hasFilters">
-                        <custom-filters :color="browseCfg.customFilterButtonColor" :cfg="cfg" :filters="filters" v-model:custom-filters="customFilterList"></custom-filters>
-                    </template>
-                </q-select>
-
+                <prefilter-select
+                    :cfg="cfg"
+                    v-model="prefiltersModel"
+                    :prefilters-options="prefiltersOptions"
+                    v-model:custom-filters="customFilterList"
+                    :filters="stdFilters"
+                    @filters-changed="filtersChanged"
+                    :browse-cfg="browseCfg"
+                />
 
                 <filter-component
                     ref="filtersComp"
                     :cfg="cfg"
+                    :filters="stdFilters"
+                    :filter-list="filterList"
                     :sortFilter="sortBy"
                     :sortOrder="sortOrder"
                     @sort="sort"
                     @filters-changed="filtersChanged"
-                    @loaded:filters="filtersLoaded"
                     :filter-select="browseCfg.filterSearch()"
                 >
                     <template #appendFilters="props" v-if="AppendFilters">
@@ -393,7 +356,7 @@
 </style>
 
 <script>
-    import {ref, watch, toRefs, provide, inject, computed} from "vue";
+    import {ref, watch, toRefs, provide, inject, computed, onMounted} from "vue";
     import { date, Cookies } from 'quasar'
 
     import axios from "axios";
@@ -408,7 +371,9 @@
     import {hasKey, urls} from "../utils.js";
     import StatisticComponent from "./browse/StatisticComponent.vue";
     import CustomFilters from "./CustomFilters.vue";
+    import PrefilterSelect from './browse/PrefilterSelect.vue'
     import main from "./browse/composables/main.js";
+    import {useFilterList} from "./browse/composables/filterList.js";
     import {getHookMap} from "@screenx/core/components/browse/utils.js";
 
     export default {
@@ -418,7 +383,8 @@
             DialogHeader,
             HoverDropdown,
             TagEditDialog,
-            CustomFilters
+            CustomFilters,
+            PrefilterSelect,
         },
         props: {
             cfg: Object,
@@ -444,6 +410,7 @@
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, filters, records, ids
             } = browse();
+            const {filterList, customFilterList, load: loadFilters} = useFilterList(cfg);
             onPage.value = cfg.value.onPage;
             sortOrder.value = cfg.value.latestFirst;
             const browseSettings = ref(cfg.value.settings || {});
@@ -465,7 +432,7 @@
             }, {deep: true});
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
-            const {filtersChanged: _filtersChanged, evalPrefilters} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
+            const {filtersChanged: _filtersChanged, evalPrefilters, stdFilters} = browsePrefilters(activePrefilters, filters, cfg, getQueryIds);
             watch(activePrefilters, function(){
                 const active = activePrefilters.value.map(x=>x.label);
                 browseSettings.value.prefilters = active;
@@ -522,42 +489,16 @@
 
             const filtersComp = ref(null);
 
-            const prefRef = ref(null);
-            async function useCustomFilter(customFilter){
-                const res = await axios.get(cfg.value.urls.getFilters, {
-                    params: {
-                        action: "filter",
-                        filters: JSON.stringify(customFilter.filters),
-                    }
-                });
-                for(const f of res.data.filters){
-
-                    filtersComp.value.addFilter(f);
-                }
-                filtersChanged(filtersComp.value.filters);
-            }
 
             const hasFilters = computed(function(){
                 return filters.value.filter(f=>hasKey(f,'id')).length > 0;
             });
 
-            function prefilterSelect(array) {
-                const prefSel = [];
-                for (const value of array) {
-                    if (hasKey(value, "value") && hasKey(value.value, "active")) {
-                        prefSel.push(value);
-                    } else {
-                        useCustomFilter(value);
-                    }
-                }
-                prefiltersModel.value = prefSel;
-                prefRef.value.hidePopup();
-            }
-
             const browseMain = main(
                 cfg, idsPage, queryIds, setIds, getQueryIds,
                 sortBy, sortMap, sortOrder, eh, filtersChanged, evalPrefilters,
-                filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage
+                filtersComp, actionsLinks, prefiltersOptions, bcfg, page, onPage,
+                filterList, customFilterList
             );
 
             const hashValue = ref("");
@@ -577,6 +518,11 @@
                 eh();
             }
             watch([page, onPage, detailId], eh);
+
+            onMounted(async () => {
+                await Promise.all([loadFilters(), browseMain.loadIds()]);
+                browseMain.filtersLoaded();
+            });
 
             const tableColsHooks = computed(function(){
                 const ret = [...browseMain.tableCols.value];
@@ -636,12 +582,11 @@
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent, UnderFilters,
                 browseCfg: bcfg, tableCells, statsOn, statsEnabled, ids,
-                useCustomFilter, prefRef,
                 DetailComponent, EditComponent, onPageNV, onPageChoices, onPageFilter,
-                filtersComp, prefilterSelect, hasFilters,
+                filtersComp, filters, filterList, customFilterList, hasFilters,
                 ...browseMain, tableColsHooks, //, tileHooks
                 templateComponents: bcfg.getTemplateComponents(), customFilterProps: bcfg.customFilterProps,
-                AppendFilters,
+                AppendFilters, stdFilters,
                 user: inject("user"),
             }
         },

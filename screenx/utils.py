@@ -15,7 +15,7 @@ import math
 # import codecs
 import csv
 import tempfile
-from typing import Iterable, Any
+from typing import Iterable, Any, Callable, cast
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
@@ -161,6 +161,16 @@ def group_by(records, field):
     return dict(field2records)
 
 
+def group_by_fn[T, U](records: Iterable[T] | None, key: Callable[[T], U], default_keys: Iterable[U] = ()) -> dict[U, list[T]]:
+    groups: dict[U, list[T]] = {k: [] for k in default_keys}
+    for x in records or ():
+        k = key(x)
+        if not (group := groups.get(k)):
+            groups[k] = (group := [])
+        group.append(x)
+    return groups
+
+
 @transaction.atomic
 def bulk_store(objects, table=None, app=None):
     logger.debug("STORE %d OBJECTS", len(objects))
@@ -209,7 +219,7 @@ def _model_autocomplete(
     user,
     model: type[models.Model], query: None | str = None, pks=None, prefilter=None,
     exclude_fields=None, max_length=50, prefilter_exclude=None, nks=None
-):
+) -> tuple[list[dict[str, Any]] | None, int]:
     from screenx.models import AutocompleteConfig
 
     config = getattr(model, "autocomplete_config", None)
@@ -241,7 +251,10 @@ def _model_autocomplete(
     if nks:
         pks = []
         for nk in nks:
-            pks.append(str(model.objects.get_by_natural_key(nk).pk))
+            try:
+                pks.append(str(model.objects.get_by_natural_key(nk).pk))
+            except model.DoesNotExist:
+                pass
     if pks:
         pk2idx = {pk: idx for idx, pk in enumerate(pks)}
         objs = dbquery.filter(pk__in=pks).select_related()
@@ -254,8 +267,8 @@ def _model_autocomplete(
         get_all = False
         if query == "__GET__":
             get_all = True
-            if max_length and dbquery.count() > max_length:
-                return None, None
+            if max_length and (count := dbquery.count()) > max_length:
+                return None, count
         q = models.Q()
         pk_obj = None
         if not get_all:
@@ -332,7 +345,7 @@ def _model_autocomplete(
         raise Exception(f"{serializer} is not a serializer")
     if serializer.Meta.model != model:
         raise Exception(f"{serializer} does not serialize {model}")
-    serialized = serializer(res, many=True, **config.serializer_params).data
+    serialized = cast('list[dict[str, Any]]', serializer(res, many=True, **config.serializer_params).data)
 
     return serialized, count
 
@@ -814,7 +827,8 @@ def stream_returned_file(path, abs_path, request, content_type):
 
     else:
         response = FileResponse(
-            open(abs_path, "rb"), content_type=content_type
+            open(abs_path, "rb"),  # noqa: SIM115 (closed by streaming response)
+            content_type=content_type
         )
     response["Accept-Ranges"] = "bytes"
     return response
@@ -942,7 +956,7 @@ def maybe_safe_return_file(
         res = stream_returned_file(file_path, abs_path, request, 'application/octet-stream')
         download = True
 
-    res["Content-Disposition"] = content_disposition_header(download, file_name)
+    res["Content-Disposition"] = content_disposition_header(download, file_name) or ""
     res["X-Content-Type-Options"] = "nosniff"
     res["X-Frame-Options"] = "SAMEORIGIN"  # PDF preview
     # Allowed: * inline CSS (for SVGs, HTML coantent type is disallowed anyway)

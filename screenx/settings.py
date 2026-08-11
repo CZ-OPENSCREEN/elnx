@@ -94,6 +94,7 @@ MIDDLEWARE = [
     'django_utils.middleware.ThreadLocalMiddleware',
     'ModelTracker.middleware.ModelTrackerMiddleware',
     'screenx.middleware.DynamicSessionExpiration',
+    'screenx.middleware.ProcessExceptionMiddleware'
 ]
 
 SECURE_CSP = {
@@ -169,6 +170,8 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'screenx.password_validation.NotPwnedPasswordValidator',
     },
 ]
+
+PWNED_PASSWORDS_MOCK = False
 
 # we use scrypt as it works without additional dependencies
 PASSWORD_HASHERS = [

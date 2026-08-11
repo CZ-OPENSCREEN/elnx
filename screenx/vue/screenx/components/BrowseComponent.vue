@@ -2,23 +2,28 @@
     <q-card-section :horizontal="horizontal" class="items-start grid-gap-05">
         <div :class="filtersClasses" style="min-width: 320px">
             <slot name="preFilters" :selection="selection"></slot>
-            
-            <q-select
-                label="Prefilters" use-chips options-selected-class="text-accent"
-                dense multiple :options="prefiltersOptions" v-if="prefiltersOptions.length" v-model="prefiltersModel"
-                ></q-select>
-            
+
+            <prefilter-select
+                :cfg="cfg"
+                v-model="prefiltersModel"
+                :prefilters-options="prefiltersOptions"
+                v-model:custom-filters="customFilterList"
+                :filters="stdFilters"
+                @filters-changed="filtersChanged"
+            />
+
             <q-pagination v-if="objectsPage.length" v-model="page" input :max="pages" class="q-py-xs flex justify-center" style="border-bottom: dashed #d2d2d2 1px"></q-pagination>
 
             <filter-component
                 :cfg="cfg"
+                :filters="stdFilters"
+                :filter-list="filterList"
                 :sort-filter="sortBy"
                 :sort-order="sortOrder"
                 :localFilters="localFilters"
                 :ids2fp="ids2fp"
                 @filters-changed="filtersChanged"
                 @sort="filterSort"
-                @loaded:filters="filtersLoaded"
                 ref="fltr"
                 :ids-all="idsAll"
             ></filter-component>
@@ -59,13 +64,16 @@
     import {toRefs, ref, watch} from "vue";
     import {browseComponent} from "./browse/composables/browseComponent.js";
     import FilterComponent from "./browse/Filters.vue";
+    import PrefilterSelect from "./browse/PrefilterSelect.vue";
     import TableData from "./browse/TableData.vue";
     import {removablePrefilters} from "./browse/composables/prefilters.js";
+    import {useFilterList} from "./browse/composables/filterList.js";
 
     export default {
         components: {
             FilterComponent,
             TableData,
+            PrefilterSelect,
         },
         props: {
             cfg: Object,
@@ -118,14 +126,16 @@
         },
         emits: ["selection"],
         setup(props){
-            const {cfg, prefilters, init, defaultOrder, idsAll} = toRefs(props);
+            const {cfg, prefilters, init, defaultOrder, idsAll, localFilters} = toRefs(props);
 
             // let prefilterId = 1;
 
             const {activePrefilters, prefiltersModel, prefiltersOptions} = removablePrefilters(prefilters);
 
-            const res = browseComponent(cfg, activePrefilters, true, idsAll.value);
+            const {filterList, customFilterList} = useFilterList(cfg, localFilters);
+            const res = browseComponent(cfg, activePrefilters, true, idsAll.value, filterList);
             const isInit = ref(false);
+
             watch(res.objectsPage, function(){
                 isInit.value = true;
             });
@@ -134,7 +144,8 @@
                 init.value(res.init);
             }
             return {
-                ...res, prefiltersOptions, prefiltersModel, isInit
+                ...res, prefiltersOptions, prefiltersModel, isInit,
+                filterList, customFilterList,
             };
         },
         methods: {

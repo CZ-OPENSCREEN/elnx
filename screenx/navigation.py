@@ -194,10 +194,8 @@ class Import(NavItem):
     def perm(self):
         if not self.user.is_authenticated:
             return False
-        for s in get_imports():
-            if not s.permissions or self.user.has_perms(s.permissions):
-                return True
-        return False
+
+        return any(not s.permissions or self.user.has_perms(s.permissions) for s in get_imports())
 
 
 class Booking(NavItem):
@@ -205,7 +203,7 @@ class Booking(NavItem):
     @property
     def name(self):
         bcals = settings.BOOKING_CALENDARS
-        for name, label in bcals:
+        for name, _label in bcals:
             view_name = f"{name}-calendar"
             if user_view_permission(self.user, name=view_name):
                 return view_name
@@ -213,10 +211,7 @@ class Booking(NavItem):
 
     @property
     def active(self):
-        for name, label in settings.BOOKING_CALENDARS:
-            if self._is_active(f"{name}-calendar"):
-                return True
-        return False
+        return any(self._is_active(f"{name}-calendar") for name, _label in settings.BOOKING_CALENDARS)
 
     label = "Booking"
     icon = "fad fa-calendar-alt"

@@ -6,5 +6,7 @@ class InsensitiveDictReader(csv.DictReader):
     fieldnames without leading and trailing spaces and to lower case."""
 
     @property
-    def fieldnames(self):
-        return [field.strip().lower() for field in super().fieldnames]
+    def fieldnames(self) -> list[str]:  # type: ignore[bad-override]
+        fieldnames = super().fieldnames
+        assert fieldnames is not None
+        return [field.strip().lower() for field in fieldnames]

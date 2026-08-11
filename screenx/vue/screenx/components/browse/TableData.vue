@@ -129,7 +129,7 @@
                 if(page.intersection(selected).size){
                     this.$emit(
                         "update:selection",
-                        [...selected.filter((v)=>!page.has(v))],
+                        [...selected].filter((v)=>!page.has(v)),
                     )
                 }
                 else{
@@ -238,5 +238,5 @@
             },
         },
     }
-    
+
 </script>
