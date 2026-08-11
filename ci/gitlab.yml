@@ -65,7 +65,7 @@ backend-test:
         -w /workspace/screenx \
         screenx_ci:latest \
         /bin/bash -c "
-          set -e
+          set -euo pipefail
           bash ci/setup.sh
           bash ci/run_python_unit_tests.sh
           bash ci/check_migrations.sh
@@ -127,7 +127,7 @@ ui-test:
         -w /workspace/screenx \
         screenx_ci:latest \
         /bin/bash -c "
-          set -e
+          set -euo pipefail
           bash ci/setup.sh
           bash ci/run_playwright_tests.sh
         "

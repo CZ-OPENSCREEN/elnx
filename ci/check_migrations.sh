@@ -4,7 +4,7 @@
 # `makemigrations --check` exits with a non-zero status if any migration
 # files are missing or would need to be generated.
 
-set -e
+set -euo pipefail
 
 export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
 export PGDATABASE='screenx_ci_migration_check'

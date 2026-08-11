@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 # Usage:
 #   post_status.sh "name: my check" "failed" "description: Does some testing probably or IDK"
