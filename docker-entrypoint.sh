@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 if [ "${DATABASE:-postgres}" = "postgres" ]
 then
     echo "Waiting for postgres...";
