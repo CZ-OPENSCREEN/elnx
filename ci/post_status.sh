@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 # Usage:
 #   post_status.sh "name: my check" "failed" "description: Does some testing probably or IDK"
@@ -8,7 +8,7 @@ set -e
 
 url="${4:-$CI_JOB_URL}"
 json=$(
-    NAME=$1 STATE=$2 DESCR=$3 URL=$4 \
+    NAME=$1 STATE=$2 DESCR=$3 URL=$url \
     jq --null-input '{state: $ENV.STATE, name: $ENV.NAME, target_url: $ENV.CI_JOB_URL, ref: $ENV.CI_COMMIT_REF_NAME, pipeline_id: $ENV.CI_PIPELINE_ID, description: $ENV.DESCR, target_url: $ENV.URL}'
 )
 echo "DEBUG post_status $json"
