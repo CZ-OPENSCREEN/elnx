@@ -200,7 +200,7 @@ class Login(ScreenxView):
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
             ret["login_options"].append(
-                {"label": "WebAuthn authentication", "function": "sxwebauthn/composables/webauthn"}
+                {"label": "Passkey authentication", "function": "sxwebauthn/composables/webauthn"}
             )
         return ret
 
