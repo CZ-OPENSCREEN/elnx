@@ -13,14 +13,13 @@ uv run ruff check --output-format=full --color=always || true
 #  * enforced rules (very narrow for now)
 #  * all rules for the "code quality decreased GitLab thing"
 
-uv run pyrefly check --preset basic \
+uv run pyrefly check \
+    --ignore missing-attribute,bad-index,bad-argument-type,unsupported-operation,bad-override,bad-assignment,no-matching-overload,not-iterable,unbound-name \
     --output-format full-text || true # || EXIT_CODE="$((EXIT_CODE + 2))"
 
-uv run pyrefly check --preset default \
-    --output-format json --output pyrefly-output.json \
+uv run pyrefly check \
+    --output-format code-climate --output pyrefly-code-quality-report.json \
     --min-severity warn || true
-
-uv run ci/pyrefly_to_gilab_ci.py < pyrefly-output.json > pyrefly-code-quality-report.json
 
 jq -s 'add' ./*-code-quality-report.json > merged-code-quality-report.json
 

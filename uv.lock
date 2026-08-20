@@ -2177,21 +2177,21 @@ wheels = [
 
 [[package]]
 name = "pyrefly"
-version = "1.2.0"
+version = "1.3.0.dev3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/89/01/a86e9f24722b095c3f88e3616132b75a21b0df53804bdc6a45314dd4d93c/pyrefly-1.2.0.tar.gz", hash = "sha256:5485f960fc2481617068c918335c39ab1507ef90b6b5bd35bf57726e60e73185", size = 6243654, upload-time = "2026-08-01T02:56:27.592Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3a/ea/38a87e69084960b577f2e7d076e0e4d5e3cfd6b81ab427e2b3c6d2c929c7/pyrefly-1.3.0.dev3.tar.gz", hash = "sha256:8eb4f164416582556041b58040ef86831dda8d6943cdb2de6bb82439fcab4351", size = 6521746, upload-time = "2026-08-28T03:45:24.194Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7d/9d/3c0ef1d4843987b22f996ed381ec9cf5a3b1273e29804db276252e4c95eb/pyrefly-1.2.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:7f46d983ac49ddd2b043694960a01dc6a19a5cfd8eec609d6bd9c42866f91b4e", size = 14026305, upload-time = "2026-08-01T02:56:02.611Z" },
-    { url = "https://files.pythonhosted.org/packages/0a/06/03bbb78fbea54cdc65b626619f3597d5611aca4fdef11e72a4e8360e7e63/pyrefly-1.2.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:756f669b5555090f5c1a4fef30db1785fabe657764f7e4e6dc88994dfb8ca82d", size = 13463880, upload-time = "2026-08-01T02:56:04.93Z" },
-    { url = "https://files.pythonhosted.org/packages/13/5a/7d8bc00a38e93bbc9c3e7bd14d305f7948717e667c9bcddeab9dd42fd255/pyrefly-1.2.0-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:e3465812ce5ef4781fb592edbf2724547296f0a3124be115d73c7e8b2401862d", size = 13907329, upload-time = "2026-08-01T02:56:07.104Z" },
-    { url = "https://files.pythonhosted.org/packages/be/94/9e08b4bf799d0b8f36b55a2783c7ba5f51730cf0632a85a67b5b5ed876cd/pyrefly-1.2.0-py3-none-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:5de7b2ad2bba5c8055181681a84b74143eac2234a48ba5d1b7ed7e7a722b02bd", size = 15039020, upload-time = "2026-08-01T02:56:09.208Z" },
-    { url = "https://files.pythonhosted.org/packages/5b/bd/bca5fd0c80f4daf8ee6903a29df9f3de1feb05ff0946b8f35ec8c5096b13/pyrefly-1.2.0-py3-none-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:25822ea9505f589ea8a725e4268b475132fb89e038fbf092e446510443ac142a", size = 14986199, upload-time = "2026-08-01T02:56:11.924Z" },
-    { url = "https://files.pythonhosted.org/packages/97/f7/f07087f3d185ad2eced0c56cef89ca5474dfb4ff25f146cd50a861c97553/pyrefly-1.2.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:90efe75e17491ef5d636e10469e9278d7d0256b3b4c5e1f4750069bf3ae0f5d1", size = 14393715, upload-time = "2026-08-01T02:56:14.143Z" },
-    { url = "https://files.pythonhosted.org/packages/d3/70/0d142c320e284b9e3ce35e9b1e58b8ce2ee1f578f2a7234bc30e5022b94f/pyrefly-1.2.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:368aaf7eee4f511ddc0f8e564cf14e01ab2f10b0db9105c6d5b153bf498d07bf", size = 13933008, upload-time = "2026-08-01T02:56:16.525Z" },
-    { url = "https://files.pythonhosted.org/packages/5d/e8/e84f11b6e1f63fd453ad3654213b9a0f6f4de8cef6b58038eef2d0d5955d/pyrefly-1.2.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:d52d5da7bc65fb7675fbaa80eda879d4f8787c494f04cac21603330d3abbdbbe", size = 14431827, upload-time = "2026-08-01T02:56:18.645Z" },
-    { url = "https://files.pythonhosted.org/packages/0f/06/810d31380f66c75e1c0779a408d3b16117b1b368b57894f6aa66bef21686/pyrefly-1.2.0-py3-none-win32.whl", hash = "sha256:8c90751de8506d938e8f802659c74cf35bd7a0036510ee6c634a38eebb280bfa", size = 13229447, upload-time = "2026-08-01T02:56:20.921Z" },
-    { url = "https://files.pythonhosted.org/packages/ed/98/4dafa3c7a1caed2dc8cc708dde09ba27963c7736508f55b626fff3024113/pyrefly-1.2.0-py3-none-win_amd64.whl", hash = "sha256:8a8964c224ccc4882730130955815de21ff443c1ac3f0b90685b19bf63848170", size = 14087387, upload-time = "2026-08-01T02:56:23.188Z" },
-    { url = "https://files.pythonhosted.org/packages/1b/1c/df3cb0a2e5591660ded7a1836cd2f29dc48c91adb1c0a3a700a96f6d09e1/pyrefly-1.2.0-py3-none-win_arm64.whl", hash = "sha256:3a90bb8df39dfbac74b1f3b2e9d7c526b8f80568884c3944d955023a73ebf61e", size = 13430873, upload-time = "2026-08-01T02:56:25.425Z" },
+    { url = "https://files.pythonhosted.org/packages/07/29/8217abb9fcdbc0cc011cc5fe7d752c8e44b7c4952841b0e2a8eec7deb036/pyrefly-1.3.0.dev3-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:2c98bffe9cf616b8d80a80fe43ee81b556d9b5ddbea772b248d9b4f8de310dcc", size = 14762813, upload-time = "2026-08-28T03:44:51.273Z" },
+    { url = "https://files.pythonhosted.org/packages/02/af/8b16a2ae97965dcc0b530d56af89c364c662dc629ed37fd50d9fe4101713/pyrefly-1.3.0.dev3-py3-none-macosx_11_0_arm64.whl", hash = "sha256:bf6fb7b405432091ea282895f9abfb9762dc0bca7f2ce05167baff6810b9ccf7", size = 14131802, upload-time = "2026-08-28T03:44:54.533Z" },
+    { url = "https://files.pythonhosted.org/packages/22/af/187f5e43c578fc69df2602ad85483b076ffcf7e493781d08ee4dbd63919c/pyrefly-1.3.0.dev3-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:8d1a964f0600c3d0947fd74ec11dc7cb05d94b84978795640e7c6c9bc0a0acfd", size = 14576629, upload-time = "2026-08-28T03:44:57.465Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/b0/f5e32bb37f99cb557275c8954848908c5b8d1797d4753ff58029074595a8/pyrefly-1.3.0.dev3-py3-none-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:b7a63423af816af9594765a1cabbbb7de4e06c70c1e162181de35c6f369faca1", size = 15785592, upload-time = "2026-08-28T03:45:00.562Z" },
+    { url = "https://files.pythonhosted.org/packages/61/69/fc6a3f6bbe116992876b1c9af4c4cae144dc7b153a8ebddce092152a3097/pyrefly-1.3.0.dev3-py3-none-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:be45fc7bf4f0f0a8748ed442474d23ddff576c4d8fb217e8166cce04448df2eb", size = 15707555, upload-time = "2026-08-28T03:45:03.553Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/8f/581fdaf813d2f5f4d1eef57d9746d2a683f63e4006c7deeea6f535ab8287/pyrefly-1.3.0.dev3-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:dbd6143a3d5ad93aa8dfc98ba9cf7d281644a931ff4399c63747f85744039514", size = 15121377, upload-time = "2026-08-28T03:45:06.591Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/c8/1f4899f3458ee58c14a6ef9a0725461794fe76c1bf9ae8aafa845e373c66/pyrefly-1.3.0.dev3-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:6790a52c157f30781b4e47ce54adae1724c579dfff57c8348da95b9fe3f04bb1", size = 14595904, upload-time = "2026-08-28T03:45:09.883Z" },
+    { url = "https://files.pythonhosted.org/packages/46/2d/494c32a900f93779ffd12587d7bedf80df66f0af3989a8caa2ad747981e5/pyrefly-1.3.0.dev3-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:7b12af0459e3eb6786304cd3d898d535a3834d44f79e8dc2484efe986cee5e0d", size = 15162885, upload-time = "2026-08-28T03:45:12.863Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/46/392a2393a2b39d3b82f077e7f0a80a67b480fba5345a99f48496c4987253/pyrefly-1.3.0.dev3-py3-none-win32.whl", hash = "sha256:096fbde0df97e77ee593a4213b2e9060726e87cbe7d18445006998ac58c541ad", size = 13870777, upload-time = "2026-08-28T03:45:15.748Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/4b/760d71d4f5367458f671f35cfeeec9118e24b5417e24eff4e438e6a89c1d/pyrefly-1.3.0.dev3-py3-none-win_amd64.whl", hash = "sha256:8230d82711ade2ba690f72448dc7b683ef416725faf07d3b6c8c6cf72c7a6c4e", size = 14746743, upload-time = "2026-08-28T03:45:18.693Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/4f/35d2ca419008e998f3ba33abc3248a059a4bb285864bc8e802ad24b2bd49/pyrefly-1.3.0.dev3-py3-none-win_arm64.whl", hash = "sha256:217bf397c95d423281351a94647d8488213864b740aecf37544bfd3c14ddd9da", size = 14042656, upload-time = "2026-08-28T03:45:21.629Z" },
 ]
 
 [[package]]
@@ -2842,7 +2842,7 @@ dev = [
     { name = "django-stubs", specifier = ">=6.0.6" },
     { name = "djangorestframework-stubs", specifier = ">=3.17.0" },
     { name = "ipython", specifier = ">=9.10.0" },
-    { name = "pyrefly", specifier = ">=1.1.1" },
+    { name = "pyrefly", specifier = "==1.3.0.dev3" },
     { name = "pytest", specifier = ">=9.0.1" },
     { name = "pytest-django", specifier = ">=4.11.1" },
     { name = "pytest-playwright", specifier = ">=0.8.0" },
