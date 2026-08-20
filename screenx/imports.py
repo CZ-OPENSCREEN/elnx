@@ -13,6 +13,7 @@ from django.apps import apps
 from django.utils import timezone
 # from django.views.generic import TemplateView
 from django.http import HttpRequest, HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
+from django.core.exceptions import BadRequest
 # from django.conf import settings
 # from django.contrib.messages import success as msgs
 from django.core.files import uploadedfile
@@ -38,6 +39,8 @@ def walk_dir(d):
     return res
 
 
+class InvalidImportError(BadRequest): pass
+
 IMPORTS = []
 
 
@@ -46,13 +49,11 @@ def register_import(i):
     return i
 
 
-def get_import_cls(type) -> type['ImportBase'] | None:
-    res = None
+def get_import_cls(type) -> type['ImportBase']:
     for si in IMPORTS:
         if si.name == type:
-            res = si
-            break
-    return res
+            return si
+    raise InvalidImportError(f"Invalid import type: {type!r}")
 
 
 class ImportBase(abc.ABC):
@@ -406,10 +407,11 @@ class Import(ScreenxView):
     def post(self, req: HttpRequest):
         itype = req.POST.get("importType")
         self.run_async = bool(int(req.POST.get("async", "0"))) and False
-        importCls = get_import_cls(itype)
-        if not importCls:
-            return HttpResponseBadRequest(f"Invalid import type '{itype}'")
-        import_obj = importCls(self.request)
+        try:
+            import_cls = get_import_cls(itype)
+        except InvalidImportError as e:
+            return HttpResponseBadRequest(str(e))
+        import_obj = import_cls(self.request)
 
         if not req.user.has_perms(import_obj.permissions):
             return HttpResponseForbidden()
