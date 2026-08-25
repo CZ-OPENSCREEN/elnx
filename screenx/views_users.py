@@ -11,7 +11,7 @@ from django.apps import apps
 
 from django.conf import settings
 from django.contrib.auth import (
-    _get_backends,  # noqa: PLC2701
+    _get_backends,  # noqa: PLC2701  # type: ignore
     authenticate,
     get_user_model,
     login,

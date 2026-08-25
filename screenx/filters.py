@@ -361,7 +361,7 @@ class FilterMixin:
                 sq = models.Q()
                 for f in fields:
                     if callable(f):
-                        fltr = f(value, mode)
+                        fltr: dict = f(value, mode)
                     else:
                         fltr = {f"{f}__i{mode}": val}
                     sq |= models.Q(**fltr)

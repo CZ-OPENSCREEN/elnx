@@ -808,7 +808,7 @@ class AddAttributes(abc.ABC):
 
     @property
     @abc.abstractmethod
-    def linker_class(self):
+    def linker_class(self) -> type[models.Model]:
         pass
 
     @cached_property
@@ -819,7 +819,7 @@ class AddAttributes(abc.ABC):
                 f.related_model not in (AttributeValue, ExternalDB)
             ]):
                 return f
-        return None
+        raise ValueError(f"{self.linker_class} does not contain attribute foreign key")
 
     @cached_property
     def linker_name(self):

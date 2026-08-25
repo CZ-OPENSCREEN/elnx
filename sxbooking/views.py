@@ -459,7 +459,7 @@ class BookingActionsBase(View):
             "date": timezone.now().isoformat(),
         })
 
-    def booking_added(self, type, forms, objects):
+    def booking_added(self, type, forms: list[BookingFormBase], objects):
         pass
 
     @transaction.atomic
@@ -493,7 +493,7 @@ class BookingActionsBase(View):
                 })
         if clash_approve_needed:
             return JsonResponse({
-                "form": ScreenxSerializer(form).get_result(),
+                "form": ScreenxSerializer(forms[-1]).get_result(),
                 "status": False,
                 "passable_clashes": passable_clashes,
                 "clash_approve_needed": clash_approve_needed,
@@ -523,7 +523,7 @@ class BookingActionsBase(View):
             "message": "Booking created",
         })
 
-    def booking_changed(self, type, forms, objs):
+    def booking_changed(self, type, forms: list[BookingFormBase], objs):
         pass
 
     # @utils.BookingSecurity(edit=True)
