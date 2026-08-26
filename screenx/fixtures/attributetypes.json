@@ -22,6 +22,13 @@
 },
 {
   "model": "screenx.attributetype",
+  "pk": "bioprofiling_tag",
+  "fields": {
+    "description": "tag assigned based on bioprofiling"
+  }
+},
+{
+  "model": "screenx.attributetype",
   "pk": "external_id",
   "fields": {
     "description": "ID to external source"
