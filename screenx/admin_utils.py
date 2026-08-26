@@ -1,3 +1,4 @@
+from django.contrib.admin.views.main import ChangeList
 from django.http import HttpResponseRedirect
 from django.contrib.auth import authenticate, login
 from django.contrib import admin
@@ -93,13 +94,13 @@ class InputFilter(admin.SimpleListFilter):
 
     def lookups(self, request, model_admin):
         # Dummy, required to show the filter.
-        return ((),)
+        return (("", ""),)
 
-    def choices(self, changelist):
+    def choices(self, changelist: ChangeList):
         # Grab only the "all" option.
         all_choice = next(super().choices(changelist))
-        all_choice['query_parts'] = (
-            (k, v)
+        all_choice['query_parts'] = (  # type: ignore
+            (k, v if isinstance(v, str) else ",".join(v))
             for k, v in changelist.get_filters_params().items()
             if k != self.parameter_name
         )

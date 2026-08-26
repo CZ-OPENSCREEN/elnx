@@ -72,7 +72,7 @@ class BookingFormBase(forms.ModelForm):
         self, *args, user: User | None = None, repeat="this", timezone=None, **kwargs
     ):
         self.user = user
-        self.repeat = repeat
+        self.repeat_mode = repeat
         self.timezone = timezone
         super().__init__(*args, **kwargs)
         error_messages = self.error_messages
@@ -250,7 +250,7 @@ class BookingFormBase(forms.ModelForm):
                 raise PermissionDenied()
 
         if d["repeat"]:
-            if self.repeat == "all":
+            if self.repeat_mode == "all":
                 if self.repeat_time_changed:
                     self.add_error(None, "Cannot change all when time is shifting")
                 else:
@@ -312,7 +312,7 @@ class BookingFormBase(forms.ModelForm):
         del_replace = None
         if self.instance.pk:
             # if editing only one of repeating events
-            if self.repeat == "this":
+            if self.repeat_mode == "this":
                 return
             #  no change in times or periodicity, we dont have to check
             if self.repeat_changed:
@@ -347,11 +347,12 @@ class BookingFormBase(forms.ModelForm):
             period = self.convert_period(bf, orig_bf)
             if not wd:
                 utcoffset = bf.utcoffset()
-            bf += period
-            if not wd:
+                bf += period
                 # re-set timezone because we might have crossed DST
                 bf = bf.astimezone(self.timezone)
                 bf += utcoffset - bf.utcoffset()
+            else:
+                bf += period
             bt = bf + self.duration_delta
             if self.check_resource_available(bf, bt, check_exclude, user):
                 self.repetitions.append((bf, bt))
@@ -374,11 +375,11 @@ class BookingFormBase(forms.ModelForm):
         # self.repeat_objects = []
         # self.repeat_changed_objects = []
         BookingCls = self._meta.model
-        if self.cleaned_data.get("repeat") and (self.new or self.repeat != "this"):
+        if self.cleaned_data.get("repeat") and (self.new or self.repeat_mode != "this"):
             m2ms = {}
             for m2m in BookingCls._meta.many_to_many:
                 m2ms[m2m.name] = list(getattr(obj, m2m.name).all())
-            if self.new or (self.repeat == "follow" and self.repeat_time_changed):
+            if self.new or (self.repeat_mode == "follow" and self.repeat_time_changed):
                 obj.parent = obj
                 obj.save()
 
