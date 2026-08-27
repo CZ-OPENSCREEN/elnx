@@ -49,7 +49,7 @@ from .file_utils import join_path
 logger = logging.getLogger(__name__)
 
 
-def dictfetchall(cursor):
+def dictfetchall(cursor: CursorWrapper):
     "Return all rows from a cursor as a dict"
 
     if cursor.description is not None:
