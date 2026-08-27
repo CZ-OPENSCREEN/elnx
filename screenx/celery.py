@@ -1,7 +1,9 @@
 import os
 
-from celery import Celery
-from celery.signals import task_received, before_task_publish
+from celery import Celery, Task
+from celery.signals import task_received, before_task_publish, task_failure
+from billiard.einfo import ExceptionInfo
+from django.core.mail import mail_admins
 import logging
 
 logger = logging.getLogger("screenx.celery")
@@ -38,3 +40,13 @@ def set_task_published(headers, **kwargs):
 def set_task_received(request, **kwargs):
     logger.info("Task %s is received by worker", request.task_id)
     request.task.update_state(request.task_id, state="RECEIVED")
+
+
+@task_failure.connect
+def send_task_failure_email(sender: Task, task_id, exception, args, kwargs, traceback, einfo: ExceptionInfo, **rest):
+    subject = f"Celery task {sender.name} failed: {exception}"
+    message = f"Task: {sender.name}, ID {task_id}\nargs: {args}\nkwargs: {kwargs}\nerror: {exception}\n\n{einfo.traceback}"
+    try:
+        mail_admins(subject, message)
+    except Exception:
+        logger.exception("Failed to send task failure email for task %s", task_id)
