@@ -66,6 +66,16 @@
                 <slot name="afterTime" v-bind="slotAttrs">
                     
                 </slot>
+                <div class="q-my-sm text-warning text-caption" style="color: var(--q-warning)"
+                     v-if="['NC', 'DOC', 'SL', 'SD'].includes(bookingType?.name)">
+                    Do not fill out any health related details into ScreenX.
+                    <div v-if="bookingType?.name == 'DOC'">
+                        Use note for info like "there tend to be queues, I might arrive later".
+                    </div>
+                    <div v-else>
+                        Use note for info like "in urgent matters, contact me via phone call".
+                    </div>
+                </div>
                 <div v-if="formData.type != 'failure' && !noRepeat">
                     <q-toggle label="Repeat" v-bind="fields.repeat" :disable="readonly"></q-toggle>
                     <div v-if="formData.repeat">
