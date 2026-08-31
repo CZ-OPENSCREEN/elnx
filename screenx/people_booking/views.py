@@ -183,6 +183,7 @@ class PeopleBookingView(BookingViewBase):
             else:
                 q = User.objects.none()
         else:
+            # TODO is not clear what permission is the right one
             perm = "screenx.view_projects"
             perm = Permission.objects.get_by_natural_key(
                 "view_all_projects", "screenx", "project",

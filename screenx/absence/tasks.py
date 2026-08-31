@@ -161,8 +161,6 @@ def weekly_absence_notification():
             weeks = 2
         else:
             continue
-        rows = []
-        week = None
         struc = {}
         for w in range(weeks):
             sdw = (sd + datetime.timedelta(weeks=w)).isocalendar()

@@ -924,7 +924,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
     @classmethod
     def sort_records(cls, req: HttpRequest, name: str) -> HttpResponse:
         req_body = {} if req.method == "GET" else json.loads(req.body)
-        f = res = cls.get_filter(name)
+        f = cls.get_filter(name)
         if "sort" in f:
             res = list(f["sort"](**req_body.get("filter", {})))
         else:

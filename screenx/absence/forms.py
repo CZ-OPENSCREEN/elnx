@@ -7,8 +7,6 @@ from screenx.models import UserToGroup
 
 
 def get_permissions(user, booking=None):
-    approve = False
-
     # has permission
     approve_perm = user.has_perm("absence.approve")
 

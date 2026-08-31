@@ -1054,7 +1054,6 @@ def build_absolute_url(name, *args, **kwargs):
         return f"{dd.strip('/')}/{path}"
     ah = settings.ALLOWED_HOSTS
     protocol = getattr(settings, "PROTOCOL", None)
-    domain = None
     local = not ah or ah[0] in {"127.0.0.1", "localhost"}
     if protocol is None:
         if local:

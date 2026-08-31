@@ -274,8 +274,6 @@ class Import(ScreenxView):
         i = ImportFiles(user)
         imported = []
         imported_res = []
-        messages = []
-        errors = []
         i.update_meta(obj.name, data={"importing": True})
 
         # if isinstance(obj, ImportBase):

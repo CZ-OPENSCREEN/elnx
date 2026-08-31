@@ -90,8 +90,6 @@ class AbsenceActions(BookingActionsBase):
         req = User.objects.filter(
             Q(groups__permissions=perm) | Q(user_permissions=perm)
         )
-        extra = []
-
         # if groups are active
         #  narrow approvers by resources group(s)
         # if getattr(settings, "ABSENCE_FILTER_USERGROUP", False):

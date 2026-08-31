@@ -814,7 +814,6 @@ def session_expiration(req):
 
 @require_http_methods(["GET", "POST"])
 def object_notifications(req: HttpRequest):
-    obj = None
     try:
         data = req.GET if req.method == "GET" else req.POST
         model = data["model"]

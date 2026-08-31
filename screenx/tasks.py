@@ -65,8 +65,6 @@ def import_files(self, user_id, type, params):
     obj = get_import_cls(type)()
     imported = []
     imported_res = []
-    messages = []
-    errors = []
     prev_import = i.get_meta(obj.name).get("async")
     if prev_import:
         ar = AsyncResult(prev_import)
@@ -109,11 +107,6 @@ def import_files(self, user_id, type, params):
                     fn,
                     {"import": {"errors": res or []}}
                 )
-    except Exception as e:
-        errors = [f"Error: {str(e)}"]
-        raise
-        # imported_res = []
-        # messages = []
     finally:
         i.update_meta(obj.name, data={"importing": False})
     if imported:
