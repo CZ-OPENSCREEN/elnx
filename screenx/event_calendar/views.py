@@ -125,7 +125,7 @@ class EventActions(BookingActionsBase):
             hours = int(minutes // 60)
             minutes = int(round(minutes % 60))
             parts = [
-                None if hours == 0 else   f"{hours} hour{'' if hours == 1 else 's'}",
+                None if hours == 0 else f"{hours} hour{'' if hours == 1 else 's'}",
                 None if minutes == 0 else f"{minutes} minute{'' if minutes == 1 else 's'}",
             ]
             parts = filter(lambda x: x is not None, parts)

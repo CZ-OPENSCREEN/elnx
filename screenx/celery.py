@@ -43,9 +43,14 @@ def set_task_received(request, **kwargs):
 
 
 @task_failure.connect
-def send_task_failure_email(sender: Task, task_id, exception, args, kwargs, traceback, einfo: ExceptionInfo, **rest):
+def send_task_failure_email(
+    sender: Task, task_id, exception, args, kwargs, traceback, einfo: ExceptionInfo, **rest
+):
     subject = f"Celery task {sender.name} failed: {exception}"
-    message = f"Task: {sender.name}, ID {task_id}\nargs: {args}\nkwargs: {kwargs}\nerror: {exception}\n\n{einfo.traceback}"
+    message = (
+        f"Task: {sender.name}, ID {task_id}\nargs: "
+        f"{args}\nkwargs: {kwargs}\nerror: {exception}\n\n{einfo.traceback}"
+    )
     try:
         mail_admins(subject, message)
     except Exception:

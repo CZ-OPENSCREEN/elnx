@@ -76,7 +76,9 @@ class EventSerializer(ScreenXSerializer):
 
 
 class EventMixin(serializers.Serializer):
-    events = serializers.SerializerMethodField(help_text="List of experiment events (i.e. when it was performed)")
+    events = serializers.SerializerMethodField(
+        help_text="List of experiment events (i.e. when it was performed)"
+    )
 
     def _prepare_events(self):
         res = defaultdict(list)
@@ -447,6 +449,7 @@ class ProjectSerializer(ProjectSerializerBase):
     # samples = SampleToProjectSerializer(
     #     source="sampletoproject_set", many=True, include=("sample",)
     # )
+
 
 class ContentTypeSerializer(ScreenXSerializer):
     # _label = serializers.SerializerMethodField()
