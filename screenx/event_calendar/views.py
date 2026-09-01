@@ -328,7 +328,9 @@ class ICSView(View):
                 attendees = evt.get("attendee")
                 if attendees and not isinstance(attendees, list):
                     attendees = [attendees]
-                emails = [att.email for att in attendees if att.email]
+                    emails = [att.email for att in attendees if att.email]
+                else:
+                    emails = []
                 users = []
                 if emails:
                     users = list(

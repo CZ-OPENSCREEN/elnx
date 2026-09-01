@@ -269,7 +269,7 @@
                             type: "info",
                         })
                     }
-                    if(res.warnings){
+                    if(res.warnings?.length){
                         Notify.create({
                             message: res.warnings.map(escapeHtml).join("<br />"),
                             type: "warning",
