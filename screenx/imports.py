@@ -6,7 +6,8 @@ import tarfile
 import json
 import os
 import tempfile
-# from typing import Iterator, BinaryIO
+from typing import Literal, Iterator, BinaryIO, NotRequired, Sequence, Any
+from typing_extensions import TypedDict
 # from contextlib import ExitStack
 
 from django.apps import apps
@@ -28,7 +29,7 @@ from . import tasks
 
 logger = logging.getLogger("screenx.import")
 
-def walk_dir(d):
+def walk_dir(d: str) -> list[str]:
     res = []
     for f in os.listdir(d):
         path = join_path(d, f)
@@ -56,6 +57,19 @@ def get_import_cls(type) -> type['ImportBase']:
     raise InvalidImportError(f"Invalid import type: {type!r}")
 
 
+class ImportErrorMessages(TypedDict):
+    errors: NotRequired[list[str]]
+    warnings: NotRequired[list[str]]
+
+class ImportOkMessages(TypedDict, extra_items=Any):
+    warnings: NotRequired[list[str]]
+    messages: NotRequired[list[str]]
+
+type ImportRunResult = tuple[
+    ImportErrorMessages,
+    Sequence[tuple[bool, str, ImportOkMessages | list[str]]]
+]
+
 class ImportBase(abc.ABC):
 
     def __init__(self, request: HttpRequest | None = None):
@@ -81,7 +95,8 @@ class ImportBase(abc.ABC):
     extract_archive = False  # automatically extract archive files
     import_files: ImportFiles | None = None  # ImportFiles instance
 
-    def file_check(self, file, *args) -> tuple[bool, dict | list]:
+    def file_check(self, file: BinaryIO | str, params: dict[str, Any]) \
+            -> tuple[bool, ImportErrorMessages | ImportOkMessages | list[str]]:
         """
         Check each imported file separately
         @file - OpenedFile instance
@@ -98,15 +113,10 @@ class ImportBase(abc.ABC):
         """
         return True, {}
 
+    # @abc.abstractmethod  # TODO: ELN import doesn't implement run, whaaa?
     def run(
         self, directory: str, **params
-    ):
-        #         -> tuple[
-        #     dict,
-        #     list[
-        #         tuple[bool, str, dict]
-        #     ]
-        # ]:
+    ) -> ImportRunResult:
         """
         Main method that should actually import the data.
         !!! Please use self.get_files method(directory) to iterate the import files
@@ -134,16 +144,16 @@ class ImportBase(abc.ABC):
             "app": apps.get_containing_app_config(cls.__module__).name,
         }
 
-    def get_file_meta(self, fn):
+    def get_file_meta(self, fn: str):
         """
         Returns metadata from given file name
         """
         return self.import_files.get_meta(self.name, fn)
 
-    def get_files(self, directory: str):
-        # -> Iterator[
-        #     tuple[BinaryIO | str, str, bool]
-        # ]:
+    def get_files(self, directory: str) \
+        -> Iterator[
+            tuple[str, str, Literal[True]] | tuple[BinaryIO, str, Literal[False]]
+        ]:
         """
         Utility function to iterate over imported files and directories
 
