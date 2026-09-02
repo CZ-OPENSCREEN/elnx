@@ -64,11 +64,9 @@ def notify_group(group, message, files=None, notif=None, subject="Notification",
         )
         if "email-html" in message:
             ema.attach_alternative(message["email-html"], "text/html")
-        # TODO should it really add all the files for each message?
-        for m in message:
-            for f in files or []:
-                ema.attach(f.filename, f.read(), f.content_type)
-                f.seek(0)
+        for f in files or []:
+            ema.attach(f.filename, f.read(), f.content_type)
+            f.seek(0)
         ema.send()
         notified.update(emails)
 

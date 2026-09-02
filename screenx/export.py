@@ -192,7 +192,7 @@ class ExportCSV(ExportFormat):
     def get_value(self, header, obj):
         return None
 
-    def get_row(self, obj):
+    def get_row(self, obj) -> dict | list:
         row = {}
         for h in self.headers:
             handle = self.handle_header.get(h)
@@ -218,7 +218,10 @@ class ExportCSV(ExportFormat):
             writer.writeheader()
         for obj in objs:
             row = self.get_row(obj)
-            writer.writerow(row)
+            if isinstance(row, list):
+                writer.writerows(row)
+            else:
+                writer.writerow(row)
         return sio.getvalue()
 
 
