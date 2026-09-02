@@ -19,7 +19,7 @@ from typing import Iterable, Any, Callable, cast, Sequence, Iterator
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
-from django.utils.crypto import secrets
+import secrets
 from django.utils.datastructures import MultiValueDict
 import pandas
 # from wsgiref.util import FileWrapper

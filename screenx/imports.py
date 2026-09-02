@@ -22,7 +22,7 @@ from celery.result import AsyncResult
 from django.conf import settings
 from django.db import transaction
 
-from screenx.views import ScreenxView
+from screenx.base import ScreenxView
 from .utils import ImportFiles
 from .file_utils import join_path
 from . import tasks
