@@ -2,7 +2,7 @@
 name = "screenx"
 version = "0.1.0"
 description = ""
-requires-python = ">= 3.12"
+requires-python = ">= 3.13"
 dependencies = [
     "beautifulsoup4 >= 4.14.3",
     "bitarray >= 3.8.0",
@@ -60,6 +60,7 @@ dependencies = [
     "networkx >= 3.6.1",
     "statsmodels >= 0.14.6",
     "drf-spectacular[sidecar]>=0.29.0",
+    "uwsgi>=2.0.31",
 ]
 
 [dependency-groups]
