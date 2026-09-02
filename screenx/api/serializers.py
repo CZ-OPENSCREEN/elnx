@@ -245,6 +245,11 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     created_by = UserSerializer()
     user_can_edit = serializers.SerializerMethodField()
 
+    detail_url = serializers.SerializerMethodField()
+
+    def get_detail_url(self, object):
+        return reverse("projects:detail", args=(object.pk, ))
+
     # experiments_summary = serializers.SerializerMethodField()
 
     # parameters = ProjectParameterSerializer(many=True, exclude=["project"], include=[])

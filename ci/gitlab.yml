@@ -65,12 +65,13 @@ backend-test:
         -w /workspace/screenx \
         screenx_ci:latest \
         /bin/bash -c "
-          set -e
+          set -euo pipefail
           bash ci/setup.sh
           bash ci/run_python_unit_tests.sh
           bash ci/check_migrations.sh
           bash ci/run_python_lint.sh
           bash ci/check_no_heavy_imports.sh
+          bash ci/run_shellcheck.sh
         "
   artifacts:
     when: always
@@ -127,7 +128,7 @@ ui-test:
         -w /workspace/screenx \
         screenx_ci:latest \
         /bin/bash -c "
-          set -e
+          set -euo pipefail
           bash ci/setup.sh
           bash ci/run_playwright_tests.sh
         "

@@ -22,6 +22,7 @@ from django.contrib.auth import get_user_model
 from django_utils.urls import path
 from django_utils.middleware import get_current_user
 
+from sxbooking.forms import BookingFormBase
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from screenx.utils_notification import Notify
 from screenx.models import UserToGroup
@@ -147,9 +148,9 @@ class EventActions(BookingActionsBase):
                 res.add(umap[uid])
         return res
 
-    def alert_users(self, form):
+    def alert_users(self, form: BookingFormBase):
         obj: Event = form.instance
-        if obj.parent and form.repeat == "all":
+        if obj.parent and form.repeat_mode == "all":
             obj = obj.parent
 
         all_groups = obj.groups.all()
@@ -284,10 +285,10 @@ class EventActions(BookingActionsBase):
 
         return obj
 
-    def booking_added(self, type, forms, objects):
+    def booking_added(self, type, forms: list[BookingFormBase], objects):
         self.alert_users(forms[0])
 
-    def booking_changed(self, type, forms, objects):
+    def booking_changed(self, type, forms: list[BookingFormBase], objs):
         self.alert_users(forms[0])
 
     def booking_deleted(self, type, booking):
@@ -327,7 +328,9 @@ class ICSView(View):
                 attendees = evt.get("attendee")
                 if attendees and not isinstance(attendees, list):
                     attendees = [attendees]
-                emails = [att.email for att in attendees if att.email]
+                    emails = [att.email for att in attendees if att.email]
+                else:
+                    emails = []
                 users = []
                 if emails:
                     users = list(

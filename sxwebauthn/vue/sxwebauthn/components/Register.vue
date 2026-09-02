@@ -1,7 +1,7 @@
 <template>
   <div>
       <div v-if="!isRegisteredDevice">
-        <q-input v-model="deviceName" label="Device name" @keydown.enter.prevent="register" placeholder="Write device name and press ENTER" />
+        <q-input v-model="deviceName" label="Device name" @keydown.enter.prevent="register" placeholder="Write a name where the passkey will be stored and press ENTER e.g. Google password manager, iCloud or Windows Hello" />
         <!-- <button type="button" @click="register">Register</button> -->
       </div>
       <q-list>

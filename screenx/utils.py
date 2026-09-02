@@ -15,7 +15,7 @@ import math
 # import codecs
 import csv
 import tempfile
-from typing import Iterable, Any, Callable, cast
+from typing import Iterable, Any, Callable, cast, Sequence
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
@@ -32,6 +32,7 @@ from django.http import (
     JsonResponse, QueryDict, StreamingHttpResponse, Http404
 )
 from django.db import models, transaction, connections
+from django.db.models.expressions import RawSQL
 from django.conf import settings
 from django.http.multipartparser import MultiPartParser
 from django.contrib.contenttypes import models as ct_models
@@ -1074,3 +1075,11 @@ def replace_all_records(
     with transaction.atomic():
         model.objects.all().delete()
         model.objects.bulk_create(records, batch_size=batch_size)
+
+class RawCheckCondition(RawSQL):
+    """Allows using RawSQL in conditionals such as check constraint."""
+
+    conditional = True
+
+    def __init__(self, expr: str, params: Sequence = ()):
+        super().__init__(expr, params, output_field=models.BooleanField())

@@ -143,7 +143,10 @@ class EditViewBase(ScreenxView):
     # bundle = "edit_object"
     app = "edit"
     pk_field = "pk"
-    form = None
+    @property
+    @abc.abstractmethod
+    def form(self) -> type[django_forms.ModelForm]:
+        raise NotImplementedError
     form_initial = None
     form_prefix = None
     app_namespace = None

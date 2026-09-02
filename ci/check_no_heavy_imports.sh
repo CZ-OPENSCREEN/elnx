@@ -3,7 +3,7 @@
 # Ensure `manage.py --help` does not eagerly import heavy scientific modules.
 # This unnecessarily slows down local development
 
-set -e
+set -euo pipefail
 
 # export DJANGO_SETTINGS_MODULE=ci.settings_local_ci
 # export DJANGO_SETTINGS_MODULE=ci.settings_local_ci

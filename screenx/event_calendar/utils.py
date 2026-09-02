@@ -47,7 +47,7 @@ class Text2HTML:
                 match = m
                 block = b
                 break
-        self.start_block(block)
+        self.start_block(block)  # type: ignore[unbound-name]  TODO: remove this file
         if match:
             gd = match.groupdict()
             if "remove" in gd:

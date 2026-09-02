@@ -15,7 +15,7 @@ class SXWebauthnConfig(ScreenxURLsAutohook):
         from screenx.views_users import user_settings
         # from django_utils.middleware import get_current_request
 
-        user_settings.add_section("webauthn", "WebAuthn devices")
+        user_settings.add_section("webauthn", "Passkey devices")
 
         def webauthn(user):
             def function(settings):

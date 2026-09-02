@@ -11,7 +11,7 @@ from django.apps import apps
 
 from django.conf import settings
 from django.contrib.auth import (
-    _get_backends,  # noqa: PLC2701
+    _get_backends,  # noqa: PLC2701  # type: ignore
     authenticate,
     get_user_model,
     login,
@@ -200,7 +200,7 @@ class Login(ScreenxView):
         ret["login_options"] = []
         if apps.is_installed("sxwebauthn"):
             ret["login_options"].append(
-                {"label": "WebAuthn authentication", "function": "sxwebauthn/composables/webauthn"}
+                {"label": "Passkey authentication", "function": "sxwebauthn/composables/webauthn"}
             )
         return ret
 
