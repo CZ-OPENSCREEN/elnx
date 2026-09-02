@@ -148,7 +148,7 @@ export function ceilNumber(num, dec = 0) { // round number to specified number o
     return Math.ceil(num * 10**dec) / 10**dec;
 }
 
-export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){ 
+export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
     /*
         display float in a short nice form
 
@@ -157,7 +157,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
 
         return String: number repr
     */
-   
+
     if(num === undefined || num === null){
         return null;
     }
@@ -191,7 +191,7 @@ export function presentFloat(num, digits=2, abbr_hn=true, abbr_ord=10){
         i++;
         cnum *= 10;
     }
-    
+
     const round = roundNumber(num, i + digits);
     return (Math.abs(round) < 0.01 ? round.toExponential() : round) + abbr;
 }
@@ -202,9 +202,9 @@ export function transpose(arr){
 
     http://stackoverflow.com/questions/17428587/transposing-a-2d-array-in-javascript
     */
-    const newArray = arr[0].map(function(col, i) { 
-        return arr.map(function(row) { 
-            return row[i] 
+    const newArray = arr[0].map(function(col, i) {
+        return arr.map(function(row) {
+            return row[i]
         })
     });
     return newArray;
@@ -288,7 +288,7 @@ class ElmCoords{
             x += this.elm.offsetWidth;
         }
         else if(this.h == "middle"){
-            x += this.elm.offsetWidth / 2;   
+            x += this.elm.offsetWidth / 2;
         }
         x += this.hs;
 
@@ -326,7 +326,7 @@ class Position{
         }
         else if(res.left + this.elm.offsetWidth > ww){
             this.toc.h = "left";
-            this.elmc.h = "right";   
+            this.elmc.h = "right";
             recalc = true;
         }
 
@@ -511,7 +511,7 @@ export class BigRequest{
             })
         )).data.dir
 
-        
+
         cfg.dir = dir;
         const promises = [];
 
@@ -531,7 +531,7 @@ export class BigRequest{
             );
         }
 
-        
+
 
         for(const key of Object.keys(data)){
             const val = data[key];
@@ -544,7 +544,7 @@ export class BigRequest{
                     if(arrayBatch.length >= limit){
                         promises.push(
                             promiseRetry(()=>sendBatch(arrayBatch, idx, key))
-                            
+
                         );
                         arrayBatch = [];
                         idx++;
@@ -573,7 +573,7 @@ export class BigRequest{
                             }
                         )
                     )
-                    
+
                 );
             }
         }
@@ -595,7 +595,7 @@ export class BigRequest{
                 const res = await _revert();
             }
             catch(e){
-                let i = 0; 
+                let i = 0;
                 const interval = setInterval(async function(){
                     if(i >= 10){
                         clearInterval(interval);
@@ -833,7 +833,7 @@ export function highlight(label, terms, wrap=(x)=> safeHtml`<span class='highlig
 
     if (terms_esc.length == 0) {
         return escapeHtml(label);
-    }       
+    }
 
     const re = new RegExp(terms_esc.join('|'), "gi");
     return interpolateString(label, wrap, re, true);
@@ -968,10 +968,15 @@ export async function browseCfg(name){
 }
 
 export function isObject(object) {
-    return object != null && typeof object === "object";
+    return object != null && object.constructor === Object;
 }
 
 export function isDeepEqual(object1, object2) {
+    const ot1 = object1 === null ? null : object1.constructor;
+    const ot2 = object2 === null ? null : object2.constructor;
+    if(ot1 !== ot2){
+        return false;
+    }
     if (isObject(object1) && isObject(object2)) {
         const objKeys1 = Object.keys(object1);
         const objKeys2 = Object.keys(object2);
@@ -982,20 +987,39 @@ export function isDeepEqual(object1, object2) {
             for (const key of objKeys1) {
                 const value1 = object1[key];
                 const value2 = object2[key];
-
-                const isObjects = isObject(value1) && isObject(value2);
-
-                if ((isObjects && !isDeepEqual(value1, value2)) ||
-                    (!isObjects && value1 !== value2)
-                ) {
-                    return false;
+                return isDeepEqual(value1, value2);
+            }
+            return true;
+        }
+    } else if (ot1 === Array){
+        if(object1.length != object2.length){
+            return false;
+        }
+        for(let i=0; i<object1.length; i++){
+            if(object1[i] != object2[i]){
+                return false;
+            }
+        }
+        return true;
+    } else if(ot1 === Set){
+        return object1.isSubsetOf(object2) && object1.isSupersetOf(object2);
+    }
+    else if(ot1 === Map){
+        const kc = isDeepEqual([...object1.keys()], [...object2.keys()]);
+        if(kc){
+            for(const [k, v] of object1.entries()){
+                const res = isDeepEqual(v, object2.get(k));
+                if(!res){
+                    return false
                 }
             }
             return true;
         }
-    } else {
-        return object1 === object2;
+        else{
+            return false;
+        }
     }
+    return object1 === object2;
 }
 
 export function deepCopy(obj) {
@@ -1042,7 +1066,7 @@ export function keySort(getKey, reverse=false){
             else if(v1 > v2){
                 return reverse ? -1 : 1;
             }
-            
+
         }
         return 0;
     }
@@ -1133,7 +1157,7 @@ export function getSettings(){
     //     return require(process.env.VUE_APP_SETTINGS || default_settings).default;
     // }
     // catch(e){
-        
+
     //     return require(default_settings).default
     // }
 }
@@ -1236,4 +1260,3 @@ export function formatUnit(num, unit, maximumFractionDigits = 3, maximumSignific
     const r = formatUnitCore(num, unit, maximumFractionDigits, maximumSignificantDigits)
     return `${r.num} ${r.unit}`
 }
-
