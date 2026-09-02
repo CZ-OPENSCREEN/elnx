@@ -1,12 +1,9 @@
 from django_utils.middleware import set_current_user
 from django.utils import timezone
 from django.test import TestCase
-from django.contrib.auth import get_user_model
-from screenx.models import Project, ProjectRole
+from screenx.models import Project, ProjectRole, User
 from sxnotebook.models import Collection, Record, RecordVersion
 from sxnotebook import utils_db as dbutils
-
-User = get_user_model()
 
 
 class FullTextSearchTest(TestCase):

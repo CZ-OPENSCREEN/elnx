@@ -1,7 +1,6 @@
 from django.test import TestCase
-from django.contrib.auth import get_user_model
 from screenx.models import (
-    UserGroup, Organization, Attachment, Project,
+    UserGroup, Organization, Attachment, Project, User,
     ProjectStatus, ProjectType, FinancingModel
 )
 from django.contrib.contenttypes.models import ContentType
@@ -11,7 +10,6 @@ import shutil
 
 from screenx.file_utils import join_path
 
-User = get_user_model()
 
 class UserModelTest(TestCase):
     def setUp(self):

@@ -206,7 +206,8 @@ allowed-unused-imports = ["typing"]  # just generates merge conflicts
 # [tool.ruff.lint.flake8-implicit-str-concat]
 # allow-multiline = false
 
-# [tool.ruff.lint.flake8-tidy-imports.banned-api]
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"django.contrib.auth.get_user_model".msg = "It just breaks types... If we wanted this, we can just call this function at the end of screenx.models in if not TYPE_CHECKING block."
 # "pickle".msg = "no"
 # "typing_extensions".msg = "Use typing/types"
 # "multiprocessing".msg = "TODO use the celery thing instead"

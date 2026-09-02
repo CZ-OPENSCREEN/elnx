@@ -1,9 +1,6 @@
 from django.test import TestCase
-from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
-from screenx.models import Project, ProjectRole
-
-User = get_user_model()
+from screenx.models import Project, ProjectRole, User
 
 
 class PaginationTest(TestCase):

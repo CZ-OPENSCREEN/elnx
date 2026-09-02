@@ -5,11 +5,11 @@ from dateutil.relativedelta import relativedelta, weekdays
 
 from django import forms
 from django.core.exceptions import PermissionDenied
-from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 from django.db.models import Q, ForeignKey
 
 from screenx.forms import ModelMultipleField
+from screenx.models import User
 
 # from screenx.forms import ModelField  # , ModelMultipleField
 # from sxassay.models import Device  # , DeviceGroup
@@ -18,8 +18,6 @@ from screenx.forms import ModelMultipleField
 from .models import BOOKING_TYPES, BookingTypesBase
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 
 def check_resource_available(
