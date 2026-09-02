@@ -72,7 +72,6 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'django_filters',
     # 'ontodemo',
-    # 'screenx_migrate',
     'ModelTracker',
     # 'sxczos',
     # 'sxinventory'

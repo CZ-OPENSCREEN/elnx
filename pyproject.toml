@@ -84,7 +84,7 @@ django-rdkit = { git = "https://github.com/rdkit/django-rdkit.git" }
 
 
 [tool.ruff]
-exclude = [ "*/migrations/*.py", "screenx_migrate/*.py", "sxcurves/management/commands/alal_clone_curves.py" ]
+exclude = [ "*/migrations/*.py", "sxcurves/management/commands/alal_clone_curves.py" ]
 line-length = 111
 preview = true  # I want ISC004
 
