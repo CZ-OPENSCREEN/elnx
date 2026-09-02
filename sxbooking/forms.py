@@ -419,12 +419,10 @@ class BookingFormBase(forms.ModelForm):
                 robj = BookingCls(parent=obj, **tattrs)
                 #  copy all attrs except those we just set and aux attrs that are not in model
                 copy_attrs = (
-                    set(self.fields.keys()) - set(
-                        [
+                    set(self.fields.keys()) - {
                             "parent", "booked_from", "booked_to", "dbooked_from", "dbooked_to",
                             "endless", "duration", "clash_approve", "repeat"
-                        ]
-                    )
+                    }
                 )
                 for attr in copy_attrs:
                     if attr not in m2ms and hasattr(obj, attr):

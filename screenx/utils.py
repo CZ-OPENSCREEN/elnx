@@ -309,17 +309,12 @@ def _model_autocomplete(
             dbquery = dbquery.exclude(pk=pk_obj.pk)
         if config.order_by:
             dbquery = dbquery.order_by(config.order_by)
-
-        if max_length is None:
-            res.extend(dbquery.select_related())
-            count = len(res)
+        for obj in dbquery.select_related()[0:(max_length - (1 if pk_obj else 0))]:
+            res.append(obj)
+        if len(res) == max_length:
+            count = dbquery.count() + (1 if pk_obj else 0)
         else:
-            for obj in dbquery.select_related()[0:(max_length - (1 if pk_obj else 0))]:
-                res.append(obj)
-            if len(res) == max_length:
-                count = dbquery.count() + (1 if pk_obj else 0)
-            else:
-                count = len(res)
+            count = len(res)
 
     if config.serializer == "pk_label":
         serialized = []
@@ -1054,7 +1049,6 @@ def build_absolute_url(name, *args, **kwargs):
         return f"{dd.strip('/')}/{path}"
     ah = settings.ALLOWED_HOSTS
     protocol = getattr(settings, "PROTOCOL", None)
-    domain = None
     local = not ah or ah[0] in {"127.0.0.1", "localhost"}
     if protocol is None:
         if local:

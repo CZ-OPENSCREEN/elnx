@@ -20,7 +20,6 @@ def format_date(d, tz=None):
 
 
 def date_range(booking, tz=None):
-    date_range = ""
     if booking.dbooked_from:
         fr, to = booking.dbooked_from, booking.dbooked_to
     else:
@@ -76,26 +75,24 @@ def format_notification(booking, action=None, handle_periodic=True, tz=None):
 
 
 def slack_clients(groups):
-    res = {}
-
     try:
         import slack_sdk as slack
     except ImportError:
-        pass
+        return {}
+    token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
+    channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
+    tch = {}
+    if not token and not channel:
+        for ug in groups:
+            t, ch = ug.get_settings("slack_api_token", "absence_slack_channel")
+            if t and ch:
+                tch[ug] = (t, ch)
     else:
-        token = getattr(settings, "ABSENCE_SLACK_TOKEN", None)
-        channel = getattr(settings, "ABSENCE_SLACK_CHANNEL", None)
-        tch = {}
-        if not token and not channel:
-            for ug in groups:
-                t, ch = ug.get_settings("slack_api_token", "absence_slack_channel")
-                if t and ch:
-                    tch[ug] = (t, ch)
-        else:
-            tch[groups[0]] = (token, channel)
-        for ug, (token, channel) in tch.items():
-            if not channel.startswith("#"):
-                channel = f"#{channel}"  # noqa: PLW2901
-            # self.slack_channel = channel
-            res[ug] = (slack.WebClient(token=token), channel)
+        tch[groups[0]] = (token, channel)
+    res = {}
+    for ug, (token, channel) in tch.items():
+        if not channel.startswith("#"):
+            channel = f"#{channel}"  # noqa: PLW2901
+        # self.slack_channel = channel
+        res[ug] = (slack.WebClient(token=token), channel)
     return res

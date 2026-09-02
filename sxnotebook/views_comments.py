@@ -12,8 +12,6 @@ CSI = ["user", "replies"]
 class CommentView(View):
     def get(self, req, recid=None):
         parent = req.GET.get("parent")
-        params = {}
-        params["parent_id"] = parent or None
         comments = Comment.objects.filter(
             record_id=recid,
             parent_id=parent or None,

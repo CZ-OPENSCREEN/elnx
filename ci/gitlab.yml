@@ -4,7 +4,6 @@ stages:
   - build
 
 variables:
-  STORAGE_DRIVER: vfs
   DOCKER_CACHE: ".docker-cache"
   CACHE: ".cache"
   PGPASSWORD: "***REMOVED***"

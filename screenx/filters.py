@@ -73,7 +73,7 @@ class FilterMixin:
 
     @classmethod
     def _get_bfp(cls, arr):
-        arr.extend([False for x in range(4 - (len(arr) % 4))])
+        arr.extend([False for _ in range(4 - (len(arr) % 4))])
         arr.reverse()
         ba = bitarray(arr)
         return f"0x{ba2hex(ba)}"

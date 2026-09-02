@@ -187,7 +187,7 @@
             }
 
             return {
-                formEl, fields: fieldsCfg(), data, qrcanvas, getData, showQR, authWarning, submit, data,
+                formEl, fields: fieldsCfg(), data, qrcanvas, getData, showQR, authWarning, submit,
                 authConfirmError, cleanOtp, errors, addPhone,
             }
         },

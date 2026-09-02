@@ -237,9 +237,6 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
             continue
         pk_set.add(pk)
 
-        def user_name(fn, ln, un):
-            return f"{fn} {ln}".strip() or un if un else None
-
         res_list.append({
             "label": lbl,
             "rec_id": rec,

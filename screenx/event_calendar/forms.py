@@ -85,7 +85,6 @@ def check_reminder(robj, evt, user, r=None):
 
 def manage_event_reminders(user, event, reminders, evt_changed=False, user_cache=None):
     user_cache = user_cache or {}
-    rids = {r["id"] for r in reminders if "id" in r}
     rids = set()
     current_map = {}
     nu = []

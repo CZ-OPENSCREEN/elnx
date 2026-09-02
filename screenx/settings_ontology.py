@@ -8,6 +8,8 @@ def bao_accession(node_id):
         return hash_split(node_id)
     elif "NCBITaxon" in node_id:
         return node_id.split("/")[-1]
+    else:
+        return None
 
 
 ONTOLOGIES = {
