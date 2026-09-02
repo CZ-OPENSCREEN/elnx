@@ -15,7 +15,7 @@ import math
 # import codecs
 import csv
 import tempfile
-from typing import Iterable, Any, Callable, cast, Sequence
+from typing import Iterable, Any, Callable, cast, Sequence, Iterator
 # import urllib.parse
 from django.core.files import File
 from django.db.backends.utils import CursorWrapper
@@ -397,18 +397,19 @@ def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[
 
 class ImportFiles:
 
-    def __init__(self, user):
+    def __init__(self, user, *, root_dir: str | None = None):
         self.user = user
+        self.root_dir = root_dir or settings.MEDIA_ROOT
 
     @property
     def user_dir(self):
-        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(self.root_dir, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
         now_str = now.strftime("%Y%m%d-%H%M%S")
         return join_path(
-            settings.MEDIA_ROOT, "import", "finished",
+            self.root_dir, "import", "finished",
             f"{now_str}_{self.user.username}_{itype}"
         )
 
@@ -437,15 +438,14 @@ class ImportFiles:
         return join_path(itd, self.meta_file(filename))
 
     def get_meta(self, itype, filename=None):
-        ret = {}
         if filename:
             mp = self.meta_path(itype, filename)
         else:
             mp = self.dir_meta(itype)
         if os.path.exists(mp):
             with open(mp, "r") as o:
-                ret = json.load(o)
-        return ret
+                return json.load(o)
+        return {}
 
     def _write_atomic(self, path, mode, write):
         """
@@ -522,7 +522,15 @@ class ImportFiles:
         if os.path.exists(meta):
             os.remove(meta)
 
-    def _get_files(self, itype=None, meta_only=False):
+    def _get_files(self, itype: str | None, *, meta_only=False) -> Iterator[tuple[str, str, str | None]]:
+        """
+        Args:
+            * meta_only: also includes metadata files (not only)
+        Returns iterator of
+            * directory full path
+            * filename
+            * full path or None for metadata files
+        """
         ud = self.user_dir
         if os.path.exists(ud):
             for d in os.listdir(ud):
@@ -549,11 +557,12 @@ class ImportFiles:
                     for m in meta - files:
                         yield d, m, None
 
-    def get_files(self, itype):
+    def get_files(self, itype: str | None) -> Iterator[tuple[str, str]]:
         for _, fn, fp in self._get_files(itype):
+            assert fp is not None, "should be None only for metadata files"
             yield fn, fp
 
-    def get_all(self, itype=None, file_only=False, meta_only=False):
+    def get_all(self, itype: str | None = None, file_only: bool = False, meta_only: bool = False):
         files = defaultdict(list)
         for t, f, fp in self._get_files(itype, meta_only=meta_only):
             meta = self.get_meta(t, f)
@@ -1077,3 +1086,9 @@ class RawCheckCondition(RawSQL):
 
     def __init__(self, expr: str, params: Sequence = ()):
         super().__init__(expr, params, output_field=models.BooleanField())
+
+def fail_if_none[T](x: T | None, msg: Any = None) -> T:
+    """Helper to get rid of 'Object of class `NoneType` has no attribute `xyz`' type errors."""
+    if x is None:
+        raise AssertionError(f"unexpected None: {msg}" if msg is not None else "unexpected None")
+    return x
