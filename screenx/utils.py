@@ -402,18 +402,19 @@ def parse_request_data(request: HttpRequest) -> tuple[QueryDict, MultiValueDict[
 
 class ImportFiles:
 
-    def __init__(self, user):
+    def __init__(self, user, *, root_dir: str | None = None):
         self.user = user
+        self.root_dir = root_dir or settings.MEDIA_ROOT
 
     @property
     def user_dir(self):
-        return join_path(settings.MEDIA_ROOT, "import", "stage", self.user.username)
+        return join_path(self.root_dir, "import", "stage", self.user.username)
 
     def finished_dir(self, itype):
         now = datetime.datetime.now()
         now_str = now.strftime("%Y%m%d-%H%M%S")
         return join_path(
-            settings.MEDIA_ROOT, "import", "finished",
+            self.root_dir, "import", "finished",
             f"{now_str}_{self.user.username}_{itype}"
         )
 
