@@ -326,14 +326,14 @@ class EditViewBase(ScreenxView):
 
 class BrowseMeta(type(ScreenxView), type):
 
-    def __init__(self, name, bases, attrs):
-        self._hooks = {
+    def __init__(cls, name, bases, attrs):
+        cls._hooks = {
             "browseTable": [],
             "browseTile": [],
             "detail": [],
             "filterType": {},
         }
-        self._hook_include = {
+        cls._hook_include = {
             "browse": [],
             "detail": [],
             "export": [],

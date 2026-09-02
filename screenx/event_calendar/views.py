@@ -155,10 +155,10 @@ class EventActions(BookingActionsBase):
 
         all_groups = obj.groups.all()
         _users = obj.users.all()
-        users = set([obj.user, *_users])
+        users = {obj.user, *_users}
         invite = self.users_outside_groups(
             obj,
-            users - set([*form.init_users, obj.user]),
+            users - {*form.init_users, obj.user},
             all_groups,
         )
 
@@ -293,7 +293,7 @@ class EventActions(BookingActionsBase):
 
     def booking_deleted(self, type, booking):
         _users = booking.users.all()
-        users = set([booking.user, *_users])
+        users = {booking.user, *_users}
         cu = get_current_user()
         users -= {cu}
         msg = {

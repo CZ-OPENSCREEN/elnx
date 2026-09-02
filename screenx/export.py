@@ -218,10 +218,7 @@ class ExportCSV(ExportFormat):
             writer.writeheader()
         for obj in objs:
             row = self.get_row(obj)
-            if isinstance(row, list):
-                writer.writerows(row)
-            else:
-                writer.writerow(row)
+            writer.writerow(row)
         return sio.getvalue()
 
 

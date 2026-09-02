@@ -118,11 +118,6 @@ def import_records(self, user_id, d, fn, import_args, project=None, collection=N
             return {
                 "status": status, "messages": messages
             }
-    except Exception as e:
-        raise
-        return {
-            "status": False, "messages": [str(e)]
-        }
     finally:
         if import_dir:
             shutil.rmtree(import_dir)

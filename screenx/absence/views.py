@@ -104,7 +104,7 @@ class AbsenceActions(BookingActionsBase):
             ).select_related("user")
         ]
 
-        ret = set([*req, *extra])
+        ret = {*req, *extra}
 
         if not ret:
             ret = [

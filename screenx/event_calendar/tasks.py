@@ -122,7 +122,7 @@ def fire_reminder(rid):
         users -= group_users
     else:
         # personal remider
-        users = set([reminder.user])
+        users = {reminder.user}
         groups = []
 
     def plural(num):
