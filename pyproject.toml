@@ -228,8 +228,42 @@ allowed-unused-imports = ["typing"]  # just generates merge conflicts
 project-includes = [ "**/*.py*", "**/*.ipynb", ]
 project-excludes = [ "screenx_migrate/**/*.py" ]
 treat-all-caps-as-final = true
+min-severity = "warn"
 
+[tool.pyrefly.errors]
+# temporarily disabled until we can get more code to typecheck
+missing-attribute = "warn"
+bad-index = "warn"
+bad-argument-type = "warn"
+unsupported-operation = "warn"
+bad-override = "warn"
+bad-assignment = "warn"
+no-matching-overload = "warn"
+not-iterable = "warn"
+# TODO: we can enable these
+unbound-name = "warn"
+bad-typed-dict-key = "warn"
+bad-return = "warn"
+bad-argument-count = "warn"
 
-# [tool.pyrefly.errors]
-#
+# additional errors
+direct-abstract-base-instantiation = "error"
+potential-bad-keyword-argument = "error"
+empty-body = "error"
+incompatible-comparison = "error"
+unreachable = "error"
+unreachable-match-case = "error"
+invalid-decorator = "error"
+
+# fail for pyrefly speicific ignore, warn for general type ignore
+unused-ignore = "error"
+unused-type-ignore = "warn"
+
+# invalid-cast = "warn",
+# implicit-abstract-class = "warn",
+# implicit-reexport = "warn",
+# invalid-abstract-method = "warn",
+# missing-super-call = "warn",
+# string-as-iterable = "warn",
+# implicitly-defined-attribute = "warn",
 

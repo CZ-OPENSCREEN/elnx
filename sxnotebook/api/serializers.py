@@ -19,7 +19,7 @@ from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
 class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
-    class Meta(ScreenXSerializer.Meta):  # type: ignore[bad-override]
+    class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
     def __init__(self, *args, **kwargs):
@@ -265,7 +265,7 @@ class RecordFileSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordFile
 
-    pk = serializers.CharField()  # type: ignore[bad-override]
+    pk = serializers.CharField()
     url = serializers.CharField()
     thumbnails = serializers.SerializerMethodField()
     json_data = serializers.CharField()

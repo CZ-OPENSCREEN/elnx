@@ -1,7 +1,7 @@
 import datetime
 import abc
 import logging
-from dateutil.relativedelta import relativedelta, weekdays
+from dateutil.relativedelta import relativedelta, weekdays  # pyrefly: ignore[missing-module-attribute] weekdays exists in reality
 
 from django import forms
 from django.core.exceptions import PermissionDenied

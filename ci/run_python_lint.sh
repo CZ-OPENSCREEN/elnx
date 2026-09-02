@@ -14,8 +14,8 @@ uv run ruff check --output-format=full --color=always || true
 #  * all rules for the "code quality decreased GitLab thing"
 
 uv run pyrefly check \
-    --ignore missing-attribute,bad-index,bad-argument-type,unsupported-operation,bad-override,bad-assignment,no-matching-overload,not-iterable,unbound-name \
-    --output-format full-text || true # || EXIT_CODE="$((EXIT_CODE + 2))"
+    --min-severity error \
+    --output-format full-text || EXIT_CODE="$((EXIT_CODE + 2))"
 
 uv run pyrefly check \
     --output-format code-climate --output pyrefly-code-quality-report.json \
