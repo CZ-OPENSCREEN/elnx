@@ -48,8 +48,7 @@ def upload_file(self, user_id, type, path, content_type, params, filename=None):
             msg = {
                 "errors": msg
             }
-        msg["status"] = False
-        return msg
+        return {**msg, "status": False}
 
 
 @app.task(bind=True)

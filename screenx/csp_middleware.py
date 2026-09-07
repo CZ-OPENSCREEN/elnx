@@ -144,6 +144,6 @@ class ContentSecurityPolicyMiddleware(MiddlewareMixin):
             # This allows for views to set their own CSP headers as needed.
             # An empty config means CSP headers are not added to the response.
             if config and header not in response:
-                response.headers[str(header)] = build_policy(config, nonce)
+                response.headers[header] = build_policy(config, nonce)
 
         return response

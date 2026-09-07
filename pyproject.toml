@@ -241,10 +241,6 @@ bad-assignment = "warn"
 no-matching-overload = "warn"
 not-iterable = "warn"
 # TODO: we can enable these
-unbound-name = "warn"
-bad-typed-dict-key = "warn"
-bad-return = "warn"
-bad-argument-count = "warn"
 
 # additional errors
 direct-abstract-base-instantiation = "error"
