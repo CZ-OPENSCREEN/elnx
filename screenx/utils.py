@@ -1092,3 +1092,12 @@ def fail_if_none[T](x: T | None, msg: Any = None) -> T:
     if x is None:
         raise AssertionError(f"unexpected None: {msg}" if msg is not None else "unexpected None")
     return x
+
+def partition[T](xs: Iterable[T], f: Callable[[T], bool]) -> tuple[list[T], list[T]]:
+    yes, no = [], []
+    for x in xs:
+        if f(x):
+            yes.append(x)
+        else:
+            no.append(x)
+    return yes, no
