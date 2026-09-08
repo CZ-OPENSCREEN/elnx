@@ -5,7 +5,6 @@ import pyotp
 from django import forms
 from django.forms.models import model_to_dict
 from django.contrib.contenttypes import forms as generic_forms
-from django.contrib.auth import get_user_model
 from django.contrib.auth import forms as auth_forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -15,10 +14,7 @@ from django.conf import settings
 from django_utils.forms import FormSerializer
 
 from .utils_user_data import validate_orcid
-
-# from .models import UserGroup
-
-User = get_user_model()
+from .models import User
 
 
 # class UserGroupForm(forms.ModelForm):

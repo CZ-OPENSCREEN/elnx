@@ -6,17 +6,15 @@ from django.utils import timezone
 from django.conf import settings
 from django.db import transaction
 from django.apps import apps
-from django.contrib.auth import get_user_model
 
 from screenx.forms import ModelField, ModelMultipleField
 from screenx.celery import app
 # from screenx.models import Location
 from sxbooking.forms import BookingFormBase, check_resource_available
 
-from .models import Event, Reminder
+from .models import Event, Reminder, User
 from .tasks import fire_reminder
 
-User = get_user_model()
 
 CHECK_INTERVAL = settings.EVENTS_CALENDAR_REMINDER_CHECK_INTERVAL
 

@@ -1,5 +1,5 @@
 from urllib.parse import quote as urlquote
-from django.contrib.auth import models as auth_models, get_user_model
+from django.contrib.auth import models as auth_models
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin  # , UserAdmin
 # from django.utils.html import format_html
@@ -22,8 +22,6 @@ TokenAdmin = Token = None
 if apps.is_installed("rest_framework.authtoken"):
     from rest_framework.authtoken.admin import TokenAdmin
     from rest_framework.authtoken.models import Token
-
-User = get_user_model()
 
 
 class ScreenxAdminSite(admin.AdminSite):

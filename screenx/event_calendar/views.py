@@ -17,7 +17,6 @@ from django.db.models import Q
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
-from django.contrib.auth import get_user_model
 
 from django_utils.urls import path
 from django_utils.middleware import get_current_user
@@ -28,13 +27,11 @@ from screenx.utils_notification import Notify
 from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
-from .models import Event
+from .models import Event, User
 from .tasks import notify_groups
 from .utils import Text2HTML
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 
 def html_text(html):

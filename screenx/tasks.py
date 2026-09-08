@@ -3,7 +3,6 @@ import os
 import shutil
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 from django_utils.middleware import set_current_user
@@ -12,9 +11,7 @@ from celery.result import AsyncResult
 from . import views_cryo
 from .celery import app
 from .utils import ImportFiles
-
-
-User = get_user_model()
+from .models import User
 
 
 @app.task(bind=True)

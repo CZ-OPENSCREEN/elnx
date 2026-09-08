@@ -1,7 +1,6 @@
 from collections import defaultdict
 
 from django import forms as dj_forms
-from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group
 from django.utils.datastructures import MultiValueDict
@@ -14,10 +13,9 @@ from django_registration.backends.activation.views import (
 
 
 from screenx import models as screenx_models
+from screenx.models import User
 
 from . import forms
-
-User = get_user_model()
 
 
 class RegistrationView(BaseRegistrationView):

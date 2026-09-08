@@ -1,9 +1,7 @@
 from django.db import models
-from django.contrib.auth import get_user_model
 
-from screenx.models import ScreenxModel
+from screenx.models import ScreenxModel, User
 
-User = get_user_model()
 
 BOOKING_TYPES = {
     "booking": "booking",

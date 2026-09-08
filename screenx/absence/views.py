@@ -2,7 +2,6 @@ import logging
 import datetime
 
 from django.contrib.auth.models import Permission
-from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 from django.conf import settings
 from django.core.mail import mail_admins
@@ -10,14 +9,12 @@ from django.db.models import Q
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
-from screenx.models import UserToGroup
+from screenx.models import UserToGroup, User
 
 from .forms import AbsenceForm, get_permissions  # , AbsenceExportForm
 from .models import Absence
 from .utils import format_notification, this_week_bounds, slack_clients
 
-
-User = get_user_model()
 
 logger = logging.getLogger(__name__)
 

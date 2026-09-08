@@ -1,11 +1,9 @@
 from django.core.exceptions import BadRequest
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.hashers import ScryptPasswordHasher
-from django.contrib import auth
 from django.db.models import Q
 from django.conf import settings
-
-User = auth.get_user_model()
+from .models import User
 
 
 class ScreenxModelBackend(ModelBackend):

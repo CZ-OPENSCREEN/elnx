@@ -1,13 +1,12 @@
 from django.conf import settings
 from django.test import TestCase, Client
 from django.urls import reverse
-from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 import json
 from django.contrib.auth.models import Permission
 from django.apps import apps
+from screenx.models import User
 
-User = get_user_model()
 
 class ImportPermissionsTest(TestCase):
     def setUp(self):

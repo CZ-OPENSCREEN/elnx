@@ -1,7 +1,6 @@
 from collections import defaultdict
 
 from django.contrib.auth.models import Permission
-from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.urls import path
 from django.http import JsonResponse
@@ -9,14 +8,12 @@ from django.conf import settings
 
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 from sxbooking.models import BOOKING_TYPES
-from screenx.models import UserToGroup
+from screenx.models import UserToGroup, User
 
 from django_utils.middleware import get_current_user
 
 from .forms import PeopleBookingForm, get_permissions
 from .models import PeopleBooking, Subject
-
-User = get_user_model()
 
 
 class PeopleBookingSecurity(BookingSecurityBase):
