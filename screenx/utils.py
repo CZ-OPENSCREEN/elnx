@@ -69,9 +69,9 @@ def get_cursor(db="default") -> CursorWrapper:
     return cursor
 
 
-def sql(sql_val, db="default") -> list[dict[str, Any]]:
+def sql(sql_val, params=None, db="default") -> list[dict[str, Any]]:
     cursor = get_cursor(db)
-    cursor.execute(sql_val)
+    cursor.execute(sql_val, params)
     return dictfetchall(cursor)
 
 
