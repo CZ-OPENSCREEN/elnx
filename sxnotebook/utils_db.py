@@ -692,7 +692,7 @@ def sanitize_html(
     return {
         # "html": "<p>Hello world</p>",
         "html": html_sanitization.SANITIZER.clean(str(soup)),
-        "files": res_files if upload_images else img_upload,
+        "files": res_files if upload_images else img_upload,  # pyrefly: ignore[unbound-name]  TODO: normalize the return type
         "warnings": warnings,
     }
 

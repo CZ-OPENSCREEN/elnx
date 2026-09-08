@@ -1,5 +1,6 @@
 import logging
 from typing import override
+from django.db.models import QuerySet
 from rest_framework import pagination
 from rest_framework.exceptions import ParseError
 from rest_framework.request import Request
@@ -65,6 +66,7 @@ class CursorOrOffsetPagination(pagination.CursorPagination):
     @override
     def paginate_queryset(self, queryset, request, view=None):
         if self.allow_count:
+            assert isinstance(queryset, QuerySet)
             self.count = queryset.count()
 
         return super().paginate_queryset(queryset, request, view)

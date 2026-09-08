@@ -11,7 +11,7 @@ from typing import Iterable, NamedTuple, Any
 import uuid
 import datetime
 
-from diff_match_patch import diff_match_patch
+from diff_match_patch import diff_match_patch  # pyrefly: ignore[implicit-reexport]
 from collections import defaultdict, OrderedDict
 from html_diff import diff as html_diff
 

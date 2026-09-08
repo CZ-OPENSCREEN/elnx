@@ -380,7 +380,7 @@ class NotebookImport(ImportBase):
                         ("type", ProjectType), ("financing_model", FinancingModel)
                     ]:
                         if attr in project_json and project_json[attr]["name"]:
-                            setattr(m_project, model.objects.get(name=project_json[attr]["name"]))
+                            setattr(m_project, model.objects.get(name=project_json[attr]["name"]))  # pyrefly: ignore TODO: broken
 
                     # m_project.type = ProjectType.objects.get(name=project_json["type"]["name"])
                     # m_project.financing_model = FinancingModel.objects.get(

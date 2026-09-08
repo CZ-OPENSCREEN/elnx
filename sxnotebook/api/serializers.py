@@ -8,6 +8,7 @@ from rest_framework import serializers
 from django_utils.middleware import get_current_user
 from django_utils.db import query_to_dicts
 from django.db.models import Q, Count
+from django.contrib.postgres.aggregates import BoolOr
 
 from api.serializers import ScreenXSerializer
 from screenx.api.serializers import UserSerializer
@@ -19,7 +20,7 @@ from sxnotebook.utils import RECORD_VERSION_FIELDS
 
 
 class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
-    class Meta(ScreenXSerializer.Meta):  # type: ignore[bad-override]
+    class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
 
     def __init__(self, *args, **kwargs):
@@ -187,18 +188,21 @@ def has_concept(project_id: int | None,
                 instance_ids: Iterable[int] | None = None
 ) -> dict[int, tuple[bool, bool]]:
     # 0: new record concept, 1: revision concept
-    res = defaultdict(lambda: [False, False])
+    res = {}
     if project_id:
         user = get_current_user()
         # q = Q(record__collection__isnull=True)
         q = Q()
         if instance_ids:
             q |= Q(record__collection__in=instance_ids)
-        for coll_id, rec_c in models.RecordVersion.objects.filter(
+        for coll_id, new_concept, edit_concept in models.RecordVersion.objects.filter(
             q, concept=True, user=user, record__project_id=project_id,
             record__deleted__isnull=True
-        ).values_list("record__collection_id", "record__concept"):
-            res[coll_id][0 if rec_c else 1] = True
+        ).values_list("record__collection_id").annotate(
+            new=BoolOr(Q(record__concept=True)),
+            edit=BoolOr(Q(record__concept=False)),
+        ):
+            res[coll_id] = (new_concept, edit_concept)
     return res
 
 
@@ -257,15 +261,18 @@ class CollectionSerializer(ScreenXSerializer):
         self._has_concept = has_concept(project_id, self.instance_ids)
 
     def get_has_concept(self, obj: models.Collection) -> tuple[bool, bool]:
-        "TODO document which bool does what"
-        return self._has_concept[obj.pk]
+        """Returns [has_new_concept, has_edit_concept].
+        First is true if user has a concept of a new record.
+        The second one is true if the user is editing an existing record.
+        """
+        return self._has_concept.get(obj.pk, (False, False))
 
 
 class RecordFileSerializer(ScreenXSerializer):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordFile
 
-    pk = serializers.CharField()  # type: ignore[bad-override]
+    pk = serializers.CharField()
     url = serializers.CharField()
     thumbnails = serializers.SerializerMethodField()
     json_data = serializers.CharField()

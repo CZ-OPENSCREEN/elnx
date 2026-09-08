@@ -1,7 +1,7 @@
 from screenx.utils import ArrayToString
 import os
 
-from diff_match_patch import diff_match_patch
+from diff_match_patch import diff_match_patch  # pyrefly: ignore[implicit-reexport]
 
 from django.db import models
 # from django.db.models import Q

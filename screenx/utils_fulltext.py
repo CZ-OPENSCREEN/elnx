@@ -1,3 +1,4 @@
+from django.contrib.postgres.search import SearchConfig
 import dataclasses
 import functools
 import re
@@ -20,7 +21,8 @@ def create_vector(*exprs: tuple[_Expression, Weight]) -> SearchVector | Combined
         SearchVector(expr, config=LANGUAGE, weight=weight)
         for expr, weight in exprs
     ]
-    return functools.reduce(lambda x, y: x + y, vectors)
+    return functools.reduce(lambda x, y: CombinedSearchVector(x, CombinedSearchVector.ADD, y, SearchConfig(LANGUAGE)),
+                            vectors)
 
 HEADLINE_START = '\x1bSTART\x1b'
 HEADLINE_STOP = '\x1bSTOP\x1b'

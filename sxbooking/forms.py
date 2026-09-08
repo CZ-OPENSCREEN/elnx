@@ -1,7 +1,7 @@
 import datetime
 import abc
 import logging
-from dateutil.relativedelta import relativedelta, weekdays
+from dateutil.relativedelta import relativedelta, weekdays  # pyrefly: ignore[missing-module-attribute] weekdays exists in reality
 
 from django import forms
 from django.core.exceptions import PermissionDenied
@@ -194,15 +194,15 @@ class BookingFormBase(forms.ModelForm):
         perms = self.get_permissions(self.user)
         # self.orig_instance = self.instance
 
+        duration = d.get("duration")
+        wd = d.get("whole_day") or False
+        booked_from = d["dbooked_from"] if wd else d["booked_from"]
+        if not booked_from:
+            self.add_error(
+                "booked_from", self.fields["booked_from"].error_messages["required"]
+            )
+        booked_to = None
         try:
-            duration = d.get("duration")
-            wd = d.get("whole_day") or False
-            booked_from = d["dbooked_from"] if wd else d["booked_from"]
-            if not booked_from:
-                self.add_error(
-                    "booked_from", self.fields["booked_from"].error_messages["required"]
-                )
-            booked_to = None
             if duration:
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             else:
