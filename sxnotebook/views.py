@@ -175,7 +175,7 @@ class NotebookBrowse(ProjectBrowse):
 def project_summary(project_id: int):
     return {
         "summary": collection_summary(project_id).get(None),
-        "has_concept": has_concept(project_id)[None],
+        "has_concept": has_concept(project_id).get(None, (False, False)),
     }
 
 
