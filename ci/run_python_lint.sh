@@ -18,8 +18,10 @@ uv run pyrefly check \
     --output-format full-text || EXIT_CODE="$((EXIT_CODE + 2))"
 
 uv run pyrefly check \
-    --output-format code-climate --output pyrefly-code-quality-report.json \
+    --output-format json --output pyrefly-output.json \
     --min-severity warn || true
+
+uv run ci/pyrefly_to_gilab_ci.py < pyrefly-output.json > pyrefly-code-quality-report.json
 
 jq -s 'add' ./*-code-quality-report.json > merged-code-quality-report.json
 
