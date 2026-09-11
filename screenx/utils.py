@@ -124,7 +124,7 @@ def get_next_id(model_class: type[models.Model]):
         return cur.fetchone()[0]
 
 
-def setify(records, field=None):
+def setify(records, field=None) -> set[Any]:
     result = set()
 
     if len(records):
