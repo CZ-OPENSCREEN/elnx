@@ -47,6 +47,22 @@ def test_returned_schema(client, subtests):
         assert "data_uploads" not in exclude["items"]["enum"]
         assert "endpoint_info" not in exclude["items"]["enum"]
 
+    with subtests.test("experiment-curves-hooks-in-request-and-schema"):
+        # serializer hook fields surface as regular, include-only properties
+        response = client.get("/api/schema/", headers={"Accept": "application/json"})
+        data = json.loads(response.content)
+        exp_root = data["components"]["schemas"]["ExperimentRoot"]
+        curves_info = exp_root["properties"]["curves_info"]
+        assert curves_info["type"] == "array"
+        assert curves_info["items"].get("type") == "object"
+        assert "CurveInfoItem" in curves_info["items"].get("title", "")
+        assert "curves_info" not in exp_root["required"]
+
+        params = data["paths"]["/api/experiments/"]["get"]["parameters"]
+        include, = (p["schema"] for p in params if p["name"] == "include" and p["in"] == "query")
+        assert "curves_info" in include["items"]["enum"]
+        assert "hit_curves" in include["items"]["enum"]
+
     with subtests.test("assayplate-experiment_num-inline-object-has-title"):
         assay_plate_root = data["components"]["schemas"]["AssayPlateRoot"]
         experiment_num = assay_plate_root["properties"]["experiment_num"]
