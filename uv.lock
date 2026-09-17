@@ -663,6 +663,19 @@ wheels = [
 ]
 
 [[package]]
+name = "django-auth-ldap"
+version = "5.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "python-ldap" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bd/3a/ff3c0ac9cd315a4b872b0c913463643ce2df1306b10db1e054136edf579a/django_auth_ldap-5.4.0.tar.gz", hash = "sha256:66740dbfba0f41ea6c030bc53974787cbc2f27ed1f3796ebf9fe0cbc9917605e", size = 56416, upload-time = "2026-10-20T21:29:07.937Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f6/95/93bf708f2cba96e5c2ab6aabc3694c7c3dbdd25df1461af2e16a09d1bce8/django_auth_ldap-5.4.0-py3-none-any.whl", hash = "sha256:8a8e38add49be404e885e94216ff8e7611e11e55bf6cb6576c3b560a6a25dc20", size = 20893, upload-time = "2026-10-20T21:29:06.383Z" },
+]
+
+[[package]]
 name = "django-filter"
 version = "25.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1487,15 +1500,6 @@ wheels = [
 ]
 
 [[package]]
-name = "molvs"
-version = "0.1.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "six" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/08/dc/d948e83b97f2c420cb6c7e2143ae349560d3b5b061945f1b2a4eefb0231c/MolVS-0.1.1.tar.gz", hash = "sha256:3679713d95774f69625e42b7e83b161be48df8d994768ba2786440f085497474", size = 61897, upload-time = "2018-04-11T18:50:44.411Z" }
-
-[[package]]
 name = "narwhals"
 version = "2.22.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1911,6 +1915,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pyasn1-modules"
+version = "0.4.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyasn1" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e9/e6/78ebbb10a8c8e4b61a59249394a4a594c1a7af95593dc933a349c8d00964/pyasn1_modules-0.4.2.tar.gz", hash = "sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6", size = 307892, upload-time = "2025-03-28T02:41:22.17Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/47/8d/d529b5d697919ba8c11ad626e835d4039be708a35b0d22de83a269a6682c/pyasn1_modules-0.4.2-py3-none-any.whl", hash = "sha256:29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a", size = 181259, upload-time = "2025-03-28T02:41:19.028Z" },
+]
+
+[[package]]
 name = "pycparser"
 version = "3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2085,6 +2101,16 @@ sdist = { url = "https://files.pythonhosted.org/packages/66/c0/0c8b6ad9f17a802ee
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl", hash = "sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427", size = 229892, upload-time = "2024-03-01T18:36:18.57Z" },
 ]
+
+[[package]]
+name = "python-ldap"
+version = "3.4.8"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyasn1" },
+    { name = "pyasn1-modules" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1c/45/489fcf46984f916ef165cdc6a2a1f1ca01ab6f486d47169256ebe44bdd62/python_ldap-3.4.8.tar.gz", hash = "sha256:18dc7460470c6ff64ed5c04ee21c56dbfee7ab433a53213ba91e407eea44c34c", size = 387710, upload-time = "2026-09-16T12:41:20.15Z" }
 
 [[package]]
 name = "python-levenshtein"
@@ -2448,14 +2474,11 @@ dependencies = [
     { name = "cairosvg" },
     { name = "celery" },
     { name = "charset-normalizer" },
-    { name = "chembl-structure-pipeline" },
-    { name = "chembl-webresource-client" },
     { name = "diff-match-patch" },
     { name = "django" },
     { name = "django-filter" },
     { name = "django-model-tracker" },
     { name = "django-mptt" },
-    { name = "django-rdkit" },
     { name = "django-registration" },
     { name = "django-taggit" },
     { name = "django-vite" },
@@ -2467,15 +2490,9 @@ dependencies = [
     { name = "html2text" },
     { name = "icalendar" },
     { name = "importlib-metadata" },
-    { name = "lmfit" },
     { name = "markdown" },
     { name = "matplotlib" },
-    { name = "metapub" },
-    { name = "molvs" },
-    { name = "networkx" },
     { name = "nh3" },
-    { name = "numpy" },
-    { name = "openbabel-wheel" },
     { name = "openpyxl" },
     { name = "owlready2" },
     { name = "pandas" },
@@ -2486,18 +2503,34 @@ dependencies = [
     { name = "pyotp" },
     { name = "python-magic" },
     { name = "pytz" },
-    { name = "rdkit" },
     { name = "redis" },
-    { name = "scikit-learn" },
-    { name = "scipy" },
+    { name = "requests" },
     { name = "slack-sdk" },
-    { name = "statsmodels" },
-    { name = "tqdm" },
     { name = "uwsgi" },
     { name = "wand" },
     { name = "webauthn" },
     { name = "xlsx2html" },
+]
+
+[package.optional-dependencies]
+chem = [
+    { name = "chembl-structure-pipeline" },
+    { name = "chembl-webresource-client" },
+    { name = "django-rdkit" },
+    { name = "lmfit" },
+    { name = "metapub" },
+    { name = "networkx" },
+    { name = "numpy" },
+    { name = "openbabel-wheel" },
+    { name = "rdkit" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+    { name = "statsmodels" },
+    { name = "tqdm" },
     { name = "xlsxwriter" },
+]
+ldap = [
+    { name = "django-auth-ldap" },
 ]
 
 [package.dev-dependencies]
@@ -2527,34 +2560,34 @@ requires-dist = [
     { name = "cairosvg", specifier = ">=2.8.2" },
     { name = "celery", specifier = "==5.6.3" },
     { name = "charset-normalizer", specifier = ">=3.4.4" },
-    { name = "chembl-structure-pipeline", git = "https://github.com/chembl/ChEMBL_Structure_Pipeline.git" },
-    { name = "chembl-webresource-client", specifier = ">=0.10.9" },
+    { name = "chembl-structure-pipeline", marker = "extra == 'chem'", git = "https://github.com/chembl/ChEMBL_Structure_Pipeline.git" },
+    { name = "chembl-webresource-client", marker = "extra == 'chem'", specifier = ">=0.10.9" },
     { name = "diff-match-patch", specifier = ">=20241021" },
     { name = "django", specifier = "~=5.2.8" },
+    { name = "django-auth-ldap", marker = "extra == 'ldap'" },
     { name = "django-filter", specifier = ">=25.2" },
     { name = "django-model-tracker", git = "https://github.com/CZ-OPENSCREEN/ModelTracker.git" },
     { name = "django-mptt", specifier = ">=0.18.0" },
-    { name = "django-rdkit", git = "https://github.com/rdkit/django-rdkit.git" },
+    { name = "django-rdkit", marker = "extra == 'chem'", git = "https://github.com/rdkit/django-rdkit.git" },
     { name = "django-registration", specifier = "~=5.2" },
     { name = "django-taggit", specifier = "==5.0.1" },
     { name = "django-vite", specifier = ">=3.1.0" },
     { name = "djangorestframework", specifier = ">=3.18.0" },
-    { name = "drf-spectacular", extras = ["sidecar"], specifier = ">=0.29.0" },
+    { name = "drf-spectacular", extras = ["sidecar"], specifier = ">=0.30.0" },
     { name = "ffmpeg-python", specifier = "==0.2.0" },
     { name = "gitpython", specifier = ">=3.1.46" },
     { name = "html-diff", specifier = ">=0.4.1" },
     { name = "html2text", specifier = ">=2025.4.15" },
     { name = "icalendar", specifier = ">=6.3.2" },
     { name = "importlib-metadata", specifier = ">=8.7.1" },
-    { name = "lmfit", specifier = ">=1.3.4" },
+    { name = "lmfit", marker = "extra == 'chem'", specifier = ">=1.3.4" },
     { name = "markdown", specifier = ">=3.10.2" },
     { name = "matplotlib", specifier = ">=3.10.8" },
-    { name = "metapub", specifier = ">=0.6.4" },
-    { name = "molvs", specifier = ">=0.1.1" },
-    { name = "networkx", specifier = ">=3.6.1" },
+    { name = "metapub", marker = "extra == 'chem'", specifier = ">=0.6.4" },
+    { name = "networkx", marker = "extra == 'chem'", specifier = ">=3.6.1" },
     { name = "nh3", specifier = "~=0.3.2" },
-    { name = "numpy", specifier = ">=2.4.2" },
-    { name = "openbabel-wheel", specifier = ">=3.1.1.22" },
+    { name = "numpy", marker = "extra == 'chem'", specifier = ">=2.4.2" },
+    { name = "openbabel-wheel", marker = "extra == 'chem'", specifier = ">=3.1.1.22" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "owlready2", specifier = "==0.18" },
     { name = "pandas", specifier = ">=3.0.0" },
@@ -2565,19 +2598,21 @@ requires-dist = [
     { name = "pyotp", specifier = ">=2.9.0" },
     { name = "python-magic", specifier = ">=0.4.27" },
     { name = "pytz", specifier = ">=2025.2" },
-    { name = "rdkit", specifier = ">=2025.9.4" },
+    { name = "rdkit", marker = "extra == 'chem'", specifier = ">=2025.9.4" },
     { name = "redis", specifier = ">=7.1.1" },
-    { name = "scikit-learn", specifier = ">=1.8.0" },
-    { name = "scipy", specifier = ">=1.18.0" },
+    { name = "requests", specifier = ">=2.34.2" },
+    { name = "scikit-learn", marker = "extra == 'chem'", specifier = ">=1.8.0" },
+    { name = "scipy", marker = "extra == 'chem'", specifier = ">=1.18.0" },
     { name = "slack-sdk", specifier = ">=3.39.0" },
-    { name = "statsmodels", specifier = ">=0.14.6" },
-    { name = "tqdm", specifier = ">=4.67.3" },
+    { name = "statsmodels", marker = "extra == 'chem'", specifier = ">=0.14.6" },
+    { name = "tqdm", marker = "extra == 'chem'", specifier = ">=4.67.3" },
     { name = "uwsgi", specifier = ">=2.0.31" },
     { name = "wand", specifier = ">=0.6.13" },
     { name = "webauthn", specifier = ">=2.7.0" },
     { name = "xlsx2html", specifier = ">=0.6.3" },
-    { name = "xlsxwriter", specifier = ">=3.2.9" },
+    { name = "xlsxwriter", marker = "extra == 'chem'", specifier = ">=3.2.9" },
 ]
+provides-extras = ["chem", "ldap"]
 
 [package.metadata.requires-dev]
 dev = [
