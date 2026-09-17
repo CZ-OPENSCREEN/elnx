@@ -1,8 +1,0 @@
-# if you want to build ELNX with some additional modules
-# put those here befoure you build the image
-# and don't forget to: 
-# 1. add them to settings module in INSTALLED_APPS variable.
-# 2. if those modules have frontend, they must be imported during build 
-#    through evn varibale EXTRA_APPS defined .env file
-
-extra-package @ git+ssh://github.com:githubuser/repo.git

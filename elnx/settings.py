@@ -274,14 +274,3 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
 LOGIN_LABEL = "ELNX login (use IMG credentials)"
 LOGIN_SUBLABEL = None
 LOGIN_PASSWORD_RESET = False
-
-_SV = locals().get("SCREENX_VERSION")
-if os.path.exists("elnx/VERSION"):
-    _EV = None
-    with open("elnx/VERSION") as o:
-        _EV = o.read().strip()
-    if _SV or _EV:
-        SCREENX_VERSION = {
-            "screenx": _SV,
-            "elnx": _EV
-        }

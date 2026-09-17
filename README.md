@@ -111,5 +111,4 @@ Setup Nginx only to pass the request to container.
 ## Update
 
 1. git pull elnx repository
-2. update SCREENX_TAG value in `.env` file
-3. re-run `docker compose up -d --build` command
+2. re-run `docker compose up -d --build` command

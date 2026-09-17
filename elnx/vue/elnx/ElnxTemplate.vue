@@ -176,12 +176,8 @@
         </q-btn>
         <div v-if="version" class="version-footer">
             <div class="version-row">
-                <div>ScreenX version:</div>
-                <div>{{version.screenx || " - "}}</div>
-            </div>
-            <div class="version-row">
-                <div>ElnX version:</div>
-                <div>{{version.elnx || " - "}}</div>
+                <div>Version:</div>
+                <div>{{version || " - "}}</div>
             </div>
         </div>
     </q-footer>

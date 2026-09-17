@@ -1,72 +1,65 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12.4-slim-bullseye AS frontend
-SHELL ["/bin/bash", "-c"]
-RUN apt update && apt install -y curl
-ENV NVM_NODEJS_ORG_MIRROR=http://nodejs.org/dist
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash && \
-    source ~/.bashrc && nvm install 16 && \
-    mkdir /root/frontend
-WORKDIR /root/frontend
-COPY ./frontend/package*.json ./
-RUN source ~/.bashrc && npm i
+# FROM python:3.13-slim-trixie AS frontend
+# RUN apt update && apt install -y nodejs npm
+# WORKDIR /root/frontend
+# COPY ./elnx/frontend/package*.json ./
+# RUN npm i
 
-FROM python:3.12.4-slim-bullseye AS build
-
-SHELL ["/bin/bash", "-c"]
+FROM docker.io/python:3.13-slim-trixie AS build
 
 # prerequisites
 RUN apt update && apt install -y git openssh-client gcc g++ \
-    imagemagick libmagic1 netcat libldap2-dev libssl-dev libsasl2-dev
+    imagemagick libmagic1 netcat-openbsd libldap2-dev libssl-dev libsasl2-dev \
+    npm nodejs curl
 
-WORKDIR /opt
-COPY ./requirements*.txt ./
+RUN npm install -g npm@11
+
+COPY --from=ghcr.io/astral-sh/uv:0.12.17@sha256:10787c682e4184e4f290de1171fd4703dc63de99221f10fe1c99002ce7fa9acc  /uv /uvx /bin/
+
+# TODO: get rid of private dependencies
 RUN mkdir -p -m 0700 ~/.ssh && ***REMOVED*** >> ~/.ssh/known_hosts
 
+COPY . /opt/screenx
 
-RUN --mount=type=ssh pip install --no-cache-dir uwsgi && \
-    find . -name "requirements*.txt" -exec pip install --no-cache-dir -r {} \;
-RUN rm requirements*.txt
-
-ARG VERSION_CHECK
-RUN --mount=type=ssh git clone git@github.com:CZ-OPENSCREEN/elnx.git
-ARG SCREENX_BRANCH=master
-ARG SCREENX_TAG
 WORKDIR /opt/screenx
-RUN --mount=type=ssh if [[ -n $SCREENX_TAG ]]; then git fetch origin --tags --prune && git checkout tags/$SCREENX_TAG; else if [[ $SCREENX_BRANCH != "master" ]]; then git checkout $SCREENX_BRANCH; fi; fi;
+
+ENV UV_PROJECT_ENVIRONMENT=/usr/local
+RUN --mount=type=ssh uv sync --no-dev --extra ldap --locked
 
 ARG DIR=elnx
 
-COPY . ${DIR}
 
 # set configs
 ARG SETTINGS_FILE=docker-cfg/settings_local.py
 ENV DJANGO_SETTINGS_MODULE=${DIR}.settings_local
 
 # install frontend
-COPY --from=frontend /root/.bashrc /root/.bashrc
-COPY --from=frontend /root/.npm /root/.npm
-COPY --from=frontend /root/.nvm /root/.nvm
-COPY --from=frontend /root/frontend/node_modules ${DIR}/frontend/node_modules
+# COPY --from=frontend /root/frontend/node_modules ${DIR}/frontend/node_modules
+RUN --mount=type=ssh ls -lutra
+# TODO: why do we need to npm install twice??
+#       and how the hell does it work with "file:../../vue/sxhelpdesk..." deps?
+# TODO: npm clean-install
 RUN --mount=type=ssh cp ${SETTINGS_FILE} ./${DIR}/settings_local.py && \
-    source ~/.bashrc && \
+    npm --prefix ./${DIR}/frontend i && \
     python manage.py link_frontend -d ${DIR}/frontend && \
     npm --prefix ./${DIR}/frontend i && \
     python manage.py link_static --no-links && \
     npm --prefix ./${DIR}/frontend run build && \
     rm -rf frontend ${DIR}/frontend && \
     git log -1 --format=%h > VERSION && \
-    git -C ${DIR} log -1 --format=%h > ${DIR}/VERSION && \
-    rm -rf ./git ${DIR}/.git
+    rm -rf ./git && \
+    rm -rf ${DIR}/frontend/node_modules && \
+    rm -rf ./*/vue
 
 
-FROM python:3.12.4-slim-bullseye AS elnx
+FROM docker.io/python:3.13-slim-trixie AS elnx
 
 RUN apt update && apt install -y \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-core ffmpeg \
-    imagemagick libmagic1 bubblewrap netcat && apt-get clean -y
+    imagemagick libmagic1 bubblewrap netcat-openbsd && apt-get clean -y
 
 COPY --from=build /opt/screenx /opt/screenx
-COPY --from=build /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=build /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
 COPY --from=build /usr/local/bin /usr/local/bin
 
 RUN ln -s /opt/screenx/docker-cfg/uwsgi.ini /opt/uwsgi.ini
