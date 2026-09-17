@@ -45,7 +45,7 @@
                 <!-- <q-space></q-space> -->
                 <q-card-section v-if="$slots.selected">
                     <slot name="selected">
-                        
+
                     </slot>
                 </q-card-section>
                 <q-card-section class="bg-white term-detail" v-if="term">
@@ -91,11 +91,12 @@
 <script>
     import {ref, toRefs} from "vue";
     import axios from "axios";
-    
-    import DialogHeader from "@screenx/core/components/DialogHeader";
-    import {urls} from "@screenx/core/utils";
 
-    import {ontologySearch} from "./composables";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {urls} from "@screenx/core/utils.js";
+    import icon from "@screenx/core/assets/img/icons/caret-right.svg";
+
+    import {ontologySearch} from "./composables.js";
 
     export default {
         props: {
@@ -132,7 +133,7 @@
             return {
                 treeSearch: null,
                 term: null,
-                icon: require("@screenx/core/assets/img/icons/caret-right.svg"),
+                icon,
             }
         },
         methods: {
@@ -143,7 +144,7 @@
                 if(!this.tree){
                     let tree;
                     if(this.selectedKey){
-                        tree = await this.getTree(this.selectedKey); 
+                        tree = await this.getTree(this.selectedKey);
                     }
                     else{
                         tree = await this.getNode(null, this.ontology);
@@ -183,7 +184,7 @@
             async treeSearch(val){
                 if(val){
                     this.onUpdateSelectedKey(val.value);
-                    const tree = await this.getTree(val.value); 
+                    const tree = await this.getTree(val.value);
                     this.onUpdateTree(tree);
                     this.scrollToSelectedNode();
                     this.treeSearch = "";

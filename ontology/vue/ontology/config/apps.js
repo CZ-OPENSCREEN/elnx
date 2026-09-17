@@ -1,3 +1,3 @@
 export default {
-    ontoTest: import("../App"),
+    ontoTest: import("../App.vue"),
 }

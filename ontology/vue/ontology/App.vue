@@ -17,8 +17,8 @@
 </template>
 
 <script>
-    import OntologySelectOls from "./components/OntologySelectOls";
-    import OntologySelect from "./components/OntologySelect";
+    import OntologySelectOls from "./components/OntologySelectOls.vue";
+    import OntologySelect from "./components/OntologySelect.vue";
 
     import {ref} from "vue";
 

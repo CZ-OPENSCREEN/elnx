@@ -17,12 +17,12 @@
                 </q-item-section>
             </q-item>
         </template>
-    
+
         <template #selected-item="{opt, index, removeAtIndex}">
             <q-chip
                 dense @remove="removeAtIndex(index)"
                 :removable="!readonly"
-            > 
+            >
                 <div class="ellipsis">
                     <a @click.stop="$emit('click', $event)" class="onta" :href="ontoHref(opt)" target="_blank">{{ontologyLabel(opt)}}</a>
                 </div>
@@ -49,11 +49,11 @@
 <script>
     import {ref, toRefs, computed} from "vue";
     import axios from "axios";
-    import {urls} from "@screenx/core/utils";
-    import DialogHeader from "@screenx/core/components/DialogHeader";
+    import {urls} from "@screenx/core/utils.js";
+    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
 
-    import {serviceOntologyHref, ontologyLabels} from "./composables";
-    import OntologyList from "./OntologyList";
+    import {serviceOntologyHref, ontologyLabels} from "./composables.js";
+    import OntologyList from "./OntologyList.vue";
 
 
     export default {

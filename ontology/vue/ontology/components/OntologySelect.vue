@@ -85,7 +85,7 @@
             </template>
 
             <template #option="{itemProps, label, opt}">
-                
+
                 <q-item v-bind="itemProps" v-if="opt._loadMore" v-intersection="loadMore">
                     <q-item-section>
                         <div class="flex">
@@ -114,9 +114,9 @@
                         <q-badge color="secondary" v-if="opt.obo_id">{{opt.obo_id}}</q-badge>
                     </q-item-section>
                 </q-item>
-                
+
             </template>
-           
+
         </q-select>
 
         <q-dialog v-model="customDialog">
@@ -190,7 +190,7 @@
 
     .tree-selected{
         top: 50px;
-        position: sticky;   
+        position: sticky;
     }
 
     .customCard{
@@ -211,8 +211,8 @@
     import {ref, toRefs, computed} from "vue";
     import {Notify, colors} from "quasar";
 
-    import OntologyTreeDialog from "./OntologyTreeDialog";
-    import {ontologySearch, ontologyLabels, serviceOntologyHref, serviceTermHref} from "./composables";
+    import OntologyTreeDialog from "./OntologyTreeDialog.vue";
+    import {ontologySearch, ontologyLabels, serviceOntologyHref, serviceTermHref} from "./composables.js";
 
     const valueKeys = new Set(["value", "label", "custom", "ontology", "synonym", "short_form"]);
 
@@ -260,7 +260,7 @@
         data(){
             return {
                 valueBackup: null,
-            }  
+            }
         },
         setup(props){
             const {
@@ -292,7 +292,7 @@
 
             function filterFn(val, update, abort){
                 if(maxValues.value && modelValue.value.length >= maxValues.value){
-                    abort(); 
+                    abort();
                     return;
                 }
                 return _filterFn(val, update, abort);
@@ -515,7 +515,7 @@
                         custom: true,
                     });
                     this.updateModelValue(val);
-                }   
+                }
                 this.customDialog = false;
             },
             async loadNode({node, done}){
