@@ -1,15 +1,14 @@
-from typing import AbstractSet, Callable, Any, ClassVar, Iterable, TypedDict
+from typing import AbstractSet, Callable, Any, Iterable, TypedDict, override
 from collections import OrderedDict
 from datetime import datetime
 
-from ModelTracker.Tracker import ModelTracker
 from ModelTracker.models import History
 import django.db.models
 from django.db.models import ForeignKey, ManyToManyField, QuerySet
 
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from rest_framework.fields import SkipField
+from rest_framework.fields import SkipField, empty
 from rest_framework.relations import PKOnlyObject
 
 # from screenx.models import Attachment
@@ -25,67 +24,124 @@ from collections import defaultdict
 from taggit import models as tg_models
 
 
-class TagsMixin(serializers.Serializer):
-    tags = serializers.SerializerMethodField(help_text="String tags attached to the object")
+class BatchedMethodField(serializers.Field):
+    """Like SerializerMethodField, but method returns dict[int, T] and is executed only once in multi=True serializers.
 
-    def get_tags(self, obj) -> list[str]:
-        if hasattr(self, "object_tags"):
-            return self.object_tags.get(obj.pk) or []
+    Must be provided exactly one of:
+      * ``impl``  - a callable ``(instance_ids) -> dict[pk, value]``
+      * ``method`` - name of serializer method, with an equivalent signature
+
+    If an object is missing from the result, an exception is raised, unless ``default`` value is provided
+    """
+
+    def __init__(self, *,
+                 method: str | None = None,
+                 impl: Callable[[Iterable[int]], dict[int, Any]] | None = None,
+                 schema: Any = None,
+                 default: Callable[[], Any] | Any = empty,
+                 **kwargs):
+        if (method is None) == (impl is None):
+            raise ValueError("specify exactly one of `method` or `impl`")
+        self.method = method
+        self.impl = impl
+        self.cache: dict[int, Any] | None = None
+        self.schema = schema
+        kwargs.setdefault("read_only", True)
+        kwargs.setdefault("source", '*')
+        super().__init__(default=default, **kwargs)
+
+    @override
+    def bind(self, field_name: str, parent: serializers.BaseSerializer):
+        if self.impl is None:
+            assert self.method is not None
+            self.impl = getattr(parent, self.method)
+
+        super().bind(field_name, parent)
+
+    def prepare(self, parent: "ScreenXSerializer", instance_ids: Iterable[int]):
+        assert self.cache is None, f"no BatchedMethodField reuse allowed! prev ids: {set(self.cache.keys())}, new ids: {set(instance_ids)}"
+
+        assert self.impl is not None
+        if not instance_ids:
+            self.cache = {}
         else:
-            return []
-            # return obj.tags.names()
+            batch = self.impl(instance_ids)
+            assert isinstance(batch, Mapping)
+            assert set(instance_ids).issuperset(batch.keys()), f"BatchedMethodField {self.field_name} returned spurious IDs: {batch.keys() - set(instance_ids)}, expected: {set(instance_ids)}"
+            self.cache = batch
 
-    def _prepare_tags(self):
+    @override
+    def to_representation(self, value):
+        cache = self.cache
+        assert cache is not None
+        if isinstance(value, int):
+            id = value
+        elif isinstance(value, dict):
+            id = value["id"]
+        else:
+            id = value.pk
+
+        if id in cache:
+            return cache[id]
+
+        if self.default is empty:
+            raise ValueError(f"batch result of {self.field_name} is missing ID {id!r}")
+        if callable(self.default):
+            return self.default()
+        return self.default
+
+
+class TagsMixin(serializers.Serializer):
+    tags = BatchedMethodField(
+        method="batched_tags",
+        help_text="String tags attached to the object",
+        default=()
+    )
+
+    def batched_tags(self, instance_ids: Iterable[int]) -> dict[int, list[str]]:
         obj2tags = defaultdict(list)
-
         ct = ContentType.objects.get_for_model(self.Meta.model)
         for oid, tag in tg_models.TaggedItem.objects.filter(
-            object_id__in=self.instance_ids, content_type=ct
+            object_id__in=instance_ids, content_type=ct
         ).values_list("object_id", "tag__name"):
             obj2tags[oid].append(tag)
-        self.object_tags = obj2tags
+        return {oid: obj2tags[oid] for oid in obj2tags}
 
 
 class ModelTrackerMixin(serializers.Serializer):
-    last_record = serializers.SerializerMethodField()
-    all_records = serializers.SerializerMethodField()
+    last_record = BatchedMethodField(method="batched_last_record", default=None)
+    all_records = BatchedMethodField(method="batched_all_records", default=())
 
     class RecordDict(TypedDict):
         done_by: str
         done_on: datetime
 
-    def get_last_record(self, obj) -> RecordDict | None:
-        if hasattr(self, "object_tracks") and self.object_tracks[str(obj.pk)]:
-            return self.object_tracks[str(obj.pk)][0]
-        else:
-            return None
-
-    def get_all_records(self, obj: ModelTracker) -> list[RecordDict]:
-        if hasattr(self, "object_tracks"):
-            return self.object_tracks[str(obj.pk)]
-        else:
-            return []
-
-    def _prepare_tracks(self):
+    def _prepare_tracks(self, instance_ids) -> dict[int, list[RecordDict]]:
         obj2tracks = defaultdict(list[self.RecordDict])
         table_name = self.Meta.model.objects.model._meta.db_table
-
-        for track in History.objects.filter(
-            primary_key__in=self.instance_ids, table=table_name
-        ).order_by("-done_on").values(
+        for pk, done_by, done_on in History.objects.filter(
+            primary_key__in=instance_ids, table=table_name
+        ).order_by("-done_on").values_list(
             "primary_key", 'done_by', 'done_on'
         ):
-            obj2tracks[track["primary_key"]].append(track)
-        self.object_tracks = obj2tracks
+            obj2tracks[int(pk)].append({
+                "done_by": done_by,
+                "done_on": done_on
+            })
+        return obj2tracks
 
+    def batched_all_records(self, instance_ids) -> dict[int, list]:
+        return self._prepare_tracks(instance_ids)
 
-class SSMEta(type(serializers.ModelSerializer)):
-    def __init__(self, name, bases, attrs):
-        self._hooks = {}
+    def batched_last_record(self, instance_ids) -> dict[int, RecordDict | None]:
+        return {
+            pk: (tracks[0] if tracks else None)
+            for pk, tracks in self._prepare_tracks(instance_ids).items()
+        }
 
 
 class ScreenXSerializer(
-    serializers.ModelSerializer, TagsMixin, metaclass=SSMEta
+    serializers.ModelSerializer, TagsMixin
 ):
 
     class Meta:
@@ -93,8 +149,27 @@ class ScreenXSerializer(
         include = []
 
     @classmethod
-    def hook(cls, name: str, fc: Callable[[Iterable[int]], dict[int, Any]]):
-        cls._hooks[name] = fc
+    def hook[T](cls, name: str,
+                     fc: Callable[[Iterable[int]], dict[int, T]],
+                     schema: type[T] | None = None,
+                     **kwargs):
+        """
+        Add additional optional field to this model.
+
+        fc: called with the list of IDs, returns dict of id -> value
+        fc should have type annotations for OpenAPI
+        kwargs is passed to BatchedMethodField, notable args:
+        * schema: OpenAPI schema object
+        * default: default values for object not returned from fc
+        * allow_null
+        * help_text
+        """
+        # TODO: enforce
+        # return_type = inspect.signature(fc).return_annotation
+        # assert schema or typing.get_origin(return_type) in (Mapping, dict, defaultdict), \
+        #         f"{cls.__name__}.hook({name!r}, ...) requires schema argument or `fc` must return dict/Mapping ({return_type})"
+
+        cls._declared_fields[name] = BatchedMethodField(impl=fc, schema=schema, **kwargs)
 
     pk = serializers.IntegerField(read_only=True, help_text="Primary key (object ID)")
     _label = serializers.CharField(
@@ -107,8 +182,6 @@ class ScreenXSerializer(
     _natural_key = serializers.SerializerMethodField(
         help_text="If not null, another unique identifier"
     )
-
-    _hooks: ClassVar[dict[str, Callable[[Iterable[int]], dict[int, Any]]]]
 
     def get__natural_key(self, obj) -> str | None:
         nk = getattr(obj, "natural_key", None)
@@ -127,21 +200,10 @@ class ScreenXSerializer(
         exclude: Iterable[str] | None = None,
         foreign: bool = False,
         include_params: Mapping[str, Any] | None = None,
-        hooks=None,
         **kwargs
     ):
         super().__init__(instance, **kwargs)
         Model: type[django.db.models.Model] = self.Meta.model
-        if (
-            self.instance and "tags" in self.fields
-            and getattr(Model, "tags", None)
-        ):
-            self._prepare_tags()
-        if (
-            self.instance and ("last_record" in self.fields or "all_records" in self.fields)
-            and issubclass(Model, ModelTracker)
-        ):
-            self._prepare_tracks()
         self.foreign = foreign
         self.nested = not foreign
         all_fields = set[str](self.fields.keys())
@@ -171,11 +233,12 @@ class ScreenXSerializer(
                         continue
                     all_fields.discard(k)
 
-            # also remove all SerializerMethodFields
+            # also remove all SerializerMethodFields and BatchedMethodField
+            # (they are only included when explicitly requested)
             for k, v in self.fields.items():
                 if (
                     k in all_fields
-                    and isinstance(v, serializers.SerializerMethodField)
+                    and isinstance(v, (serializers.SerializerMethodField, BatchedMethodField))
                     and k != '_natural_key'
                 ):
 
@@ -210,12 +273,9 @@ class ScreenXSerializer(
             if fn not in all_fields:
                 del self.fields[fn]
 
-        self._hooks_cache = {}
-        if hooks:
-            for h in hooks:
-                if h in self._hooks:
-                    self._hooks_cache[h] = self._hooks[h](self.instance_ids)
-        self.hooks = hooks
+        for fld in self.fields.values():
+            if isinstance(fld, BatchedMethodField):
+                fld.prepare(self, self.instance_ids)
 
     def run_validation(self, data=serializers.empty):
         """
@@ -329,10 +389,6 @@ class ScreenXSerializer(
                     if fn not in excludes:
                         ret[fn] = field.to_representation(attribute)
 
-        pk = getattr(instance, "pk", None)
-        for h in self.hooks or []:
-            if h in self._hooks_cache and pk in self._hooks_cache[h]:
-                ret[h] = self._hooks_cache[h][pk]
         return ret
 
     @classmethod
