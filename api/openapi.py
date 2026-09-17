@@ -7,10 +7,10 @@ from urllib.parse import quote_plus
 
 import drf_spectacular.plumbing as spect_plumbing
 from django.db import models
-from drf_spectacular.drainage import set_override
+from drf_spectacular.drainage import get_override, set_override, warn
 from drf_spectacular.extensions import OpenApiSerializerFieldExtension
 from drf_spectacular.openapi import AutoSchema
-from drf_spectacular.plumbing import build_serializer_context
+from drf_spectacular.plumbing import build_serializer_context, force_instance
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, _SerializerType
 from rest_framework.serializers import BaseSerializer, ListSerializer
@@ -106,19 +106,26 @@ def _resolve_typeddict(hint: type):
 # TODO: upstream?
 spect_plumbing._resolve_typeddict = _resolve_typeddict
 
-def batched_field_schema(field: BatchedMethodField) -> dict | None:
+def batched_field_schema(auto_schema: 'ScreenxAutoSchema', field: BatchedMethodField) -> dict:
     """OpenAPI schema for the per-object value returned by a batched-field."""
 
     if field.schema is not None:
         if isinstance(field.schema, dict):
             return dict(field.schema)
         return resolve_annotated_type_hint(field.schema)
-
     assert field.impl is not None
+
+    if (override := get_override(field, 'field') or get_override(field.impl, 'field')):
+        result = auto_schema._map_serializer_field(force_instance(override), 'response')
+        assert result is not None, f"{field.field_name} annotated with @extend_schema_field({override}) does not have mappable schema"
+        return result
+
     hint = inspect.signature(field.impl).return_annotation
     origin = typing.get_origin(hint)
     if origin is None or origin is Any:
-        return None
+        warn(f"Could not derive schema for BatchedMethodField {type(field.parent).__name__}.{field.field_name}. "
+             "Add a return type hint dict[int, T], add schema= override or apply @extend_schema_field on the method")
+        return {"type": "object", "description": "TODO"}
     assert origin in (dict, Mapping, defaultdict), f"{field} return type is not Mapping: {hint}"
     args = typing.get_args(hint)
     assert len(args) == 2
@@ -132,7 +139,7 @@ class BatchedMethodFieldSpectacularExtension(OpenApiSerializerFieldExtension):
 
     @override
     def map_serializer_field(self, auto_schema, direction):  # type: ignore TODO: incorrect baseclass type annotation (it accepts None in reality, see openapi.py:664)
-        return batched_field_schema(self.target)
+        return batched_field_schema(auto_schema, self.target)
 
 class ScreenxAutoSchema(AutoSchema):
 

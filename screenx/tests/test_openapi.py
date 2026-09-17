@@ -49,8 +49,6 @@ def test_returned_schema(client, subtests):
 
     with subtests.test("experiment-curves-hooks-in-request-and-schema"):
         # serializer hook fields surface as regular, include-only properties
-        response = client.get("/api/schema/", headers={"Accept": "application/json"})
-        data = json.loads(response.content)
         exp_root = data["components"]["schemas"]["ExperimentRoot"]
         curves_info = exp_root["properties"]["curves_info"]
         assert curves_info["type"] == "array"
