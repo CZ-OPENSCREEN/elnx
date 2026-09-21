@@ -148,3 +148,28 @@ ui-test:
         coverage_format: cobertura
         path: coverage-report.xml
 
+
+public-projection:
+  stage: build
+  image: docker.io/library/python:3.14-alpine
+  tags:
+    - engineer
+  variables:
+    GIT_DEPTH: "0"  # git-filter-repo needs the full history
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    # also publish elnx-* branches for easier testing
+    - if: '$CI_COMMIT_BRANCH =~ /^elnx-/'
+  before_script: []  # skip global before_script
+  script:
+    - env
+    - apk add --no-check-certificate --no-cache git bash git-filter-repo
+    # CI checks out a detached HEAD, but the projection script needs a named branch
+    - git checkout -B "$CI_COMMIT_BRANCH" "origin/$CI_COMMIT_BRANCH"
+    - mkdir -p /tmp/screenx-public
+    - bash ci/public-projection.sh /tmp/screenx-public
+    - cd /tmp/screenx-public/screenx
+    # plain push on master: if you need to force-push master, do it manually
+    # i.e. use this to force-push a branch, copy it to master, merge it (merge commit should push cleanly)
+    - git push $(test "$CI_COMMIT_BRANCH" = "master" || printf --force) "https://gitlab-ci-token:${CI_JOB_TOKEN}@git.example/czos/czos-swdev/screenx-public-test.git" "HEAD:refs/heads/$CI_COMMIT_BRANCH"
+    # - git push --force "https://gitlab-ci-token:${PUBLIC_PROJECTION_PUSH_KEY}@git.example/czos/czos-swdev/screenx-public-test.git" "HEAD:refs/heads/$CI_COMMIT_BRANCH"
