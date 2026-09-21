@@ -1,4 +1,4 @@
-from django_python3_ldap.utils import format_search_filters
+from django_python3_ldap.utils import format_search_filters  # pyrefly: ignore (temorary)
 
 
 def custom_format_search_filters(ldap_fields):

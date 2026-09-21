@@ -2,11 +2,10 @@ from collections import defaultdict
 
 from django.contrib import admin
 # from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth import get_user_model  # , models as auth_models
 from django.utils.safestring import mark_safe
 
 
-from screenx.models import UserGroup, UserToGroup, Manufacturer, Location
+from screenx.models import UserGroup, UserToGroup, Manufacturer, Location, User
 from screenx.admin_utils import ScreenxUserActions, re_invite_action
 
 from .models import Device
@@ -16,8 +15,6 @@ from taggit.models import Tag
 
 admin.site.unregister(Tag)
 admin.site.register(Location)
-
-User = get_user_model()
 
 
 @admin.register(Manufacturer)

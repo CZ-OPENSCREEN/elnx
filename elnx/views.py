@@ -1,9 +1,9 @@
-from django.contrib.auth import get_user_model, logout  # , models as auth_models
+import logging
+from django.contrib.auth import logout  # , models as auth_models
 from django.http import HttpResponseRedirect, JsonResponse, HttpResponseForbidden
 from django.conf import settings
 # from django.db.models import Q
 from django.urls import reverse
-from django.utils.functional import cached_property
 
 from screenx.views_users import Login, ProfileUpdate
 from screenx.forms import UserForm
@@ -13,15 +13,15 @@ from screenx.base import Browse
 from sxbooking.views import BookingViewBase, BookingActionsBase, BookingSecurityBase
 # from sxbooking.models import BOOKING_TYPES
 from sxnotebook.views import NotebookBrowse
-from screenx.models import Manufacturer
+from screenx.models import Manufacturer, User
 from screenx.api.serializers import ManufacturerSerializer
 
 from .forms import DeviceBookingForm, get_permissions
 from .models import DeviceBooking, Device
 from .api.serializers import DeviceSerializer
 
-User = get_user_model()
 
+logger = logging.getLogger(__name__)
 
 class ElnxUserForm(UserForm):
 
@@ -81,6 +81,7 @@ class DeviceBookingActions(BookingActionsBase):
                 )
                 return JsonResponse({"status": True})
             except Exception as e:
+                logger.exception("DeviceBookingActions.post sending email failed")
                 return JsonResponse({"status": False, "error": str(e)})
 
         return super().post(*args, **kwargs)
@@ -181,6 +182,7 @@ class DeviceBrowse(Browse):
     def process_url(cls, url, view, name, kwargs, dpath):
         if name in {"browse", "add", "edit"}:
             return dpath(url, wrap_view(view), name=name)
+        return None
 
 
 class ManufacturerBrowse(Browse):
@@ -205,3 +207,4 @@ class ManufacturerBrowse(Browse):
             return dpath(url, wrap_view(view), name=name)
         # if name in {"edit"}:
             # return HttpResponseForbidden()
+        return None
