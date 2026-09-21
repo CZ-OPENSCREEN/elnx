@@ -15,12 +15,10 @@ DATABASES = {
         'PASSWORD': os.environ["PGPASSWORD"],
         'HOST': os.environ.get("PGHOST", 'host.containers.internal'),
         'PORT': os.environ.get("PGPORT", '5432'),
-        'CREATE_EXTENSIONS': [
-            'rdkit',
-            'unaccent',
-        ],
         'TEST': {
-            'CREATE_EXTENSIONS': [ 'unaccent', 'rdkit' ],
+            'CREATE_EXTENSIONS': [
+                'unaccent',
+            ],
             'NAME': 'screenx_test',
         },
         'ATOMIC_REQUESTS': True,

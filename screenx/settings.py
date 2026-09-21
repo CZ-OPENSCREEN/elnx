@@ -215,12 +215,6 @@ SPECTACULAR_SETTINGS = {
         "showExtensions": True,
         "sortRequiredPropsFirst": True,
     },
-    # avoid naming conflicts
-    'ENUM_NAME_OVERRIDES': {
-        'PlateType': 'sxcm.models.Plate.Types',
-        'PlateProductType': 'sxcm.models.PlateProduct.Types',
-        'AccessType': 'sxcm.models.Source.Types'
-    }
 }
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "media/")
@@ -394,13 +388,3 @@ LOGGING = {
 # userers with some restricted rights like changing password
 DEMO_USERS = set()
 
-STRUCTURE_IMG_FONT=os.path.join(
-    os.path.dirname(os.path.realpath(__file__)).split(os.sep)[-1],
-    "/vue/screenx/assets/fonts/Rubik/Rubik-Bold.ttf"
-)
-
-ECHO_FORMATTER_CLASS = "sxczos.echo.CZOSEchoFormatter"
-
-# Echo droplet sizes configurable per deployment
-ECHO_DROPLET_SIZES = [2.5]
-ECHO_DEFAULT_DROPLET_SIZE = 2.5

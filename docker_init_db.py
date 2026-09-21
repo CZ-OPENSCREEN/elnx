@@ -61,10 +61,6 @@ def main():
         dbcursor.execute(
             "CREATE EXTENSION unaccent"
         )
-        if os.environ.get("POSTGRES_EXTENSION_RDKIT"):
-            dbcursor.execute(
-                "CREATE EXTENSION rdkit"
-            )
         dbc.close()
     connection.close()
 
