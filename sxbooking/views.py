@@ -21,7 +21,6 @@ from django.core import signing
 from django.core.exceptions import ValidationError
 from django.template.exceptions import TemplateDoesNotExist
 from django.urls import reverse
-from django.contrib.auth import get_user_model
 from django.contrib.messages import success, info
 from django.conf import settings
 from django.template.loader import render_to_string
@@ -45,7 +44,6 @@ from . import utils
 from .forms import get_booking_export_form, BookingFormBase
 
 logger = logging.getLogger(__name__)
-User = get_user_model()
 
 
 class BookingViewBase(ScreenxView):

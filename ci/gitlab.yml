@@ -4,7 +4,6 @@ stages:
   - build
 
 variables:
-  STORAGE_DRIVER: vfs
   DOCKER_CACHE: ".docker-cache"
   CACHE: ".cache"
   PGPASSWORD: "***REMOVED***"
@@ -77,12 +76,12 @@ backend-test:
     when: always
     paths:
       - pytest-report.xml
-      - ruff-code-quality-report.json
+      - merged-code-quality-report.json
       - coverage-report.xml
     reports:
       junit:
         - pytest-report.xml
-      codequality: ruff-code-quality-report.json
+      codequality: merged-code-quality-report.json
       coverage_report:
         coverage_format: cobertura
         path: coverage-report.xml

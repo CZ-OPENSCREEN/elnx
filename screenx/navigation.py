@@ -1,10 +1,9 @@
 import abc
 import logging
 
-from django.urls import reverse
+from django.urls import reverse, NoReverseMatch
 from django_utils.urls import user_view_permission
 from django.conf import settings
-from django.urls.base import NoReverseMatch
 from django.utils.module_loading import import_string
 
 from screenx.imports import get_imports

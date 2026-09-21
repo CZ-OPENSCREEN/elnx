@@ -13,7 +13,6 @@ from django.conf import settings
 from django.contrib.auth import (
     _get_backends,  # noqa: PLC2701  # type: ignore
     authenticate,
-    get_user_model,
     login,
     logout,
 )
@@ -55,13 +54,13 @@ from screenx.utils import get_cursor
 # from screenx.api.serializers import ScreenXSerializer
 from . import forms  # , views_cryo
 from . import models as screenx_models
+from .models import User
 from .api.serializers import UserSerializer
 from .base import Browse, ScreenxView
 from .utils_invite import InviteError, UserForm, invite_users
 from .utils_settings import GROUP_SETTINGS, CustomSettings, NotificationSettings
 
 logger = logging.getLogger(__name__)
-User = get_user_model()
 REGISTRATION_SALT = getattr(settings, "REGISTRATION_SALT", "registration")
 
 user_settings = CustomSettings()
@@ -814,7 +813,6 @@ def session_expiration(req):
 
 @require_http_methods(["GET", "POST"])
 def object_notifications(req: HttpRequest):
-    obj = None
     try:
         data = req.GET if req.method == "GET" else req.POST
         model = data["model"]

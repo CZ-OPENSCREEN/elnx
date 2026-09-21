@@ -7,19 +7,14 @@ from django.http import StreamingHttpResponse
 from urllib.parse import urlencode
 from django.test import TestCase, Client
 from django.urls import reverse
-from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils.http import parse_header_parameters
 from screenx import utils_user_data as user_data
-from screenx.models import (
-    Attachment, UserSetting,
-)
+from screenx.models import Attachment, UserSetting, User
 
 from screenx.file_utils import join_path
-
-User = get_user_model()
 
 
 class AttachmentViewTest(TestCase):

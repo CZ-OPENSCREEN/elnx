@@ -1,15 +1,15 @@
 import datetime
 import abc
 import logging
-from dateutil.relativedelta import relativedelta, weekdays
+from dateutil.relativedelta import relativedelta, weekdays  # pyrefly: ignore[missing-module-attribute] weekdays exists in reality
 
 from django import forms
 from django.core.exceptions import PermissionDenied
-from django.contrib.auth import get_user_model
 from django.utils.functional import cached_property
 from django.db.models import Q, ForeignKey
 
 from screenx.forms import ModelMultipleField
+from screenx.models import User
 
 # from screenx.forms import ModelField  # , ModelMultipleField
 # from sxassay.models import Device  # , DeviceGroup
@@ -18,8 +18,6 @@ from screenx.forms import ModelMultipleField
 from .models import BOOKING_TYPES, BookingTypesBase
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 
 def check_resource_available(
@@ -196,15 +194,15 @@ class BookingFormBase(forms.ModelForm):
         perms = self.get_permissions(self.user)
         # self.orig_instance = self.instance
 
+        duration = d.get("duration")
+        wd = d.get("whole_day") or False
+        booked_from = d["dbooked_from"] if wd else d["booked_from"]
+        if not booked_from:
+            self.add_error(
+                "booked_from", self.fields["booked_from"].error_messages["required"]
+            )
+        booked_to = None
         try:
-            duration = d.get("duration")
-            wd = d.get("whole_day") or False
-            booked_from = d["dbooked_from"] if wd else d["booked_from"]
-            if not booked_from:
-                self.add_error(
-                    "booked_from", self.fields["booked_from"].error_messages["required"]
-                )
-            booked_to = None
             if duration:
                 booked_to = booked_from + datetime.timedelta(hours=d["duration"])
             else:
@@ -419,12 +417,10 @@ class BookingFormBase(forms.ModelForm):
                 robj = BookingCls(parent=obj, **tattrs)
                 #  copy all attrs except those we just set and aux attrs that are not in model
                 copy_attrs = (
-                    set(self.fields.keys()) - set(
-                        [
+                    set(self.fields.keys()) - {
                             "parent", "booked_from", "booked_to", "dbooked_from", "dbooked_to",
                             "endless", "duration", "clash_approve", "repeat"
-                        ]
-                    )
+                    }
                 )
                 for attr in copy_attrs:
                     if attr not in m2ms and hasattr(obj, attr):

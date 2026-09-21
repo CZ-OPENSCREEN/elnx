@@ -14,7 +14,6 @@ from django.http import (
 from django.views.decorators.http import require_http_methods
 from django.views.generic import View  # , UpdateView
 from django.urls import reverse
-from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.urls.exceptions import NoReverseMatch
@@ -31,8 +30,6 @@ from . import views_users
 
 
 logger = logging.getLogger(__name__)
-User = get_user_model()
-
 
 class BigRequest(View):  # TODO: test
 

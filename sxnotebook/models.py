@@ -1,14 +1,13 @@
 from screenx.utils import ArrayToString
 import os
 
-from diff_match_patch import diff_match_patch
+from diff_match_patch import diff_match_patch  # pyrefly: ignore[implicit-reexport]
 
 from django.db import models
 # from django.db.models import Q
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import SearchVectorField
 from django.contrib.postgres.indexes import GinIndex
-from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -17,15 +16,12 @@ from django.utils.functional import cached_property
 # from django_utils.middleware import get_current_user
 from mptt.models import MPTTModel, TreeForeignKey
 from screenx.html_sanitization import SANITIZER
-from screenx.models import ScreenxModel  # , Project, ProjectRole
+from screenx.models import ScreenxModel, User
 from screenx.file_utils import join_path
 from screenx import utils_fulltext
 from sxmetadata.base import MetadataModel
 
 from .constants import ZENODO_UPLOAD_TYPES, ZENODO_ACCESS_RIGHTS
-
-
-User = get_user_model()
 
 
 class Collection(ScreenxModel, MPTTModel):

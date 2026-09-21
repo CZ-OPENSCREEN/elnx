@@ -248,9 +248,8 @@ def active_nav_from_url(req):
 
 
 def common(req):
-    # user = req.user
     messages = defaultdict(list)
-    levels = set(['success', 'warning', 'error', 'info'])
+    levels = {'success', 'warning', 'error', 'info'}
     for msg in get_messages(req):
         lt = msg.level_tag
         if lt in levels:

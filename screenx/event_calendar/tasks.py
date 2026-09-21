@@ -64,10 +64,9 @@ def notify_group(group, message, files=None, notif=None, subject="Notification",
         )
         if "email-html" in message:
             ema.attach_alternative(message["email-html"], "text/html")
-        for m in message:
-            for f in files or []:
-                ema.attach(f.filename, f.read(), f.content_type)
-                f.seek(0)
+        for f in files or []:
+            ema.attach(f.filename, f.read(), f.content_type)
+            f.seek(0)
         ema.send()
         notified.update(emails)
 
@@ -121,7 +120,7 @@ def fire_reminder(rid):
         users -= group_users
     else:
         # personal remider
-        users = set([reminder.user])
+        users = {reminder.user}
         groups = []
 
     def plural(num):

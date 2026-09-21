@@ -10,7 +10,6 @@ import uuid
 
 from django.utils import crypto
 from ModelTracker.Tracker import ModelTracker
-from django_utils.db import QuerySet
 from taggit.managers import TaggableManager
 
 from django_utils.middleware import get_current_user
@@ -109,7 +108,7 @@ class AutocompleteConfig:
                  allowed_filters: Iterable[str] = tuple(),
                  order_by: None | str = None,
                  perms: None | list[str] | Literal["anyone"] = None,
-                 filter: Callable[[QuerySet], QuerySet] = lambda q: q):
+                 filter: Callable[[models.QuerySet], models.QuerySet] = lambda q: q):
         self.serializer = serializer
         self.serializer_params = serializer_params or {}
         self.fields = list(fields)
@@ -472,10 +471,7 @@ class Role(models.Model):
     class Meta:
         abstract = True
 
-    class Roles(models.TextChoices):
-        pass
-
-    role = models.CharField(max_length=255, choices=Roles.choices)
+    role = models.CharField(max_length=255, choices=())
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, null=True)
 

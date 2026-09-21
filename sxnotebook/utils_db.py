@@ -237,9 +237,6 @@ def _search_records(qs: QuerySet[models.RecordVersion], query: str,
             continue
         pk_set.add(pk)
 
-        def user_name(fn, ln, un):
-            return f"{fn} {ln}".strip() or un if un else None
-
         res_list.append({
             "label": lbl,
             "rec_id": rec,
@@ -695,7 +692,7 @@ def sanitize_html(
     return {
         # "html": "<p>Hello world</p>",
         "html": html_sanitization.SANITIZER.clean(str(soup)),
-        "files": res_files if upload_images else img_upload,
+        "files": res_files if upload_images else img_upload,  # pyrefly: ignore[unbound-name]  TODO: normalize the return type
         "warnings": warnings,
     }
 

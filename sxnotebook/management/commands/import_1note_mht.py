@@ -53,7 +53,7 @@ date_formats = {
 
 class Command(BaseCommand):
 
-    def add_arguments(eslf, parser):
+    def add_arguments(self, parser):
         parser.add_argument("file", type=file_type, help="File to process")
         # parser.add_argument(
         #     "-l", "--locale", dest="locale", default=None, nargs="+",

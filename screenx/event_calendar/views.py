@@ -17,7 +17,6 @@ from django.db.models import Q
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
-from django.contrib.auth import get_user_model
 
 from django_utils.urls import path
 from django_utils.middleware import get_current_user
@@ -28,13 +27,11 @@ from screenx.utils_notification import Notify
 from screenx.models import UserToGroup
 
 from .forms import EventForm, get_permissions, manage_event_reminders
-from .models import Event
+from .models import Event, User
 from .tasks import notify_groups
 from .utils import Text2HTML
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 
 def html_text(html):
@@ -155,10 +152,10 @@ class EventActions(BookingActionsBase):
 
         all_groups = obj.groups.all()
         _users = obj.users.all()
-        users = set([obj.user, *_users])
+        users = {obj.user, *_users}
         invite = self.users_outside_groups(
             obj,
-            users - set([*form.init_users, obj.user]),
+            users - {*form.init_users, obj.user},
             all_groups,
         )
 
@@ -293,7 +290,7 @@ class EventActions(BookingActionsBase):
 
     def booking_deleted(self, type, booking):
         _users = booking.users.all()
-        users = set([booking.user, *_users])
+        users = {booking.user, *_users}
         cu = get_current_user()
         users -= {cu}
         msg = {

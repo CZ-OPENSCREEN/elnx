@@ -577,7 +577,7 @@
 
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
-                queryIds, sortMap, sortOrder, filters, records, headerHeight,
+                queryIds, sortMap, sortOrder, records, headerHeight,
                 filtersChanged, prefiltersModel, prefiltersOptions,
                 sortBy, eh, hashValue, table, RowComponent, ObjectActions, ExportComponent, BrowseActions,
                 TopLeftComponent, TopRightComponent, AfterFiltersComponent, StatisticComponent, UnderFilters,

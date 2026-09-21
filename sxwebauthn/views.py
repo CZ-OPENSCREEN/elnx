@@ -1,6 +1,5 @@
 import json
 from secrets import token_hex
-from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -18,7 +17,6 @@ from webauthn.helpers.structs import AuthenticationCredential
 
 from .models import WebAuthDevice
 
-User = get_user_model()
 
 class Device(View):
 
