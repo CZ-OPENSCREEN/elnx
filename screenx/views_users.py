@@ -458,11 +458,6 @@ class ProfileUpdate(ScreenxView):
             **super().init_data(),
             "form": forms.ScreenxSerializer(form, True).get_result(),
             "twofa": not getattr(us, "TWOFA_DISABLED", False),
-            # "deviceBooking": (
-            #     # getattr(settings, "DEVICE_BOOKING", False)
-            #     apps.is_installed("sxassay.device_booking")
-            #     and user_view_permission(user, name="device-calendar")
-            # ),
             "notifications": user_notifications.get_settings(user),
             "settings": usettings,
             "hooks": self._hooks,

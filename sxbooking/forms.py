@@ -11,10 +11,6 @@ from django.db.models import Q, ForeignKey
 from screenx.forms import ModelMultipleField
 from screenx.models import User
 
-# from screenx.forms import ModelField  # , ModelMultipleField
-# from sxassay.models import Device  # , DeviceGroup
-
-# from .models import DeviceBooking, BOOKING_TYPES
 from .models import BOOKING_TYPES, BookingTypesBase
 
 logger = logging.getLogger(__name__)
