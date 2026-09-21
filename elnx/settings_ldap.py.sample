@@ -18,3 +18,7 @@ AUTH_LDAP_GROUP_TYPE = NestedMemberDNGroupType(name_attr='cn', member_attr="memb
 AUTH_LDAP_REQUIRE_GROUP = "cn=your_ldpag_roup,cn=groups,cn=accounts,dc=yourinstitute,dc=local"
 
 AUTHENTICATION_BACKENDS.insert(0, "django_auth_ldap.backend.LDAPBackend")
+
+LOGIN_LABEL = "ELNX login (Use your LDAP credentials)"
+LOGIN_SUBLABEL = f"LDAP server: {AUTH_LDAP_SERVER_URI}"
+LOGIN_PASSWORD_RESET = False

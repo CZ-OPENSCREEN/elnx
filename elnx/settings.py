@@ -16,25 +16,6 @@ import datetime
 
 from screenx.settings import *
 
-# START_YEAR = 2023
-CURRENT_YEAR = datetime.datetime.now().year
-
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = '***REMOVED***'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
-
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -63,41 +44,11 @@ INSTALLED_APPS = [
     'screenx.event_calendar',
 ]
 
-MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django_utils.middleware.ThreadLocalMiddleware',
-    # 'ModelTracker.middleware.ModelTrackerMiddleware',
-    'django_utils.middleware.ThreadLocalMiddleware',
-]
+INSTALLED_APPS.extend([a for a in os.environ.get("EXTRA_APPS", "").split(" ") if a])
 
-TEMPLATES = [
-    {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
-                'screenx.context_processors.common',
-                # 'screenx.context_processors.active_nav_from_url',
-                # 'screenx.context_processors.navigation',
-                # 'proxidrugs.context_processor.navigation'
-            ],
-        },
-    },
-]
-
-WSGI_APPLICATION = 'screenx.wsgi.application'
-
+# TODO: missing DynamicSessionExpiration + ModelTrackerMiddleware?
+# MIDDLEWARE = [
+# ]
 
 # Database
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
@@ -111,135 +62,24 @@ DATABASES = {
     },
 }
 
-AUTH_USER_MODEL = 'screenx.User'
-
-AUTHENTICATION_BACKENDS = [
-    'screenx.auth_backends.ScreenxModelBackend',
-    'screenx.auth_backends.PasswordlessAuthBackend',
-]
-
-# Password validation
-# https://docs.djangoproject.com/en/3.1/ref/settings/#auth-password-validators
-
-AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
-]
-
-# REST_FRAMEWORK = {
-#     # Use Django's standard `django.contrib.auth` permissions,
-#     # or allow read-only access for unauthenticated users.
-#     'DEFAULT_RENDERER_CLASSES': [
-#         'api.renderers.ScreenxJSONRenderer',
-#         'rest_framework.renderers.BrowsableAPIRenderer'
-#     ],
-#     # 'DEFAULT_PERMISSION_CLASSES': [
-#     #     'rest_framework.permissions.IsAuthenticated',
-#     # ],
-#     'DEFAULT_FILTER_BACKENDS': ['api.filters.ListDjangoFilterBackend'],
-#     'DEFAULT_PAGINATION_CLASS': 'api.pagination.LimitOffsetPagination',
-#     'PAGE_SIZE': 100,
-# }
-
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+# TODO: what is this
 DATA_ROOT = os.path.join(BASE_DIR, "elnx/data")
-
-
-# Internationalization
-# https://docs.djangoproject.com/en/3.1/topics/i18n/
-
-LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'UTC'
 
-USE_I18N = True
-
-USE_L10N = True
-
-USE_TZ = True
-
-
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/3.1/howto/static-files/
-
-STATIC_URL = '/static/'
-
-# VUE_FRONTEND_DIR = os.path.join(BASE_DIR, 'vue_frontend')
-
-LOGIN_URL = "/login"
-
-DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
-
 DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024**2
 
-WEBPACK_LOADER = {
-    'DEFAULT': {
-        'CACHE': not DEBUG,
-        'BUNDLE_DIR_NAME': 'vue/',  # must end with slash
-        # 'STATS_FILE': os.path.join(VUE_FRONTEND_DIR, 'webpack-stats.json'),
-        'STATS_FILE': os.path.join(
+WEBPACK_LOADER['DEFAULT']['STATS_FILE'] = os.path.join(
             BASE_DIR, "elnx", "webpack-stats.json"
-        ),
-        'POLL_INTERVAL': 0.5,
-        'TIMEOUT': None,
-        'IGNORE': [r'.+\.hot-update.js', r'.+\.map'],
-        'LOADER_CLASS': 'webpack_loader.loader.WebpackLoader',
-    }
-}
+        )
 
-# this dict wil be filled in app configs
-# SCREENX_IMPORT = []
-
-HTML_HEAD = [
-    {
-        "tag": "link", "href": "screenx/favicon/apple-touch-icon.png",
-        "attrs": {"rel": "apple-touch-icon", "sizes": "180x180"},
-    },
-    {
-        "tag": "link", "href": "screenx/favicon/favicon-32x32.png",
-        "attrs": {"rel": "icon", "type": "image/png", "sizes": "32x32"}
-    },
-    {
-        "tag": "link", "href": "screenx/favicon/favicon-16x16.png",
-        "attrs": {"rel": "icon", "type": "image/png", "sizes": "16x16"}
-    },
-    {
-        "tag": "link", "href": "screenx/favicon/site.webmanifest",
-        "attrs": {"rel": "manifest"}
-    },
-    {
-        "tag": "link", "href": "screenx/favicon/safari-pinned-tab.svg",
-        "attrs": {"rel": "mask-icon", "color": "#5bbad5"}
-    },
-    {
-        "tag": "meta", "attrs": {"name": "msapplication-TileColor", "content": "#da532c"}
-    },
-    {
-        "tag": "meta", "attrs": {"name": "theme-color", "content": "#ffffff"}
-    }
-]
+# TODO: this should maybe be different?
+# HTML_HEAD = [
+# ]
 
 ROOT_URLCONF = "elnx.urls"
 
 SITE_TITLE = "ELNX"
-
-INSTANCE_LABEL = ""
-
-ACCOUNT_ACTIVATION_DAYS = 30
-
-TAGGIT_CASE_INSENSITIVE = True
-TAGGIT_STRIP_UNICODE_WHEN_SLUGIFYING = True
-TAGGIT_TAGS_FROM_STRING = 'screenx.utils.comma_splitter'
 
 PEOPLE_BOOKING_FILTER_USERGROUP = True
 ABSENCE_FILTER_USERGROUP = True
@@ -267,10 +107,6 @@ NAVIGATION = "elnx.navigation.NAVIGATION"
 
 VUE_BUILD_DIR = "elnx/static/vue"
 
-STATIC_ROOT = os.path.join(BASE_DIR, "static")
-
-STATICFILES_DIRS = [os.path.join(BASE_DIR, "static_external")]
-
-LOGIN_LABEL = "ELNX login (use IMG credentials)"
+LOGIN_LABEL = "ELNX login"
 LOGIN_SUBLABEL = None
-LOGIN_PASSWORD_RESET = False
+LOGIN_PASSWORD_RESET = True
