@@ -303,9 +303,8 @@ class ExportMixin:
                 self.serializer(
                     query,
                     many=True,
-                    include=include,
+                    include=(*include, *getattr(self, "_hook_include", {}).get("export", [])),
                     exclude=exclude,
-                    hooks=getattr(self, "_hook_include", {}).get("export", []),
                 ).data
             ):
                 if export_obj.serialize_many:
@@ -357,9 +356,8 @@ class ExportMixin:
                     self.serializer(
                         self.export_objects(ids),
                         many=True,
-                        include=include,
+                        include=(*include, *getattr(self, "_hook_include", {}).get("export", [])),
                         exclude=exclude,
-                        hooks=getattr(self, "_hook_include", {}).get("export", []),
                     ).data,
                     batch_idx=None,
                     batches=None,

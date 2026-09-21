@@ -683,9 +683,8 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         query = self.get_object(pk)
         data = self.serializer(
             query.first(),
-            include=self.detail_include,
+            include=(*self.detail_include, *self._hook_include["detail"]),
             exclude=self.detail_exclude,
-            hooks=self._hook_include["detail"]
         ).data
 
         labels = {}
