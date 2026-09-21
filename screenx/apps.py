@@ -1,9 +1,25 @@
-# import os
+import os
+from . import utils_static, utils
 from django.conf import settings
 from django.utils.module_loading import autodiscover_modules, import_string
 from django.urls import include, path
 from django.apps import AppConfig
 
+
+
+def link_static_hook():
+    ku = getattr(settings, "KETCHER_URL", None)
+
+    def copy_map(d):
+        return [
+            (utils.join_path("standalone", f), "")
+            for f in os.listdir(utils.join_path(d, "standalone"))
+        ]
+
+    if ku:
+        utils_static.get_static_project(
+            "ketcher", ku, "ketcher", copy_map
+        )
 
 class ScreenxConfig(AppConfig):
     name = 'screenx'
@@ -58,3 +74,6 @@ class ScreenxURLsAutohook(AppConfig):
     def ready(self):
         if self.autohook_urls:
             self.hook_urls()
+
+    def link_static_hook(self):
+        link_static_hook()

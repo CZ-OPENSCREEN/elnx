@@ -1,6 +1,6 @@
 import datetime
 import os
-from typing import Annotated, Iterable, TypedDict
+from typing import Annotated, Iterable, TypedDict, override
 # import zipfile
 # import shutil
 # import io
@@ -106,7 +106,9 @@ class SxnotebookConfig(ScreenxURLsAutohook):
         for b in [ProjectBrowse, NotebookBrowse]:
             self.hook_browse(b)
 
+    @override
     def link_static_hook(self):
+        super().link_static_hook()
         mpu = getattr(settings, "MINIPAINT_URL", None)
 
         def copy_map(d):
