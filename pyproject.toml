@@ -18,7 +18,7 @@ dependencies = [
     "django-mptt >= 0.18.0",
     "django-ontology",
     "django-rdkit",
-    "django-registration <= 3.4",
+    "django-registration ~= 5.2",
     "django-taggit == 5.0.1",
     "django-utils",
     "django-webpack-loader == 1.1.0",
