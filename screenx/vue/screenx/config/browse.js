@@ -21,7 +21,6 @@ export default class Browse extends BrowseBase{
 
     tableFields = {
         LinkField: import("@screenx/core/browse/fields/LinkField.vue"),
-        // ProjectLinkField: import("@screenx/core/browse/fields/ProjectLinkField.vue"),
         ObjectField: import("@screenx/core/browse/fields/ObjectField.vue"),
         TagField: import("@screenx/core/browse/fields/TagField.vue"),
         FundField: import("@screenx/core/browse/fields/FundField.vue"),

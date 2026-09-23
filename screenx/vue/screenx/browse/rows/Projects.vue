@@ -1,7 +1,7 @@
 <template>
     <q-card class="project sx-object">
         <div class="sx-object-header">
-            <a :href="object.detail_url" class="left sx-id">
+            <a :href="`/projects/${object.id}`" class="left sx-id">
                 ID<div class="sx-id-spacer"></div>{{ object.id }}
             </a>
             <div class="right">
