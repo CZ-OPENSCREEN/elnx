@@ -1,14 +1,14 @@
 import time
 from unittest.mock import patch
 
-from django.contrib.auth import SESSION_KEY, get_user_model
+from django.contrib.auth import SESSION_KEY
 from django.core import signing
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from screenx.views_users import REGISTRATION_SALT
 
-User = get_user_model()
+from screenx.models import User
 
 
 def make_activation_key(username, salt=REGISTRATION_SALT, age_days=0):
