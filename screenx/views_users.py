@@ -40,6 +40,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
+from django_registration.backends.activation.forms import ActivationForm
 from django_registration.backends.activation.views import ActivationView
 from django_registration.backends.activation.views import RegistrationView as BaseRegistrationView
 
@@ -572,9 +573,11 @@ class ScreenxActivationView(ScreenxView):
         # rv = RegistrationView(request=self.request)
         # print(rv.get_activation_key(User.objects.get(username="test")))
 
-        av = ActivationView(request=self.request)
         try:
-            username = av.validate_key(self.activation_key)
+            key_form = ActivationForm({"activation_key": self.activation_key})
+            if not key_form.is_valid():
+                raise ActivationError(str(key_form.errors["activation_key"][0]))
+            username = key_form.cleaned_data["activation_key"]
             if not username:
                 raise ActivationError(
                     ActivationView.ALREADY_ACTIVATED_MESSAGE, code="already_activated"
@@ -604,7 +607,10 @@ class ScreenxActivationView(ScreenxView):
         if form.is_valid():
             try:
                 av = ActivationView(request=self.request)
-                user = av.activate(activation_key=activation_key)
+                key_form = ActivationForm({"activation_key": activation_key})
+                if not key_form.is_valid():
+                    raise ActivationError(str(key_form.errors["activation_key"][0]))
+                user = av.activate(key_form)
                 if not user.has_usable_password() or user.ldap:
                     return JsonResponse({
                         "status": False,
