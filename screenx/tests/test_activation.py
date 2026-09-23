@@ -29,7 +29,7 @@ class ScreenxActivationViewTest(TestCase):
 
     # password used for the activation POST flow; passes all
     # AUTH_PASSWORD_VALIDATORS and the (mocked) breach check
-    new_password = "n0t-So-s3cret-pass"  # noqa: S105
+    new_password = "n0t-So-s3cret-pass-test"  # noqa: S105
 
     def setUp(self):
         # mirror an invited user: inactive account created by the invite
