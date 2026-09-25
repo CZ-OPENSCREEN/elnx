@@ -1022,10 +1022,6 @@ export function isDeepEqual(object1, object2) {
     return object1 === object2;
 }
 
-export function deepCopy(obj) {
-    return JSON.parse(JSON.stringify(obj));
-}
-
 
 /** @param {Blob | MediaSource} blob
   * @param {string} fileName */
