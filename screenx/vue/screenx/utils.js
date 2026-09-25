@@ -967,62 +967,6 @@ export async function browseCfg(name){
     return (await axios(await urls(`${name}:get-cfg`))).data;
 }
 
-export function isObject(object) {
-    return object != null && object.constructor === Object;
-}
-
-export function isDeepEqual(object1, object2) {
-    const ot1 = object1 === null ? null : object1.constructor;
-    const ot2 = object2 === null ? null : object2.constructor;
-    if(ot1 !== ot2){
-        return false;
-    }
-    if (isObject(object1) && isObject(object2)) {
-        const objKeys1 = Object.keys(object1);
-        const objKeys2 = Object.keys(object2);
-
-        if (objKeys1.length !== objKeys2.length) {
-            return false;
-        } else {
-            for (const key of objKeys1) {
-                const value1 = object1[key];
-                const value2 = object2[key];
-                return isDeepEqual(value1, value2);
-            }
-            return true;
-        }
-    } else if (ot1 === Array){
-        if(object1.length != object2.length){
-            return false;
-        }
-        for(let i=0; i<object1.length; i++){
-            if(object1[i] != object2[i]){
-                return false;
-            }
-        }
-        return true;
-    } else if(ot1 === Set){
-        return object1.isSubsetOf(object2) && object1.isSupersetOf(object2);
-    }
-    else if(ot1 === Map){
-        const kc = isDeepEqual([...object1.keys()], [...object2.keys()]);
-        if(kc){
-            for(const [k, v] of object1.entries()){
-                const res = isDeepEqual(v, object2.get(k));
-                if(!res){
-                    return false
-                }
-            }
-            return true;
-        }
-        else{
-            return false;
-        }
-    }
-    return object1 === object2;
-}
-
-
 /** @param {Blob | MediaSource} blob
   * @param {string} fileName */
 export function downloadFile(blob, fileName){
