@@ -21,12 +21,22 @@
                                         Unselect all
                                     </q-item-section>
                                 </q-item>
-                                <q-item clickable v-close-popup @click="checkAll">
+                                <q-item clickable v-close-popup @click="checkAll(true)">
+                                    <q-item-section avatar>
+                                        <q-icon name="fas fa-plus"></q-icon>
+                                    </q-item-section>
+                                    <q-item-section>
+                                        Select filtered
+                                        <q-tooltip>Add filtered samples to selection</q-tooltip>
+                                    </q-item-section>
+                                </q-item>
+                                <q-item clickable v-close-popup @click="checkAll(false)">
                                     <q-item-section avatar>
                                         <q-icon name="fa fa-check-double"></q-icon>
                                     </q-item-section>
                                     <q-item-section>
-                                        Select filtered
+                                        Select only filtered
+                                        <q-tooltip>Clear selection and selected filtered samples</q-tooltip>
                                     </q-item-section>
                                 </q-item>
                             </q-list>
@@ -140,8 +150,8 @@
 
                 }
             },
-            checkAll(){
-                const selected = new Set(Object.values(this.selection));
+            checkAll(add){
+                const selected = new Set(add ? Object.values(this.selection) : []);
                 for(const id of this.ids){
                     selected.add(id);
                 }
