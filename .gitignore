@@ -1,5 +1,6 @@
 *.pyc
 *.ipynb
+.ipynb_checkpoints/
 
 .zed/*
 
@@ -12,7 +13,6 @@ __pycache__
 
 /sxcm/static/sxcm/structures
 
-/sxpromiscuity/storage/tmp/*
 /sxpromiscuity/logging/*.log
 
 .idea/*
