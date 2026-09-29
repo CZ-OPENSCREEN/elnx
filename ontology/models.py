@@ -45,13 +45,14 @@ class OntologyCache(models.Model):
 
 class TermCacheManager(models.Manager):
 
-    def update_cache(self, res, ontology, query, subset=None):
+    def update_cache(self, res, ontology, query=None, subset=None):
         try:
             t = self.get(iri=res["iri"])
             t.ontologies = [*(set(t.ontologies) | {ontology})]
             t.synonyms = [*(set(t.synonyms) | set(res.get("synonym") or []))]
             t.ontologies = [*(set(t.ontologies) | ({subset} if subset else set()))]
-            t.query = [*(set(t.query) | {query})]
+            if query:
+                t.query = [*(set(t.query) | {query})]
             t.save()
         except TermCache.DoesNotExist:
             desc = res.get("description") or "",
@@ -61,12 +62,13 @@ class TermCacheManager(models.Manager):
             #     desc = desc[0]
             self.create(
                 iri=res["iri"],
+                label=res["label"],
                 short_form=res.get("short_form") or "",
                 description=desc,
                 ontologies=[ontology],
                 synonyms=res.get("synonym") or [],
                 subsets=[subset] if subset else [],
-                query=[query]
+                query=[query] if query else []
             )
 
 
