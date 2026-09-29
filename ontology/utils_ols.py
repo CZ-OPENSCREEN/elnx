@@ -49,7 +49,7 @@ def search_term(ontology, q, children_of=None, idx=0):
     #     "search": q, "exactMatch": "false", "lang": "en", "includeObsoleteEntities": "false"
     # }
     params = {
-        "ontology": ontology, "type": "class", "queryFields": "label,synonym", "rows": 20,
+        "ontology": ontology, "type": "class", "queryFields": "iri,label,synonym,short_form", "rows": 20,
         "q": q, "exact": "false", "start": idx * 20,
         "fieldList": (
             "iri,ontology_name,ontology_prefix,"

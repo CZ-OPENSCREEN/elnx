@@ -41,3 +41,61 @@ class OntologyCache(models.Model):
     description = models.TextField()
 
     service = models.CharField(max_length=64)
+
+
+class TermCacheManager(models.Manager):
+
+    def update_cache(self, res, ontology, query, subset=None):
+        try:
+            t = self.get(iri=res["iri"])
+            t.ontologies = [*(set(t.ontologies) | {ontology})]
+            t.synonyms = [*(set(t.synonyms) | set(res.get("synonym") or []))]
+            t.ontologies = [*(set(t.ontologies) | ({subset} if subset else set()))]
+            t.query = [*(set(t.query) | {query})]
+            t.save()
+        except TermCache.DoesNotExist:
+            desc = res.get("description") or "",
+            while isinstance(desc, (list, tuple)) and len(desc) > 0:
+                desc = desc[0]
+            # if isinstance(desc, list):
+            #     desc = desc[0]
+            self.create(
+                iri=res["iri"],
+                short_form=res.get("short_form") or "",
+                description=desc,
+                ontologies=[ontology],
+                synonyms=res.get("synonym") or [],
+                subsets=[subset] if subset else [],
+                query=[query]
+            )
+
+
+class TermCache(models.Model):
+
+    objects = TermCacheManager()
+
+    iri = models.CharField(max_length=512, primary_key=True)
+    short_form = models.CharField(max_length=128)
+    label = models.CharField(max_length=512)
+    description = models.TextField()
+    ontologies = ArrayField(
+        models.CharField(max_length=32, blank=True),
+        null=False,
+        db_index=True,
+    )
+    synonyms = ArrayField(
+        models.CharField(max_length=128, blank=True),
+        null=True,
+        db_index=True,
+    )
+    subsets = ArrayField(
+        models.CharField(max_length=128, blank=True),
+        null=True,
+        db_index=True,
+    )
+    query = ArrayField(
+        models.CharField(max_length=128, blank=True),
+        null=True,
+        db_index=True,
+    )
+    updated = models.DateTimeField(auto_now=True)
