@@ -2,12 +2,12 @@
 name = "screenx"
 version = "0.1.0"
 description = ""
-requires-python = ">= 3.13"
+requires-python = ">= 3.14"
 dependencies = [
     "beautifulsoup4 >= 4.14.3",
     "bitarray >= 3.8.0",
     "cairosvg >= 2.8.2",
-    "celery == 5.5.3",
+    "celery == 5.6.3",
     "charset-normalizer >= 3.4.4",
     "chembl-structure-pipeline",
     "chembl-webresource-client >= 0.10.9",
