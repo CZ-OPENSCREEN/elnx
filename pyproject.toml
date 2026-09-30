@@ -262,4 +262,3 @@ unused-type-ignore = "warn"
 # missing-super-call = "warn",
 # string-as-iterable = "warn",
 # implicitly-defined-attribute = "warn",
-
