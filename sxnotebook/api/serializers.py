@@ -22,6 +22,7 @@ from sxnotebook.utils import RECORD_VERSION_FIELDS
 class RecordVersionSerializer(ScreenXSerializer, MetadataSerializerBase):
     class Meta(ScreenXSerializer.Meta):
         model = models.RecordVersion
+        exclude = ["tsvector"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
