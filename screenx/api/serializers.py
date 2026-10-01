@@ -299,51 +299,6 @@ class ProjectSerializerBase(AttachmentMixin, ScreenXSerializer, RoleMixin):
     def get_user_groups(self, obj: models.Project):
         return UserGroupSerializer(self._user_groups[obj.pk], many=True).data
 
-    # def get_collections(self, obj):
-    #     return self._project2collections.get(obj.pk) or []
-
-    # def get_notebook(self, obj):
-    #     if not apps.is_installed("sxnotebook"):
-    #         return None
-    #     res = {
-    #         "url": reverse("notebook:project", args=(obj.pk, )),
-    #         "records": 0,
-    #         "collections": 0,
-    #         "modified": False,
-    #         "signed": False,
-    #     }
-    #     recs = self._project2records.get(obj.pk, False)
-
-    #     if recs:
-    #         signed = [x["signed_time"] for x in recs if x["signed_time"] is not None]
-    #         collections = utils.setify(recs, "record__collection_id")
-
-    #         if len(signed):
-    #             signed.sort(reverse=True)
-    #             signed = signed[0]
-    #         else:
-    #             signed = False
-
-    #         res.update({
-    #             "records": len(recs),
-    #             "modified": recs[0]["created"],
-    #             "signed": signed,
-    #             "collections": len([x for x in collections if x is not None])
-    #         })
-
-    #     return res
-
-    # def get_experiments(self, obj: models.Project):  # TODO: type
-    #     if apps.is_installed("sxassay"):
-    #         from sxassay.api.serializers import ExperimentSerializerBase
-    #         return ExperimentSerializerBase(
-    #             self._experiments[obj.pk], many=True,
-    #             include=(
-    #                 "roles", "attachments", "stage", "parameters", "type", "status"
-    #             )
-    #         ).data
-    #     else:
-    #         return []
 
 class ProjectSerializer(ProjectSerializerBase):
     class Meta(ProjectSerializerBase.Meta):
