@@ -404,7 +404,6 @@
         setup(props){
             const {cfg, module: mdl, actionsLinks, noHash} = toRefs(props);
           provide("browseCfg", cfg);
-            console.log(cfg.value)
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
