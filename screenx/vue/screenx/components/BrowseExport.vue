@@ -17,7 +17,7 @@
                         <slot name="format" :export-object="e" :run-export="()=>{exportSubmit(e)}">
                             <q-item v-if="e.component" @click="uiExport=e" clickable
                                 :disable="(e.min !== null && exportIds.length < e.min) || (e.max !== null && exportIds.length > e.max)"
-                            >   
+                            >
                                 <q-item-section>
                                     {{e.label}}
                                 </q-item-section>
@@ -103,7 +103,7 @@
                                     componentDialogProps.value[e.name] = component.props || {};
                                 }
                                 return component;
-                                
+
                             },
                         )
                     })(e);
