@@ -1,10 +1,6 @@
-import {ref, watch, nextTick} from "vue";
-import {Cookies, Notify} from "quasar";
+import {ref, watch} from "vue";
 
-import {Buffer} from 'buffer';
 import axios from "axios";
-import {urls} from "@screenx/core/utils.js";
-
 
 export default function(upload, miniPaintRef, insertImage){
 
@@ -31,7 +27,7 @@ export default function(upload, miniPaintRef, insertImage){
                         setTimeout(function(){
                             resolve(_editor);
                         }, 200);
-                        
+
                     }
                 }
                 c++
@@ -79,7 +75,7 @@ export default function(upload, miniPaintRef, insertImage){
             tempCanvas.width = dim.width;
             tempCanvas.height = dim.height;
             Layers.convert_layers_to_canvas(tempCtx);
-            
+
             if(tempCanvas.toBlob){
                 //update image using blob (faster)
                 tempCanvas.toBlob(function(blob){
@@ -90,7 +86,7 @@ export default function(upload, miniPaintRef, insertImage){
 
                 //slow way for IE, Edge
                 const data = tempCanvas.toDataURL();
-                
+
                 // https://stackoverflow.com/questions/12168909/blob-from-dataurl
                 const byteString = atob(data.split(',')[1]);
 

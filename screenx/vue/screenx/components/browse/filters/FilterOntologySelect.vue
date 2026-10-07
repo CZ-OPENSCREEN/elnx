@@ -20,7 +20,7 @@
     import axios from "axios";
     import {ref, toRefs, watch} from "vue";
     import {escapeHtml} from "@vue/shared";
-    import {urls} from "@screenx/core/utils.js";
+    import {urls} from "../../../utils.js";
     import OntologySelect from "../../forms/OntologySelect.vue";
 
     export default{

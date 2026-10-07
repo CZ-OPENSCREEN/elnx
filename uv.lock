@@ -679,8 +679,8 @@ wheels = [
 
 [[package]]
 name = "django-ontology"
-version = "1.2.15"
-source = { git = "git@git.example/czos/ontology.git?rev=v1.2.16#1557fbbe5341ad582e04065162bd55bc5226cd2f" }
+version = "1.3.2"
+source = { git = "git@git.example/czos/ontology.git?rev=v1.3.3#a3270c26a289ed0ebce9cf01d2eb3d04f7873c2c" }
 
 [[package]]
 name = "django-rdkit"
@@ -744,6 +744,18 @@ wheels = [
 name = "django-utils"
 version = "1.0.3"
 source = { git = "git@git.example/czos/django_utils.git?rev=v1.0.3#ca60f2135b4543fdbacf888fb854d2d6c32597fd" }
+
+[[package]]
+name = "django-vite"
+version = "3.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/23/fe/4be07f538bbf9bf8bf73b045552ec2a1b4fba67e3176abb30490b643368e/django_vite-3.1.0.tar.gz", hash = "sha256:8b4ffe4a9fa81ff568bfb195e74dde8694aaf13fd4b656ae60bf59cce08b85e8", size = 25434, upload-time = "2025-02-23T15:32:07.914Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/30/59/7df4b1077fa41b43b4e542696d75138dbb86a65f44248c607b3e0f1014ce/django_vite-3.1.0-py3-none-any.whl", hash = "sha256:4e46572bd6b1ce70784be129205dc2ffcbc7a3c19fea50bebfb72b327bbde5fc", size = 23579, upload-time = "2025-02-23T15:32:06.603Z" },
+]
 
 [[package]]
 name = "django-webpack-loader"
@@ -1648,7 +1660,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "ptyprocess" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -2380,6 +2392,7 @@ dependencies = [
     { name = "django-registration" },
     { name = "django-taggit" },
     { name = "django-utils" },
+    { name = "django-vite" },
     { name = "django-webpack-loader" },
     { name = "djangorestframework" },
     { name = "drf-spectacular", extra = ["sidecar"] },
@@ -2456,11 +2469,12 @@ requires-dist = [
     { name = "django-filter", specifier = ">=25.2" },
     { name = "django-model-tracker", git = "git@git.example/czos/modeltracker.git" },
     { name = "django-mptt", specifier = ">=0.18.0" },
-    { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.2.16" },
+    { name = "django-ontology", git = "git@git.example/czos/ontology.git?rev=v1.3.3" },
     { name = "django-rdkit", git = "https://github.com/rdkit/django-rdkit.git" },
     { name = "django-registration", specifier = "~=5.2" },
     { name = "django-taggit", specifier = "==5.0.1" },
     { name = "django-utils", git = "git@git.example/czos/django_utils.git?rev=v1.0.3" },
+    { name = "django-vite", specifier = ">=3.1.0" },
     { name = "django-webpack-loader", specifier = "==1.1.0" },
     { name = "djangorestframework", specifier = "==3.16.1" },
     { name = "drf-spectacular", extras = ["sidecar"], specifier = ">=0.29.0" },

@@ -1,11 +1,9 @@
-import {ref, watch, computed, onUnmounted, onMounted, nextTick, reactive, inject} from "vue";
+import {ref, watch, computed, onUnmounted, nextTick, inject} from "vue";
 import {escapeHtml} from "@vue/shared";
 import {Cookies, Notify, Dialog, Loading, debounce, date} from "quasar";
 import axios from "axios";
-// import { EnhancedSet as ESet } from '@datastructures-js/set';
 import {form} from "@maddogcz/djangoforms";
-import {urls, safeHtml, hasKey /*, scrollToTarget*/} from "@screenx/core/utils.js";
-import MultiDialog from "@screenx/core/components/MultiDialog.vue";
+import {urls, safeHtml} from "@screenx/core/utils.js";
 import {watchTask, removeTask} from "@screenx/core/utilsAsync.js";
 import {extractUUIDs} from "../components/utils.js";
 
@@ -70,16 +68,13 @@ export default function(
     const _lock = ref(null);
     let lockTimeout = null;
     let unlockAt = null;
+    const loadingProps = inject("loading");
 
     const lock = computed({
         get(){
             if(_lock.value){
                 return _lock.value;
             }
-            // const loc = getLoc();
-            // if(hasKey(loc, locLockKey.value)){
-            //     return loc[locLockKey.value];
-            // }
         },
         set(val){
             // const loc = getLoc();
@@ -331,11 +326,9 @@ export default function(
                     if(k == "file"){
                         continue;
                     }
-                    console.log(initObj.value[k], dataVal);
                     change = true;
                 }
             }
-            console.log(change, allowEmpty);
             if(!change){
                 // if(!lock.value && !allowEmpty){
                 //     emit("cancel");
@@ -498,11 +491,7 @@ export default function(
         }
         if(files.length){
             videoLoading.value = true;
-            // Loading.show({
-            //     message: "Converting video files..."
-            // });
             await uploadFiles(files, true);
-            // Loading.hide();
             evt.target.value = "";
             videoLoading.value = false;
             evt.target.blur();
@@ -565,7 +554,6 @@ export default function(
     const conceptStatus = ref(null);
 
     async function saveConceptNow(allowEmpty=false){
-        console.trace();
         if(formEl.value === null || saving.value){
             return;
         }
@@ -716,10 +704,6 @@ export default function(
         // saveConceptNow();
     }
 
-    // onMounted(async function(){
-    //     await nextTick();
-    // });
-
     onUnmounted(function(){
         clearInterval(interval);
         clearInterval(lockInfoInterval);;
@@ -804,6 +788,7 @@ export default function(
 
     async function sanitizeHTML(html, stripStyle=false){
         Loading.show({
+            ...loadingProps,
             delay: 200,
             message: "Processing pasted HTML...",
         });
@@ -928,6 +913,7 @@ export default function(
             }
         }
         Loading.show({
+            ...loadingProps,
             delay: 200,
             message: "Uploading files...",
         })

@@ -14,11 +14,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # check if the compiled VUE files are correctly in static DIR
-        stats_file = settings.WEBPACK_LOADER["DEFAULT"]["STATS_FILE"]
-        with open(stats_file) as sf:
-            data = json.load(sf)
-            for f in data["assets"].values():
-                static_path = join_path(settings.STATIC_ROOT, "vue", f["name"])
+        # stats_file = settings.WEBPACK_LOADER["DEFAULT"]["STATS_FILE"]
+        manifest = join_path(settings.BASE_DIR, "assets", "manifest.json")
+        with open(manifest) as mf:
+            data = json.load(mf)
+            for f in data.values():
+                static_path = join_path(settings.STATIC_ROOT, f["file"])
                 if not os.path.exists(static_path):
                     call_command("collectstatic", interactive=False, clear=True)
                     break

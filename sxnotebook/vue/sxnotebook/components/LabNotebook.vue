@@ -613,19 +613,18 @@
     import NotebookSearch from "./NotebookSearch.vue";
     import NotebookCollections from "./NotebookCollections.vue";
     import ntb from "../composables/notebook.js";
-    import PreferenceSettings from "./PreferenceSettings.vue";
-    import {getSettings} from "./utils.js";
+    // import PreferenceSettings from "./PreferenceSettings.vue";
     import {archiveNotebooks} from "../utils.js";
     import ImportNotebooks from "./ImportNotebooks.vue";
 
     import "@screenx/core/prism/prism.css";
-    import ps from "@screenx/core/prism/prism.js";
+    import "@screenx/core/prism/prism.js";
     // import AddRecordFab from "./AddRecordFab.vue";
 
     export default {
         components: {
             RecordForm, NotebookSearch, NotebookCollections,
-            RecordWrapper, PreferenceSettings, ImportNotebooks //, AddRecordFab
+            RecordWrapper, ImportNotebooks //, AddRecordFab, PreferenceSettings
         },
         props: [
             "project", "collectionId", /*"collectionCount",*/ "contributor", "zenodoExport",
@@ -647,12 +646,6 @@
             const exportUrl = ref("");
             const collections = ref(null);
             const fullscreen = ref(false);
-            const settings = ref({});
-
-            // getSettings().then(res=>{
-            //     settings.value = res;
-            // });
-            // provide("settings", settings);
 
             urls([
                 ["notebook:project", [lproject.value.id]],
@@ -922,7 +915,7 @@
 
             const importRecDialog = ref(false);
 
-            onUpdated(ps.highlightAll);
+            onUpdated(Prism.highlightAll);
 
             return {
                 records, addRecord, recRevised, recAdded, notebookUrl, projectUrl, exportUrl,

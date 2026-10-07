@@ -19,3 +19,7 @@ docker-entrypoint-dev.sh
 local-override.yml
 celerybeat-schedule
 settings*
+/assets
+/*/frontend/node_modules
+/*/frontend/packages
+/assets

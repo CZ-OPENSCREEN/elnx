@@ -96,17 +96,15 @@
     import {Cookies} from "quasar";
     import BitSet from 'bitset';
     import {ref, toRefs, watch, computed, defineAsyncComponent} from "vue";
-    import {hasKey} from "@screenx/core/utils.js";
+    import {hasKey, processGlobImport} from "../../utils.js";
 
-    // let BROWSE_FILTER_TYPES;
-    // try{
-    //     BROWSE_FILTER_TYPES = require("/config/filters").BROWSE_FILTER_TYPES;
-    // }
-    // catch(e){
-    //     console.error("Loading filter types from /config/filters failed");
-    // }
-
+    const hookFilters = processGlobImport(
+        /\/packages\/(\w+)\/browse\/filters\/([a-zA-Z]+)\.vue/,
+        import.meta.glob("/packages/*/browse/filters/*.vue")
+    );
     let bfp;
+
+    // const filters = processGlobImport(/\/packages\/(\w+)\/config\/imports\.js/, );
 
     export default {
         emits: ["removeFilter", "updateFilter", "addFilter", "sort"],
@@ -143,9 +141,9 @@
                 return defineAsyncComponent(function(){
                     if(hasKey(cfg.value.hooks.filterType, type)){
                         const ft = cfg.value.hooks.filterType[type];
-                        return import(`@screenx/${ft.module}/browse/filters/${ft.component}`);
+                        return hookFilters[ft.module][ft.component]()
                     }
-                    return filterTypes.value[type];
+                    return filterTypes.value[type]();
                 });
             });
 

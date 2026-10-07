@@ -10,6 +10,7 @@
 
 <script>
     export default {
-        props: ["icon", "label", "subLabel"]
+        props: ["icon", "label", "subLabel"],
+        inheritAttrs: false,
     }
 </script>

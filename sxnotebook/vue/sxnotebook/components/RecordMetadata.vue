@@ -70,7 +70,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, computed, nextTick, watch, useTemplateRef} from "vue";
+    import {ref, toRefs, computed, nextTick, watch, useTemplateRef, toRaw} from "vue";
     import {Dialog, Notify, extend} from "quasar";
     import axios from "axios";
 
@@ -125,7 +125,7 @@
                 "data": [],
             };
             templates.value.set(0, generalTemplate);
-            
+
             function addGeneral(openDialog=true){
                 loadTemplate(templates.value.get(0), openDialog);
             };
@@ -150,7 +150,7 @@
                         if (templates.value.has(Number(tid))) {
                             const template = templates.value.get(Number(tid));
                             metadataEdit.value.set(
-                                tid, 
+                                tid,
                                 {
                                     name: template.name,
                                     mandatory: template.mandatory,
@@ -158,7 +158,7 @@
                                     templateId: tid
                                 }
                             );
-                            // [tid] = 
+                            // [tid] =
                         }
                         else{
                             if(!metadataEdit.value.has(0)){
@@ -174,14 +174,18 @@
                     metadataEdit.value.set(0, rv);
                 }
                 for(const me of metadataEdit.value.values()){
-                    me.data = templateMetadataCombine(...me.data)
+                    const mdr = [];
+                    for(const d of me.data){
+                        mdr.push(toRaw(d));
+                    }
+                    me.data = templateMetadataCombine(...mdr);
                 }
             }
 
             getTemplates();
 
             async function loadTemplate(data, opendDialog=true){
-                const newTemplate = {name: data.name, data: templateMetadataCombine(data), templateId: data.id};
+                const newTemplate = {name: data.name, data: templateMetadataCombine(toRaw(data)), templateId: data.id};
 
                 // Check if template already exists to avoid duplicates
                 if(!metadataEdit.value.has(data.id)){

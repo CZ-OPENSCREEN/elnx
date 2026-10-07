@@ -6,7 +6,7 @@
             <div class="flex items-center grid-gap-05">
                 <span :draggable="recMove"
                     @dragstart="dragStart($event, rec)" @dragMove="dragOver" :class="{'cursor-grab': recMove}" @dragend="$emit('dragend')">
-                    
+
                     <q-btn size="xs" flat dense icon="fa fa-link" class="q-mr-xs notebook-link" v-if="project">
                         <q-menu>
                             <q-list>
@@ -28,9 +28,9 @@
                     <i class="far fa-calendar-alt q-mr-xs"></i>
                     {{new Date(rec.latest.created).toLocaleString()}}
                     <span class="text-sx-black">by {{rec.latest.user.fullname}}</span>
-                    
+
                 </span>
-                
+
                 <span v-if="rec.imported">
                     <q-icon name="fa fa-download" class="fa-rotate-180"></q-icon>
                     <q-tooltip>This record was imported on {{new Date(rec.imported).toLocaleString()}}</q-tooltip>
@@ -61,7 +61,7 @@
                     </q-chip>
                 </template>
             </div>
-            
+
 
 
             <div class="entry-buttons flex items-center grid-gap-025 no-wrap">
@@ -146,14 +146,14 @@
                 </template>
             </div>
         </div>
-        
+
         <div class="fw-600 fs-12 q-pt-sm q-mt-sm flex justify-between q-px-sm"
             :draggable="recMove" @dragstart="dragStart($event, rec)" @dragMove="dragOver"
             :class="{'cursor-grab': recMove}"
         >
             <span v-if="recMove || !latestLink">{{ rec.latest.label }}</span>
             <a v-else :href="latestLink" @click.prevent="$emit('recordDetail', rec)">{{ rec.latest.label }}</a>
-            
+
             <div v-if="rec.latest.tags.length" class="flex grid-gap-01">
                 <q-chip
                     v-for="tag in rec.latest.tags" :key="tag" :color="tagFilters && tagFilters.has(tag) ? 'accent' : 'primary'" clickable text-color="white"
@@ -165,16 +165,16 @@
                 <!-- <span class="tag" v-for="tag in rec.latest.tags">{{tag}}</span> -->
             </div>
         </div>
-    
+
         <record-inner :no-gallery="viewOnly" :record="rec" ref="recordRefs" @reviseRecord="(evt) => contributor ? $emit('reviseRecord', rec, evt) : false" v-if="!hideBody || showBody.includes(rec.id)" />
-        
+
         <q-dialog :model-value="oldVersionId !== null" @hide="hideOldVersions" full-height full-width>
             <q-card>
                 <dialog-header>
                     <template v-if="oldVersion !== null">
                         Record version from {{(new Date(oldVersion.created)).toLocaleString()}}
                     </template>
-                    
+
                     <template #right>
                         <div class="flex grid-gap-025 items-center q-mr-sm">
                             <!-- <q-toggle v-model="showDiff" label="Show diff" left-label>
@@ -186,7 +186,7 @@
                                     <q-tooltip>Show differences with the selected version of the record</q-tooltip>
                                 </q-toggle>
                             </q-btn>
-                            
+
                             <q-btn-toggle
                                 style="height: fit-content; font-size: 0.7rem"
                                 padding="0.25rem 0.5rem"
@@ -315,7 +315,7 @@
     import RecordInner from "./RecordInner.vue";
     import RecordComments from "./RecordComments.vue";
     import ZenodoExport from "./ZenodoExport.vue";
-    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock";
+    import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
 
     export default {
         name: "RecordWrapper",
@@ -353,7 +353,7 @@
             const diffMode = ref("prev");
 
             const viewMetadata = ref(false);
-            
+
             if(project.value){
                 urls("notebook:record", [],
                     {
@@ -529,11 +529,11 @@
             const closeZenodoDialog = () => {
                 showZenodoDialog.value = false;
             }
-            
+
             return {
                 versions, oldVersionId, getVersion, getVersions, dragStart, dragOver,
                 getLink, latestLink, oldVersion, hideOldVersions, carousel, author, delRec, showVersion,
-                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent, 
+                showDiff, diffMode, commentsDialog: ref(false), commentsRefresh, commentsHide, commentsPersistent,
                 showZenodoDialog, startZenodoUpload, closeZenodoDialog, viewMetadata
             }
         }

@@ -67,7 +67,7 @@
                 :drop-func="onDrop" :drag-enter-func="onDragEnter" :drag-over-func="onDragOver"
             >
                 <template #day="{scope: {timestamp}}">
-                    
+
                     <div :style="{'padding-top': `${(dayPadding(timestamp.date) || 0) * 17 + 4}px`}">
                         <q-chip
                             v-for="{booking, resource, mine, color} in monthDayResources(timestamp)" :key="booking.id"
@@ -81,7 +81,7 @@
                             </slot>
                         </q-chip>
                     </div>
-                    
+
                 </template>
 
                 <template #week="{scope: {week, weekdays}}">
@@ -119,7 +119,7 @@
                 </q-item>
             </q-list>
         </q-menu>
-        
+
         <div v-if="dayResources.length" class="q-mt-md">
             <div class="q-mt-sm q-pa-sm bg-sx-light-gray">
                 <resource-planner :resources="dayResources" :date="new Date(currentDay).toDateString()" @click-time="clickTime" class="bg-sx-white">
@@ -203,10 +203,10 @@
                         :export-exclude="exportExclude" :form="exportForm" :urlName="urlName" ref="exportRef"
                         :resources="resources" :resource-name="resourceName" :export-extra-columns="exportExtraColumns"
                     />
-                            
+
                 </q-card-section>
             </q-card>
-            
+
         </q-dialog>
     </div>
 </template>
@@ -256,7 +256,7 @@
     }
 
     .addFloat:hover{
-        opacity: 100%;   
+        opacity: 100%;
     }*/
 
     .rejected{
@@ -304,7 +304,7 @@
         font-size: 0.8rem;
         font-weight: 500;
     }
-    
+
 </style>
 
 
@@ -313,7 +313,8 @@
     import {debounce, colors, Cookies} from "quasar";
     import axios from "axios";
     // import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar/src/index.js';
-    import {QCalendarMonth, today} from '@quasar/quasar-ui-qcalendar'
+    import {QCalendarMonth } from '@quasar/quasar-ui-qcalendar';
+    import { today } from '@timestamp-js/core';
 
 
     import draggableDialog from "@screenx/core/composables/draggableDialog.js";
@@ -566,7 +567,7 @@
                 formAttrs, modifyEvent,
                 clickTime, calendar, clickDay, monthLabel, // monthOverview,
                 dayResources, resourceSlotScope, contrastColor,
-                addBooking,// fields, 
+                addBooking,// fields,
                 userId: user?.pk, // onWheel: debounce(onWheel, 300, true),
                 durationTooltip, repTooltip,
                 userMenu: ref([
@@ -585,7 +586,7 @@
                 // month
                 monthDayResources, getDayClass, eventColor, monthWeekResources, dayPadding,
                 exportDialog, exportCsv, exportRef, formHide,
-                
+
             }
         },
     }

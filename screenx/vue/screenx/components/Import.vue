@@ -9,9 +9,9 @@
             :model-value="tab"
             @update:model-value="updateTab"
             align="justify"
-            class="sx-tabs" 
-            active-bg-color='primary' 
-            indicator-color="transparent" 
+            class="sx-tabs"
+            active-bg-color='primary'
+            indicator-color="transparent"
             content-class="bg-sx-light-gray q-mt-sm"
             >
             <q-tab :key="i.name" v-for="i in imports" :label="i.label" :name="i.name"></q-tab>
@@ -47,7 +47,7 @@
                                             </q-item>
                                         </q-list>
                                     </template>
-                                    
+
                                     <q-card style="border: solid 2px var(--q-primary);" v-if="results[name].messages && results[name].messages.length">
                                         <q-toolbar class="bg-positive text-white shadow-2">
                                             <q-toolbar-title>Messages</q-toolbar-title>
@@ -102,7 +102,7 @@
                             </div>
                         </template>
                     </component>
-                    
+
                 </div>
             </q-tab-panel>
         </q-tab-panels>
@@ -116,9 +116,11 @@
     import {ref, toRefs, computed, defineAsyncComponent, reactive, watch} from "vue";
     import {escapeHtml} from "@vue/shared";
     import {Cookies, Notify} from "quasar";
-    import {deepFreeze, hasKey, urls, keySort} from "@screenx/core/utils.js";
+    import {deepFreeze, hasKey, urls, keySort, processGlobImport} from "../utils.js";
 
-    import {watchTask} from "@screenx/core/utilsAsync.js";
+    import {watchTask} from "../utilsAsync.js";
+
+    const importModules = processGlobImport(/\/packages\/(\w+)\/config\/imports\.js/, import.meta.glob("/packages/*/config/imports.js"));
 
     export default {
         props: ["uploadFiles", "imports", "importAsync"],
@@ -144,7 +146,7 @@
                 if(!hasKey(importComponents, tval)){
                     const i = importMap.get(tval);
                     importComponents[tval] = defineAsyncComponent(async function(){
-                        return await (await import(`@screenx/${i.app}/config/imports`)).default[i.component];
+                        return (await importModules[i.app]()).default[i.component]();
                     })
                 }
                 return importComponents[tval];
@@ -387,7 +389,7 @@
                     try{
                         submitting.value = true;
                         const data = (await axios.post(
-                            url.value, 
+                            url.value,
                             qs.stringify({
                                 csrfmiddlewaretoken: Cookies.get("csrftoken"),
                                 params: JSON.stringify(params),
@@ -433,7 +435,7 @@
             //                     const itFIles = data.files[it];
             //                     itFIles.sort(keySort(f.filename));
             //                     results.value[it] = {
-                                    
+
             //                     }
             //                 }
             //                 // const files = data.files;
@@ -490,5 +492,5 @@
     }
 
 
-    
+
 </script>

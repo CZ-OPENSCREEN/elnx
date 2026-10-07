@@ -3,7 +3,7 @@ import {ref,computed} from "vue";
 import {scroll, Cookies, Notify} from 'quasar'
 const {getScrollTarget, setVerticalScrollPosition} = scroll;
 
-import {highlight} from "@screenx/core/utils.js";
+import {highlight} from "../../utils.js";
 import {escapeHtml} from "@vue/shared"
 
 
@@ -144,7 +144,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
             return urlCreate.value;
         }
     });
-    
+
     const loading = ref(false);
 
     async function submit(evt, url=null){
@@ -184,7 +184,7 @@ export function editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, error
                 message: "Unexpected error",
                 type: "negative",
             })
-            loading.value = false;    
+            loading.value = false;
             return;
         }
         loading.value = false;

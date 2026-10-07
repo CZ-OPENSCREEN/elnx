@@ -8,7 +8,7 @@
                 <slot name="action"></slot>
             </div>
         </div>
-        
+
         <q-card class="q-pb-sm">
             <div class="sx-table">
                 <template v-for="(field, index) in cfg.fields" :key="index">
@@ -36,11 +36,11 @@
 
 
 <style scoped type="text/css">
-	
+
 </style>
 
 <script type="text/javascript">
-import AttachmentList from "@screenx/core/components/AttachmentList.vue";
+import AttachmentList from "../AttachmentList.vue";
 
 export default {
 

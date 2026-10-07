@@ -10,11 +10,11 @@
     import {ref, toRefs} from "vue";
     import {Cookies} from "quasar";
     import axios from "axios";
-    import {urls} from "@screenx/core/utils.js";
+    import {urls} from "../utils.js";
 
     export default {
         props: {
-            model: String, 
+            model: String,
             pk: [String, Number],
             defaultValue: {
                 type: Boolean,

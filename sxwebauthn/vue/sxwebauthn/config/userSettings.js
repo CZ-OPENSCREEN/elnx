@@ -1,5 +1,5 @@
 export default {
     components: {
-        register: import("../components/Register"),
+        register: ()=>import("../components/Register.vue"),
     }
 }

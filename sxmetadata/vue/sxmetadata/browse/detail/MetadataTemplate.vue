@@ -13,7 +13,7 @@
         <div class="d-grid grid-md-col-3 grid-gap-15">
             <div class="grid-md-col-span-2">
                 <q-card class="q-pb-sm">
-                    <div id="main-table" class="sx-table">                    
+                    <div id="main-table" class="sx-table">
                         <div class="sx-row">
                             <div class="sx-label">Name</div>
                             <div class="sx-value"><div class="sx-badge bg-sx-dark-green">{{object.name}}</div></div>
@@ -40,10 +40,10 @@
                                 <div class="sx-label">{{labels[f]}}</div>
                                 <div class="sx-value">{{new Date(object[f]).toLocaleString()}}</div>
                             </div>
-                        </template>                            
+                        </template>
                     </div>
                 </q-card>
-            </div>           
+            </div>
             <div class="sx-object-section" style="align-self: end;">
                 <div class="sx-object-title">
                     <div class="left">
@@ -64,7 +64,7 @@
                         <i class="fas fa-info-circle q-mr-xs"></i> No tags assigned
                     </div>
                 </q-card>
-            </div>         
+            </div>
         </div>
         <div class="sx-object-section q-pt-lg">
             <div class="sx-object-title q-mb-xs">
@@ -88,7 +88,7 @@
 
 <script>
 import {toRefs} from 'vue';
-import MetadataBlock from "@screenx/sxmetadata/components/MetadataBlock.vue";
+import MetadataBlock from "../../components/MetadataBlock.vue";
 
 export default {
     components: {MetadataBlock},

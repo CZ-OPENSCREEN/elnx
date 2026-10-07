@@ -10,7 +10,7 @@
             tag="a"
             :href="a.url"
             :icon="fileIcon(a)"
-            :label="a.type || a.filename" 
+            :label="a.type || a.filename"
             color="primary"
         >
         </q-btn>
@@ -18,7 +18,7 @@
 </template>
 
 <script>
-    import {hasKey} from "@screenx/core/utils.js";
+    import {hasKey} from "../utils.js";
 
     const ext2icon = {
         "jpg": "image",

@@ -6,7 +6,7 @@
                     <i class="fas fa-book q-mr-sm"></i>
                     <div>Lab notebook</div>
                 </div>
-                
+
                 <div class="flex grid-gap-01 sx-title fw-500 fs-12" v-else>
                     <i class="fas fa-book q-mr-sm"></i>
                     <a :href="notebookUrl">Lab notebook</a>
@@ -61,7 +61,7 @@
                                 Collections
                                 <q-badge color="sx-green" rounded class="fw-500 q-ml-md">{{ p.collections.length }}</q-badge>
                             </q-chip>
-                            
+
                             <div class="flex justify-end">
                                 <q-chip color="primary" class="q-ma-none q-pr-sm text-sx-white" size="md">
                                     <i class="far fa-bars q-mr-sm"></i>
@@ -85,12 +85,11 @@
 </template>
 
 <script>
-	// const icon = require("/src/assets/img/icons/project_icon.svg");
     import { ref, inject } from 'vue';
     import axios from "axios";
-    
+
     import {urls} from "@screenx/core/utils.js";
-    import EditProjectForm from "@screenx/core/edit_project/EditProjectForm";
+    import EditProjectForm from "@screenx/core/edit_project/EditProjectForm.vue";
 
     export default {
         props: ["projects", "permissions"],

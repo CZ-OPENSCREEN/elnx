@@ -1,3 +1,3 @@
 export default {
-    absence: import("../AbsenceApp"),
+    absence: ()=>import("../AbsenceApp.vue"),
 }

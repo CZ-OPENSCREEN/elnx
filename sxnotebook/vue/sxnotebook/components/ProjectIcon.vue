@@ -4,6 +4,8 @@
 
 <script setup>
 import { computed } from 'vue'
+import iconDark from '@screenx/core/assets/img/icons/project_icon_dark.svg';
+import icon from '@screenx/core/assets/img/icons/project_icon.svg';
 
 const props = defineProps({
     dark: { type: Boolean, default: true },
@@ -12,9 +14,9 @@ const props = defineProps({
 
 const iconSrc = computed(() => {
     if (props.dark) {
-        return require('@screenx/core/assets/img/icons/project_icon_dark.svg')
+        iconDark
     }
-    return require('@screenx/core/assets/img/icons/project_icon.svg')
+    return icon;
 })
 </script>
 

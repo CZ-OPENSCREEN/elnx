@@ -1,3 +1,3 @@
 export default {
-    notebook: import("../NotebookApp"),
+    notebook: ()=>import("../NotebookApp.vue"),
 }

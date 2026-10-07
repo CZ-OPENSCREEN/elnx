@@ -9,9 +9,9 @@
                 <q-btn ref="imgViewButton" icon="fa fa-expand-alt" color="primary" size="sm" @click="enlargeImg" />
         </q-menu>
     </div>
-    
+
     <div style="clear: both;"></div>
-    
+
     <div v-if="fileTypes.length" class="q-mt-sm notebook-entry-files bg-sx-light-gray" style="box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
         <div class="flex">
             <!-- <i class="far fa-file fs-12 text-sx-white bg-sx-dark-gray items-center" style="padding: 0.5rem 0.75rem; display: flex;">
@@ -26,7 +26,7 @@
                 </q-btn>
             </div>
         </div>
-        
+
         <template v-for="ft in fileTypes" :key="ft.label">
             <file-gallery
                 v-if="ft.show" :label="ft.label" :files="ft.files" :icon="ft.icon" v-bind="ft.galleryCfg" style="border-top: solid #d2d2d2 1px"
@@ -85,7 +85,7 @@
 
     .gallery-images.large{
         grid-template-columns: repeat(2, 1fr);
-        grid-gap: 1.5rem;    
+        grid-gap: 1.5rem;
     }
 </style>
 
@@ -100,9 +100,9 @@
 <script>
     // import RecordMetadata from "./RecordMetadata";
     import {ref, toRefs, computed, useTemplateRef} from "vue";
-    import RecordFile from "./RecordFile";
-    import FileGallery from "./FileGallery";
-    import {extractUUIDs} from "./utils";
+    import RecordFile from "./RecordFile.vue";
+    import FileGallery from "./FileGallery.vue";
+    import {extractUUIDs} from "./utils.js";
     import {keySort} from "@screenx/core/utils";
 
     export default {
@@ -198,7 +198,7 @@
                     return ft.files.length > 0;
                 });
 
-                return res; 
+                return res;
             });
 
             const imgMap = computed(function(){
