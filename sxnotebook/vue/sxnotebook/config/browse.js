@@ -8,11 +8,11 @@ export default class NotebookBrowse extends Browse{
         this.components.notebooks = {
             ...this.components.projects,
             // actions: import("../browse/NotebookActions")
-            topLeft: import("../browse/TemplateBrowseButton.vue"),
-            objectActions: import("../browse/NotebookObjectActions.vue"),
-            topRight: import("../browse/NotebookFullTextSearch.vue"),
+            topLeft: ()=>import("../browse/TemplateBrowseButton.vue"),
+            objectActions: ()=>import("../browse/NotebookObjectActions.vue"),
+            topRight: ()=>import("../browse/NotebookFullTextSearch.vue"),
         }
-        this.tableFields.NotebookDatesField = import("../browse/fields/NotebookDatesField.vue")
+        this.tableFields.NotebookDatesField = ()=>import("../browse/fields/NotebookDatesField.vue")
     }
 
     // components = {

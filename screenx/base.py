@@ -143,6 +143,8 @@ class EditViewBase(ScreenxView):
     # bundle = "edit_object"
     app = "edit"
     pk_field = "pk"
+    module = "screenx"
+
     @property
     @abc.abstractmethod
     def form(self) -> type[django_forms.ModelForm]:
@@ -575,7 +577,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
         if olu is None:
             olu = f"api:{self.viewset_name or self.model.__name__}-list"
         ret = {
-            "module": self.module or self.model._meta.app_label,
+            "module": self.model._meta.app_label,
             "model": f"{self.model._meta.app_label}.{self.model._meta.model_name}",
             "modelName": self.model._meta.model_name,
             "viewTitle": (
@@ -677,6 +679,7 @@ class Browse(ScreenxView, ExportMixin, FilterMixin, StatMixin, metaclass=BrowseM
             "cfg": self.browse_cfg(),
             "actionsLinks": self._actions_links,
             "addRedirect": self.add_redirect,
+            "module": "screenx",
         }
 
     def detail_data(self, pk, **kwargs):

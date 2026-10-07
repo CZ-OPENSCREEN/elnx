@@ -22,17 +22,17 @@
 </style>
 
 <script>
-    import {ref, toRefs, defineAsyncComponent, computed} from "vue";
+    import {ref, toRefs, defineAsyncComponent, computed, shallowRef} from "vue";
     import {QCheckbox, QInput, QSelect} from "quasar";
     import {form} from "@maddogcz/djangoforms"
 
-    import DateTimeInput from "@screenx/core/components/forms/DateTimeInput.vue";
-    import {hasKey} from "@screenx/core/utils.js";
+    import DateTimeInput from "./DateTimeInput.vue";
+    import {hasKey} from "../../utils.js";
 
-    import ConcInput from "@screenx/core/components/forms/ConcInput.vue";
-    import ModelAutocomplete from "@screenx/core/components/forms/ModelAutocomplete.vue";
-    import AttachmentManager from "@screenx/core/components/AttachmentManager.vue";
-    import TagWidget from "@screenx/core/components/forms/TagWidget.vue";
+    import ConcInput from "./ConcInput.vue";
+    import ModelAutocomplete from "./ModelAutocomplete.vue";
+    import AttachmentManager from "../AttachmentManager.vue";
+    import TagWidget from "./TagWidget.vue";
     import {editFormSubmit} from "./composables.js";
     import {getClass as getBrowse} from "../../config/browse.js";
     // import StructureInput from "@screenx/core/components/forms/StructureInput.vue";
@@ -60,11 +60,15 @@
             const formEl = ref(null);
             const {submit, loading} = editFormSubmit(objectId, formEl, urlCreate, urlEdit, emit, errors, noSuccess);
 
-            const editFields = getBrowse({module: editForm.value.model.split(".")[0]}).editFields;
+            const editFields = shallowRef(null)
+            getBrowse({module: editForm.value.model.split(".")[0]}).then(b=>editFields.value = b.editFields);
 
             const fields = fieldsCfg();
 
             const flds = computed(function(){
+                if(!editFields.value){
+                    return [];
+                }
                 const res = [];
                 for(const f of editForm.value.field_list){
                     const r = {
@@ -72,8 +76,8 @@
                         props: fields[f],
                     };
                     const ft = fieldType(f);
-                    if(hasKey(editFields, ft)){
-                        r.is = defineAsyncComponent(()=>editFields[ft]);
+                    if(hasKey(editFields.value, ft)){
+                        r.is = defineAsyncComponent(()=>editFields.value[ft]());
                     }
                     else{
                         r.is = ft;

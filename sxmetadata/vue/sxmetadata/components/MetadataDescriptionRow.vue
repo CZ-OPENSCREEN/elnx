@@ -5,19 +5,22 @@
                 <slot name="start"></slot>
 
                  <!--  KEY ELELEMENTS -->
-                <component outlined :is="nameType" v-bind="nameProps" v-if="editTemplate || !inTemplate" dense class="key-field">
-                    <template #append>
-                        <q-btn ref="key" icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=!keyMenu">
-                            <q-tooltip>Key options</q-tooltip>
-                        </q-btn>
-                    </template>
-                </component>
+                 <div ref="key">
+                    <component outlined :is="nameType" v-bind="nameProps" v-if="editTemplate || !inTemplate" dense class="key-field">
+                        <template #append>
 
-                <q-menu v-model="keyMenu" no-parent-event :target="$refs.key || false">
+                            <q-btn icon="far fa-sliders-h" flat dense size="sm" @click="keyMenu=!keyMenu">
+                                <q-tooltip>Key options</q-tooltip>
+                            </q-btn>
+                        </template>
+                    </component>
+                 </div>
+
+                 <q-menu anchor="bottom right" self="top left" :offset="[-40, 0]" ref="keyMenuRef" v-model="keyMenu" no-parent-event :target="$refs.key || false">
                     <q-list>
                         <q-item>
                             <q-item-section>
-                                <q-toggle label="Use ontology" 
+                                <q-toggle label="Use ontology"
                                     v-bind="nameUseOnto" :disable="readonly"
                                 />
                             </q-item-section>
@@ -109,8 +112,8 @@
                         </q-btn>
                     </template>
                 </component>
-                        
-                <q-menu v-model="valMenu" no-parent-event :target="$refs.valueOpt || false">
+
+                 <q-menu v-model="valMenu" no-parent-event :target="$refs.valueOpt?.$el || false">
                     <q-list>
                         <q-item>
                             <q-item-section>
@@ -118,7 +121,7 @@
                                     :disable="readonly" v-bind="getModelValue('value.required')"
                                 ></q-toggle>
                                 <q-toggle label="Single value"
-                                    v-if="type=='Ontology'" 
+                                    v-if="type=='Ontology'"
                                     :disable="readonly"
                                     v-bind="getModelValue('value.single')"
                                 ></q-toggle>
@@ -170,7 +173,7 @@
                     />
                 </div>
 
-                <q-menu v-model="unitMenu" no-parent-event :target="$refs.unit || false">
+                <q-menu v-model="unitMenu" no-parent-event :target="$refs.unit?.$el || false">
                     <q-list>
                         <q-item>
                             <q-item-section>
@@ -183,7 +186,7 @@
                         </q-item>
                     </q-list>
                 </q-menu>
-                
+
             </div>
             <slot name="end">
             </slot>
@@ -213,7 +216,7 @@
 </style>
 
 <script>
-    import {ref, toRefs, watch, computed, nextTick, reactive} from "vue";
+    import {ref, toRefs, watch, computed, nextTick, reactive, useTemplateRef} from "vue";
     import { date, QSelect, QInput, debounce, Notify } from 'quasar';
     import OntologySelect from "@screenx/ontology/components/OntologySelect.vue";
     import OntologyAutocomplete from "@screenx/ontology/components/OntologyAutocomplete.vue";
@@ -460,6 +463,14 @@
                 }
             );
 
+            const kmr = useTemplateRef("keyMenuRef");
+            watch(nameUseOnto, function(){
+                if(kmr.value){
+                    kmr.value.hide();
+                    kmr.value.show();
+                }
+            })
+
             const nameProps = computed(function(){
                 let label = "Key";
                 const res = {
@@ -504,7 +515,7 @@
                     value: unit.value.iri, label: unit.value.label, ontology: "uo"
                 }];
             }
-            
+
 
             const unitProps = computed(function(){
                 let res;
@@ -605,7 +616,7 @@
                 dateValue, timeValue, valMenu,
                 valType, updateNameOnto, selectOptions, nameType,
                 labelAdd, unitType, unitMenu, unitProps,
-                typeDescriptions, confirmNewOption, 
+                typeDescriptions, confirmNewOption,
                 resetNewOptionInput, addNewOptionMode, newOptionInput, deleteOption, ADD_OPTION_LABEL,
                 showUnit, clearDateTime, resetUnit,
                 getModelValue, nameUseOnto, types: metadataValueTypes, typeDesc, type, value,

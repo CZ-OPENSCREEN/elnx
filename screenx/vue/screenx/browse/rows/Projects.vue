@@ -72,7 +72,7 @@
     // import {urls} from "@screenx/core/utils.js";
     // import ObjectActions from "@screenx/core/components/browse/ObjectActions.vue";
 
-    const icon = require("@screenx/core/assets/img/icons/project_icon_dark.svg")
+    import icon from "../../assets/img/icons/project_icon_dark.svg";
 
     export default {
         props: ["object", "labels"],

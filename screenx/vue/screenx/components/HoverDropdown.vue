@@ -12,7 +12,7 @@
 
 <script>
     import {ref} from "vue";
-    import {hoverDropdown} from "@screenx/core/composables/dropdown.js";
+    import {hoverDropdown} from "../composables/dropdown.js";
 
     export default {
         setup(){

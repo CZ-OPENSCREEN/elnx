@@ -68,9 +68,11 @@
     import {Cookies} from "quasar";
     import {v4 as uuid} from "uuid";
     import axios from "axios";
-    import {asyncTasks} from "@screenx/core/utilsAsync.js";
-    import DialogHeader from "@screenx/core/components/DialogHeader.vue";
+    import {processGlobImport} from "../utils.js";
+    import {asyncTasks} from "../utilsAsync.js";
+    import DialogHeader from "./DialogHeader.vue";
 
+    const exportModules = processGlobImport(/\/packages\/(\w+)\/export\/(\w+)\.vue/, import.meta.glob("/packages/*/export/*.vue"));
     export default {
         props: {
             cfg: Object,
@@ -98,7 +100,8 @@
                         const {module: cm, name} = e.component;
                         exportComponents[e.name] = defineAsyncComponent(
                             async function(){
-                                const component = await import(`@screenx/${cm}/export/${name}`);
+                                // const component = await import(/* @vite-ignore */`@screenx/${cm}/export/${name}`);
+                                const component = await exportModules[cm][name]();
                                 if(component.props){
                                     componentDialogProps.value[e.name] = component.props || {};
                                 }

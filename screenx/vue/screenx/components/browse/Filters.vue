@@ -50,6 +50,7 @@
                 <!-- :filter-url="cfg.urls.filter" -->
                 <template #item={element}>
                     <filter-wrapper
+                        v-if="filterTypes"
                         :cfg="cfg"
                         :filter="element"
                         @remove-filter='removeFilter'
@@ -71,7 +72,7 @@
 
 <script>
     import Draggable from "vuedraggable";
-    import {ref, toRefs} from "vue";
+    import {ref, toRefs, shallowRef} from "vue";
 
     import {getSortmap} from "./composables/browseComponent.js";
     import {prepareFilter, getFulltext} from "./composables/filterList.js";
@@ -110,8 +111,10 @@
         setup(props){
             const {cfg, filters, filterList} = toRefs(props);
 
-            const browse = getBrowse(cfg.value);
-            const filterTypes = browse.filters;
+            const filterTypes = shallowRef(null)
+            getBrowse(cfg.value).then(b=>{
+                filterTypes.value = b.filters;
+            });
 
             const filterOptions = ref([]);
             const filterVal = ref("");

@@ -2,20 +2,20 @@
     <div>
         <div class="bg-sx-black text-sx-white fs-07 q-pa-md">
             <a :href="projectDetailUrl" class="text-sx-white q-my-sm fs-08 fw-500">Project: {{project.name}}</a>
-            
+
             <div class="flex items-center grid-gap-025 q-mt-sm q-pt-sm" style="border-top: solid white 1px">
                 <q-chip size="sm" color="sx-dark-green" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Created</q-tooltip>
                     <i class="far fa-file-plus q-mr-xs"></i>
                     {{ new Date(project.created).toLocaleString() }}
                 </q-chip>
-                
+
                 <q-chip v-if="project.edited" size="sm" color="sx-dark-gray" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Last edited</q-tooltip>
                     <i class="far fa-edit q-mr-xs"></i>
                     {{ new Date(project.edited).toLocaleString() }}
                 </q-chip>
-                
+
                 <q-chip v-if="project.signed" size="sm" color="sx-blue" class="text-sx-white fs-06 q-ma-none">
                     <q-tooltip>Signed</q-tooltip>
                     <i class="far fa-file-signature q-mr-xs"></i>
@@ -43,7 +43,7 @@
         <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="project.project_parent_id">
             <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                 <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                    <img class="icon" :src="project_icon" alt="" />
+                    <img class="icon" :src="projectIcon" alt="" />
                     Parent project
                 </div>
             </div>
@@ -60,7 +60,7 @@
         <div style="border: solid var(--sx-black) 2px; min-width: 300px" class="q-mt-sm" v-if="project.children?.length > 0">
             <div class="flex justify-between q-px-xs q-py-sm text-sx-white bg-sx-black items-center" style="border-bottom: solid #d2d2d2 1px;">
                 <div class="sx-title fs-08 q-pl-sm grid-gap-05 fw-500">
-                    <img class="icon" :src="project_icon" alt="" />
+                    <img class="icon" :src="projectIcon" alt="" />
                     Subprojects
                 </div>
             </div>
@@ -81,14 +81,14 @@
                     Collections
                     <div class="sx-count fs-08 bg-sx-white text-sx-black">{{ collectionCount }}</div>
                 </div>
-                
+
                 <div class="flex items-center grid-gap-025">
                     <q-btn @click="filterCollections=!filterCollections" :color="filterCollections ? 'sx-blue' : 'secondary'" size="sm" icon="far fa-filter" class="q-px-sm">
                         <q-tooltip>
                             Filter collections
                         </q-tooltip>
-                    </q-btn>                
-                    
+                    </q-btn>
+
                     <q-btn @click="addCollection()" color="sx-dark-green" size="sm" icon="fas fa-plus" class="q-px-sm" v-if="contributor">
                         <q-tooltip>
                             Add collection
@@ -96,7 +96,7 @@
                     </q-btn>
                 </div>
             </div>
-            
+
             <q-input v-if="filterCollections" placeholder="Filter collections" v-model="collFilter" clearable rounded outlined dense class="q-px-sm q-pt-xs fs-07">
                 <template #append>
                     <i class="far fa-filter fs-1"></i>
@@ -148,7 +148,7 @@
                         @drop="drop($event, node)" @dragover="dragOver"
                         class="flex justify-between items-center full-width q-pl-xs no-wrap grid-gap-05 tree-node"
                         :class="{'drop-target': dropzone?.id === node.id, 'highlighted-collection': highlightedCollections && highlightedCollections[node.id]}" @dragleave="dragLeave" @dragend="dragEnd"
-                    >   
+                    >
                         <q-menu touch-position context-menu v-if="contributor">
                             <q-list>
                                 <q-item clickable @click="addCollection(node)" v-close-popup>
@@ -218,18 +218,18 @@
                 </template>
             </q-tree>
         </div>
-        
+
         <template v-else-if="nodes && nodes.length == 0">
             <root-collection
                 :node="rootCollection" :supervisor="supervisor" :project="project"
-                
+
             />
             <template v-if="contributor">
                 <q-btn
                     label="Add collection" color="sx-dark-green" class="q-mt-sm full-width fw-600 fs-08" size="sm" square icon="fas fa-plus-circle"
                     @click="addCollection()"
                 ></q-btn>
-                
+
                 <div class="sx-hint flex items-center q-mt-sm q-pa-md q-pl-md fs-1">
                     <div class="fw-500">
                         <i class="fas fa-info-circle q-mr-xs"></i>
@@ -249,7 +249,7 @@
                 Edit tags for collection {{editColTags.name}}
             </template>
         </tag-edit-dialog>
-        
+
         <q-dialog v-model="addNewCol" persistent>
             <q-card style="width: 400px;">
                 <q-card-section class="q-dialog__title">
@@ -289,7 +289,7 @@
                                             <span>
                                                 <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-down" @click="move(element, 'down')" />
                                                 <q-tooltip>Move down</q-tooltip>
-                                                
+
                                             </span>
                                             <span>
                                                 <q-btn :disable="index == collSortItems.length - 1" dense color="primary" icon="far fa-arrow-to-bottom" @click="move(element, 'bottom')" />
@@ -364,6 +364,8 @@
     import RecSort from "./RecSort.vue";
     import ImportNotebooks from "./ImportNotebooks.vue";
 
+    import projectIcon from "@screenx/core/assets/img/icons/project_icon.svg";
+
     export default {
         props: ["projectUrl", "project", "collectionId", "supervisor", "contributor", "personFilter", "highlightedCollections"],
         emits: ["selectNode", "dropCollection", "update:collection", "update:projectSummary", "update:rootCollection", "sort", "filterByPerson"],
@@ -380,7 +382,7 @@
                 recSort, initCustomRecSort, recSortCheck, checkToggle, removeFromSort, sortBy, sortedBy, sortColor, sortIcon, sortOrder,
                 sortHistory, sortHistoryIdx, historyBack, historyForth, dragSort, addCollectionTo
             } = collectionTree(project, collectionId, emit);
-            
+
             const role2icon = {
                 "supervisor": "far fa-user-crown",
                 "external": "far fa-id-card-alt",
@@ -389,7 +391,7 @@
                 "reader": "far fa-book-reader",
             };
 
-            const project_icon = require("@screenx/core/assets/img/icons/project_icon.svg")
+
 
             const collFilter = ref("");
             const dropzone = ref(false);
@@ -568,7 +570,7 @@
                 addNewCol, newColName, newColTags, newColConfirm, addCollection, projectSummary, rootCollection,
                 /*updateProjectSummary, */collectionCount, collSort, collSortItems, move, confirmSort, sortCol, handleSort,
                 projectDetailUrl, projectNotebookUrl, addCollectionTo, importDialog, importCollection, /*recordImportForm, submitImport, importFile, */
-                project_icon
+                projectIcon
             }
         }
     }

@@ -23,8 +23,8 @@ import axios from "axios";
 import {ref, watch, toRefs}  from "vue";
 import {Cookies} from "quasar";
 
-import DialogHeader from "@screenx/core/components/DialogHeader.vue";
-import {urls} from "@screenx/core/utils.js";
+import DialogHeader from "./DialogHeader.vue";
+import {urls} from "../utils.js";
 
 import TagWidget from "./forms/TagWidget.vue";
 
@@ -65,5 +65,5 @@ export default {
         return {tags, editTags};
     },
 }
-    
+
 </script>

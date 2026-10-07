@@ -2,7 +2,7 @@ import {ref, computed, watch} from "vue";
 import {extend, Cookies} from 'quasar';
 import axios from "axios";
 
-import {urls, keySort, downloadUrl} from "@screenx/core/utils.js";
+import {urls, keySort, downloadUrl} from "./utils.js";
 
 export function watchTask(task_id, settings=null, signal=null){
     /*
@@ -104,7 +104,7 @@ export function asyncTasks(){
     }
 
     const lsKey = "screenxAsyncTasks";
-    
+
     const ls = window.localStorage;
 
     async function processAd(taskId, forceOpen){
@@ -156,7 +156,7 @@ export function asyncTasks(){
             if(forceOpen && asyncTaks.value[taskId].running == false){
                 dialog.value = true;
             }
-        }   
+        }
         catch(e){
             delete asyncTaks.value[taskId];
             return;

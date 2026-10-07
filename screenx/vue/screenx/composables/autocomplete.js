@@ -1,6 +1,6 @@
 import axios from "axios";
 import {ref} from "vue";
-import {urls} from "@screenx/core/utils.js";
+import {urls} from "../utils.js";
 
 export function modelAutocomplete(
 // <<<<<<< HEAD
@@ -34,7 +34,7 @@ export function modelAutocomplete(
                     ...(extraParams ? extraParams.value : {})
                 }
             });
-            
+
             const res = req.data.results;
 
             if(res){

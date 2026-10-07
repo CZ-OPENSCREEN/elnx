@@ -903,11 +903,6 @@ a:hover .sx-title{
     margin-bottom: 0px;
 }
 
-.sx-form .q-field--with-bottom{
-    padding-bottom: 0px !important;
-    margin-bottom: 1rem;
-}
-
 .sx-form .q-field__bottom--animated{
     left: 5px !important;
     bottom: 2px !important;

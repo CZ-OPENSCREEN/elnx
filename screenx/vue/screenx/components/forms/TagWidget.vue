@@ -58,7 +58,7 @@ import {ref, toRefs, computed, onMounted} from "vue";
 import {debounce} from "quasar";
 
 
-import {urls} from "@screenx/core/utils.js";
+import {urls} from "../../utils.js";
 
 export default {
     props: {

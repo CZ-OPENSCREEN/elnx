@@ -7,7 +7,6 @@ from collections import defaultdict
 from typing import TypedDict, Annotated, NotRequired, Literal
 
 import pyotp
-from django.apps import apps
 
 from django.conf import settings
 from django.contrib.auth import (
@@ -74,22 +73,11 @@ user_notifications.add_setting("project", "Project.created", "Project created")
 user_notifications.add_setting("project", "Project.role", "Project role changed")
 user_notifications.add_setting("project", "Project.status", "Project status changed")
 
-
-# def add_section(section, label):
-#     user_settings.add_section(section, label)
+LOGIN_OPTIONS = []
 
 
-# def add_setting(*args, **kwargs):
-#     user_settings.add_setting(*args, **kwargs)
-
-
-# def add_dynamic_settings(*args, **kwargs):
-#     user_settings.add_dynamic_settings(*args, **kwargs)
-
-
-# USER_SETTINGS_SECTIONS = {
-#     "slack": "Slack notifications"
-# }
+def register_login_option(module, method, label):
+    LOGIN_OPTIONS.append({"module": module, "method": method, "label": label})
 
 
 def slack_name(user):
@@ -106,35 +94,13 @@ def slack_name(user):
 
 user_settings.add_dynamic_setting("slack", slack_name)
 
-user_settings.add_setting(section="zenodo", name="zenodo_access_token", label="Zenodo access token", type=str, default="")
-user_settings.add_setting(section="zenodo", name="zenodo_sand_access_token", label="Sandbox Zenodo access token", type=str, default="")
-
-# if settings.CRYOBASE_CONNECTION:
-#     user_settings.add_section("cryobase", "Cryobase connection")
-
-#     def cryobase(user):
-#         def function(settings):
-#             cryo_settings = settings.get("cryobase")
-#             if cryo_settings and cryo_settings.get("access_token"):
-#                 resp = views_cryo.cryo_connection(cryo_settings, "")
-#                 if resp["status"] != 200:
-#                     views_cryo.refresh_cryobase_tokens(user)
-#                     cryo_settings = user.settings.get("settings", {}).get("cryobase")
-#             if cryo_settings and "code" not in cryo_settings:
-#                 res = {
-#                     "type": "label",
-#                     "label": f"Cryobase Connected",
-#                 }
-#             else:
-#                 url = reverse("obtain_cryobase_token")
-#                 res = {
-#                     "type": "button",
-#                     "label": "Connect Cryobase",
-#                     "href": url
-#                 }
-#             return res
-#         return function
-#     user_settings.add_dynamic_setting("cryobase", cryobase)
+user_settings.add_setting(
+    section="zenodo", name="zenodo_access_token", label="Zenodo access token", type=str, default=""
+)
+user_settings.add_setting(
+    section="zenodo", name="zenodo_sand_access_token", label="Sandbox Zenodo access token",
+    type=str, default=""
+)
 
 
 def is_user_2fa_locked(user):
@@ -197,11 +163,8 @@ class Login(ScreenxView):
         ret = super().init_data()
         ret["component"] = "login"
         ret["label"] = "Login"
-        ret["login_options"] = []
-        if apps.is_installed("sxwebauthn"):
-            ret["login_options"].append(
-                {"label": "Passkey authentication", "function": "sxwebauthn/composables/webauthn"}
-            )
+        ret["loginOptions"] = LOGIN_OPTIONS
+
         return ret
 
     @method_decorator(sensitive_post_parameters("password", "otp"))

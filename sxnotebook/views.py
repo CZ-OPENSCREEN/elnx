@@ -169,6 +169,7 @@ class NotebookBrowse(ProjectBrowse):
     def browse_cfg(self):
         ret = super().browse_cfg()
         ret["recordLockDuration"] = settings.NOTEBOOK_RECORD_LOCK_DURATION
+        ret["module"] = "sxnotebook"
         return ret
 
 

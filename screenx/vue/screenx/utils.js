@@ -1,5 +1,5 @@
 import axios from "axios";
-import qs from "qs";
+
 import { Cookies, copyToClipboard as QcopyToClipboard, scroll, colors} from 'quasar';
 import { escapeHtml } from "@vue/shared"
 
@@ -431,7 +431,9 @@ class FakeToElement extends HTMLElement{
     }
 }
 
-window.customElements.define('fake-to-element', FakeToElement);
+if(!window.customElements.get('fake-to-element')){
+    window.customElements.define('fake-to-element', FakeToElement);
+}
 
 
 export function fakeTo(wrapper, dx, dy, width, height){
@@ -1088,20 +1090,6 @@ export function getCombinations(valuesArray){
     return combi;
 }
 
-export function getSettings(){
-    const res = require("/config/settings");
-    return res.default;
-    // const default_settings = "@screenx/core/config/settings";
-    // return require("@screenx/core/config/settings");
-    // try{
-    //     return require(process.env.VUE_APP_SETTINGS || default_settings).default;
-    // }
-    // catch(e){
-
-    //     return require(default_settings).default
-    // }
-}
-
 export function isDark(color){
     if(!color){
         return false;
@@ -1199,4 +1187,31 @@ export function formatUnitCore(num, unit, maximumFractionDigits = 3, maximumSign
 export function formatUnit(num, unit, maximumFractionDigits = 3, maximumSignificantDigits = 4) {
     const r = formatUnitCore(num, unit, maximumFractionDigits, maximumSignificantDigits)
     return `${r.num} ${r.unit}`
+}
+
+
+export function processGlobImport(pattern, data){
+    const res = {};
+    for(const k of Object.keys(data)){
+        const v = data[k];
+        const match = k.match(pattern)
+        if(match === null){
+            console.warn("Unable to parse glob import, probably wrong pattern");
+            return {};
+        }
+        let cp = res;
+        for(let pi=1; pi <= match.length - 1; pi++){
+            const pp = match[pi];
+            if(pi == match.length - 1){
+                cp[pp] = v;
+            }
+            else{
+                if(!hasKey(cp, pp)){
+                    cp[pp] = {};
+                }
+                cp = cp[pp];
+            }
+        }
+    }
+    return res;
 }

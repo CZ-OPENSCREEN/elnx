@@ -1,5 +1,5 @@
 import {defineAsyncComponent, ref} from "vue";
-import {keySort, hasKey} from "@screenx/core/utils.js";
+import {keySort, hasKey, processGlobImport} from "../../utils.js";
 
 function applyFilter(obj, filter, fval) {
     if(filter.filter){
@@ -43,7 +43,7 @@ function applyFilter(obj, filter, fval) {
                     return false;
                 }
                 break;
-        }   
+        }
     }
     else if(filter.type == "str"){
         const tval = fval.value.toLowerCase();
@@ -106,6 +106,9 @@ export function idFilterSortMap(filter){
 
 }
 
+const hookModules = processGlobImport(/\/packages\/(\w+)\/browse\/hooks\/(\w+)\.vue/, import.meta.glob("/packages/*/browse/hooks/*.vue"));
+
+const hookScripts = processGlobImport(/\/packages\/(\w+)\/browse\/hooks\/(\w+)\.js/, import.meta.glob("/packages/*/browse/hooks/*.js"));
 
 export function getHooks(cfg, type){
     // const components = [], props = [];
@@ -115,6 +118,7 @@ export function getHooks(cfg, type){
     // if(!names.includes("default")){
     //     names.push("default");
     // }
+    //
     const res = {};
     for(const h of cfg.hooks[type] || []){
         const name = h.name || "default";
@@ -125,7 +129,7 @@ export function getHooks(cfg, type){
             res[name].push({
                 ...h,
                 _component: defineAsyncComponent(
-                    ()=>import(`@screenx/${h.module}/browse/hooks/${h.component}`)
+                    ()=>hookModules[h.module][h.component]()
                 )
             })
             if(h.name == name || (name == "default" && !h.name)){
@@ -199,7 +203,7 @@ export function getHookScripts(cfg, type){
             if(!hasKey(res, name)){
                 res[name] = [];
             }
-            res[name].push(import(`@screenx/${h.module}/browse/hooks/${h.script}`));
+            res[name].push(hookScripts[h.module][h.script]());
         }
         // const name = h.name || "default";
         // if(!hasKey(res, name)){

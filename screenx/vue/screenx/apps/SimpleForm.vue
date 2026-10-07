@@ -14,24 +14,17 @@
 </template>
 
 <script>
-    import {toRefs, defineAsyncComponent} from "vue";
-    import {getSettings} from "../utils.js";
-
-    // import ScreenxTemplate from "/src/ScreenxTemplate.vue";
-    // import sf from "@screenx/core/config/simpleForms";
+    import {toRefs, defineAsyncComponent, inject} from "vue";
 
     export default {
-        // components: {ScreenxTemplate},
         props: ["label", "subLabel", "component"],
         setup(props, {attrs}){
             const {component} = toRefs(props);
-            const settings = getSettings();
-            const form = defineAsyncComponent(()=>settings.simpleForms.components[component.value]);
-            const header = defineAsyncComponent(()=>settings.simpleForms.header);
+            const sfs = inject("simpleForms");
+            const form = defineAsyncComponent(()=>sfs.components[component.value]());
+            const header = defineAsyncComponent(()=>sfs.header());
             return {
-                // screenxIcon: require("/src/assets/img/screenx-icon.svg"),
-                icon: settings.simpleForms.icon,
-                // form: sf[component.value],
+                icon: sfs.icon,
                 form, header
             }
         }

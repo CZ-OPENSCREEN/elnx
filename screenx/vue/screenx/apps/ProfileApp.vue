@@ -134,17 +134,19 @@
 <script>
     import {ref, computed, toRefs, inject, defineAsyncComponent, reactive} from "vue";
 
-    import initData from "../initData.js";
-    import {urls, hasKey} from "../utils.js";
+    import {processGlobImport} from "../utils.js";
 
     import ProfileForm from "../components/forms/ProfileForm.vue";
     import GroupSettings from "../components/forms/GroupSettings.vue";
     import CustomSettings from "../components/forms/CustomSettings.vue";
+
+    const hookModules = processGlobImport(/\/packages\/(\w+)\/hooks\/(\w+)\.vue/, import.meta.glob("/packages/*/hooks/*.vue"));
+
     export default {
         components: {
           ProfileForm, GroupSettings, CustomSettings
         },
-        props: ["deviceBooking", "notifications", "settings", "hooks"],
+        props: ["notifications", "settings", "hooks"],
         setup(props){
 
             const {notifications: notif, settings, hooks} = toRefs(props);
@@ -169,27 +171,17 @@
             });
 
             const user = inject("user");
-            // const groups = computed(function(){
-            //     const res = [];
-            //     for(const g of user.groups){
-            //         if(g.head){
-            //             res.push(g);
-            //         }
-            //     }
-            //     return res;
-            // });
 
             const userSettings = ref({...settings.value});
 
             const hookComponents = {};
-            // const hookComponents = {main: [], tabs: []};
             const hookInit = reactive({});
             // hookLoading: init data not loaded yet — the tab (once visible)
             // shows a spinner and its panel shows a loading placeholder.
             const hookLoading = reactive({});
             for(const ht of Object.values(hooks.value)){
                 for(const h of ht){
-                    const ip = import(`@screenx/${h.module}/hooks/${h.component}`);
+                    const ip = hookModules[h.module][h.component]();
                     if(h.init_data){
                         hookInit[h.component] = [];
                         hookLoading[h.component] = true;

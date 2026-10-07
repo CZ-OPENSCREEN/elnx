@@ -49,7 +49,7 @@
                 :loading="loading"
                 class="fs-08"
                 size="sm"
-                v-if="login_options.length == 0"
+                v-if="loginOptions.length == 0"
             >
             </q-btn>
             <q-btn-dropdown
@@ -60,7 +60,7 @@
                 v-else
             >
                  <q-list>
-                    <q-item clickable v-close-popup @click="onLoginClick(loginItem)" v-for="loginItem in login_options">
+                    <q-item clickable v-close-popup @click="onLoginClick(loginItem)" v-for="loginItem in loginOptions">
                       <q-item-section>
                         <q-item-label>{{ loginItem.label }}</q-item-label>
                       </q-item-section>
@@ -118,8 +118,13 @@
 <script>
     import axios from "axios";
     import {ref, toRefs} from "vue";
-    import {urls} from "@screenx/core/utils.js";
+    import {urls, processGlobImport} from "../utils.js";
     import { Notify } from 'quasar'
+
+    const loginMethods = processGlobImport(
+        /\/packages\/(\w+)\/config\/loginMethods.js/,
+        import.meta.glob("/packages/*/config/loginMethods.js")
+    )
 
     export default {
         emits: ["persistence"],
@@ -129,7 +134,7 @@
                 type: Boolean,
                 default: true
             },
-            login_options: {
+            loginOptions: {
                 type: Object,
                 default: []
             }
@@ -205,8 +210,8 @@
             }
 
             async function onLoginClick(loginItem) {
-                let imp = require(`@screenx/${loginItem.function}`);
-                const res = await imp.authenticate();
+                const imp = (await loginMethods[loginItem.module]()).default[loginItem.method];
+                const res = await imp();
                 if(res.status){
                     redirect();
                 }
@@ -240,7 +245,7 @@
                     return;
                 }
                 try {
-                    const fd = new FormData(this.$el); 
+                    const fd = new FormData(this.$el);
                     if(resendOtp){
                         fd.delete("otp");
                     }
@@ -347,7 +352,7 @@
                     }
                 }
             },
-            
+
         }
 
     }

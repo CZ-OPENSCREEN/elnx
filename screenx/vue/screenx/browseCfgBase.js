@@ -24,16 +24,16 @@ export default class BrowseBase{
 
     customFilterProps = {}
     customFilterButtonColor = ""
-    rowDefault = import("@screenx/core/components/browse/DefaultRow");
-    detailDefault = import("@screenx/core/components/browse/DetailComponent");
-    editDefault = import("@screenx/core/components/forms/EditObject");
-    exportDefault = import("@screenx/core/components/BrowseExport");
+    rowDefault = ()=>import("./components/browse/DefaultRow.vue");
+    detailDefault = ()=>import("./components/browse/DetailComponent.vue");
+    editDefault = ()=>import("./components/forms/EditObject.vue");
+    exportDefault = ()=>import("./components/BrowseExport.vue");
     actionsDefault = null;
     topLefttDefault = null;
     topRightDefault = null;
     afterFiltersDefault = null;
-    objectActionsDefault = import("@screenx/core/components/browse/ObjectActions");
-    statisticsDefault = import("@screenx/core/components/browse/StatisticComponent")
+    objectActionsDefault = ()=>import("./components/browse/ObjectActions.vue");
+    statisticsDefault = ()=>import("./components/browse/StatisticComponent.vue");
     underFiltersDefault = null;
     appendFiltersDefault = null;
 
@@ -56,7 +56,7 @@ export default class BrowseBase{
 
     getTableCol(name){
         return defineAsyncComponent({
-            loader: ()=>this.tableFields[name],
+            loader: ()=>this.tableFields[name](),
         })
     }
 
@@ -77,7 +77,7 @@ export default class BrowseBase{
         }
         if(cp){
             return defineAsyncComponent({
-                loader: ()=>cp
+                loader: ()=>cp()
             })
         }
         else{
@@ -90,7 +90,7 @@ export default class BrowseBase{
         for(const key of Object.keys(this.templateComponents)){
             const val = this.templateComponents[key];
             res[key] = defineAsyncComponent({
-                loader: ()=>val
+                loader: ()=>val()
             })
         }
         return res;
