@@ -236,6 +236,7 @@
                     );
                     getTemplates();
                     Notify.create({
+                        type: "positive",
                         message: `Template ${t.latest.label} deleted`,
                     })
                 });

@@ -65,8 +65,6 @@
 
 <script>
     import {ref, defineAsyncComponent, toRefs, computed} from "vue";
-    import {Cookies} from "quasar";
-    import {v4 as uuid} from "uuid";
     import axios from "axios";
     import {processGlobImport} from "../utils.js";
     import {asyncTasks} from "../utilsAsync.js";
@@ -174,7 +172,7 @@
                 this.format = format;
                 this.exportIdsVal = this.exportIds.join(",");
                 if(!streaming){
-                    this.token = uuid();
+                    this.token = crypto.randomUUID();
                     this.loading = true;
                 }
                 await this.$nextTick();

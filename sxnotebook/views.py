@@ -411,8 +411,11 @@ class NotebookView(ScreenxView, MetadataEditBase):
                 rec = models.Record.objects.get(pk=kwargs["record"])
                 if rec.user != req.user or rec.project:
                     raise PermissionDenied()
-                rec.recordversion_set.all().delete()
-                rec.delete()
+                if data.get("revision", False):
+                    rec.recordversion_set.filter(concept=True).delete()
+                else:
+                    rec.recordversion_set.all().delete()
+                    rec.delete()
             else:
                 rec = None
                 if "record" in kwargs:
