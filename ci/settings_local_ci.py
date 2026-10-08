@@ -44,6 +44,7 @@ PWNED_PASSWORDS_MOCK = True
 INSTALLED_APPS = [ *INSTALLED_APPS,
                    'sxhelpdesk',
                    'sxczos',
+                   'sximpulse',
                    'sxinventory',
                    'sxcellario',
                    # 'sxwebauthn'
