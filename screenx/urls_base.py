@@ -1,3 +1,4 @@
+from urllib.error import HTTPError
 from urllib.request import url2pathname, urlopen
 from urllib.parse import urlparse
 
@@ -65,10 +66,10 @@ urlpatterns = [
 def get_assets(req, path):
     url = DjangoViteAssetLoader.instance().generate_vite_asset_url(req.path)
     try:
-        resp = urlopen(url)
+        resp = urlopen(url, timeout=5.0)
         return HttpResponse(resp.read(), content_type=resp.getheader("Content-Type"))
-    except Exception:  # noqa: BLE001
-        raise Http404
+    except HTTPError as e:
+        return HttpResponse(e.read(), status=e.code, headers=dict(e.hdrs.items()))
 
 
 def serve_static(req):
