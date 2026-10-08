@@ -466,6 +466,9 @@ export default {
                 // if(!n.icon.match("^fa.? fa-.*")){
                 if(Array.isArray(n.icon)){
                     const [imodule, iname] = n.icon;
+                    if (icons[imodule][iname] == null){
+                        throw new Error(`Icon ${imodule}.${iname} doesn't exist`)
+                    }
                     n.icon = `img:${icons[imodule][iname]}`;
                 }
                 n.style = "";
