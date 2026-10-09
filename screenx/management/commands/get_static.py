@@ -14,7 +14,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # check if the compiled VUE files are correctly in static DIR
-        # stats_file = settings.WEBPACK_LOADER["DEFAULT"]["STATS_FILE"]
         manifest = join_path(settings.BASE_DIR, "assets", "manifest.json")
         with open(manifest) as mf:
             data = json.load(mf)

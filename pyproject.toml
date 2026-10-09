@@ -21,7 +21,6 @@ dependencies = [
     "django-registration ~= 5.2",
     "django-taggit == 5.0.1",
     "django-utils",
-    "django-webpack-loader == 1.1.0",
     "djangorestframework == 3.16.1",
     "ffmpeg-python == 0.2.0",
     "gitpython >= 3.1.46",
