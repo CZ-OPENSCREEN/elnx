@@ -45,13 +45,14 @@ class Command(BaseCommand):
 
     def process_src_dir(self, src_dir, vue_path, meta, frontend_dir):
         vue_abs_path = os.path.join(src_dir, meta["name"], vue_path)
-        if vue_abs_path is None:
+        if not os.path.exists(vue_abs_path):
             raise Exception("Vue frontend not found")
 
         subname = None
         with open(os.path.join(vue_abs_path, "package.json")) as pac:
             data = json.load(pac)
             pn = data["name"]
+            assert pn.startswith("@screenx/"), f"Unexpected package name {pn}"
             subname = pn.split("/")[1]
             tgt_dir_name = subname
         fep = os.path.join(frontend_dir, "packages")

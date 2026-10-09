@@ -450,7 +450,7 @@ export default {
 
         const nav = ref("home");
 
-        async function processNav(navigation){
+        function processNav(navigation){
             // let active = false;
             for(const n of navigation){
                 if(n.active){
@@ -464,8 +464,11 @@ export default {
                     }
                 }
                 // if(!n.icon.match("^fa.? fa-.*")){
-                if(n.icon.constructor === Array){
+                if(Array.isArray(n.icon)){
                     const [imodule, iname] = n.icon;
+                    if (icons[imodule][iname] == null){
+                        throw new Error(`Icon ${imodule}.${iname} doesn't exist`)
+                    }
                     n.icon = `img:${icons[imodule][iname]}`;
                 }
                 n.style = "";
@@ -491,8 +494,7 @@ export default {
         }
 
         const navigation = inject("navigation");
-        const navs = ref([]);
-        processNav(navigation).then(v=>navs.value=v);
+        const navs = ref(processNav(navigation));
 
         const navImport = computed(()=>{
             for(const n of navigation){

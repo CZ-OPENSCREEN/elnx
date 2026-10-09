@@ -1196,8 +1196,7 @@ export function processGlobImport(pattern, data){
         const v = data[k];
         const match = k.match(pattern)
         if(match === null){
-            console.warn("Unable to parse glob import, probably wrong pattern");
-            return {};
+            throw new Error(`Unable to parse glob import (${k}), probably wrong pattern (${pattern})`);
         }
         let cp = res;
         for(let pi=1; pi <= match.length - 1; pi++){
