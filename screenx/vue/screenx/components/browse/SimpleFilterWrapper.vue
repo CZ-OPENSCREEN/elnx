@@ -38,7 +38,7 @@
         setup(){
             const filterTypes = {};
             for(const f of Object.keys(BrowseConfig.filters)){
-                filterTypes[f] = defineAsyncComponent(()=>BrowseConfig.filters[f]);
+                filterTypes[f] = defineAsyncComponent(BrowseConfig.filters[f]);
             }
             return {
                 filterTypes
