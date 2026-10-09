@@ -404,7 +404,7 @@
             // module: Object,
         },
         setup(props){
-            const {cfg, module: mdl, actionsLinks, noHash} = toRefs(props);
+          const {cfg, module: mdl, actionsLinks, noHash, browseObject} = toRefs(props);
           provide("browseCfg", cfg);
             const table = ref(cfg.value.table.default);
             const {
