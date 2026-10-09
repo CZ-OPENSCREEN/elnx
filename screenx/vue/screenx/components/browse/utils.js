@@ -6,7 +6,7 @@ function applyFilter(obj, filter, fval) {
         return filter.filter(obj);
     }
     const val = filter.value(obj);
-    if(val === null){
+    if(val == null){
         return false;
     }
 
@@ -14,35 +14,17 @@ function applyFilter(obj, filter, fval) {
         const tval = fval.value;
         switch(fval.mode){
             case "range":
-                if(val < tval || val > fval.value2){
-                    return false;
-                }
-                break;
+                return val >= tval && val <= fval.value2
             case "lt":
-                if(val >= tval){
-                    return false;
-                }
-                break;
+                return val < tval
             case "lte":
-                if(val > tval){
-                    return false;
-                }
-                break;
+                return val <= tval
             case "gt":
-                if(val <= tval){
-                    return false;
-                }
-                break;
+                return val > tval
             case "gte":
-                if(val < tval){
-                    return false;
-                }
-                break;
+                return val >= tval
             case "exact":
-                if(val != tval){
-                    return false;
-                }
-                break;
+                return val == tval
         }
     }
     else if(filter.type == "str"){
@@ -50,20 +32,11 @@ function applyFilter(obj, filter, fval) {
         const sval = val.toLowerCase();
         switch(fval.mode){
             case "startswith":
-                if(!tval.startsWith(sval)){
-                    return false;
-                }
-                break;
+                return tval.startsWith(sval)
             case "endswith":
-                if(!tval.endsWith(sval)){
-                    return false;
-                }
-                break;
+                return tval.endsWith(sval)
             case "contains":
-                if(!tval.includes(sval)){
-                    return false;
-                }
-                break;
+                return tval.includes(sval)
         }
     }
     else if(filter.type == "id"){
@@ -77,6 +50,7 @@ function applyFilter(obj, filter, fval) {
     else if(filter.type == "bool"){
         return fval.value === val;
     }
+    throw new Error(`Unsupported filter ${filter.type}`)
 }
 
 export function simpleFilter(objects, filterMap, filterValues){
