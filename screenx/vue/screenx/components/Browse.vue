@@ -404,8 +404,8 @@
             // module: Object,
         },
         setup(props){
-            const {cfg, module: mdl, actionsLinks, noHash, browseObject} = toRefs(props);
-            provide("browseCfg", cfg);
+          const {cfg, module: mdl, actionsLinks, noHash, browseObject} = toRefs(props);
+          provide("browseCfg", cfg);
             const table = ref(cfg.value.table.default);
             const {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
@@ -576,6 +576,7 @@
 
             // const tileHooks = getHooksProps(cfg.value, "browseTile");
             // const tileHooks = getHooks(cfg.value, "browseTile");
+
             return {
                 page, onPage, recFirst, recLast, pages, idsPage, setIds, getQueryIds,
                 queryIds, sortMap, sortOrder, records, headerHeight,

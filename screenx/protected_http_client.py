@@ -115,7 +115,7 @@ def _prepare(url, force_tls=True):
     c.setopt(pycurl.URL, url)
     c.setopt(pycurl.WRITEDATA, buffer)
     c.setopt(pycurl.FOLLOWLOCATION, True)
-    c.setopt(pycurl.VERBOSE, True)
+    c.setopt(pycurl.VERBOSE, settings.DEBUG)
     c.setopt(pycurl.FAILONERROR, True)
     c.setopt(pycurl.PROTOCOLS, pycurl.PROTO_HTTPS | (0 if force_tls else pycurl.PROTO_HTTP))
 

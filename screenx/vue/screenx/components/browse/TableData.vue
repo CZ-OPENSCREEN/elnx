@@ -27,7 +27,7 @@
                                     </q-item-section>
                                     <q-item-section>
                                         Select filtered
-                                        <q-tooltip>Add filtered samples to selection</q-tooltip>
+                                        <q-tooltip>Add filtered items to selection</q-tooltip>
                                     </q-item-section>
                                 </q-item>
                                 <q-item clickable v-close-popup @click="checkAll(false)">
@@ -36,7 +36,7 @@
                                     </q-item-section>
                                     <q-item-section>
                                         Select only filtered
-                                        <q-tooltip>Clear selection and selected filtered samples</q-tooltip>
+                                        <q-tooltip>Clear selection and selecte filtered items</q-tooltip>
                                     </q-item-section>
                                 </q-item>
                             </q-list>

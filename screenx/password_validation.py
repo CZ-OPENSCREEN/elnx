@@ -8,7 +8,7 @@ import uuid
 from django.forms import ValidationError
 from django.views.decorators.debug import sensitive_variables
 from django.conf import settings
-import requests
+from . import protected_http_client
 from screenx.file_utils import join_path
 
 logger = logging.getLogger(__name__)
@@ -28,9 +28,8 @@ def get_leaked_password_list(hash_start: str) -> None | dict[str, int]:
             return parse(f.readlines())
 
     try:
-        response = requests.get(f"https://api.pwnedpasswords.com/range/{hash_start}")
-        response.raise_for_status()
-        body = response.content.decode().splitlines()
+        response = protected_http_client.get(f"https://api.pwnedpasswords.com/range/{hash_start}")
+        body = response.decode().splitlines()
 
         file_atomic = cache_file + f".{uuid.uuid4()}.part"
         os.makedirs(cache_dir, exist_ok=True)
