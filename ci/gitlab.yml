@@ -15,6 +15,7 @@ variables:
   CONTAINER_REDIS: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/redis:8.4.0
   FF_TIMESTAMPS: true
   STORAGE_DRIVER: overlay
+  UV_NO_MANAGED_PYTHON: true
 
 before_script:
   - echo -e "\e[0Ksection_start:`date +%s`:section_env[collapsed=true]\r\e[0Kenv"
