@@ -1,4 +1,4 @@
-FROM docker.io/python:3.13-trixie
+FROM docker.io/python:3.14-trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openbabel \
